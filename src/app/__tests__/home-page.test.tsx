@@ -95,7 +95,7 @@ describe("the homepage", () => {
 
 describe("the makers' marks, where the partner cards were", () => {
   // The partner cards were unmounted on 2026-11-14 at Shivanshu's call; TIS
-  // and Fibaro are in the hero's rail with the other makers.
+  // and Fibaro are in the hero's rail, alone since 2026-11-30.
   test("leave the partner cards off the page", async () => {
     const markup = await html();
     expect(markup).not.toContain("data-partners");
