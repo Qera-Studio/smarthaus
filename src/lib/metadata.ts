@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { Picture } from "../sanity/localize";
 
 /**
  * Per-page metadata, built one way everywhere.
@@ -14,11 +15,12 @@ import type { Metadata } from "next";
 export const SITE_NAME = "Smarthaus";
 
 /**
- * What the card graphic shows: brand, tagline, parent company and location,
- * rather than the page title.
+ * What the card shows, as a picture: the mark and wordmark, the ground, and
+ * the lines written on it. The tagline is on the card, so it stays here until
+ * the card is drawn again without it (2.1.0, the design review).
  */
 export const OG_IMAGE_ALT =
-  "Smarthaus: smarter living for a brighter tomorrow. Home automation by Maple Technologies Security Systems LLC, Dubai, U.A.E.";
+  'The Smarthaus wordmark under its dome mark on dark bronze curves, with the lines "Smarter living for a brighter tomorrow" and "Home Automation by Maple Technologies Security Systems LLC", www.smarthaus.ae and Dubai, U.A.E.';
 
 /**
  * Both cards, landscape first. Declared here rather than by the
@@ -71,6 +73,19 @@ export type PageMetadataInput = {
   /** Set on an article: the card says so, with its date and author. */
   article?: { published: string; modified?: string; author: string };
 };
+
+/**
+ * A page's own share card from one of its pictures, once it is ours: a
+ * picture ticked "Temporary stock image" gives none, and the page keeps the
+ * site's cards. So replacing a picture and unticking it in the Studio is all
+ * it takes (2026-12-04). The articles keep their stock pictures as cards, as
+ * they have since 2026-11-14.
+ */
+export function shareImage(
+  picture: Pick<Picture, "src" | "alt" | "stock"> | undefined,
+): { image: { src: string; alt: string } } | Record<string, never> {
+  return picture && !picture.stock ? { image: { src: picture.src, alt: picture.alt } } : {};
+}
 
 /** A share card's size, which Sanity's image pipeline crops the picture to. */
 const CARD = { width: 1200, height: 630 } as const;

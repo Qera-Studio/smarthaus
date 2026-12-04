@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 
 import { JsonLd, pageGraph } from "../../../components/Schema";
 import { SolutionPage } from "../../../components/Solution";
-import { pageMetadata, seoInput } from "../../../lib/metadata";
-import { getSolutionPage, SOLUTION_SLUGS, solutionPath } from "../../../sanity/content";
+import { pageMetadata, seoInput, shareImage } from "../../../lib/metadata";
+import {
+  getSettings,
+  getSolutionPage,
+  SOLUTION_SLUGS,
+  solutionPath,
+} from "../../../sanity/content";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -16,8 +21,10 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   if (!SOLUTION_SLUGS.includes(slug)) return {};
-  const { seo } = await getSolutionPage(slug);
-  return pageMetadata(seoInput(solutionPath(slug), seo));
+  const [{ seo }, { solutionsMenu }] = await Promise.all([getSolutionPage(slug), getSettings()]);
+  // The page's picture is its menu item's, and its share card once it is ours.
+  const picture = solutionsMenu.items.find((item) => item.id === slug)?.image;
+  return pageMetadata({ ...seoInput(solutionPath(slug), seo), ...shareImage(picture) });
 }
 
 export default async function SolutionRoute({ params }: Props) {

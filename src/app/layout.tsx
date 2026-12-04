@@ -117,6 +117,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           production does; open a new tab to see it again.
         */}
         <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT_SCRIPT }} />
+        {/* The sitemap, found from the page as well as from robots.txt (SEO
+            System, the sitemap section). Next's metadata has no field for it. */}
+        <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
       </head>
       <body>
         {/*

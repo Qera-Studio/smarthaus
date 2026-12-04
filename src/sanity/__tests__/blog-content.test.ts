@@ -78,11 +78,11 @@ describe("every route, content's included", () => {
     expect(all.slice(0, ROUTES.length)).toEqual([...ROUTES]);
   });
 
-  it("loads each article's own document, for its search switch and its date", async () => {
+  it("loads each article's own document, for its search switch, its date and its picture", async () => {
     const all = await routes();
     for (const post of POSTS) {
       const route = all.find((r) => r.path === `/blog/${post.slug}`)!;
-      expect(await route.load()).toBe(post);
+      expect(await route.load()).toEqual({ ...post, pictures: [post.image] });
     }
   });
 

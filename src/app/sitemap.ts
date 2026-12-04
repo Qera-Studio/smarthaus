@@ -15,8 +15,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
   return pages
     .filter(({ doc }) => doc.seo.index)
-    .map(({ path, doc }) => ({
-      url: path === "/" ? BASE_URL : `${BASE_URL}${path}`,
-      ...(doc.updatedAt ? { lastModified: doc.updatedAt } : {}),
-    }));
+    .map(({ path, doc }) => {
+      // Our own pictures only: every stock one is temporary, and indexing it
+      // would put the wrong picture in Google Images (2.1.0, section 10).
+      const images = (doc.pictures ?? []).filter((p) => !p.stock).map((p) => p.src);
+      return {
+        url: path === "/" ? BASE_URL : `${BASE_URL}${path}`,
+        ...(doc.updatedAt ? { lastModified: doc.updatedAt } : {}),
+        ...(images.length ? { images } : {}),
+      };
+    });
 }

@@ -141,7 +141,36 @@ test.describe("caching of public assets", () => {
   });
 });
 
+test.describe("addresses that send you elsewhere", () => {
+  for (const [from, to] of [
+    ["/index", "/"],
+    ["/apple-touch-icon.png", "/apple-icon.png"],
+    ["/apple-touch-icon-precomposed.png", "/apple-icon.png"],
+  ]) {
+    test(`${from} redirects for good to ${to}`, async ({ request }) => {
+      const res = await request.get(from!, { maxRedirects: 0 });
+      expect(res.status()).toBe(308);
+      expect(new URL(res.headers()["location"]!, "http://x").pathname).toBe(to);
+    });
+  }
+
+  test("the icon it sends them to is there", async ({ request }) => {
+    const res = await request.get("/apple-touch-icon.png");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+  });
+});
+
 test.describe("files crawlers and researchers read", () => {
+  test("every page names its sitemap in its head", async ({ page }) => {
+    await page.goto("/about");
+    await expect(page.locator('head link[rel="sitemap"]')).toHaveAttribute("href", "/sitemap.xml");
+    await expect(page.locator('head link[rel="sitemap"]')).toHaveAttribute(
+      "type",
+      "application/xml",
+    );
+  });
+
   test("serves security.txt as plain text with a contact", async ({ request }) => {
     const res = await request.get("/.well-known/security.txt");
     expect(res.status()).toBe(200);

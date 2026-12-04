@@ -16,6 +16,7 @@ import type {
   SiteSettings,
   SolutionPage,
 } from "./types";
+import type { Picture } from "./localize";
 import { FIXED_DOCUMENTS } from "./schema";
 
 export const getSettings = cache(() => getDoc<SiteSettings>("siteSettings"));
@@ -56,7 +57,12 @@ export function isFaqPublishable(page: Pick<FaqPage, "seo" | "categories">): boo
   return Boolean(page.seo.index) && !pending;
 }
 
-type Routed = { seo: { index?: boolean }; updatedAt?: string };
+type Routed = {
+  seo: { index?: boolean };
+  updatedAt?: string;
+  /** The page's own pictures, for its sitemap entry (stock ones are left out). */
+  pictures?: readonly Picture[];
+};
 
 /**
  * Every content route, with the document that decides whether it is in search
@@ -79,7 +85,11 @@ export const ROUTES: readonly { path: string; load: () => Promise<Routed> }[] = 
   { path: "/solutions", load: () => getComingSoonPage("solutions") },
   ...SOLUTION_SLUGS.map((slug) => ({
     path: solutionPath(slug),
-    load: () => getSolutionPage(slug),
+    load: async () => {
+      const [page, { solutionsMenu }] = await Promise.all([getSolutionPage(slug), getSettings()]);
+      const picture = solutionsMenu.items.find((item) => item.id === slug)?.image;
+      return { ...page, pictures: picture ? [picture] : [] };
+    },
   })),
   { path: "/designers", load: () => getComingSoonPage("designers") },
   { path: "/developers", load: () => getComingSoonPage("developers") },
@@ -87,7 +97,18 @@ export const ROUTES: readonly { path: string; load: () => Promise<Routed> }[] = 
   { path: "/terms", load: () => getLegalDocument("terms") },
   { path: "/accessibility", load: () => getLegalDocument("accessibility") },
   { path: "/cookie-preferences", load: getConsentCopy },
-  { path: "/blog", load: getBlogPage },
+  {
+    path: "/blog",
+    // Dated by the newer of its own document and its newest article, since
+    // the page lists them and an edited article changes it (2026-12-04).
+    load: async () => {
+      const [page, posts] = await Promise.all([getBlogPage(), getPosts()]);
+      const dates = [page.updatedAt, ...posts.map((post) => post.updatedAt)].filter(
+        (date): date is string => Boolean(date),
+      );
+      return { ...page, updatedAt: dates.sort().at(-1) };
+    },
+  },
 ];
 
 /**
@@ -98,6 +119,9 @@ export async function routes(): Promise<typeof ROUTES> {
   const posts = await getPosts();
   return [
     ...ROUTES,
-    ...posts.map((post) => ({ path: postPath(post.slug), load: async () => post })),
+    ...posts.map((post) => ({
+      path: postPath(post.slug),
+      load: async () => ({ ...post, pictures: [post.image] }),
+    })),
   ];
 }

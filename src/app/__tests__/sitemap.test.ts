@@ -139,6 +139,39 @@ describe("the sitemap", () => {
     jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
   });
 
+  it("dates the articles page by the newer of its own edit and its newest article's", async () => {
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDoc: (id: string) => object;
+      seedDocs: (type: string) => { slug: string }[];
+    };
+    const blog = () => sitemap().then((all) => all.find((e) => e.url.endsWith("/blog")));
+    const own = "2026-11-14T08:00:00Z";
+    const article = "2026-11-20T08:00:00Z";
+    jest
+      .mocked(getDoc)
+      .mockImplementation(async (id: string) =>
+        id === "blogPage" ? { ...seed.seedDoc(id), updatedAt: own } : seed.seedDoc(id),
+      );
+    jest
+      .mocked(getDocs)
+      .mockImplementation(async (type: string) =>
+        seed.seedDocs(type).map((doc, i) => (i === 1 ? { ...doc, updatedAt: article } : doc)),
+      );
+    try {
+      expect((await blog())?.lastModified).toBe(article);
+      // An article older than the page leaves the page's own date.
+      jest
+        .mocked(getDocs)
+        .mockImplementation(async (type: string) =>
+          seed.seedDocs(type).map((doc) => ({ ...doc, updatedAt: "2026-11-01T08:00:00Z" })),
+        );
+      expect((await blog())?.lastModified).toBe(own);
+    } finally {
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+      jest.mocked(getDocs).mockImplementation(async (type: string) => seed.seedDocs(type));
+    }
+  });
+
   it("invents no date for a document that has none", async () => {
     // The seed carries no edit times; Sanity always does.
     for (const entry of await sitemap()) expect(entry).not.toHaveProperty("lastModified");

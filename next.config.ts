@@ -34,6 +34,22 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // Two addresses that should not answer as they did (2026-12-04): /index
+  // served the whole homepage with a 200, and /apple-touch-icon.png, the
+  // default address some clients ask for, sent the 242KB 404 page. Pages
+  // link /apple-icon.png, the file Next serves from src/app.
+  async redirects() {
+    return [
+      { source: "/index", destination: "/", permanent: true },
+      { source: "/apple-touch-icon.png", destination: "/apple-icon.png", permanent: true },
+      {
+        source: "/apple-touch-icon-precomposed.png",
+        destination: "/apple-icon.png",
+        permanent: true,
+      },
+    ];
+  },
+
   async headers() {
     // The e2e suite serves plain HTTP on loopback. HSTS and
     // upgrade-insecure-requests both make WebKit refuse those assets, so they
