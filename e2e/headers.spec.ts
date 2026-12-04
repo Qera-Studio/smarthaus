@@ -41,11 +41,11 @@ for (const route of ROUTES) {
       const strict = (await request.get(route)).headers()["content-security-policy-report-only"];
       expect(strict, "report-only policy present").toBeTruthy();
       const policy = directives(strict!);
-      // 'self', the consent and splash boot scripts by their hashes, and the
-      // Draco decoder's wasm. No 'unsafe-inline': that is what makes this
-      // policy strict.
+      // 'self' and the consent and splash boot scripts by their hashes. No
+      // 'unsafe-inline': that is what makes this policy strict. No
+      // 'wasm-unsafe-eval' either, since the villa's decoder left (2026-12-04).
       expect(policy["script-src"]).toMatch(
-        /^'self' 'sha256-[A-Za-z0-9+/]{43}=' 'sha256-[A-Za-z0-9+/]{43}=' 'wasm-unsafe-eval'$/,
+        /^'self' 'sha256-[A-Za-z0-9+/]{43}=' 'sha256-[A-Za-z0-9+/]{43}='$/,
       );
       expect(policy["style-src"]).toBe("'self'");
       expect(policy["report-uri"]).toBe("/api/csp-report");

@@ -101,39 +101,15 @@ const nextConfig: NextConfig = {
     const csp = (strict: boolean, studio = false, preview = false) =>
       [
         "default-src 'self'",
-        // React's dev-only debugging (callstack reconstruction) requires
-        // 'unsafe-eval'. Dev server only — never emitted in production.
-        // 'wasm-unsafe-eval' is for the hero's Draco decoder
-        // (public/draco/draco_decoder.wasm), which decompresses the
-        // villa model's geometry. The villa glTF declares
-        // KHR_draco_mesh_compression in `extensionsRequired`, so the
-        // model cannot be read at all without it.
-        //
-        // NARROWER than it sounds, and not a step toward 'unsafe-eval':
-        // it permits WebAssembly compilation ONLY, and still forbids
-        // JavaScript string evaluation. The wasm is served from our own
-        // origin under default-src 'self' — no CDN, no third-party
-        // origin — so the only module that can be compiled is one we
-        // ship.
-        //
-        // Reviewed against Security System §8 (headers): the directive
-        // widens script execution, which is why it is stated here with
-        // its reason rather than added quietly, and why the decoder is
-        // self-hosted rather than pulled from a public CDN.
-        //
         // React's dev-only debugging (callstack reconstruction) needs
         // full 'unsafe-eval'. Dev server only — never in production.
-        `script-src 'self'${studio ? "" : clarity.script + ga4.script}${strict ? ` ${CONSENT_BOOT_HASH} ${SPLASH_BOOT_HASH}` : " 'unsafe-inline'"} 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-        // DRACOLoader builds its decoder worker from a Blob, so the
-        // worker's URL is blob: rather than a file on our origin.
-        // Without this directive workers fall back to script-src, which
-        // has no blob: source, and every decode fails.
         //
-        // Scoped to workers alone: it does NOT allow blob: as a script
-        // or frame source. The blob is assembled in our own code from
-        // the decoder we ship, not from anything a user or third party
-        // can influence.
-        "worker-src 'self' blob:",
+        // No 'wasm-unsafe-eval' and no worker-src since 2026-12-04: they were
+        // for the villa hero's Draco decoder (public/draco/), which compiles
+        // wasm in a worker built from a blob:, and the villa has been
+        // unmounted since 2026-09-28. Mounting it again needs both back,
+        // with the reasoning AGENTS.md keeps under three.js.
+        `script-src 'self'${studio ? "" : clarity.script + ga4.script}${strict ? ` ${CONSENT_BOOT_HASH} ${SPLASH_BOOT_HASH}` : " 'unsafe-inline'"}${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
         `style-src 'self'${strict ? "" : " 'unsafe-inline'"}`,
         `img-src 'self' data:${studio ? sanity.img : clarity.img + ga4.img}`,
         `font-src 'self'${studio ? sanity.font : ""}`,

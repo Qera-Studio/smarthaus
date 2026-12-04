@@ -122,7 +122,7 @@ flowchart LR
 - **Server first.** Every page is a Server Component. `'use client'` is a short, named list in [`CLAUDE.md`](CLAUDE.md#client-components--the-short-list), and each entry earns its place.
 - **No database.** A lead is an email. When a CRM exists, that changes. Not before.
 - **No third party on first load.** No pixel, no chat widget, no tag manager. Sanity's pictures reach visitors through Next's image optimiser on our own domain, so the browser never talks to Sanity. GA4 and Clarity are wired behind the consent banner and switched off: each loads only when its id is set.
-- **CSP is `default-src 'self'`.** The widenings are `'wasm-unsafe-eval'` and a `blob:` worker for the self-hosted Draco decoder, and `'unsafe-inline'`, an accepted risk; each is reasoned inline in [`next.config.ts`](next.config.ts). A stricter report-only twin, without `'unsafe-inline'`, runs alongside it, and both report to `/api/csp-report`. `/studio` and draft preview get a policy of their own that lets the Studio reach Sanity.
+- **CSP is `default-src 'self'`.** The one widening is `'unsafe-inline'`, an accepted risk, reasoned inline in [`next.config.ts`](next.config.ts). A stricter report-only twin, without `'unsafe-inline'`, runs alongside it, and both report to `/api/csp-report`. `/studio` and draft preview get a policy of their own that lets the Studio reach Sanity.
 
 ---
 

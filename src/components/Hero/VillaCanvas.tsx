@@ -216,9 +216,9 @@ export function VillaCanvas({
       // can run wasm, so the JS path is dead weight. 248KB, fetched once and
       // cached, and only on devices that passed every gate above.
       //
-      // It needs 'wasm-unsafe-eval' in script-src; that directive ships in
-      // next.config.ts alongside this, per the AGENTS.md rule that a CSP
-      // change lands in the same change as the dependency that needs it.
+      // It needs 'wasm-unsafe-eval' in script-src and worker-src 'self'
+      // blob:, removed from next.config.ts on 2026-12-04 while this is
+      // unmounted. Mounting it again puts both back in the same change.
       const draco = new DRACOLoader();
       draco.setDecoderPath("/draco/");
       const loader = new GLTFLoader();

@@ -363,7 +363,7 @@ One more `../` per directory level below these. Every file named here exists; `s
 
 ## CSP and third-party domains
 
-The CSP in `next.config.ts` is `default-src 'self'` plus the few widenings recorded below, each with its reason (the Draco decoder's `'wasm-unsafe-eval'` and `blob:` worker, and `'unsafe-inline'` for scripts and styles, which is an accepted risk in `docs/launch-gate/accepted-risks.md`). No third-party origin is allowed on the marketing pages; `/studio` has its own policy, below. As third parties are added, update the CSP **in the same PR that adds the dependency**. Never leave a CSP update for later — it will break in production.
+The CSP in `next.config.ts` is `default-src 'self'` plus one widening, `'unsafe-inline'` for scripts and styles, which is an accepted risk in `docs/launch-gate/accepted-risks.md`. The Draco decoder's `'wasm-unsafe-eval'` and `blob:` worker were removed on 2026-12-04, since the villa that needed them is unmounted (below). No third-party origin is allowed on the marketing pages; `/studio` has its own policy, below. As third parties are added, update the CSP **in the same PR that adds the dependency**. Never leave a CSP update for later — it will break in production.
 
 The policy is built once, by `csp(strict)` in `next.config.ts`, and sent twice: enforced, and as a `Content-Security-Policy-Report-Only` twin that drops `'unsafe-inline'` from `script-src` and `style-src`, and allows our two inline scripts, the consent boot script (`src/lib/consent-boot.ts`) and the splash boot script (`src/lib/splash-boot.ts`), by their SHA-256 hashes. The hashes are in the strict policy only: a policy that lists a hash makes browsers ignore its `'unsafe-inline'`, which in the enforced policy would block every inline script Next emits. Both report to `/api/csp-report` (`report-uri` for Firefox and Safari, `report-to csp-endpoint` via `Reporting-Endpoints` for Chromium). The endpoint is rate-limited, capped at 16KB, schema-checked, strips query strings, and logs each distinct violation once an hour as one `csp-violation` JSON line. `e2e/headers.spec.ts` asserts the two policies differ only by `'unsafe-inline'` and those hashes, and `e2e/consent-boot.spec.ts` and `e2e/splash.spec.ts` that each hash matches the script the page serves.
 
@@ -373,11 +373,13 @@ The policy is built once, by `csp(strict)` in `next.config.ts`, and sent twice: 
 
 None. Sanity's images reach visitors through Next's image optimiser on our own domain, so the marketing pages' `img-src` needs no Sanity origin (decided 2026-11-11).
 
-**The hero's Draco decoder is the one CSP widening that has shipped.** It adds
-`'wasm-unsafe-eval'` to `script-src` and `worker-src 'self' blob:`, and adds no
-new origin — the decoder is served from `public/draco/` under
-`default-src 'self'`. Both directives are stated with their reasoning inline in
-`next.config.ts`, and the decision is recorded under the three.js section below.
+**The hero's Draco decoder's widening is removed** (2026-12-04). It added
+`'wasm-unsafe-eval'` to `script-src` and `worker-src 'self' blob:`, and no new
+origin, for the villa, which has been unmounted since 2026-09-28; nothing else
+compiles wasm or builds a worker (the Studio included). Mounting the villa
+again puts both back in the same change, with the reasoning kept under the
+three.js section below. `e2e/headers.spec.ts` holds the strict `script-src` to
+`'self'` and the two hashes.
 
 **Vercel Analytics and Speed Insights needed no CSP change, and the rows that said otherwise are gone.** They listed `vitals.vercel-insights.com` and `va.vercel-scripts.com`, which were the v1 external domains. Version 2 of both packages serves from first-party paths — `/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js` — which `default-src 'self'` already allows. Verified by loading the page with the CSP live and watching for violations: none.
 
@@ -694,7 +696,8 @@ motion`, `Save-Data`, 2g/3g and any WebGL failure keep the poster and load
   model cannot be parsed at all.
 
   **What it costs in policy, stated plainly.** Two directives in
-  `next.config.ts`:
+  `next.config.ts`, removed on 2026-12-04 while the villa is unmounted, and
+  needed again the day it returns:
   - `'wasm-unsafe-eval'` in `script-src` — permits WebAssembly compilation
     **only**, and still forbids JavaScript string evaluation. It is not a step
     toward `'unsafe-eval'`.
