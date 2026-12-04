@@ -93,6 +93,10 @@ test.describe("the Studio's CSP", () => {
 });
 
 test.describe("the Studio page", () => {
+  // Sanity's Studio asks its own font host for Inter, which refuses this
+  // origin's preflight, and the Studio falls back to a system face. Editors
+  // only, and Sanity's to change (2.1.0, section 9).
+  test.use({ consoleAllow: [/design-system-static\.sanity\.io\/\S+\.woff2/] });
   test("stands alone: only main is drawn, no nav, footer, bar or banner", async ({ page }) => {
     await page.goto("/studio");
     await expect(page.locator("[data-studio]")).toBeAttached();

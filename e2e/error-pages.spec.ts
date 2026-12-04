@@ -6,6 +6,10 @@ import { expectAccessible } from "./checks";
  * throws under Playwright and is a 404 everywhere else.
  */
 
+// The page throws on purpose, and React logs the error its boundary caught,
+// under its production code for a Server Component's error.
+test.use({ consoleAllow: [/^Error: Minified React error #441;/] });
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/e2e-error");
 });

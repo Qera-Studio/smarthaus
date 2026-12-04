@@ -79,6 +79,11 @@ test.describe("404 particle physics", () => {
   // measurement started failing on iPhone 14 at a viewport it was never tuned
   // for. The intent was always "desktop"; this states it.
   test.use({ viewport: { width: 1440, height: 900 } });
+  // These tests read the canvas back to count particles, and Chromium tells
+  // them a canvas made for reading would be faster. The page never reads it.
+  test.use({
+    consoleAllow: [/Multiple readback operations using getImageData are faster with/],
+  });
 
   test.beforeEach(({ isMobile }) => {
     if (isMobile) test.skip();

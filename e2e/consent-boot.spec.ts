@@ -10,6 +10,14 @@ import { expectHydrated, withConsentDecided } from "./checks";
  */
 const banner = (page: Page) => page.getByRole("region", { name: "Cookie preferences" });
 
+// The bundles are blocked on purpose, and the browser says so for each one.
+test.use({
+  consoleAllow: [
+    /^Failed to load resource: net::ERR_FAILED \(\S+\/_next\/static\/chunks\/\S+\)$/,
+    /^Web Inspector blocked \S+\/_next\/static\/chunks\/\S+ from loading/,
+  ],
+});
+
 /** Scripts only: the stylesheets share the chunks folder, and the CSS gate is under test. */
 async function blockBundles(page: Page) {
   await page.route("**/_next/static/chunks/**", (route) =>

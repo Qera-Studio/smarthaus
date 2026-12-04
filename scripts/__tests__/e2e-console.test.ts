@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { EXPECTED_CONSOLE, expected } from "../../e2e/console";
+import { EXPECTED_CONSOLE, expected, said } from "../../e2e/console";
 
 /**
  * The clean-console gate's exceptions (e2e/console.ts). Each must let through
@@ -16,13 +16,84 @@ const none = new Set<string>();
 const line = (text: string, url = "http://127.0.0.1:3210/") => ({ text, url });
 
 describe("the console lines a test may hear", () => {
-  it("are four, each with its reason", () => {
+  it("are seven, each with its reason", () => {
     expect(EXPECTED_CONSOLE.map((known) => known.why)).toEqual([
       "the strict CSP twin's reports",
       "the report endpoint refusing a report",
       "WebKit ignoring COEP credentialless",
       "headless Chromium's GPU stall",
+      "the files of a page Next fetched ahead",
+      "WebKit cancelling Next's prefetch as the page leaves",
+      "Sanity's CDN slower than the image optimiser waits",
     ]);
+  });
+
+  it("let through the image optimiser timing out on Sanity's CDN, and nothing else it answers", () => {
+    const timedOut =
+      "Failed to load resource: the server responded with a status of 504 (Gateway Timeout)";
+    const sanity =
+      "http://127.0.0.1:3210/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fnqc5m5ls%2Fci%2Fa-2560x1707.jpg&w=1080&q=75";
+    expect(expected(line(timedOut, sanity), none, [])).toBe(true);
+    // Our own picture, or another host's, timing out is still a failure.
+    expect(
+      expected(
+        line(timedOut, "http://127.0.0.1:3210/_next/image?url=%2Fabout%2Fa.jpg&w=1080&q=75"),
+        none,
+        [],
+      ),
+    ).toBe(false);
+    expect(expected(line(timedOut, "http://127.0.0.1:3210/api/lead"), none, [])).toBe(false);
+    expect(
+      expected(
+        line(
+          "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          sanity,
+        ),
+        none,
+        [],
+      ),
+    ).toBe(false);
+  });
+
+  const unused = (file: string, words = "Please make sure it wasn't preloaded for nothing.") =>
+    `The resource http://127.0.0.1:3210${file} was preloaded using link preload but not used within a few seconds from the window's load event. ${words}`;
+
+  it("let through another page's stylesheets, fetched ahead, on any page and in both browsers", () => {
+    const css = "/_next/static/chunks/3-_9vkpn9gian.css";
+    expect(expected(line(unused(css)), none, [])).toBe(true);
+    expect(expected(line(unused(css), ""), none, [])).toBe(true);
+    expect(
+      expected(line(unused(css, "Please make sure it has an appropriate `as` value.")), none, []),
+    ).toBe(true);
+  });
+
+  it("let through the homepage's first screen on another page, never on the homepage", () => {
+    for (const file of ["/hero/glass/ground.webp", "/hero/brands/tis.png"]) {
+      expect(expected(line(unused(file), "http://127.0.0.1:3210/about"), none, [])).toBe(true);
+      expect(expected(line(unused(file), "http://127.0.0.1:3210/"), none, [])).toBe(false);
+      expect(expected(line(unused(file), ""), none, [])).toBe(false);
+    }
+  });
+
+  it("stop a page's own picture preloaded and not used, and a script", () => {
+    for (const file of ["/about/icons/visit.svg", "/_next/static/chunks/0abc.js"]) {
+      expect(expected(line(unused(file), "http://127.0.0.1:3210/about"), none, [])).toBe(false);
+    }
+  });
+
+  it("let through WebKit failing a prefetch as the page leaves, and no other refused fetch", () => {
+    const leaving = "/127.0.0.1:3210/blog?_rsc=JXA8ZHAgSBb7qYQG due to access control checks.";
+    expect(expected({ text: leaving, url: "" }, none, [])).toBe(true);
+    expect(
+      expected(
+        {
+          text: "Fetch API cannot load http://127.0.0.1:3210/api/lead due to access control checks.",
+          url: "",
+        },
+        none,
+        [],
+      ),
+    ).toBe(false);
   });
 
   it("let through the strict twin's reports, in Chromium's words and WebKit's", () => {
@@ -106,6 +177,21 @@ describe("the console lines a test may hear", () => {
     );
   });
 
+  it("print a line as its text and then its address, or no url", () => {
+    expect(said(line("x", "http://127.0.0.1:3210/a"))).toBe("x (http://127.0.0.1:3210/a)");
+    expect(said(line("x", ""))).toBe("x (no url)");
+  });
+
+  it("match a test's own allowance against the address too", () => {
+    const allow = [/fonts\.example\/\S+\.woff2/];
+    expect(
+      expected(line("Failed to load resource", "https://fonts.example/a.woff2"), none, allow),
+    ).toBe(true);
+    expect(
+      expected(line("Failed to load resource", "https://other.example/a.woff2"), none, allow),
+    ).toBe(false);
+  });
+
   it("let through what a test names, and only that", () => {
     const allow = [/^Uncaught Error: e2e/];
     expect(expected(line("Uncaught Error: e2e boom"), none, allow)).toBe(true);
@@ -134,6 +220,10 @@ describe("the fixture that holds it", () => {
   it("listens to every console line and every uncaught error, and fails on what is left", () => {
     expect(fixtures).toContain('page.on("console"');
     expect(fixtures).toContain('page.on("pageerror"');
+    // A page error goes through the same list as a console line.
+    expect(fixtures).toContain(
+      'expected({ text: error.message, url: "" }, documents, consoleAllow)',
+    );
     expect(fixtures).toContain("the console was not clean");
   });
 

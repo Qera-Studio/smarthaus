@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { test as base, type Page } from "@playwright/test";
 
 import { SPLASH_SEEN_KEY } from "../src/lib/splash-boot";
-import { expected } from "./console";
+import { expected, said } from "./console";
 
 export { expect, devices, type Locator, type Page } from "@playwright/test";
 
@@ -208,11 +208,11 @@ export const test = base.extend<
       page.on("console", (message) => {
         const line = { text: message.text(), url: message.location().url };
         if (!expected(line, documents, consoleAllow)) {
-          heard.push(`${message.type()}: ${line.text} (${line.url || "no url"})`);
+          heard.push(`${message.type()}: ${said(line)}`);
         }
       });
       page.on("pageerror", (error) => {
-        if (!consoleAllow.some((pattern) => pattern.test(error.message))) {
+        if (!expected({ text: error.message, url: "" }, documents, consoleAllow)) {
           heard.push(`pageerror: ${error.message}`);
         }
       });
