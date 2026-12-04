@@ -845,7 +845,7 @@ test.describe("keyboard", () => {
   }) => {
     // Found 2026-11-21 on CI (focus-visible.spec.ts): the reveal clamped to
     // the first pass, so once currentTime had run past it, as a minute on the
-    // page or a glide back leaves it, the strip went to that pass's end and
+    // page leaves it (a glide back did too, until 2026-12-04), the strip went to that pass's end and
     // the focused card a whole copy's width off screen. A focus, not a Tab,
     // so every engine runs it: the reveal is in the focus event.
     await expectHydrated(page);

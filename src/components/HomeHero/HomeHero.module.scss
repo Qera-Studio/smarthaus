@@ -521,13 +521,6 @@ $hero-lede-words: 24;
       animation-play-state: paused, running;
     }
 
-    // A scroll runs it even while hover, focus or the pause button holds the
-    // drift: the scroll is the visitor's own hand (StripControls). Before
-    // the rule below, so a drag still wins.
-    .strip[data-gliding] .track {
-      animation-play-state: running;
-    }
-
     // Held still under a dragging hand, mouse or finger (StripControls).
     .strip[data-dragging] .track {
       animation-play-state: paused, running;

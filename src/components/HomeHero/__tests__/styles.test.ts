@@ -567,14 +567,17 @@ describe("HomeHero.module.scss", () => {
       expect(rule(`${gate} .track`, motion())).toMatch(/animation-composition:\s*replace, add/);
     });
 
-    test("a scroll runs the strip through hover and the pause button, but not a drag", () => {
+    // The scroll's glide is an animation of its own over the drift
+    // (StripControls), which hover and the pause button do not hold, so the
+    // stylesheet has nothing to run through them.
+    test("no rule runs the drift through hover for a glide", () => {
+      expect(motion()).not.toContain("data-gliding");
+    });
+
+    test("a drag holds the drift after hover and pause do", () => {
       const m = motion();
-      expect(rule(".strip[data-gliding] .track", m)).toMatch(/animation-play-state:\s*running/);
-      expect(m.indexOf(".strip[data-gliding] .track")).toBeGreaterThan(
-        m.indexOf(".strip[data-paused] .track"),
-      );
       expect(m.indexOf(".strip[data-dragging] .track")).toBeGreaterThan(
-        m.indexOf(".strip[data-gliding] .track"),
+        m.indexOf(".strip[data-paused] .track"),
       );
     });
 

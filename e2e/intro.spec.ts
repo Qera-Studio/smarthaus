@@ -1,3 +1,4 @@
+import { GLIDE_TAU_MS, PHONE_SCROLL_SPEED, SCROLL_SPEED } from "../src/components/HomeHero/glide";
 import { expectAccessible } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
@@ -312,19 +313,33 @@ test.describe("the page's scroll", () => {
     expect(added(before, await drift(page))).toBeLessThan(-1_000);
   });
 
-  test("never jumps: a scroll changes the speed, then eases back to the drift", async ({
+  test("never jumps: a scroll runs the strip on over time, as far as its ease has come", async ({
     page,
   }) => {
-    const firstCardX = () =>
-      page
-        .locator("[data-hero-strip] li")
-        .first()
-        .evaluate((el) => el.getBoundingClientRect().x);
-    const x = await firstCardX();
+    const track = page.locator("[data-hero-strip] > *").first();
+    const x = await track
+      .locator("li")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().x);
+    const wide = await page.evaluate(() => matchMedia("(min-width: 1024px)").matches);
     await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    // Well short of the 850px it comes to in all, a frame or two in.
-    expect(Math.abs((await firstCardX()) - x)).toBeLessThan(600);
+    // A frame in: how far the first card has come, and how long the glide has
+    // run. Its own clock, not a fixed allowance, so a slow frame on a busy
+    // runner (610px in one, 2026-11-30) finds it further on and still short.
+    const { moved, ran } = await track.evaluate(async (el, start) => {
+      await new Promise(requestAnimationFrame);
+      const glide = el.getAnimations().find((animation) => !(animation instanceof CSSAnimation));
+      return {
+        moved: start - el.querySelector("li")!.getBoundingClientRect().x,
+        ran: Number(glide?.currentTime),
+      };
+    }, x);
+    const all = 400 * (wide ? SCROLL_SPEED : PHONE_SCROLL_SPEED);
+    expect(ran).toBeGreaterThanOrEqual(0);
+    expect(moved).toBeGreaterThan(0);
+    // The drift's own few pixels on top, in the time it ran.
+    expect(moved).toBeLessThan(all * (1 - Math.exp(-ran / GLIDE_TAU_MS)) + 20);
+    expect(moved).toBeLessThan(all);
     await expect.poll(async () => (await drift(page)).rate, { timeout: 8_000 }).toBe(1);
   });
 
