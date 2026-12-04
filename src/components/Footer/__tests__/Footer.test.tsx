@@ -7,14 +7,15 @@ import { SOCIAL_ICONS } from "../socials";
 import { NEW_TAB, pageMessage } from "../../../lib/contact";
 import { renderServer } from "../../../__tests__/helpers/server";
 
+let mockPathname: string | null = "/";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+
 // The profiles are content (siteSettings.socials); the glyphs are code. Joined
 // here, as the footer joins them. The seed is what the ci dataset holds.
 const SOCIALS = SITE_SETTINGS.socials.map((social) => ({
   ...social,
   ...(SOCIAL_ICONS[social.id] as { path?: string; src?: string }),
 }));
-
-jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 beforeEach(async () => {
   await renderServer(<Footer />);
@@ -46,8 +47,7 @@ describe("Footer", () => {
     for (const social of SOCIALS) {
       const link = screen.getByRole("link", { name: social.label + NEW_TAB });
       // WhatsApp always goes to the number in the settings, whatever its href,
-      // and starts the message with the page it was sent from (here, none
-      // yet: "/").
+      // and starts the message with the page it was sent from (here, "/").
       const href =
         social.id === "whatsapp"
           ? `https://wa.me/${SITE_SETTINGS.contact.whatsapp}?text=${encodeURIComponent(pageMessage("/"))}`
@@ -128,5 +128,52 @@ describe("the footer's hover roll", () => {
     expect(labels).toEqual(expect.arrayContaining(["+971 54 375 5150", "hello@smarthaus.ae"]));
     const phone = rolls().find((el) => text(el) === "+971 54 375 5150")!;
     expect(phone.children.length).toBeGreaterThan(1);
+  });
+});
+
+describe("the footer's location marks", () => {
+  // WCAG 2.4.8: the footer reaches the pages the primary nav does not, so it
+  // says which is being read. Rendered again for each path.
+  const at = async (path: string) => {
+    document.body.innerHTML = "";
+    mockPathname = path;
+    await renderServer(<Footer />);
+  };
+  const marked = () =>
+    [...document.querySelectorAll('footer [aria-current="page"]')].map((el) =>
+      el.getAttribute("href"),
+    );
+
+  afterAll(() => {
+    mockPathname = "/";
+  });
+
+  it("marks the page being read in the pages list", async () => {
+    await at("/faq");
+    expect(marked()).toEqual(["/faq"]);
+  });
+
+  it("marks a legal page in the legal list", async () => {
+    await at("/privacy");
+    expect(marked()).toEqual(["/privacy"]);
+  });
+
+  it("marks Solutions on a solution page, and never the install list, which shares its address", async () => {
+    await at("/solutions/cameras");
+    expect(marked()).toEqual(["/solutions"]);
+    const install = screen.getByRole("list", { name: SITE_SETTINGS.footer.installTitle });
+    expect(install.querySelector("[aria-current]")).toBeNull();
+  });
+
+  it("marks nothing on the homepage, which the footer does not list", async () => {
+    await at("/");
+    expect(marked()).toEqual([]);
+  });
+
+  it("gives the sitemap a plain link, a file the router should not fetch or mark", async () => {
+    await at("/sitemap.xml");
+    const sitemap = screen.getByRole("link", { name: /Sitemap/ });
+    expect(sitemap).toHaveAttribute("href", "/sitemap.xml");
+    expect(sitemap).not.toHaveAttribute("aria-current");
   });
 });

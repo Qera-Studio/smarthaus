@@ -89,7 +89,7 @@ test("the header reads in order: skip, the contact bar, home, every nav link, th
     bar.getByRole("link", { name: /^call us at/ }),
     bar.getByRole("link", { name: /^mail us at/ }),
     bar.getByRole("link", { name: /^whatsapp at/ }),
-    header.getByRole("link", { name: "Smarthaus — home" }).last(),
+    header.getByRole("link", { name: "Smarthaus, home" }).last(),
     ...NAV_LINKS.flatMap((link) => [
       // Solutions is the button that opens its menu (2026-12-04).
       header.getByRole(link.href === "/solutions" ? "button" : "link", {

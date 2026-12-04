@@ -3,6 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { OPEN_PREFERENCES_EVENT, PREFERENCES_ROUTE } from "../../../lib/consent";
 import { PreferencesLink } from "../PreferencesLink";
 
+let mockPathname: string | null = "/";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+
 function setup() {
   const opened = jest.fn();
   window.addEventListener(OPEN_PREFERENCES_EVENT, opened);
@@ -12,6 +15,24 @@ function setup() {
 }
 
 describe("PreferencesLink", () => {
+  afterEach(() => {
+    mockPathname = "/";
+  });
+
+  it("is marked as the page being read on its own page", () => {
+    mockPathname = PREFERENCES_ROUTE;
+    const { link, done } = setup();
+    expect(link).toHaveAttribute("aria-current", "page");
+    done();
+  });
+
+  it("is not marked anywhere else", () => {
+    mockPathname = "/privacy";
+    const { link, done } = setup();
+    expect(link).not.toHaveAttribute("aria-current");
+    done();
+  });
+
   it("is a real link to the withdrawal route, the no-JS path", () => {
     const { link, done } = setup();
     expect(link).toHaveAttribute("href", PREFERENCES_ROUTE);

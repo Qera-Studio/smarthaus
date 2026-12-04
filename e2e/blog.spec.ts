@@ -200,7 +200,7 @@ test.describe("the review's fixes", () => {
     // hidden at rest, at the same place.
     const logo = (await page
       .getByRole("banner")
-      .getByRole("link", { name: "Smarthaus — home" })
+      .getByRole("link", { name: "Smarthaus, home" })
       .boundingBox())!;
     const back = (await page.getByRole("link", { name: "Back" }).boundingBox())!;
     expect(Math.abs(back.x - logo.x)).toBeLessThanOrEqual(2);

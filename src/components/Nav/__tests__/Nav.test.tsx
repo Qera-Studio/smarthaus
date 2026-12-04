@@ -132,7 +132,7 @@ describe("Nav", () => {
     for (const name of ["brandMark", "brandFull"]) {
       const link = within(slot(name)).getByRole("link");
       expect(link).toHaveAttribute("href", "/");
-      expect(link).toHaveAccessibleName("Smarthaus — home");
+      expect(link).toHaveAccessibleName("Smarthaus, home");
     }
   });
 

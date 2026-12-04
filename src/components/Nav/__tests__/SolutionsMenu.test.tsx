@@ -108,6 +108,29 @@ function click(target: Element, init: MouseEventInit = {}) {
 
 describe("SolutionsMenu", () => {
   describe("the list", () => {
+    afterEach(() => {
+      mockPathname = "/";
+    });
+
+    it("marks the solution whose page is open, and only it", () => {
+      mockPathname = "/solutions/cameras";
+      const { links } = setup();
+      const marked = links.filter((link) => link.getAttribute("aria-current") === "page");
+      expect(marked.map((link) => link.getAttribute("href"))).toEqual(["/solutions/cameras"]);
+    });
+
+    it("marks nothing elsewhere", () => {
+      mockPathname = "/pricing";
+      const { links } = setup();
+      expect(links.some((link) => link.hasAttribute("aria-current"))).toBe(false);
+    });
+
+    it("never marks a solution without a page, though it shares the menu's address", () => {
+      mockPathname = SOLUTIONS_MENU_HREF;
+      const { links } = setup({ menu: UNPAGED });
+      expect(links[1]).toHaveAttribute("href", SOLUTIONS_MENU_HREF);
+      expect(links.some((link) => link.hasAttribute("aria-current"))).toBe(false);
+    });
     it("names the eight solutions, in order", () => {
       const { links } = setup();
       expect(links.map((link) => link.textContent)).toEqual(

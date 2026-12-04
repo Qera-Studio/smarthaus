@@ -77,10 +77,18 @@ export async function expectNoHorizontalOverflow(page: Page) {
 /**
  * No em dash anywhere in the scope, the house copy rule. `textContent`, not
  * `innerText`: a closed <details> hides its answer from the rendered text, and
- * that is exactly the copy most likely to be pasted in from elsewhere.
+ * that is exactly the copy most likely to be pasted in from elsewhere. And the
+ * words a screen reader or a hover reads that are not text: `aria-label`,
+ * `alt` and `title` (the logo's label carried one on every page until
+ * 2026-12-04, unseen by a check of text alone).
  */
 export async function expectNoEmDash(scope: Locator) {
-  const text = (await scope.textContent()) ?? "";
+  const text = await scope.evaluate((root) => {
+    const said = [...root.querySelectorAll("[aria-label], [alt], [title]")].flatMap((el) =>
+      ["aria-label", "alt", "title"].map((name) => el.getAttribute(name) ?? ""),
+    );
+    return [root.textContent ?? "", ...said].join(" ");
+  });
   const at = text.indexOf("—");
   expect(
     at,

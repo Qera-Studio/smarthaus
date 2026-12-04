@@ -64,7 +64,7 @@ function sample(
       new Promise<{ frames: Frame[]; settled: boolean; why: string }>((resolve) => {
         const header = document.querySelector("header")!;
         const [mark, full] = Array.from(
-          header.querySelectorAll<HTMLElement>('span > a[aria-label="Smarthaus — home"]'),
+          header.querySelectorAll<HTMLElement>('span > a[aria-label="Smarthaus, home"]'),
         );
         const links = header.querySelector<HTMLElement>("nav ul")!;
         const cta = header.querySelector<HTMLElement>('a[href="/contact"]')!;

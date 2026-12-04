@@ -737,7 +737,7 @@
 
     // The inactive lockup is faded AND taken out of the a11y tree. Opacity
     // alone leaves both links focusable and announced: measured, the nav
-    // exposed two "Smarthaus — home" links and two tab stops. `visibility`
+    // exposed two "Smarthaus, home" links and two tab stops. `visibility`
     // does both jobs — it removes the element from the tree and from hit
     // testing — and unlike `display` it still animates, switching at the END
     // of the fade via its own zero-duration entry.

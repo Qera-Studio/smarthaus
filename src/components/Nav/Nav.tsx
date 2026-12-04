@@ -38,12 +38,12 @@ export async function Nav() {
   return (
     <NavShell
       brandMark={
-        <Link href="/" className={styles.logo} aria-label="Smarthaus — home">
+        <Link href="/" className={styles.logo} aria-label="Smarthaus, home">
           <Logo variant="mark" size={24} />
         </Link>
       }
       brandFull={
-        <Link href="/" className={styles.logo} aria-label="Smarthaus — home">
+        <Link href="/" className={styles.logo} aria-label="Smarthaus, home">
           <Logo size={19.2} />
         </Link>
       }

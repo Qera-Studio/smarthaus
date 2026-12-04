@@ -476,7 +476,7 @@ test.describe("the logo over the picture, from lg", () => {
   test.skip(({ isMobile }) => Boolean(isMobile), "the bar at rest is the desktop's");
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  const logo = (page: Page) => header(page).getByRole("link", { name: "Smarthaus — home" });
+  const logo = (page: Page) => header(page).getByRole("link", { name: "Smarthaus, home" });
   const LINEN = "rgb(240, 233, 221)"; // brown-100
   const ESPRESSO = "rgb(20, 17, 14)"; // brown-900, the ink on every other page
 
@@ -499,7 +499,7 @@ test.describe("the logo over the picture, from lg", () => {
     await expect(header(page)).toHaveAttribute("data-stuck", "true");
     // Both lockups: they cross-fade as the bar shrinks, so both are shown for
     // a moment, and neither may be light on the glass.
-    const lockups = header(page).locator('a[aria-label="Smarthaus — home"]');
+    const lockups = header(page).locator('a[aria-label="Smarthaus, home"]');
     await expect(lockups).toHaveCount(2);
     await expect(lockups.first()).toHaveCSS("color", ESPRESSO);
     await expect(lockups.last()).toHaveCSS("color", ESPRESSO);
@@ -713,7 +713,7 @@ test.describe("the opening, from the Solutions menu", () => {
       const link = await openMenuOn(page);
       await link.click();
       await expect.poll(async () => (await transitions(page))[0]?.finished).toBe(true);
-      await expect(header(page).getByRole("link", { name: "Smarthaus — home" })).toHaveCSS(
+      await expect(header(page).getByRole("link", { name: "Smarthaus, home" })).toHaveCSS(
         "color",
         "rgb(240, 233, 221)",
       );

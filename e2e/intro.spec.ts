@@ -201,7 +201,7 @@ test.describe("the homepage opening", () => {
 
     // Home by the footer's logo too: the nav's own transitions are not under
     // test here (nav-footer.spec.ts and nav-shrink.spec.ts have them).
-    await page.locator("footer").getByRole("link", { name: "Smarthaus — home" }).click();
+    await page.locator("footer").getByRole("link", { name: "Smarthaus, home" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator("[data-hero]")).toBeVisible();
     // Still the same document, so this was a soft navigation, not a reload.

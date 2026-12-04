@@ -250,6 +250,9 @@ export function SolutionsMenu({
               onPointerDown={(event) => event.pointerType === "touch" && warm(index)}
               onFocus={() => show(index)}
               onClick={(event) => open(event, index)}
+              // The solution whose page this is (WCAG 2.4.8). Only a page of
+              // its own: the others share the menu's address.
+              aria-current={item.page && item.href === pathname ? "page" : undefined}
             >
               {item.label}
             </Link>

@@ -3,9 +3,10 @@ import Link from "next/link";
 import { PREFERENCES_ROUTE } from "../../lib/consent";
 import { NEW_TAB } from "../../lib/contact";
 import { formatHours } from "../../lib/hours";
-import type { NavLink } from "../../lib/nav-links";
+import type { NavLink as NavLinkData } from "../../lib/nav-links";
 import { getSettings } from "../../sanity/content";
 import { PreferencesLink } from "../Consent";
+import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
 import { WhatsAppLink } from "../WhatsAppLink";
 import { BrandArt } from "./BrandArt";
@@ -39,7 +40,7 @@ export async function Footer() {
       <div className={styles.top}>
         <div className={styles.left}>
           <div className={styles.brand}>
-            <Link href="/" aria-label="Smarthaus — home">
+            <Link href="/" aria-label="Smarthaus, home">
               {/* BrandArt, not Logo: this branch is off main, where Logo has no
                   `variant` prop yet. Swap for <Logo variant="mark" /> once
                   feature/navbar lands. Sizing lives in the SCSS — the reset's
@@ -167,7 +168,7 @@ export async function Footer() {
         {/* One nav landmark with two labelled lists, rather than two sibling
             navs — fewer landmarks in the rotor for the same information. */}
         <nav className={styles.right} aria-label="Footer">
-          <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} />
+          <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} mark />
           <LinkColumn id="footer-install" title={text.installTitle} links={installLinks} />
         </nav>
       </div>
@@ -193,10 +194,16 @@ export async function Footer() {
                     <PreferencesLink className={styles.legalLink}>
                       <RollingText>{label}</RollingText>
                     </PreferencesLink>
-                  ) : (
-                    <Link className={styles.legalLink} href={href}>
+                  ) : FILE.test(href) ? (
+                    // A file, such as the sitemap, not a page: a plain link,
+                    // so the router neither prefetches it nor marks it.
+                    <a className={styles.legalLink} href={href}>
                       <RollingText>{label}</RollingText>
-                    </Link>
+                    </a>
+                  ) : (
+                    <NavLink className={styles.legalLink} href={href}>
+                      <RollingText>{label}</RollingText>
+                    </NavLink>
                   )}
                 </li>
               ))}
@@ -240,15 +247,26 @@ export async function Footer() {
   );
 }
 
+/** An address with an extension: a file, not a page. */
+const FILE = /\.[a-z]+$/;
+
+/**
+ * `mark` says which link is the page being read (aria-current, WCAG 2.4.8).
+ * Not the install column: its links share /solutions until it has its
+ * sections, so on any solution page every one of them would claim it.
+ */
 function LinkColumn({
   id,
   title,
   links,
+  mark = false,
 }: {
   id: string;
   title: string;
-  links: readonly NavLink[];
+  links: readonly NavLinkData[];
+  mark?: boolean;
 }) {
+  const Item = mark ? NavLink : Link;
   return (
     <div className={styles.linkCol}>
       {/* Labelled by the visible heading rather than a duplicated aria-label,
@@ -261,9 +279,9 @@ function LinkColumn({
             has its sections (nav-links.ts). */}
         {links.map(({ href, label }) => (
           <li key={label}>
-            <Link className={styles.link} href={href}>
+            <Item className={styles.link} href={href}>
               <RollingText>{label}</RollingText>
-            </Link>
+            </Item>
           </li>
         ))}
       </ul>

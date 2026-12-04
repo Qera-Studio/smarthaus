@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { OPEN_PREFERENCES_EVENT, PREFERENCES_ROUTE } from "../../lib/consent";
 
@@ -30,8 +31,16 @@ export function PreferencesLink({ className, children }: PreferencesLinkProps) {
     window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
   };
 
+  // On its own page it is the page being read (WCAG 2.4.8).
+  const here = usePathname() === PREFERENCES_ROUTE;
+
   return (
-    <a href={PREFERENCES_ROUTE} className={className} onClick={onClick}>
+    <a
+      href={PREFERENCES_ROUTE}
+      className={className}
+      onClick={onClick}
+      aria-current={here ? "page" : undefined}
+    >
       {children}
     </a>
   );

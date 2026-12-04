@@ -190,7 +190,10 @@ export function LegalToc({ sections, label }: LegalTocProps) {
     if (!active) return;
     // Only when the rail is actually scrollable, so this cannot nudge the page.
     if (list.scrollHeight <= list.clientHeight) return;
-    active.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // An explicit "smooth" beats the reduced-motion reset in _reset.scss, so
+    // the script asks, as every other one does.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    active.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, [activeId]);
 
   return (
