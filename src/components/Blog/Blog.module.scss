@@ -266,6 +266,11 @@
 
   .related {
     margin-block-start: $space-12;
+    // The grid reaches a cell past this box on both sides. Its clip-path hides
+    // that from sight but not from layout, so the overflow is clipped here:
+    // where the box is a 24px gutter from the screen (the homepage), the grid
+    // made the page 24px wider than the screen.
+    overflow-x: clip;
   }
 
   // At a solution page's foot, under the enquiry form's own 96px, and the

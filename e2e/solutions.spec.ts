@@ -515,6 +515,10 @@ test.describe("the logo over the picture, from lg", () => {
   // A logo is exempt from 1.4.3 and 1.4.11, so this holds it to the 3:1 of a
   // graphic by choice. axe cannot see through a picture, so it is measured:
   // the ground under the logo's box, the bar hidden, against brown-100.
+  // Hidden by opacity, not visibility: the lockups set visibility: visible
+  // for their cross-fade, which beats a hidden parent, so the logo's own
+  // light pixels were measured as ground (found 2026-12-04, at 2.6:1 on a
+  // ground that measures 5.3:1 alone).
   for (const slug of Object.keys(SOLUTION_PAGES)) {
     test(`stands 3:1 or better on its ground: ${slug}`, async ({ page }) => {
       await page.goto(`/solutions/${slug}`);
@@ -523,7 +527,7 @@ test.describe("the logo over the picture, from lg", () => {
         .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
         .toBeGreaterThan(0);
       const box = (await logo(page).boundingBox())!;
-      await header(page).evaluate((el) => (el.style.visibility = "hidden"));
+      await header(page).evaluate((el) => (el.style.opacity = "0"));
       const png = await page.screenshot({ clip: box, scale: "device" });
       const ground = await page.evaluate(async (b64) => {
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));

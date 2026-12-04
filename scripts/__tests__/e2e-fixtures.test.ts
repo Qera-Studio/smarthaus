@@ -96,8 +96,9 @@ describe("the shared checks", () => {
   });
 
   it("read text with textContent, which includes a closed <details>", () => {
-    expect(checks).toContain(".textContent()");
-    expect(checks).not.toContain(".innerText()");
+    // Read inside one evaluate, with the attributes a screen reader speaks.
+    expect(checks).toContain("root.textContent");
+    expect(checks).not.toContain(".innerText");
   });
 
   it("measure overflow against clientWidth with no slack", () => {
