@@ -185,6 +185,8 @@ export type FaqEntry = {
    * under the answer as a placeholder marker and the page stays out of search.
    */
   pending?: string;
+  /** /faq only: one of the questions its FAQPage data carries. */
+  structured?: boolean;
 };
 
 export type FaqCategory = {

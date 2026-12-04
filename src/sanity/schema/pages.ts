@@ -1,5 +1,5 @@
 // /faq, /pricing, /about and the coming-soon pages.
-import { closingCta, faqList } from "./faq";
+import { closingCta, faqDataRule, faqList, structuredFaqList } from "./faq";
 import {
   list,
   obj,
@@ -32,10 +32,17 @@ export const faqPage = singleton("faqPage", "FAQ page", [
         plain("id", "Anchor"),
         str("title", "Title"),
         optional(str("short", "Short title, for the contents rail")),
-        faqList("entries", "Questions"),
+        structuredFaqList("entries", "Questions"),
       ],
       "title",
     ),
+    {
+      validation: (rule) =>
+        rule
+          .required()
+          .min(1)
+          .custom((value) => faqDataRule(value as never)),
+    },
   ),
   closingCta,
 ]);

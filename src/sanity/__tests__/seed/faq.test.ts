@@ -1,5 +1,6 @@
 import { FAQ_PAGE } from "../../../../sanity/seed/faq-page";
 import { plainAnswer } from "../../../components/Faq/FaqAccordion";
+import { FAQ_DATA_BUDGET, faqDataSize } from "../../../lib/faq-data";
 
 const FAQ_CATEGORIES = FAQ_PAGE.categories;
 
@@ -45,6 +46,22 @@ describe("FAQ content", () => {
     const text = allEntries.flatMap((entry) => entry.answer).join(" ");
     expect(text).toContain("operating since 2019");
     expect(text).not.toMatch(/paid visit|visit is paid|credited in full/);
+  });
+
+  it("ticks six core questions for /faq's FAQPage, within its budget", () => {
+    // Chosen 2026-12-04: what a reader asks an answer engine first, and the
+    // facts the claims audit confirms (where, the free visit, the licence, the
+    // fixed price, the deck's range, no lock-in).
+    const ticked = allEntries.filter((entry) => entry.structured);
+    expect(ticked.map((entry) => entry.id).sort()).toEqual([
+      "brand-lock-in",
+      "fixed-price",
+      "free-visit",
+      "licensed",
+      "system-cost",
+      "where-you-work",
+    ]);
+    expect(faqDataSize(ticked)).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
   });
 
   it("strips placeholder braces from the schema text", () => {

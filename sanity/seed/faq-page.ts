@@ -53,6 +53,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "licensed",
+          structured: true,
           question: "Are you licensed?",
           answer: [
             "Yes. Maple Technologies holds an active SIRA licence, which is required in Dubai for security installation, and our technicians carry SIRA cards.",
@@ -60,6 +61,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "where-you-work",
+          structured: true,
           question: "Where do you work?",
           answer: ["Across Dubai."],
         },
@@ -85,6 +87,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "free-visit",
+          structured: true,
           question: "Is the visit free?",
           answer: [
             "Yes. You get a real technical survey of your home rather than a salesperson's guess, and it costs you nothing, whether or not you go ahead.",
@@ -121,6 +124,7 @@ export const FAQ_PAGE: FaqPage = {
       entries: [
         {
           id: "system-cost",
+          structured: true,
           question: "What does a system cost?",
           answer: [
             "Our packages start from AED 16,000 for one living room and one bedroom, and from AED 68,000 for four bedrooms. After a site visit you get a fixed, itemised price for your home.",
@@ -135,6 +139,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "fixed-price",
+          structured: true,
           question: "Is the price fixed?",
           answer: [
             "Yes. Your proposal is itemised line by line: every device, every hour of work. If something changes mid-job, we agree it with you in writing before we do it.",
@@ -170,6 +175,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "brand-lock-in",
+          structured: true,
           question: "Will I be locked into one brand?",
           answer: [
             "No. We plan systems so devices can be added or replaced later without starting again.",

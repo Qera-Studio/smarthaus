@@ -1,3 +1,4 @@
+import { plainText } from "../../lib/faq-data";
 import { Fragment } from "react";
 import { Placeholder } from "../LegalPage";
 import type { FaqEntry } from "../../sanity/types";
@@ -92,5 +93,5 @@ function renderPlaceholders(text: string) {
 
 /** The plain-text answer, placeholder braces stripped. Used for the JSON-LD. */
 export function plainAnswer(entry: FaqEntry): string {
-  return entry.answer.join(" ").replace(/[{}]/g, "");
+  return plainText(entry.answer);
 }

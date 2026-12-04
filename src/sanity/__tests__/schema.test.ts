@@ -1,7 +1,8 @@
 /**
  * @jest-environment node
  */
-import { faqRule } from "../schema/faq";
+import { faqDataRule, faqRule } from "../schema/faq";
+import { FAQ_DATA_BUDGET } from "../../lib/faq-data";
 import {
   HARDWARE_ICONS,
   HERO_LEDE_WORDS,
@@ -206,6 +207,45 @@ describe("faqRule", () => {
     expect(faqRule({ answer: [{ en: "Across Dubai." }] })).toBe(true);
     expect(faqRule({ answer: [{}] })).toBe(true);
     expect(faqRule(undefined)).toBe(true);
+  });
+});
+
+describe("faqDataRule, /faq's FAQPage budget", () => {
+  const stored = (question: string, answer: string, structured?: boolean) => ({
+    question: { en: question },
+    answer: [{ en: answer }],
+    structured,
+  });
+
+  it("accepts no ticked question at all, and an empty page", () => {
+    expect(faqDataRule([{ entries: [stored("Q?", "A.")] }])).toBe(true);
+    expect(faqDataRule(undefined)).toBe(true);
+    expect(faqDataRule([{}])).toBe(true);
+  });
+
+  it("counts only the ticked questions", () => {
+    const long = "x".repeat(FAQ_DATA_BUDGET);
+    expect(faqDataRule([{ entries: [stored("Q?", long), stored("Q?", "A.", true)] }])).toBe(true);
+  });
+
+  it("refuses a ticked set over the budget, saying by how much", () => {
+    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const verdict = faqDataRule([{ entries: [stored("Q?", long, true)] }]);
+    expect(verdict).toMatch(new RegExp(`over the ${FAQ_DATA_BUDGET}`));
+    expect(verdict).toMatch(/come to \d+ characters/);
+  });
+
+  it("adds the ticked questions across categories", () => {
+    const half = "x".repeat(FAQ_DATA_BUDGET / 2);
+    const one = [{ entries: [stored("Q?", half, true)] }];
+    expect(faqDataRule(one)).toBe(true);
+    expect(faqDataRule([...one, ...one])).not.toBe(true);
+  });
+
+  it("reads a question or answer with no English as empty, rather than failing", () => {
+    expect(
+      faqDataRule([{ entries: [{ structured: true }, { answer: [{}], structured: true }] }]),
+    ).toBe(true);
   });
 });
 

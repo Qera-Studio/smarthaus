@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FaqAccordion } from "../../components/Faq";
+import { FaqAccordion, FaqSchema } from "../../components/Faq";
 import { JsonLd, pageGraph } from "../../components/Schema";
 import { LegalPage, LegalSectionBlock, type LegalSection } from "../../components/LegalPage";
 import { ClosingCta } from "../../components/ClosingCta";
 import styles from "../../components/Faq/Faq.module.scss";
+import { FAQ_DATA_BUDGET, faqDataSize } from "../../lib/faq-data";
 import { pageMetadata, seoInput } from "../../lib/metadata";
 import { getFaqPage, isFaqPublishable } from "../../sanity/content";
 
@@ -24,10 +25,9 @@ const PATH = "/faq";
 // note was cleared on 2026-11-19, so the page is in search with its page and
 // breadcrumb schema, and the sitemap follows the page's own metadata.
 //
-// No FAQPage here yet: all forty questions come to about 11.5 KB, and SEO
-// System §9 keeps a page's JSON-LD under 4 KB. /contact carries the core
-// questions as FAQPage; choosing the ones /faq carries is in
-// docs/updates/2.1.0.md.
+// Its FAQPage carries only the questions ticked for it in the Studio: all
+// forty come to about 11.5 KB, and SEO System §9 keeps a page's JSON-LD under
+// 4 KB. The Studio refuses a set over FAQ_DATA_BUDGET, and so does the build.
 // ---------------------------------------------------------------------------
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,10 +45,22 @@ export default async function FaqPage() {
     title,
     short,
   }));
+  const structured = page.categories
+    .map((category) => ({ ...category, entries: category.entries.filter((e) => e.structured) }))
+    .filter((category) => category.entries.length > 0);
+  const size = faqDataSize(structured.flatMap((category) => category.entries));
+  if (size > FAQ_DATA_BUDGET) {
+    throw new Error(
+      `/faq: the questions ticked for its FAQPage come to ${size} characters, over ${FAQ_DATA_BUDGET}`,
+    );
+  }
   return (
     <div className={styles.shell}>
       {isFaqPublishable(page) ? (
-        <JsonLd data={pageGraph(seoInput(PATH, page.seo), page.updatedAt)} />
+        <>
+          <JsonLd data={pageGraph(seoInput(PATH, page.seo), page.updatedAt)} />
+          {structured.length > 0 ? <FaqSchema categories={structured} /> : null}
+        </>
       ) : null}
 
       <LegalPage

@@ -184,14 +184,29 @@ test.describe("/faq", () => {
       /noindex/,
     );
     // The two flip together (isFaqPublishable in src/sanity/content.ts). They
-    // inverted on 2026-11-19, when the last pending answer was confirmed. No
-    // FAQPage yet: all forty questions are about 11.5 KB against SEO System
-    // §9's 4 KB, and which ones it carries is in docs/updates/2.1.0.md.
+    // inverted on 2026-11-19, when the last pending answer was confirmed. Its
+    // FAQPage carries the six questions ticked for it (2026-12-04): all forty
+    // are about 11.5 KB against SEO System §9's 4 KB, which metadata.spec.ts
+    // holds the page to.
     const blocks = await page
       .locator('script[type="application/ld+json"]')
       .evaluateAll((els) => els.map((el) => el.textContent ?? ""));
     expect(blocks.join("")).toContain('"WebPage"');
-    expect(blocks.join("")).not.toContain('"FAQPage"');
+    const faq = JSON.parse(blocks.find((block) => block.includes('"FAQPage"'))!) as {
+      mainEntity: { name: string }[];
+    };
+    expect(faq.mainEntity.map((question) => question.name)).toEqual([
+      "Are you licensed?",
+      "Where do you work?",
+      "Is the visit free?",
+      "What does a system cost?",
+      "Is the price fixed?",
+      "Will I be locked into one brand?",
+    ]);
+    // Every question it hands over is on the page.
+    for (const { name } of faq.mainEntity) {
+      await expect(page.getByText(name, { exact: true })).toHaveCount(1);
+    }
     await expect(page.locator("[data-placeholder]")).toHaveCount(0);
   });
 });
