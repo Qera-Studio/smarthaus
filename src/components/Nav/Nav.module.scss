@@ -298,6 +298,14 @@
     // disclosure.
     @include bp-max($bp-lg) {
       transition-delay: var(--nav-collapse-hold);
+
+      // Without JavaScript the phone menu cannot open, so its closed panel is
+      // hidden from everyone here, as `inert` hides it once NavShell runs.
+      // Not by `inert` in the server's HTML: that took the desktop's links,
+      // which live in the same panel, with it.
+      @media (scripting: none) {
+        visibility: hidden;
+      }
     }
   }
 
@@ -338,6 +346,12 @@
     line-height: $line-height-normal;
     color: var(--nav-link-ink);
     text-decoration: none;
+
+    // A button is an inline block, which set its label a pixel above the
+    // links' in both engines; its foot on the line's foot puts it level.
+    &:is(button) {
+      vertical-align: bottom;
+    }
 
     // Hover feedback is the character roll (see RollingText), not a fade.
     @include focus-ring;

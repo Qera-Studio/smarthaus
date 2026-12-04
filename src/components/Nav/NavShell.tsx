@@ -68,8 +68,11 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   // True once the footer covers FOOTER_HIDE_RATIO of the viewport.
   const [atFooter, setAtFooter] = useState(false);
   // From lg up the links are always on show in the bar, so the panel is never
-  // a disclosure and must never be inert. Below lg it starts closed.
-  const [isDesktop, setIsDesktop] = useState(false);
+  // a disclosure and must never be inert. Below lg it starts closed. Unknown
+  // (null) until measured: the server cannot know the width, and a panel
+  // rendered inert there left the desktop's links unreachable without
+  // JavaScript (found 2026-12-04). The stylesheet hides it below lg instead.
+  const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -390,7 +393,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
         <div
           id={panelId}
           className={styles.panel}
-          inert={(!isDesktop && !open) || undefined}
+          inert={(isDesktop === false && !open) || undefined}
           // A menu closed on the solutions opens next time on the links. Once
           // it has finished closing, so the swap back is never seen.
           onTransitionEnd={(event) => {

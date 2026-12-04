@@ -136,6 +136,16 @@ test.describe("from lg", () => {
     for (const frame of folding) expect(Math.abs(frame.glass - frame.panel)).toBeLessThan(1.5);
   });
 
+  // A button lays out as an inline block, which set "Solutions" a pixel
+  // above "Pricing" and "About" (found 2026-12-04).
+  test("Solutions, a button, sits level with the links beside it", async ({ page }) => {
+    const tops = await header(page)
+      .locator("nav > ul > li > :first-child > span")
+      .evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().top));
+    expect(tops).toHaveLength(3);
+    for (const top of tops) expect(top).toBeCloseTo(tops[1]!, 1);
+  });
+
   test("hovering Solutions opens the eight solutions under the bar", async ({ page }) => {
     await expect(panel(page)).toBeHidden();
     await trigger(page).hover();

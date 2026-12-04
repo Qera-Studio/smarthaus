@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { MENU_CLOSE_DELAY_MS, NavShell } from "../NavShell";
 
@@ -163,6 +164,40 @@ function click(target: Element, detail = 1) {
   });
   return event.defaultPrevented;
 }
+
+describe("NavShell: the server's HTML", () => {
+  // It cannot know the width. Rendered inert, the panel took the desktop's
+  // links with it, unreachable without JavaScript (found 2026-12-04); below
+  // lg the stylesheet hides it instead, under (scripting: none).
+  it("never renders the panel inert", () => {
+    const html = renderToStaticMarkup(
+      <NavShell
+        brandMark={<span>mark</span>}
+        brandFull={<span>full</span>}
+        links={<a href="/pricing">Pricing</a>}
+        solutions={<a href="#solutions">Garage</a>}
+        cta={<a href="/contact">Book</a>}
+        footer={<span>foot</span>}
+      />,
+    );
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    const links = page.querySelector("nav")!;
+    expect(links).toHaveTextContent("Pricing");
+    expect(links.closest("[inert]")).toBeNull();
+  });
+
+  it("makes it inert below lg once it has measured", () => {
+    wide = false;
+    const { header } = renderNav();
+    expect(header.querySelector("nav")!.closest("[id]")).toHaveAttribute("inert");
+  });
+
+  it("and never from lg, where it holds the links", () => {
+    const { header } = renderNav();
+    expect(header.querySelector("nav")!.closest("[id]")).not.toHaveAttribute("inert");
+  });
+});
 
 describe("NavShell: the solution opening's hook", () => {
   // globals.scss names the bar through it: a module's name would be renamed.
