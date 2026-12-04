@@ -1,5 +1,7 @@
 import Home from "../page";
 import { renderServer } from "../../__tests__/helpers/server";
+import { HOME_PAGE } from "../../../sanity/seed/home-page";
+import { getPosts } from "../../sanity/content";
 
 /**
  * The homepage is an ordered list of sections, and the order is the argument:
@@ -49,6 +51,15 @@ jest.mock("../../components/Process", () => ({
 jest.mock("../../components/Pricing", () => ({ Pricing: mockSection("pricing") }));
 jest.mock("../../components/Care", () => ({ Care: mockSection("care") }));
 jest.mock("../../components/HomeEnquiry", () => ({ HomeEnquiry: mockSection("enquiry") }));
+// The stand-in remembers what it is handed: the heading and the articles.
+const mockArticles: { heading: string; posts: { slug: string }[] }[] = [];
+jest.mock("../../components/Blog", () => ({
+  RELATED: 3,
+  RelatedArticles: function RelatedArticles(props: { heading: string; posts: { slug: string }[] }) {
+    mockArticles.push(props);
+    return <div data-section="articles" />;
+  },
+}));
 
 const order = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("[data-section]")).map((el) =>
@@ -76,6 +87,7 @@ describe("Home page", () => {
       "care",
       "pricing",
       "enquiry",
+      "articles",
     ]);
   });
 
@@ -132,9 +144,18 @@ describe("Home page", () => {
     expect(sections.indexOf("process")).toBe(sections.indexOf("hardware") + 1);
   });
 
-  it("keeps the enquiry last, directly above the footer", async () => {
+  it("keeps the articles last, directly above the footer, under the enquiry", async () => {
+    // Shivanshu, 2026-11-20: the articles under the enquiry, as on a
+    // solution page. The enquiry was last until then.
     const { container } = await renderServer(<Home />);
-    expect(order(container).at(-1)).toBe("enquiry");
+    expect(order(container).slice(-2)).toEqual(["enquiry", "articles"]);
+  });
+
+  it("hands the articles the three newest, under the homepage's own heading", async () => {
+    mockArticles.length = 0;
+    await renderServer(<Home />);
+    const posts = (await getPosts()).slice(0, 3);
+    expect(mockArticles).toEqual([{ heading: HOME_PAGE.articlesHeading, posts, standalone: true }]);
   });
 
   it("adds no wrapper of its own around the sections", async () => {

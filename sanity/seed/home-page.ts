@@ -481,4 +481,5 @@ export const HOME_PAGE: HomePage = {
     title: "Book a site visit",
     standfirst: "Tell us a little about your home and we’ll call you back during business hours.",
   },
+  articlesHeading: "Articles",
 };

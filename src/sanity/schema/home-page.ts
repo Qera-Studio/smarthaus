@@ -238,6 +238,9 @@ export const homePage = singleton(
       "enquiry",
       obj("enquiry", "Enquiry form", [str("title", "Heading"), txt("standfirst", "Standfirst")]),
     ),
+    // The three newest articles under the enquiry form (Shivanshu,
+    // 2026-11-20). Chosen by date, never by hand, as on a solution page.
+    group("articles", str("articlesHeading", "Articles heading")),
   ],
   [
     { name: "hero", title: "Hero", default: true },
@@ -249,6 +252,7 @@ export const homePage = singleton(
     { name: "care", title: "Maintenance" },
     { name: "pricing", title: "Pricing" },
     { name: "enquiry", title: "Enquiry" },
+    { name: "articles", title: "Articles" },
     { name: "seo", title: "Search" },
   ],
 );

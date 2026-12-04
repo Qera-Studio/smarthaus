@@ -1,3 +1,4 @@
+import { RELATED, RelatedArticles } from "../components/Blog";
 import { Care } from "../components/Care";
 import { Connectivity } from "../components/Connectivity";
 import { Hardware } from "../components/Hardware";
@@ -10,7 +11,7 @@ import { JsonLd, pageGraph } from "../components/Schema";
 import { ScrollReveal } from "../components/ScrollReveal";
 import type { Metadata } from "next";
 import { pageMetadata, seoInput } from "../lib/metadata";
-import { getHomePage } from "../sanity/content";
+import { getHomePage, getPosts } from "../sanity/content";
 
 // The homepage's own metadata. Without it the page inherited the layout's
 // defaults, which is how every other page ended up with og:url "/" too.
@@ -24,7 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const { seo, enquiry, updatedAt } = await getHomePage();
+  const [{ seo, enquiry, articlesHeading, updatedAt }, posts] = await Promise.all([
+    getHomePage(),
+    getPosts(),
+  ]);
   const meta = seoInput(PATH, seo);
   // The hero carries the page's h1.
   return (
@@ -47,8 +51,10 @@ export default async function Home() {
       <Process held={<Hardware />} />
       <Care />
       <Pricing />
-      {/* Last thing on the page, directly above the footer. */}
       <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />
+      {/* The three newest articles, last, directly above the footer, as at
+          the foot of a solution page (Shivanshu, 2026-11-20). */}
+      <RelatedArticles heading={articlesHeading} posts={posts.slice(0, RELATED)} standalone />
       <ScrollReveal />
     </>
   );
