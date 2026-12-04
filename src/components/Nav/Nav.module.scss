@@ -327,6 +327,12 @@
   }
 
   .link {
+    // Solutions is a button that opens its menu (NavLink, menu): drawn as the
+    // links are, so the capsule measured round them (measure.ts) is unchanged.
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    cursor: pointer;
     font-size: var(--nav-link-size);
     font-weight: var(--nav-link-weight);
     line-height: $line-height-normal;
@@ -901,6 +907,25 @@
         var(--nav-expand-duration), var(--nav-stuck-duration), var(--nav-stuck-duration), 0s,
         var(--nav-glass-fade), var(--nav-glass-fade), var(--nav-glass-fade);
       transition-delay: 0s;
+    }
+
+    // Without JavaScript Solutions is a button that does nothing, so the
+    // panel opens by CSS while the pointer or focus is in its item, at once,
+    // as the keyboard's does. With it, NavShell decides (data-menu), since a
+    // closing delay, Escape and a touch screen's first tap need a say.
+    @media (scripting: none) {
+      .item:is(:hover, :focus-within) .menu {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition-duration: 0s;
+      }
+
+      .item:is(:hover, :focus-within) .menuItem,
+      .item:is(:hover, :focus-within) .menuMedia {
+        opacity: 1;
+        transform: none;
+        transition-duration: 0s;
+      }
     }
 
     // Opened by the keyboard: no expansion and no stagger to wait for. The

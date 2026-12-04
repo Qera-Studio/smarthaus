@@ -83,7 +83,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   // Set by a click that moves between the links and the solutions, so focus
   // follows it once the side it lands on is no longer inert.
   const focusAfterSub = useRef(false);
-  // Set while Escape hands focus back to the Solutions link, so that focus
+  // Set while Escape hands focus back to the Solutions button, so that focus
   // does not open the menu it has just closed.
   const returningFocus = useRef(false);
 
@@ -251,8 +251,8 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     };
   }, [isDesktop]);
 
-  // Escape closes the Solutions menu and hands focus back to its link; a tap
-  // outside it closes it too, as it does the phone menu.
+  // Escape closes the Solutions menu and hands focus back to its button; a
+  // tap outside it closes it too, as it does the phone menu.
   useEffect(() => {
     if (!menu) return;
     const zone = headerRef.current?.querySelector<HTMLElement>("[data-menu-zone]");
@@ -261,7 +261,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
       setMenu(false);
       // Focus events are synchronous, so the flag covers exactly this one.
       returningFocus.current = true;
-      zone?.querySelector<HTMLElement>(":scope > a")?.focus();
+      zone?.querySelector<HTMLElement>(":scope > button")?.focus();
       returningFocus.current = false;
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -278,48 +278,47 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
 
   // The panel is out of the tab order and the accessibility tree while it is
   // shut. It is server markup inside the links, so it is reached by selector;
-  // the Solutions link says whether its menu is open, on either side of lg.
+  // the Solutions button says whether its menu is open, on either side of lg.
   useEffect(() => {
     const zone = headerRef.current?.querySelector<HTMLElement>("[data-menu-zone]");
     zone?.querySelector("[data-menu-panel]")?.toggleAttribute("inert", !menu);
     zone
-      ?.querySelector(":scope > a")
+      ?.querySelector(":scope > button")
       ?.setAttribute("aria-expanded", String(isDesktop ? Boolean(menu) : sub));
   }, [menu, sub, isDesktop]);
 
   // Focus follows a move between the links and the solutions on a phone: to
-  // Back on the way in, to the Solutions link on the way out.
+  // Back on the way in, to the Solutions button on the way out.
   useEffect(() => {
     if (!focusAfterSub.current) return;
     focusAfterSub.current = false;
     if (sub) backRef.current?.focus();
-    else headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > a")?.focus();
+    else headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > button")?.focus();
   }, [sub]);
 
-  // The Solutions link itself. On a phone it opens the solutions in place of
-  // the links rather than leaving the page; from lg on a screen with no hover,
-  // the first tap opens the panel and the second follows the link. Without
-  // JavaScript it is a plain link either way. A link in the panel closes it.
-  // One listener on the header for every link click, Enter included.
+  // The Solutions button. It goes nowhere (Shivanshu, 2026-11-30): on a
+  // phone it shows the solutions in place of the links; from lg it opens the
+  // panel if it is shut, for a tap on a screen with no hover, or Enter or
+  // Space after Escape, and does nothing if it is open, so a second tap or a
+  // click under the hover leaves it open. A click with no pointer (detail 0)
+  // is the keyboard's, shown at once. A link in the panel closes it. One
+  // listener on the header for every click.
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
     const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest("a");
-      if (!link) return;
-      if (link.closest("[data-menu-panel]")) {
+      const target = event.target as Element;
+      if (target.closest("[data-menu-panel] a")) {
         setMenu(false);
         return;
       }
-      if (!link.parentElement?.hasAttribute("data-menu-zone")) return;
+      if (!target.closest("[data-menu-zone] > button")) return;
       if (!isDesktop) {
-        event.preventDefault();
         focusAfterSub.current = true;
         setSubUsed(true);
         setSub(true);
-      } else if (!menu && window.matchMedia("(hover: none)").matches) {
-        event.preventDefault();
-        setMenu("hover");
+      } else if (!menu) {
+        setMenu(event.detail === 0 ? "focus" : "hover");
       }
     };
     header.addEventListener("click", onClick);

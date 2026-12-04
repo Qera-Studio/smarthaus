@@ -9,7 +9,10 @@ import { NavShell } from "./NavShell";
 import { SolutionsMenu, type SolutionLink } from "./SolutionsMenu";
 import styles from "./Nav.module.scss";
 
-/** The Solutions link opens the menu of the eight solutions. */
+/**
+ * The Solutions item opens the menu of the eight solutions, and is a button
+ * that goes nowhere. Its href is the section it marks as current.
+ */
 const MENU_HREF = "/solutions";
 
 /**
@@ -57,7 +60,7 @@ export async function Nav() {
               // link, and from lg the panel hanging under the bar.
               data-menu-zone={href === MENU_HREF || undefined}
             >
-              <NavLink href={href} className={styles.link}>
+              <NavLink href={href} className={styles.link} menu={href === MENU_HREF}>
                 <RollingText>{label}</RollingText>
               </NavLink>
               {href === MENU_HREF && (

@@ -26,7 +26,7 @@ const PROCESS = 'section[aria-labelledby="solution-process"]';
 
 const header = (page: Page) => page.locator("header");
 const zone = (page: Page) => header(page).locator("[data-menu-zone]");
-const trigger = (page: Page) => zone(page).locator("> a");
+const trigger = (page: Page) => zone(page).locator("> button");
 const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 
 /**

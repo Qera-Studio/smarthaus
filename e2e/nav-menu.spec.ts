@@ -14,7 +14,7 @@ import { expect, test, type Page } from "./fixtures";
 
 const header = (page: Page) => page.locator("header");
 const zone = (page: Page) => header(page).locator("[data-menu-zone]");
-const trigger = (page: Page) => zone(page).locator("> a");
+const trigger = (page: Page) => zone(page).locator("> button");
 const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 const panelLinks = (page: Page) => panel(page).locator("ul a");
 const activeIndex = (links: ReturnType<typeof panelLinks>) =>
@@ -265,6 +265,26 @@ test.describe("from lg", () => {
     await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "0");
   });
 
+  // Shivanshu, 2026-11-30: Solutions opens its menu and goes nowhere.
+  test("a click on Solutions stays on the page, and a second leaves the menu open", async ({
+    page,
+  }) => {
+    await trigger(page).click();
+    await expectOpen(page);
+    await trigger(page).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expectOpen(page);
+  });
+
+  test("Enter on Solutions after Escape opens it again", async ({ page }) => {
+    await trigger(page).focus();
+    await page.keyboard.press("Escape");
+    await expect(header(page)).not.toHaveAttribute("data-menu");
+    await page.keyboard.press("Enter");
+    await expect(header(page)).toHaveAttribute("data-menu", "focus");
+    await expect(trigger(page)).toHaveAttribute("aria-expanded", "true");
+  });
+
   test("leaving it closes it", async ({ page }) => {
     await trigger(page).hover();
     await expectOpen(page);
@@ -316,6 +336,46 @@ test.describe("from lg", () => {
     await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "1");
     const height = (await panel(page).boundingBox())!.height;
     expect(height).toBeGreaterThan(300);
+  });
+});
+
+test.describe("from lg on a touch screen", () => {
+  test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
+  test.use({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+
+  test("a tap opens it, and a second tap leaves it open on the same page", async ({ page }) => {
+    await withConsentDecided(page);
+    await page.goto("/");
+    await expectHydrated(page);
+    await trigger(page).tap();
+    await expectOpen(page);
+    await trigger(page).tap();
+    await expect(page).toHaveURL(/\/$/);
+    await expectOpen(page);
+  });
+});
+
+test.describe("from lg without JavaScript", () => {
+  test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
+  test.use({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+
+  test("the panel opens by CSS under the pointer and under focus", async ({ page }) => {
+    await page.goto("/");
+    await expect(panel(page)).toBeHidden();
+    // The mouse moved by hand, not hover(): with JavaScript off an idle page
+    // paints no frames, and hover() waits on frames to judge the target still
+    // (about.spec.ts, "without JavaScript").
+    const button = (await trigger(page).boundingBox())!;
+    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "1");
+    await page.mouse.move(100, 800);
+    await expect(panel(page)).toBeHidden();
+    await trigger(page).focus();
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(panelLinks(page).first()).toBeFocused();
+    await expect(page).toHaveURL(/\/$/);
   });
 });
 
