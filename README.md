@@ -258,12 +258,11 @@ This repo answers to [`qera-system/`](qera-system/), nine documents with a fixed
 
 When two rules disagree, the lower number wins. Before writing any threshold into this repo, check `qera-system/charter/owned-facts-register.md`: if another document owns the number, point to it, don't copy it.
 
-| Read                                                                           | For                                                                                               |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](CLAUDE.md)                                                       | Who Smarthaus is, the four personas, tone, visual direction, the client-island list               |
-| [`AGENTS.md`](AGENTS.md)                                                       | CMS, CSP, forms, analytics, the claims audit, dependency policy, testing policy                   |
-| [`docs/launch-gate/pre-launch-fixes.md`](docs/launch-gate/pre-launch-fixes.md) | The work left before launch; decisions in `accepted-risks.md`, questions in `blocked-on-input.md` |
-| [`docs/updates/2.1.0.md`](docs/updates/2.1.0.md)                               | Everything after 2.0.0: the design, the deferred items, and every later change request            |
+| Read                                             | For                                                                                                                                                         |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](CLAUDE.md)                         | Who Smarthaus is, the four personas, tone, visual direction, the client-island list                                                                         |
+| [`AGENTS.md`](AGENTS.md)                         | CMS, CSP, forms, analytics, the claims audit, dependency policy, testing policy                                                                             |
+| [`docs/updates/2.1.0.md`](docs/updates/2.1.0.md) | Everything still open, the only list: the work, the questions for people, and every later change request; decisions in `docs/launch-gate/accepted-risks.md` |
 
 **Five rules that surprise people:**
 

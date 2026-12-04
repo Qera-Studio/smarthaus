@@ -14,7 +14,7 @@ Every POST outside `/api/` is an enquiry send: server actions post to the page t
 
 **Why `/api/` is left out** (2026-11-21). Safari sends a CSP report as one POST per violation (`report-uri`), and the strict Report-Only twin reports every inline style and script: 34 POSTs on one homepage load. Under the rule as first published, which caught every POST, a Safari visitor passed twenty on their first page and their enquiry was refused for the rest of that minute (measured on smarthaus.ae: 20 reports answered `204`, 14 refused). `/api/csp-report` keeps its own limits in code: a per-address limiter, a 16KB cap and a schema check. Sanity's publish webhook (`/api/revalidate`) is also outside the rule, and refuses any call without its signature, so a bulk publish is no longer throttled.
 
-Publish the rule, then note the date in `docs/launch-gate/blocked-on-input.md` against the firewall row and delete that row.
+Publish the rule. It was published, and narrowed to leave `/api/` out, on 2026-11-21.
 
 ## AI crawlers: the edge must agree with robots.txt
 
