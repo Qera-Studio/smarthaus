@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 // The /pricing page's own composition. The tiers, the comparison and the FAQ
 // content have their own suites.
 import { screen, within } from "@testing-library/react";
-import PricingPage, { generateMetadata } from "../pricing/page";
+import PricingPage, { generateMetadata } from "../[lang]/pricing/page";
 import { PRICING_PAGE } from "../../../sanity/seed/pricing-page";
 import { renderServer } from "../../__tests__/helpers/server";
 

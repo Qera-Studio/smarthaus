@@ -6,8 +6,8 @@ import { renderMarkup, renderServer } from "../../__tests__/helpers/server";
 import { postInput } from "../../components/Blog/post-metadata";
 import { INDEXABLE_ROBOTS, NOINDEX_ROBOTS } from "../../lib/metadata";
 import { getDocs } from "../../sanity/fetch";
-import BlogPage, { generateMetadata as indexMetadata } from "../blog/page";
-import BlogPostPage, { generateMetadata, generateStaticParams } from "../blog/[slug]/page";
+import BlogPage, { generateMetadata as indexMetadata } from "../[lang]/blog/page";
+import BlogPostPage, { generateMetadata, generateStaticParams } from "../[lang]/blog/[slug]/page";
 
 /**
  * The blog's two routes. An article's route is the first built from content:
@@ -29,7 +29,7 @@ describe("/blog", () => {
     const meta = (await indexMetadata()) as Metadata;
     expect(meta.title).toBe(BLOG_PAGE.seo.title);
     expect(meta.description).toBe(BLOG_PAGE.seo.description);
-    expect(meta.alternates).toEqual({ canonical: "/blog" });
+    expect(meta.alternates).toMatchObject({ canonical: "/blog" });
     expect(meta.robots).toEqual(INDEXABLE_ROBOTS);
   });
 
@@ -59,7 +59,7 @@ describe("/blog/[slug]", () => {
       const meta = await generateMetadata(params(slug));
       expect(meta.title).toBe(post.seo.title);
       expect(meta.description).toBe(post.seo.description);
-      expect(meta.alternates).toEqual({ canonical: `/blog/${slug}` });
+      expect(meta.alternates).toMatchObject({ canonical: `/blog/${slug}` });
       expect(meta.openGraph).toMatchObject({ url: `/blog/${slug}`, type: "article" });
     },
   );
@@ -151,8 +151,13 @@ describe("postInput", () => {
       absolute: false,
       description: inSearch.seo.description,
       index: true,
+      locale: "en",
       image: { src: inSearch.image.src, alt: inSearch.image.alt },
       article: { published: inSearch.date, author: inSearch.author },
+    });
+    expect(postInput(inSearch, "ar")).toMatchObject({
+      path: `/blog/${inSearch.slug}`,
+      locale: "ar",
     });
   });
 

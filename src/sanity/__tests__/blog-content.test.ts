@@ -30,9 +30,11 @@ function imported(value: Json): Json {
 }
 
 describe("the articles", () => {
-  it("are read as one list of their type", async () => {
+  it("are read as one list of their type, in the page's language", async () => {
     await getPosts();
-    expect(getDocs).toHaveBeenCalledWith("post");
+    expect(getDocs).toHaveBeenCalledWith("post", "en");
+    await getPosts("ar");
+    expect(getDocs).toHaveBeenCalledWith("post", "ar");
   });
 
   it("come newest first", async () => {

@@ -3,7 +3,7 @@
 // which is what a crawler and a screen reader receive.
 import type { ElementType } from "react";
 import { render, screen } from "@testing-library/react";
-import NotFound, { metadata } from "../not-found";
+import NotFound, { metadata } from "../[lang]/not-found";
 
 jest.mock("../../components/ParticleText", () => ({
   ParticleText: ({ label, as: Tag }: { label: string; as: ElementType }) => <Tag>{label}</Tag>,

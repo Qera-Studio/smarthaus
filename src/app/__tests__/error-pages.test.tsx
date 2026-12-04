@@ -2,7 +2,7 @@
 // page but its digest, and the visitor always has a way forward.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ErrorPage from "../error";
+import ErrorPage from "../[lang]/error";
 import GlobalError from "../global-error";
 import { NEW_TAB } from "../../lib/contact";
 
@@ -121,18 +121,18 @@ describe("the e2e error route", () => {
   it("is a 404 outside Playwright", async () => {
     process.env = { ...env };
     delete process.env.PLAYWRIGHT;
-    const { default: E2EError } = await import("../e2e-error/page");
+    const { default: E2EError } = await import("../[lang]/e2e-error/page");
     expect(() => E2EError()).toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 
   it("throws under Playwright, so the boundary can be tested", async () => {
     process.env = { ...env, PLAYWRIGHT: "1" };
-    const { default: E2EError } = await import("../e2e-error/page");
+    const { default: E2EError } = await import("../[lang]/e2e-error/page");
     expect(() => E2EError()).toThrow("e2e: the error boundary under test");
   });
 
   it("renders per request, never at build", async () => {
-    const { dynamic } = await import("../e2e-error/page");
+    const { dynamic } = await import("../[lang]/e2e-error/page");
     expect(dynamic).toBe("force-dynamic");
   });
 });

@@ -1,6 +1,8 @@
 import type { SiteSettings } from "../../sanity/types";
 import { SITE_URL } from "../../lib/contact";
 import { fullTitle, SITE_NAME, type PageMetadataInput } from "../../lib/metadata";
+import { DEFAULT_LOCALE, LOCALES, localePath } from "../../lib/locale";
+import { ui } from "../../content/ui";
 
 /**
  * The structured data, as plain objects so it is testable without rendering.
@@ -26,6 +28,8 @@ export function streetAddress(lines: readonly string[]): string {
 }
 
 const pageUrl = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
+/** A page's address and its home's, in the page's language. */
+const inLanguage = (input: Pick<PageMetadataInput, "locale">) => input.locale ?? DEFAULT_LOCALE;
 
 /**
  * The business and the site, rendered once in the layout. LocalBusiness is an
@@ -91,7 +95,7 @@ export function siteGraph({
         "@id": WEBSITE_ID,
         url: SITE_URL,
         name: SITE_NAME,
-        inLanguage: "en",
+        inLanguage: [...LOCALES],
         publisher: { "@id": ORG_ID },
       },
     ],
@@ -103,9 +107,10 @@ export function siteGraph({
  * is the page document's last edit in Sanity, when known.
  */
 export function pageGraph(input: PageMetadataInput, dateModified?: string) {
-  const url = pageUrl(input.path);
+  const locale = inLanguage(input);
+  const url = pageUrl(localePath(input.path, locale));
   if (!input.index) throw new Error(`pageGraph: ${input.path} is noindex and gets no page schema`);
-  const crumbs = [{ name: "Home", url: SITE_URL }];
+  const crumbs = [{ name: ui(locale).home, url: pageUrl(localePath("/", locale)) }];
   if (input.path !== "/") crumbs.push({ name: input.title.split(" | ")[0]!, url });
   return {
     "@context": "https://schema.org",
@@ -116,7 +121,7 @@ export function pageGraph(input: PageMetadataInput, dateModified?: string) {
         url,
         name: fullTitle(input),
         description: input.description,
-        inLanguage: "en",
+        inLanguage: locale,
         isPartOf: { "@id": WEBSITE_ID },
         about: { "@id": ORG_ID },
         ...(dateModified ? { dateModified } : {}),
@@ -152,11 +157,12 @@ export function articleGraph(
   },
   blog: { path: string; name: string },
 ) {
-  const url = pageUrl(input.path);
+  const locale = inLanguage(input);
+  const url = pageUrl(localePath(input.path, locale));
   if (!input.index) throw new Error(`articleGraph: ${input.path} is noindex and gets no schema`);
   const crumbs = [
-    { name: "Home", url: SITE_URL },
-    { name: blog.name, url: pageUrl(blog.path) },
+    { name: ui(locale).home, url: pageUrl(localePath("/", locale)) },
+    { name: blog.name, url: pageUrl(localePath(blog.path, locale)) },
     { name: post.title, url },
   ];
   return {
@@ -168,7 +174,7 @@ export function articleGraph(
         url,
         name: fullTitle(input),
         description: input.description,
-        inLanguage: "en",
+        inLanguage: locale,
         isPartOf: { "@id": WEBSITE_ID },
         ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
         breadcrumb: { "@id": `${url}#breadcrumb` },
@@ -184,7 +190,7 @@ export function articleGraph(
         ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
         author: { "@type": "Person", name: post.author },
         publisher: { "@id": ORG_ID },
-        inLanguage: "en",
+        inLanguage: locale,
       },
       {
         "@type": "BreadcrumbList",

@@ -31,10 +31,12 @@ async function resolveBase(env: Record<string, string>): Promise<string> {
   ]) {
     if (!(key in env)) delete process.env[key];
   }
-  const { generateMetadata } = (await import("../layout")) as {
-    generateMetadata: () => Promise<{ metadataBase: URL }>;
+  const { generateMetadata } = (await import("../[lang]/layout")) as unknown as {
+    generateMetadata: (props: {
+      params: Promise<{ lang: string }>;
+    }) => Promise<{ metadataBase: URL }>;
   };
-  return (await generateMetadata()).metadataBase.origin;
+  return (await generateMetadata({ params: Promise.resolve({ lang: "en" }) })).metadataBase.origin;
 }
 
 afterEach(() => {

@@ -28,7 +28,7 @@ const lead = () => strip().querySelector("ul[data-lead]") as HTMLElement;
 
 // The email field imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. HeroLead.test.tsx tests the field.
-jest.mock("../../../app/contact/actions", () => ({ submitHeroLead: jest.fn() }));
+jest.mock("../../../app/[lang]/contact/actions", () => ({ submitHeroLead: jest.fn() }));
 
 // The glass draws on WebGL after an image decodes, neither of which jsdom
 // has. A stand-in with the same element; GlassCanvas.test.tsx tests the real one.

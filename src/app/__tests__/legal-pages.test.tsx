@@ -4,8 +4,8 @@
 // gate's (scripts/legal-accuracy.mjs).
 import { screen, within } from "@testing-library/react";
 import type { Metadata } from "next";
-import PrivacyPolicy, { generateMetadata as privacyMeta } from "../privacy/page";
-import TermsAndConditions, { generateMetadata as termsMeta } from "../terms/page";
+import PrivacyPolicy, { generateMetadata as privacyMeta } from "../[lang]/privacy/page";
+import TermsAndConditions, { generateMetadata as termsMeta } from "../[lang]/terms/page";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 import { LEGAL } from "../../../sanity/seed/legal";
 import { renderServer } from "../../__tests__/helpers/server";

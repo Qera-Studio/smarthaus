@@ -10,6 +10,7 @@
 // In draft mode (an editor previewing in the Studio's Presentation tool) the
 // same call reads drafts with the server-only Viewer token, uncached, and
 // marks the copy so a click on it opens the field in the Studio.
+import { DEFAULT_LOCALE, type Locale } from "../lib/locale";
 import { client } from "./client";
 import { inDraftMode } from "./draft";
 import { dataset, SANITY_TAG } from "./env";
@@ -20,12 +21,12 @@ const QUERY = "*[_id == $id][0]";
 const LIST_QUERY = "*[_type == $type] | order(date desc, _id asc)";
 
 /**
- * Click-to-edit marks go on copy only: the English text of a field. Ids,
- * links, layout names and the search metadata stay clean, because the code
- * compares them and a hidden mark would break the comparison.
+ * Click-to-edit marks go on copy only: the English or Arabic text of a field.
+ * Ids, links, layout names and the search metadata stay clean, because the
+ * code compares them and a hidden mark would break the comparison.
  */
 export function shouldMark(path: readonly unknown[]): boolean {
-  return path.at(-1) === "en" && !path.includes("seo");
+  return (path.at(-1) === "en" || path.at(-1) === "ar") && !path.includes("seo");
 }
 
 function draftClient() {
@@ -46,7 +47,7 @@ function draftClient() {
  * One document by id, in render shape. Throws when it is missing: a page
  * without its content is a failed build, never an empty page.
  */
-export async function getDoc<T>(id: string): Promise<T> {
+export async function getDoc<T>(id: string, locale: Locale = DEFAULT_LOCALE): Promise<T> {
   const doc = (await inDraftMode())
     ? await draftClient().fetch<unknown>(QUERY, { id }, { cache: "no-store" })
     : await client.fetch<unknown>(
@@ -57,14 +58,14 @@ export async function getDoc<T>(id: string): Promise<T> {
   if (doc === null || doc === undefined) {
     throw new Error(`Sanity: no published document "${id}" in dataset "${dataset}"`);
   }
-  return localize(doc) as T;
+  return localize(doc, locale) as T;
 }
 
 /**
  * Every document of a type editors create (the articles), newest first, in
  * render shape. An empty list is a real answer: there may be none yet.
  */
-export async function getDocs<T>(type: string): Promise<T[]> {
+export async function getDocs<T>(type: string, locale: Locale = DEFAULT_LOCALE): Promise<T[]> {
   const docs = (await inDraftMode())
     ? await draftClient().fetch<unknown[]>(LIST_QUERY, { type }, { cache: "no-store" })
     : await client.fetch<unknown[]>(
@@ -72,5 +73,5 @@ export async function getDocs<T>(type: string): Promise<T[]> {
         { type },
         { cache: "force-cache", next: { tags: [SANITY_TAG] } },
       );
-  return (docs ?? []).map((doc) => localize(doc) as T);
+  return (docs ?? []).map((doc) => localize(doc, locale) as T);
 }

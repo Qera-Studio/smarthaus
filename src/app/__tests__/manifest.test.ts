@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import manifest from "../manifest";
 import type { Metadata, MetadataRoute } from "next";
-import { generateMetadata, viewport } from "../layout";
+import { generateMetadata, viewport } from "../[lang]/layout";
 
 /**
  * The web app manifest: what a phone shows when the site is added to the home
@@ -20,7 +20,10 @@ import { generateMetadata, viewport } from "../layout";
 let m: MetadataRoute.Manifest;
 let metadata: Metadata;
 beforeAll(async () => {
-  [m, metadata] = await Promise.all([manifest(), generateMetadata()]);
+  [m, metadata] = await Promise.all([
+    manifest(),
+    generateMetadata({ params: Promise.resolve({ lang: "en" }), children: null }),
+  ]);
 });
 
 /** Width and height from a PNG's IHDR chunk. */

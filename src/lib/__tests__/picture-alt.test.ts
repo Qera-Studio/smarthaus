@@ -9,7 +9,7 @@ import { PROCESS_DRAWINGS } from "../../components/Solution/SolutionPage";
 
 // SolutionPage's form imports the server action, which wants a TextEncoder
 // jsdom does not have. Only its list of drawings is read here.
-jest.mock("../../app/contact/actions", () => ({}));
+jest.mock("../../app/[lang]/contact/actions", () => ({}));
 
 /**
  * The alt text of the pictures kept in code: the About and hardware icons,

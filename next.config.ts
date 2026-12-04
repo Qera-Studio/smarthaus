@@ -41,6 +41,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/index", destination: "/", permanent: true },
+      // English has no prefix (2.1.0): /en is where the rewrite below sends a
+      // page inside the app, never an address of its own.
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
       { source: "/apple-touch-icon.png", destination: "/apple-icon.png", permanent: true },
       {
         source: "/apple-touch-icon-precomposed.png",
@@ -48,6 +52,25 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
     ];
+  },
+
+  // Every page lives under src/app/[lang]. English answers at the root, so its
+  // addresses are sent to /en inside the app; /ar is matched as it is. After
+  // the files, so public/, the icons, robots.txt and the sitemap are served as
+  // they are, and before the dynamic routes, so /about is never read as a
+  // language. An address no page answers lands on [lang]/[...rest], the 404.
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [
+        { source: "/", destination: "/en" },
+        {
+          source: "/:path((?!ar(?:/|$)|en(?:/|$)|api/|studio(?:/|$)|_next/|_vercel/).+)",
+          destination: "/en/:path",
+        },
+      ],
+      fallback: [],
+    };
   },
 
   async headers() {

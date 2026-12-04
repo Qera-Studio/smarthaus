@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { getSettings } from "../sanity/content";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const { seo } = await getSettings();
+  // English: an installed app starts on the English homepage.
+  const { seo } = await getSettings("en");
   return {
     // The site's own title and description, so an installed app says what the
     // search result does.

@@ -4,6 +4,7 @@ import { formatDate } from "../../lib/date";
 import { seoInput } from "../../lib/metadata";
 import { LegalBody } from "./LegalBody";
 import { LegalPage, LegalSectionBlock } from "./LegalPage";
+import { requestLocale } from "../../lib/request-locale";
 
 // Kept as this module's export: the legal pages' tests read it from here.
 export { formatDate };
@@ -16,7 +17,7 @@ export { formatDate };
 export async function LegalDocumentPage({ name, path }: { name: LegalName; path: string }) {
   const [doc, { contact }] = await Promise.all([getLegalDocument(name), getSettings()]);
   const date = doc.updated ? formatDate(doc.updated) : "";
-  const seo = seoInput(path, doc.seo);
+  const seo = seoInput(path, doc.seo, await requestLocale());
   return (
     <>
       {seo.index ? <JsonLd data={pageGraph(seo, doc.updatedAt)} /> : null}

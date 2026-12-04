@@ -2,7 +2,7 @@
 // method and its known gaps, never a blanket conformance badge.
 import type { Metadata } from "next";
 import { screen } from "@testing-library/react";
-import AccessibilityStatement, { generateMetadata } from "../accessibility/page";
+import AccessibilityStatement, { generateMetadata } from "../[lang]/accessibility/page";
 import sitemap from "../sitemap";
 import { LEGAL } from "../../../sanity/seed/legal";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
@@ -148,7 +148,7 @@ describe("findability (WCAG 2.4.5 Multiple Ways)", () => {
       "max-snippet": -1,
       "max-video-preview": -1,
     });
-    expect(metadata.alternates).toEqual({ canonical: "/accessibility" });
+    expect(metadata.alternates).toMatchObject({ canonical: "/accessibility" });
     expect(metadata.openGraph).toMatchObject({ url: "/accessibility" });
   });
 });

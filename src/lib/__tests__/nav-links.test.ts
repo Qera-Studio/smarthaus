@@ -14,7 +14,7 @@ const {
   pageLinks: PAGE_LINKS,
 } = SITE_SETTINGS;
 
-const solutionsPage = readFileSync(join(__dirname, "../../app/solutions/page.tsx"), "utf8");
+const solutionsPage = readFileSync(join(__dirname, "../../app/[lang]/solutions/page.tsx"), "utf8");
 const solutionsIsPlaceholder = solutionsPage.includes("<ComingSoon");
 
 describe("the footer's install links", () => {
@@ -45,7 +45,7 @@ describe("the footer's install links", () => {
   });
 
   it("points at its section once /solutions is a real page", () => {
-    // Fails the day <ComingSoon /> leaves src/app/solutions/page.tsx while the
+    // Fails the day <ComingSoon /> leaves src/app/[lang]/solutions/page.tsx while the
     // links still land on the top of the page: restore the fragments, as
     // `/solutions#${section}`, in the Studio and the seed, when the sections ship.
     if (solutionsIsPlaceholder) return;

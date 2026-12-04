@@ -13,12 +13,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { BLOG_SEED, SEED, SOLUTION_SEED } from ".";
-import { toDocument } from "./to-documents";
+import { toDocument, type SeedEntry } from "./to-documents";
+import { arabicCopy, arabicFile } from "./ar";
+
+/** A document with its Arabic beside its English, as the ci dataset holds it. */
+const bilingual = (entry: SeedEntry) => toDocument(entry, arabicCopy(entry, arabicFile(entry.id)));
 
 it("writes the seed as NDJSON", () => {
   const out = path.join(__dirname, "out");
   mkdirSync(out, { recursive: true });
-  const docs = SEED.map(toDocument);
+  const docs = SEED.map(bilingual);
   writeFileSync(
     path.join(out, "seed.ndjson"),
     `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`,
@@ -34,7 +38,7 @@ it("writes the seed as NDJSON", () => {
 it("writes the blog's documents on their own", () => {
   const out = path.join(__dirname, "out");
   mkdirSync(out, { recursive: true });
-  const docs = BLOG_SEED.map(toDocument);
+  const docs = BLOG_SEED.map((entry) => toDocument(entry));
   writeFileSync(
     path.join(out, "blog.ndjson"),
     `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`,
@@ -45,7 +49,7 @@ it("writes the blog's documents on their own", () => {
 it("writes the solution pages on their own", () => {
   const out = path.join(__dirname, "out");
   mkdirSync(out, { recursive: true });
-  const docs = SOLUTION_SEED.map(toDocument);
+  const docs = SOLUTION_SEED.map((entry) => toDocument(entry));
   writeFileSync(
     path.join(out, "solutions.ndjson"),
     `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`,

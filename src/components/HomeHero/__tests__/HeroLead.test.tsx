@@ -11,7 +11,7 @@ import { HeroLead } from "../HeroLead";
  */
 
 const submitHeroLead = jest.fn();
-jest.mock("../../../app/contact/actions", () => ({
+jest.mock("../../../app/[lang]/contact/actions", () => ({
   submitHeroLead: (...args: unknown[]) => submitHeroLead(...args),
 }));
 

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 
-import { submitHeroLead } from "../../app/contact/actions";
-import { INITIAL_STATE } from "../../app/contact/state";
+import { submitHeroLead } from "../../app/[lang]/contact/actions";
+import { INITIAL_STATE } from "../../app/[lang]/contact/state";
 import { HONEYPOT_FIELD, MAX_LENGTH } from "../../lib/contact-fields";
 import { Button } from "../Button";
 import styles from "./HomeHero.module.scss";

@@ -1,4 +1,4 @@
-import Home from "../page";
+import Home from "../[lang]/page";
 import { renderServer } from "../../__tests__/helpers/server";
 import { HOME_PAGE } from "../../../sanity/seed/home-page";
 import { getPosts } from "../../sanity/content";

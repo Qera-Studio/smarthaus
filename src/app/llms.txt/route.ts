@@ -12,7 +12,7 @@ export const dynamic = "force-static";
 
 export async function buildLlmsTxt(): Promise<string> {
   const [{ contact, identity, seo }, pages] = await Promise.all([
-    getSettings(),
+    getSettings("en"),
     routes().then((all) =>
       Promise.all(all.map(async (r) => ({ path: r.path, doc: await r.load() }))),
     ),
@@ -28,6 +28,8 @@ export async function buildLlmsTxt(): Promise<string> {
     `- Email: ${contact.email}`,
     "",
     "## Pages",
+    "",
+    `Every page is in Arabic too, at the same address under /ar: ${SITE_URL}/ar.`,
     "",
     ...pages
       .filter(({ doc }) => doc.seo.index)

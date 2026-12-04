@@ -37,6 +37,41 @@ describe("localize", () => {
     expect(localize({ _type: "localeText", en: "A paragraph." })).toBe("A paragraph.");
   });
 
+  it("turns copy into its Arabic on an /ar page, or its English while the Arabic is missing", () => {
+    expect(localize({ _type: "localeString", en: "Lighting", ar: "إضاءة" }, "ar")).toBe("إضاءة");
+    expect(localize({ _type: "localeString", en: "Lighting", ar: "" }, "ar")).toBe("Lighting");
+    expect(localize({ _type: "localeText", en: "A paragraph." }, "ar")).toBe("A paragraph.");
+    const en = [{ _type: "block", _key: "a", children: [] }];
+    const ar = [{ _type: "block", _key: "a", children: [{ _type: "span", text: "س" }] }];
+    expect(localize({ _type: "localeBlocks", en, ar }, "ar")).toBe(ar);
+    expect(localize({ _type: "localeBlocks", en, ar: [] }, "ar")).toBe(en);
+  });
+
+  it("gives an article's pictures their words in the page's language, in whichever text", () => {
+    const image = {
+      _type: "figure",
+      asset: { _type: "reference", _ref: REF },
+      alt: { _type: "localeString", en: "A panel", ar: "لوحة" },
+    };
+    const text = (words: string) => [
+      { _type: "block", _key: "p", children: [{ _type: "span", text: words }] },
+      {
+        _type: "articleImage",
+        _key: "i",
+        image,
+        caption: { _type: "localeString", en: "Wired", ar: "موصول" },
+      },
+    ];
+    const article = { _type: "localeArticle", en: text("Hello"), ar: text("مرحبا") };
+    const [para, picture] = localize(article, "ar") as Record<string, unknown>[];
+    expect(para).toEqual(text("مرحبا")[0]);
+    expect(picture).toMatchObject({ _key: "i", image: { alt: "لوحة" }, caption: "موصول" });
+    expect((localize(article) as Record<string, unknown>[])[1]).toMatchObject({
+      image: { alt: "A panel" },
+      caption: "Wired",
+    });
+  });
+
   it("gives empty copy as an empty string, never undefined", () => {
     expect(localize({ _type: "localeString" })).toBe("");
   });

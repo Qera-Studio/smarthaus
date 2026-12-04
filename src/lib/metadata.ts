@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, HREFLANG, LOCALES, OG_LOCALE, localePath, type Locale } from "./locale";
 import type { Metadata } from "next";
 import type { Picture } from "../sanity/localize";
 
@@ -72,6 +73,8 @@ export type PageMetadataInput = {
   image?: { src: string; alt: string };
   /** Set on an article: the card says so, with its date and author. */
   article?: { published: string; modified?: string; author: string };
+  /** The page's language: its address, and the other language's beside it. */
+  locale?: Locale;
 };
 
 /**
@@ -96,7 +99,9 @@ export function fullTitle({ title, absolute }: Pick<PageMetadataInput, "title" |
 }
 
 export function pageMetadata(input: PageMetadataInput): Metadata {
-  const { path, description, index } = input;
+  const { path: englishPath, description, index } = input;
+  const locale = input.locale ?? DEFAULT_LOCALE;
+  const path = localePath(englishPath, locale);
   if (!path.startsWith("/") || path.startsWith("//") || /[?#]/.test(path)) {
     throw new Error(`pageMetadata: "${path}" is not a clean site-relative path`);
   }
@@ -127,7 +132,15 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
   return {
     title: input.absolute ? { absolute: input.title } : input.title,
     description,
-    alternates: { canonical: path },
+    // Each page in both languages, English the default for anyone else
+    // (SEO System, hreflang). Arabic is the same page at /ar.
+    alternates: {
+      canonical: path,
+      languages: {
+        ...Object.fromEntries(LOCALES.map((l) => [HREFLANG[l], localePath(englishPath, l)])),
+        "x-default": englishPath,
+      },
+    },
     robots: index ? INDEXABLE_ROBOTS : NOINDEX_ROBOTS,
     openGraph: {
       ...(input.article
@@ -138,7 +151,8 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
             authors: [input.article.author],
           }
         : { type: "website" as const }),
-      locale: "en_AE",
+      locale: OG_LOCALE[locale],
+      alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
       siteName: SITE_NAME,
       url: path,
       title,
@@ -159,9 +173,11 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
 export function seoInput(
   path: string,
   seo: { title: string; absolute?: boolean; description: string; index?: boolean },
+  locale: Locale = DEFAULT_LOCALE,
 ): PageMetadataInput {
   return {
     path,
+    locale,
     title: seo.title,
     absolute: seo.absolute ?? false,
     description: seo.description,

@@ -1,4 +1,4 @@
-import Home from "../page";
+import Home from "../[lang]/page";
 import { renderMarkup } from "../../__tests__/helpers/server";
 import { BRAND_RUNS } from "../../components/HomeHero/brands";
 
@@ -13,7 +13,7 @@ import { BRAND_RUNS } from "../../components/HomeHero/brands";
 
 // The enquiry form imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../contact/actions", () => ({
+jest.mock("../[lang]/contact/actions", () => ({
   submitEnquiry: jest.fn(),
   submitShortEnquiry: jest.fn(),
   submitHeroLead: jest.fn(),

@@ -32,7 +32,7 @@ const nodes = (html: string): Node[] =>
 
 describe("the homepage", () => {
   it("carries its own WebPage node at the bare host, and one h1", async () => {
-    const { default: Home } = await import("../page");
+    const { default: Home } = await import("../[lang]/page");
     const html = await renderMarkup(<Home />);
     const pages = nodes(html).filter((node) => node["@type"] === "WebPage");
     expect(pages).toEqual([expect.objectContaining({ url: "https://smarthaus.ae" })]);
@@ -48,7 +48,7 @@ describe("the homepage", () => {
 
 describe("the contact page", () => {
   it("leads with what the visitor came to do, and names itself in its schema", async () => {
-    const { default: ContactPage } = await import("../contact/page");
+    const { default: ContactPage } = await import("../[lang]/contact/page");
     const html = await renderMarkup(<ContactPage />);
     expect(html).toMatch(/<h1[^>]*>Book a site visit<\/h1>/);
     const page = nodes(html).find((node) => node["@type"] === "WebPage");
@@ -61,7 +61,7 @@ describe("the contact page", () => {
   // (2026-11-19); now every question the page shows is in its FAQPage, and
   // nothing else is.
   it("carries its questions as one FAQPage, exactly as the page shows them", async () => {
-    const { default: ContactPage } = await import("../contact/page");
+    const { default: ContactPage } = await import("../[lang]/contact/page");
     const { CONTACT_PAGE } = await import("../../../sanity/seed/contact-page");
     const html = await renderMarkup(<ContactPage />);
     const faqs = jsonLd(html).filter((block) => block["@type"] === "FAQPage");
@@ -81,7 +81,7 @@ describe("the contact page", () => {
   });
 
   it("says the visit is free, and never that it is paid", async () => {
-    const { default: ContactPage } = await import("../contact/page");
+    const { default: ContactPage } = await import("../[lang]/contact/page");
     const html = await renderMarkup(<ContactPage />);
     expect(html).toContain("The site visit is free.");
     expect(html).not.toMatch(/paid visit|credited in full/);
@@ -105,11 +105,11 @@ describe("the root layout", () => {
     // different copies of React and every hook sees no dispatcher.
     const { renderToStaticMarkup: render } = await import("react-dom/server");
     const { resolve } = await import("../../__tests__/helpers/resolve");
-    const { default: RootLayout } = await import("../layout");
+    const { default: RootLayout } = await import("../[lang]/layout");
     return render(
       <>
         {await resolve(
-          <RootLayout params={Promise.resolve({})}>
+          <RootLayout params={Promise.resolve({ lang: "en" })}>
             <p>page</p>
           </RootLayout>,
         )}

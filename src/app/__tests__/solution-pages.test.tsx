@@ -7,7 +7,10 @@ import { renderMarkup, renderServer } from "../../__tests__/helpers/server";
 import { INDEXABLE_ROBOTS, NOINDEX_ROBOTS } from "../../lib/metadata";
 import { getDoc } from "../../sanity/fetch";
 import { SOLUTION_SLUGS } from "../../sanity/content";
-import SolutionRoute, { generateMetadata, generateStaticParams } from "../solutions/[slug]/page";
+import SolutionRoute, {
+  generateMetadata,
+  generateStaticParams,
+} from "../[lang]/solutions/[slug]/page";
 
 /**
  * /solutions/<id>: one page per solution with a document (2026-11-15), all
@@ -24,7 +27,7 @@ beforeEach(() => {
 
 // The enquiry form imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../contact/actions", () => ({
+jest.mock("../[lang]/contact/actions", () => ({
   submitEnquiry: jest.fn(),
   submitShortEnquiry: jest.fn(),
   submitHeroLead: jest.fn(),
@@ -68,7 +71,7 @@ describe("/solutions/[slug]", () => {
       const meta = await generateMetadata(params(slug));
       expect(meta.title).toBe(page.seo.title);
       expect(meta.description).toBe(page.seo.description);
-      expect(meta.alternates).toEqual({ canonical: `/solutions/${slug}` });
+      expect(meta.alternates).toMatchObject({ canonical: `/solutions/${slug}` });
       expect(meta.robots).toEqual(INDEXABLE_ROBOTS);
     },
   );
@@ -93,7 +96,7 @@ describe("/solutions/[slug]", () => {
 
   it("names itself as canonical and og:url", async () => {
     const meta = await generateMetadata(params("cameras"));
-    expect(meta.alternates).toEqual({ canonical: "/solutions/cameras" });
+    expect(meta.alternates).toMatchObject({ canonical: "/solutions/cameras" });
     expect(meta.openGraph).toMatchObject({ url: "/solutions/cameras" });
   });
 

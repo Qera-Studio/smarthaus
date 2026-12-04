@@ -2,6 +2,7 @@
 // document. It fills a dataset (sanity/seed/export.run.ts) and is what unit
 // tests render, through the getDoc mock in jest.setup.ts.
 import type { SeedEntry } from "./to-documents";
+import { arabicFile, arabicValue } from "./ar";
 import { ABOUT_PAGE } from "./about-page";
 import { BLOG_PAGE, POSTS } from "./blog";
 import { COMING_SOON } from "./coming-soon";
@@ -57,16 +58,25 @@ export const BLOG_SEED = SEED.filter((e) => e.type === "blogPage" || e.type === 
  */
 export const SOLUTION_SEED = SEED.filter((e) => e.type === "solutionPage");
 
+const arabic = new Map<string, unknown>();
+
+/** A seeded document in a language: its English, or its Arabic (sanity/seed/ar/). */
+function inLocale(entry: SeedEntry, locale = "en"): unknown {
+  if (locale !== "ar") return entry.value;
+  if (!arabic.has(entry.id)) arabic.set(entry.id, arabicValue(entry, arabicFile(entry.id)));
+  return arabic.get(entry.id);
+}
+
 /** One seeded document, in render shape, as getDoc would return it. */
-export function seedDoc(id: string): unknown {
+export function seedDoc(id: string, locale?: string): unknown {
   const entry = SEED.find((e) => e.id === id);
   if (!entry) throw new Error(`seed: no document "${id}"`);
-  return entry.value;
+  return inLocale(entry, locale);
 }
 
 /** Every seeded document of a type, newest first, as getDocs would return them. */
-export function seedDocs(type: string): unknown[] {
+export function seedDocs(type: string, locale?: string): unknown[] {
   return SEED.filter((e) => e.type === type)
-    .map((e) => e.value as { date?: string })
+    .map((e) => inLocale(e, locale) as { date?: string })
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 }
