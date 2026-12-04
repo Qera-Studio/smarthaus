@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 import { useActionState, useEffect, useRef } from "react";
 
 import { submitHeroLead } from "../../app/[lang]/contact/actions";
 import { INITIAL_STATE } from "../../app/[lang]/contact/state";
-import { HONEYPOT_FIELD, MAX_LENGTH } from "../../lib/contact-fields";
+import { HONEYPOT_FIELD, LOCALE_FIELD, MAX_LENGTH } from "../../lib/contact-fields";
+import { usePage } from "../../lib/use-page";
 import { Button } from "../Button";
 import styles from "./HomeHero.module.scss";
 
@@ -26,6 +27,7 @@ import styles from "./HomeHero.module.scss";
 export function HeroLead({ cta }: { cta: string }) {
   const [state, formAction, isPending] = useActionState(submitHeroLead, INITIAL_STATE);
   const input = useRef<HTMLInputElement>(null);
+  const { locale, t } = usePage();
 
   const error = state.status === "invalid" ? state.fieldErrors.email : undefined;
   const failed = state.status === "failed";
@@ -38,8 +40,7 @@ export function HeroLead({ cta }: { cta: string }) {
   if (state.status === "ok") {
     return (
       <p className={styles.leadDone} role="status">
-        Thank you. We will reply by email to arrange your site visit.{" "}
-        <Link href="/contact">Tell us more about your home</Link>.
+        {t.heroLead.done} <Link href="/contact">{t.heroLead.more}</Link>.
       </p>
     );
   }
@@ -49,8 +50,8 @@ export function HeroLead({ cta }: { cta: string }) {
     ? error
     : failed
       ? state.reason === "rate-limited"
-        ? "That is a lot of tries in a short time. Please wait a few minutes and try again."
-        : "That did not send. Please try again in a moment."
+        ? t.heroLead.rateLimited
+        : t.heroLead.failed
       : undefined;
 
   return (
@@ -65,7 +66,7 @@ export function HeroLead({ cta }: { cta: string }) {
     >
       <div className={styles.field}>
         <label className="visually-hidden" htmlFor="hero-email">
-          Email
+          {t.heroLead.label}
         </label>
         <input
           ref={input}
@@ -75,7 +76,7 @@ export function HeroLead({ cta }: { cta: string }) {
           type="email"
           inputMode="email"
           autoComplete="email"
-          placeholder="Enter email"
+          placeholder={t.heroLead.placeholder}
           maxLength={MAX_LENGTH.email}
           defaultValue={values?.email}
           aria-invalid={error ? true : undefined}
@@ -86,6 +87,9 @@ export function HeroLead({ cta }: { cta: string }) {
         </Button>
       </div>
 
+      {/* The answer comes back in the page's language. */}
+      <input type="hidden" name={LOCALE_FIELD} value={locale} />
+
       {problem ? (
         <p className={styles.leadProblem} id="hero-email-problem" role="alert">
           {problem}
@@ -95,7 +99,7 @@ export function HeroLead({ cta }: { cta: string }) {
       {/* The honeypot, as the contact form's: hidden from sight, from the
           accessibility tree and from the tab order, and never display:none. */}
       <div className="visually-hidden" aria-hidden="true">
-        <label htmlFor="hero-company">Company</label>
+        <label htmlFor="hero-company">{t.form.company}</label>
         <input
           id="hero-company"
           name={HONEYPOT_FIELD}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { usePage } from "@/lib/use-page";
 
 import styles from "./AnnouncementBar.module.scss";
 
@@ -12,6 +13,7 @@ import styles from "./AnnouncementBar.module.scss";
  */
 export function AnnouncementScroller({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { t } = usePage();
 
   function step(direction: 1 | -1) {
     const el = ref.current;
@@ -31,7 +33,7 @@ export function AnnouncementScroller({ children }: { children: ReactNode }) {
       <button
         type="button"
         className={styles.arrow}
-        aria-label="Previous contact"
+        aria-label={t.previousContact}
         onClick={() => step(-1)}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -44,7 +46,7 @@ export function AnnouncementScroller({ children }: { children: ReactNode }) {
       <button
         type="button"
         className={styles.arrow}
-        aria-label="Next contact"
+        aria-label={t.nextContact}
         onClick={() => step(1)}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">

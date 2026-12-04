@@ -4,6 +4,8 @@
  * given to search engines as OpeningHoursSpecification. One source, so the two
  * cannot disagree (SEO System §9: schema matches what the page shows).
  */
+import { ui } from "../content/ui";
+import type { Locale } from "./locale";
 
 /** schema.org's day names, which are also how the Studio stores them. */
 export const WEEKDAYS = [
@@ -17,29 +19,34 @@ export const WEEKDAYS = [
 ] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
-/** "09:00" as "9am", "18:30" as "6:30pm". */
-export function clock(hhmm: string): string {
+/** "09:00" as "9am", "18:30" as "6:30pm"; in Arabic "9 صباحًا". */
+export function clock(hhmm: string, locale: Locale = "en"): string {
   const [h, m] = hhmm.split(":").map(Number) as [number, number];
   const hour = h % 12 || 12;
-  return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+  return ui(locale).clock(hour, m ? `:${String(m).padStart(2, "0")}` : "", h < 12);
 }
 
 /**
  * "Monday to Saturday, 9am to 6pm". A run of consecutive days is shown as its
- * ends; any other set is listed, in week order.
+ * ends; any other set is listed, in week order. In Arabic, "من الاثنين إلى
+ * السبت، من 9 صباحًا إلى 6 مساءً".
  */
-export function formatHours({
-  days,
-  opens,
-  closes,
-}: {
-  days: readonly Weekday[];
-  opens: string;
-  closes: string;
-}): string {
+export function formatHours(
+  {
+    days,
+    opens,
+    closes,
+  }: {
+    days: readonly Weekday[];
+    opens: string;
+    closes: string;
+  },
+  locale: Locale = "en",
+): string {
+  const t = ui(locale);
   const index = [...new Set(days.map((day) => WEEKDAYS.indexOf(day)))].sort((a, b) => a - b);
   const run = index.length > 2 && index.every((d, i) => i === 0 || d === index[i - 1]! + 1);
-  const named = index.map((d) => WEEKDAYS[d]!);
-  const span = run ? `${named[0]} to ${named.at(-1)}` : named.join(", ");
-  return `${span}, ${clock(opens)} to ${clock(closes)}`;
+  const named = index.map((d) => t.days[WEEKDAYS[d]!]);
+  const span = run ? t.dayRange(named[0]!, named.at(-1)!) : named.join(t.listSeparator);
+  return t.hours(span, clock(opens, locale), clock(closes, locale));
 }

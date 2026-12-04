@@ -7,6 +7,7 @@ import {
   shortContactSchema,
   INTERESTS,
   MAX_LENGTH,
+  schemasFor,
 } from "@/lib/contact-schema";
 
 /**
@@ -379,5 +380,70 @@ describe("the hero's email field (heroLeadSchema)", () => {
   it("holds nothing but the address", () => {
     const result = heroLeadSchema.safeParse({ email: "a@b.co", name: "x", phone: "y" });
     expect(result.success && Object.keys(result.data)).toEqual(["email"]);
+  });
+});
+
+describe("the schemas in each language", () => {
+  // Same rules, different words: the server answers in the page's language.
+  const errors = (result: {
+    success: boolean;
+    error?: { issues: { path: PropertyKey[]; message: string }[] };
+  }) =>
+    Object.fromEntries(
+      (result.error?.issues ?? []).map((issue) => [String(issue.path[0]), issue.message]),
+    );
+
+  it("is the English schema when nothing else is asked for", () => {
+    expect(schemasFor("en").contactSchema).toBe(contactSchema);
+    expect(schemasFor("en").shortContactSchema).toBe(shortContactSchema);
+    expect(schemasFor("en").heroLeadSchema).toBe(heroLeadSchema);
+  });
+
+  it("accepts and refuses exactly what the English accepts and refuses", () => {
+    const cases: any[] = [
+      valid(),
+      { ...valid(), name: "" },
+      { ...valid(), phone: "123" },
+      { ...valid(), email: "nope" },
+      { ...valid(), contactConsent: undefined },
+      { ...valid(), name: "x".repeat(MAX_LENGTH.name + 1) },
+      { ...valid(), community: "x".repeat(MAX_LENGTH.community + 1) },
+      { ...valid(), message: "x".repeat(MAX_LENGTH.message + 1) },
+    ];
+    for (const input of cases) {
+      const en = contactSchema.safeParse(input);
+      const ar = schemasFor("ar").contactSchema.safeParse(input);
+      expect(ar.success).toBe(en.success);
+      expect(Object.keys(errors(ar as any))).toEqual(Object.keys(errors(en as any)));
+    }
+  });
+
+  it("words every refusal in Arabic", () => {
+    const ar = schemasFor("ar");
+    const said = {
+      ...errors(
+        ar.contactSchema.safeParse({
+          ...valid(),
+          name: "",
+          phone: "",
+          email: "nope",
+          contactConsent: undefined,
+        }) as any,
+      ),
+      ...errors(ar.heroLeadSchema.safeParse({ email: "" }) as any),
+    };
+    expect(Object.keys(said).sort()).toEqual(["contactConsent", "email", "name", "phone"]);
+    for (const message of Object.values(said)) expect(message).toMatch(/[؀-ۿ]/);
+  });
+
+  it("gives the lengths in Arabic with the same limits", () => {
+    const ar = schemasFor("ar").contactSchema;
+    const long = (field: "name" | "community" | "message") =>
+      errors(ar.safeParse({ ...valid(), [field]: "x".repeat(MAX_LENGTH[field] + 1) }) as any)[
+        field
+      ];
+    expect(long("name")).toBe(`اجعل الاسم ${MAX_LENGTH.name} حرفًا أو أقل.`);
+    expect(long("community")).toBe(`اجعل اسم المنطقة ${MAX_LENGTH.community} حرفًا أو أقل.`);
+    expect(long("message")).toContain(MAX_LENGTH.message.toLocaleString("en"));
   });
 });

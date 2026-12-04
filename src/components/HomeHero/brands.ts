@@ -1,3 +1,5 @@
+import { ui } from "../../content/ui";
+
 /**
  * The makers in the hero's logo rail, in the order they run: TIS and Fibaro
  * only, the two formal partners (Shivanshu, 2026-11-30, which took the other
@@ -24,8 +26,8 @@ export const BRANDS: readonly Brand[] = [
   { name: "Fibaro", logo: "fibaro.png", width: 70, height: 22 },
 ];
 
-/** What a screen reader calls the rail. */
-export const BRANDS_LABEL = "Brands we work with";
+/** What a screen reader calls the rail, in English; the page reads its own language's (ui.brands). */
+export const BRANDS_LABEL = ui("en").brands;
 
 /**
  * How many times the list is laid end to end. The rail moves by one run and

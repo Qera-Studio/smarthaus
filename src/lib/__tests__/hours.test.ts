@@ -52,3 +52,56 @@ describe("formatHours", () => {
     );
   });
 });
+
+describe("hours in Arabic", () => {
+  const hours = (days: (typeof WEEKDAYS)[number][], opens = "09:00", closes = "18:00") => ({
+    days,
+    opens,
+    closes,
+  });
+
+  it.each([
+    ["09:00", "9 صباحًا"],
+    ["18:00", "6 مساءً"],
+    ["00:00", "12 صباحًا"],
+    ["12:00", "12 مساءً"],
+    ["12:30", "12:30 مساءً"],
+    ["09:05", "9:05 صباحًا"],
+  ])("reads %s as %s, in Western digits", (hhmm, shown) => {
+    expect(clock(hhmm, "ar")).toBe(shown);
+  });
+
+  it("shows the seeded hours as a run of days, from the first to the last", () => {
+    expect(
+      formatHours(
+        hours(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]),
+        "ar",
+      ),
+    ).toBe("من الاثنين إلى السبت، من 9 صباحًا إلى 6 مساءً");
+  });
+
+  it("lists days that are not a run with the Arabic comma, in week order", () => {
+    expect(formatHours(hours(["Thursday", "Monday"]), "ar")).toBe(
+      "الاثنين، الخميس، من 9 صباحًا إلى 6 مساءً",
+    );
+  });
+
+  it("names every day of the week in Arabic", () => {
+    const named = WEEKDAYS.map((day) => formatHours(hours([day]), "ar").split("،")[0]);
+    expect(named).toEqual([
+      "الاثنين",
+      "الثلاثاء",
+      "الأربعاء",
+      "الخميس",
+      "الجمعة",
+      "السبت",
+      "الأحد",
+    ]);
+  });
+
+  it("is still English when no language is given", () => {
+    expect(formatHours(hours(["Monday", "Tuesday", "Wednesday"]))).toBe(
+      "Monday to Wednesday, 9am to 6pm",
+    );
+  });
+});

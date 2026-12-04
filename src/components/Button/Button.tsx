@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 import type { ComponentPropsWithoutRef } from "react";
 
 import styles from "./Button.module.scss";

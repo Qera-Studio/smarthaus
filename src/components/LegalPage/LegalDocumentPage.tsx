@@ -15,9 +15,13 @@ export { formatDate };
  * all this, with their own wording.
  */
 export async function LegalDocumentPage({ name, path }: { name: LegalName; path: string }) {
-  const [doc, { contact }] = await Promise.all([getLegalDocument(name), getSettings()]);
-  const date = doc.updated ? formatDate(doc.updated) : "";
-  const seo = seoInput(path, doc.seo, await requestLocale());
+  const [doc, { contact }, locale] = await Promise.all([
+    getLegalDocument(name),
+    getSettings(),
+    requestLocale(),
+  ]);
+  const date = doc.updated ? formatDate(doc.updated, locale) : "";
+  const seo = seoInput(path, doc.seo, locale);
   return (
     <>
       {seo.index ? <JsonLd data={pageGraph(seo, doc.updatedAt)} /> : null}
@@ -28,10 +32,12 @@ export async function LegalDocumentPage({ name, path }: { name: LegalName; path:
         version={doc.version}
         sections={doc.sections}
       >
-        {doc.intro ? <LegalBody blocks={doc.intro} contact={contact} date={date} /> : null}
+        {doc.intro ? (
+          <LegalBody blocks={doc.intro} contact={contact} date={date} locale={locale} />
+        ) : null}
         {doc.sections.map((section) => (
           <LegalSectionBlock key={section.id} section={section}>
-            <LegalBody blocks={section.body} contact={contact} date={date} />
+            <LegalBody blocks={section.body} contact={contact} date={date} locale={locale} />
           </LegalSectionBlock>
         ))}
       </LegalPage>

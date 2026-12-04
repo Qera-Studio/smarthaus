@@ -7,12 +7,9 @@ import { headers } from "next/headers";
 import { Resend } from "resend";
 import type { z } from "zod";
 
-import {
-  contactSchema,
-  heroLeadSchema,
-  shortContactSchema,
-  HONEYPOT_FIELD,
-} from "../../../lib/contact-schema";
+import { LOCALE_FIELD } from "../../../lib/contact-fields";
+import { schemasFor, HONEYPOT_FIELD } from "../../../lib/contact-schema";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "../../../lib/locale";
 import { getLegalDocument } from "../../../sanity/content";
 import { enquiryDedupe, enquiryKey } from "../../../lib/dedupe";
 import { clientKey, enquiryLimiter } from "../../../lib/rate-limit";
@@ -36,8 +33,8 @@ export async function submitEnquiry(
   _prev: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
-  return handle(formData, (data) =>
-    contactSchema.safeParse({
+  return handle(formData, (data, locale) =>
+    schemasFor(locale).contactSchema.safeParse({
       name: data.get("name"),
       phone: data.get("phone"),
       email: data.get("email"),
@@ -64,8 +61,8 @@ export async function submitShortEnquiry(
   _prev: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
-  return handle(formData, (data) =>
-    shortContactSchema.safeParse({
+  return handle(formData, (data, locale) =>
+    schemasFor(locale).shortContactSchema.safeParse({
       name: data.get("name"),
       phone: data.get("phone"),
       email: data.get("email"),
@@ -84,7 +81,9 @@ export async function submitHeroLead(
   _prev: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
-  return handle(formData, (data) => heroLeadSchema.safeParse({ email: data.get("email") }));
+  return handle(formData, (data, locale) =>
+    schemasFor(locale).heroLeadSchema.safeParse({ email: data.get("email") }),
+  );
 }
 
 /**
@@ -109,6 +108,9 @@ type Enquiry = {
  * "not asked" is a different fact from "declined" and the record must not
  * collapse it into either.
  */
+/** The site's language the visitor wrote from, named for whoever answers. */
+const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { en: "English", ar: "Arabic" };
+
 function consentLine(answer: boolean | undefined): string {
   if (answer === undefined) return "not asked (short form, notice only)";
   return answer ? "yes, ticked" : "no";
@@ -117,8 +119,12 @@ function consentLine(answer: boolean | undefined): string {
 /** The parts both actions share: honeypot, error shaping, delivery. */
 async function handle(
   formData: FormData,
-  parse: (data: FormData) => z.ZodSafeParseResult<Enquiry>,
+  parse: (data: FormData, locale: Locale) => z.ZodSafeParseResult<Enquiry>,
 ): Promise<ContactState> {
+  // The page's language, for the messages and the lead's language line. Only
+  // one of LOCALES is believed; anything else is English.
+  const sent = formData.get(LOCALE_FIELD);
+  const locale = isLocale(sent) ? sent : DEFAULT_LOCALE;
   // Honeypot first, before validation. A bot gets the success shape and no
   // signal that it was caught — an error would tell it which field to skip.
   if (String(formData.get(HONEYPOT_FIELD) ?? "").trim() !== "") {
@@ -129,7 +135,7 @@ async function handle(
   // their typing back rather than clearing the form under them.
   const values = submittedValues(formData);
 
-  const parsed = parse(formData);
+  const parsed = parse(formData, locale);
 
   if (!parsed.success) {
     const fieldErrors: FieldErrors = {};
@@ -164,7 +170,7 @@ async function handle(
   try {
     // One email per identical enquiry in two minutes (lib/dedupe.ts). A
     // duplicate gets the same confirmation the first did.
-    await enquiryDedupe.once(key, () => deliver(parsed.data));
+    await enquiryDedupe.once(key, () => deliver(parsed.data, locale));
   } catch (error) {
     // Logged server-side, never surfaced: the message could carry the API key
     // or the lead's own data, and neither belongs in a browser.
@@ -202,7 +208,7 @@ async function policyVersion(): Promise<string> {
   }
 }
 
-async function deliver(data: Enquiry): Promise<void> {
+async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.LEAD_EMAIL;
   const from = process.env.LEAD_FROM_EMAIL;
@@ -214,6 +220,7 @@ async function deliver(data: Enquiry): Promise<void> {
     `Email:     ${data.email ?? "not given"}`,
     `Community: ${data.community ?? "not given"}`,
     `Interest:  ${data.interest ?? "not given"}`,
+    `Language:  ${LANGUAGE_NAMES[locale]}`,
     "",
     "Message:",
     data.message ?? "not given",

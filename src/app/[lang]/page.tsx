@@ -26,11 +26,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [{ seo, enquiry, articlesHeading, updatedAt }, posts] = await Promise.all([
+  const [{ seo, enquiry, articlesHeading, updatedAt }, posts, locale] = await Promise.all([
     getHomePage(),
     getPosts(),
+    requestLocale(),
   ]);
-  const meta = seoInput(PATH, seo, await requestLocale());
+  const meta = seoInput(PATH, seo, locale);
   // The hero carries the page's h1.
   return (
     <>
@@ -55,7 +56,12 @@ export default async function Home() {
       <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />
       {/* The three newest articles, last, directly above the footer, as at
           the foot of a solution page (Shivanshu, 2026-11-20). */}
-      <RelatedArticles heading={articlesHeading} posts={posts.slice(0, RELATED)} standalone />
+      <RelatedArticles
+        heading={articlesHeading}
+        posts={posts.slice(0, RELATED)}
+        standalone
+        locale={locale}
+      />
       <ScrollReveal />
     </>
   );

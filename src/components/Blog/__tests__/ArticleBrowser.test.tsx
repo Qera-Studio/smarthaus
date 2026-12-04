@@ -4,6 +4,10 @@ import { POSTS } from "../../../../sanity/seed/blog";
 import { ArticleBrowser, matches } from "../ArticleBrowser";
 import { summary, type PostSummary } from "../ArticleCard";
 
+// The page the browser is on: English unless a test says Arabic.
+let mockPathname = "/blog";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+
 /**
  * The articles page's search and tag filter. It chooses among articles
  * already on the page, so the risks are in the choosing: a match hidden
@@ -11,7 +15,9 @@ import { summary, type PostSummary } from "../ArticleCard";
  * result with no way back.
  */
 
-const posts: PostSummary[] = [...POSTS].sort((a, b) => b.date.localeCompare(a.date)).map(summary);
+const posts: PostSummary[] = [...POSTS]
+  .sort((a, b) => b.date.localeCompare(a.date))
+  .map((post) => summary(post));
 const TAGS = ["Planning", "Installation", "Security", "Networking", "Design", "Everyday use"];
 
 const mount = (list: PostSummary[] = posts) =>
@@ -323,5 +329,67 @@ describe("ArticleBrowser, the search button", () => {
     const box = filter().parentElement!;
     expect(box.querySelector('label[for="blog-tag"]')).not.toBeNull();
     expect(search().parentElement!.querySelector('label[for="blog-search"]')).not.toBeNull();
+  });
+});
+
+describe("matches, in Arabic", () => {
+  const post = posts.find((p) => p.slug === "wifi-is-not-enough")!;
+  const label = (tag: string) => ({ Networking: "الشبكات", Planning: "التخطيط" })[tag] ?? tag;
+
+  it("finds an article by its tag's Arabic name", () => {
+    expect(matches(post, "الشبكات", "", label)).toBe(true);
+    expect(matches(post, "التصميم", "", label)).toBe(false);
+  });
+
+  it("finds it however the tag is spelled: marks, alef forms and all", () => {
+    expect(matches(post, "الشَّبَكات", "", label)).toBe(true);
+    expect(matches(post, "التخطيط", "", label)).toBe(true);
+  });
+
+  it("still finds it by its English title and tag on the Arabic page", () => {
+    expect(matches(post, "network", "", label)).toBe(true);
+    expect(matches(post, "Networking", "", label)).toBe(true);
+  });
+
+  it("filters by the stored tag, whatever the label says", () => {
+    expect(matches(post, "", "Networking", label)).toBe(true);
+    expect(matches(post, "", "الشبكات", label)).toBe(false);
+  });
+});
+
+describe("ArticleBrowser on an Arabic page", () => {
+  let restore: string;
+  beforeEach(() => {
+    restore = mockPathname;
+    mockPathname = "/ar/blog";
+  });
+  afterEach(() => {
+    mockPathname = restore;
+  });
+
+  it("labels its search and filter in Arabic", () => {
+    mount();
+    expect(
+      screen.getByRole("searchbox", { name: "ابحث في المقالات بالعنوان أو الوسم" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "صفِّ حسب الوسم" })).toBeInTheDocument();
+  });
+
+  it("names the tags in the filter in Arabic, keeping the stored value", () => {
+    mount();
+    const option = screen.getByRole("option", { name: "الشبكات" });
+    expect(option).toHaveAttribute("value", "Networking");
+  });
+
+  it("counts what it found in Arabic", () => {
+    mount();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "network" } });
+    expect(screen.getByRole("status")).toHaveTextContent("عُثر على مقال واحد");
+  });
+
+  it("finds an article by its tag's Arabic name", () => {
+    mount();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "الشبكات" } });
+    expect(titles()).toEqual(["Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On"]);
   });
 });

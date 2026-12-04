@@ -77,3 +77,49 @@ describe("WhatsAppLink", () => {
     expect(html).toContain(`href="${href("/solutions/cameras").replace(/&/g, "&amp;")}"`);
   });
 });
+
+describe("WhatsAppLink on a page as it is built and in Arabic", () => {
+  const text = () =>
+    new URL(screen.getByRole("link").getAttribute("href")!).searchParams.get("text");
+
+  it("never sends the /en a prerendered English page is built at", () => {
+    // Found 2026-12-04: the message read smarthaus.ae/en/pricing, a 308.
+    pathname = "/en/pricing";
+    render(<WhatsAppLink number={NUMBER}>WhatsApp us</WhatsAppLink>);
+    expect(text()).toBe(`Hi, I have a question about ${SITE_URL}/pricing`);
+  });
+
+  it("sends the homepage, not /en, from the English homepage as it is built", () => {
+    pathname = "/en";
+    render(<WhatsAppLink number={NUMBER}>WhatsApp us</WhatsAppLink>);
+    expect(text()).toBe(`Hi, I have a question about ${SITE_URL}`);
+  });
+
+  it("writes the message in Arabic from an Arabic page, with the Arabic page's address", () => {
+    pathname = "/ar/pricing";
+    render(<WhatsAppLink number={NUMBER}>WhatsApp us</WhatsAppLink>);
+    expect(text()).toBe(`مرحبًا، لديّ سؤال عن ${SITE_URL}/ar/pricing`);
+  });
+
+  it("gives the Arabic homepage as /ar", () => {
+    pathname = "/ar";
+    render(<WhatsAppLink number={NUMBER}>WhatsApp us</WhatsAppLink>);
+    expect(text()).toBe(`مرحبًا، لديّ سؤال عن ${SITE_URL}/ar`);
+  });
+
+  it("says the new tab in Arabic on an Arabic page", () => {
+    pathname = "/ar/faq";
+    render(<WhatsAppLink number={NUMBER}>واتساب</WhatsAppLink>);
+    expect(
+      screen.getByRole("link", { name: "واتساب (تُفتح في علامة تبويب جديدة)" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("pageMessage in Arabic", () => {
+  it("names the Arabic page by its full address", () => {
+    expect(pageMessage("/ar/solutions/cameras", "ar")).toBe(
+      `مرحبًا، لديّ سؤال عن ${SITE_URL}/ar/solutions/cameras`,
+    );
+  });
+});

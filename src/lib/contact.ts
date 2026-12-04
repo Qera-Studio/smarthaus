@@ -14,6 +14,9 @@
  * visible copy wants it grouped.
  */
 
+import { ui } from "../content/ui";
+import type { Locale } from "./locale";
+
 /**
  * A wa.me deep link, optionally pre-filled.
  *
@@ -34,8 +37,8 @@ export const SITE_URL = "https://smarthaus.ae";
  * WhatsApp shows the page's card under it. A link, not a topic, so no table
  * of page names to keep beside the pages.
  */
-export function pageMessage(path: string): string {
-  return `Hi, I have a question about ${SITE_URL}${path === "/" ? "" : path}`;
+export function pageMessage(path: string, locale: Locale = "en"): string {
+  return ui(locale).pageMessage(`${SITE_URL}${path === "/" ? "" : path}`);
 }
 
 /** Said after every link that opens a new tab (WCAG technique G201). */

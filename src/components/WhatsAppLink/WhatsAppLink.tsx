@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { NEW_TAB, pageMessage, whatsappLink } from "../../lib/contact";
+import { pageMessage, whatsappLink } from "../../lib/contact";
+import { usePage } from "../../lib/use-page";
 
 /**
  * A WhatsApp link that starts the message with the page it was sent from
@@ -26,17 +26,17 @@ export function WhatsAppLink({
   label?: string;
   children: ReactNode;
 }) {
-  const path = usePathname() ?? "/";
+  const { href, locale, t } = usePage();
   return (
     <a
       className={className}
-      href={whatsappLink(number, pageMessage(path))}
+      href={whatsappLink(number, pageMessage(href, locale))}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={label === undefined ? undefined : label + NEW_TAB}
+      aria-label={label === undefined ? undefined : label + t.newTab}
     >
       {children}
-      {label === undefined && <span className="visually-hidden">{NEW_TAB}</span>}
+      {label === undefined && <span className="visually-hidden">{t.newTab}</span>}
     </a>
   );
 }

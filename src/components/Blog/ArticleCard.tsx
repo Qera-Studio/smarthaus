@@ -1,7 +1,9 @@
 import Image from "next/image";
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 
+import { ui } from "../../content/ui";
 import { formatDate } from "../../lib/date";
+import type { Locale } from "../../lib/locale";
 import { readMinutes } from "../../lib/reading-time";
 import type { Post } from "../../sanity/types";
 import styles from "./Blog.module.scss";
@@ -14,14 +16,17 @@ export type PostSummary = Pick<Post, "slug" | "title" | "date" | "tags" | "excer
   minutes: number;
 };
 
-export const summary = ({ slug, title, date, tags, excerpt, image, body }: Post): PostSummary => ({
+export const summary = (
+  { slug, title, date, tags, excerpt, image, body }: Post,
+  locale: Locale = "en",
+): PostSummary => ({
   slug,
   title,
   date,
   tags,
   excerpt,
   image,
-  minutes: readMinutes(body),
+  minutes: readMinutes(body, locale),
 });
 
 /**
@@ -38,12 +43,16 @@ export function ArticleCard({
   post,
   level,
   featured = false,
+  locale = "en",
 }: {
   post: PostSummary;
   level: "h2" | "h3";
   featured?: boolean;
+  /** The page's: a card is drawn on the server and in the articles page's island alike. */
+  locale?: Locale;
 }) {
   const Heading = level;
+  const t = ui(locale);
   return (
     <article className={styles.card} data-featured={featured ? "" : undefined}>
       <div className={styles.cardMedia}>
@@ -72,10 +81,10 @@ export function ArticleCard({
         </Heading>
         {featured ? <p className={styles.cardExcerpt}>{post.excerpt}</p> : null}
         <p className={styles.cardMeta}>
-          <span>{post.tags[0]}</span>
+          <span>{post.tags[0] ? (t.tags[post.tags[0]] ?? post.tags[0]) : null}</span>
           <span className={styles.dot} aria-hidden="true" />
-          <time dateTime={post.date}>{formatDate(post.date)}</time>
-          <span className={styles.cardRead}>{post.minutes} min read</span>
+          <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
+          <span className={styles.cardRead}>{t.blog.minRead(post.minutes)}</span>
           <span className={styles.open} aria-hidden="true" />
         </p>
       </div>

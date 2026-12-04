@@ -38,3 +38,29 @@ describe("formatDate", () => {
     expect(legalFormatDate).toBe(formatDate);
   });
 });
+
+describe("formatDate in Arabic", () => {
+  it.each([
+    ["2026-11-12", "12 نوفمبر 2026"],
+    ["2026-01-01", "1 يناير 2026"],
+    ["2026-12-31", "31 ديسمبر 2026"],
+  ])("prints %s as %s: the month in Arabic, the digits Western", (iso, printed) => {
+    expect(formatDate(iso, "ar")).toBe(printed);
+  });
+
+  it("never prints Arabic-Indic digits", () => {
+    expect(formatDate("2026-11-12", "ar")).not.toMatch(/[٠-٩]/);
+  });
+
+  it("does not shift the day with the reader's time zone in Arabic either", () => {
+    const zone = process.env.TZ;
+    try {
+      for (const tz of ["Pacific/Honolulu", "Pacific/Kiritimati"]) {
+        process.env.TZ = tz;
+        expect(formatDate("2026-11-12", "ar")).toBe("12 نوفمبر 2026");
+      }
+    } finally {
+      process.env.TZ = zone;
+    }
+  });
+});

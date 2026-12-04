@@ -1,3 +1,5 @@
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { Button } from "../Button";
 import { ParticleText } from "../ParticleText";
 import styles from "./ComingSoon.module.scss";
@@ -27,7 +29,8 @@ type ComingSoonProps = {
  * the glyphs tiny or overflows at phone width; stacked, the lockup keeps a
  * presence close to the 404's while staying legible at 390px.
  */
-export function ComingSoon({ blurb }: ComingSoonProps) {
+export async function ComingSoon({ blurb }: ComingSoonProps) {
+  const t = ui(await requestLocale());
   return (
     <section className={styles.page}>
       {/*
@@ -38,14 +41,14 @@ export function ComingSoon({ blurb }: ComingSoonProps) {
         these routes.
       */}
       <div className={styles.stage}>
-        <ParticleText text={["COMING", "SOON"]} label="Coming soon" as="h1" />
+        <ParticleText text={t.comingSoonLines} label={t.comingSoon} as="h1" />
       </div>
 
       <p className={styles.body}>{blurb}</p>
 
       {/* The wrapper owns the spacing, not the button: see Button.tsx. */}
       <div className={styles.ctaRow}>
-        <Button href="/">Back to home</Button>
+        <Button href="/">{t.backHome}</Button>
       </div>
     </section>
   );

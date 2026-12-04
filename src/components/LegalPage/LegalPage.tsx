@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { LegalToc } from "./LegalToc";
 import type { LegalSection } from "./sections";
 import styles from "./LegalPage.module.scss";
@@ -30,7 +32,7 @@ type LegalPageProps = {
  * fully present in the HTML for crawlers and for a reader with JS disabled —
  * the rail still works as plain anchor links in that case.
  */
-export function LegalPage({
+export async function LegalPage({
   title,
   standfirst,
   lastUpdated,
@@ -38,6 +40,7 @@ export function LegalPage({
   sections,
   children,
 }: LegalPageProps) {
+  const t = ui(await requestLocale());
   return (
     // data-legal-page is the hook globals.scss uses to turn on smooth
     // scrolling for these pages only. It has to be a plain attribute, not the
@@ -56,7 +59,7 @@ export function LegalPage({
           until the reader scrolled.
         */}
         <div className={styles.rail}>
-          <LegalToc sections={sections} label={`${title} sections`} />
+          <LegalToc sections={sections} label={t.legalSections(title)} />
         </div>
 
         <header className={styles.header}>
@@ -66,13 +69,13 @@ export function LegalPage({
             <dl className={styles.meta}>
               {lastUpdated ? (
                 <div className={styles.metaPair}>
-                  <dt className={styles.metaLabel}>Last updated</dt>
+                  <dt className={styles.metaLabel}>{t.lastUpdated}</dt>
                   <dd className={styles.metaValue}>{lastUpdated}</dd>
                 </div>
               ) : null}
               {version ? (
                 <div className={styles.metaPair}>
-                  <dt className={styles.metaLabel}>Version</dt>
+                  <dt className={styles.metaLabel}>{t.version}</dt>
                   <dd className={styles.metaValue}>{version}</dd>
                 </div>
               ) : null}

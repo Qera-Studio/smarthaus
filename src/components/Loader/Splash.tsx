@@ -36,13 +36,13 @@ import styles from "./Splash.module.scss";
  * ready.
  */
 
-export function Splash() {
+export function Splash({ label }: { label?: string }) {
   return (
     // An id rather than a module class as the script's hook: module class
     // names are hashed at build time and the script is a string.
     <div id="splash" className={styles.splash} aria-hidden="true">
       <div className={styles.centre}>
-        <Loader />
+        <Loader label={label} />
       </div>
 
       {/* Full viewport width, pinned below the mark. */}

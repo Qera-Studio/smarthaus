@@ -1,7 +1,9 @@
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 import type { ReactNode } from "react";
 
-import { NEW_TAB, whatsappLink } from "../../lib/contact";
+import { ui } from "../../content/ui";
+import { whatsappLink } from "../../lib/contact";
+import type { Locale } from "../../lib/locale";
 import type { PtBlock, PtInline, PtNode, PtSpan, SiteSettings } from "../../sanity/types";
 import { Placeholder } from "./LegalPage";
 import { LegalDefTable, LegalTable } from "./LegalTable";
@@ -18,7 +20,7 @@ import { LegalDefTable, LegalTable } from "./LegalTable";
  * not know throws, so a schema change cannot silently drop text from a policy.
  */
 
-type Context = { contact: SiteSettings["contact"]; date: string };
+type Context = { contact: SiteSettings["contact"]; date: string; locale: Locale };
 
 /** A {braced} part of a table cell is a fact still to be confirmed. */
 export function withPlaceholders(text: string): ReactNode[] {
@@ -59,7 +61,7 @@ function renderInline(node: PtInline, ctx: Context): ReactNode {
           rel="noopener noreferrer"
         >
           {node.label ?? contact.phoneDisplay}
-          <span className="visually-hidden">{NEW_TAB}</span>
+          <span className="visually-hidden">{ui(ctx.locale).newTab}</span>
         </a>
       );
     case "address":
@@ -67,7 +69,7 @@ function renderInline(node: PtInline, ctx: Context): ReactNode {
   }
 }
 
-function renderSpan(span: PtSpan, block: PtBlock): ReactNode {
+function renderSpan(span: PtSpan, block: PtBlock, ctx: Context): ReactNode {
   let out: ReactNode = span.text;
   for (const mark of [...(span.marks ?? [])].reverse()) {
     if (mark === "strong") out = <strong>{out}</strong>;
@@ -81,7 +83,7 @@ function renderSpan(span: PtSpan, block: PtBlock): ReactNode {
       ) : (
         <a href={def.href} target="_blank" rel="noopener noreferrer">
           {out}
-          <span className="visually-hidden">{NEW_TAB}</span>
+          <span className="visually-hidden">{ui(ctx.locale).newTab}</span>
         </a>
       );
     }
@@ -95,7 +97,7 @@ const anchorOf = (block: PtBlock) => block.children.find((c) => c._type === "anc
 function renderChildren(block: PtBlock, ctx: Context): ReactNode[] {
   return block.children.map((child) => (
     <ChildKey key={child._key}>
-      {child._type === "span" ? renderSpan(child, block) : renderInline(child, ctx)}
+      {child._type === "span" ? renderSpan(child, block, ctx) : renderInline(child, ctx)}
     </ChildKey>
   ));
 }
@@ -150,7 +152,7 @@ function renderNode(node: PtNode, ctx: Context): ReactNode {
     case "legalTable": {
       const [first, ...rest] = node.columns;
       return (
-        <LegalTable key={node._key} caption={node.caption}>
+        <LegalTable key={node._key} caption={node.caption} locale={ctx.locale}>
           <thead>
             <tr>
               <th scope="col">{first}</th>
@@ -197,13 +199,16 @@ export function LegalBody({
   blocks,
   contact,
   date = "",
+  locale = "en",
 }: {
   blocks: readonly PtNode[];
   contact: SiteSettings["contact"];
   /** The document's own date, as written, for an inline date token. */
   date?: string;
+  /** The page's, for the words the renderer adds itself. */
+  locale?: Locale;
 }) {
-  const ctx: Context = { contact, date };
+  const ctx: Context = { contact, date, locale };
   const out: ReactNode[] = [];
   for (let i = 0; i < blocks.length; i += 1) {
     const node = blocks[i]!;

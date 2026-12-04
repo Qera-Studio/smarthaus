@@ -26,6 +26,23 @@ describe("PreferencesLink", () => {
     done();
   });
 
+  it.each([`/en${PREFERENCES_ROUTE}`, `/ar${PREFERENCES_ROUTE}`])(
+    "is marked on its own page as it is built and in Arabic: %s",
+    (path) => {
+      mockPathname = path;
+      const { link, done } = setup();
+      expect(link).toHaveAttribute("aria-current", "page");
+      done();
+    },
+  );
+
+  it("goes to the Arabic withdrawal page from an Arabic page", () => {
+    mockPathname = "/ar/privacy";
+    const { link, done } = setup();
+    expect(link).toHaveAttribute("href", `/ar${PREFERENCES_ROUTE}`);
+    done();
+  });
+
   it("is not marked anywhere else", () => {
     mockPathname = "/privacy";
     const { link, done } = setup();

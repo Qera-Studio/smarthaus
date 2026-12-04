@@ -1,4 +1,6 @@
 import { getSettings } from "../../sanity/content";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { WhatsAppLink } from "../WhatsAppLink";
 import { AnnouncementScroller } from "./AnnouncementScroller";
 import styles from "./AnnouncementBar.module.scss";
@@ -12,9 +14,13 @@ import styles from "./AnnouncementBar.module.scss";
  * in a landmark like everything else on the page.
  */
 export async function AnnouncementBar() {
-  const { contact, announcement: text } = await getSettings();
+  const [{ contact, announcement: text }, locale] = await Promise.all([
+    getSettings(),
+    requestLocale(),
+  ]);
+  const t = ui(locale);
   return (
-    <aside className={styles.bar} aria-label="Contact Smarthaus">
+    <aside className={styles.bar} aria-label={t.contactBar}>
       <AnnouncementScroller>
         <ul className={styles.items}>
           <li className={styles.item}>

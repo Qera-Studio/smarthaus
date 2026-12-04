@@ -1,8 +1,10 @@
 "use client";
 
 import Image, { getImageProps } from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { LocaleLink as Link } from "../LocaleLink";
+import { localePath } from "../../lib/locale";
+import { usePage } from "../../lib/use-page";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { flushSync, preload } from "react-dom";
 
@@ -173,7 +175,9 @@ export function SolutionsMenu({
   const swiped = useRef(false);
   const media = useRef<HTMLAnchorElement>(null);
   const router = useRouter();
-  const pathname = usePathname();
+  // The page's English path: the items' hrefs are English, and the links
+  // and the opening add the /ar (LocaleLink, openSolution's push below).
+  const { path: pathname, locale } = usePage();
 
   // The page's picture at the size the page asks for, so it is in the cache
   // when the opening needs it. React sends each file once.
@@ -198,7 +202,7 @@ export function SolutionsMenu({
     if (!picture || picture.getClientRects().length === 0) return;
     event.preventDefault();
     flushSync(() => setActive(index));
-    openSolution(picture, item, (href) => router.push(href));
+    openSolution(picture, item, (href) => router.push(localePath(href, locale)));
   };
 
   const step = (by: number) => show((active + by + items.length) % items.length);

@@ -155,7 +155,9 @@ describe("Home page", () => {
     mockArticles.length = 0;
     await renderServer(<Home />);
     const posts = (await getPosts()).slice(0, 3);
-    expect(mockArticles).toEqual([{ heading: HOME_PAGE.articlesHeading, posts, standalone: true }]);
+    expect(mockArticles).toEqual([
+      { heading: HOME_PAGE.articlesHeading, posts, standalone: true, locale: "en" },
+    ]);
   });
 
   it("adds no wrapper of its own around the sections", async () => {

@@ -2,11 +2,12 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
-import Link from "next/link";
+import { LocaleLink as Link } from "../../../components/LocaleLink";
 
 import { Button } from "../../../components/Button";
-import { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH } from "../../../lib/contact-fields";
-import { NEW_TAB, whatsappLink } from "../../../lib/contact";
+import { HONEYPOT_FIELD, INTERESTS, LOCALE_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
+import { whatsappLink } from "../../../lib/contact";
+import { usePage } from "../../../lib/use-page";
 import type { ConsentCopy, ContactFormCopy } from "../../../sanity/types";
 import { submitEnquiry, submitShortEnquiry } from "./actions";
 import { INITIAL_STATE, type ContactState, type FieldErrors } from "./state";
@@ -56,11 +57,12 @@ function describedBy(id: string, error: string | undefined) {
  * field, through aria-describedby.
  */
 function ErrorSummary({ errors }: { errors: FieldErrors }) {
+  const { t } = usePage();
   const fields = FOCUS_ORDER.filter((field) => errors[field]);
   if (fields.length === 0) return null;
   return (
     <div className={styles.formError} role="alert">
-      <p>{fields.length === 1 ? "Check this before sending:" : "Check these before sending:"}</p>
+      <p>{fields.length === 1 ? t.form.checkOne : t.form.checkMany}</p>
       <ul className={styles.errorList}>
         {fields.map((field) => (
           <li key={field}>
@@ -105,6 +107,7 @@ export function ContactForm({
     INITIAL_STATE,
   );
   const formRef = useRef<HTMLFormElement>(null);
+  const { locale, t } = usePage();
 
   // Move focus to the first field that failed. Without this a keyboard or
   // screen-reader user is left at the submit button with errors above them
@@ -153,19 +156,17 @@ export function ContactForm({
       {/* Announces the send failure, which belongs to no single field. */}
       {state.status === "failed" && (
         <p className={styles.formError} role="alert">
-          {state.reason === "rate-limited"
-            ? "Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes. "
-            : "That didn’t send. "}
+          {state.reason === "rate-limited" ? t.form.rateLimited : t.form.failed}{" "}
           <a
             className={styles.inlineLink}
             href={whatsappLink(whatsapp, copy.failedMessage)}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Message us on WhatsApp
-            <span className="visually-hidden">{NEW_TAB}</span>
+            {t.messageWhatsApp}
+            <span className="visually-hidden">{t.newTab}</span>
           </a>{" "}
-          and we&rsquo;ll pick it up straight away.
+          {t.form.pickUp}
         </p>
       )}
 
@@ -250,7 +251,7 @@ export function ContactForm({
             >
               {INTERESTS.map((interest) => (
                 <option key={interest} value={interest}>
-                  {interest}
+                  {t.interests[interest] ?? interest}
                 </option>
               ))}
             </select>
@@ -279,7 +280,7 @@ export function ContactForm({
         accessibility tree and the tab order, so no real user ever meets it.
       */}
       <div className={styles.honeypot} aria-hidden="true">
-        <label htmlFor={HONEYPOT_FIELD}>Company</label>
+        <label htmlFor={HONEYPOT_FIELD}>{t.form.company}</label>
         <input
           id={HONEYPOT_FIELD}
           name={HONEYPOT_FIELD}
@@ -288,6 +289,8 @@ export function ContactForm({
           autoComplete="off"
         />
       </div>
+      {/* The answer comes back in the page's language. */}
+      <input type="hidden" name={LOCALE_FIELD} value={locale} />
 
       {/*
         Consent, above the submit button and below the fields.
@@ -455,23 +458,20 @@ function Confirmation({
   /** The pre-filled WhatsApp link. */
   whatsapp: string;
 }) {
+  const { t } = usePage();
   return (
     <div className={styles.confirmation} role="status">
       <p className={styles.confirmationLead}>
-        Thanks{state.name ? `, ${state.name}` : ""}. We&rsquo;ll usually call you
-        {state.phone ? ` on ${state.phone}` : ""} during business hours.
+        {t.form.thanks(state.name)} {t.form.callBack(state.phone)}
       </p>
-      <p className={styles.confirmationBody}>
-        If you&rsquo;d rather not wait, message us directly. In the meantime, here is what we
-        install.
-      </p>
+      <p className={styles.confirmationBody}>{t.form.ratherNotWait}</p>
       <div className={styles.confirmationActions}>
         <Button href={whatsapp} target="_blank" rel="noopener noreferrer">
-          Message us on WhatsApp
-          <span className="visually-hidden">{NEW_TAB}</span>
+          {t.messageWhatsApp}
+          <span className="visually-hidden">{t.newTab}</span>
         </Button>
         <Link className={styles.secondaryCta} href="/solutions">
-          See what we install
+          {t.form.seeInstall}
         </Link>
       </div>
     </div>

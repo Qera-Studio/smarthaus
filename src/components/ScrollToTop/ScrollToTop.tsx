@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./ScrollToTop.module.scss";
 import { latestEntry } from "@/lib/observer";
+import { usePage } from "@/lib/use-page";
 
 /**
  * A back-to-top button that appears once the page top has scrolled away.
@@ -21,6 +22,7 @@ import { latestEntry } from "@/lib/observer";
  */
 export function ScrollToTop() {
   const [visible, setVisible] = useState(false);
+  const { t } = usePage();
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export function ScrollToTop() {
         inert={!visible || undefined}
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         // An arrow, not the words (2026-10-28); the name stays for AT.
-        aria-label="Back to top"
+        aria-label={t.backToTop}
       >
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
           <path d="M11 20V7.8l-5.6 5.6L4 12l8-8 8 8-1.4 1.4L13 7.8V20z" />

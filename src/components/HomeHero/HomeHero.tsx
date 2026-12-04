@@ -1,11 +1,13 @@
 import Image from "next/image";
 import { preload } from "react-dom";
 
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { getHomePage } from "../../sanity/content";
 import type { HeroCard } from "../../sanity/types";
 import { Button } from "../Button";
 import { Words } from "../Words";
-import { BRAND_RUNS, BRANDS, BRANDS_LABEL } from "./brands";
+import { BRAND_RUNS, BRANDS } from "./brands";
 import { GlassCanvas } from "./GlassCanvas";
 import { HeroLead } from "./HeroLead";
 import { StripControls } from "./StripControls";
@@ -95,10 +97,10 @@ function Mark({ brand }: { brand: (typeof BRANDS)[number] }) {
  * The makers' marks: one list, read once, then the loop's copies, named as
  * well but hidden from AT, so a screen reader hears each maker once.
  */
-function Brands() {
+function Brands({ label }: { label: string }) {
   return (
     <>
-      <ul className={styles.brandList} aria-label={BRANDS_LABEL}>
+      <ul className={styles.brandList} aria-label={label}>
         {BRANDS.map((brand) => (
           <li key={brand.name}>
             <Mark brand={brand} />
@@ -144,7 +146,8 @@ function Brands() {
  * default, and the rest at low (see Load).
  */
 export async function HomeHero() {
-  const { hero } = await getHomePage();
+  const [{ hero }, locale] = await Promise.all([getHomePage(), requestLocale()]);
+  const t = ui(locale);
   const cards = hero.cards;
   // The stylesheet asks for it too, but only once it has loaded and parsed.
   preload(GROUND, { as: "image", fetchPriority: "high" });
@@ -171,7 +174,7 @@ export async function HomeHero() {
 
       <div className={styles.brands} data-hero-brands>
         <div className={styles.brandTrack}>
-          <Brands />
+          <Brands label={t.brands} />
         </div>
       </div>
 

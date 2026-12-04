@@ -8,6 +8,7 @@ import { Button } from "../Button";
 import styles from "./Hardware.module.scss";
 import { latestEntry } from "@/lib/observer";
 import { altFor } from "@/lib/picture-alt";
+import { usePage } from "@/lib/use-page";
 
 type Props = {
   items: readonly HardwareItem[];
@@ -92,6 +93,7 @@ export const WHEEL_RISE_PX = 8;
  */
 export function HardwareStage({ items, href }: Props) {
   const [active, setActive] = useState(0);
+  const { locale, t } = usePage();
   const [leaving, setLeaving] = useState<number | null>(null);
   const [direction, setDirection] = useState<"next" | "prev">("next");
   const [autoplay, setAutoplay] = useState(false);
@@ -261,7 +263,7 @@ export function HardwareStage({ items, href }: Props) {
           type="button"
           className={styles.arrow}
           data-edge="start"
-          aria-label="Previous component"
+          aria-label={t.hardware.previous}
           onClick={() => step(-1)}
         >
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
@@ -272,7 +274,7 @@ export function HardwareStage({ items, href }: Props) {
         {/* The tab pill: the strip, which scrolls on a phone, and the timer
             line along its foot, which must not scroll with it. */}
         <div className={styles.tabPill}>
-          <div ref={tabs} role="tablist" aria-label="Components" className={styles.tabs}>
+          <div ref={tabs} role="tablist" aria-label={t.hardware.tabs} className={styles.tabs}>
             {items.map((item, i) => (
               <button
                 key={item.id}
@@ -293,7 +295,7 @@ export function HardwareStage({ items, href }: Props) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/hero/hardware/icons/${item.icon}`}
-                  alt={altFor(item.icon)}
+                  alt={altFor(item.icon, locale)}
                   width={24}
                   height={24}
                   loading="lazy"
@@ -316,7 +318,7 @@ export function HardwareStage({ items, href }: Props) {
           <button
             type="button"
             className={styles.pause}
-            aria-label="Pause automatic advance"
+            aria-label={t.hardware.pause}
             aria-pressed={paused}
             onClick={() => setPaused((p) => !p)}
           >
@@ -351,7 +353,7 @@ export function HardwareStage({ items, href }: Props) {
           type="button"
           className={styles.arrow}
           data-edge="end"
-          aria-label="Next component"
+          aria-label={t.hardware.next}
           onClick={() => step(1)}
         >
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
@@ -391,7 +393,7 @@ export function HardwareStage({ items, href }: Props) {
               <img
                 className={styles.icon}
                 src={`/hero/hardware/icons/${item.icon}`}
-                alt={altFor(item.icon)}
+                alt={altFor(item.icon, locale)}
                 width={40}
                 height={40}
                 loading="lazy"

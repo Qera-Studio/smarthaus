@@ -35,6 +35,7 @@ import { submitEnquiry, submitShortEnquiry } from "../actions";
 import { LEGAL } from "../../../../../sanity/seed/legal";
 import { getDoc } from "../../../../sanity/fetch";
 import { HONEYPOT_FIELD, INTERESTS } from "../../../../lib/contact-schema";
+import { LOCALE_FIELD } from "../../../../lib/contact-fields";
 import type { ContactState } from "../state";
 import { enquiryDedupe } from "../../../../lib/dedupe";
 
@@ -917,5 +918,99 @@ describe("the duplicate guard", () => {
       reason: "rate-limited",
     });
     expect(send).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("the visitor's language", () => {
+  // The form posts the page's language in a hidden field (2.1.0): the errors
+  // come back in it, and the lead says which language to answer in.
+  const env = process.env;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env = {
+      ...env,
+      RESEND_API_KEY: "re_test",
+      LEAD_EMAIL: "contact@mapletech.ae",
+      LEAD_FROM_EMAIL: "leads@smarthaus.ae",
+    };
+    send.mockResolvedValue({ data: { id: "sent" }, error: null });
+  });
+
+  afterAll(() => {
+    process.env = env;
+  });
+
+  it("tells whoever answers that the enquiry came from the Arabic site", async () => {
+    await submitEnquiry(initial, validForm({ [LOCALE_FIELD]: "ar" }));
+    expect(field(sentText(), "Language")).toBe("Arabic");
+  });
+
+  it("says English for the English site", async () => {
+    await submitEnquiry(initial, validForm({ [LOCALE_FIELD]: "en" }));
+    expect(field(sentText(), "Language")).toBe("English");
+  });
+
+  it("says English for a form posted without the field, as a page cached before 2.1.0 would", async () => {
+    await submitEnquiry(initial, validForm());
+    expect(field(sentText(), "Language")).toBe("English");
+  });
+
+  it.each(["fr", "AR", "ar-AE", "", "../en", "__proto__"])(
+    "believes only a language the site has, so %j is English",
+    async (sent) => {
+      await submitEnquiry(initial, validForm({ [LOCALE_FIELD]: sent }));
+      expect(field(sentText(), "Language")).toBe("English");
+    },
+  );
+
+  it("puts the language beside the interest, before the message", async () => {
+    await submitEnquiry(initial, validForm({ [LOCALE_FIELD]: "ar" }));
+    const lines = sentText().split("\n");
+    const at = (label: string) => lines.findIndex((line) => line.startsWith(`${label}:`));
+    expect(at("Language")).toBe(at("Interest") + 1);
+    expect(at("Language")).toBeLessThan(at("Message"));
+  });
+
+  it("answers an Arabic page's mistakes in Arabic", async () => {
+    const result = await submitEnquiry(
+      initial,
+      validForm({ [LOCALE_FIELD]: "ar", name: "", phone: "123", email: "nope" }),
+    );
+    if (result.status !== "invalid") throw new Error("unreachable");
+    expect(result.fieldErrors).toEqual({
+      name: "أضف اسمك لنعرف بمن نتصل.",
+      phone: "تحقّق من الرقم. يجب أن يبدأ بـ ‎+971 أو 05.",
+      email: "تحقّق من عنوان البريد الإلكتروني.",
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("answers the short form's mistakes in Arabic too", async () => {
+    const data = new FormData();
+    data.set(LOCALE_FIELD, "ar");
+    data.set("name", "Amal");
+    // The form always posts the field, empty when left so.
+    data.set("phone", "");
+    const result = await submitShortEnquiry(initial, data);
+    if (result.status !== "invalid") throw new Error("unreachable");
+    expect(result.fieldErrors.phone).toBe("أضف رقم هاتف لنعاود الاتصال بك.");
+  });
+
+  it("asks for the consent tick in Arabic", async () => {
+    const data = validForm({ [LOCALE_FIELD]: "ar" });
+    data.delete("contactConsent");
+    const result = await submitEnquiry(initial, data);
+    if (result.status !== "invalid") throw new Error("unreachable");
+    expect(result.fieldErrors.contactConsent).toBe("يُرجى تأكيد رغبتك في أن نتواصل معك بشأن طلبك.");
+  });
+
+  it("still catches a bot on the Arabic site, with nothing sent", async () => {
+    const result = await submitEnquiry(
+      initial,
+      validForm({ [LOCALE_FIELD]: "ar", [HONEYPOT_FIELD]: "x" }),
+    );
+    expect(result).toEqual({ status: "ok", name: "", phone: "" });
+    expect(send).not.toHaveBeenCalled();
   });
 });

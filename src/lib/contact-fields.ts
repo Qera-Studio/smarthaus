@@ -42,3 +42,9 @@ export const MAX_LENGTH = {
  * or "hp" — a bot that reads field names should see a field it wants to fill.
  */
 export const HONEYPOT_FIELD = "company";
+
+/**
+ * The page's language, sent with each form so the answer comes back in it
+ * (2.1.0). The server reads it only if it is one of LOCALES.
+ */
+export const LOCALE_FIELD = "locale";

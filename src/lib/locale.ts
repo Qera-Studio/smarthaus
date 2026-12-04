@@ -29,9 +29,17 @@ export function localePath(path: string, locale: Locale): string {
   return `/ar${path}`;
 }
 
-/** A pathname's locale, and the path it would have in English. */
+/**
+ * A pathname's locale, and the path it would have in English. An English page
+ * is built at /en/... and served at its own path by a rewrite, and while it
+ * is prerendered usePathname() says /en/pricing, not /pricing: so /en is
+ * read as English and dropped too, or a link built from it carries /en into
+ * the page (found 2026-12-04 in the WhatsApp message, and aria-current).
+ */
 export function splitLocale(pathname: string): { locale: Locale; path: string } {
-  if (pathname === "/ar" || pathname === "/ar/") return { locale: "ar", path: "/" };
-  if (pathname.startsWith("/ar/")) return { locale: "ar", path: pathname.slice(3) };
+  for (const locale of LOCALES) {
+    if (pathname === `/${locale}` || pathname === `/${locale}/`) return { locale, path: "/" };
+    if (pathname.startsWith(`/${locale}/`)) return { locale, path: pathname.slice(3) };
+  }
   return { locale: DEFAULT_LOCALE, path: pathname };
 }

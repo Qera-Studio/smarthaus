@@ -75,4 +75,11 @@ describe("splitLocale", () => {
     expect(splitLocale("/ar/blog/a")).toEqual({ locale: "ar", path: "/blog/a" });
     expect(splitLocale("/archive")).toEqual({ locale: "en", path: "/archive" });
   });
+
+  it("drops the /en a prerendered English page is built at", () => {
+    expect(splitLocale("/en")).toEqual({ locale: "en", path: "/" });
+    expect(splitLocale("/en/")).toEqual({ locale: "en", path: "/" });
+    expect(splitLocale("/en/pricing")).toEqual({ locale: "en", path: "/pricing" });
+    expect(splitLocale("/english")).toEqual({ locale: "en", path: "/english" });
+  });
 });

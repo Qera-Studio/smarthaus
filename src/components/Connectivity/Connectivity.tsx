@@ -1,7 +1,9 @@
 import { getHomePage } from "../../sanity/content";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { Button } from "../Button";
 import { Words } from "../Words";
-import { PROTOCOLS, PROTOCOLS_LABEL } from "./protocols";
+import { PROTOCOLS } from "./protocols";
 import styles from "./Connectivity.module.scss";
 
 const DIR = "/landing/connectivity";
@@ -16,7 +18,7 @@ const DIR = "/landing/connectivity";
  * the same day, at Shivanshu's call: nothing else on the site is dithered.
  */
 export async function Connectivity() {
-  const { connectivity } = await getHomePage();
+  const [{ connectivity }, locale] = await Promise.all([getHomePage(), requestLocale()]);
   const { heading, lead, cta } = connectivity;
   return (
     <section className={styles.section} aria-labelledby="connectivity" data-ground="dark">
@@ -32,7 +34,7 @@ export async function Connectivity() {
         </Button>
       </div>
 
-      <ul className={styles.marks} aria-label={PROTOCOLS_LABEL}>
+      <ul className={styles.marks} aria-label={ui(locale).protocols}>
         {PROTOCOLS.map((protocol) => (
           <li key={protocol.name} data-reveal="">
             {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG, which next/image would only wrap */}

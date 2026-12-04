@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { usePage } from "../../lib/use-page";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./Nav.module.scss";
 import { latestEntry } from "@/lib/observer";
@@ -60,6 +61,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   // over the page it opened (found 2026-11-15). Set while rendering, React's
   // way to follow a value, rather than in an effect a frame later.
   const pathname = usePathname();
+  const { t } = usePage();
   const [menuPath, setMenuPath] = useState(pathname);
   if (pathname !== menuPath) {
     setMenuPath(pathname);
@@ -420,7 +422,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M15 6l-6 6 6 6" />
                   </svg>
-                  Back
+                  {t.back}
                 </button>
                 {subUsed && solutions}
               </div>
@@ -429,7 +431,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
               <nav
                 ref={linksRef}
                 className={styles.panelLinks}
-                aria-label="Primary"
+                aria-label={t.nav.primary}
                 inert={(!isDesktop && sub) || undefined}
               >
                 {links}
@@ -446,7 +448,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
             className={styles.toggle}
             aria-expanded={open}
             aria-controls={panelId}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             onClick={() => setOpen((isOpen) => !isOpen)}
           >
             {/* Three lines that rotate into an X — see Nav.module.scss. */}

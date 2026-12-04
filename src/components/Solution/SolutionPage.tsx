@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import { altFor } from "../../lib/picture-alt";
+import { requestLocale } from "../../lib/request-locale";
 import { solutionPictureProps } from "../../lib/solution-picture";
 import { getPosts, getSettings, getSolutionPage } from "../../sanity/content";
 import { byTags, RelatedArticles } from "../Blog";
@@ -36,10 +37,11 @@ export async function SolutionPage({
   /** The solution's id in the Solutions menu, and its address. */
   slug: string;
 }) {
-  const [page, { solutionsMenu }, posts] = await Promise.all([
+  const [page, { solutionsMenu }, posts, locale] = await Promise.all([
     getSolutionPage(slug),
     getSettings(),
     getPosts(),
+    requestLocale(),
   ]);
   const item = solutionsMenu.items.find((entry) => entry.id === slug);
   if (!item) throw new Error(`Solution page "${slug}": no item with that id in the Solutions menu`);
@@ -125,7 +127,7 @@ export async function SolutionPage({
                 <img
                   className={styles.drawing}
                   src={`/solutions/process/${PROCESS_DRAWINGS[index]}`}
-                  alt={altFor(PROCESS_DRAWINGS[index]!)}
+                  alt={altFor(PROCESS_DRAWINGS[index]!, locale)}
                   width={480}
                   height={440}
                   loading="lazy"
@@ -158,6 +160,7 @@ export async function SolutionPage({
           heading={page.articlesHeading}
           posts={byTags([page.articlesTag], posts)}
           standalone
+          locale={locale}
         />
       </div>
     </div>

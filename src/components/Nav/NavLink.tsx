@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { LocaleLink as Link } from "../LocaleLink";
 import type { ReactNode } from "react";
 import { isCurrentPath } from "../../lib/nav-links";
+import { usePage } from "../../lib/use-page";
 
 /**
  * A nav link that says when it is the current page: aria-current="page" for
@@ -26,7 +26,9 @@ export function NavLink({
   children: ReactNode;
   menu?: boolean;
 }) {
-  const current = isCurrentPath(usePathname() ?? "", href) ? "page" : undefined;
+  // The page's English path against the English href: the link itself adds
+  // the /ar (LocaleLink).
+  const current = isCurrentPath(usePage().path, href) ? "page" : undefined;
   return menu ? (
     <button type="button" className={className} aria-current={current}>
       {children}

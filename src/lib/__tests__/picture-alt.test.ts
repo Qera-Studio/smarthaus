@@ -66,3 +66,33 @@ describe("altFor", () => {
     expect(() => altFor("constructor")).toThrow();
   });
 });
+
+describe("altFor in Arabic", () => {
+  const ARABIC = /[؀-ۿ]/;
+
+  it.each(ALL)("describes $dir/$file in Arabic, in Arabic script", ({ file }) => {
+    const alt = altFor(file, "ar");
+    expect(alt).toMatch(ARABIC);
+    expect(alt).not.toMatch(/[A-Za-z]/);
+    expect(alt.trim()).toBe(alt);
+    expect(alt).not.toBe(altFor(file));
+  });
+
+  it.each(ALL)("keeps the Arabic for $file to the house rules", ({ file }) => {
+    const alt = altFor(file, "ar");
+    expect(claimProblem(alt)).toBeNull();
+    expect(alt).not.toMatch(/[—!]/);
+    // صورة and أيقونة: a screen reader already says it is a picture.
+    expect(alt).not.toMatch(/(^|\s)(صورة|أيقونة|رمز)(\s|$)/);
+  });
+
+  it("gives every picture its own words in Arabic too", () => {
+    const alts = ALL.map(({ file }) => altFor(file, "ar"));
+    expect(new Set(alts).size).toBe(alts.length);
+  });
+
+  it("fails the build in Arabic too, for a file with no words", () => {
+    expect(() => altFor("new-icon.svg", "ar")).toThrow(/No alt text for "new-icon\.svg"/);
+    expect(() => altFor("toString", "ar")).toThrow();
+  });
+});

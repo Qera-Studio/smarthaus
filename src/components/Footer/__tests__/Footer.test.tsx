@@ -43,6 +43,17 @@ describe("Footer", () => {
     expect(footer.querySelector('a[href="mailto:hello@smarthaus.ae"]')).not.toBeNull();
   });
 
+  it("says so on every link that opens a new tab, not only the social ones", async () => {
+    // The parent company's line and the credit opened new tabs unannounced
+    // until 2026-12-04 (WCAG technique G201).
+    const outside = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("target") === "_blank");
+    expect(outside.length).toBeGreaterThan(SOCIALS.length);
+    for (const link of outside)
+      expect(link).toHaveAccessibleName(expect.stringMatching(/\(opens in a new tab\)$/));
+  });
+
   it("renders every social link with its honest accessible name, and says it opens a new tab", async () => {
     for (const social of SOCIALS) {
       const link = screen.getByRole("link", { name: social.label + NEW_TAB });

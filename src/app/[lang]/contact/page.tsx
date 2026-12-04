@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 
-import { NEW_TAB, whatsappLink } from "../../../lib/contact";
+import { ui } from "../../../content/ui";
+import { whatsappLink } from "../../../lib/contact";
 import { ContactForm } from "./ContactForm";
 import styles from "./page.module.scss";
 import { FaqSchema } from "../../../components/Faq";
@@ -27,11 +28,13 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 
 export default async function ContactPage() {
-  const [page, { contact }, { form: consent }] = await Promise.all([
+  const [page, { contact }, { form: consent }, locale] = await Promise.all([
     getContactPage(),
     getSettings(),
     getConsentCopy(),
+    requestLocale(),
   ]);
+  const t = ui(locale);
   const channels = [
     {
       label: page.channels.phone,
@@ -56,9 +59,7 @@ export default async function ContactPage() {
     <>
       {page.seo.index ? (
         <>
-          <JsonLd
-            data={pageGraph(seoInput(PATH, page.seo, await requestLocale()), page.updatedAt)}
-          />
+          <JsonLd data={pageGraph(seoInput(PATH, page.seo, locale), page.updatedAt)} />
           <FaqSchema
             categories={[
               {
@@ -103,7 +104,7 @@ export default async function ContactPage() {
                   {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 >
                   {value}
-                  {external && <span className="visually-hidden">{NEW_TAB}</span>}
+                  {external && <span className="visually-hidden">{t.newTab}</span>}
                 </a>
               </li>
             ))}
@@ -145,7 +146,7 @@ export default async function ContactPage() {
                 rel="noopener noreferrer"
               >
                 {page.directions}
-                <span className="visually-hidden">{NEW_TAB}</span>
+                <span className="visually-hidden">{t.newTab}</span>
               </a>
             </div>
           </div>

@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ConsentCopy } from "../../sanity/types";
 import {
@@ -13,6 +12,7 @@ import {
   serialiseConsentCookie,
   type ConsentState,
 } from "../../lib/consent";
+import { usePage } from "../../lib/use-page";
 import { applyClarity } from "../../lib/clarity";
 import { applyGa4 } from "../../lib/ga4";
 import { Switch } from "./Switch";
@@ -173,7 +173,9 @@ export function ConsentShell({
   // on page load. Comparing against the last stage is true however many
   // times the effect runs.
   const lastStage = useRef(expanded);
-  const pathname = usePathname();
+  // The English path, so /ar/cookie-preferences and a prerendered
+  // /en/cookie-preferences are both the preferences page (usePage).
+  const { path: pathname } = usePage();
 
   // Resolve the stored choice after mount, and keep it resolved.
   //
@@ -421,7 +423,7 @@ export function ConsentShell({
   // second is that it is redundant — the controls are already on screen, and a
   // banner asking the same question above them is noise.
   //
-  // usePathname, not window.location: reading location during render is a
+  // usePage, not window.location: reading location during render is a
   // hydration mismatch waiting to happen, and the hook is the supported way to
   // get the route in a client component without forcing the layout dynamic.
   if (!standalone && pathname === PREFERENCES_ROUTE) return null;

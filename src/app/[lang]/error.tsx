@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "../../components/Button";
-import { FALLBACK_CONTACT as C, NEW_TAB, whatsappLink } from "../../lib/contact";
+import { FALLBACK_CONTACT as C, whatsappLink } from "../../lib/contact";
+import { usePage } from "../../lib/use-page";
 import styles from "./error.module.scss";
 
 /**
@@ -20,17 +21,16 @@ export default function Error({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  const { t } = usePage();
   return (
     <section className={styles.page} aria-labelledby="error-title">
       <h1 id="error-title" className={styles.title}>
-        Something went wrong on our side
+        {t.errorTitle}
       </h1>
-      <p className={styles.body}>
-        This page could not be shown. Try again, or reach us directly and we will help.
-      </p>
+      <p className={styles.body}>{t.errorBody}</p>
 
       <div className={styles.ctaRow}>
-        <Button onClick={() => retry()}>Try again</Button>
+        <Button onClick={() => retry()}>{t.tryAgain}</Button>
       </div>
 
       <ul className={styles.channels}>
@@ -39,12 +39,12 @@ export default function Error({
         </li>
         <li>
           <a
-            href={whatsappLink(C.whatsapp, "Hi, a page on your site showed an error.")}
+            href={whatsappLink(C.whatsapp, t.errorMessage)}
             target="_blank"
             rel="noopener noreferrer"
           >
-            WhatsApp
-            <span className="visually-hidden">{NEW_TAB}</span>
+            {t.whatsapp}
+            <span className="visually-hidden">{t.newTab}</span>
           </a>
         </li>
         <li>

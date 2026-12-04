@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import { usePage } from "../../lib/use-page";
 import {
   useEffect,
   useRef,
@@ -75,6 +76,8 @@ export function Wiring({ centre, nodes }: Props) {
   const [inView, setInView] = useState(false);
   const [entrance, setEntrance] = useState<"waiting" | "in" | undefined>();
   const [said, setSaid] = useState("");
+  const { t } = usePage();
+  const { when: WHEN, then: THEN } = t.worksWith;
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -184,7 +187,7 @@ export function Wiring({ centre, nodes }: Props) {
                 className={styles.tab}
                 data-node=""
                 aria-pressed={selected === node.id}
-                aria-label={`${node.name}, works with ${centre.name}`}
+                aria-label={t.worksWith.tab(node.name, centre.name)}
                 onClick={() => pick(node.id)}
                 {...nodeEvents}
               >
@@ -245,7 +248,7 @@ export function Wiring({ centre, nodes }: Props) {
           <button
             type="button"
             className={styles.pause}
-            aria-label="Pause the animation"
+            aria-label={t.worksWith.pause}
             aria-pressed={paused}
             onClick={() => setPaused((p) => !p)}
           >
@@ -282,9 +285,6 @@ export function Wiring({ centre, nodes }: Props) {
 
 /** How much of the diagram must be on screen before it is drawn in. */
 export const ENTRANCE_RATIO = 0.3;
-
-const WHEN = "When";
-const THEN = "Then";
 
 function Variant({
   id,

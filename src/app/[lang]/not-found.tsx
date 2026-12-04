@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { Button } from "../../components/Button";
 import { ParticleText } from "../../components/ParticleText";
 
-export const metadata: Metadata = {
-  title: "Page not found",
-  // No `robots` here on purpose. Next.js already emits
-  // <meta name="robots" content="noindex"> for not-found, so declaring it again
-  // produced TWO robots tags in the head — verified in the built output. One
-  // directive, from the framework.
-};
+// No `robots` here on purpose. Next.js already emits
+// <meta name="robots" content="noindex"> for not-found, so declaring it again
+// produced TWO robots tags in the head — verified in the built output. One
+// directive, from the framework.
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: ui(await requestLocale()).notFoundTitle };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = ui(await requestLocale());
   return (
     <section data-not-found="page">
       {/*
@@ -22,11 +25,11 @@ export default function NotFound() {
         <ParticleText text="404" label="404" as="h1" />
       </div>
 
-      <p data-not-found="body">Oops, looks like this page does not exist.</p>
+      <p data-not-found="body">{t.notFoundBody}</p>
 
       {/* The wrapper owns the spacing, not the button: see Button.tsx. */}
       <div data-not-found="cta">
-        <Button href="/">Back to home</Button>
+        <Button href="/">{t.backHome}</Button>
       </div>
     </section>
   );

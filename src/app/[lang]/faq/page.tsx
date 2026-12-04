@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink as Link } from "../../../components/LocaleLink";
 import { FaqAccordion, FaqSchema } from "../../../components/Faq";
 import { JsonLd, pageGraph } from "../../../components/Schema";
 import { LegalPage, LegalSectionBlock, type LegalSection } from "../../../components/LegalPage";

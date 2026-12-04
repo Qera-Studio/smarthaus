@@ -1,5 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 
+import { renderServer } from "../../../__tests__/helpers/server";
 import { POSTS } from "../../../../sanity/seed/blog";
 import { readMinutes } from "../../../lib/reading-time";
 import type { Post } from "../../../sanity/types";
@@ -16,8 +17,8 @@ const posts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
 const bySlug = (slug: string) => posts.find((p) => p.slug === slug)!;
 const POST = bySlug("one-home-five-vendors");
 
-const page = (post: Post = POST, all: readonly Post[] = posts) =>
-  render(<ArticlePage post={post} posts={all} />).container;
+const page = async (post: Post = POST, all: readonly Post[] = posts) =>
+  (await renderServer(<ArticlePage post={post} posts={all} />)).container;
 
 /** A made-up article, for cases the four published ones do not reach. */
 const made = (slug: string, date: string, tags: string[]): Post => ({
@@ -97,34 +98,34 @@ describe("related", () => {
 });
 
 describe("ArticlePage", () => {
-  it("has one h1, the article's title", () => {
-    page();
+  it("has one h1, the article's title", async () => {
+    await page();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(POST.title);
   });
 
-  it("offers the way back to the articles page, first", () => {
-    page();
+  it("offers the way back to the articles page, first", async () => {
+    await page();
     const back = screen.getByRole("link", { name: "Back" });
     expect(back).toHaveAttribute("href", "/blog");
     expect(screen.getAllByRole("link")[0]).toBe(back);
   });
 
-  it("hides the back arrow from a screen reader", () => {
-    const icon = page().querySelector(".backIcon")!;
+  it("hides the back arrow from a screen reader", async () => {
+    const icon = (await page()).querySelector(".backIcon")!;
     expect(icon).toHaveAttribute("aria-hidden", "true");
     expect(icon).toBeEmptyDOMElement();
   });
 
-  it("wraps the title, the picture and the text in one article", () => {
-    const article = page().querySelector("article.article")!;
+  it("wraps the title, the picture and the text in one article", async () => {
+    const article = (await page()).querySelector("article.article")!;
     expect(within(article as HTMLElement).getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(article.querySelector(".hero img")).not.toBeNull();
     expect(article.querySelector(".body")).not.toBeNull();
   });
 
-  it("says who wrote it, what it is about, when, and how long it reads, as terms and values", () => {
-    const root = page();
+  it("says who wrote it, what it is about, when, and how long it reads, as terms and values", async () => {
+    const root = await page();
     const terms = Array.from(root.querySelectorAll("dl dt"), (dt) => dt.textContent);
     expect(terms).toEqual(["by:", "tags:", "date:", "read:"]);
     const values = root.querySelectorAll("dl dd");
@@ -133,76 +134,76 @@ describe("ArticlePage", () => {
     expect(values[3]).toHaveTextContent(/^3 min$/);
   });
 
-  it("counts the reading time from this article's own text", () => {
+  it("counts the reading time from this article's own text", async () => {
     const short = { ...POST, body: POST.body.slice(0, 1) };
-    expect(page(short).querySelectorAll("dl dd")[3]).toHaveTextContent(/^1 min$/);
+    expect((await page(short)).querySelectorAll("dl dd")[3]).toHaveTextContent(/^1 min$/);
   });
 
   it.each(posts.map((p) => [p.slug, p] as const))(
     "gives %s the same minutes as its card",
-    (_slug, p) => {
-      const value = page(p).querySelectorAll("dl dd")[3]!.textContent;
+    async (_slug, p) => {
+      const value = (await page(p)).querySelectorAll("dl dd")[3]!.textContent;
       expect(value).toBe(`${readMinutes(p.body)} min`);
     },
   );
 
-  it("lists every tag the article carries, in order", () => {
-    const tags = page().querySelectorAll("dl ul li");
+  it("lists every tag the article carries, in order", async () => {
+    const tags = (await page()).querySelectorAll("dl ul li");
     expect(Array.from(tags, (li) => li.textContent)).toEqual(POST.tags);
   });
 
-  it("states the date for machines as well as people", () => {
-    const time = page().querySelector("dl time")!;
+  it("states the date for machines as well as people", async () => {
+    const time = (await page()).querySelector("dl time")!;
     expect(time).toHaveAttribute("datetime", POST.date);
   });
 
-  it("describes the main picture, which carries meaning here", () => {
-    const img = page().querySelector(".hero img")!;
+  it("describes the main picture, which carries meaning here", async () => {
+    const img = (await page()).querySelector(".hero img")!;
     expect(img).toHaveAttribute("alt", POST.image.alt);
     expect(img).toHaveAttribute("width", String(POST.image.width));
     expect(img).toHaveAttribute("height", String(POST.image.height));
   });
 
-  it("fetches the main picture first: it is the page's largest paint", () => {
-    const img = page().querySelector(".hero img")!;
+  it("fetches the main picture first: it is the page's largest paint", async () => {
+    const img = (await page()).querySelector(".hero img")!;
     expect(img).toHaveAttribute("fetchpriority", "high");
     expect(img).toHaveAttribute("loading", "eager");
   });
 
-  it("is the only picture fetched at high priority", () => {
-    expect(page().querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
+  it("is the only picture fetched at high priority", async () => {
+    expect((await page()).querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
   });
 
-  it("prints the article's text", () => {
-    const root = page();
+  it("prints the article's text", async () => {
+    const root = await page();
     expect(root).toHaveTextContent("Most smart homes in Dubai aren’t designed. They pile up.");
     expect(
       screen.getByRole("heading", { level: 2, name: "Where it starts to break" }),
     ).toBeInTheDocument();
   });
 
-  it("is hooked for tests and the page's own checks", () => {
-    expect(page().firstElementChild).toHaveAttribute("data-blog-article", "");
+  it("is hooked for tests and the page's own checks", async () => {
+    expect((await page()).firstElementChild).toHaveAttribute("data-blog-article", "");
   });
 });
 
 describe("ArticlePage, the related articles", () => {
-  it("is a region named by its heading", () => {
-    page();
+  it("is a region named by its heading", async () => {
+    await page();
     const region = screen.getByRole("region", { name: "Related articles" });
     expect(within(region).getByRole("heading", { level: 2 })).toHaveTextContent("Related articles");
   });
 
-  it("comes after the article, not inside it", () => {
-    const root = page();
+  it("comes after the article, not inside it", async () => {
+    const root = await page();
     const article = root.querySelector("article.article")!;
     const region = screen.getByRole("region", { name: "Related articles" });
     expect(article.contains(region)).toBe(false);
     expect(article.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("lists the chosen articles as cards titled one level under the heading", () => {
-    page();
+  it("lists the chosen articles as cards titled one level under the heading", async () => {
+    await page();
     const region = screen.getByRole("region", { name: "Related articles" });
     const cards = within(region).getAllByRole("listitem");
     expect(cards.map((li) => within(li).getByRole("heading", { level: 3 }).textContent)).toEqual(
@@ -210,8 +211,8 @@ describe("ArticlePage, the related articles", () => {
     );
   });
 
-  it("links each card to its article", () => {
-    page();
+  it("links each card to its article", async () => {
+    await page();
     for (const other of related(POST, posts)) {
       expect(screen.getByRole("link", { name: other.title })).toHaveAttribute(
         "href",
@@ -220,13 +221,13 @@ describe("ArticlePage, the related articles", () => {
     }
   });
 
-  it("does not link to the article being read", () => {
-    page();
+  it("does not link to the article being read", async () => {
+    await page();
     expect(screen.queryByRole("link", { name: POST.title })).toBeNull();
   });
 
-  it("is left out altogether for an only article", () => {
-    page(POST, [POST]);
+  it("is left out altogether for an only article", async () => {
+    await page(POST, [POST]);
     expect(screen.queryByRole("region", { name: "Related articles" })).toBeNull();
     expect(screen.queryByRole("list", { name: /related/i })).toBeNull();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).not.toContain(
@@ -234,8 +235,10 @@ describe("ArticlePage, the related articles", () => {
     );
   });
 
-  it("keeps the heading order whole: h1, then h2s, with h3 only under one", () => {
-    const levels = Array.from(page().querySelectorAll("h1, h2, h3"), (h) => Number(h.tagName[1]));
+  it("keeps the heading order whole: h1, then h2s, with h3 only under one", async () => {
+    const levels = Array.from((await page()).querySelectorAll("h1, h2, h3"), (h) =>
+      Number(h.tagName[1]),
+    );
     expect(levels[0]).toBe(1);
     levels.forEach((level, i) => {
       if (i > 0) expect(level - levels[i - 1]!).toBeLessThanOrEqual(1);
@@ -244,8 +247,8 @@ describe("ArticlePage, the related articles", () => {
 });
 
 describe("ArticlePage, across the published articles", () => {
-  it.each(posts.map((p) => [p.slug, p] as const))("renders %s whole", (_slug, post) => {
-    const root = page(post);
+  it.each(posts.map((p) => [p.slug, p] as const))("renders %s whole", async (_slug, post) => {
+    const root = await page(post);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(post.title);
     expect(root.querySelector("dl dd")).toHaveTextContent(post.author);
     expect(root.querySelectorAll(".body > *").length).toBeGreaterThan(5);

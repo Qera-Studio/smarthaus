@@ -124,7 +124,9 @@ export function arabicValue(entry: SeedEntry, arabic: Record<string, string>): u
       `seed ar: ${entry.id} ${missing.length ? `lacks ${missing.join(", ")}` : ""}${extra.length ? ` has no copy at ${extra.join(", ")}` : ""}`,
     );
   type Branch = Record<string | number, unknown>;
-  const value = structuredClone(entry.value) as Branch;
+  // Plain JSON, copied so the English entry is left as it was; not
+  // structuredClone, which Jest's browser environment does not have.
+  const value = JSON.parse(JSON.stringify(entry.value)) as Branch;
   for (const [at, text] of Object.entries(arabic)) {
     if (typeof text !== "string" || !text.trim())
       throw new Error(`seed ar: ${entry.id} ${at} is empty`);

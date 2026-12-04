@@ -1,5 +1,7 @@
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
+import { ui } from "../../content/ui";
 import { NAV_LINKS } from "../../lib/nav-links";
+import { requestLocale } from "../../lib/request-locale";
 import { getSettings, SOLUTION_SLUGS, solutionPath } from "../../sanity/content";
 import type { SolutionsMenu as SolutionsMenuData } from "../../sanity/types";
 import { Logo } from "../Logo";
@@ -35,15 +37,16 @@ export function solutionLinks({ href, items }: SolutionsMenuData): { items: Solu
  */
 export async function Nav() {
   const menu = solutionLinks((await getSettings()).solutionsMenu);
+  const t = ui(await requestLocale());
   return (
     <NavShell
       brandMark={
-        <Link href="/" className={styles.logo} aria-label="Smarthaus, home">
+        <Link href="/" className={styles.logo} aria-label={t.logoHome}>
           <Logo variant="mark" size={24} className={styles.brandMark} />
         </Link>
       }
       brandFull={
-        <Link href="/" className={styles.logo} aria-label="Smarthaus, home">
+        <Link href="/" className={styles.logo} aria-label={t.logoHome}>
           <Logo size={19.2} className={styles.brandFull} />
         </Link>
       }
@@ -58,7 +61,7 @@ export async function Nav() {
               data-menu-zone={href === MENU_HREF || undefined}
             >
               <NavLink href={href} className={styles.link} menu={href === MENU_HREF}>
-                <RollingText>{label}</RollingText>
+                <RollingText>{t.navLinks[href] ?? label}</RollingText>
               </NavLink>
               {href === MENU_HREF && (
                 <div className={styles.menu} data-menu-panel>
@@ -84,7 +87,7 @@ export async function Nav() {
       }
       cta={
         <Link href="/contact" className={styles.cta}>
-          Book a site visit
+          {t.bookVisit}
         </Link>
       }
       solutions={

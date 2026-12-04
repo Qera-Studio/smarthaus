@@ -31,11 +31,15 @@ export async function generateMetadata(): Promise<Metadata> {
  * and the h1 says what the hero is.
  */
 export default async function AboutPage() {
-  const [page, { enquiry }] = await Promise.all([getAboutPage(), getHomePage()]);
+  const [page, { enquiry }, locale] = await Promise.all([
+    getAboutPage(),
+    getHomePage(),
+    requestLocale(),
+  ]);
   return (
     <div className={styles.page}>
       {page.seo.index ? (
-        <JsonLd data={pageGraph(seoInput(PATH, page.seo, await requestLocale()), page.updatedAt)} />
+        <JsonLd data={pageGraph(seoInput(PATH, page.seo, locale), page.updatedAt)} />
       ) : null}
 
       <section className={styles.hero} aria-labelledby="about-title" data-about-hero="">
@@ -68,7 +72,7 @@ export default async function AboutPage() {
               <img
                 className={styles.approachIcon}
                 src={`/about/icons/${step.icon}`}
-                alt={altFor(step.icon)}
+                alt={altFor(step.icon, locale)}
                 width={32}
                 height={32}
                 // Below the fold. Eager, React preloaded each in the head, and

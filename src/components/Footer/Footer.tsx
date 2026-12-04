@@ -1,8 +1,9 @@
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 
 import { PREFERENCES_ROUTE } from "../../lib/consent";
-import { NEW_TAB } from "../../lib/contact";
+import { ui } from "../../content/ui";
 import { formatHours } from "../../lib/hours";
+import { requestLocale } from "../../lib/request-locale";
 import type { NavLink as NavLinkData } from "../../lib/nav-links";
 import { getSettings } from "../../sanity/content";
 import { PreferencesLink } from "../Consent";
@@ -33,6 +34,8 @@ export async function Footer() {
     legalLinks,
     socials,
   } = await getSettings();
+  const locale = await requestLocale();
+  const t = ui(locale);
   return (
     // data-ground: the footer paints brown-950, where the default brown-900
     // cursor dot is 1.06:1 and invisible. See globals.scss.
@@ -40,7 +43,7 @@ export async function Footer() {
       <div className={styles.top}>
         <div className={styles.left}>
           <div className={styles.brand}>
-            <Link href="/" aria-label="Smarthaus, home">
+            <Link href="/" aria-label={t.logoHome}>
               {/* BrandArt, not Logo: this branch is off main, where Logo has no
                   `variant` prop yet. Swap for <Logo variant="mark" /> once
                   feature/navbar lands. Sizing lives in the SCSS — the reset's
@@ -61,6 +64,7 @@ export async function Footer() {
                   a 320px viewport. It is the only footer link long enough to
                   need two lines, and it keeps the colour hover instead. */}
                 {text.parent}
+                <span className="visually-hidden">{t.newTab}</span>
               </a>
             </p>
           </div>
@@ -84,7 +88,7 @@ export async function Footer() {
               {/* A real label, not just the placeholder: the placeholder sits
                   at 2.08:1 on this field, so it cannot be the accessible name. */}
               <label htmlFor="footer-email" className="visually-hidden">
-                Email address
+                {t.emailAddress}
               </label>
               <input
                 id="footer-email"
@@ -119,7 +123,7 @@ export async function Footer() {
                 </a>
               </li>
               <li className={styles.contactItem}>{contact.locality}</li>
-              <li className={styles.contactItem}>{formatHours(contact.hours)}</li>
+              <li className={styles.contactItem}>{formatHours(contact.hours, locale)}</li>
             </ul>
 
             <ul className={styles.socials}>
@@ -160,7 +164,7 @@ export async function Footer() {
                       <a
                         className={styles.chip}
                         href={href}
-                        aria-label={label + NEW_TAB}
+                        aria-label={label + t.newTab}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -176,7 +180,7 @@ export async function Footer() {
 
         {/* One nav landmark with two labelled lists, rather than two sibling
             navs — fewer landmarks in the rotor for the same information. */}
-        <nav className={styles.right} aria-label="Footer">
+        <nav className={styles.right} aria-label={t.footer}>
           <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} mark />
           <LinkColumn id="footer-install" title={text.installTitle} links={installLinks} />
         </nav>
@@ -193,7 +197,7 @@ export async function Footer() {
               not rebuilt. */}
           <p className={styles.copyright}>{text.copyright}</p>
 
-          <nav aria-label="Legal">
+          <nav aria-label={t.legal}>
             <ul className={styles.legalLinks}>
               {legalLinks.map(({ href, label }) => (
                 <li key={href}>
@@ -227,6 +231,7 @@ export async function Footer() {
               rel="noopener noreferrer"
             >
               <RollingText>{text.credit}</RollingText>
+              <span className="visually-hidden">{t.newTab}</span>
             </a>
           </p>
         </div>

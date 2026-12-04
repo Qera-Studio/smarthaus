@@ -1,4 +1,7 @@
 import { getSettings, getSolutionPage, solutionPath } from "../../sanity/content";
+import { ui } from "../../content/ui";
+import type { Locale } from "../../lib/locale";
+import { requestLocale } from "../../lib/request-locale";
 import { Wiring, type WiringNode } from "./Wiring";
 import styles from "./WorksWith.module.scss";
 
@@ -14,7 +17,12 @@ import styles from "./WorksWith.module.scss";
  * a screen reader are here.
  */
 export async function WorksWith({ slug }: { slug: string }) {
-  const [page, { solutionsMenu }] = await Promise.all([getSolutionPage(slug), getSettings()]);
+  const [page, { solutionsMenu }, locale] = await Promise.all([
+    getSolutionPage(slug),
+    getSettings(),
+    requestLocale(),
+  ]);
+  const t = ui(locale);
   const name = (id: string) => {
     const item = solutionsMenu.items.find((entry) => entry.id === id);
     if (!item) throw new Error(`Works with: no "${id}" in the Solutions menu`);
@@ -40,7 +48,10 @@ export async function WorksWith({ slug }: { slug: string }) {
           id: slug,
           name: name(slug),
           line,
-          body: pairsSentence(nodes.map((node) => node.name)),
+          body: pairsSentence(
+            nodes.map((node) => node.name),
+            locale,
+          ),
         }}
         nodes={nodes}
       />
@@ -48,7 +59,13 @@ export async function WorksWith({ slug }: { slug: string }) {
       <ul className="visually-hidden">
         {nodes.map(({ id, name: other, pair }) => (
           <li key={id}>
-            {`${other}: ${pair.title}. When ${lowerFirst(pair.trigger)}, then ${lowerFirst(pair.action)}. ${pair.body}`}
+            {t.worksWith.said(
+              other,
+              pair.title,
+              lowerFirst(pair.trigger),
+              lowerFirst(pair.action),
+              pair.body,
+            )}
           </li>
         ))}
       </ul>
@@ -62,11 +79,11 @@ export async function WorksWith({ slug }: { slug: string }) {
  * runs every system on every job, a confirmed fact (AGENTS.md). A page has
  * at least one pair: the schema holds it.
  */
-export function pairsSentence(names: string[]): string {
-  const list =
-    names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
-  const pick = names.length === 1 ? "Pick it" : "Pick one";
-  return `Works with ${list}, in the same app. ${pick} to see what the two do together.`;
+export function pairsSentence(names: string[], locale: Locale = "en"): string {
+  const t = ui(locale);
+  // "A, B and C"; in Arabic "أ وب وج". en-GB, so no comma before "and".
+  const list = new Intl.ListFormat(t.intl, { type: "conjunction" }).format(names);
+  return t.worksWith.pairs(list, names.length === 1);
 }
 
 /** "Someone rings the door" reads on after "When" as "someone rings the door". */

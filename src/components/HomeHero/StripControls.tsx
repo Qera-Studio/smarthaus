@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePage } from "@/lib/use-page";
 import {
   glideFrames,
   planGlide,
@@ -81,6 +82,7 @@ export function StripControls({
   buttonClassName?: string;
 }) {
   const [paused, setPaused] = useState(false);
+  const { t } = usePage();
   const root = useRef<HTMLDivElement>(null);
   // The pause button pressed mid-glide stops it; a later scroll is a new one.
   const stopGlide = useRef(() => {});
@@ -383,7 +385,7 @@ export function StripControls({
       <button
         type="button"
         className={buttonClassName}
-        aria-label="Pause the images"
+        aria-label={t.pauseImages}
         aria-pressed={paused}
         data-pause
         onClick={togglePause}

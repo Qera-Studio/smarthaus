@@ -41,12 +41,15 @@ const readex = Readex_Pro({
   preload: false,
 });
 
-// Every page in both languages, and nothing else under [lang]: /fr is an
-// English 404, since the rewrite in next.config.ts sends it to /en/fr.
+// Every page in both languages: /fr is an English 404, since the rewrite in
+// next.config.ts sends it to /en/fr and [...rest] answers it. No
+// `dynamicParams = false` here: Next applies it to every segment below, so
+// [...rest] and an unknown article never rendered and every 404 came back as
+// an empty error shell, blank without JavaScript (found 2026-12-04). The
+// rewrite only ever hands this layout en or ar, and localeOf 404s the rest.
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
 }
-export const dynamicParams = false;
 
 async function localeOf(params: Promise<{ lang: string }>): Promise<Locale> {
   const { lang } = await params;
@@ -162,7 +165,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           can cover the viewport from the very first paint. Hidden unless the
           boot script above has shown it; see Splash.tsx.
         */}
-          <Splash />
+          <Splash label={t.loading} />
           <a href="#main-content" className="skip-link">
             {t.skipLink}
           </a>
