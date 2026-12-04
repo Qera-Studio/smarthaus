@@ -1,5 +1,5 @@
-import { whatsappLink } from "../../lib/contact";
 import { getSettings } from "../../sanity/content";
+import { WhatsAppLink } from "../WhatsAppLink";
 import { AnnouncementScroller } from "./AnnouncementScroller";
 import styles from "./AnnouncementBar.module.scss";
 
@@ -28,9 +28,9 @@ export async function AnnouncementBar() {
             </a>
           </li>
           <li className={styles.item}>
-            <a className={styles.link} href={whatsappLink(contact.whatsapp)}>
+            <WhatsAppLink number={contact.whatsapp} className={styles.link}>
               {text.whatsapp} {contact.phoneDisplay}
-            </a>
+            </WhatsAppLink>
           </li>
         </ul>
       </AnnouncementScroller>

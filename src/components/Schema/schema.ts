@@ -1,4 +1,5 @@
 import type { SiteSettings } from "../../sanity/types";
+import { SITE_URL } from "../../lib/contact";
 import { fullTitle, SITE_NAME, type PageMetadataInput } from "../../lib/metadata";
 
 /**
@@ -14,7 +15,7 @@ import { fullTitle, SITE_NAME, type PageMetadataInput } from "../../lib/metadata
  */
 
 /** The canonical host. @id values are built on it so they persist across deploys. */
-export const SITE_URL = "https://smarthaus.ae";
+export { SITE_URL };
 
 const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;

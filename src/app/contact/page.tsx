@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 
-import { whatsappLink } from "../../lib/contact";
+import { NEW_TAB, whatsappLink } from "../../lib/contact";
 import { ContactForm } from "./ContactForm";
 import styles from "./page.module.scss";
 import { FaqSchema } from "../../components/Faq";
@@ -100,6 +100,7 @@ export default async function ContactPage() {
                   {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 >
                   {value}
+                  {external && <span className="visually-hidden">{NEW_TAB}</span>}
                 </a>
               </li>
             ))}
@@ -141,6 +142,7 @@ export default async function ContactPage() {
                 rel="noopener noreferrer"
               >
                 {page.directions}
+                <span className="visually-hidden">{NEW_TAB}</span>
               </a>
             </div>
           </div>

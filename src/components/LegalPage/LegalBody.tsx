@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { whatsappLink } from "../../lib/contact";
+import { NEW_TAB, whatsappLink } from "../../lib/contact";
 import type { PtBlock, PtInline, PtNode, PtSpan, SiteSettings } from "../../sanity/types";
 import { Placeholder } from "./LegalPage";
 import { LegalDefTable, LegalTable } from "./LegalTable";
@@ -59,6 +59,7 @@ function renderInline(node: PtInline, ctx: Context): ReactNode {
           rel="noopener noreferrer"
         >
           {node.label ?? contact.phoneDisplay}
+          <span className="visually-hidden">{NEW_TAB}</span>
         </a>
       );
     case "address":
@@ -80,6 +81,7 @@ function renderSpan(span: PtSpan, block: PtBlock): ReactNode {
       ) : (
         <a href={def.href} target="_blank" rel="noopener noreferrer">
           {out}
+          <span className="visually-hidden">{NEW_TAB}</span>
         </a>
       );
     }

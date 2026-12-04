@@ -1,12 +1,13 @@
 import Link from "next/link";
 
 import { PREFERENCES_ROUTE } from "../../lib/consent";
-import { whatsappLink } from "../../lib/contact";
+import { NEW_TAB } from "../../lib/contact";
 import { formatHours } from "../../lib/hours";
 import type { NavLink } from "../../lib/nav-links";
 import { getSettings } from "../../sanity/content";
 import { PreferencesLink } from "../Consent";
 import { RollingText } from "../RollingText";
+import { WhatsAppLink } from "../WhatsAppLink";
 import { BrandArt } from "./BrandArt";
 import { SOCIAL_ICONS } from "./socials";
 import styles from "./Footer.module.scss";
@@ -123,31 +124,39 @@ export async function Footer() {
             <ul className={styles.socials}>
               {socials.map(({ id, label, href }) => {
                 const icon = SOCIAL_ICONS[id];
+                const glyph =
+                  "src" in icon ? (
+                    // A full-colour logo: drawn as it is, so a file, not a
+                    // currentColor path. next/image would only wrap an SVG.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className={styles.chipIcon} src={icon.src} alt={label} />
+                  ) : (
+                    <svg
+                      className={styles.chipIcon}
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={icon.path} />
+                    </svg>
+                  );
                 return (
                   <li key={id}>
-                    <a
-                      className={styles.chip}
-                      href={id === "whatsapp" ? whatsappLink(contact.whatsapp) : href}
-                      aria-label={label}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {"src" in icon ? (
-                        // A full-colour logo: drawn as it is, so a file, not a
-                        // currentColor path. next/image would only wrap an SVG.
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img className={styles.chipIcon} src={icon.src} alt={label} />
-                      ) : (
-                        <svg
-                          className={styles.chipIcon}
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d={icon.path} />
-                        </svg>
-                      )}
-                    </a>
+                    {id === "whatsapp" ? (
+                      <WhatsAppLink number={contact.whatsapp} className={styles.chip} label={label}>
+                        {glyph}
+                      </WhatsAppLink>
+                    ) : (
+                      <a
+                        className={styles.chip}
+                        href={href}
+                        aria-label={label + NEW_TAB}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {glyph}
+                      </a>
+                    )}
                   </li>
                 );
               })}

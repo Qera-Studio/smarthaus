@@ -49,15 +49,27 @@ test.describe("social links", () => {
     // rest are hidden paths. Either way the link's label is its name.
     for (const link of await socials(page).all()) {
       const img = link.locator("img");
+      // The link's label says the new tab as well; the picture only what it is.
       if (await img.count())
-        await expect(img).toHaveAttribute("alt", (await link.getAttribute("aria-label"))!);
+        await expect(img).toHaveAttribute(
+          "alt",
+          (await link.getAttribute("aria-label"))!.replace(" (opens in a new tab)", ""),
+        );
       else await expect(link.locator("svg")).toHaveAttribute("aria-hidden", "true");
     }
   });
 
   test("WhatsApp is the real channel and says so plainly", async ({ page }) => {
-    const whatsapp = footer(page).getByRole("link", { name: "Smarthaus on WhatsApp", exact: true });
-    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
+    const whatsapp = footer(page).getByRole("link", {
+      name: "Smarthaus on WhatsApp (opens in a new tab)",
+      exact: true,
+    });
+    // The message starts with the page it was sent from: here the homepage.
+    await expect(whatsapp).toHaveAttribute(
+      "href",
+      /^https:\/\/wa\.me\/\d+\?text=Hi%2C%20I%20have%20a%20question%20about%20https%3A%2F%2Fsmarthaus\.ae$/,
+    );
+    await expect(whatsapp).toHaveAttribute("target", "_blank");
     // The full-colour logo actually loaded, not a broken image box.
     await expect
       .poll(() => whatsapp.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))

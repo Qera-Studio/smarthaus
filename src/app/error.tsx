@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "../components/Button";
-import { FALLBACK_CONTACT as C, whatsappLink } from "../lib/contact";
+import { FALLBACK_CONTACT as C, NEW_TAB, whatsappLink } from "../lib/contact";
 import styles from "./error.module.scss";
 
 /**
@@ -44,6 +44,7 @@ export default function Error({
             rel="noopener noreferrer"
           >
             WhatsApp
+            <span className="visually-hidden">{NEW_TAB}</span>
           </a>
         </li>
         <li>

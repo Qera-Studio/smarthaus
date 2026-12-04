@@ -292,3 +292,16 @@ test.describe("on the narrowest phone", () => {
     expect(Math.round(right.x + right.width)).toBe(Math.round(barBox.x + barBox.width));
   });
 });
+
+test("WhatsApp opens in a new tab with the page it was sent from, and follows the page", async ({
+  page,
+}) => {
+  const whatsapp = bar(page).getByRole("link", { name: /^whatsapp at .* \(opens in a new tab\)$/ });
+  await expect(whatsapp).toHaveAttribute("target", "_blank");
+  await expect(whatsapp).toHaveAttribute("href", /\?text=.*smarthaus\.ae$/);
+  // A soft navigation: the bar is in the layout and is not rendered again.
+  await expectHydrated(page);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Pricing" }).first().click();
+  await expect(page).toHaveURL(/\/pricing$/);
+  await expect(whatsapp).toHaveAttribute("href", /smarthaus\.ae%2Fpricing$/);
+});

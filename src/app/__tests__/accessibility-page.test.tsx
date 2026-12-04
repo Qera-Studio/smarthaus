@@ -7,6 +7,7 @@ import sitemap from "../sitemap";
 import { LEGAL } from "../../../sanity/seed/legal";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 import { renderServer } from "../../__tests__/helpers/server";
+import { NEW_TAB } from "../../lib/contact";
 
 // The page's metadata is built from its document in Sanity; the seed stands in.
 let metadata: Metadata;
@@ -94,7 +95,7 @@ describe("/accessibility", () => {
       "href",
       "tel:+971543755150",
     );
-    const whatsapp = screen.getByRole("link", { name: "message us on WhatsApp" });
+    const whatsapp = screen.getByRole("link", { name: "message us on WhatsApp" + NEW_TAB });
     expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
     expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
   });

@@ -421,7 +421,7 @@ No database. Email to a dedicated mailbox (`leads@smarthaus.ae` or equivalent) i
 
 `wa.me/{number}` deep links with prefilled, context-aware messages. No chat widget scripts, no third-party chat SDKs.
 
-The prefilled message is built from the page context: "Hi, I'm interested in [page topic] for my [project type]." The number is an environment variable, not hardcoded.
+Every WhatsApp link opens a new tab and says so ("(opens in a new tab)", hidden text or the end of its label; `NEW_TAB` in `src/lib/contact.ts`). The contact bar's and the footer's start the message with the page they were sent from, by its full address ("Hi, I have a question about https://smarthaus.ae/pricing", `pageMessage()`), so whoever answers knows what the visitor was reading and WhatsApp shows the page's card; a link rather than a topic, so there is no table of page names to keep beside the pages (2026-12-04). They are `WhatsAppLink`, a client island only for `usePathname()`, server-rendered with the path, so they work without JavaScript and follow a soft navigation. The others keep the message their place gives them: the contact page's and the legal pages' from Sanity, the form's and the error page's in code. The number is in the site settings in Sanity, with `FALLBACK_CONTACT` for the error pages.
 
 **CSP implication:** `wa.me` links are standard `<a href>` — no CSP change needed. No scripts loaded.
 

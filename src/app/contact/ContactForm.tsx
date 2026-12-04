@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { Button } from "../../components/Button";
 import { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH } from "../../lib/contact-fields";
-import { whatsappLink } from "../../lib/contact";
+import { NEW_TAB, whatsappLink } from "../../lib/contact";
 import type { ConsentCopy, ContactFormCopy } from "../../sanity/types";
 import { submitEnquiry, submitShortEnquiry } from "./actions";
 import { INITIAL_STATE, type ContactState, type FieldErrors } from "./state";
@@ -163,6 +163,7 @@ export function ContactForm({
             rel="noopener noreferrer"
           >
             Message us on WhatsApp
+            <span className="visually-hidden">{NEW_TAB}</span>
           </a>{" "}
           and we&rsquo;ll pick it up straight away.
         </p>
@@ -467,6 +468,7 @@ function Confirmation({
       <div className={styles.confirmationActions}>
         <Button href={whatsapp} target="_blank" rel="noopener noreferrer">
           Message us on WhatsApp
+          <span className="visually-hidden">{NEW_TAB}</span>
         </Button>
         <Link className={styles.secondaryCta} href="/solutions">
           See what we install

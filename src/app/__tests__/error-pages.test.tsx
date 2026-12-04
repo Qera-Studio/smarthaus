@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ErrorPage from "../error";
 import GlobalError from "../global-error";
+import { NEW_TAB } from "../../lib/contact";
 
 const error = (message: string, digest?: string) =>
   Object.assign(new Error(message), digest ? { digest } : {});
@@ -47,7 +48,7 @@ describe("error.tsx", () => {
       "href",
       "tel:+971543755150",
     );
-    const whatsapp = screen.getByRole("link", { name: "WhatsApp" });
+    const whatsapp = screen.getByRole("link", { name: "WhatsApp" + NEW_TAB });
     expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
     expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByRole("link", { name: "hello@smarthaus.ae" })).toHaveAttribute(

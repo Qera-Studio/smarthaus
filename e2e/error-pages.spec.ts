@@ -36,10 +36,9 @@ test("offers the phone, WhatsApp and email", async ({ page }) => {
     "href",
     "tel:+971543755150",
   );
-  await expect(screen.getByRole("link", { name: "WhatsApp", exact: true })).toHaveAttribute(
-    "href",
-    /^https:\/\/wa\.me\//,
-  );
+  await expect(
+    screen.getByRole("link", { name: "WhatsApp (opens in a new tab)", exact: true }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
   await expect(screen.getByRole("link", { name: "hello@smarthaus.ae" })).toBeVisible();
 });
 

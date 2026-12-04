@@ -3,6 +3,9 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { AnnouncementBar } from "../AnnouncementBar";
 import { renderMarkup, renderServer } from "../../../__tests__/helpers/server";
+import { NEW_TAB, pageMessage } from "../../../lib/contact";
+
+jest.mock("next/navigation", () => ({ usePathname: () => "/pricing" }));
 
 const { email: EMAIL, phoneDisplay: PHONE_DISPLAY, phoneE164: PHONE_E164 } = SITE_SETTINGS.contact;
 
@@ -39,7 +42,7 @@ describe("AnnouncementBar", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       `call us at ${PHONE_DISPLAY}`,
       `mail us at ${EMAIL}`,
-      `whatsapp at ${PHONE_DISPLAY}`,
+      `whatsapp at ${PHONE_DISPLAY}${NEW_TAB}`,
     ]);
   });
 
@@ -58,11 +61,15 @@ describe("AnnouncementBar", () => {
     );
   });
 
-  it("opens WhatsApp on the same number, unprefilled", async () => {
+  it("opens WhatsApp on the same number, in a new tab, with the page it was sent from", async () => {
     await renderServer(<AnnouncementBar />);
-    const href = screen.getByRole("link", { name: /whatsapp/ }).getAttribute("href");
-    expect(href).toMatch(/^https:\/\/wa\.me\/\d+$/);
-    expect(href).toContain(PHONE_E164.slice(1));
+    const link = screen.getByRole("link", { name: /whatsapp/ });
+    expect(link).toHaveAttribute(
+      "href",
+      `https://wa.me/${PHONE_E164.slice(1)}?text=${encodeURIComponent(pageMessage("/pricing"))}`,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   it("puts each link in its own list item", async () => {

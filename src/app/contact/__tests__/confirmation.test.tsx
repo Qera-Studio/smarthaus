@@ -5,6 +5,7 @@ import { ContactForm } from "../ContactForm";
 import { CONSENT_COPY } from "../../../../sanity/seed/consent-copy";
 import { CONTACT_PAGE } from "../../../../sanity/seed/contact-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
+import { NEW_TAB } from "../../../lib/contact";
 
 /** The form's labels, consent wording and number, as the pages pass them. */
 const FORM = {
@@ -93,7 +94,7 @@ describe("a refused or failed send", () => {
     await submit();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      "Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes. Message us on WhatsApp and we’ll pick it up straight away.",
+      `Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes. Message us on WhatsApp${NEW_TAB} and we’ll pick it up straight away.`,
     );
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -104,7 +105,7 @@ describe("a refused or failed send", () => {
     await submit();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      "That didn’t send. Message us on WhatsApp and we’ll pick it up straight away.",
+      `That didn’t send. Message us on WhatsApp${NEW_TAB} and we’ll pick it up straight away.`,
     );
     expect(alert).not.toHaveTextContent("few minutes");
   });

@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import { Footer } from "../Footer";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOCIAL_ICONS } from "../socials";
+import { NEW_TAB, pageMessage } from "../../../lib/contact";
 import { renderServer } from "../../../__tests__/helpers/server";
 
 // The profiles are content (siteSettings.socials); the glyphs are code. Joined
@@ -41,12 +42,16 @@ describe("Footer", () => {
     expect(footer.querySelector('a[href="mailto:hello@smarthaus.ae"]')).not.toBeNull();
   });
 
-  it("renders every social link with its honest accessible name", async () => {
+  it("renders every social link with its honest accessible name, and says it opens a new tab", async () => {
     for (const social of SOCIALS) {
-      const link = screen.getByRole("link", { name: social.label });
-      // WhatsApp always goes to the number in the settings, whatever its href.
+      const link = screen.getByRole("link", { name: social.label + NEW_TAB });
+      // WhatsApp always goes to the number in the settings, whatever its href,
+      // and starts the message with the page it was sent from (here, none
+      // yet: "/").
       const href =
-        social.id === "whatsapp" ? `https://wa.me/${SITE_SETTINGS.contact.whatsapp}` : social.href;
+        social.id === "whatsapp"
+          ? `https://wa.me/${SITE_SETTINGS.contact.whatsapp}?text=${encodeURIComponent(pageMessage("/"))}`
+          : social.href;
       expect(link).toHaveAttribute("href", href);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -54,9 +59,9 @@ describe("Footer", () => {
   });
 
   it("names the one placeholder profile, X, as coming soon", async () => {
-    const soon = screen.getAllByRole("link", { name: /\(profile coming soon\)$/ });
+    const soon = screen.getAllByRole("link", { name: /\(profile coming soon\)/ });
     expect(soon.map((link) => link.getAttribute("aria-label"))).toEqual([
-      "Smarthaus on X (profile coming soon)",
+      "Smarthaus on X (profile coming soon)" + NEW_TAB,
     ]);
   });
 
@@ -70,7 +75,7 @@ describe("Footer", () => {
     // The official logo file (2026-10-03): its colours are the mark. The
     // placeholders stay currentColor paths until their real marks land.
     const icon = (label: string) =>
-      screen.getByRole("link", { name: label }).querySelector("img, svg")!;
+      screen.getByRole("link", { name: label + NEW_TAB }).querySelector("img, svg")!;
     expect(icon("Smarthaus on WhatsApp")).toHaveAttribute("src", "/whatsapp.svg");
     for (const social of SOCIALS.filter((s) => s.id !== "whatsapp")) {
       expect(icon(social.label).tagName.toLowerCase()).toBe("svg");
@@ -83,7 +88,7 @@ describe("Footer", () => {
     // decoration, 2026-12-03); the paths are drawn glyphs. The link's label
     // names the platform either way.
     for (const social of SOCIALS) {
-      const link = screen.getByRole("link", { name: social.label });
+      const link = screen.getByRole("link", { name: social.label + NEW_TAB });
       const img = link.querySelector("img");
       if (img) {
         expect(img).toHaveAttribute("alt", social.label);
