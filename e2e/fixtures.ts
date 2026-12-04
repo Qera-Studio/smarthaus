@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { test as base, type Page } from "@playwright/test";
 
 import { SPLASH_SEEN_KEY } from "../src/lib/splash-boot";
-import { expected, said } from "./console";
+import { expected, ownPreloads, said } from "./console";
 
 export { expect, devices, type Locator, type Page } from "@playwright/test";
 
@@ -200,19 +200,32 @@ export const test = base.extend<
       // A document that answered an error status logs its own load failure.
       // The test that went there asserts the status itself.
       const documents = new Set<string>();
+      // What the page's own server HTML preloads, replaced on each full load.
+      let own = new Set<string>();
       page.on("response", (response) => {
         if (response.request().isNavigationRequest() && response.status() >= 400) {
           documents.add(response.url());
         }
+        if (
+          response.request().isNavigationRequest() &&
+          response.frame() === page.mainFrame() &&
+          // A redirect has no body; the document it leads to answers next.
+          !(response.status() >= 300 && response.status() < 400)
+        ) {
+          response.text().then(
+            (html) => (own = ownPreloads(html)),
+            () => (own = new Set()),
+          );
+        }
       });
       page.on("console", (message) => {
         const line = { text: message.text(), url: message.location().url };
-        if (!expected(line, documents, consoleAllow)) {
+        if (!expected(line, documents, consoleAllow, own)) {
           heard.push(`${message.type()}: ${said(line)}`);
         }
       });
       page.on("pageerror", (error) => {
-        if (!expected({ text: error.message, url: "" }, documents, consoleAllow)) {
+        if (!expected({ text: error.message, url: "" }, documents, consoleAllow, own)) {
           heard.push(`pageerror: ${error.message}`);
         }
       });

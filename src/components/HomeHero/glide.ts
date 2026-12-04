@@ -101,11 +101,18 @@ export function glideFrames(plan: GlidePlan, pass: number): Keyframe[] {
   let before = 0;
   let from = plan.state(0).at;
   const frames: Keyframe[] = [{ offset: 0, translate: place(from, pass) }];
+  // Offsets must lie in [0, 1] and never fall, or animate() throws and the
+  // glide never runs (found 2026-12-04, CI's Chrome and iPhone: ms * i / count
+  // came to a hair over ms). So the last sample is the end itself, and every
+  // offset is held between the sample before and this one.
+  const at = (t: number) => Math.min(1, Math.max(0, t / plan.ms));
   for (let i = 1; i <= count; i += 1) {
-    const t = (plan.ms * i) / count;
+    const t = i === count ? plan.ms : (plan.ms * i) / count;
     const to = plan.state(t).at;
     const offset = (edge: number) =>
-      Math.min(t, before + ((edge * pass - from) / (to - from)) * (t - before)) / plan.ms;
+      at(
+        Math.min(t, Math.max(before, before + ((edge * pass - from) / (to - from)) * (t - before))),
+      );
     // Half-open each way, so a sample on an edge is crossed exactly once.
     if (to > from)
       for (let edge = Math.floor(from / pass) + 1; edge * pass <= to; edge += 1)
@@ -119,7 +126,7 @@ export function glideFrames(plan: GlidePlan, pass: number): Keyframe[] {
           { offset: offset(edge), translate: "0% 0" },
           { offset: offset(edge), translate: "-50% 0" },
         );
-    frames.push({ offset: t / plan.ms, translate: place(to, pass) });
+    frames.push({ offset: at(t), translate: place(to, pass) });
     before = t;
     from = to;
   }

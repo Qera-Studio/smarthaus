@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { EXPECTED_CONSOLE, expected, said } from "../../e2e/console";
+import { EXPECTED_CONSOLE, expected, ownPreloads, said } from "../../e2e/console";
 
 /**
  * The clean-console gate's exceptions (e2e/console.ts). Each must let through
@@ -33,16 +33,17 @@ describe("the console lines a test may hear", () => {
       "Failed to load resource: the server responded with a status of 504 (Gateway Timeout)";
     const sanity =
       "http://127.0.0.1:3210/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fnqc5m5ls%2Fci%2Fa-2560x1707.jpg&w=1080&q=75";
-    expect(expected(line(timedOut, sanity), none, [])).toBe(true);
+    expect(expected(line(timedOut, sanity), none, [], none)).toBe(true);
     // Our own picture, or another host's, timing out is still a failure.
     expect(
       expected(
         line(timedOut, "http://127.0.0.1:3210/_next/image?url=%2Fabout%2Fa.jpg&w=1080&q=75"),
         none,
         [],
+        none,
       ),
     ).toBe(false);
-    expect(expected(line(timedOut, "http://127.0.0.1:3210/api/lead"), none, [])).toBe(false);
+    expect(expected(line(timedOut, "http://127.0.0.1:3210/api/lead"), none, [], none)).toBe(false);
     expect(
       expected(
         line(
@@ -51,6 +52,7 @@ describe("the console lines a test may hear", () => {
         ),
         none,
         [],
+        none,
       ),
     ).toBe(false);
   });
@@ -58,32 +60,74 @@ describe("the console lines a test may hear", () => {
   const unused = (file: string, words = "Please make sure it wasn't preloaded for nothing.") =>
     `The resource http://127.0.0.1:3210${file} was preloaded using link preload but not used within a few seconds from the window's load event. ${words}`;
 
-  it("let through another page's stylesheets, fetched ahead, on any page and in both browsers", () => {
-    const css = "/_next/static/chunks/3-_9vkpn9gian.css";
-    expect(expected(line(unused(css)), none, [])).toBe(true);
-    expect(expected(line(unused(css), ""), none, [])).toBe(true);
+  // The homepage's head, as its server HTML writes it (2026-12-04 build).
+  const home = ownPreloads(
+    [
+      '<link rel="preload" href="/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2" as="font" crossorigin="" type="font/woff2"/>',
+      '<link rel="preload" href="/hero/glass/ground.webp" as="image" fetchPriority="high"/>',
+      '<link rel="preload" as="image" imageSrcSet="/_next/image?url=%2Fa.png&amp;w=256&amp;q=75 256w, /_next/image?url=%2Fa.png&amp;w=640&amp;q=75 640w" imageSizes="30vw"/>',
+      '<link rel="preload" href="/_next/static/chunks/3-_9vkpn9gian.css" as="style"/>',
+      '<link rel="stylesheet" href="/_next/static/chunks/other.css"/>',
+      '<link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/3j9xlvvofe2gx.js"/>',
+    ].join(""),
+  );
+
+  it("read a page's own preloads from its server HTML, by path and query", () => {
+    expect([...home].sort()).toEqual(
+      [
+        "/_next/image?url=%2Fa.png&w=256&q=75",
+        "/_next/image?url=%2Fa.png&w=640&q=75",
+        "/_next/static/chunks/3-_9vkpn9gian.css",
+        "/_next/static/chunks/3j9xlvvofe2gx.js",
+        "/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2",
+        "/hero/glass/ground.webp",
+      ].sort(),
+    );
+    expect(ownPreloads("<p>no head</p>").size).toBe(0);
+  });
+
+  it("let through another page's files, fetched ahead, with or without an address", () => {
+    for (const file of [
+      "/hero/glass/ground.webp",
+      "/hero/brands/tis.png",
+      "/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2",
+      "/_next/static/chunks/3-_9vkpn9gian.css",
+      "/_next/image?url=%2Fa.png&w=1080&q=75",
+    ]) {
+      expect(expected(line(unused(file), "http://127.0.0.1:3210/about"), none, [], none)).toBe(
+        true,
+      );
+      expect(expected(line(unused(file), ""), none, [], none)).toBe(true);
+    }
     expect(
-      expected(line(unused(css, "Please make sure it has an appropriate `as` value.")), none, []),
+      expected(
+        line(unused("/x.css", "Please make sure it has an appropriate `as` value.")),
+        none,
+        [],
+        none,
+      ),
     ).toBe(true);
   });
 
-  it("let through the homepage's first screen on another page, never on the homepage", () => {
-    for (const file of ["/hero/glass/ground.webp", "/hero/brands/tis.png"]) {
-      expect(expected(line(unused(file), "http://127.0.0.1:3210/about"), none, [])).toBe(true);
-      expect(expected(line(unused(file), "http://127.0.0.1:3210/"), none, [])).toBe(false);
-      expect(expected(line(unused(file), ""), none, [])).toBe(false);
+  it("stop a page's own preload unused, whatever it is, and say which", () => {
+    for (const file of [
+      "/hero/glass/ground.webp",
+      "/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2",
+      "/_next/static/chunks/3-_9vkpn9gian.css",
+      "/_next/static/chunks/3j9xlvvofe2gx.js",
+      "/_next/image?url=%2Fa.png&w=640&q=75",
+    ]) {
+      expect(expected(line(unused(file), ""), none, [], home)).toBe(false);
     }
-  });
-
-  it("stop a page's own picture preloaded and not used, and a script", () => {
-    for (const file of ["/about/icons/visit.svg", "/_next/static/chunks/0abc.js"]) {
-      expect(expected(line(unused(file), "http://127.0.0.1:3210/about"), none, [])).toBe(false);
-    }
+    // One width of a picture is not another.
+    expect(
+      expected(line(unused("/_next/image?url=%2Fa.png&w=1080&q=75"), ""), none, [], home),
+    ).toBe(true);
   });
 
   it("let through WebKit failing a prefetch as the page leaves, and no other refused fetch", () => {
     const leaving = "/127.0.0.1:3210/blog?_rsc=JXA8ZHAgSBb7qYQG due to access control checks.";
-    expect(expected({ text: leaving, url: "" }, none, [])).toBe(true);
+    expect(expected({ text: leaving, url: "" }, none, [], none)).toBe(true);
     expect(
       expected(
         {
@@ -92,6 +136,7 @@ describe("the console lines a test may hear", () => {
         },
         none,
         [],
+        none,
       ),
     ).toBe(false);
   });
@@ -104,6 +149,7 @@ describe("the console lines a test may hear", () => {
         ),
         none,
         [],
+        none,
       ),
     ).toBe(true);
     expect(
@@ -111,6 +157,7 @@ describe("the console lines a test may hear", () => {
         line("[Report Only] Refused to execute a script because its hash does not appear"),
         none,
         [],
+        none,
       ),
     ).toBe(true);
   });
@@ -123,6 +170,7 @@ describe("the console lines a test may hear", () => {
         ),
         none,
         [],
+        none,
       ),
     ).toBe(false);
   });
@@ -130,8 +178,10 @@ describe("the console lines a test may hear", () => {
   it("let through a refused report only from the report endpoint", () => {
     const refused =
       "Failed to load resource: the server responded with a status of 429 (Too Many Requests)";
-    expect(expected(line(refused, "http://127.0.0.1:3210/api/csp-report"), none, [])).toBe(true);
-    expect(expected(line(refused, "http://127.0.0.1:3210/api/lead"), none, [])).toBe(false);
+    expect(expected(line(refused, "http://127.0.0.1:3210/api/csp-report"), none, [], none)).toBe(
+      true,
+    );
+    expect(expected(line(refused, "http://127.0.0.1:3210/api/lead"), none, [], none)).toBe(false);
     expect(
       expected(
         line(
@@ -140,6 +190,7 @@ describe("the console lines a test may hear", () => {
         ),
         none,
         [],
+        none,
       ),
     ).toBe(false);
   });
@@ -152,6 +203,7 @@ describe("the console lines a test may hear", () => {
         ),
         none,
         [],
+        none,
       ),
     ).toBe(true);
     expect(
@@ -161,6 +213,7 @@ describe("the console lines a test may hear", () => {
         ),
         none,
         [],
+        none,
       ),
     ).toBe(true);
   });
@@ -168,11 +221,11 @@ describe("the console lines a test may hear", () => {
   it("let through a document's own error status, and no other failed load", () => {
     const missing = "http://127.0.0.1:3210/this-page-does-not-exist";
     const failed = "Failed to load resource: the server responded with a status of 404 (Not Found)";
-    expect(expected(line(failed, missing), new Set([missing]), [])).toBe(true);
+    expect(expected(line(failed, missing), new Set([missing]), [], none)).toBe(true);
     expect(
-      expected(line(failed, "http://127.0.0.1:3210/missing.png"), new Set([missing]), []),
+      expected(line(failed, "http://127.0.0.1:3210/missing.png"), new Set([missing]), [], none),
     ).toBe(false);
-    expect(expected(line("TypeError: x is undefined", missing), new Set([missing]), [])).toBe(
+    expect(expected(line("TypeError: x is undefined", missing), new Set([missing]), [], none)).toBe(
       false,
     );
   });
@@ -185,17 +238,17 @@ describe("the console lines a test may hear", () => {
   it("match a test's own allowance against the address too", () => {
     const allow = [/fonts\.example\/\S+\.woff2/];
     expect(
-      expected(line("Failed to load resource", "https://fonts.example/a.woff2"), none, allow),
+      expected(line("Failed to load resource", "https://fonts.example/a.woff2"), none, allow, none),
     ).toBe(true);
     expect(
-      expected(line("Failed to load resource", "https://other.example/a.woff2"), none, allow),
+      expected(line("Failed to load resource", "https://other.example/a.woff2"), none, allow, none),
     ).toBe(false);
   });
 
   it("let through what a test names, and only that", () => {
     const allow = [/^Uncaught Error: e2e/];
-    expect(expected(line("Uncaught Error: e2e boom"), none, allow)).toBe(true);
-    expect(expected(line("Uncaught Error: something else"), none, allow)).toBe(false);
+    expect(expected(line("Uncaught Error: e2e boom"), none, allow, none)).toBe(true);
+    expect(expected(line("Uncaught Error: something else"), none, allow, none)).toBe(false);
   });
 
   it("stop everything else: an error, a warning, a log", () => {
@@ -204,7 +257,7 @@ describe("the console lines a test may hear", () => {
       "Hydration failed because the server rendered HTML didn't match the client",
       "hello",
     ]) {
-      expect(expected(line(text), none, [])).toBe(false);
+      expect(expected(line(text), none, [], none)).toBe(false);
     }
   });
 });
@@ -222,12 +275,18 @@ describe("the fixture that holds it", () => {
     expect(fixtures).toContain('page.on("pageerror"');
     // A page error goes through the same list as a console line.
     expect(fixtures).toContain(
-      'expected({ text: error.message, url: "" }, documents, consoleAllow)',
+      'expected({ text: error.message, url: "" }, documents, consoleAllow, own)',
     );
     expect(fixtures).toContain("the console was not clean");
   });
 
   it("knows a document's own error status from its navigation response", () => {
     expect(fixtures).toContain("isNavigationRequest() && response.status() >= 400");
+  });
+
+  it("reads each full load's own preloads from the main frame's document, past redirects", () => {
+    expect(fixtures).toContain("response.frame() === page.mainFrame()");
+    expect(fixtures).toContain("(html) => (own = ownPreloads(html))");
+    expect(fixtures).toContain("!(response.status() >= 300 && response.status() < 400)");
   });
 });

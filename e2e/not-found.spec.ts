@@ -225,6 +225,10 @@ test.describe("404 particle physics", () => {
 // `defaultBrowserType`, which Playwright refuses inside a describe group, and
 // gating on `isMobile` covers both engines instead of just WebKit.
 test.describe("404 particle physics on touch", () => {
+  // These read the canvas back too, and Chromium says the same of it.
+  test.use({
+    consoleAllow: [/Multiple readback operations using getImageData are faster with/],
+  });
   /** Centre of mass of the painted pixels — moves when the field deforms. */
   const centroid = (page: import("@playwright/test").Page) =>
     page.evaluate(() => {

@@ -335,7 +335,9 @@ test.describe("the page's scroll", () => {
       };
     }, x);
     const all = 400 * (wide ? SCROLL_SPEED : PHONE_SCROLL_SPEED);
-    expect(ran).toBeGreaterThanOrEqual(0);
+    // A glide begun this very frame has run 0ms, which the browser's clock
+    // subtraction gives as a hair either side (-8.9e-13 on Galaxy, run 8).
+    expect(ran).toBeGreaterThan(-1e-6);
     expect(moved).toBeGreaterThan(0);
     // The drift's own few pixels on top, in the time it ran.
     expect(moved).toBeLessThan(all * (1 - Math.exp(-ran / GLIDE_TAU_MS)) + 20);

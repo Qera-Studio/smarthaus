@@ -173,6 +173,24 @@ describe("glideFrames", () => {
     }
   });
 
+  test("never hands animate() an offset outside 0 to 1, or one that falls", () => {
+    // Floating point put the last offset a hair over 1 and animate() threw in
+    // Chrome and WebKit, so the glide never ran (2026-12-04). Sizes and
+    // places that do not divide evenly, both ways, across many passes.
+    for (let n = 1; n < 400; n += 1) {
+      const extra = (n % 2 ? 1 : -1) * (0.3 + n * 7.31);
+      const start = { at: n * 9_973.7, base: n % 3 ? 1 : 0, extra, drift: n % 5 ? 1 : 0 };
+      const at = offsets(glideFrames(planGlide(start), PASS + n));
+      expect(at[0]).toBe(0);
+      expect(at.at(-1)).toBe(1);
+      for (let i = 0; i < at.length; i += 1) {
+        expect(at[i]).toBeGreaterThanOrEqual(0);
+        expect(at[i]).toBeLessThanOrEqual(1);
+        if (i) expect(at[i]!).toBeGreaterThanOrEqual(at[i - 1]!);
+      }
+    }
+  });
+
   test("samples every FRAME_MS, at most MAX_FRAMES times", () => {
     const short = planGlide(down(2));
     const samples = (plan: ReturnType<typeof planGlide>) =>

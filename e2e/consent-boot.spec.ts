@@ -11,10 +11,11 @@ import { expectHydrated, withConsentDecided } from "./checks";
 const banner = (page: Page) => page.getByRole("region", { name: "Cookie preferences" });
 
 // The bundles are blocked on purpose, and the browser says so for each one.
+// One pattern, not two: Playwright reads a two-item array given to an option
+// as [value, options], and the allowance arrived as a single RegExp.
 test.use({
   consoleAllow: [
-    /^Failed to load resource: net::ERR_FAILED \(\S+\/_next\/static\/chunks\/\S+\)$/,
-    /^Web Inspector blocked \S+\/_next\/static\/chunks\/\S+ from loading/,
+    /^(?:Failed to load resource: net::ERR_FAILED \(|Web Inspector blocked )\S+\/_next\/static\/chunks\/\S+(?:\)$| from loading)/,
   ],
 });
 
