@@ -33,8 +33,9 @@ describe("a solution's picture", () => {
     });
   });
 
-  it("is decoration: the page's h1 says what it shows", () => {
-    expect(solutionPictureProps(PICTURE).alt).toBe("");
+  it("carries the menu picture's own alt", () => {
+    expect(PICTURE.alt).toMatch(/\w{3}/);
+    expect(solutionPictureProps(PICTURE).alt).toBe(PICTURE.alt);
   });
 
   it("asks for the page's sizes", () => {

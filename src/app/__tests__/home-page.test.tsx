@@ -1,5 +1,6 @@
 import Home from "../page";
 import { renderMarkup } from "../../__tests__/helpers/server";
+import { BRAND_RUNS } from "../../components/HomeHero/brands";
 
 /**
  * The homepage rendered to the HTML the server sends. The hero swap of
@@ -112,9 +113,15 @@ describe("the makers' marks, where the partner cards were", () => {
       ["TIS", "tis.png"],
       ["Fibaro", "fibaro.png"],
     ] as const) {
-      const named = markup.match(new RegExp(`<img[^>]*alt="${name}"[^>]*>`, "g")) ?? [];
-      expect(named).toHaveLength(1);
-      expect(named[0]).toContain(`src="/hero/brands/${file}"`);
+      // Every copy in the loop names its mark; only the first is outside
+      // aria-hidden, so a screen reader hears it once.
+      const page = document.createElement("div");
+      page.innerHTML = markup;
+      const named = Array.from(page.querySelectorAll(`img[alt="${name}"]`));
+      expect(named).toHaveLength(BRAND_RUNS);
+      const heard = named.filter((img) => !img.closest('[aria-hidden="true"]'));
+      expect(heard).toHaveLength(1);
+      expect(heard[0]).toHaveAttribute("src", `/hero/brands/${file}`);
     }
   });
 

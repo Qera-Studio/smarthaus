@@ -481,9 +481,13 @@ test("leaves a value opened from the keyboard open when a mouse crosses it", asy
   await expect(rows(page).nth(1)).toHaveAttribute("open", "");
 });
 
-test("keeps the approach icons out of the accessibility tree", async ({ page }) => {
-  // Each icon repeats its card's title in a picture; announcing it adds noise.
-  await expect(region(page, "Our Approach").getByRole("img")).toHaveCount(0);
+test("describes each approach icon beside its card's title", async ({ page }) => {
+  // No picture on the site is decoration (Shivanshu, 2026-12-03): each icon
+  // says what it depicts, and its card's title still follows it.
+  const icons = region(page, "Our Approach").getByRole("img");
+  await expect(icons).toHaveCount(6);
+  for (const alt of await icons.evaluateAll((all) => all.map((img) => img.getAttribute("alt"))))
+    expect(alt!.split(" ").length).toBeGreaterThanOrEqual(3);
   await expect(region(page, "Our Approach").getByRole("heading", { level: 3 })).toHaveCount(6);
 });
 

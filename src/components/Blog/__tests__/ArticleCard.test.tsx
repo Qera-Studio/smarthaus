@@ -5,9 +5,9 @@ import { readMinutes } from "../../../lib/reading-time";
 import { ArticleCard, summary, type PostSummary } from "../ArticleCard";
 
 /**
- * One article as a card. A card is one link named by the article's title: the
- * picture and the arrow are decoration, and a screen reader that hears "link,
- * image, link, arrow" for each of twelve cards has been failed.
+ * One article as a card. A card is one link named by the article's title, so
+ * a screen reader hears one link per card, never "link, image, link, arrow".
+ * The picture says what it shows, outside the link; the arrow is hidden.
  */
 
 const POST = POSTS.find((p) => p.slug === "one-home-five-vendors")!;
@@ -73,10 +73,10 @@ describe("ArticleCard", () => {
     expect(within(heading).getByRole("link")).toBeInTheDocument();
   });
 
-  it("treats its picture as decoration beside the title", () => {
-    const img = card().querySelector("img")!;
-    expect(img).toHaveAttribute("alt", "");
-    expect(screen.queryByRole("img")).toBeNull();
+  it("describes its picture with the article's own alt, outside the link", () => {
+    expect(post.image.alt).toMatch(/\w{3}/);
+    const img = within(card()).getByRole("img", { name: post.image.alt });
+    expect(img.closest("a")).toBeNull();
   });
 
   it("reserves the picture's space", () => {

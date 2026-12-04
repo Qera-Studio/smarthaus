@@ -392,13 +392,15 @@ describe("HomeHero, the makers' marks", () => {
       expect(screen.getAllByRole("img", { name: brand.name })).toHaveLength(1);
   });
 
-  it("hides every other run from AT, with no words on its marks", async () => {
+  it("hides every other run from AT, though each of its marks is named too", async () => {
     await renderServer(<HomeHero />);
     const [, ...copies] = runs();
     for (const copy of copies) {
       expect(copy).toHaveAttribute("aria-hidden", "true");
       expect(copy).toHaveAttribute("data-copy", "");
-      for (const img of copy.querySelectorAll("img")) expect(img).toHaveAttribute("alt", "");
+      expect(Array.from(copy.querySelectorAll("img"), (img) => img.getAttribute("alt"))).toEqual(
+        BRANDS.map((b) => b.name),
+      );
     }
   });
 

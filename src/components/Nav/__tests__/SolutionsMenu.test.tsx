@@ -208,10 +208,13 @@ describe("SolutionsMenu", () => {
   });
 
   describe("the picture", () => {
-    it("has one image per solution, decoration with no alt of its own", () => {
+    it("has one image per solution, each with its own alt", () => {
       const { images } = setup();
       expect(images).toHaveLength(8);
-      for (const image of images) expect(image).toHaveAttribute("alt", "");
+      images.forEach((image, index) => {
+        expect(SOLUTIONS_MENU_ITEMS[index]!.image.alt).toMatch(/\w{3}/);
+        expect(image).toHaveAttribute("alt", SOLUTIONS_MENU_ITEMS[index]!.image.alt);
+      });
     });
 
     it("draws each solution's own file from public/hero/navBar", () => {
@@ -726,7 +729,7 @@ describe("the warm-up", () => {
       src: SOLUTIONS_MENU_ITEMS[0]!.image.src,
       width: SOLUTIONS_MENU_ITEMS[0]!.image.width,
       height: SOLUTIONS_MENU_ITEMS[0]!.image.height,
-      alt: "",
+      alt: SOLUTIONS_MENU_ITEMS[0]!.image.alt,
       sizes: SOLUTION_PICTURE_SIZES,
     });
     return props;

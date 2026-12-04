@@ -78,14 +78,15 @@ describe("Footer", () => {
     }
   });
 
-  it("hides each social icon from assistive technology", async () => {
-    // An empty alt for the logo file, aria-hidden for the paths: the link's
-    // own label names the platform either way.
+  it("names the logo file, and hides the drawn paths, under the link's own label", async () => {
+    // The logo file is a picture, so it says what it is (no picture is
+    // decoration, 2026-12-03); the paths are drawn glyphs. The link's label
+    // names the platform either way.
     for (const social of SOCIALS) {
       const link = screen.getByRole("link", { name: social.label });
       const img = link.querySelector("img");
       if (img) {
-        expect(img).toHaveAttribute("alt", "");
+        expect(img).toHaveAttribute("alt", social.label);
         continue;
       }
       const svg = link.querySelector("svg");

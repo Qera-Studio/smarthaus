@@ -7,6 +7,7 @@ import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 import { stubBrowser } from "../../../__tests__/helpers/browser";
 import { renderServer } from "../../../__tests__/helpers/server";
+import { altFor } from "../../../lib/picture-alt";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
 import { getDoc, getDocs } from "../../../sanity/fetch";
 import { FEATURE_COUNT, PROCESS_STEP_COUNT } from "../../../sanity/schema/solution";
@@ -92,9 +93,13 @@ describe("SolutionPage", () => {
       expect(img).toHaveAttribute("loading", "eager");
     });
 
-    it("leaves it as decoration: the h1 says what it shows", async () => {
+    it("describes it with the menu item's own alt", async () => {
       const { container } = await render();
-      expect(container.querySelector("[data-solution-picture] img")).toHaveAttribute("alt", "");
+      expect(ITEM.image.alt).toMatch(/\w{3}/);
+      expect(container.querySelector("[data-solution-picture] img")).toHaveAttribute(
+        "alt",
+        ITEM.image.alt,
+      );
     });
 
     it("carries no transition name of its own: the opening names it only while it runs", async () => {
@@ -151,13 +156,14 @@ describe("SolutionPage", () => {
       expect(box.lastElementChild!.querySelector("h3")).not.toBeNull();
     });
 
-    it("sit round the picture, decoration", async () => {
+    it("sit round the picture, which says what it shows", async () => {
       await render();
       const features = section(CAMERAS.features.heading);
       const picture = Array.from(features.querySelectorAll("img")).find((img) =>
         decodeURIComponent(img.getAttribute("src")!).includes(CAMERAS.features.image.src),
       )!;
-      expect(picture).toHaveAttribute("alt", "");
+      expect(CAMERAS.features.image.alt).toMatch(/\w{3}/);
+      expect(picture).toHaveAttribute("alt", CAMERAS.features.image.alt);
     });
 
     it("end on the dark box: its line, then its button to the contact page", async () => {
@@ -245,11 +251,12 @@ describe("SolutionPage", () => {
       );
     });
 
-    it("leaves the drawings as decoration: each title says what it shows", async () => {
+    it("describes each drawing, in order", async () => {
       await render();
-      for (const img of section(PROCESS.heading).querySelectorAll("img")) {
-        expect(img).toHaveAttribute("alt", "");
-      }
+      const drawings = section(PROCESS.heading).querySelectorAll("img");
+      expect(Array.from(drawings, (img) => img.getAttribute("alt"))).toEqual(
+        PROCESS_DRAWINGS.map((file) => altFor(file)),
+      );
     });
 
     it("gives each drawing its size, so nothing moves as it arrives", async () => {

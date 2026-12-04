@@ -27,9 +27,9 @@ export const summary = ({ slug, title, date, tags, excerpt, image, body }: Post)
 /**
  * One article, as a card: its picture, its title, its first tag, its date,
  * how long it takes to read, and the arrow that says it opens. The title is the link and the link covers
- * the card, so the whole card is one target with one name. The picture is
- * decoration beside a title that already says what the article is, so it has
- * no alt text; the arrow is drawn, and hidden from screen readers.
+ * the card, so the whole card is one target with one name. The picture keeps
+ * its own alt text, as every picture on the site does (2026-12-03); the arrow
+ * is drawn, and hidden from screen readers.
  *
  * `featured` is the newest article on the articles page: wide, with its
  * excerpt. `level` is the heading the title is, which depends on the page.
@@ -51,7 +51,7 @@ export function ArticleCard({
           src={post.image.src}
           width={post.image.width}
           height={post.image.height}
-          alt=""
+          alt={post.image.alt}
           sizes={
             featured
               ? "(min-width: 64rem) 65vw, 100vw"

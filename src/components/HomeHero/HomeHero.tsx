@@ -78,13 +78,13 @@ function Card({
 }
 
 /** One mark: a small SVG or PNG, which next/image would only wrap in a loader it cannot use. */
-function Mark({ brand, named }: { brand: (typeof BRANDS)[number]; named: boolean }) {
+function Mark({ brand }: { brand: (typeof BRANDS)[number] }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className={styles.brand}
       src={`/hero/brands/${brand.logo}`}
-      alt={named ? brand.name : ""}
+      alt={brand.name}
       width={brand.width}
       height={brand.height}
     />
@@ -92,8 +92,8 @@ function Mark({ brand, named }: { brand: (typeof BRANDS)[number]; named: boolean
 }
 
 /**
- * The makers' marks: one named list, read once, then the loop's copies, bare
- * images hidden from AT.
+ * The makers' marks: one list, read once, then the loop's copies, named as
+ * well but hidden from AT, so a screen reader hears each maker once.
  */
 function Brands() {
   return (
@@ -101,14 +101,14 @@ function Brands() {
       <ul className={styles.brandList} aria-label={BRANDS_LABEL}>
         {BRANDS.map((brand) => (
           <li key={brand.name}>
-            <Mark brand={brand} named />
+            <Mark brand={brand} />
           </li>
         ))}
       </ul>
       {Array.from({ length: BRAND_RUNS - 1 }, (_, run) => (
         <div key={run} className={styles.brandList} aria-hidden="true" data-copy="">
           {BRANDS.map((brand) => (
-            <Mark key={brand.name} brand={brand} named={false} />
+            <Mark key={brand.name} brand={brand} />
           ))}
         </div>
       ))}

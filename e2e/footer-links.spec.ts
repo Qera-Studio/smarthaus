@@ -45,11 +45,12 @@ test.describe("social links", () => {
 
   test("there are five, each with an accessible name and a hidden icon", async ({ page }) => {
     await expect(socials(page)).toHaveCount(5);
-    // WhatsApp is the official logo as an image with an empty alt; the rest
-    // are hidden paths. Either way the link's label is its name.
+    // WhatsApp is the official logo as an image, named as its link is; the
+    // rest are hidden paths. Either way the link's label is its name.
     for (const link of await socials(page).all()) {
       const img = link.locator("img");
-      if (await img.count()) await expect(img).toHaveAttribute("alt", "");
+      if (await img.count())
+        await expect(img).toHaveAttribute("alt", (await link.getAttribute("aria-label"))!);
       else await expect(link.locator("svg")).toHaveAttribute("aria-hidden", "true");
     }
   });

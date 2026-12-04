@@ -269,7 +269,7 @@ export function SolutionsMenu({
           <Image
             key={item.id}
             src={item.image.src}
-            alt=""
+            alt={item.image.alt}
             fill
             sizes={sizes}
             className={classes.image}

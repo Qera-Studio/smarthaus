@@ -7,6 +7,7 @@ import type { HardwareItem } from "../../sanity/types";
 import { Button } from "../Button";
 import styles from "./Hardware.module.scss";
 import { latestEntry } from "@/lib/observer";
+import { altFor } from "@/lib/picture-alt";
 
 type Props = {
   items: readonly HardwareItem[];
@@ -288,7 +289,12 @@ export function HardwareStage({ items, href }: Props) {
               >
                 {/* A 24px SVG: next/image would only wrap it in a loader it cannot use. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/hero/hardware/icons/${item.icon}`} alt="" width={24} height={24} />
+                <img
+                  src={`/hero/hardware/icons/${item.icon}`}
+                  alt={altFor(item.icon)}
+                  width={24}
+                  height={24}
+                />
               </button>
             ))}
           </div>
@@ -382,7 +388,7 @@ export function HardwareStage({ items, href }: Props) {
               <img
                 className={styles.icon}
                 src={`/hero/hardware/icons/${item.icon}`}
-                alt=""
+                alt={altFor(item.icon)}
                 width={40}
                 height={40}
               />

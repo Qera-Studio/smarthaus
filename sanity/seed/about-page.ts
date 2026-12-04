@@ -23,7 +23,7 @@ export const ABOUT_PAGE: AboutPage = {
     src: "/about/aboutUs_hero.png",
     width: 1376,
     height: 510,
-    alt: "",
+    alt: "Glass office towers seen from below against a clear blue sky",
   },
   approachHeading: "Our Approach",
   approach: [
@@ -62,7 +62,7 @@ export const ABOUT_PAGE: AboutPage = {
     src: "/about/mission_Img.png",
     width: 1200,
     height: 900,
-    alt: "",
+    alt: "A meeting room high in a tower, its curved glass wall looking out over a city at dusk",
   },
   missionHeading: "Mission",
   mission: {

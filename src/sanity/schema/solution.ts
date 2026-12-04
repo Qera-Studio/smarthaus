@@ -151,7 +151,7 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
       ),
       { validation: (rule) => rule.required().length(FEATURE_COUNT) },
     ),
-    pic("image", "Picture, beside the features (decoration)"),
+    pic("image", "Picture, beside the features"),
     str("ctaText", "Dark box: the line above its button"),
     str("ctaLabel", "Dark box: its button, to the contact page"),
   ]),

@@ -178,8 +178,8 @@ describe("the seeded solution pages", () => {
       expect(page.enquiry.title).toMatch(/^Plan your .+ with us$/);
     });
 
-    it("leaves that picture as decoration", () => {
-      expect(page.features.image.alt).toBe("");
+    it("describes that picture: none on the site is decoration", () => {
+      expect(page.features.image.alt.split(" ").length).toBeGreaterThanOrEqual(6);
     });
 
     it("marks it temporary stock until its replacement is uploaded", () => {

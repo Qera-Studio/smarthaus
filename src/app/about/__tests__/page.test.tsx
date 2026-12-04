@@ -4,6 +4,7 @@ import { screen, within } from "@testing-library/react";
 import AboutPage, { generateMetadata } from "../page";
 import { ABOUT_PAGE } from "../../../../sanity/seed/about-page";
 import { DESCRIPTION_RANGE } from "../../../lib/metadata";
+import { altFor } from "../../../lib/picture-alt";
 import { renderServer } from "../../../__tests__/helpers/server";
 
 // The page's metadata is built from its document in Sanity; the seed stands in.
@@ -62,11 +63,15 @@ describe("About page", () => {
       }
     });
 
-    it("keeps both photographs and every icon decorative, so the words carry the meaning", async () => {
+    it("describes both photographs and every icon: no picture is decoration", async () => {
       const { container } = await renderServer(<AboutPage />);
-      const images = container.querySelectorAll("img");
-      expect(images).toHaveLength(2 + APPROACH.length);
-      images.forEach((img) => expect(img).toHaveAttribute("alt", ""));
+      const alts = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("alt"));
+      expect(alts).toEqual([
+        ABOUT_PAGE.heroImage.alt,
+        ...APPROACH.map((step) => altFor(step.icon)),
+        ABOUT_PAGE.missionImage.alt,
+      ]);
+      for (const alt of alts) expect(alt).toMatch(/\w{3}/);
     });
 
     it("holds Mission and Vision in one dark ground, for the focus ring and cursor", async () => {

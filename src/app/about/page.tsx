@@ -9,6 +9,7 @@ import faq from "../../components/Faq/Faq.module.scss";
 import { HomeEnquiry } from "../../components/HomeEnquiry";
 import { JsonLd, pageGraph } from "../../components/Schema";
 import { pageMetadata, seoInput } from "../../lib/metadata";
+import { altFor } from "../../lib/picture-alt";
 import { getAboutPage, getHomePage } from "../../sanity/content";
 import type { Statement } from "../../sanity/types";
 
@@ -62,12 +63,11 @@ export default async function AboutPage() {
         <ul className={styles.approachGrid}>
           {page.approach.map((step) => (
             <li key={step.title} className={styles.approachCard}>
-              {/* Decorative: the title beside it says what the step is. */}
               {/* eslint-disable-next-line @next/next/no-img-element -- a 32px SVG, as the hardware icons are */}
               <img
                 className={styles.approachIcon}
                 src={`/about/icons/${step.icon}`}
-                alt=""
+                alt={altFor(step.icon)}
                 width={32}
                 height={32}
               />

@@ -148,7 +148,7 @@ const statement = (name: string, title: string) =>
 export const aboutPage = singleton("aboutPage", "About page", [
   seoField,
   str("title", "Heading"),
-  pic("heroImage", "Hero picture (decoration)"),
+  pic("heroImage", "Hero picture"),
   str("approachHeading", "Approach heading"),
   list(
     "approach",
@@ -164,7 +164,7 @@ export const aboutPage = singleton("aboutPage", "About page", [
       "title",
     ),
   ),
-  pic("missionImage", "Mission picture (decoration)"),
+  pic("missionImage", "Mission picture"),
   str("missionHeading", "Mission heading"),
   statement("mission", "Mission"),
   str("visionHeading", "Vision heading"),

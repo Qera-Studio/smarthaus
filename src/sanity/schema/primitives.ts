@@ -67,8 +67,9 @@ export const figure: SchemaType = {
       name: "alt",
       title: "Description for screen readers",
       description:
-        "What the picture shows, as it is on screen. Leave empty only where the picture is decoration beside text that already says it.",
+        "What the picture shows, as it is on screen. Every picture has one: none on the site is decoration (2026-12-03).",
       type: "localeString",
+      validation: required,
     },
     {
       name: "stock",

@@ -220,6 +220,7 @@ Three rows here were Level AA, not AAA, so they are required by the build target
 - No keyboard traps (`[Floor]`)
 - All form fields labelled (`[Floor]`)
 - All meaningful images have alt text (`[Floor]`)
+- **Every picture has alt text; none is treated as decoration** (Shivanshu, 2026-12-03). Photographs and drawings say what they show, icons what they depict; the loop's repeated copies are named too and stay `aria-hidden`, so a screen reader hears each once. Words for Sanity's pictures are required in the Studio; words for pictures kept in code are in `src/lib/picture-alt.ts`. `e2e/alt-text.spec.ts` fails on any `<img>` without them. Drawn UI glyphs (arrows, chevrons, the Lucide feature icons beside their titles) are inline SVG, not pictures, and stay hidden
 - Automated tools catch only a minority of issues (the figure is on the owned-facts register) — manual + AT testing required for the rest
 
 ### Hero and WCAG 1.2.5 (Audio Description) — resolved

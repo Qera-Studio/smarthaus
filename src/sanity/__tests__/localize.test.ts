@@ -59,7 +59,7 @@ describe("localize", () => {
     ).toMatchObject({ width: 1152, height: 451, alt: "TIS" });
   });
 
-  it("gives a decorative picture an empty alt", () => {
+  it("gives a picture stored without an alt an empty one (the Studio refuses to publish it)", () => {
     expect(localize({ _type: "figure", asset: { _ref: REF } })).toMatchObject({ alt: "" });
   });
 

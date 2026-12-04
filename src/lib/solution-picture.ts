@@ -12,13 +12,13 @@ export const SOLUTION_PICTURE_NAME = "solution-picture";
 /** The title and its line, which arrive once the picture has. */
 export const SOLUTION_COPY_NAME = "solution-copy";
 
-/** Decoration: the page's h1 says what it shows, as the menu's label does. */
+/** Described by its own alt, from the Solutions menu item in Sanity. */
 export function solutionPictureProps(picture: Picture) {
   return {
     src: picture.src,
     width: picture.width,
     height: picture.height,
-    alt: "",
+    alt: picture.alt,
     sizes: SOLUTION_PICTURE_SIZES,
   };
 }

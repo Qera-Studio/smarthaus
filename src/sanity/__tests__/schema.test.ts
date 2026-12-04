@@ -12,8 +12,10 @@ import {
 import { ANCHOR_ID, anchor, hasPlaceholder, legalRule } from "../schema/legal";
 import { ABOUT_ICONS, pricingPage } from "../schema/pages";
 import {
+  figure,
   link,
   list,
+  localeString,
   maxWords,
   obj,
   optional,
@@ -327,5 +329,36 @@ describe("the icon lists", () => {
     ...ABOUT_ICONS.map((f) => ["about/icons", f]),
   ])("offer %s/%s, which exists", (dir, file) => {
     expect(existsSync(join(process.cwd(), "public", dir, file))).toBe(true);
+  });
+});
+
+describe("a picture's alt text", () => {
+  // No picture on the site is decoration (Shivanshu, 2026-12-03), so the
+  // Studio will not publish one without its words.
+  const alt = field(figure, "alt");
+  const english = field(localeString, "en");
+
+  it("is required on every picture", () => {
+    expect(alt.type).toBe("localeString");
+    expect(validate(alt, undefined)).toBe("Required");
+  });
+
+  it("needs its English: an empty one is refused", () => {
+    expect(validate(english, "")).toBe("Required");
+    expect(validate(english, undefined)).toBe("Required");
+  });
+
+  it("passes once it says what the picture shows", () => {
+    expect(validate(alt, { en: "A garage door at dusk" })).toBe(true);
+    expect(validate(english, "A garage door at dusk")).toBe(true);
+  });
+
+  it("is held to the claims audit, as all copy is", () => {
+    expect(validate(english, "A world-class camera on a wall")).not.toBe(true);
+    expect(validate(english, "A camera \u2014 on a wall")).not.toBe(true);
+  });
+
+  it("tells the editor why it is asked for", () => {
+    expect(alt.description).toMatch(/none on the site is decoration/);
   });
 });

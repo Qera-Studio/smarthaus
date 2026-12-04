@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
+import { altFor } from "../../../lib/picture-alt";
 import type { HardwareItem } from "../../../sanity/types";
 import {
   HardwareStage,
@@ -25,7 +26,7 @@ const ITEMS: readonly HardwareItem[] = ["Cameras", "Smart lock", "Curtains"].map
   title,
   description: `${title} description`,
   cta: `View ${title.toLowerCase()}`,
-  icon: `icon-${i}.svg`,
+  icon: (["cctv.svg", "smartLock.svg", "curtains.svg"] as const)[i]!,
   image: { src: `image-${i}.avif`, width: 1600, height: 1200, alt: `${title} render` },
 }));
 
@@ -140,6 +141,36 @@ describe("HardwareStage", () => {
         expect(tab(item.title)).toHaveAttribute("aria-controls", `hardware-panel-item-${i}`);
         expect(panel(i)).toHaveAttribute("aria-labelledby", `hardware-tab-item-${i}`);
       });
+    });
+  });
+
+  describe("the icons", () => {
+    // No picture on the site is decoration (2026-12-03): each icon says what
+    // it shows, in the tab bar and on its slide alike.
+    it("describes each slide's icon", () => {
+      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      for (const panel of screen.getAllByRole("tabpanel", { hidden: true })) {
+        const index = Number(panel.id.replace(/\D+/g, ""));
+        expect(panel.querySelector("img[width='40']")).toHaveAttribute(
+          "alt",
+          altFor(ITEMS[index]!.icon),
+        );
+      }
+    });
+
+    it("describes each tab's icon, while the tab keeps the slide's name", () => {
+      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      screen.getAllByRole("tab").forEach((tab, i) => {
+        expect(tab).toHaveAccessibleName(ITEMS[i]!.title);
+        expect(tab.querySelector("img")).toHaveAttribute("alt", altFor(ITEMS[i]!.icon));
+      });
+    });
+
+    it("refuses an icon with no words, rather than ship it without", () => {
+      const unknown = [{ ...ITEMS[0]!, icon: "unknown.svg" }];
+      expect(() => render(<HardwareStage items={unknown} href="/solutions" />)).toThrow(
+        /No alt text/,
+      );
     });
   });
 
