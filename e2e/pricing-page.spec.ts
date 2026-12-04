@@ -56,6 +56,9 @@ test("opens every section on load", async ({ page }) => {
 });
 
 test("reveals a row's description on click and hides it again", async ({ page }) => {
+  // Hydrated first, as the section's test below is: on iPhone 17 a click
+  // before it was lost once (main's 2.0.0 run, 44893252381).
+  await expectHydrated(page);
   const row = comparison(page).locator("details details").first();
   const description = row.locator("p");
 
@@ -179,6 +182,9 @@ test("answers a handful of pricing questions in the FAQ accordion", async ({ pag
 
   const first = entries.first();
   await expect(first).not.toHaveAttribute("open", "");
+  // Hydrated first: on iPhone 17 the first question stayed closed 7s after a
+  // click made before it (PR #72).
+  await expectHydrated(page);
   await first.locator("summary").click();
   await expect(first).toHaveAttribute("open", "");
 });

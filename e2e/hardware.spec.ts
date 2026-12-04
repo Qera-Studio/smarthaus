@@ -22,6 +22,25 @@ test.beforeEach(async ({ page }) => {
   await section(page).scrollIntoViewIfNeeded();
 });
 
+/**
+ * Scrolls to where the section's foot meets the screen's: the last place on
+ * the way down before the Process stack's first sheet rises over it (the
+ * section is held under the stack, Process.tsx). A click that scrolls a link
+ * "into view" itself could land where a sheet already covers the section,
+ * since a held section's box is where it is pinned, not where it lies; no
+ * visitor meets that, as they reach the link before the sheet does. Twice
+ * the click landed on a sheet's picture (Desktop Chrome, 2026-12-04).
+ */
+async function atPinPoint(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const stack = document.querySelector("[data-process-stack]")!;
+    const held = stack.querySelector<HTMLElement>("[data-process-held]")!;
+    const top = stack.getBoundingClientRect().top + window.scrollY;
+    const pin = top + held.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: Math.max(top, pin), behavior: "instant" });
+  });
+}
+
 test("shows one slide at a time and titles the section with an h2", async ({ page }) => {
   const s = section(page);
   await expect(s.getByRole("heading", { level: 2, name: "One stop, full house" })).toBeVisible();
@@ -345,6 +364,7 @@ test.describe("each slide's CTA", () => {
       await cta.elementHandle(),
     );
     expect(ctaTop).toBeGreaterThan(bodyBottom);
+    await atPinPoint(page);
     await cta.click();
     await expect(page).toHaveURL(/\/solutions$/);
   });

@@ -99,28 +99,35 @@ test.describe("the pictures' parallax", () => {
     test.skip(!supported, "no scroll timelines in this engine: the pictures sit still");
   });
 
-  /** A picture's top against its frame's, with its sheet at `rise` of the way on. */
-  const at = async (page: Page, sheet: number, rise: number) =>
-    page.evaluate(
-      async ({ sheet, rise }) => {
+  /**
+   * A picture's top against its frame's, with its sheet at `rise` of the way
+   * on. Scrolled through scrollTo(), which waits until the page is there: two
+   * frames alone read the picture 1.61px and 3.52px into a move of more than
+   * 15 on the phones' WebKit and Chromium under CI load (PR #72, PR #75).
+   */
+  const at = async (page: Page, sheet: number, rise: number) => {
+    const target = await page.evaluate(
+      ({ sheet, rise }) => {
         const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
         const list = li.parentElement!;
         // Sticky boxes report where they are stuck, so measure from the list.
         const top = list.getBoundingClientRect().top + window.scrollY;
-        const start = top + sheet * li.offsetHeight - innerHeight;
-        window.scrollTo({ top: start + rise * innerHeight, behavior: "instant" });
-        await new Promise(requestAnimationFrame);
-        await new Promise(requestAnimationFrame);
-        const image = li.querySelector("img")!;
-        const frame = image.parentElement!;
-        return {
-          offset: image.getBoundingClientRect().top - frame.getBoundingClientRect().top,
-          spare: image.getBoundingClientRect().height - frame.getBoundingClientRect().height,
-          foot: image.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom,
-        };
+        return top + sheet * li.offsetHeight - innerHeight + rise * innerHeight;
       },
       { sheet, rise },
     );
+    await scrollTo(page, target);
+    return page.evaluate((sheet) => {
+      const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
+      const image = li.querySelector("img")!;
+      const frame = image.parentElement!;
+      return {
+        offset: image.getBoundingClientRect().top - frame.getBoundingClientRect().top,
+        spare: image.getBoundingClientRect().height - frame.getBoundingClientRect().height,
+        foot: image.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom,
+      };
+    }, sheet);
+  };
 
   test("each picture slides down through its frame as its sheet rises", async ({ page }) => {
     // Two sheets, one early and one later in the stack, whose timelines differ.
