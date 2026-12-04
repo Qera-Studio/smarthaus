@@ -12,10 +12,22 @@ export const DRAG_MIN_PX = 6;
 export const REVEAL_GUTTER_PX = 16;
 
 /**
- * How far the strip runs, in all, for each pixel the page scrolls: on along
- * its drift going down, back going up. Tuned by eye (Shivanshu, 2026-11-04).
+ * How far the strip runs, in all, for each pixel the page scrolls, from lg: on
+ * along its drift going down, back going up. Tuned by eye (Shivanshu,
+ * 2026-11-04).
  */
 export const SCROLL_SPEED = 2.125;
+
+/**
+ * The same below lg. A phone's card is about as wide as a laptop's, since the
+ * strip is a share of the screen's height, but the screen is a third as wide
+ * and a flick scrolls far: at SCROLL_SPEED a 600px flick ran some 1,275px of
+ * strip, three cards past (Shivanshu, 2026-11-27: "far too fast"). At this it
+ * runs about one card. Reasoned, not yet tuned: tune it by eye on a phone.
+ */
+export const PHONE_SCROLL_SPEED = 0.75;
+/** From lg, $bp-lg, as NavShell asks it. */
+const WIDE = "(min-width: 1024px)";
 
 /**
  * How often the glide's speed is eased, and by how much each time: a fast
@@ -55,8 +67,8 @@ const GLIDE_END = 0.25;
  * pixel scrolled adds to the speed of the drift's own CSS animation (its
  * playbackRate, negative going up), and a timer eases that speed away. The
  * browser still draws every frame of the movement; only the speed is stepped.
- * The sum of those steps is SCROLL_SPEED pixels of strip per pixel of page,
- * whatever the pace of the scroll. Going up, the drift stands aside and comes
+ * The sum of those steps is SCROLL_SPEED pixels of strip per pixel of page
+ * (PHONE_SCROLL_SPEED below lg), whatever the pace of the scroll. Going up, the drift stands aside and comes
  * back from nothing once the scroll has run out: left at full speed under it,
  * the strip ran back, stopped and at once set off forward again, a bounce. Hover and the pause button hold only the
  * drift, not this (data-gliding, in the stylesheet), since the scroll is the
@@ -260,14 +272,15 @@ export function StripControls({
       if (!glide) {
         const duration = Number(animation.effect?.getComputedTiming().duration);
         const msPerPx = duration / (track.getBoundingClientRect().width / 2);
+        const speed = window.matchMedia(WIDE).matches ? SCROLL_SPEED : PHONE_SCROLL_SPEED;
         // Held by hover or the pause button there is no drift to add to.
         const drift = animation.playState === "paused" ? 0 : 1;
         glide = {
           base: drift,
           drift,
           // The speed one pixel adds. Eased by GLIDE_DECAY each GLIDE_STEP_MS,
-          // that speed runs the animation msPerPx * SCROLL_SPEED in all.
-          perPx: (msPerPx * SCROLL_SPEED * (1 - GLIDE_DECAY)) / GLIDE_STEP_MS,
+          // that speed runs the animation msPerPx * speed in all.
+          perPx: (msPerPx * speed * (1 - GLIDE_DECAY)) / GLIDE_STEP_MS,
           extra: 0,
           timer: window.setInterval(stepGlide, GLIDE_STEP_MS),
           paused: el.hasAttribute("data-paused"),

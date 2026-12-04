@@ -7,6 +7,7 @@ import {
   DRIFT_RETURN,
   GLIDE_DECAY,
   GLIDE_STEP_MS,
+  PHONE_SCROLL_SPEED,
   REVEAL_GUTTER_PX,
   SCROLL_SPEED,
   StripControls,
@@ -50,7 +51,19 @@ class FakeIntersectionObserver {
   }
 }
 
+// Whether the screen is lg or wider; the scroll's glide asks. Wide unless a
+// test says otherwise.
+let wide = true;
+const queries: string[] = [];
+
 beforeAll(() => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => {
+      queries.push(query);
+      return { media: query, matches: wide };
+    },
+  });
   Object.defineProperty(window, "PointerEvent", { configurable: true, value: FakePointerEvent });
   Object.defineProperty(window, "IntersectionObserver", {
     configurable: true,
@@ -61,6 +74,8 @@ beforeAll(() => {
 // jsdom has no hit test either: by default nothing is under the pointer.
 beforeEach(() => {
   document.elementFromPoint = () => null;
+  wide = true;
+  queries.length = 0;
 });
 
 function setup({ animated = true, at = 0 }: { animated?: boolean; at?: number } = {}) {
@@ -623,6 +638,58 @@ describe("StripControls", () => {
 
     test("is 15% under the 2.5 of the cut before", () => {
       expect(SCROLL_SPEED).toBeCloseTo(2.5 * 0.85);
+    });
+
+    describe("below lg", () => {
+      beforeEach(() => {
+        wide = false;
+      });
+
+      test("asks the lg breakpoint, as NavShell does", () => {
+        setup({ at: 10_000 });
+        onScreen(true);
+        scrollTo(100);
+        expect(queries).toContain("(min-width: 1024px)");
+      });
+
+      test("glides at PHONE_SCROLL_SPEED, not SCROLL_SPEED", () => {
+        const { animation } = setup({ at: 10_000 });
+        onScreen(true);
+        scrollTo(100);
+        const phone = (100 * MS_PER_PX * PHONE_SCROLL_SPEED * (1 - GLIDE_DECAY)) / GLIDE_STEP_MS;
+        expect(lastRate(animation)).toBeCloseTo(1 + phone);
+        expect(lastRate(animation)).toBeLessThan(1 + extra(100));
+      });
+
+      test("over the whole glide it runs PHONE_SCROLL_SPEED pixels for every pixel scrolled", () => {
+        const { animation } = setup({ at: 10_000 });
+        onScreen(true);
+        scrollTo(300);
+        const rates = [lastRate(animation), ...runOut(animation)];
+        const ms = rates.slice(0, -1).reduce((sum, rate) => sum + (rate - 1) * GLIDE_STEP_MS, 0);
+        expect(Math.abs(ms / MS_PER_PX - 300 * PHONE_SCROLL_SPEED)).toBeLessThan(5);
+      });
+
+      test("is set to run a 600px flick about one phone card, not three", () => {
+        // A card is 4:3 at 42svh: about 420px on an iPhone 17's 750px of
+        // small viewport. At SCROLL_SPEED the same flick ran 1,275px.
+        const card = (750 * 0.42 * 4) / 3;
+        expect(600 * PHONE_SCROLL_SPEED).toBeGreaterThan(card * 0.75);
+        expect(600 * PHONE_SCROLL_SPEED).toBeLessThan(card * 1.5);
+        expect(PHONE_SCROLL_SPEED).toBe(0.75);
+      });
+
+      test("keeps the speed it began with until the glide ends", () => {
+        const { animation } = setup({ at: 10_000 });
+        onScreen(true);
+        scrollTo(100);
+        const first = lastRate(animation);
+        wide = true;
+        scrollTo(100);
+        scrollTo(200);
+        const phone = (100 * MS_PER_PX * PHONE_SCROLL_SPEED * (1 - GLIDE_DECAY)) / GLIDE_STEP_MS;
+        expect(lastRate(animation)).toBeCloseTo(first + phone);
+      });
     });
 
     test("stops with the page: nine tenths of a scroll is spent within a quarter second", () => {
