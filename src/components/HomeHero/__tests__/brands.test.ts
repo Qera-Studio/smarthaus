@@ -1,12 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { BRAND_RUNS, BRANDS, BRANDS_LABEL } from "../brands";
 
 /**
  * The makers in the hero's rail. Each is a claim (AGENTS.md, claims audit:
- * the client confirmed the list on 2026-11-14, TIS and Fibaro on 2026-10-06),
- * so the list is pinned and a new maker is a deliberate edit. What fails
+ * TIS and Fibaro, confirmed partners since 2026-10-06, and since 2026-11-30 the
+ * only two shown), so the list is pinned and a new maker is a deliberate edit. What fails
  * quietly: a file that is not there (a broken image in the rail), a size that
  * stretches the mark, and a loop too short for a wide screen, which shows a
  * gap as it wraps.
@@ -27,19 +27,12 @@ function shape(file: string): { width: number; height: number } {
 }
 
 describe("the makers' marks", () => {
-  it("are the ten the client confirmed, in the order they run", () => {
-    expect(BRANDS.map((b) => b.name)).toEqual([
-      "Lutron",
-      "Shelly",
-      "Control4",
-      "KNX",
-      "LifeSmart",
-      "Aqara",
-      "Loxone",
-      "Crestron",
-      "TIS",
-      "Fibaro",
-    ]);
+  it("are TIS and Fibaro alone, in that order (Shivanshu, 2026-11-30)", () => {
+    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro"]);
+  });
+
+  it("leaves no other maker's file behind in the rail's folder", () => {
+    expect(readdirSync(DIR).sort()).toEqual(BRANDS.map((b) => b.logo).sort());
   });
 
   it("name no maker twice, and no file twice", () => {
@@ -61,12 +54,11 @@ describe("the makers' marks", () => {
     },
   );
 
-  it.each(BRANDS.filter((b) => b.logo.endsWith(".svg")).map((b) => [b.name, b] as const))(
-    "%s stands 2px under its own height (Shivanshu, 2026-11-14)",
-    (_name, brand) => {
+  it("draws every SVG mark 2px under its own height (Shivanshu, 2026-11-14)", () => {
+    // None today: TIS and Fibaro are PNGs until their makers' SVGs arrive.
+    for (const brand of BRANDS.filter((b) => b.logo.endsWith(".svg")))
       expect(brand.height).toBe(shape(brand.logo).height - 2);
-    },
-  );
+  });
 
   it("keeps every mark under 28px tall, so the rail reads as one line", () => {
     for (const brand of BRANDS) expect(brand.height).toBeLessThanOrEqual(28);

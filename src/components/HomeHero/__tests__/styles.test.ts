@@ -2,6 +2,8 @@ import { compile } from "sass";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { BRAND_RUNS } from "../brands";
+
 /**
  * The hero stylesheet's contract, on the compiled CSS. jsdom applies no CSS
  * Modules, so the component tests cannot see any of this, and the strip's
@@ -780,16 +782,17 @@ describe("HomeHero.module.scss", () => {
   });
 
   describe("the makers' marks", () => {
-    test("loop by one run of three, steadily, and never under reduced motion", () => {
+    test("loop by one run of ten, steadily, and never under reduced motion", () => {
       const motion = media("(prefers-reduced-motion: no-preference)");
       const track = rule(".brandTrack", motion);
       expect(track).toMatch(/animation-name:\s*hero-marks/);
-      // Sass works the third out: -33.333...%.
-      expect(css).toMatch(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*-33\.3{6,}% 0/);
+      // One run of BRAND_RUNS: a tenth of the track.
+      expect(BRAND_RUNS).toBe(10);
+      expect(css).toMatch(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*-10% 0/);
       expect(css.match(/animation-name:\s*hero-marks/g)).toHaveLength(1);
       expect(track).toMatch(/animation-duration:\s*var\(--hero-brands-duration\)/);
       expect(track).toMatch(/animation-iteration-count:\s*infinite/);
-      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*48s/);
+      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*8\.4s/);
       expect(rule(".brandTrack")).not.toMatch(/animation/);
     });
 
