@@ -283,7 +283,7 @@ When two rules disagree, the lower number wins. Before writing any threshold int
          all CI checks    all CI checks
 ```
 
-Two branches, `main` and `latest`, and no others (2026-11-21). 2.0.0 was built on `version/2.0.0`, deleted once it was live; where 2.1.0's work is committed is decided when it starts. Commits are imperative, lowercase, and explain **why**.
+`main` is production and `latest` is staging (2026-11-21). Each release is built on a branch of its own, deleted once it is live: 2.0.0 on `version/2.0.0`, and 2.1.0 on `version/2.1.0` (2026-12-04). No feature branches. Commits are imperative, lowercase, and explain **why**.
 
 ### Runbooks
 
