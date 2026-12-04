@@ -84,7 +84,7 @@ test.describe("social links", () => {
   ]) {
     test(`${platform} goes to the Smarthaus profile, named as the profile`, async ({ page }) => {
       const link = footer(page).getByRole("link", {
-        name: `Smarthaus on ${platform}`,
+        name: `Smarthaus on ${platform} (opens in a new tab)`,
         exact: true,
       });
       await expect(link).toHaveAttribute("href", href!);
@@ -100,7 +100,7 @@ test.describe("social links", () => {
       // Until the real profile exists the link lands on the platform's home
       // page, so its accessible name must not promise the Smarthaus profile.
       const link = footer(page).getByRole("link", {
-        name: `Smarthaus on ${platform} (profile coming soon)`,
+        name: `Smarthaus on ${platform} (profile coming soon) (opens in a new tab)`,
         exact: true,
       });
       await expect(link).toHaveCount(1);
