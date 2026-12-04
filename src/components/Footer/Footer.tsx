@@ -130,7 +130,16 @@ export async function Footer() {
                     // A full-colour logo: drawn as it is, so a file, not a
                     // currentColor path. next/image would only wrap an SVG.
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className={styles.chipIcon} src={icon.src} alt={label} />
+                    <img
+                      className={styles.chipIcon}
+                      src={icon.src}
+                      alt={label}
+                      // --footer-chip-icon-size. Sized, so nothing moves as
+                      // it loads, and lazy, so it is no preload in the head.
+                      width={16}
+                      height={16}
+                      loading="lazy"
+                    />
                   ) : (
                     <svg
                       className={styles.chipIcon}

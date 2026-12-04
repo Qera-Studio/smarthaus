@@ -127,6 +127,25 @@ describe("HardwareStage", () => {
       expect(panel(1)).not.toHaveAttribute("data-state");
     });
 
+    it("loads every picture lazily, icons and slides, the first slide too", () => {
+      // React puts an eager <img> in the head as a preload, and this section
+      // is far down the homepage: eleven preloads competed with the hero's
+      // ground until 2026-12-04.
+      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const pictures = [...container.querySelectorAll("img")];
+      // A tab icon, a slide icon and a slide picture per item.
+      expect(pictures).toHaveLength(ITEMS.length * 3);
+      for (const picture of pictures) expect(picture).toHaveAttribute("loading", "lazy");
+    });
+
+    it("sizes every icon in its markup, so nothing moves as it loads", () => {
+      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const icons = [...container.querySelectorAll('img[src^="/hero/hardware/icons/"]')];
+      expect(icons).toHaveLength(ITEMS.length * 2);
+      const sizes = icons.map((icon) => [icon.getAttribute("width"), icon.getAttribute("height")]);
+      expect(new Set(sizes.map(([w, h]) => `${w}x${h}`))).toEqual(new Set(["24x24", "40x40"]));
+    });
+
     it("renders every slide's copy in the HTML, visible or not", () => {
       render(<HardwareStage items={ITEMS} href="/solutions" />);
       for (const item of ITEMS) {

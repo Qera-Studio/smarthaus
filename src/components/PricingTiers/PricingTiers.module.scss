@@ -106,7 +106,10 @@
     // while the pattern still reads through it.
     &[data-tone="image"] {
       background-color: var(--color-bg-surface);
-      background-image: url("/hero/pricing/connectedPricingBg.png");
+      // WebP at quality 78, 2KB where the PNG was 97KB and loaded at once far
+      // down the homepage (2026-12-04). Small enough that deferring it is not
+      // worth a script or an <img>.
+      background-image: url("/hero/pricing/connectedPricingBg.webp");
       background-position: center;
       background-size: cover;
       color: var(--color-text-primary);

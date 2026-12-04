@@ -106,6 +106,18 @@ test("lines the four buttons up on one row", async ({ page }) => {
  * empties and the ground runs back in from the start edge in 300ms
  * (Shivanshu, 2026-11-04), ending as it began.
  */
+// The Elevate card's swirl, as WebP: 2KB where the PNG it replaced was 97KB,
+// fetched at once from far down the homepage (2026-12-04).
+test("paints the Elevate card's swirl from a 2KB WebP", async ({ page }) => {
+  const card = pricing(page).locator('[data-tone="image"]');
+  const ground = await card.evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(ground).toMatch(/\/hero\/pricing\/connectedPricingBg\.webp"\)$/);
+  const file = await page.request.get("/hero/pricing/connectedPricingBg.webp");
+  expect(file.status()).toBe(200);
+  expect(file.headers()["content-type"]).toBe("image/webp");
+  expect((await file.body()).length).toBeLessThan(4_000);
+});
+
 test("swipes the Elevate card's CTA on hover, ending as it began", async ({ page, isMobile }) => {
   test.skip(isMobile, "hover is a mouse concern");
   const cta = pricing(page)

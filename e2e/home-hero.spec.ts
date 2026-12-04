@@ -1081,6 +1081,27 @@ test.describe("every card, with a mouse", () => {
   });
 });
 
+// React turns every eager <img> into a preload in the head, so a picture far
+// down the page competed with the hero's ground for the first screen: the
+// eight hardware icons, the hardware's first slide and the footer's WhatsApp
+// logo, until 2026-12-04. Each is lazy now, and the head asks for none.
+test("the head preloads no picture from far down the page", async ({ page }) => {
+  await page.goto("/");
+  const preloads = await page
+    .locator('head link[rel="preload"][as="image"]')
+    .evaluateAll((links) =>
+      links.map((link) => [link.getAttribute("href"), link.getAttribute("imagesrcset")].join(" ")),
+    );
+  expect(preloads.length).toBeGreaterThan(0);
+  for (const far of ["/hero/hardware/", "/whatsapp.svg", "hardware"]) {
+    expect(preloads.filter((preload) => preload.includes(far))).toEqual([]);
+  }
+  // The hero's ground is still among them, at high priority.
+  await expect(
+    page.locator('head link[rel="preload"][href="/hero/glass/ground.webp"]'),
+  ).toHaveAttribute("fetchpriority", "high");
+});
+
 // Since the glass (2026-11-14) the largest paint is usually the hero section
 // itself: its ground picture, painted as its background. It is 3KB and
 // preloaded at high priority, so it lands with the first paint. On an iPhone

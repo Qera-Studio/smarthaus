@@ -83,6 +83,17 @@ describe("Footer", () => {
     }
   });
 
+  it("sizes the logo file at the chip's 16px and loads it lazily", async () => {
+    // Unsized, Lighthouse flagged it; eager, React preloaded it in the head
+    // of every page, from the footer (2026-12-04).
+    const logo = screen
+      .getByRole("link", { name: "Smarthaus on WhatsApp" + NEW_TAB })
+      .querySelector("img")!;
+    expect(logo).toHaveAttribute("width", "16");
+    expect(logo).toHaveAttribute("height", "16");
+    expect(logo).toHaveAttribute("loading", "lazy");
+  });
+
   it("names the logo file, and hides the drawn paths, under the link's own label", async () => {
     // The logo file is a picture, so it says what it is (no picture is
     // decoration, 2026-12-03); the paths are drawn glyphs. The link's label

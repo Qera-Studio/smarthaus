@@ -287,13 +287,16 @@ export function HardwareStage({ items, href }: Props) {
                 onClick={() => select(i)}
                 onKeyDown={(event) => onKeyDown(event, i)}
               >
-                {/* A 24px SVG: next/image would only wrap it in a loader it cannot use. */}
+                {/* A 24px SVG: next/image would only wrap it in a loader it cannot use.
+                    Lazy, as every picture here is: React preloads an eager
+                    <img> in the head, and this section is far down the page. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/hero/hardware/icons/${item.icon}`}
                   alt={altFor(item.icon)}
                   width={24}
                   height={24}
+                  loading="lazy"
                 />
               </button>
             ))}
@@ -391,6 +394,7 @@ export function HardwareStage({ items, href }: Props) {
                 alt={altFor(item.icon)}
                 width={40}
                 height={40}
+                loading="lazy"
               />
               <h3 className={styles.title}>{item.title}</h3>
               <p className={styles.body}>{item.description}</p>
@@ -411,9 +415,11 @@ export function HardwareStage({ items, href }: Props) {
                 height={item.image.height}
                 sizes="(min-width: 1440px) 720px, (min-width: 1024px) 50vw, 100vw"
                 className={styles.image}
-                // The first slide is visible on arrival; the rest load when
-                // the section is near. Never priority: the Hero owns LCP.
-                loading={i === 0 ? "eager" : "lazy"}
+                // Every slide loads as the section nears. The first was eager,
+                // which put it in the homepage's head as a preload competing
+                // with the hero's (2026-12-04); the browser's lazy margin
+                // still has it before the section is on screen.
+                loading="lazy"
               />
             </div>
           </div>
