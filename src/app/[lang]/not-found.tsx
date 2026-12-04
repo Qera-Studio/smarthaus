@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Button } from "../../components/Button";
 import { ParticleText } from "../../components/ParticleText";
-import styles from "./not-found.module.scss";
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -13,20 +12,20 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <section className={styles.page}>
+    <section data-not-found="page">
       {/*
         The <h1> lives inside ParticleText as real text — the canvas is
         decorative and aria-hidden, so the heading is the span underneath it.
         That keeps the document outline valid whether or not the effect runs.
       */}
-      <div className={styles.stage}>
+      <div data-not-found="stage">
         <ParticleText text="404" label="404" as="h1" />
       </div>
 
-      <p className={styles.body}>Oops, looks like this page does not exist.</p>
+      <p data-not-found="body">Oops, looks like this page does not exist.</p>
 
       {/* The wrapper owns the spacing, not the button: see Button.tsx. */}
-      <div className={styles.ctaRow}>
+      <div data-not-found="cta">
         <Button href="/">Back to home</Button>
       </div>
     </section>

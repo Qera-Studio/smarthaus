@@ -1,9 +1,11 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 // The error screens. Security System §15: nothing from the error reaches the
 // page but its digest, and the visitor always has a way forward.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ErrorPage from "../[lang]/error";
-import GlobalError from "../global-error";
+import GlobalError, { GLOBAL_ERROR_CSS } from "../global-error";
 import { NEW_TAB } from "../../lib/contact";
 
 const error = (message: string, digest?: string) =>
@@ -74,6 +76,27 @@ describe("global-error.tsx", () => {
     expect(html).toMatch(/^<html lang="en" dir="ltr">/);
     expect(html).toContain("<body");
     expect(html).toContain("<title>Something went wrong | Smarthaus</title>");
+  });
+
+  it("styles itself with a <style> of its own, which Next cannot preload on every page", () => {
+    expect(markup(error("boom"))).toContain(`<style>${GLOBAL_ERROR_CSS}</style>`);
+    expect(existsSync(join(__dirname, "../global-error.module.scss"))).toBe(false);
+  });
+
+  it("uses the brand's values, as _variables.scss has them", () => {
+    const scss = readFileSync(join(__dirname, "../../styles/_variables.scss"), "utf8");
+    const token = (name: string) =>
+      scss.match(new RegExp(`^\\$${name}:\\s*([^;]+);`, "m"))![1]!.trim();
+    expect(GLOBAL_ERROR_CSS).toContain(
+      `body{margin:0;background-color:${token("brown-50")};color:${token("brown-900")};`,
+    );
+    expect(GLOBAL_ERROR_CSS).toContain(
+      `background-color:${token("brown-950")};color:${token("brown-100")}`,
+    );
+    expect(GLOBAL_ERROR_CSS).toContain(`gap:${token("space-6")}`);
+    expect(GLOBAL_ERROR_CSS).toContain(`padding-block:${token("space-3")}`);
+    expect(GLOBAL_ERROR_CSS).toContain(`font-size:${token("font-size-2xl")}`);
+    expect(GLOBAL_ERROR_CSS).toContain(`font-size:${token("font-size-sm").replace(/^0/, "")}`);
   });
 
   it("gives the phone and email, and a way to retry", () => {

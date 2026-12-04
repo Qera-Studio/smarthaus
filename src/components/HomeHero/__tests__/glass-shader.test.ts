@@ -113,7 +113,9 @@ describe("the glass, as fitted to the design", () => {
 });
 
 describe("the cap, and the text on the glass", () => {
-  const tokens = readFileSync(join(process.cwd(), "src/styles/_variables.scss"), "utf8");
+  const tokens = ["_variables", "_tokens"]
+    .map((name) => readFileSync(join(process.cwd(), `src/styles/${name}.scss`), "utf8"))
+    .join("\n");
   const token = (name: string) => {
     const match = tokens.match(new RegExp(`^\\$${name}:\\s*(#[0-9a-f]{6});`, "mi"));
     if (!match?.[1]) throw new Error(`no $${name} in _variables.scss`);

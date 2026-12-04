@@ -9,7 +9,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const scss = readFileSync(join(process.cwd(), "src/styles/_variables.scss"), "utf8");
+// The palette is in _variables.scss, the custom properties in _tokens.scss.
+const scss = ["_variables", "_tokens"]
+  .map((name) => readFileSync(join(process.cwd(), `src/styles/${name}.scss`), "utf8"))
+  .join("\n");
 const brown = Object.fromEntries(
   [...scss.matchAll(/^\$brown-(\d+): (#[0-9a-f]{6});/gim)].map((m) => [m[1]!, m[2]!]),
 );

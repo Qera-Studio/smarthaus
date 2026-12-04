@@ -1,7 +1,9 @@
 // Each lockup's width:height, its viewBox's own numbers (VIEW_BOX in
 // Logo.tsx), for the consumers' aspect-ratio. A class per variant rather than
 // a style attribute, which the strict CSP twin reports (2026-12-04);
-// Logo.test.tsx fails if these and the viewBoxes part.
+// Logo.test.tsx fails if these and the viewBoxes part. The @use is for the
+// layer order it emits, which every stylesheet must open with.
+@use "../../styles/variables" as *;
 
 @layer components {
   .full {

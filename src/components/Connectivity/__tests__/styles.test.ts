@@ -12,7 +12,7 @@ import { join } from "node:path";
 
 const SOURCE = join(__dirname, "../Connectivity.module.scss");
 const compiled = compile(SOURCE).css;
-// The component's own rules: the tokens Sass emits from _variables come first.
+// The component's own rules: the layer order Sass emits from _variables comes first.
 const flat = compiled.slice(compiled.indexOf("@layer components {")).replace(/\s+/g, " ");
 
 /** The declarations of every rule whose selector is exactly this, joined. */

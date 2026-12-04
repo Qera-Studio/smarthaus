@@ -17,8 +17,8 @@ import { compile } from "sass";
  *   !important, no ID selectors.
  */
 
-// The @use of _variables.scss emits the :root tokens and the layer order
-// first; this file's own rules start at its @layer block.
+// The @use of _variables.scss emits the layer order first; this file's own
+// rules start at its @layer block.
 const compiled = compile(join(__dirname, "../FluidHero.module.scss")).css;
 const css = compiled.slice(compiled.indexOf("@layer blocks {"));
 
@@ -258,7 +258,9 @@ describe("tokens", () => {
   // A var() whose token does not exist is not an error anywhere: the
   // declaration is dropped at computed-value time, silently. So every token
   // the stylesheet reads is checked against where tokens are defined.
-  const variables = readFileSync(join(__dirname, "../../../styles/_variables.scss"), "utf8");
+  const variables = ["_variables", "_tokens"]
+    .map((name) => readFileSync(join(__dirname, `../../../styles/${name}.scss`), "utf8"))
+    .join("\n");
   const local = new Set([...css.matchAll(/^\s*(--hero-[\w-]+):/gm)].map((m) => m[1]));
   const read = [...new Set([...css.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1] ?? ""))];
 

@@ -1,0 +1,235 @@
+// The tokens as custom properties, emitted once, by globals.scss alone.
+//
+// They lived in _variables.scss until 2026-12-04, which every module `@use`s,
+// so every compiled stylesheet carried its own 3KB copy (10 of 14 chunks), and
+// Next preloads the 404 and global error pages' stylesheets on every page, so
+// those copies drew an unused-preload warning on every page too. Sass values
+// stay in _variables.scss; what the browser reads at run time is here.
+@use "variables" as *;
+
+:root {
+  // L0 primitives — available but not for direct component use
+  --brown-950: #{$brown-950};
+  --brown-900: #{$brown-900};
+  --brown-800: #{$brown-800};
+  --brown-700: #{$brown-700};
+  --brown-600: #{$brown-600};
+  --brown-500: #{$brown-500};
+  --brown-400: #{$brown-400};
+  --brown-300: #{$brown-300};
+  --brown-200: #{$brown-200};
+  --brown-100: #{$brown-100};
+  --brown-50: #{$brown-50};
+
+  // L1 semantics — these are what components use
+  // Backgrounds
+  // The page's ground is brown-50 (Shivanshu, 2026-11-14): brown-100, which
+  // it was, read as too strong once the two were seen side by side. The
+  // surface took the other, so it is still one step off the canvas, now the
+  // darker step where it was the lighter.
+  --color-bg-canvas: #{$brown-50};
+  --color-bg-surface: #{$brown-100};
+  --color-bg-muted: #{$brown-200};
+  --color-bg-inverse: #{$brown-900};
+  // The darkest ground — used where an inverse surface needs to read as solid
+  // rather than as a raised panel (primary CTA).
+  --color-bg-inverse-strong: #{$brown-950};
+
+  // Text (all pass AA 4.5:1 on their intended background)
+  --color-text-primary: #{$brown-900}; // 15.6:1 on canvas, 17.3:1 on surface
+  --color-text-secondary: #{$brown-700}; // 8.5:1 on canvas
+  --color-text-muted: #{$brown-600}; // 5.5:1 on canvas — minimum for body text
+  --color-text-inverse: #{$brown-100}; // 15.6:1 on inverse
+
+  // Accent — bronze is decorative on light, text-legal on dark only
+  --color-accent: #{$brown-400}; // 2.9:1 on canvas (decorative only), 5.4:1 on dark (text-legal)
+  --color-accent-text: #{$brown-600}; // 5.5:1 on canvas — use when accent must be readable
+
+  // Borders
+  --color-border: #{$brown-200};
+  // A form control's own edge, which is how a sighted visitor finds the field:
+  // WCAG 1.4.11 asks 3:1 of it. --color-border (brown-200) measured 1.37:1 on
+  // canvas; brown-500 is 3.9:1. src/styles/__tests__/contrast.test.ts holds it.
+  --color-border-input: #{$brown-500};
+  --color-border-focus: #{$brown-600}; // 5.5:1 on canvas — replaces bronze for focus rings
+
+  // Interactive states
+  --color-hover: #{$brown-800};
+  --color-active: #{$brown-900};
+}
+
+:root {
+  --space-1: #{$space-1};
+  --space-2: #{$space-2};
+  --space-3: #{$space-3};
+  --space-4: #{$space-4};
+  --space-5: #{$space-5};
+  --space-6: #{$space-6};
+  --space-8: #{$space-8};
+  --space-10: #{$space-10};
+  --space-12: #{$space-12};
+  --space-16: #{$space-16};
+  --space-20: #{$space-20};
+  --space-24: #{$space-24};
+  --space-32: #{$space-32};
+}
+
+:root {
+  --radius-sm: #{$radius-sm};
+  --radius-md: #{$radius-md};
+  --radius-lg: #{$radius-lg};
+  --radius-xl: #{$radius-xl};
+  --radius-full: #{$radius-full};
+}
+
+:root {
+  --shadow-sm: #{$shadow-sm};
+  --shadow-md: #{$shadow-md};
+  --shadow-lg: #{$shadow-lg};
+  --shadow-xl: #{$shadow-xl};
+}
+
+:root {
+  // Space-separated, not comma: the `/ <alpha>` form of rgb() is only valid
+  // with space-separated channels, and the comma form fails silently.
+  --glass-tint: 196 163 125; // brown-300
+  --glass-alpha: 0.25;
+  --glass-bg: rgb(var(--glass-tint) / var(--glass-alpha));
+  // Fallback where backdrop-filter is unsupported: same hue, fully opaque, so
+  // the panel reads as solid rather than as a washed-out smear.
+  --glass-bg-opaque: #{$brown-300};
+  // A third of the original 24px. At that radius the backdrop dissolved into a
+  // flat wash and the panel read as opaque tint rather than as glass. 8px is
+  // the low end of what still reads as frosted — below roughly 4px it stops
+  // looking like glass and becomes plain translucent tint.
+  --glass-blur: 8px;
+  --glass-saturate: 1.4;
+  // A dark hairline: the panel is lighter than a dark backdrop, so the edge
+  // that reads as "pane of glass" is a shadow, not a highlight.
+  --glass-border: rgb(20 17 14 / 0.1);
+  --glass-shadow: #{$shadow-lg};
+  --glass-radius: #{$radius-lg};
+  // Grain. A single tiled SVG turbulence — no image request, no extra bytes on
+  // the wire beyond this declaration, and it scales to any panel size.
+  // baseFrequency is high so the grain is fine rather than cloudy.
+  //
+  // Tuned by measuring per-channel standard deviation across a flat area of
+  // the panel on a 3x screenshot, RELATIVE to the panel's own level — grain
+  // visibility tracks local contrast, not absolute deviation. The same opacity
+  // reads about five times weaker on this light tint than it did on the dark
+  // one it replaced (1.2% of level vs 6.2%), so the value had to rise with the
+  // re-tint rather than carry over. Grain is a surface quality of the glass,
+  // never speckle over the content.
+  // Lowered with the alpha. Grain reads as a surface quality of the glass, and
+  // a thinner pane carries less of it — at 0.5 the texture stayed as strong as
+  // it was on the denser panel and read as speckle sitting over the content
+  // rather than as the pane's own finish.
+  --glass-noise-opacity: 0.3;
+  --glass-noise: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="140" height="140" filter="url(%23n)"/></svg>');
+  // Text on glass. Dark, and the same semantics the canvas uses — the tint is
+  // light enough that there is no separate inverse scale to keep in step.
+  --glass-text: var(--color-text-primary); // 13.7:1 on canvas, 2.7:1 over black
+  --glass-text-muted: var(--color-text-secondary);
+}
+
+:root {
+  --duration-instant: #{$duration-instant};
+  --duration-fast: #{$duration-fast};
+  --duration-normal: #{$duration-normal};
+  --duration-slow: #{$duration-slow};
+  --duration-slower: #{$duration-slower};
+
+  --ease-out: #{$ease-out};
+  --ease-in-out: #{$ease-in-out};
+  --ease-spring: #{$ease-spring};
+}
+
+:root {
+  --z-base: #{$z-base};
+  --z-dropdown: #{$z-dropdown};
+  --z-sticky: #{$z-sticky};
+  --z-overlay: #{$z-overlay};
+  --z-modal: #{$z-modal};
+  --z-toast: #{$z-toast};
+}
+
+:root {
+  --font-size-sm: #{$font-size-sm};
+  --font-size-base: #{$font-size-base};
+  --font-size-md: #{$font-size-md};
+  --font-size-lg: #{$font-size-lg};
+  --font-size-xl: #{$font-size-xl};
+  --font-size-2xl: #{$font-size-2xl};
+  --font-size-3xl: #{$font-size-3xl};
+  --font-size-4xl: #{$font-size-4xl};
+  --font-size-5xl: #{$font-size-5xl};
+}
+
+:root {
+  // Display — hero headline
+  --type-display: clamp(#{$font-size-3xl}, 5vw + 1rem, #{$font-size-5xl});
+  // H1
+  --type-h1: clamp(#{$font-size-2xl}, 3.5vw + 0.5rem, #{$font-size-4xl});
+  // H2
+  --type-h2: clamp(#{$font-size-xl}, 2.5vw + 0.5rem, #{$font-size-3xl});
+  // H3
+  --type-h3: clamp(#{$font-size-lg}, 1.5vw + 0.5rem, #{$font-size-2xl});
+  // H4
+  --type-h4: clamp(#{$font-size-base}, 1vw + 0.5rem, #{$font-size-xl});
+  // Body large — subtitles, lead paragraphs
+  --type-body-lg: clamp(#{$font-size-base}, 0.5vw + 0.75rem, #{$font-size-md});
+  // Body — default
+  --type-body: #{$font-size-base};
+  // Small — captions, metadata
+  --type-small: #{$font-size-sm};
+}
+
+:root {
+  --measure-prose: 65ch;
+  // Site-wide viewport cap. Content stops growing here and centres in the
+  // canvas on wider screens.
+  --content-max: #{$content-max};
+  // Height of the fixed bottom nav below lg. `main` reserves this so page
+  // content is not hidden behind it — keep in step with the nav's own padding
+  // and content height.
+  // 58px measured: 8px padding + a 40px toggle (the tallest item in the row)
+  // + 2 * 1px glass border. Rounded up, and off the spacing scale on purpose —
+  // this reserves space rather than creating it, so erring high costs nothing
+  // while erring low hides page content behind the bar.
+  --nav-bar-block-size: 60px;
+  // Height of the nav at the top from lg up, tall bar or capsule: measured 51px
+  // in both states. Rounded up for the same reason as the bar above. Used to
+  // keep a focused element clear of it (html's scroll-padding, globals.scss).
+  --nav-capsule-block-size: 52px;
+  // The back-to-top button's height (12px padding either side of a 14px
+  // label, rounded up). A token because the footer reserves the button's
+  // footprint while the consent banner lifts it over the footer's last row.
+  --scroll-top-block-size: 40px;
+  // The tap area a touch control gets, whatever it looks like: 44x44, the
+  // best practice Accessibility System §9 names over WCAG 2.5.8's 24px floor.
+  // Grown with an invisible ::before where the design is smaller.
+  --size-touch-target: 44px;
+  // How far that bar floats clear of the screen edges below lg. Global rather
+  // than a nav-local token because `main` has to reserve it too, and the two
+  // must not drift apart.
+  --nav-float-inset: #{$space-4};
+  // Inline gutter, applied below the cap only (see globals.scss).
+  --page-gutter: #{$page-gutter};
+  --content-gutter: #{$space-6};
+  // The contact bar above the nav (AnnouncementBar), which sets its own
+  // height from this. 44px below md, where its arrows are full touch
+  // targets; 37px from md, one 14px line and 8px either side. The homepage
+  // hero subtracts it to end exactly at the bottom of the screen.
+  --announce-block-size: 44px;
+  // From lg, the gap between the contact bar and the nav at the top of the
+  // page (Shivanshu, 2026-10-28). The scrolled capsule keeps its own 16px.
+  --nav-rest-inset: #{$space-1};
+  // The nav's height at the top from lg, exactly: the hero sizes against it,
+  // so unlike --nav-capsule-block-size it is not rounded up. Measured 51px.
+  --nav-top-block-size: 51px;
+
+  @media (min-width: 768px) {
+    --content-gutter: #{$space-12};
+    --announce-block-size: 37px;
+  }
+}
