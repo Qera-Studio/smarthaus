@@ -613,7 +613,7 @@ The brief suggested building `/en` routing now. **This is deferred.** Rationale:
 
 ## Git workflow
 
-- **Branches:** two, and no others (Shivanshu, 2026-11-21). `main` is production and `latest` is staging, and each takes changes only by pull request (the ruleset below). 2.0.0 was built on `version/2.0.0`, which reached `latest` and then `main` by pull request and was deleted once 2.0.0 was live. Where 2.1.0's work is committed is decided when it starts. Dependabot opens no branches (`.github/dependabot.yml`)
+- **Branches:** `main` is production and `latest` is staging, and each takes changes only by pull request (the ruleset below; Shivanshu, 2026-11-21). Each release is built on a branch of its own, which reaches `latest` and then `main` by pull request and is deleted once the release is live: 2.0.0 on `version/2.0.0`, and 2.1.0 on `version/2.1.0` (Shivanshu, 2026-12-04). No other branches. Dependabot opens no branches (`.github/dependabot.yml`)
 - **Commits:** imperative mood, lowercase, concise. The diff tells what; the message tells why
 - **No co-author attribution** on commits or PRs
 - **Pre-commit:** Husky runs `lint-staged` — ESLint fix + Prettier + typecheck on staged `.ts`/`.tsx` files
