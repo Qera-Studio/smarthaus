@@ -53,6 +53,26 @@
       align-self: stretch;
       block-size: auto;
       margin-inline: 0;
+
+      // From lg the bar at rest lies on the picture and its logo is light
+      // (Nav.module.scss). On a light picture (audio, garage and the wall
+      // controller, about 2:1, measured 2026-11-15) this shade across the top
+      // keeps it legible; it holds under the bar, then fades out within 64px.
+      // e2e/solutions.spec.ts measures the logo on all eight.
+      &::after {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        block-size: calc(var(--solution-nav-over) + #{$space-16});
+        background-image: linear-gradient(
+          to bottom,
+          rgba($brown-950, 0.5) 0%,
+          rgba($brown-950, 0.4) 55%,
+          rgba($brown-950, 0) 100%
+        );
+        pointer-events: none;
+      }
     }
   }
 

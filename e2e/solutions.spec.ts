@@ -509,6 +509,45 @@ test.describe("the logo over the picture, from lg", () => {
     await page.goto("/about");
     await expect(logo(page)).toHaveCSS("color", ESPRESSO);
   });
+
+  // The shade across the picture's top (Solution.module.scss). Without it the
+  // logo read about 2:1 on audio, garage and the wall controller (2026-11-15).
+  // A logo is exempt from 1.4.3 and 1.4.11, so this holds it to the 3:1 of a
+  // graphic by choice. axe cannot see through a picture, so it is measured:
+  // the ground under the logo's box, the bar hidden, against brown-100.
+  for (const slug of Object.keys(SOLUTION_PAGES)) {
+    test(`stands 3:1 or better on its ground: ${slug}`, async ({ page }) => {
+      await page.goto(`/solutions/${slug}`);
+      const picture = page.locator("[data-solution-picture] img");
+      await expect
+        .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+        .toBeGreaterThan(0);
+      const box = (await logo(page).boundingBox())!;
+      await header(page).evaluate((el) => (el.style.visibility = "hidden"));
+      const png = await page.screenshot({ clip: box, scale: "device" });
+      const ground = await page.evaluate(async (b64) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        const linear = (v: number) => {
+          const c = v / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        };
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4)
+          sum +=
+            0.2126 * linear(data[i]!) +
+            0.7152 * linear(data[i + 1]!) +
+            0.0722 * linear(data[i + 2]!);
+        return sum / (data.length / 4);
+      }, png.toString("base64"));
+      // brown-100, (240, 233, 221), in linear light.
+      const ratio = (0.8202 + 0.05) / (ground + 0.05);
+      expect(ratio, `${slug} at ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    });
+  }
 });
 
 test.describe("its layout on a phone", () => {
