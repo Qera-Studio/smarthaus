@@ -17,6 +17,7 @@ import {
   link,
   list,
   localeString,
+  maxChars,
   maxWords,
   obj,
   optional,
@@ -146,6 +147,24 @@ describe("maxWords", () => {
     expect(maxWords(3)({})).toBe(true);
   });
 
+  it("holds the Arabic to the same count, and says it is the Arabic", () => {
+    expect(maxWords(3)({ en: "one two three", ar: "واحد اثنان ثلاثة" })).toBe(true);
+    expect(maxWords(3)({ en: "one two", ar: "واحد اثنان ثلاثة أربعة" })).toBe(
+      "The Arabic: At most 3 words: each word has its own timing in the stylesheet.",
+    );
+  });
+});
+
+describe("maxChars", () => {
+  it("holds each language to the box", () => {
+    expect(maxChars(5)({ en: "abcde", ar: "أبجده" })).toBe(true);
+    expect(maxChars(5)("abcdef")).toMatch(/this is 6/);
+    expect(maxChars(5)({ en: "abc", ar: "أبجدهوز" })).toBe(
+      "The Arabic: At most 5 characters, to fit its box: this is 7.",
+    );
+    expect(maxChars(5)(undefined)).toBe(true);
+  });
+
   it("holds the hero to the counts its stylesheet times", () => {
     expect(HERO_TITLE_WORDS).toBe(6);
     expect(HERO_LEDE_WORDS).toBe(24);
@@ -169,6 +188,22 @@ describe("seoRule", () => {
   it("holds a page in search to the description range", () => {
     expect(seoRule({ ...ok, description: { en: "short" } })).toMatch(/description is 5/);
     expect(seoRule({ ...ok, description: undefined })).toMatch(/description is 0/);
+  });
+
+  it("holds the Arabic to the same ranges once it is written", () => {
+    const ar = {
+      title: { ...ok.title, ar: "س".repeat(40) },
+      description: { ...ok.description, ar: "ص".repeat(140) },
+    };
+    expect(seoRule({ ...ok, ...ar })).toBe(true);
+    expect(seoRule({ ...ok, ...ar, title: { ...ar.title, ar: "س".repeat(10) } })).toMatch(
+      /^The Arabic: The title as search shows it/,
+    );
+    expect(seoRule({ ...ok, ...ar, description: { ...ar.description, ar: "قصير" } })).toMatch(
+      /^The Arabic: The description is 4/,
+    );
+    // Not yet written is the Arabic rule's to refuse, not this one's.
+    expect(seoRule(ok)).toBe(true);
   });
 
   it("counts an exact title as written", () => {
@@ -286,6 +321,20 @@ describe("the legal documents", () => {
     expect(legalRule({ status: "effective", intro: { en: marked }, sections: [] })).toMatch(
       /cannot be effective/,
     );
+  });
+
+  it("finds a placeholder left in the Arabic as well", () => {
+    const body = { en: plainBlocks, ar: marked };
+    expect(legalRule({ status: "effective", sections: [{ body }] })).toMatch(/cannot be effective/);
+    expect(legalRule({ status: "effective", intro: body, sections: [] })).toMatch(
+      /cannot be effective/,
+    );
+    expect(
+      legalRule({
+        status: "effective",
+        sections: [{ body: { en: plainBlocks, ar: plainBlocks } }],
+      }),
+    ).toBe(true);
   });
 
   it("lets a draft keep its placeholders, and a clean document be effective", () => {

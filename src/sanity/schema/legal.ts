@@ -7,6 +7,7 @@
 // changelog entry for every version; the privacy policy's table of processors
 // is checked at every build against what the site actually sends data to
 // (scripts/legal-accuracy.mjs), so the policy cannot fall behind the code.
+import { arabicRule } from "../arabic";
 import {
   list,
   obj,
@@ -163,9 +164,10 @@ export const localeBlocks: SchemaType = {
     },
     {
       name: "ar",
-      title: "Arabic (V2, leave empty for now)",
+      title: "Arabic",
       type: "array",
       of: [block, legalTable, defTable],
+      validation: (rule) => rule.custom((value, context) => arabicRule(value, context)),
     },
   ],
 };
@@ -181,11 +183,18 @@ export function hasPlaceholder(blocks: readonly Block[] | undefined): boolean {
 /** An effective document has no placeholder left anywhere in it. */
 export function legalRule(
   doc:
-    | { status?: string; intro?: { en?: Block[] }; sections?: { body?: { en?: Block[] } }[] }
+    | {
+        status?: string;
+        intro?: { en?: Block[]; ar?: Block[] };
+        sections?: { body?: { en?: Block[]; ar?: Block[] } }[];
+      }
     | undefined,
 ): true | string {
   if (doc?.status !== "effective") return true;
-  const bodies = [doc.intro?.en, ...(doc.sections ?? []).map((s) => s.body?.en)];
+  const bodies = [doc.intro, ...(doc.sections ?? []).map((s) => s.body)].flatMap((body) => [
+    body?.en,
+    body?.ar,
+  ]);
   return bodies.some(hasPlaceholder)
     ? "A document with placeholders left cannot be effective. Confirm each, then publish."
     : true;

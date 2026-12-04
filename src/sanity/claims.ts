@@ -25,6 +25,46 @@ const BANNED: readonly [RegExp, string][] = [
   [/\bunmatched\b|\bunrivall?ed\b/i, "a superlative"],
   [/!/, "an exclamation mark, which the tone of voice rules out"],
   [/—/, "an em dash, which the site never uses"],
+  // The same claims in Arabic (2.1.0). \b knows only Latin letters, so each
+  // phrase is bounded by anything that is not a letter, and may take the
+  // article and the joined "and", "with", "for" that Arabic writes as one word.
+  ...(
+    [
+      [
+        "(?:وكيل|وكلاء|موزع|شريك|شركاء|مركب|مركّب|مثبت|بائع)(?:ون|ين)? (?:ال)?معتمد(?:ة|ون|ين)?",
+        'a tier ("authorised") that has not been confirmed',
+      ],
+      [
+        "معتمد(?:ة|ون|ين)? من|شهادة اعتماد|حاصل(?:ة|ون|ين)? على شهادة",
+        'a tier ("certified") that has not been confirmed',
+      ],
+      ["شريك (?:بلاتيني|ذهبي|مميز)", "a partner tier that has not been confirmed"],
+      [
+        "حائز(?:ة)? على (?:جائزة|جوائز)|الحائز(?:ة)? على (?:جائزة|جوائز)",
+        "an award with no source",
+      ],
+      [
+        "(?:سنوات|سنة|عام(?:ًا|ا)?|أعوام) (?:من )?(?:ال)?خبرة",
+        "a track record in years; state the founding year, 2019, instead",
+      ],
+      ["موثوق(?: به| بها)? من قبل|(?:ي|ت)ثق بنا", '"trusted by", a claim with no source'],
+      ["(?:رائد|رائدة|الرائد|الرائدة) في (?:ال)?(?:صناعة|سوق|مجال)", "a superlative"],
+      ["(?:عالمي|عالمية) المستوى|من الطراز العالمي|الأفضل في فئت(?:ه|ها)", "a superlative"],
+      ["(?:ثوري|ثورية)", '"revolutionary", which the tone of voice rules out'],
+      ["أحدث ما توصل(?:ت)? إليه|أحدث التقنيات", "a superlative"],
+      ["رقم (?:واحد|1)|الأول(?:ى)? في (?:ال)?(?:إمارات|دبي|سوق|منطقة)", "a ranking with no source"],
+      ["لا مثيل (?:له|لها)|لا يضاهى|لا تضاهى|منقطع(?:ة)? النظير", "a superlative"],
+    ] as const
+  ).map(
+    ([phrase, reason]) =>
+      [
+        new RegExp(
+          `(?:^|[^\\p{L}\\p{M}])(?:و|ف)?(?:ب|ل|ك)?(?:${phrase})(?=$|[^\\p{L}\\p{M}])`,
+          "u",
+        ),
+        reason,
+      ] as [RegExp, string],
+  ),
 ];
 
 /** The reason a piece of copy breaks the claims audit, or null when it does not. */

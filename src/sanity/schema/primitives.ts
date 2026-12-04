@@ -6,6 +6,7 @@
 // turn today's content into documents, so a field added here is a field the
 // seed must fill, and the round-trip test says so.
 import type { Rule } from "sanity";
+import { arabicRule } from "../arabic";
 import { claimsRule } from "../claims";
 
 export type SchemaField = {
@@ -31,8 +32,8 @@ const required = (rule: Rule) => rule.required();
 
 /**
  * Field-level translation (AGENTS.md, CMS content rules): every piece of copy
- * is { en, ar }. English is required; Arabic waits for V2, so the migration is
- * filling fields in rather than restructuring the schema.
+ * is { en, ar }. English is required, and its Arabic with it (2.1.0): an
+ * editor who changes one changes the other, or the Studio will not publish.
  */
 const localized = (name: string, type: "string" | "text"): SchemaType => ({
   name,
@@ -45,7 +46,16 @@ const localized = (name: string, type: "string" | "text"): SchemaType => ({
       type,
       validation: (rule) => rule.required().custom(claimsRule),
     },
-    { name: "ar", title: "Arabic (V2, leave empty for now)", type },
+    {
+      name: "ar",
+      title: "Arabic",
+      type,
+      validation: (rule) =>
+        rule.custom(async (value, context) => {
+          const arabic = await arabicRule(value, context);
+          return arabic === true ? claimsRule(value) : arabic;
+        }),
+    },
   ],
   options: { columns: 1 },
 });
@@ -198,24 +208,32 @@ export const singleton = (
   ...(groups ? { groups } : {}),
 });
 
-/** A word limit, for copy whose animation the stylesheet times word by word. */
-export const maxWords = (limit: number) => (value: unknown) => {
-  const text = typeof value === "string" ? value : (value as { en?: unknown } | undefined)?.en;
+/** Each language's text of a piece of copy, or the string itself, with its name. */
+const texts = (value: unknown): [string, string][] => {
+  if (typeof value === "string") return [["", value]];
+  const copy = (value ?? {}) as { en?: unknown; ar?: unknown };
   return (
-    typeof text !== "string" ||
-    text.trim().split(/\s+/).length <= limit ||
-    `At most ${limit} words: each word has its own timing in the stylesheet.`
-  );
+    [
+      ["", copy.en],
+      ["The Arabic: ", copy.ar],
+    ] as [string, unknown][]
+  ).filter((pair): pair is [string, string] => typeof pair[1] === "string");
 };
 
-/** A character limit, for copy that has to fit a fixed box. */
+/** A word limit, in each language, for copy the stylesheet times word by word. */
+export const maxWords = (limit: number) => (value: unknown) => {
+  for (const [which, text] of texts(value))
+    if (text.trim().split(/\s+/).length > limit)
+      return `${which}At most ${limit} words: each word has its own timing in the stylesheet.`;
+  return true;
+};
+
+/** A character limit, in each language, for copy that has to fit a fixed box. */
 export const maxChars = (limit: number) => (value: unknown) => {
-  const text = typeof value === "string" ? value : (value as { en?: unknown } | undefined)?.en;
-  return (
-    typeof text !== "string" ||
-    text.length <= limit ||
-    `At most ${limit} characters, to fit its box: this is ${text.length}.`
-  );
+  for (const [which, text] of texts(value))
+    if (text.length > limit)
+      return `${which}At most ${limit} characters, to fit its box: this is ${text.length}.`;
+  return true;
 };
 
 /** The seo field every page document carries. */

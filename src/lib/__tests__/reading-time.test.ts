@@ -15,8 +15,12 @@ const span = (text: unknown) => ({ _type: "span", text });
 const block = (...texts: unknown[]) => ({ _type: "block", children: texts.map(span) });
 
 describe("the rate", () => {
-  it("is 238 words a minute, the average for silent reading of non-fiction", () => {
-    expect(WORDS_PER_MINUTE).toBe(238);
+  it("is 238 words a minute in English, the average for silent reading of non-fiction", () => {
+    expect(WORDS_PER_MINUTE.en).toBe(238);
+  });
+
+  it("is 138 in Arabic, IReST's figure for the same texts", () => {
+    expect(WORDS_PER_MINUTE.ar).toBe(138);
   });
 
   it("caps an article at five minutes", () => {

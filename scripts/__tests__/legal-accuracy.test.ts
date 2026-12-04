@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { PROCESSORS, PROMISES, evidenceFor, plainText, problems } from "../legal-accuracy.mjs";
 import { LEGAL } from "../../sanity/seed/legal";
+import { seedDoc } from "../../sanity/seed";
 
 /**
  * The privacy policy's accuracy gate. It runs before every build against the
@@ -24,6 +25,26 @@ const published = (doc = LEGAL.privacy) => ({
   ...doc,
   intro: { en: doc.intro ?? [] },
   sections: doc.sections.map((s) => ({ ...s, body: { en: s.body } })),
+});
+
+type Body = { body: unknown[] };
+/** With its Arabic, as the policy is published once 2.1.0's Arabic is in. */
+const bilingual = () => {
+  const ar = seedDoc("legal-privacy", "ar") as { intro?: unknown[]; sections: Body[] };
+  const doc = published();
+  return {
+    ...doc,
+    intro: { ...doc.intro, ar: ar.intro ?? [] },
+    sections: doc.sections.map((s, i) => ({ ...s, body: { ...s.body, ar: ar.sections[i]!.body } })),
+  };
+};
+/** The Arabic half of a policy, its English left as it is. */
+const editArabic = (doc: ReturnType<typeof bilingual>, edit: (json: string) => string) => ({
+  ...doc,
+  sections: doc.sections.map((s) => ({
+    ...s,
+    body: { ...s.body, ar: JSON.parse(edit(JSON.stringify(s.body.ar))) },
+  })),
 });
 
 const evidence = (installed: string[] = [], files: string[] = [], config = ""): Evidence => ({
@@ -102,6 +123,51 @@ describe("the rules", () => {
     );
     const withoutGa = evidence(["resend", "@vercel/analytics", "sanity"], ["src/lib/clarity.ts"]);
     expect(problems(doc, withoutGa)).toEqual([]);
+  });
+});
+
+describe("the rules, in the Arabic", () => {
+  it("hold for the seed's Arabic as they do for its English", () => {
+    expect(problems(bilingual(), today)).toEqual([]);
+    expect(problems(bilingual(), evidenceFor(process.cwd()))).toEqual([]);
+  });
+
+  it("fail when the Arabic table leaves out a processor the English names", () => {
+    const doc = editArabic(bilingual(), (json) =>
+      json.replace('"Vercel Web Analytics وSpeed Insights"', '"شخص آخر"'),
+    );
+    expect(problems(doc, today)).toEqual([
+      'In the Arabic: Vercel Web Analytics and Speed Insights is in use, but the policy\'s "in use" table does not name it.',
+    ]);
+  });
+
+  it.each(PROMISES.map((p: { while: string; ar: string }) => [p.while, p.ar]))(
+    "fail when %s is wired in and the Arabic drops %p",
+    (_tool, says) => {
+      const doc = editArabic(bilingual(), (json) => json.split(says).join("شيء آخر."));
+      expect(problems(doc, today)).toEqual([
+        `In the Arabic: ${_tool} is wired in, but the policy no longer says: "${says}"`,
+      ]);
+    },
+  );
+
+  it("fail in both languages when a planned processor is installed", () => {
+    const withTurnstile = evidence(
+      ["resend", "@vercel/analytics", "sanity"],
+      ["src/lib/ga4.ts", "src/lib/clarity.ts"],
+      "frame-src https://challenges.cloudflare.com",
+    );
+    expect(problems(bilingual(), withTurnstile)).toEqual([
+      'Cloudflare Turnstile is in use, but the policy\'s "in use" table does not name it.',
+      "Cloudflare Turnstile is in use, but the policy still lists it as planned.",
+      'In the Arabic: Cloudflare Turnstile is in use, but the policy\'s "in use" table does not name it.',
+      "In the Arabic: Cloudflare Turnstile is in use, but the policy still lists it as planned.",
+    ]);
+  });
+
+  it("read the Arabic's own text and tables", () => {
+    expect(plainText(bilingual(), "ar")).toContain("Vercel Web Analytics وSpeed Insights");
+    expect(plainText(bilingual(), "ar")).not.toContain("Anything you type");
   });
 });
 
