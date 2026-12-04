@@ -52,6 +52,8 @@ jobs:
         run: pnpm build
       - name: Cascade layer order in every chunk
         run: node scripts/assert-layer-order.mjs
+      - name: CSS budget, a page and the site
+        run: node scripts/css-budget.mjs
 
   unit:
     name: unit

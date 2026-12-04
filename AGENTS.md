@@ -767,11 +767,11 @@ Once the tree is at 3:1 the absolute check applies and the ratchet no longer mat
 
 The CI jobs, which are the required status checks:
 
-- `static`: lint, typecheck, production build, cascade layer order in every CSS chunk (`scripts/assert-layer-order.mjs`)
+- `static`: lint, typecheck, production build, cascade layer order in every CSS chunk (`scripts/assert-layer-order.mjs`), and the register's CSS budget, held for each prerendered page and for the site's CSS as a whole, gzipped (`scripts/css-budget.mjs`, 2026-12-04)
 - `unit`: Jest with coverage, the coverage gate, the ratio gate
 - `e2e (Desktop Chrome)`, `e2e (iPhone 17)`, `e2e (Galaxy S24)`: the Playwright suite per device, with axe. iPhone 17 is the current base iPhone width (402 CSS px, WebKit); Galaxy S24 is the narrow Android width (360 CSS px, Chromium). A project name sets screen size, density, user agent and touch only; the engine is Playwright's current build
 - `e2e-extra`: specs tagged `@forced-colors` and `@zoom`, in the `forced-colors` and `zoom-200` projects
-- `lighthouse`: `lighthouserc.json` against the production build: `/`, `/pricing` and `/contact`, mobile, measured throttling (see the Lighthouse note in CLAUDE.md)
+- `lighthouse`: `lighthouserc.json` against the production build: `/`, `/pricing`, `/contact`, a solution page (`/solutions/cameras`) and an article (2026-12-04), mobile, measured throttling (see the Lighthouse note in CLAUDE.md)
 
 Not required, and visible on every PR: `delivery`, one real email through Resend.
 
