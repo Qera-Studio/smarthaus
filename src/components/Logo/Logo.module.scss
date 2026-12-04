@@ -1,0 +1,18 @@
+// Each lockup's width:height, its viewBox's own numbers (VIEW_BOX in
+// Logo.tsx), for the consumers' aspect-ratio. A class per variant rather than
+// a style attribute, which the strict CSP twin reports (2026-12-04);
+// Logo.test.tsx fails if these and the viewBoxes part.
+
+@layer components {
+  .full {
+    --logo-ratio: 1076.5 / 155;
+  }
+
+  .mark {
+    --logo-ratio: 149.5 / 155;
+  }
+
+  .wordmark {
+    --logo-ratio: 865.5 / 155;
+  }
+}

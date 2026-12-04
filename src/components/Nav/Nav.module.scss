@@ -158,6 +158,10 @@
     // on purpose: this is optical sizing of artwork against the label beneath
     // it, not layout rhythm.
     --nav-footer-mark-size: 12px;
+    // The bar's two lockups, by height: the mark alone below lg, the full
+    // lockup from it. Optical sizes, as the footer mark's is.
+    --nav-mark-size: 24px;
+    --nav-lockup-size: 19.2px;
     // --nav-float-inset is global (see _variables.scss) — `main` reserves it
     // as well, so it cannot live on this component.
 
@@ -211,6 +215,16 @@
     display: grid;
     align-items: center;
     gap: var(--nav-gap);
+  }
+
+  // The lockups' heights, which .logo svg reads as --logo-size. Each matches
+  // its size attribute in Nav.tsx, the no-CSS size.
+  .brandMark {
+    --logo-size: var(--nav-mark-size);
+  }
+
+  .brandFull {
+    --logo-size: var(--nav-lockup-size);
   }
 
   .logo {
@@ -323,6 +337,16 @@
     transition-duration: var(--nav-expand-duration);
     // Opening starts immediately; only the collapse holds back.
     transition-delay: 0ms;
+  }
+
+  // Each item's place in its list, which the open and close staggers read
+  // (--nav-stagger-step, --nav-menu-step). From the stylesheet rather than a
+  // style attribute, which the strict CSP twin reports (2026-12-04). Twelve
+  // places: the bar has three links and the menu eight solutions.
+  @for $i from 1 through 12 {
+    :is(.item, .menuItem, .subItem):nth-child(#{$i}) {
+      --link-index: #{$i - 1};
+    }
   }
 
   .list {

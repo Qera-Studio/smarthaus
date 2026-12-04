@@ -1,4 +1,5 @@
 import { MARK_TRANSFORM, MARK_VIEW_BOX, STRANDS } from "./strands";
+import styles from "./Logo.module.scss";
 
 type LogoVariant = "full" | "mark" | "wordmark";
 
@@ -22,24 +23,25 @@ type LogoProps = {
  * True ink bounds: the wordmark sits below the mark's baseline, so a viewBox
  * flush to 0..148 shaves its bottom edge — hence the -3 origin and 155 height.
  */
-const VIEW_BOX: Record<LogoVariant, string> = {
+export const VIEW_BOX: Record<LogoVariant, string> = {
   full: "0 -3 1076.5 155",
   mark: MARK_VIEW_BOX,
   wordmark: "211 -3 865.5 155",
 };
 
 /**
- * The lockup's width:height, read off its own viewBox so there is exactly one
- * copy of these numbers.
+ * The lockup's width:height, read off its own viewBox. Logo.module.scss
+ * publishes it to CSS as --logo-ratio, one class per variant, and
+ * Logo.test.tsx holds the two to the same numbers.
  *
- * Published to CSS as --logo-ratio alongside --logo-size, because a bare
- * `height` attribute is not enough to size an SVG reliably: any stylesheet that
- * sets `block-size: auto` on it discards the attribute, and the width then has
- * to be inferred from the parent — which collapsed the nav logo to 0×0 in
- * WebKit (see Nav.module.scss). With the ratio available, a consumer can make
- * both axes definite without measuring an ancestor.
+ * A bare `height` attribute is not enough to size an SVG reliably: any
+ * stylesheet that sets `block-size: auto` on it discards the attribute, and the
+ * width then has to be inferred from the parent, which collapsed the nav logo
+ * to 0×0 in WebKit (see Nav.module.scss). With the ratio available, a consumer
+ * can make both axes definite without measuring an ancestor; the consumer
+ * sets the size as --logo-size.
  */
-function aspectRatio(variant: LogoVariant): string {
+export function aspectRatio(variant: LogoVariant): string {
   const [, , width, height] = VIEW_BOX[variant].split(" ");
   return `${width} / ${height}`;
 }
@@ -59,15 +61,10 @@ export function Logo({ size = 32, variant = "full", className }: LogoProps) {
       fill="none"
       aria-hidden="true"
       focusable="false"
-      // The attribute above stays for the no-CSS case; these let a stylesheet
-      // size the artwork on both axes without depending on the parent box.
-      style={
-        {
-          "--logo-size": `${size}px`,
-          "--logo-ratio": aspectRatio(variant),
-        } as React.CSSProperties
-      }
-      {...(className ? { className } : {})}
+      // The attribute above stays for the no-CSS case. The ratio comes from
+      // the variant's class, not a style attribute, which the strict CSP twin
+      // reports (2026-12-04).
+      className={[styles[variant], className].filter(Boolean).join(" ")}
     >
       {/*
         The mark. Paths come from ./strands, shared with the loader, which

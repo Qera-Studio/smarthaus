@@ -97,6 +97,21 @@
   // The static lockup. Always rendered: it is the accessible name, the
   // crawlable text, and the whole experience under reduced motion and with no
   // JS. The canvas is layered on top of it, never instead of it.
+  // The fallback's sizing inputs, from the stage's data-ch and data-lines
+  // (ParticleText.tsx). Up to 16 characters a line and 4 lines; past them the
+  // fallbacks below apply, the 404's three characters and one line.
+  @for $i from 1 through 16 {
+    .stage[data-ch="#{$i}"] {
+      --particle-fallback-ch: #{$i};
+    }
+  }
+
+  @for $i from 1 through 4 {
+    .stage[data-lines="#{$i}"] {
+      --particle-fallback-lines: #{$i};
+    }
+  }
+
   .fallback {
     // Scaled by the LONGEST LINE, not a fixed vw ramp. One ramp tuned for the
     // three glyphs of "404" made "Coming soon" overflow on a phone and collide

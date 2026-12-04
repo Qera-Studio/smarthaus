@@ -162,13 +162,13 @@ describe("SolutionsMenu", () => {
       expect(within(root).getAllByRole("listitem")).toHaveLength(8);
     });
 
-    it("gives each item its index for the stagger", () => {
+    it("leaves the stagger's index to the stylesheet, with no style attribute", () => {
+      // The strict CSP twin reports every style attribute in the server HTML;
+      // each item's place comes from :nth-child (menu-styles.test.ts).
       const { root } = setup();
-      within(root)
-        .getAllByRole("listitem")
-        .forEach((item, index) =>
-          expect(item.style.getPropertyValue("--link-index")).toBe(String(index)),
-        );
+      for (const item of within(root).getAllByRole("listitem")) {
+        expect(item).not.toHaveAttribute("style");
+      }
     });
 
     it("wears the classes it is given", () => {

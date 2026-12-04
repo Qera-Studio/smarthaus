@@ -72,6 +72,9 @@
   }
 
   .centre {
+    // The mark's width on the splash, which the loader reads (Loader.tsx).
+    --loader-size: #{$space-24};
+
     display: grid;
     place-items: center;
   }

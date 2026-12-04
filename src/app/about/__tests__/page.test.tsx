@@ -105,6 +105,19 @@ describe("About page", () => {
       });
     });
 
+    it("loads each icon lazily, at its 32px, so no page preloads it", async () => {
+      // An eager <img> is a preload in the head; a page that prefetched
+      // /about got those too, unused (2026-12-04).
+      const { container } = await renderServer(<AboutPage />);
+      const icons = [...container.querySelectorAll('[aria-labelledby="approach"] img')];
+      expect(icons).toHaveLength(APPROACH.length);
+      for (const icon of icons) {
+        expect(icon).toHaveAttribute("loading", "lazy");
+        expect(icon).toHaveAttribute("width", "32");
+        expect(icon).toHaveAttribute("height", "32");
+      }
+    });
+
     it("draws each step's own icon from public/about/icons", async () => {
       const { container } = await renderServer(<AboutPage />);
       const icons = Array.from(container.querySelectorAll('[aria-labelledby="approach"] img')).map(

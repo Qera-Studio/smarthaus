@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { test as base, type Page } from "@playwright/test";
 
 import { SPLASH_SEEN_KEY } from "../src/lib/splash-boot";
+import { expected } from "./console";
 
 export { expect, devices, type Locator, type Page } from "@playwright/test";
 
@@ -40,6 +41,7 @@ export { expect, devices, type Locator, type Page } from "@playwright/test";
  * option currently changes nothing on the homepage. infra.spec.ts pins that.
  */
 type Options = {
+  consoleAllow: readonly RegExp[];
   villa: boolean;
   cardBlur: boolean;
   intro: boolean;
@@ -183,6 +185,7 @@ export function addressFor(seed: string): string {
 export const test = base.extend<
   Options & {
     villaGate: void;
+    consoleGate: void;
     cardBlurGate: void;
     introGate: void;
     revealGate: void;
@@ -190,6 +193,36 @@ export const test = base.extend<
     splashGate: void;
   }
 >({
+  consoleAllow: [[], { option: true }],
+  consoleGate: [
+    async ({ page, consoleAllow }, use) => {
+      const heard: string[] = [];
+      // A document that answered an error status logs its own load failure.
+      // The test that went there asserts the status itself.
+      const documents = new Set<string>();
+      page.on("response", (response) => {
+        if (response.request().isNavigationRequest() && response.status() >= 400) {
+          documents.add(response.url());
+        }
+      });
+      page.on("console", (message) => {
+        const line = { text: message.text(), url: message.location().url };
+        if (!expected(line, documents, consoleAllow)) {
+          heard.push(`${message.type()}: ${line.text} (${line.url || "no url"})`);
+        }
+      });
+      page.on("pageerror", (error) => {
+        if (!consoleAllow.some((pattern) => pattern.test(error.message))) {
+          heard.push(`pageerror: ${error.message}`);
+        }
+      });
+      await use();
+      if (heard.length > 0) {
+        throw new Error(`the console was not clean:\n${heard.join("\n")}`);
+      }
+    },
+    { auto: true },
+  ],
   cardBlur: [false, { option: true }],
   cardBlurGate: [
     async ({ page, browserName, cardBlur }, use) => {

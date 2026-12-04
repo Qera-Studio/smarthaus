@@ -234,11 +234,7 @@ export function SolutionsMenu({
     <div className={classes.root}>
       <ul className={classes.list}>
         {items.map((item, index) => (
-          <li
-            key={item.id}
-            className={classes.item}
-            style={{ "--link-index": index } as React.CSSProperties}
-          >
+          <li key={item.id} className={classes.item}>
             <Link
               href={item.href}
               className={classes.link}

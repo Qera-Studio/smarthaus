@@ -42,6 +42,32 @@ const desktop = () => media("(min-width: 1024px)");
 const phone = () => media("(max-width: 1023px)");
 const reduce = () => media("(prefers-reduced-motion: reduce)");
 
+describe("Nav.module.scss: each item's place in its list", () => {
+  it("is its index from nought, for the bar's links, the menu and the phone's sub-menu", () => {
+    for (let place = 1; place <= 12; place += 1) {
+      expect(rule(`:is(.item, .menuItem, .subItem):nth-child(${place})`)).toContain(
+        `--link-index: ${place - 1};`,
+      );
+    }
+  });
+
+  it("sizes the bar's two lockups from its own tokens, as their size attributes do", () => {
+    // Logo sets no style attribute (2026-12-04), so the height each lockup
+    // is drawn at comes from here; Nav.tsx's size props are the no-CSS size.
+    expect(rule(".brandMark")).toContain("--logo-size: var(--nav-mark-size);");
+    expect(rule(".brandFull")).toContain("--logo-size: var(--nav-lockup-size);");
+    expect(css).toContain("--nav-mark-size: 24px;");
+    expect(css).toContain("--nav-lockup-size: 19.2px;");
+  });
+
+  it("covers every solution the menu can hold and every link in the bar", () => {
+    // Twelve places; past them an item would fall back to the stagger's
+    // default and arrive with the one before it.
+    expect(css).not.toContain(":nth-child(13)");
+    expect(css).toContain(":is(.item, .menuItem, .subItem):nth-child(12)");
+  });
+});
+
 describe("Nav.module.scss: the Solutions menu", () => {
   describe("tokens", () => {
     test("the panel floats 8px under the tall bar", () => {

@@ -54,13 +54,13 @@ describe("Nav", () => {
     );
   });
 
-  it("gives each item its index for the open stagger", async () => {
+  it("leaves the open stagger's index to the stylesheet, with no style attribute", async () => {
+    // The strict CSP twin reports every style attribute in the server HTML;
+    // each item's place comes from :nth-child (menu-styles.test.ts).
     await renderServer(<Nav />);
     const items = barItems();
     expect(items).toHaveLength(NAV_LINKS.length);
-    items.forEach((item, index) =>
-      expect(item.style.getPropertyValue("--link-index")).toBe(String(index)),
-    );
+    for (const item of items) expect(item).not.toHaveAttribute("style");
   });
 
   it("marks the current page's link, and only that one", async () => {

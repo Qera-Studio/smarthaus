@@ -278,6 +278,11 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
       // The stylesheet cannot know the clamped inline value, so the inset it
       // uses is published from here. The block inset is the constant BLEED.
       canvas.style.setProperty("--particle-canvas-bleed-inline", `${inlineBleed}px`);
+      // And the block one, BLEED itself, from here too, so the insets and the
+      // canvas's size cannot disagree: they are one measurement, and this file
+      // owns it. Set by script, which no CSP restricts, rather than in the
+      // server HTML; the canvas has no size before this runs anyway.
+      canvas.style.setProperty("--particle-canvas-bleed", `${BLEED}px`);
 
       // Read the paint colour from the element's own computed style, so the
       // particles follow the design tokens instead of hardcoding a hex that
@@ -601,22 +606,13 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
     <div
       ref={wrapRef}
       className={styles.stage}
-      // --particle-fallback-* drive the static fallback's type scale. Set from
-      // the longest line so a three-glyph "404" and a stacked "COMING / SOON"
-      // are each sized to fit rather than sharing one ramp tuned for the
-      // shorter of the two.
-      //
-      // --particle-canvas-bleed is how far the canvas hangs outside this box.
-      // Published from BLEED so the stylesheet's negative insets and the
-      // canvas dimensions set in `build` cannot disagree — they are the same
-      // measurement, and this file owns it.
-      style={
-        {
-          "--particle-fallback-ch": fallbackCh,
-          "--particle-fallback-lines": fallbackLines.length,
-          "--particle-canvas-bleed": `${BLEED}px`,
-        } as React.CSSProperties
-      }
+      // The static fallback's type scale, from the longest line and the
+      // line count, so a three-glyph "404" and a stacked "COMING / SOON" are
+      // each sized to fit rather than sharing one ramp tuned for the shorter.
+      // Attributes the stylesheet turns into --particle-fallback-*, not a
+      // style attribute, which the strict CSP twin reports (2026-12-04).
+      data-ch={fallbackCh}
+      data-lines={fallbackLines.length}
     >
       {/*
         The accessible text, and the entire experience for reduced-motion, touch

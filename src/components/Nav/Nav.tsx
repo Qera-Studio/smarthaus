@@ -39,23 +39,20 @@ export async function Nav() {
     <NavShell
       brandMark={
         <Link href="/" className={styles.logo} aria-label="Smarthaus, home">
-          <Logo variant="mark" size={24} />
+          <Logo variant="mark" size={24} className={styles.brandMark} />
         </Link>
       }
       brandFull={
         <Link href="/" className={styles.logo} aria-label="Smarthaus, home">
-          <Logo size={19.2} />
+          <Logo size={19.2} className={styles.brandFull} />
         </Link>
       }
       links={
         <ul className={styles.list}>
-          {NAV_LINKS.map(({ href, label }, index) => (
+          {NAV_LINKS.map(({ href, label }) => (
             <li
               key={href}
               className={styles.item}
-              // Drives the open stagger. Set here so the delay maths is pure
-              // CSS — see --nav-stagger-step in Nav.module.scss.
-              style={{ "--link-index": index } as React.CSSProperties}
               // NavShell opens the menu from anywhere inside this item: the
               // link, and from lg the panel hanging under the bar.
               data-menu-zone={href === MENU_HREF || undefined}

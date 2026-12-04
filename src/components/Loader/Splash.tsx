@@ -42,7 +42,7 @@ export function Splash() {
     // names are hashed at build time and the script is a string.
     <div id="splash" className={styles.splash} aria-hidden="true">
       <div className={styles.centre}>
-        <Loader size={96} />
+        <Loader />
       </div>
 
       {/* Full viewport width, pinned below the mark. */}

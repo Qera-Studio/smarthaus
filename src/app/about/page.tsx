@@ -70,6 +70,10 @@ export default async function AboutPage() {
                 alt={altFor(step.icon)}
                 width={32}
                 height={32}
+                // Below the fold. Eager, React preloaded each in the head, and
+                // a page that prefetched /about got the preloads too, unused
+                // there: a console warning apiece (2026-12-04).
+                loading="lazy"
               />
               <div>
                 <h3 className={styles.approachStep}>{step.title}</h3>
