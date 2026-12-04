@@ -33,7 +33,7 @@ Drilled on 2026-11-20: rolled back to the previous production deployment and und
 
 ## Restore the content from a backup
 
-Backups are exports of the production dataset, kept outside the repo in `../smarthaus-backups/`. The Sanity CLI needs Node 22.12 or later.
+Backups are exports of the production dataset, kept outside the repo in `../smarthaus-backups/`. Run it on Node 24, the version `engines` in `package.json` pins.
 
 1. **Back up first:** `pnpm exec sanity dataset export production ../smarthaus-backups/sanity-production-<date>.tar.gz`.
 2. **Restore:** `pnpm exec sanity dataset import ../smarthaus-backups/<file>.tar.gz production --replace`. Only on Shivanshu's yes. It puts every document the backup holds back to its backed-up version and leaves any document created since then alone: an import never deletes.

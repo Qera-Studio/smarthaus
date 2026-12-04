@@ -53,7 +53,7 @@ It is built for four readers, and none of them respond to hype: an existing Mapl
 
 ## ⚡ Quickstart
 
-> Requires **Node 22** and **pnpm 12** (pinned in `packageManager`). The Sanity CLI needs Node 22.12 or later.
+> Requires **Node 24** (pinned in `engines`, as in CI and on Vercel) and **pnpm 12** (pinned in `packageManager`).
 
 ```bash
 git clone --recurse-submodules https://github.com/Qera-Studio/smarthaus.git
