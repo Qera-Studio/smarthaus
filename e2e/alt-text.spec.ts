@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { ROUTES as PAGES } from "./routes";
 
 /**
  * Every picture on every page says what it shows (Shivanshu, 2026-12-03: no
@@ -9,29 +10,6 @@ import { test, expect } from "./fixtures";
  *
  * Desktop Chrome only: the pictures are the same markup on every device.
  */
-const PAGES = [
-  "/",
-  "/about",
-  "/contact",
-  "/pricing",
-  "/faq",
-  "/privacy",
-  "/terms",
-  "/accessibility",
-  "/cookie-preferences",
-  "/solutions",
-  "/solutions/cameras",
-  "/solutions/lighting",
-  "/solutions/audio",
-  "/solutions/ac",
-  "/solutions/garage",
-  "/solutions/smart-lock",
-  "/solutions/wall-controller",
-  "/solutions/curtains",
-  "/blog",
-  "/blog/one-home-five-vendors",
-  "/this-page-does-not-exist",
-];
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "Desktop Chrome", "the pictures are identical on every device");
