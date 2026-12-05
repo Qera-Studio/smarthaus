@@ -264,18 +264,20 @@ Under the figures, before the hardware (Figma 4914:839, built 2026-11-16): a hea
 
 ## Nav behaviour
 
-| State                           | Desktop                                                 | Mobile                                       |
-| ------------------------------- | ------------------------------------------------------- | -------------------------------------------- |
-| Hero landing (phase 1)          | Transparent top bar. Logo left, links center, CTA right | Transparent bottom bar. Logo + hamburger     |
-| After scroll or "Explore Villa" | Shrinks to floating capsule, `position: sticky`, top    | Shrinks to floating capsule, stays at bottom |
-| Inner pages                     | Solid floating capsule from the start, top              | Solid floating capsule, bottom               |
+The same on every page; the hero phases this table once described are unbuilt.
 
-Capsule transition: CSS `translate`, `border-radius`, `padding` with `--duration-normal`. Triggered by IntersectionObserver sentinel at the bottom of hero phase 1. No scroll event listeners.
+| State                                     | From lg                                                                                                                                                        | Below lg                                                                                    |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| At the top of a page                      | A tall bar across the top with no ground: the logo, the links and the button (light ink over the homepage's dark hero, a light logo over a solution's picture) | A floating capsule at the bottom, the logo and the menu button, clear of the home indicator |
+| Once the top of the page has scrolled out | The bar shrinks into the floating glass capsule, sticky at the top                                                                                             | Unchanged                                                                                   |
+| Once the footer covers 70% of the screen  | Hidden and inert: the footer has its own links                                                                                                                 | The same                                                                                    |
+
+The shrink is CSS (`--nav-stuck-duration`), set off by an IntersectionObserver on a sentinel at the top of the page, and the hiding by one on the footer (`NavShell.tsx`). No scroll listener.
 
 **The Solutions menu** (Figma 4678:50257, 2026-10-28). The eight solutions, each to its own page, with a picture of the one hovered, focused or swiped to (`Nav/SolutionsMenu.tsx`, content in the site settings' "Nav: Solutions menu" in Sanity).
 
 - **From lg:** a panel hanging from the Solutions item, always exactly the scrolled capsule's width and place (`--nav-stuck-size`, centred on the header). Under the tall bar it floats 8px below with its own frame; once the bar shrinks the gap closes and the frame between them drops, so a menu open during the shrink never changes size and ends as one box with the capsule. It opens on hover (closing 150ms after the pointer leaves) and on focus, closes at once when focus leaves, on Escape (focus back to Solutions) and on a press outside. Solutions is a button that goes nowhere (Shivanshu, 2026-11-30): a click or a tap opens the menu if it is shut and leaves it open if it is not, and Enter or Space opens it after Escape. It opens by height, as the phone menu does, items arriving once it is 90% open.
-- **Below lg:** a tap on Solutions slides the links out to the left, the menu changes height, and the solutions slide in from the right, picture on top; Back reverses it. A sideways swipe on the picture moves through the solutions. Each side has its own `0fr`/`1fr` row: two rows of one grid would size both to the taller content.
+- **Below lg:** a tap on Solutions slides the links out to the left, the menu changes height, and the solutions slide in from the right (mirrored in Arabic), picture on top; Back reverses it. A sideways swipe on the picture moves through the solutions. Each side has its own `0fr`/`1fr` row: two rows of one grid would size both to the taller content.
 - **The capsule and the open panel are one sheet of glass.** The capsule's blur and tint live on its `::after`, inside its frame, and while the menu is open that layer reaches down over the panel (`--nav-menu-block`, measured by NavShell), on the panel's own duration and curve; the joined panel has no glass of its own. It reaches in both states of the bar, faded out on the tall one, so a bar collapsing over an open menu moves nothing: the panel's glass and this one only cross-fade (`--nav-glass-fade`). Reaching only once stuck was a curtain, the panel standing clear while the tint slid down it (found 2026-11-04). The reach is one registered number (`--nav-reach`, 0 to 1) that both the layer's foot and its `clip-path` read, and its foot is exactly the panel's in every frame of the fold: the frame and the gap (`--nav-reach-gap`) do not scale with it, only the height does. Below the bar's foot the layer is clipped to the panel's width: a menu open on the tall bar joins it while the bar is still shrinking, and unclipped the glass hung the bar's full width under it. Two blurs never match at a seam (each invents what lies past its own edge differently), and a header that carries `backdrop-filter` is a backdrop root, so a panel inside it cannot blur the page at all. Do not move the glass back onto `.nav` or give the joined panel its own.
 - Without JavaScript, from lg, the panel opens by CSS while the pointer or focus is in the Solutions item (`@media (scripting: none)`); below lg the phone menu needs JavaScript, as it always has. Solutions keeps `aria-current` on every solution page. `e2e/nav-menu.spec.ts` covers both bands and the page without JavaScript.
 
@@ -363,7 +365,7 @@ One more `../` per directory level below these. Every file named here exists; `s
 
 ## CSP and third-party domains
 
-The CSP in `next.config.ts` is `default-src 'self'` plus one widening, `'unsafe-inline'` for scripts and styles, which is an accepted risk in `docs/launch-gate/accepted-risks.md`. The Draco decoder's `'wasm-unsafe-eval'` and `blob:` worker were removed on 2026-12-04, since the villa that needed them is unmounted (below). No third-party origin is allowed on the marketing pages; `/studio` has its own policy, below. As third parties are added, update the CSP **in the same PR that adds the dependency**. Never leave a CSP update for later — it will break in production.
+The CSP in `next.config.ts` is `default-src 'self'` plus one widening, `'unsafe-inline'` for scripts and styles, which is an accepted risk in `docs/launch-gate/accepted-risks.md`. The Draco decoder's `'wasm-unsafe-eval'` and `blob:` worker were removed on 2026-12-04, since the villa that needed them is unmounted (below). The marketing pages allow two third parties' origins, each only while its id is set: Microsoft Clarity's (`NEXT_PUBLIC_CLARITY_ID`) and Google Analytics' (`NEXT_PUBLIC_GA_ID`), in `script-src`, `img-src` and `connect-src`. Both ids are set in production since 2026-11-21 (see Analytics); a build without them, CI's included, allows none. `/studio` has its own policy, below. As third parties are added, update the CSP **in the same PR that adds the dependency**. Never leave a CSP update for later — it will break in production.
 
 The policy is built once, by `csp(strict)` in `next.config.ts`, and sent twice: enforced, and as a `Content-Security-Policy-Report-Only` twin that drops `'unsafe-inline'` from `script-src` and `style-src`, and allows our two inline scripts, the consent boot script (`src/lib/consent-boot.ts`) and the splash boot script (`src/lib/splash-boot.ts`), by their SHA-256 hashes. The hashes are in the strict policy only: a policy that lists a hash makes browsers ignore its `'unsafe-inline'`, which in the enforced policy would block every inline script Next emits. Both report to `/api/csp-report` (`report-uri` for Firefox and Safari, `report-to csp-endpoint` via `Reporting-Endpoints` for Chromium). The endpoint is rate-limited, capped at 16KB, schema-checked, strips query strings, and logs each distinct violation once an hour as one `csp-violation` JSON line. `e2e/headers.spec.ts` asserts the two policies differ only by `'unsafe-inline'` and those hashes, and `e2e/consent-boot.spec.ts` and `e2e/splash.spec.ts` that each hash matches the script the page serves.
 
@@ -456,7 +458,7 @@ Every WhatsApp link opens a new tab and says so ("(opens in a new tab)", hidden 
 Embedded at `/studio` (`src/app/studio/[[...tool]]/page.tsx`, config `src/sanity/config.ts`, sidebar `src/sanity/structure.ts`). One sidebar entry per page; every document is fixed, with no create, duplicate or delete, because a route is code. The articles are the exception (`COLLECTIONS` in `src/sanity/schema/index.ts`): editors create, duplicate and delete them under "Blog". Not indexed, not in the sitemap, drawn without the site's chrome (`data-studio` and one rule in `globals.scss`).
 
 - **CORS origins** are set by hand in sanity.io/manage, with credentials: `http://localhost:3000` (the scheme counts) and the production hosts.
-- **Env:** `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` (public); `SANITY_REVALIDATE_SECRET` and `SANITY_API_TOKEN` (a Viewer token, never write access), server-only. `src/lib/runtime-config.ts` reports any missing in production.
+- **Env:** `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` (public); `SANITY_REVALIDATE_SECRET` and `SANITY_API_TOKEN` (a Viewer token, never write access), server-only. `src/lib/runtime-config.ts` reports the first three if missing in production; it does not check `SANITY_API_TOKEN`, which only the draft preview needs.
 - **Jest cannot load `sanity` or `next-sanity`** (ESM). Schemas are plain objects, not `defineType()`, so Jest can read them; the rest is mocked, and e2e covers the real Studio.
 
 ### Content rules, enforced in the schema
@@ -465,7 +467,7 @@ Embedded at `/studio` (`src/app/studio/[[...tool]]/page.tsx`, config `src/sanity
 - **The claims audit** runs on every copy field (`src/sanity/claims.ts`): tiers ("certified", "authorised dealer"), awards, years of experience, "trusted by", superlatives, exclamation marks and em dashes are refused at publish. Narrow on purpose; legal text is not checked.
 - **Search metadata** is checked against SEO System §2's lengths before it can be published (`seoRule`), and `pageMetadata()` still throws at build.
 - **Pending facts.** A `{braced}` FAQ answer needs a pending note; any note keeps `/faq` out of search. A stock picture is ticked "Temporary stock image".
-- **Field-level translation:** every piece of copy is `{ en, ar }`; `ar` waits for V2. Rich text (the legal bodies) is `localeBlocks`, one Portable Text array per language.
+- **Field-level translation:** every piece of copy is `{ en, ar }`, and both are published together (2.1.0; the publish rule is under "Locale routing"). Rich text (the legal bodies) is `localeBlocks`, one Portable Text array per language, and an article's text `localeArticle`.
 - **`deviceId` join** (hero phases 2 and 3, unbuilt): hotspot copy will live in Sanity, joined to the scene manifest by `deviceId`; the manifest itself stays in code with the Blender pipeline.
 
 ### What stays in code
@@ -482,19 +484,17 @@ Privacy, terms and the accessibility statement are `legalPage` documents (`legal
 
 ## Analytics
 
-**Vercel Web Analytics + Speed Insights, installed and live.** Nothing else loading today.
+**Four tools, all live:** Vercel Web Analytics and Speed Insights, Microsoft Clarity and Google Analytics 4 (the last two since 2026-11-21, at Shivanshu's instruction).
 
-Both are mounted in `src/app/[lang]/layout.tsx` behind `process.env.VERCEL`, and both are **deliberately not consent-gated**. The banner exists for GA4 and Clarity, which set cookies and build a cross-session profile. These set no cookies at all: Vercel's privacy documentation states there is no cross-site identifier and that a visitor is a hash of the incoming request, discarded after 24 hours. There is nothing to consent to or withdraw. If that ever changes they move behind the banner and the privacy policy is rewritten in the same change.
+Vercel's two are mounted in `src/app/[lang]/layout.tsx` (and the global 404) behind `process.env.VERCEL`, and both are **deliberately not consent-gated**. The banner exists for GA4 and Clarity, which set cookies and build a cross-session profile. These set no cookies at all: Vercel's privacy documentation states there is no cross-site identifier and that a visitor is a hash of the incoming request, discarded after 24 hours. There is nothing to consent to or withdraw. If that ever changes they move behind the banner and the privacy policy is rewritten in the same change.
 
 Their privacy-policy row moved from §4.2 to §4.1 in the same commit that added the dependency, per the accuracy gate, now `scripts/legal-accuracy.mjs`, which every build runs against the published policy in Sanity.
 
-No Meta Pixel. No ad-network tag. No chat widget SDK. No third-party tracking script on initial load, ever — these are the largest sources of JS bloat and CLS on marketing sites.
+No Meta Pixel. No ad-network tag. No chat widget SDK. No third-party tracking script on initial load, Clarity's idle load the one exception (below) — these are the largest sources of JS bloat and CLS on marketing sites.
 
-**GA4 and Microsoft Clarity are wired and switched off.** `src/components/Consent/` renders the banner and preferences panel, `src/lib/consent.ts` holds the record, and `/cookie-preferences` is the permanent withdrawal route. `src/lib/clarity.ts` runs Clarity without cookies until a visitor chooses, with cookies on accept, and not at all on a decline or an opt-out signal (Shivanshu, 2026-11-04; a deliberate exception to "no third-party script on initial load", loaded at idle). `src/lib/ga4.ts` runs GA4 directly, no Tag Manager, only after an accept. `NEXT_PUBLIC_CLARITY_ID` and `NEXT_PUBLIC_GA_ID` are the switches: unset, nothing loads and the CSP stays closed. CI builds have no id, so the Lighthouse script budget does not see Clarity's 73KB. Its form fields are masked by `data-clarity-mask` as well as by the project's own setting, and the project is set to Strict masking with cookies off (Shivanshu, 2026-11-21).
+**GA4 and Microsoft Clarity run in production, ahead of their legal gate.** Both ids were set for Production in Vercel on 2026-11-21 at Shivanshu's instruction, while the consent deck's section 13 blockers were still open: the regime confirmation (client), a DPIA screen for session recording (counsel), the transfer basis for Google and Microsoft (counsel), counsel's review of the deck with the privacy policy, the new-tool intake, and a real Clarity replay watched by a named person, because the privacy policy promises form input is masked. The launch gate calls a tag firing before them a no-go, so this is open in `docs/updates/2.1.0.md` ("Before anything else"): Shivanshu signs an accepted-risk row, or the ids are unset until the blockers clear. `src/components/Consent/` renders the banner and preferences panel, `src/lib/consent.ts` holds the record, and `/cookie-preferences` is the permanent withdrawal route. `src/lib/clarity.ts` runs Clarity without cookies until a visitor chooses, with cookies on accept, and not at all on a decline or an opt-out signal (Shivanshu, 2026-11-04; a deliberate exception to "no third-party script on initial load", loaded at idle). `src/lib/ga4.ts` runs GA4 directly, no Tag Manager, only after an accept. `NEXT_PUBLIC_CLARITY_ID` and `NEXT_PUBLIC_GA_ID` are the switches: unset, nothing loads and the CSP stays closed. CI builds have no id, so the Lighthouse script budget does not see Clarity's 73KB. Its form fields are masked by `data-clarity-mask` as well as by the project's own setting, and the project is set to Strict masking with cookies off (Shivanshu, 2026-11-21).
 
-**Before either tag may fire, and before that id is set**, every blocking item in `src/content/legal/consent-content-deck.md` §13 has to clear. Five are not engineering work: the regime confirmation (client), a DPIA screen for session recording (counsel), the cross-border transfer basis for Google and Microsoft (counsel), counsel review of the deck alongside the privacy policy, and the new-tool intake gate. The sixth is: a real Clarity replay must be watched and the person who watched it named, because the privacy policy promises form input is masked and that promise is unverified until someone has looked.
-
-When they do land, the CSP entries from deck §8 and the §7.2 provider-table move ship in the **same PR** as the tags. The consent record already exposes everything a loader needs.
+The CSP widens for each only while its id is set (see "CSP and third-party domains"); the privacy policy lists both as in use, which the accuracy gate checks on every build.
 
 Consent is owned by **Legal System §6** (Consent, Cookies & Tracking). Earlier revisions of this file cited §10; §10 is now Accessibility as a Legal Requirement.
 
@@ -507,7 +507,7 @@ Consent is owned by **Legal System §6** (Consent, Cookies & Tracking). Earlier 
 - Preview deploys on every PR
 - Production deploys from `main`
 - The `/studio` route is excluded from static generation (it's a client-side SPA)
-- `qera-system/` submodule is skipped in builds (it's documentation, not code — see README.md CI/CD section)
+- `qera-system/` submodule is skipped in builds (it is documentation, not code; only the `unit` job checks it out, for the docs test: README, "CI and the checks")
 
 ---
 
@@ -602,16 +602,49 @@ No client photography exists and none will be sourced. Client privacy makes it p
 - **Crawlers:** every crawler is allowed, AI training crawlers included (decided by Shivanshu, 2026-09-28; SEO System §0a makes it a per-client call). `src/app/robots.ts` has one allow-all group, and its tests fail if any crawler is singled out. The Vercel Firewall must not block what robots.txt allows.
 - **Metadata routes export only what Next allows**, like pages. Data they read lives in `src/content/`.
 
-## Locale routing — no `/en` prefix at V1
+## Locale routing — English at `/`, Arabic at `/ar`
 
-The brief suggested building `/en` routing now. **This is deferred.** Rationale:
+Built in 2.1.0 (Shivanshu, 2026-12-04). This replaced "no `/en` prefix at V1", and kept its point: English addresses never change and never redirect.
 
-- Adding a locale prefix to every URL when only one language exists creates a redirect from `/` to `/en/` on every first visit — unnecessary latency
-- Every internal link, canonical URL, and OG URL becomes longer for zero user benefit
-- When Arabic ships (V2), Next.js i18n routing can add `/ar` as the non-default locale while English remains at `/` (the default locale needs no prefix)
-- No existing URLs break. No redirects needed
+### Routes
 
-**What V1 does instead:** CSS logical properties throughout (already done), `dir="ltr"` explicit on `<html>` (already done), Sanity schema with `en`/`ar` field structure (ready at schema time). The routing change is a V2 task that takes an afternoon, not an architecture decision that needs to be baked in now.
+- **Every page is under `src/app/[lang]/`**, and `src/app/[lang]/layout.tsx` is the root layout: `lang` and `dir` on `<html>` come from the segment, and `generateStaticParams` builds `en` and `ar`. No `dynamicParams = false`: Next applies it to every segment below, an unknown article included. The Studio has its own root layout (`src/app/studio/layout.tsx`).
+- **English answers at the root by a rewrite**, not a prefix (`next.config.ts`, `afterFiles`): `/` goes to `/en`, and every path that is not `/ar`, `/en`, `/api`, `/studio`, `/_next` or `/_vercel` goes to `/en/...`. After the files, so `public/`, the icons, `robots.txt` and the sitemap are served as they are. `/en` and `/en/...` 308 to the address without it, so there is one address per page.
+- **An address no page answers** matches no route, and Next serves `src/app/global-not-found.tsx` (`experimental.globalNotFound`), the 404 in both languages at once, whole in the server HTML. A catch-all under `[lang]` that threw `notFound()` was tried first: a `notFound()` thrown while a page is rendered on request escapes server rendering in Next 16 and leaves an empty error shell, blank without JavaScript (found 2026-12-04). That is still what an unknown article or solution address gets, as it did in 2.0.0: the 404 in its own language, inside the site, once the JavaScript runs (`src/app/[lang]/not-found.tsx`). `e2e/not-found.spec.ts` reads the global one with JavaScript off.
+- **The global error page stays English.** It renders when the root layout itself has failed, so there is no language to read.
+
+### Reading the language
+
+- **Server Components** call `requestLocale()` (`src/lib/request-locale.ts`, `next/root-params`).
+- **Client components** read the language and the English path through `usePage()` (`src/lib/use-page.ts`), never `usePathname()` directly: a page prerendered in English is built at `/en/...`, and `splitLocale` drops that prefix before it can reach a link or a WhatsApp message.
+- **Route handlers and server actions** are not inside a page, so they name their own: the sitemap and `llms.txt` name both languages, and the contact actions take the language from a hidden field (`LOCALE_FIELD`) checked against `LOCALES`. The lead email says which language the visitor wrote in.
+- **Links** go through `LocaleLink`, which keeps the page's language, Sanity's hrefs and link marks included. Its `locale` prop fixes a language instead, for the one page that is both, the global 404.
+
+### Words
+
+- **Sanity's copy** is `{ en, ar }` in every field, read by `getDoc(id, locale)` and `localize(doc, locale)`. The Arabic seed is `sanity/seed/ar/`, in the same render shape as the English, round-tripped by the seed test.
+- **The publish rule.** Wherever English is filled in, its Arabic is required; and an editor who changes the English and not the Arabic cannot publish (the rule reads the published document through `context.getClient`). Every limit the English has (words, characters, `seoRule`, `readTimeRule`, `legalRule`) holds the Arabic too, and the claims audit has the same claims in Arabic (`src/sanity/claims.ts`, with explicit word boundaries, since `\b` knows only Latin letters).
+- **The code's own words** are in `src/content/ui.ts`, one table per language, held to one shape by TypeScript and to Arabic script, the house voice and the claims audit by `src/content/__tests__/ui.test.ts`. Stored values stay English (a tag, an interest the server checks); only their labels are translated.
+- **Dates and figures** use `ar-AE` with Latin digits (Shivanshu: Western digits). An Arabic article's reading time is counted at 138 words a minute (IReST, `src/lib/reading-time.ts`), and the articles page's search folds Arabic's spelling variants (`src/lib/search-text.ts`).
+
+### Right to left
+
+- **One sign for everything that moves sideways:** `--inline-sign` (`_tokens.scss`, 1, or -1 under `:root[dir="rtl"]`) in CSS, and `isRtl()` (`src/lib/locale.ts`) in script, which reads the nearest `dir` attribute rather than computed style. A slide is `translate: calc(Xpx * var(--inline-sign))`, an origin `calc(50% ± 50% * var(--inline-sign))`, a chevron `scale: var(--inline-sign) 1`. `src/styles/__tests__/rtl.test.ts` fails on a physical translate, origin, position or gradient direction outside the components kept left to right.
+- **Kept left to right:** the hero strip and the makers' marks (`direction: ltr` on the track, each card back to `rtl` by `:dir(rtl)`), numbers, addresses and the fields that take them (`dir="ltr"`, or `<bdi dir="ltr">` inside a sentence), and the unmounted villa, fluid hero and partner cards.
+- **Arabic letters join**, so `RollingText` rolls Arabic as whole words: one span per letter would break every join.
+- **Scroll positions run negative** right to left: a script works in position times sign (`AnnouncementScroller`, `HardwareStage`).
+
+### Faces
+
+`src/lib/fonts.ts` defines both faces for the two documents that wear them, the layout and the global 404. Readex Pro is never preloaded and has no adjusted fallback (next/font's is local Arial with no unicode-range, which would take an Arabic page's Latin from Manrope). It is used only where Arabic is written: an Arabic page's `body`, and the global 404's Arabic line (`src/styles/__tests__/fonts.test.ts`).
+
+### Search
+
+`pageMetadata({ path, locale })` writes the canonical, `og:locale` and the alternates (`en`, `ar`, `x-default` to the English); the sitemap names both languages of every page; the JSON-LD carries `inLanguage`; `llms.txt` stays English and points to `/ar`.
+
+### Production
+
+Production's documents hold no Arabic until 2.1.0 merges, and the publish rule would refuse every edit in the Studio once the schema asks for it. So the Arabic goes into production in one transaction, pinned to each document's revision after a dry run, just before the merge, and only when Shivanshu says so (see "The seed" above).
 
 ---
 
@@ -810,7 +843,6 @@ Repository secrets `RESEND_API_KEY`, `LEAD_EMAIL`, `LEAD_FROM_EMAIL` go to the `
 | Item                                           | Status                                                                                                                                                                                                                                                                                                                                             | Action                                                                                                                                                                                              |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `_reset.scss` reduced-motion uses `!important` | Works but fights the token system. Design-system architecture spec says zero the duration tokens instead                                                                                                                                                                                                                                           | Refactor when token architecture is implemented. The `!important` override will conflict with component-level duration tokens                                                                       |
-| CSP is restrictive for current scope only      | All `'self'` — will break when third parties are added                                                                                                                                                                                                                                                                                             | Update per the CSP table above, in the same PR that adds each service                                                                                                                               |
 | Per-page OG images not built                   | Site-wide cards only (`public/og-image.png` 1200×630 + `public/og-image-square.png` 1200×1200, declared in `layout.tsx`). Inner pages need dynamic OG via `opengraph-image.tsx` (ImageResponse API) or static Blender renders                                                                                                                      | Part of launch gate. Being handled separately                                                                                                                                                       |
 | `twitter:site` / `twitter:creator` not set     | Both need a real @handle and the brand has no X account yet — the footer's X link is a bare `https://x.com/` placeholder. Omitted rather than invented: X silently drops an invalid handle, and a non-resolving claim is worse than none. Affects X only; no other platform reads these tags, and neither renders as visible text on a modern card | Post-launch. Add `site: "@handle"` to the `twitter` block in `src/app/[lang]/layout.tsx` once the account exists. Skip `creator` unless Journal posts get named authors — it is for bylined content |
 | Social profile links: X is a placeholder       | WhatsApp, Instagram (`smarthaus.dxb`), Facebook and LinkedIn are the real profiles (Shivanshu, 2026-11-20), and the last three are the business's `sameAs`. X has no profile: it points at `https://x.com/`, carries `pending` and an accessible name ending "(profile coming soon)". TikTok and Snapchat exist and wait for 2.1.0                 | In 2.1.0 (Shivanshu, 2026-11-20): a real profile URL and handle, or the link comes out. Until then it stays marked coming soon, and `sameAs` leaves it out                                          |

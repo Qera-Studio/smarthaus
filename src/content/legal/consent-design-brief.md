@@ -305,8 +305,7 @@ re-entry nudge. The footer link is the only way back in.
 A real text link with a discernible name. **Not an icon alone.** Sits with the
 other legal links — alongside `Privacy Policy` and `Terms and Conditions`.
 
-Relevant: a `Footer` component appears to be in progress in a sibling working
-directory. These three links belong together there.
+Built: the three links sit together in the footer's legal list (`src/components/Footer/`).
 
 ---
 

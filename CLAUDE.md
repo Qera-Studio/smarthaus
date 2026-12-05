@@ -127,27 +127,22 @@ Build order. Higher priority ships first.
 | **P3**   | For Developers        | Aditya's page. Property developer landing                                | ROI framing, project scale, volume enquiry path                                                                                                                          |
 | **P3**   | Blog                  | SEO + AEO content engine                                                 | **Built 2026-11-14** at `/blog`: the articles page (search, tag filter) and one page per article. Four seed articles; see "The blog" in AGENTS.md                        |
 
-**Sanity Studio** lives at `/studio` — authenticated, not public. Structured fields, not freeform rich text. English at launch; Arabic (V2) via field-level translation, not page duplication.
+**Sanity Studio** lives at `/studio` — authenticated, not public. Structured fields, not freeform rich text. English and Arabic by field-level translation, not page duplication: every piece of copy holds both, and the Studio will not publish one changed without the other (2.1.0).
 
 **Every page's content is in Sanity** (2026-11-11): copy, pictures, search metadata, contact details, the footer, the legal pages and the consent wording. Editors change the site in the Studio and publishing updates it within seconds; a draft can be previewed in place first. Layout, behaviour, the primary nav and what must work without Sanity stay in code. How it fits together, and the rules the schema enforces (the claims audit among them), are in AGENTS.md under "CMS — Sanity".
 
 ---
 
-## Arabic and RTL — V2, not V1
+## Arabic and RTL — in 2.1.0
 
-Arabic is planned but not shipping at launch. English only (`lang="en"`, `dir="ltr"`).
+Every page is in English at `/` and in Arabic at `/ar`, from the same documents (Shivanshu, 2026-12-04: Arabic covers everything, the legal pages included). The Arabic was drafted by Claude and is marked for a native speaker's review before 2.1.0 merges, and the legal pages' Arabic for counsel's as well. How it is built is in AGENTS.md, "Locale routing"; what it means for the design:
 
-**V1 prepares:**
-
-- CSS logical properties throughout — `padding-inline`, `margin-block`, `inline-size`, never `padding-left`
-- No hardcoded directional values in SCSS
-- `dir="ltr"` set explicitly on `<html>`
-
-**V1 does NOT do:**
-
-- No `hreflang` tags (single-language site)
-- No translation infrastructure
-- No Arabic typography tokens
+- **Readex Pro for Arabic, Manrope for everything else** (Shivanshu's pick). Digits stay Western (0 to 9) in both languages. Readex Pro has no basic-Latin face, so the brand's name and a phone number on an Arabic page fall through to Manrope.
+- **Right to left by the page's `dir`.** Layout is logical properties, so it mirrors on its own. What moves sideways in CSS or script reads one sign, `--inline-sign` (1, or -1 on an Arabic page), and never a physical direction; `src/styles/__tests__/rtl.test.ts` fails on a physical one. A script asks `isRtl()` (`src/lib/locale.ts`).
+- **What stays left to right:** the hero strip and the makers' marks (their drift, glide and parallax are one direction; each card's own text is still Arabic), numbers, addresses and the fields that take them, and the media play triangle.
+- **A toggle, never a redirect.** The contact bar and the footer each link the page to its twin, named in its own language. The site never switches by the browser's language (3.2.5, no change of context the visitor did not ask for).
+- **English slugs in Arabic addresses** (`/ar/solutions/cameras`), so one page is one slug in both languages.
+- **The 404 for an address no page answers is both languages at once** (`src/app/global-not-found.tsx`): nothing on the server can tell which was asked for. An unknown article or solution gets the 404 in its own language.
 
 ---
 
@@ -170,7 +165,7 @@ Values owned by the system (via Owned Facts Register) — do not restate, point 
 
   **Measured, not simulated** (decided 2026-09-27). `lighthouserc.json` runs mobile with `throttlingMethod: "devtools"`: a genuinely slowed network and 4x CPU, timed as it happens. Lighthouse's default simulation reported LCP 4.7s on `/` while the trace showed the poster painted at 82ms, because it charges the page for JavaScript chunks that did not hold the paint. The measured run found the one real problem the simulation hid among false ones: the consent banner painted only after hydration and was `/contact`'s LCP at 4.1s on a first visit. It now paints from the server HTML (`src/lib/consent-boot.ts`), and `/contact` measures 1.7s. `/pricing` went into search on 2026-11-19, once the package deck confirmed its figures, and is held to the whole SEO category as `/` and `/contact` are; `src/app/__tests__/sitemap.test.ts` ties any exemption to a page's own metadata, so a noindex page gets one only while it is noindex
 
-  **Calibrated, and two assertions temporarily warnings** (decided 2026-09-28). `scripts/lighthouse-calibrated.mjs` sets the CPU slowdown from each machine's benchmark so every run emulates one target phone, the slower GitHub runner at 4x; a fixed 4x passed or failed by which runner CI drew. On that phone blocking time measured `/` 269ms, `/pricing` 315ms, `/contact` 132ms against 200ms, so the performance score and TBT are warnings until Phase 5b, recorded in `docs/launch-gate/accepted-risks.md`. Every other assertion is an error, and a test fails if anything else is downgraded
+  **Calibrated, and two assertions temporarily warnings** (decided 2026-09-28). `scripts/lighthouse-calibrated.mjs` sets the CPU slowdown from each machine's benchmark so every run emulates one target phone, the slower GitHub runner at 4x; a fixed 4x passed or failed by which runner CI drew. On that phone blocking time measured `/` 269ms, `/pricing` 315ms, `/contact` 132ms against 200ms, so the performance score and TBT are warnings, recorded in `docs/launch-gate/accepted-risks.md`, until field data decides them: Speed Insights' 75th-percentile LCP and INP for `/` (`docs/updates/2.1.0.md`, section 17). Every other assertion is an error, and a test fails if anything else is downgraded
 
 ---
 
@@ -255,14 +250,15 @@ Server Components first. `'use client'` limited to:
 - Hardware carousel (`Hardware/HardwareStage.tsx` — ARIA tablist, active slide, one IntersectionObserver; the timer is a CSS animation whose `animationend` advances the slide, and it never starts under reduced motion)
 - Partner cards (`Partners/PartnerCarousel.tsx` — ARIA tablist over the partner cards from Sanity, one IntersectionObserver; the hardware carousel's pattern sideways: a CSS-animation timer whose `animationend` advances the card, a pause button, held under keyboard focus, never started under reduced motion). **Unmounted, not deleted** (2026-11-14): TIS and Fibaro are in the hero's rail of makers' marks. `src/components/Partners/` and its content stay intact
 - The Process stack's snap (`Process/SheetSnap.tsx` — renders nothing; one ResizeObserver tells the stylesheet the held section's height, and one IntersectionObserver marks the first sheet as it covers four fifths of the screen, where the stylesheet grows it from 80% to full. Off under reduced motion and on a short screen, as the stack is)
-- Wireframe/scene reveal (Web Animations API)
-- Contact form (form state, Turnstile widget)
+- Contact form (`contact/ContactForm.tsx` — form state; Turnstile is V2, AGENTS.md "Spam protection")
+- The language toggle (`LanguageToggle/LanguageToggle.tsx`, 2.1.0 — the path only, to link the page to its twin in the other language; rendered on the server with the path, so it works without JavaScript)
+- Every internal link (`LocaleLink/LocaleLink.tsx`, 2.1.0 — next/link that keeps the page's language, `/pricing` becoming `/ar/pricing` on an Arabic page). Client components read the page's language and path through `usePage()` (`src/lib/use-page.ts`), never from `usePathname()` directly: a page prerendered in English is built at `/en/...`, and that prefix must never reach a link
 - Mobile navigation (toggle state, and the Solutions menu: open state from lg, the solutions in place of the links below it; a new page closes it), `Nav/SolutionsMenu.tsx` (the solution in hand, the swipe on its picture, and the opening: a solution with a page grows its picture into that page in a view transition, see "Solution pages" in AGENTS.md), and `Nav/NavLink.tsx` (`aria-current` on the current page, which only the client router knows after a soft navigation)
 - The solution pages' "Works with" diagram (`WorksWith/Wiring.tsx` — which button is picked, the panel's 4.5s cycle as a CSS animation's end, the glowing progress bar along the picked wire, a pause button for both (WCAG 2.2.2), one IntersectionObserver that draws the diagram in and holds the cycle off screen, and the arrow keys; the geometry is CSS. Nothing moves under reduced motion. See "Solution pages" in AGENTS.md)
 - The contact bar's and the footer's WhatsApp link (`WhatsAppLink/WhatsAppLink.tsx` — `usePathname()` only, to start the message with the page it was sent from; rendered on the server with the path, so it works without JavaScript)
 - Legal page table of contents (active-section tracking via IntersectionObserver)
 - The articles page's search and tag filter (`Blog/ArticleBrowser.tsx` — two controlled fields that choose among the articles the server already sent; nothing is fetched as you type, the search button only puts the field down, and without JavaScript every article is listed)
-- 404 particle text (canvas + requestAnimationFrame — see the motion-stack exception below)
+- 404 particle text (canvas + requestAnimationFrame — see the motion-stack exception below), on both 404s: the one inside the site and the one for an address no page answers
 
 Everything else is a Server Component. If you're reaching for `'use client'`, a Server Component with a small client island probably works instead.
 

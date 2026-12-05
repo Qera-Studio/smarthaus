@@ -2,7 +2,7 @@
 
 The new-tool intake gate (Legal System §16), run on 2026-11-21 for the two tools the consent deck's open items name (`src/content/legal/consent-content-deck.md` §13, item 8). Every answer comes from a vendor page opened that day, cited below. What a vendor does not publish is marked as such, not filled in.
 
-**What it found.** Google Analytics 4 can be run as a processor, once two settings are confirmed. Microsoft Clarity cannot: its terms make Microsoft an independent controller, free to use the data for its own purposes, advertising profiles included. The published privacy policy misstates both, and lacks a disclosure each vendor's terms require. Neither tool is live (both ids only take effect on the merge to `main`), so the fixes land before either runs.
+**What it found.** Google Analytics 4 can be run as a processor, once two settings are confirmed. Microsoft Clarity cannot: its terms make Microsoft an independent controller, free to use the data for its own purposes, advertising profiles included. The published privacy policy misstates both, and lacks a disclosure each vendor's terms require. Both tools have been live in Production since 2026-11-21, at Shivanshu's instruction, ahead of these fixes; the to-do lists below are still open and are tracked in `docs/updates/2.1.0.md`.
 
 ## Google Analytics 4
 

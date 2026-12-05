@@ -163,6 +163,19 @@ describe("the root layout", () => {
     expect(off).not.toContain("data-vercel");
   });
 
+  it("mounts the Studio's click-to-edit overlay in draft mode, and never for a visitor", async () => {
+    jest.doMock("next-sanity/visual-editing", () => ({
+      VisualEditing: () => <i data-visual-editing />,
+    }));
+    jest.doMock("../../sanity/draft", () => ({ inDraftMode: async () => false }));
+    expect(await renderLayout("production")).not.toContain("data-visual-editing");
+    jest.doMock("../../sanity/draft", () => ({ inDraftMode: async () => true }));
+    expect(await renderLayout("production")).toContain("data-visual-editing");
+    // A doMock outlives the module reset: put both back for the tests after.
+    jest.dontMock("../../sanity/draft");
+    jest.doMock("next-sanity/visual-editing", () => ({ VisualEditing: () => null }));
+  });
+
   it("puts the cookie banner in the server HTML, where the boot script can gate it", async () => {
     const html = await renderLayout("production");
     expect(html).toContain('aria-label="Cookie preferences"');

@@ -66,6 +66,15 @@ experience claims, no unconfirmed partnerships. TIS and Fibaro are explicitly
 UNCONFIRMED and must not appear anywhere. Note that §7 handles third-party
 trademarks generically for this reason — it does not name a single partner brand.
 
+CORRECTED 2026-12-04, for counsel reading this record: both facts above have
+since been confirmed by Shivanshu, and AGENTS.md ("Claims and capability
+audit") is the source. The TIS and Fibaro partnerships were formalised on
+2026-10-06; the site says only that Smarthaus is a partner and installs their
+systems, with no tier. The founding year is 2019 (confirmed 2026-11-19), Maple
+Technologies', with the same team, ownership and operations as Smarthaus; the
+site says "operating since 2019", and "years of experience" is still refused.
+§7.3 stays generic: it is a backstop, not a list of partners.
+
 TONE (CLAUDE.md): precise, warm, unhurried; no exclamation marks. Legal documents
 default to hostile boilerplate, which reads badly to James & Emma — whose stated
 deepest fear is a company that takes their money and disappears — and embarrasses
@@ -190,8 +199,9 @@ The finished appearance of any installation depends on your property, the produc
 Any third-party product, brand, or manufacturer name appearing on this site remains the property of its owner. We use such names only to describe equipment or systems factually. Their appearance does not imply that we are an authorised dealer, certified partner, or endorsed by that company, unless we say so expressly in writing.
 
 <!-- CLAUDE.md / AGENTS.md claims constraint — this clause is deliberately
-     generic and names no partner. TIS and Fibaro partnerships are UNCONFIRMED:
-     no copy, badge or logo may reference them until formalised. This clause is a
+     generic and names no partner. TIS and Fibaro were UNCONFIRMED when this
+     was drafted, and were confirmed on 2026-10-06 (corrected 2026-12-04; see
+     the note above). This clause is a
      backstop, NOT permission to add brand names to the site. Any partner claim
      is a separate decision requiring evidence of the actual relationship. -->
 
@@ -361,7 +371,7 @@ CONSISTENCY CHECKS
   [ ] Entity details identical across both documents
   [ ] /privacy route live before these terms link to it
   [ ] No partner or manufacturer brand named anywhere on the site without
-      evidence of the actual relationship (TIS and Fibaro remain UNCONFIRMED)
+      evidence of the actual relationship (TIS and Fibaro confirmed 2026-10-06)
   [ ] Remove all drafting-note comment blocks
 
 TRIGGERS THAT MAKE THIS DOCUMENT INSUFFICIENT — re-engage counsel if any occurs

@@ -22,7 +22,6 @@ import { inDraftMode } from "../../sanity/draft";
 import { CONSENT_BOOT_SCRIPT } from "../../lib/consent-boot";
 import { LOCALES, OG_LOCALE, direction, isLocale, type Locale } from "../../lib/locale";
 import { ui } from "../../content/ui";
-import { LocaleProvider } from "../../components/Locale/LocaleProvider";
 import { FONT_VARIABLES } from "../../lib/fonts";
 
 // Every page in both languages. An address no page answers is not this
@@ -135,24 +134,23 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
       </head>
       <body>
-        <LocaleProvider locale={locale}>
-          {/*
+        {/*
           FIRST child of <body>, deliberately: it is in the server HTML, so it
           can cover the viewport from the very first paint. Hidden unless the
           boot script above has shown it; see Splash.tsx.
         */}
-          <Splash label={t.loading} />
-          <a href="#main-content" className="skip-link">
-            {t.skipLink}
-          </a>
-          <AnnouncementBar />
-          <Nav />
-          <main id="main-content">{children}</main>
-          {/* Sibling of main, not inside it: contentinfo is only a landmark as a
+        <Splash label={t.loading} />
+        <a href="#main-content" className="skip-link">
+          {t.skipLink}
+        </a>
+        <AnnouncementBar />
+        <Nav />
+        <main id="main-content">{children}</main>
+        {/* Sibling of main, not inside it: contentinfo is only a landmark as a
             direct child of body. The footer reserves the mobile nav's height
             itself, since the reservation on main does not reach it. */}
-          <Footer />
-          {/*
+        <Footer />
+        {/*
           After the footer, so it is last in the tab order rather than standing
           between a keyboard visitor and the page.
 
@@ -168,8 +166,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           ScrollToTop.module.scss moves the button above the banner while it is
           up, keyed off a height the banner publishes as --consent-block-size.
         */}
-          <ScrollToTop />
-          {/*
+        <ScrollToTop />
+        {/*
           Last in the body, after the footer.
 
           Position in the source matters for two reasons. It is a
@@ -191,8 +189,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           indefinitely. See Consent.tsx for why, and for what it does not do
           (it loads no analytics).
         */}
-          <Consent />
-          {/*
+        <Consent />
+        {/*
           Vercel Web Analytics and Speed Insights.
 
           NOT consent-gated, and that is a decision rather than an oversight.
@@ -229,19 +227,18 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           build and on no other, which also keeps two dead script tags out of
           local and CI HTML.
         */}
-          {process.env.VERCEL ? (
-            <>
-              <Analytics />
-              <SpeedInsights />
-            </>
-          ) : null}
-          {/* The business and the site, once per page (SEO System §9). Last, so the
+        {process.env.VERCEL ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
+        {/* The business and the site, once per page (SEO System §9). Last, so the
             skip link stays the first child of <body>. */}
-          <JsonLd data={siteGraph(settings)} />
-          {/* The Studio's click-to-edit overlay, in draft mode only: a visitor
+        <JsonLd data={siteGraph(settings)} />
+        {/* The Studio's click-to-edit overlay, in draft mode only: a visitor
             never has the draft cookie, so never loads this. */}
-          {preview ? <VisualEditing /> : null}
-        </LocaleProvider>
+        {preview ? <VisualEditing /> : null}
       </body>
     </html>
   );

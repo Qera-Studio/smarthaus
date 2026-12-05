@@ -2,7 +2,7 @@
 title: Consent & Cookie Banner — Content Deck
 slug: null # not a page; this is the source deck for the banner component
 version: 0.1.0-draft
-status: DRAFT — copy for review. Component not yet built (content-first, by request).
+status: DRAFT, copy for counsel's review. Built in November 2026 (`src/components/Consent/`, wording in Sanity's consent document); this deck is the review trail.
 lastUpdated: 2026-09-13
 governingRegime: UAE Federal PDPL (Decree-Law 45/2021) — see Legal Basis below
 ---
@@ -83,6 +83,12 @@ no exclamation marks, no urgency, no pressure.
 
 ---
 
+> **Live since 2026-11-21 (Shivanshu), ahead of section 13.** Both ids are set in
+> Production, so Clarity runs cookieless before a choice and Google Analytics
+> after an accept. Where the notes below say an id stays unset until section 13
+> clears, that no longer holds; the section's blocking items are still open and
+> are tracked in `docs/updates/2.1.0.md`.
+
 > **Changed 2026-11-04 (Shivanshu), not yet reviewed by counsel.** Clarity now
 > runs without cookies before a visitor chooses, using its no-consent mode, and
 > does not run after a decline or an opt-out signal. Where this deck says nothing
@@ -140,10 +146,10 @@ and mislabelling is the most common way a banner becomes a misrepresentation.
 
 ### 2.2 Analytics — off until you turn it on
 
-| Tool                                        | Provider  | What it does                                                                 | What it collects                                                                                                     |
-| ------------------------------------------- | --------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Google Analytics 4 (via Google Tag Manager) | Google    | Counts visits, shows which pages are read and which are not                  | Pages viewed, approximate location from IP, device and browser type, referring site                                  |
-| Microsoft Clarity                           | Microsoft | Heatmaps and session replay — shows where people scroll, click, and hesitate | Scroll depth, clicks, pointer movement, session replay. **Form fields are masked — what you type is never recorded** |
+| Tool               | Provider  | What it does                                                                 | What it collects                                                                                                     |
+| ------------------ | --------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Google Analytics 4 | Google    | Counts visits, shows which pages are read and which are not                  | Pages viewed, approximate location from IP, device and browser type, referring site                                  |
+| Microsoft Clarity  | Microsoft | Heatmaps and session replay — shows where people scroll, click, and hesitate | Scroll depth, clicks, pointer movement, session replay. **Form fields are masked — what you type is never recorded** |
 
 **Default state: OFF.** Nothing in this category loads until consent is given.
 
@@ -393,15 +399,15 @@ inaccurate policy is a misrepresentation — worse than none.
 **These edits ship in the same PR as the tags. Not after.**
 
 **Two files carry the same text and both must change together** — the markdown
-is the review trail, the `.tsx` is what actually ships:
+is the review trail, the Sanity document is what actually ships:
 
-| File                                               | Line (at time of writing)                |
-| -------------------------------------------------- | ---------------------------------------- |
-| `docs/legal/privacy-policy-drafting.md` (archived) | §3.3                                     |
-| `src/app/privacy/page.tsx`                         | §3 "Cookies and tracking", from line 204 |
+| File                                               | Line (at time of writing) |
+| -------------------------------------------------- | ------------------------- |
+| `docs/legal/privacy-policy-drafting.md` (archived) | §3.3                      |
+| The privacy policy in Sanity (`legal-privacy`)     | §3 "Cookies and tracking" |
 
 Editing only the markdown leaves the false claim live on the site. Editing only
-the `.tsx` breaks the counsel-review trail.
+the Sanity document breaks the counsel-review trail.
 
 ### 7.1 Replace §3.3 "Cookies and tracking"
 
@@ -438,10 +444,10 @@ Replacement, with a new `#cookies` anchor for the banner to link to:
 Google and Microsoft move from **4.2 Not yet active** into **4.1 Currently in
 use**:
 
-| Provider                          | What it does                | What it sees                                                      |
-| --------------------------------- | --------------------------- | ----------------------------------------------------------------- |
-| Google (Analytics 4, Tag Manager) | Aggregate usage analytics   | Pages viewed, approximate location from IP, device type, referrer |
-| Microsoft (Clarity)               | Heatmaps and session replay | Scroll, clicks, pointer movement. Form input masked               |
+| Provider             | What it does                | What it sees                                                      |
+| -------------------- | --------------------------- | ----------------------------------------------------------------- |
+| Google (Analytics 4) | Aggregate usage analytics   | Pages viewed, approximate location from IP, device type, referrer |
+| Microsoft (Clarity)  | Heatmaps and session replay | Scroll, clicks, pointer movement. Form input masked               |
 
 ### 7.3 Add to §6 retention
 
@@ -616,7 +622,7 @@ conversion tag is ever added, **all** of these fire:
 | 6   | Microsoft Clarity retention period confirmed from Microsoft's own documentation. Confirmed 2026-11-21 (`docs/legal/tool-intake.md`); the policy's wording waits on counsel | Engineering | No — placeholder until then             |
 | 7   | GA4 retention set to 14 months in the property settings, to match what §7.3 claims. Done 2026-11-21 (Shivanshu)                                                            | Engineering | No                                      |
 | 8   | Google and Microsoft run through the **new-tool intake gate** (Legal §16). Run 2026-11-21: `docs/legal/tool-intake.md`                                                     | Qera        | **Yes**, until its to-do lists are done |
-| 9   | AGENTS.md "No GA4" line reconciled with reality                                                                                                                            | Qera        | No                                      |
+| 9   | AGENTS.md "No GA4" line reconciled with reality. Done 2026-12-04: AGENTS.md's Analytics section says what runs                                                             | Qera        | No                                      |
 | 10  | Counsel review of this deck alongside the privacy policy — one review, not two                                                                                             | Counsel     | **Yes**                                 |
 
 ---

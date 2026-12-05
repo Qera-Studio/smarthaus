@@ -6,7 +6,7 @@
 
 Only for a material change to what the banner asks consent for:
 
-- a new tool that sets cookies or tracks (GA4 and Clarity, when they land);
+- a new tool that sets cookies or tracks, as GA4 and Clarity do;
 - a new category;
 - a new purpose for an existing tool.
 
