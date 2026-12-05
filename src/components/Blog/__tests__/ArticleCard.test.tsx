@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 
 import { POSTS } from "../../../../sanity/seed/blog";
+import { formatDate } from "../../../lib/date";
 import { readMinutes } from "../../../lib/reading-time";
 import { ArticleCard, summary, type PostSummary } from "../ArticleCard";
 
@@ -19,7 +20,7 @@ const card = (props: Partial<Parameters<typeof ArticleCard>[0]> = {}) =>
 describe("summary", () => {
   it("keeps what a card shows and leaves the article's text behind", () => {
     expect(Object.keys(summary(POST)).sort()).toEqual(
-      ["date", "excerpt", "image", "minutes", "slug", "tags", "title"].sort(),
+      ["date", "dateText", "excerpt", "image", "minutes", "slug", "tags", "title"].sort(),
     );
     expect(summary(POST)).not.toHaveProperty("body");
     expect(summary(POST)).not.toHaveProperty("seo");
@@ -35,7 +36,20 @@ describe("summary", () => {
       excerpt: POST.excerpt,
       image: POST.image,
       minutes: 3,
+      dateText: "5 November 2026",
     });
+  });
+
+  // Safari writes "5 نوفمبر، 2026", Node and Chrome "5 نوفمبر 2026": a date
+  // written in the browser would differ from the server's and break hydration.
+  it("writes the date on the server, in the page's language, so the browser never does", () => {
+    expect(summary(POST, "ar").dateText).toBe(formatDate(POST.date, "ar"));
+    expect(summary(POST, "ar").dateText).toMatch(/^5 \S+ 2026$/);
+    const written = summary(POST);
+    const spy = jest.spyOn(Date.prototype, "toLocaleDateString");
+    render(<ArticleCard post={written} level="h3" />);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it("takes its minutes from the article's own text", () => {

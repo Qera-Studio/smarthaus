@@ -11,9 +11,15 @@ import styles from "./Blog.module.scss";
 /**
  * What a card shows of an article: enough to choose it, not its text. The
  * text stays on the server; only how long it takes to read comes along.
+ *
+ * The date comes written, not to be written again in the browser: browsers
+ * write a date their own way (Safari puts a comma in an Arabic one that Node
+ * and Chrome leave out), and the articles page's island would then draw a
+ * card unlike the server's, a hydration error on every iPhone (2026-12-05).
  */
 export type PostSummary = Pick<Post, "slug" | "title" | "date" | "tags" | "excerpt" | "image"> & {
   minutes: number;
+  dateText: string;
 };
 
 export const summary = (
@@ -27,6 +33,7 @@ export const summary = (
   excerpt,
   image,
   minutes: readMinutes(body, locale),
+  dateText: formatDate(date, locale),
 });
 
 /**
@@ -83,7 +90,7 @@ export function ArticleCard({
         <p className={styles.cardMeta}>
           <span>{post.tags[0] ? (t.tags[post.tags[0]] ?? post.tags[0]) : null}</span>
           <span className={styles.dot} aria-hidden="true" />
-          <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
+          <time dateTime={post.date}>{post.dateText}</time>
           <span className={styles.cardRead}>{t.blog.minRead(post.minutes)}</span>
           <span className={styles.open} aria-hidden="true" />
         </p>
