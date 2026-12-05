@@ -284,13 +284,16 @@
     // wraps keeps the mark beside its first word.
     margin-block-start: 0.15em;
     color: var(--color-text-muted);
+    // Points to the end edge while closed, the left in Arabic.
+    scale: var(--inline-sign) 1;
     transition-property: rotate, color;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
   }
 
   .feature[open] .featureChevron {
-    rotate: 90deg;
+    // Down when open in both: a mirrored chevron turns the other way.
+    rotate: calc(90deg * var(--inline-sign));
     color: var(--color-accent-text);
   }
 

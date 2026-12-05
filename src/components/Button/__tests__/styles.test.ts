@@ -35,9 +35,10 @@ describe.each(SWIPING)("the %s band's hover", (variant) => {
     expect(hover()).toMatch(/border-color:\s*var\(--button-ground\)/);
   });
 
-  test("swipes in from the start edge: no position, no repeat", () => {
+  test("swipes in from the start edge, the right in Arabic, without repeating", () => {
     expect(hover()).toMatch(/background-repeat:\s*no-repeat/);
-    expect(hover()).not.toMatch(/background-position/);
+    // 0% in English, 100% in Arabic (--inline-sign is 1 or -1).
+    expect(hover()).toMatch(/background-position:\s*calc\(50% - 50% \* var\(--inline-sign\)\) 0/);
   });
 
   test("ends as it began: the same ground under the same ink", () => {

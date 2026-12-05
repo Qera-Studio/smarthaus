@@ -35,7 +35,9 @@ export default function Error({
 
       <ul className={styles.channels}>
         <li>
-          <a href={`tel:${C.phoneE164}`}>{C.phoneDisplay}</a>
+          <a href={`tel:${C.phoneE164}`} dir="ltr">
+            {C.phoneDisplay}
+          </a>
         </li>
         <li>
           <a

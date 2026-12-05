@@ -93,6 +93,9 @@
     mask-position: center;
     mask-size: contain;
     rotate: 90deg;
+    // Back points to the start edge. The flip is along y because it is drawn
+    // before the quarter turn, which makes it a mirror along x on screen.
+    scale: 1 var(--inline-sign);
 
     @media (forced-colors: active) {
       forced-color-adjust: none;
@@ -470,12 +473,14 @@
     background-image: url("/blog/arrow-open.svg");
     background-repeat: no-repeat;
     background-size: contain;
+    // Up and towards the end edge, as .backIcon's flip: up and left in Arabic.
+    scale: 1 var(--inline-sign);
     transition-property: translate;
     transition-duration: var(--duration-fast);
   }
 
   .card:hover .open {
-    translate: 2px -2px;
+    translate: calc(2px * var(--inline-sign)) -2px;
   }
 
   // The newest article on the articles page: the picture wide, the words

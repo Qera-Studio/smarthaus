@@ -113,8 +113,9 @@ $glyphs: (
   // length below comes from four: the middle's side, a tab's height, the gap
   // between tabs, and the column's width. A wire has one turn at most, and
   // the bottom one is the top one turned over, so the drawing is symmetrical
-  // about the middle by construction. Left to right whatever the page's
-  // direction: it is a figure.
+  // about the middle by construction. Mirrored in Arabic (2.1.0): the middle
+  // at the right edge, the tabs at the left. Every inset is logical, so only
+  // the progress bar's origin and its gradients need --inline-sign.
 
   .diagram {
     --works-centre: #{$space-24};
@@ -132,7 +133,6 @@ $glyphs: (
     align-items: center;
     justify-content: space-between;
     max-inline-size: 36rem;
-    direction: ltr;
 
     @include bp-md {
       --works-centre: #{$space-32};
@@ -225,9 +225,14 @@ $glyphs: (
     inset-block-start: -2px;
     inset-inline: 0;
     block-size: 2px;
-    background-image: linear-gradient(to right, var(--works-glow) 60%, var(--works-glow-hot));
+    // Towards the tab: rightwards, or leftwards in Arabic.
+    background-image: linear-gradient(
+      calc(90deg * var(--inline-sign)),
+      var(--works-glow) 60%,
+      var(--works-glow-hot)
+    );
     transform: scaleX(0);
-    transform-origin: 0 50%;
+    transform-origin: calc(50% - 50% * var(--inline-sign)) 50%;
     animation-name: works-run;
 
     &::after {
@@ -236,7 +241,7 @@ $glyphs: (
       inset-block: -3px;
       inset-inline: 0;
       background-image: linear-gradient(
-        to right,
+        calc(90deg * var(--inline-sign)),
         transparent 40%,
         var(--works-glow) 80%,
         var(--works-glow-hot)

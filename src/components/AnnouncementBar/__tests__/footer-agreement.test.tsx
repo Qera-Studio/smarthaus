@@ -36,7 +36,8 @@ describe("the contact bar and the footer", () => {
   });
 
   it("show the number grouped the same way", async () => {
-    const grouped = (await bar()).match(/call us at ([+\d ]+)</)?.[1]?.trim();
+    // The number sits in a left-to-right isolate (<bdi dir="ltr">) since 2.1.0.
+    const grouped = (await bar()).match(/call us at (?:<bdi[^>]*>)?([+\d ]+)</)?.[1]?.trim();
     expect(grouped).toBeDefined();
     expect(await footer()).toContain(grouped);
   });

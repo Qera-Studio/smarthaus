@@ -612,14 +612,38 @@
     @include focus-ring(var(--footer-focus), 2px);
   }
 
-  .credit {
+  // The row's end: the language toggle, then the credit.
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
     justify-self: end;
-    // The one full-strength element in a row that is otherwise 60%.
-    color: var(--footer-ink);
 
     @media (max-width: #{$bp-lg - 1px}) {
       justify-self: start;
     }
+  }
+
+  // At the legal links' strength, with their hover; no roll, since it is
+  // in the other language's script (RollingText rolls Arabic whole anyway).
+  .toggle {
+    color: inherit;
+    text-decoration: none;
+    transition-property: color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+
+    &:hover {
+      color: var(--footer-ink);
+    }
+
+    @include focus-ring(var(--footer-focus), 2px);
+  }
+
+  .credit {
+    // The one full-strength element in a row that is otherwise 60%.
+    color: var(--footer-ink);
   }
 
   // Already at full strength via .credit, so there is no hover colour change

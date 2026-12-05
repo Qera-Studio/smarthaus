@@ -831,3 +831,24 @@ describe("HomeHero.module.scss", () => {
     });
   });
 });
+
+describe("the strip and the marks in Arabic", () => {
+  // Two copies moved left by half: laid right to left, the second copy would
+  // sit to the left of the first and the loop would open on empty track.
+  test("the strip runs left to right whatever the page's direction", () => {
+    expect(rule(".strip")).toMatch(/direction:\s*ltr/);
+  });
+
+  test("the makers' marks too", () => {
+    expect(rule(".brands")).toMatch(/direction:\s*ltr/);
+  });
+
+  test("a card's words read in the page's direction again, by its dir attribute", () => {
+    expect(rule(".card:dir(rtl)")).toMatch(/direction:\s*rtl/);
+  });
+
+  test("nothing above the strip is pinned: the copy and the field follow the page", () => {
+    const pinned = [...css.matchAll(/([^{}]+)\{[^}]*direction:\s*ltr/g)].map((m) => m[1]!.trim());
+    expect(pinned.sort()).toEqual([".brands", ".strip"]);
+  });
+});

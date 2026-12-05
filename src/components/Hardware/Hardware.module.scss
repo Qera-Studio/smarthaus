@@ -168,6 +168,12 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     inline-size: $space-12;
   }
 
+  // Each arrow points the way it steps, which turns over in Arabic. The play
+  // and pause glyphs are not mirrored, by convention.
+  .arrow svg {
+    scale: var(--inline-sign) 1;
+  }
+
   // The glyph names the state the carousel is actually in, not only the
   // button's own toggle. Focus-within pauses it in .progress below, and
   // without this the pause glyph sat there while nothing advanced and gave
@@ -192,7 +198,8 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     block-size: 2px;
     inline-size: 100%;
     background-color: var(--color-accent);
-    transform-origin: left center;
+    // Grows from the start edge, the right in Arabic.
+    transform-origin: calc(50% - 50% * var(--inline-sign)) center;
     animation-name: hardware-progress;
     animation-duration: var(--hardware-interval);
     animation-timing-function: linear;

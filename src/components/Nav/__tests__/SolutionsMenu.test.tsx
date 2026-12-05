@@ -820,3 +820,21 @@ describe("the warm-up", () => {
     expect(mockPreload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("SolutionsMenu swiped in Arabic", () => {
+  // The menu runs right to left, so the next solution comes from the left.
+  beforeEach(() => document.documentElement.setAttribute("dir", "rtl"));
+  afterEach(() => document.documentElement.removeAttribute("dir"));
+
+  it("right moves to the next solution", () => {
+    const { media, links } = setup({ swipe: true });
+    swipe(media, 100, 100 + SWIPE_MIN_PX);
+    expect(activeLink(links)).toBe(1);
+  });
+
+  it("left moves to the previous one, wrapping from the first to the last", () => {
+    const { media, links } = setup({ swipe: true });
+    swipe(media, 200, 200 - SWIPE_MIN_PX);
+    expect(activeLink(links)).toBe(7);
+  });
+});

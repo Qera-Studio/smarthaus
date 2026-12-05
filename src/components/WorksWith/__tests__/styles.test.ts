@@ -96,8 +96,9 @@ describe("WorksWith.module.scss", () => {
       expect(diagram).toContain("max-inline-size: 36rem");
     });
 
-    it("runs left to right whatever the page's direction: it is a figure", () => {
-      expect(rule(".diagram")).toContain("direction: ltr");
+    it("follows the page's direction, mirrored in Arabic (2.1.0), from logical insets alone", () => {
+      expect(rule(".diagram")).not.toContain("direction:");
+      expect(compiled).not.toMatch(/[{;\s](left|right):/);
     });
 
     it("gives the column three rows whatever the count, so the middle always faces its middle", () => {
@@ -213,10 +214,11 @@ describe("WorksWith.module.scss", () => {
     it("then runs it across to the tab, brightest at its head", () => {
       const run = rule(".run");
       expect(run).toContain("transform: scaleX(0)");
-      expect(run).toContain("transform-origin: 0 50%");
+      // From the middle's side: the left, or the right in Arabic.
+      expect(run).toContain("transform-origin: calc(50% - 50% * var(--inline-sign)) 50%");
       expect(run).toContain("animation-name: works-run");
       expect(run).toContain(
-        "linear-gradient(to right, var(--works-glow) 60%, var(--works-glow-hot))",
+        "linear-gradient(calc(90deg * var(--inline-sign)), var(--works-glow) 60%, var(--works-glow-hot))",
       );
       expect(keyframes("works-run")).toContain("from, 20% { transform: scaleX(0); }");
     });

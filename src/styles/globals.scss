@@ -113,6 +113,14 @@
     scroll-behavior: smooth;
   }
 
+  // Arabic pages (2.1.0): the Arabic in Readex Pro, and the Latin inside it
+  // in Manrope, since Readex Pro is loaded for its Arabic alone. Body only,
+  // not every :lang(ar): an English page's toggle says العربية in the
+  // system's Arabic rather than fetch 23KB of font for one word.
+  body:lang(ar) {
+    font-family: var(--font-arabic), var(--font-sans), sans-serif;
+  }
+
   body {
     font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
     font-size: var(--font-size-base);
@@ -453,9 +461,10 @@ $reveal-word-wait: 400ms;
   }
 }
 
-// The 404 page (app/[lang]/not-found.tsx). Here rather than in a module of its
-// own: Next preloads the not-found page's stylesheet on every page, and every
-// visitor's browser warned that it went unused (2026-12-04).
+// The 404 pages (app/[lang]/not-found.tsx, and app/global-not-found.tsx for an
+// address no page answers). Here rather than in a module of their own: Next
+// preloads the not-found page's stylesheet on every page, and every visitor's
+// browser warned that it went unused (2026-12-04).
 @layer blocks {
   [data-not-found="page"] {
     display: grid;
@@ -492,8 +501,19 @@ $reveal-word-wait: 400ms;
     text-wrap: pretty;
   }
 
-  // The band is the Button component; this only places it.
+  // The 404 for an address no page answers says it in Arabic too, on an
+  // English page: the line wears the Arabic face, as an Arabic page's body does.
+  [data-not-found="body"]:lang(ar) {
+    font-family: var(--font-arabic), var(--font-sans), sans-serif;
+  }
+
+  // The band is the Button component; this only places it, and the two ways
+  // home side by side on that 404.
   [data-not-found="cta"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: $space-3;
     margin-block-start: $space-6;
   }
 }

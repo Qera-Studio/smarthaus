@@ -169,3 +169,38 @@ describe("AnnouncementBar", () => {
     expect(await renderMarkup(<AnnouncementBar />)).not.toContain("—");
   });
 });
+
+describe("the arrows in Arabic", () => {
+  // The row starts at the right: scrollLeft runs from 0 down to -600, and
+  // the next item is to the left.
+  beforeEach(() => document.documentElement.setAttribute("dir", "rtl"));
+  afterEach(() => document.documentElement.removeAttribute("dir"));
+
+  it("step forward one item at a time, leftwards", async () => {
+    await renderServer(<AnnouncementBar />);
+    const el = viewport();
+    sizeViewport(el, 300, 3);
+    const next = screen.getByRole("button", { name: "Next contact" });
+    fireEvent.click(next);
+    expect(el.scrollLeft).toBe(-300);
+    fireEvent.click(next);
+    expect(el.scrollLeft).toBe(-600);
+  });
+
+  it("wrap from the last item to the first", async () => {
+    await renderServer(<AnnouncementBar />);
+    const el = viewport();
+    sizeViewport(el, 300, 3);
+    el.scrollLeft = -600;
+    fireEvent.click(screen.getByRole("button", { name: "Next contact" }));
+    expect(Object.is(el.scrollLeft, -0) ? 0 : el.scrollLeft).toBe(0);
+  });
+
+  it("wrap from the first item back to the last", async () => {
+    await renderServer(<AnnouncementBar />);
+    const el = viewport();
+    sizeViewport(el, 300, 3);
+    fireEvent.click(screen.getByRole("button", { name: "Previous contact" }));
+    expect(el.scrollLeft).toBe(-600);
+  });
+});

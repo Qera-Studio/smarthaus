@@ -2,7 +2,7 @@
 
 import Image, { getImageProps } from "next/image";
 import { LocaleLink as Link } from "../LocaleLink";
-import { localePath } from "../../lib/locale";
+import { isRtl, localePath } from "../../lib/locale";
 import { usePage } from "../../lib/use-page";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -219,7 +219,8 @@ export function SolutionsMenu({
           press.current = null;
           if (Math.abs(dx) < SWIPE_MIN_PX) return;
           swiped.current = true;
-          step(dx < 0 ? 1 : -1);
+          // A finger moving left brings the next; in Arabic, moving right.
+          step(dx < 0 !== isRtl(media.current) ? 1 : -1);
         },
         onPointerCancel: () => {
           press.current = null;

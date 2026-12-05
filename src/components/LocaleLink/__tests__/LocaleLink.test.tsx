@@ -76,4 +76,35 @@ describe("LocaleLink", () => {
     expect(link).toHaveAttribute("aria-current", "page");
     expect(link).toHaveAttribute("href", "/ar/faq");
   });
+
+  describe("with its language fixed, as on the 404 that is both", () => {
+    const fixed = (locale: "en" | "ar") => {
+      const { unmount } = render(
+        <LocaleLink href="/" locale={locale}>
+          Home
+        </LocaleLink>,
+      );
+      const href = screen.getByRole("link", { name: "Home" }).getAttribute("href");
+      unmount();
+      return href;
+    };
+
+    it.each(["/ar/nothing", "/nothing", "/en/nothing"])(
+      "on %s, keeps English English and Arabic Arabic",
+      (path) => {
+        mockPath = path;
+        expect([fixed("en"), fixed("ar")]).toEqual(["/", "/ar"]);
+      },
+    );
+
+    it("never hands next/link its own locale prop, which means another thing there", () => {
+      mockPath = "/ar/nothing";
+      render(
+        <LocaleLink href="/" locale="en">
+          Home
+        </LocaleLink>,
+      );
+      expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("locale");
+    });
+  });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import { isRtl } from "../../lib/locale";
 import { usePage } from "../../lib/use-page";
 import {
   useEffect,
@@ -119,9 +120,11 @@ export function Wiring({ centre, nodes }: Props) {
   };
 
   // The arrows walk the middle and the tabs, in order; Enter and Space are
-  // the buttons' own.
+  // the buttons' own. Left and right swap in Arabic, where the diagram is
+  // mirrored and the tabs lie to the middle's left.
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const across = isRtl(root.current) ? -1 : 1;
+    const step = { ArrowRight: across, ArrowDown: 1, ArrowLeft: -across, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
     const all = Array.from(root.current!.querySelectorAll<HTMLButtonElement>("[data-node]"));

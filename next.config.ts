@@ -10,6 +10,15 @@ const withBundleAnalyzer = bundleAnalyzer({
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
+  // The 404 for an address no page answers, served before any layout
+  // (src/app/global-not-found.tsx). Experimental in Next 16, and the way its
+  // docs give for a root layout under a dynamic segment, which [lang] is: a
+  // notFound() thrown under it while a page is rendered on request leaves an
+  // empty error shell, blank without JavaScript. e2e/not-found.spec.ts reads
+  // the page with JavaScript off, so a Next upgrade that changes this fails
+  // there.
+  experimental: { globalNotFound: true },
+
   images: {
     // WebP only. With AVIF first, `next start` on CI's Linux intermittently
     // hung encoding one photo's AVIF (hero/process/1.2.jpg at 640px) and never
@@ -58,7 +67,8 @@ const nextConfig: NextConfig = {
   // addresses are sent to /en inside the app; /ar is matched as it is. After
   // the files, so public/, the icons, robots.txt and the sitemap are served as
   // they are, and before the dynamic routes, so /about is never read as a
-  // language. An address no page answers lands on [lang]/[...rest], the 404.
+  // language. An address no page answers matches no route, and Next serves
+  // src/app/global-not-found.tsx (experimental.globalNotFound, below).
   async rewrites() {
     return {
       beforeFiles: [],

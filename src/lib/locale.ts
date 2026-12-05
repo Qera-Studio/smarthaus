@@ -12,6 +12,15 @@ export const isLocale = (value: unknown): value is Locale =>
 
 export const direction = (locale: Locale): "ltr" | "rtl" => (locale === "ar" ? "rtl" : "ltr");
 
+/**
+ * Whether an element is in right-to-left text, by the dir attribute the
+ * layout sets on <html>: what a sideways gesture, an arrow key or scrollLeft
+ * means flips with it. Not the computed CSS direction, which the hero strip
+ * pins to ltr for its loop.
+ */
+export const isRtl = (el: Element | null | undefined): boolean =>
+  el?.closest("[dir]")?.getAttribute("dir") === "rtl";
+
 /** The language tags search and sharing use: hreflang, og:locale. */
 export const HREFLANG: Readonly<Record<Locale, string>> = { en: "en", ar: "ar" };
 export const OG_LOCALE: Readonly<Record<Locale, string>> = { en: "en_AE", ar: "ar_AE" };

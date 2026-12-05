@@ -1,5 +1,8 @@
 import styles from "./RollingText.module.scss";
 
+/** Scripts whose letters join, which a span per letter would break apart. */
+const JOINED = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
 type RollingTextProps = {
   children: string;
   /** Seconds between each character starting its roll. */
@@ -38,6 +41,10 @@ export function RollingText({
   by = "letter",
   className,
 }: RollingTextProps) {
+  // Arabic is joined writing: a letter in a span of its own takes its
+  // isolated form, so the word would roll in as separate letters. Arabic
+  // rolls as one piece, shaped as it is written (2.1.0).
+  const whole = by === "word" || JOINED.test(children);
   return (
     <span
       className={[styles.roll, className].filter(Boolean).join(" ")}
@@ -52,7 +59,7 @@ export function RollingText({
       <span className={styles.label}>{children}</span>
 
       <span className={styles.animation} aria-hidden="true">
-        {by === "word" ? (
+        {whole ? (
           <span className={styles.char}>{children}</span>
         ) : (
           [...children].map((char, i) => (

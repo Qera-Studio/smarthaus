@@ -328,6 +328,24 @@ describe("Wiring", () => {
       expect(document.activeElement).toBe(all[0]);
     });
 
+    it("swaps left and right in Arabic, where the diagram is mirrored", () => {
+      document.documentElement.setAttribute("dir", "rtl");
+      try {
+        draw();
+        const all = buttons();
+        act(() => all[1]!.focus());
+        fireEvent.keyDown(all[1]!, { key: "ArrowLeft" });
+        expect(document.activeElement).toBe(all[2]);
+        fireEvent.keyDown(all[2]!, { key: "ArrowRight" });
+        expect(document.activeElement).toBe(all[1]);
+        // Up and down are not turned.
+        fireEvent.keyDown(all[1]!, { key: "ArrowDown" });
+        expect(document.activeElement).toBe(all[2]);
+      } finally {
+        document.documentElement.removeAttribute("dir");
+      }
+    });
+
     it("moves focus without picking: Enter and Space are the buttons' own", () => {
       draw();
       fireEvent.keyDown(buttons()[0]!, { key: "ArrowDown" });

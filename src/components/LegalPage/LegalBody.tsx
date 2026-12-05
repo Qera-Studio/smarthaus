@@ -52,7 +52,11 @@ function renderInline(node: PtInline, ctx: Context): ReactNode {
     case "email":
       return <a href={`mailto:${contact.email}`}>{contact.email}</a>;
     case "phone":
-      return <a href={`tel:${contact.phoneE164}`}>{contact.phoneDisplay}</a>;
+      return (
+        <a href={`tel:${contact.phoneE164}`} dir="ltr">
+          {contact.phoneDisplay}
+        </a>
+      );
     case "whatsapp":
       return (
         <a
@@ -60,7 +64,7 @@ function renderInline(node: PtInline, ctx: Context): ReactNode {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {node.label ?? contact.phoneDisplay}
+          {node.label ?? <bdi dir="ltr">{contact.phoneDisplay}</bdi>}
           <span className="visually-hidden">{ui(ctx.locale).newTab}</span>
         </a>
       );
@@ -186,7 +190,15 @@ function renderNode(node: PtNode, ctx: Context): ReactNode {
           caption={node.caption}
           rows={node.rows.map((row) => ({
             label: row.label,
-            value: row.contact ? contactText(row.contact, ctx) : (row.value ?? ""),
+            // A number or an address reads left to right in Arabic too.
+            value:
+              row.contact === "phone" || row.contact === "email" ? (
+                <bdi dir="ltr">{contactText(row.contact, ctx)}</bdi>
+              ) : row.contact ? (
+                contactText(row.contact, ctx)
+              ) : (
+                (row.value ?? "")
+              ),
           }))}
         />
       );

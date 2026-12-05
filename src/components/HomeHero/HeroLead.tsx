@@ -74,6 +74,8 @@ export function HeroLead({ cta }: { cta: string }) {
           id="hero-email"
           name="email"
           type="email"
+          // Typed left to right in Arabic too: an address and a number are.
+          dir="ltr"
           inputMode="email"
           autoComplete="email"
           placeholder={t.heroLead.placeholder}

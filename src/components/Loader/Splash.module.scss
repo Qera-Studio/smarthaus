@@ -103,8 +103,9 @@
     block-size: 100%;
     inline-size: 100%;
     background-color: var(--color-text-primary);
-    // No logical equivalent of transform-origin yet; the RTL follow-up for V2.
-    transform-origin: left center;
+    // No logical transform-origin, so the sign picks the start edge: the
+    // right in Arabic.
+    transform-origin: calc(50% - 50% * var(--inline-sign)) center;
     scale: var(--splash-progress, 0) 1;
   }
 

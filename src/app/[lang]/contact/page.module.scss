@@ -224,7 +224,8 @@ $checkbox-size: 18px;
     // so the stroke colour is stated here.
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23523c2a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right center;
+    // At the end edge, over padding-inline-end: the left in Arabic.
+    background-position: calc(50% + 50% * var(--inline-sign)) center;
     background-size: 16px 16px;
 
     // The open list. Chrome 135+ and Edge render it from CSS once the control

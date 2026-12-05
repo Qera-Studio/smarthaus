@@ -97,3 +97,36 @@ describe("RollingText", () => {
     expect(container.querySelector('[aria-hidden="true"]')!.children).toHaveLength(3);
   });
 });
+
+describe("RollingText in Arabic", () => {
+  // A letter alone in a span takes its isolated form: "الحلول" would roll in
+  // as ا ل ح ل و ل, unjoined. Arabic rolls as one piece.
+  const animated = (text: string) =>
+    render(<RollingText>{text}</RollingText>).container.querySelector('[aria-hidden="true"]')!;
+
+  it.each(["الحلول", "سياسة الخصوصية", "ملفات تعريف الارتباط"])(
+    "rolls %s whole, shaped",
+    (text) => {
+      const roll = animated(text);
+      expect(roll.children).toHaveLength(1);
+      expect(roll.children[0]!.textContent).toBe(text);
+    },
+  );
+
+  it("rolls a label that mixes the brand's name into Arabic whole too", () => {
+    expect(animated("تواصل مع Smarthaus").children).toHaveLength(1);
+  });
+
+  it("keeps the real text for a screen reader, once", () => {
+    render(
+      <a href="/ar/solutions">
+        <RollingText>الحلول</RollingText>
+      </a>,
+    );
+    expect(screen.getByRole("link")).toHaveAccessibleName("الحلول");
+  });
+
+  it("still rolls Latin text by letter", () => {
+    expect(animated("Pricing").children).toHaveLength(7);
+  });
+});

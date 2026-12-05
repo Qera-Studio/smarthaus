@@ -678,3 +678,54 @@ describe("HardwareStage", () => {
     expect(mediaRemoved).toBe(1);
   });
 });
+
+describe("HardwareStage in Arabic", () => {
+  // The tabs run right to left, so the next one is to the left: the arrow
+  // keys, a swipe and a trackpad's sideways gesture all turn over. Up and
+  // down do not (WAI-ARIA's tabs pattern).
+  beforeEach(() => document.documentElement.setAttribute("dir", "rtl"));
+  afterEach(() => document.documentElement.removeAttribute("dir"));
+
+  it.each([
+    ["ArrowLeft", 1],
+    ["ArrowRight", 2],
+    ["ArrowDown", 1],
+    ["ArrowUp", 2],
+  ])("%s from the first tab selects and focuses tab %i", (key, expected) => {
+    render(<HardwareStage items={ITEMS} href="/solutions" />);
+    fireEvent.keyDown(tab("Cameras"), { key });
+    expect(selected()).toBe(expected);
+    expect(screen.getAllByRole("tab")[expected]).toHaveFocus();
+  });
+
+  it("a finger moving right brings the next slide in", () => {
+    render(<HardwareStage items={ITEMS} href="/solutions" />);
+    swipe(120);
+    expect(selected()).toBe(1);
+  });
+
+  it("a finger moving left goes back, wrapping to the last", () => {
+    render(<HardwareStage items={ITEMS} href="/solutions" />);
+    swipe(-120);
+    expect(selected()).toBe(ITEMS.length - 1);
+  });
+
+  it("a trackpad's sideways gesture steps the other way too", () => {
+    jest.useFakeTimers();
+    try {
+      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const event = new WheelEvent("wheel", {
+        deltaX: -WHEEL_STEP_PX,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        stage().dispatchEvent(event);
+      });
+      expect(event.defaultPrevented).toBe(true);
+      expect(selected()).toBe(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

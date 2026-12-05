@@ -358,6 +358,8 @@ $hero-lede-words: 24;
     margin-inline: calc(50% - 50vw);
     padding-block: $space-4;
     overflow: hidden;
+    // Left to right in Arabic too, as the strip below.
+    direction: ltr;
   }
 
   .brandTrack {
@@ -460,6 +462,11 @@ $hero-lede-words: 24;
     overflow: hidden;
     // So a card can size from the height this comes to (.card).
     container-type: size;
+    // Left to right in Arabic too (2.1.0). The loop moves two copies left by
+    // half, which laid right to left would open a gap; and pictures have no
+    // reading order. Each card's words read right to left again (.card), and
+    // StripControls' scrollLeft and drag stay in this one direction.
+    direction: ltr;
   }
 
   // Two copies of the list side by side. Moving the pair left by half its
@@ -688,6 +695,12 @@ $hero-lede-words: 24;
     inline-size: calc(100cqb * 4 / 3);
     overflow: hidden;
     isolation: isolate;
+
+    // The page's own direction for the words, out of the strip's ltr:
+    // :dir() reads the dir attribute, which the strip's CSS does not change.
+    &:dir(rtl) {
+      direction: rtl;
+    }
 
     // The blur, behind the shade: one full blur, masked from nothing at the
     // top to all of it at the foot. On the card, not inside .overlay: an

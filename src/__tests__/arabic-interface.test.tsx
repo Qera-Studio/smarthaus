@@ -47,9 +47,12 @@ afterEach(() => {
   jest.mocked(lang).mockResolvedValue("en");
 });
 
-/** Every link on the page that goes to another page of this site. */
+/**
+ * Every link to another page of this site in the page's own language: not a
+ * file, and not the toggle, whose hrefLang says it goes to the other one.
+ */
 const internalLinks = (root: HTMLElement) =>
-  Array.from(root.querySelectorAll<HTMLAnchorElement>("a[href^='/']")).filter(
+  Array.from(root.querySelectorAll<HTMLAnchorElement>("a[href^='/']:not([hreflang])")).filter(
     (link) => !/\.[a-z0-9]+$/i.test(link.getAttribute("href")!.split(/[?#]/)[0]!),
   );
 
@@ -110,6 +113,57 @@ describe("the contact bar on an Arabic page", () => {
     expect(new URL(link.href).searchParams.get("text")).toBe(
       t.pageMessage("https://smarthaus.ae/ar/pricing"),
     );
+  });
+});
+
+describe("the language toggle on an Arabic page", () => {
+  it.each([
+    ["contact bar", () => renderServer(<AnnouncementBar />)],
+    ["footer", () => renderServer(<Footer />)],
+  ])("is in the %s, offering this page in English", async (_, draw) => {
+    mockPathname = "/ar/pricing";
+    await draw();
+    const toggle = screen.getByRole("link", { name: "English" });
+    expect(toggle).toHaveAttribute("href", "/pricing");
+    expect(toggle).toHaveAttribute("lang", "en");
+  });
+
+  it("is the only link in the footer that leaves the Arabic site", async () => {
+    const { container } = await renderServer(<Footer />);
+    const out = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[href^='/']")).filter(
+      (link) =>
+        !link.getAttribute("href")!.startsWith("/ar") &&
+        !/\.[a-z0-9]+$/i.test(link.getAttribute("href")!),
+    );
+    expect(out.map((link) => link.getAttribute("hreflang"))).toEqual(["en"]);
+  });
+});
+
+describe("numbers and addresses on an Arabic page", () => {
+  // In a right-to-left line "+971 54 375 5150" would lose its + to the end.
+  const PHONE = SITE_SETTINGS.contact.phoneDisplay;
+
+  it("isolates every number and address in the contact bar left to right", async () => {
+    const { container } = await renderServer(<AnnouncementBar />);
+    const isolated = Array.from(container.querySelectorAll('bdi[dir="ltr"]')).map(
+      (el) => el.textContent,
+    );
+    expect(isolated).toEqual([PHONE, SITE_SETTINGS.contact.email, PHONE]);
+  });
+
+  it("sets the footer's number and address left to right", async () => {
+    const { container } = await renderServer(<Footer />);
+    expect(
+      container.querySelector(`a[href="tel:${SITE_SETTINGS.contact.phoneE164}"]`),
+    ).toHaveAttribute("dir", "ltr");
+    expect(
+      container.querySelector(`a[href="mailto:${SITE_SETTINGS.contact.email}"]`),
+    ).toHaveAttribute("dir", "ltr");
+  });
+
+  it("types the newsletter address left to right", async () => {
+    await renderServer(<Footer />);
+    expect(screen.getByLabelText(t.emailAddress)).toHaveAttribute("dir", "ltr");
   });
 });
 

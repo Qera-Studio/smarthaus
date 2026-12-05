@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { HardwareItem } from "../../sanity/types";
 import { Button } from "../Button";
 import styles from "./Hardware.module.scss";
+import { isRtl } from "@/lib/locale";
 import { latestEntry } from "@/lib/observer";
 import { altFor } from "@/lib/picture-alt";
 import { usePage } from "@/lib/use-page";
@@ -181,8 +182,9 @@ export function HardwareStage({ items, href }: Props) {
       if (Math.abs(travel) < WHEEL_STEP_PX) return;
       spent = true;
       peak = low = size;
-      // Fingers moving left scroll content right: positive deltaX is next.
-      stepRef.current(travel > 0 ? 1 : -1);
+      // Fingers moving left scroll content right: positive deltaX is next,
+      // and previous in Arabic, where the tabs run leftwards.
+      stepRef.current(travel > 0 !== isRtl(el) ? 1 : -1);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
@@ -218,8 +220,9 @@ export function HardwareStage({ items, href }: Props) {
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) <= Math.abs(dy)) return;
-    // Finger moving left pulls the next slide in, as on any phone.
-    step(dx < 0 ? 1 : -1);
+    // Finger moving left pulls the next slide in, as on any phone; in
+    // Arabic the next is to the left, so a finger moving right brings it.
+    step(dx < 0 !== isRtl(root.current) ? 1 : -1);
   };
 
   const onKeyDown = (event: React.KeyboardEvent, index: number) => {
@@ -227,13 +230,18 @@ export function HardwareStage({ items, href }: Props) {
       const tabs = bar.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
       tabs?.[i]?.focus();
     };
+    // Left and right swap in Arabic, where the next tab is to the left
+    // (WAI-ARIA's tabs pattern); up and down do not.
+    const rtl = isRtl(bar.current);
+    const nextKey = rtl ? "ArrowLeft" : "ArrowRight";
+    const previousKey = rtl ? "ArrowRight" : "ArrowLeft";
     let target: number | null = null;
     switch (event.key) {
-      case "ArrowRight":
+      case nextKey:
       case "ArrowDown":
         target = (index + 1) % items.length;
         break;
-      case "ArrowLeft":
+      case previousKey:
       case "ArrowUp":
         target = (index - 1 + items.length) % items.length;
         break;

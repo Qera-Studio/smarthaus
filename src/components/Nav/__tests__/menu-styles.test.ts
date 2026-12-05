@@ -99,7 +99,10 @@ describe("Nav.module.scss: the Solutions menu", () => {
       expect(menu).toMatch(/position:\s*absolute/);
       expect(menu).toMatch(/inline-size:\s*var\(--nav-stuck-size\)/);
       expect(menu).toMatch(/inset-inline-start:\s*50%/);
-      expect(menu).toMatch(/translate:\s*-50% var\(--nav-menu-gap\)/);
+      // Back by half along the inline axis: rightwards in Arabic (--inline-sign).
+      expect(menu).toMatch(
+        /translate:\s*calc\(-50% \* var\(--inline-sign\)\) var\(--nav-menu-gap\)/,
+      );
       // The capsule's own width is the same token.
       expect(rule(".nav[data-stuck]", desktop())).toMatch(
         /max-inline-size:\s*var\(--nav-stuck-size\)/,
@@ -159,7 +162,7 @@ describe("Nav.module.scss: the Solutions menu", () => {
 
     test("closes its gap and drops the frame between it and the shrunk bar", () => {
       const stuck = rule(".nav[data-stuck] .menu", desktop());
-      expect(stuck).toMatch(/translate:\s*-50% 0/);
+      expect(stuck).toMatch(/translate:\s*calc\(-50% \* var\(--inline-sign\)\) 0/);
       expect(stuck).toMatch(/border-block-start-color:\s*transparent/);
       expect(rule(".nav[data-stuck][data-menu]", desktop())).toMatch(
         /border-block-end-color:\s*transparent/,
@@ -440,13 +443,16 @@ describe("Nav.module.scss: the Solutions menu", () => {
 
     test("the links leave to the left at once", () => {
       const away = rule(".nav[data-sub] .panelLinks", phone());
-      expect(away).toMatch(/translate:\s*-100% 0/);
+      // Towards the start edge: the right in Arabic.
+      expect(away).toMatch(/translate:\s*calc\(-100% \* var\(--inline-sign\)\) 0/);
       expect(away).toMatch(/opacity:\s*0/);
       expect(away).toMatch(/transition-delay:\s*0s/);
     });
 
     test("the solutions arrive from the right once the height has nearly settled", () => {
-      expect(rule(".subInner", phone())).toMatch(/translate:\s*100% 0/);
+      expect(rule(".subInner", phone())).toMatch(
+        /translate:\s*calc\(100% \* var\(--inline-sign\)\) 0/,
+      );
       const arrive = rule(".nav[data-sub] .subInner", phone());
       expect(arrive).toMatch(/translate:\s*0 0/);
       expect(arrive).toMatch(/opacity:\s*1/);

@@ -90,6 +90,12 @@ describe("the enquiry form's language", () => {
     expect(document.body.textContent).toContain("⁨+971501234567⁩");
   });
 
+  it("types the address and the number left to right, whatever the page's direction", () => {
+    const { container } = render(<ContactForm {...FORM} />);
+    expect(container.querySelector('input[type="email"]')).toHaveAttribute("dir", "ltr");
+    expect(container.querySelector('input[type="tel"]')).toHaveAttribute("dir", "ltr");
+  });
+
   it("says a refused send in Arabic", async () => {
     await submitWith({ status: "failed", reason: "rate-limited", values: {} });
     expect(document.body.textContent).toContain(t.form.rateLimited);
@@ -114,6 +120,12 @@ describe("the hero's email field's language", () => {
       "placeholder",
       t.heroLead.placeholder,
     );
+  });
+
+  it("types the address left to right", () => {
+    mockPathname = "/ar";
+    render(<HeroLead cta="احجز زيارة للموقع" />);
+    expect(screen.getByRole("textbox")).toHaveAttribute("dir", "ltr");
   });
 
   it("posts the language with the address", async () => {

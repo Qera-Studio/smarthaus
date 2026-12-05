@@ -639,10 +639,11 @@
       border-color: #{$brown-100};
     }
 
-    // Logical translate, so the knob travels toward the end edge in RTL too.
-    // 52 - 22 - 3 - 3 = 24, less the two 1px borders.
+    // Toward the end edge, which is the left in Arabic (translate has no
+    // logical form, so the sign turns it). 52 - 22 - 3 - 3 = 24, less the two
+    // 1px borders.
     &:checked::after {
-      translate: 22px 0;
+      translate: calc(22px * var(--inline-sign)) 0;
       background-color: var(--color-bg-inverse-strong);
     }
 

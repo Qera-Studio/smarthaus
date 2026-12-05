@@ -528,3 +528,48 @@ test.describe("404 motion gates", () => {
     await context.close();
   });
 });
+
+test.describe("404 for an address no page answers, in both languages", () => {
+  // One page for both (src/app/global-not-found.tsx): built once, before any
+  // layout, so nothing tells it which language was asked for. Read here with
+  // JavaScript off, because a notFound() thrown under [lang] left an empty
+  // error shell (2026-12-04), and an experimental Next flag now prevents it.
+  for (const path of [MISSING, "/ar/this-page-does-not-exist", "/solutions/a/b"]) {
+    test(`${path} answers 404 with the whole page in its HTML`, async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      const page = await context.newPage();
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.locator("h1")).toHaveText("404");
+      await expect(page.locator('[data-not-found="body"]')).toHaveText([
+        "Oops, looks like this page does not exist.",
+        "يبدو أن هذه الصفحة غير موجودة.",
+      ]);
+      await expect(page.locator('[data-not-found="body"][lang="ar"]')).toHaveAttribute(
+        "dir",
+        "rtl",
+      );
+      await expect(page.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+      await expect(page.getByRole("link", { name: "العودة إلى الرئيسية" })).toHaveAttribute(
+        "href",
+        "/ar",
+      );
+      await context.close();
+    });
+  }
+
+  test("sets its Arabic line in the Arabic face", async ({ page }) => {
+    await page.goto("/ar/this-page-does-not-exist");
+    await expect(page.locator('[data-not-found="body"][lang="ar"]')).toHaveCSS(
+      "font-family",
+      /Readex/,
+    );
+  });
+
+  test("passes axe accessibility checks on an Arabic address", async ({ page }) => {
+    await page.goto("/ar/this-page-does-not-exist");
+    await expectAccessible(page);
+  });
+});

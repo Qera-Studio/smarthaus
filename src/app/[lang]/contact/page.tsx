@@ -103,7 +103,8 @@ export default async function ContactPage() {
                   href={href}
                   {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 >
-                  {value}
+                  {/* A number or an address, left to right in Arabic too. */}
+                  <bdi dir="ltr">{value}</bdi>
                   {external && <span className="visually-hidden">{t.newTab}</span>}
                 </a>
               </li>

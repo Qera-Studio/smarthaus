@@ -61,7 +61,8 @@
         inset-inline-start: 50%;
         inline-size: max(100%, var(--size-touch-target));
         block-size: max(100%, var(--size-touch-target));
-        translate: -50% -50%;
+        // Back by half along the inline axis, which is rightwards in Arabic.
+        translate: calc(-50% * var(--inline-sign)) -50%;
       }
     }
 
@@ -99,6 +100,8 @@
         background-color: transparent;
         background-image: linear-gradient(var(--button-ground), var(--button-ground));
         background-repeat: no-repeat;
+        // Grown from the start edge: the left, or the right in Arabic.
+        background-position: calc(50% - 50% * var(--inline-sign)) 0;
         border-color: var(--button-ground);
         animation-name: button-swipe;
         animation-duration: 300ms;

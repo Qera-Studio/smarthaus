@@ -413,6 +413,8 @@
       background-color: transparent;
       background-image: linear-gradient(var(--nav-cta-bg), var(--nav-cta-bg));
       background-repeat: no-repeat;
+      // From the start edge, the right in Arabic.
+      background-position: calc(50% - 50% * var(--inline-sign)) 0;
       animation-name: nav-cta-swipe;
       animation-duration: 300ms;
       animation-timing-function: var(--ease-in-out);
@@ -876,7 +878,9 @@
       inset-block-start: calc(100% + 1px);
       inset-inline-start: 50%;
       inline-size: var(--nav-stuck-size);
-      translate: -50% var(--nav-menu-gap);
+      // Centred on the header in both directions: inset-inline-start is the
+      // right in Arabic, so the half goes back the other way.
+      translate: calc(-50% * var(--inline-sign)) var(--nav-menu-gap);
       // Height by the 0fr/1fr row, as the phone menu opens.
       display: grid;
       grid-template-rows: 0fr;
@@ -984,7 +988,7 @@
     // which the joined pair no longer needs: only the bar's 8px padding lies
     // between the link and the panel, and the close delay covers it).
     .nav[data-stuck] .menu {
-      translate: -50% 0;
+      translate: calc(-50% * var(--inline-sign)) 0;
       border-block-start-color: transparent;
       clip-path: inset(0 -#{$space-12} -#{$space-12});
     }
@@ -1394,11 +1398,12 @@
     }
 
     // The links leave to the left, the solutions arrive from the right, and
-    // Back reverses it. The base rules are the links' side: the solutions
-    // leave at once and the links return after the height has changed.
+    // Back reverses it; in Arabic the other way round, towards the end edge.
+    // The base rules are the links' side: the solutions leave at once and the
+    // links return after the height has changed.
     .subInner {
       opacity: 0;
-      translate: 100% 0;
+      translate: calc(100% * var(--inline-sign)) 0;
       transition-property: opacity, translate;
       transition-duration: var(--nav-sub-slide);
       transition-timing-function: var(--nav-expand-ease);
@@ -1413,7 +1418,7 @@
 
     .nav[data-sub] .panelLinks {
       opacity: 0;
-      translate: -100% 0;
+      translate: calc(-100% * var(--inline-sign)) 0;
       transition-delay: 0s;
     }
 
@@ -1446,6 +1451,8 @@
         fill: none;
         stroke: currentColor;
         stroke-width: 1.5;
+        // Back points to the start edge: right in Arabic.
+        scale: var(--inline-sign) 1;
         stroke-linecap: round;
         stroke-linejoin: round;
       }

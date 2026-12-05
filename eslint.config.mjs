@@ -12,6 +12,14 @@ const eslintConfig = defineConfig([
     rules: jsxA11y.flatConfigs.recommended.rules,
   },
   {
+    // Unit tests render plain <a> fixtures (an IntersectionObserver target, a
+    // link to measure). Under the [lang] root layout, Next's rule reads
+    // /[lang] as every one-segment address, so each fixture's href looked
+    // like a page of the site (found 2026-12-04). The site's own code keeps it.
+    files: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
+    rules: { "@next/next/no-html-link-for-pages": "off" },
+  },
+  {
     // Specs take `test` from e2e/fixtures.ts, which switches the hero's villa
     // off unless a spec opts in. Importing it from @playwright/test skips that.
     // And they run axe only through e2e/checks.ts, so no suite can run a

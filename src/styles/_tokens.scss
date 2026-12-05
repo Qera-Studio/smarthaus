@@ -7,6 +7,18 @@
 // stay in _variables.scss; what the browser reads at run time is here.
 @use "variables" as *;
 
+// Which way the inline axis runs (2.1.0): 1 in English, -1 in Arabic. What
+// CSS has no logical form for (a translate along x, a transform-origin, a
+// background-position, a chevron's mirror) multiplies by it, so one rule
+// serves both directions without a :dir() variant and its specificity.
+:root {
+  --inline-sign: 1;
+}
+
+:root[dir="rtl"] {
+  --inline-sign: -1;
+}
+
 :root {
   // L0 primitives — available but not for direct component use
   --brown-950: #{$brown-950};

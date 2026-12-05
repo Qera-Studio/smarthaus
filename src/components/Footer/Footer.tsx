@@ -9,6 +9,7 @@ import { getSettings } from "../../sanity/content";
 import { PreferencesLink } from "../Consent";
 import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
+import { LanguageToggle } from "../LanguageToggle";
 import { WhatsAppLink } from "../WhatsAppLink";
 import { BrandArt } from "./BrandArt";
 import { SOCIAL_ICONS } from "./socials";
@@ -94,6 +95,8 @@ export async function Footer() {
                 id="footer-email"
                 className={styles.input}
                 type="email"
+                // Typed left to right in Arabic too: an address and a number are.
+                dir="ltr"
                 name="email"
                 autoComplete="email"
                 placeholder={text.newsletterPlaceholder}
@@ -113,12 +116,13 @@ export async function Footer() {
             <h2 className={styles.contactTitle}>{text.contactTitle}</h2>
             <ul className={styles.contactList}>
               <li>
-                <a className={styles.contactItem} href={`tel:${contact.phoneE164}`}>
+                {/* dir isolates the number left to right in Arabic too. */}
+                <a className={styles.contactItem} href={`tel:${contact.phoneE164}`} dir="ltr">
                   <RollingText>{contact.phoneDisplay}</RollingText>
                 </a>
               </li>
               <li>
-                <a className={styles.contactItem} href={`mailto:${contact.email}`}>
+                <a className={styles.contactItem} href={`mailto:${contact.email}`} dir="ltr">
                   <RollingText>{contact.email}</RollingText>
                 </a>
               </li>
@@ -223,17 +227,21 @@ export async function Footer() {
             </ul>
           </nav>
 
-          <p className={styles.credit}>
-            <a
-              className={styles.creditLink}
-              href={text.creditHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <RollingText>{text.credit}</RollingText>
-              <span className="visually-hidden">{t.newTab}</span>
-            </a>
-          </p>
+          <div className={styles.end}>
+            {/* The other language, as in the contact bar (2.1.0). */}
+            <LanguageToggle className={styles.toggle} />
+            <p className={styles.credit}>
+              <a
+                className={styles.creditLink}
+                href={text.creditHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <RollingText>{text.credit}</RollingText>
+                <span className="visually-hidden">{t.newTab}</span>
+              </a>
+            </p>
+          </div>
         </div>
 
         {/* Decorative: the brand name is already the accessible name of the

@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, HREFLANG, LOCALES, OG_LOCALE, localePath, type Locale } from "./locale";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { Picture } from "../sanity/localize";
 
 /**
@@ -14,6 +14,16 @@ import type { Picture } from "../sanity/localize";
  */
 
 export const SITE_NAME = "Smarthaus";
+
+// themeColor paints the browser chrome (mobile Safari/Chrome address bar) to
+// match --color-bg-canvas, so the viewport reads as one surface. No
+// maximumScale or userScalable limits — pinch-zoom is a WCAG 1.4.4 requirement.
+// Here, not in the layout, because the 404 for an address no page answers
+// has its own <html> and wears the same.
+export const SITE_VIEWPORT: Viewport = {
+  themeColor: "#f8f5f0",
+  colorScheme: "light",
+};
 
 /**
  * What the card shows, as a picture: the mark and wordmark, the ground, and

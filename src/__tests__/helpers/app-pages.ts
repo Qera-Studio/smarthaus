@@ -12,7 +12,7 @@ const APP = join(__dirname, "../../app/[lang]");
  * Every page under src/app/[lang], as [route, file, slug], by its English
  * address: [lang] is the locale, and English has no prefix. A [slug] page is
  * one file for many routes, listed once per seeded article or solution page.
- * The catch-all is the 404, not a page. Three places even with no slug:
+ * Three places even with no slug:
  * it.each hands a row's missing argument the test's done callback.
  */
 export function appPages(): [string, string, string | undefined][] {
@@ -21,7 +21,7 @@ export function appPages(): [string, string, string | undefined][] {
     for (const name of readdirSync(dir)) {
       const full = join(dir, name);
       if (statSync(full).isDirectory()) {
-        if (name !== "__tests__" && name !== "[...rest]") walk(full);
+        if (name !== "__tests__") walk(full);
       } else if (name === "page.tsx") {
         const rel = relative(APP, dir).split(sep).join("/");
         const route = rel ? `/${rel}` : "/";

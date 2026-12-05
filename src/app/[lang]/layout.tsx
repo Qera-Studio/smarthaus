@@ -1,6 +1,5 @@
-import { OG_IMAGES, SITE_NAME } from "../../lib/metadata";
+import { OG_IMAGES, SITE_NAME, SITE_VIEWPORT } from "../../lib/metadata";
 import type { Metadata, Viewport } from "next";
-import { Manrope, Readex_Pro } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -24,29 +23,17 @@ import { CONSENT_BOOT_SCRIPT } from "../../lib/consent-boot";
 import { LOCALES, OG_LOCALE, direction, isLocale, type Locale } from "../../lib/locale";
 import { ui } from "../../content/ui";
 import { LocaleProvider } from "../../components/Locale/LocaleProvider";
+import { FONT_VARIABLES } from "../../lib/fonts";
 
-const manrope = Manrope({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-// The Arabic face (2.1.0, Shivanshu's pick). Only the Arabic pages use it
-// (globals.scss, :lang(ar)), so it is never preloaded: an English page never
-// asks for it, and an Arabic one finds it through its stylesheet.
-const readex = Readex_Pro({
-  variable: "--font-arabic",
-  subsets: ["arabic"],
-  display: "swap",
-  preload: false,
-});
-
-// Every page in both languages: /fr is an English 404, since the rewrite in
-// next.config.ts sends it to /en/fr and [...rest] answers it. No
-// `dynamicParams = false` here: Next applies it to every segment below, so
-// [...rest] and an unknown article never rendered and every 404 came back as
-// an empty error shell, blank without JavaScript (found 2026-12-04). The
-// rewrite only ever hands this layout en or ar, and localeOf 404s the rest.
+// Every page in both languages. An address no page answers is not this
+// layout's: the rewrite in next.config.ts sends /fr to /en/fr, no route
+// matches it, and Next serves src/app/global-not-found.tsx. A catch-all here
+// that called notFound() was tried first: a notFound() thrown while a page is
+// rendered on request escapes server rendering in Next 16, so every such 404
+// came back as an empty error shell, blank without JavaScript (found
+// 2026-12-04). No `dynamicParams = false` either: Next applies it to every
+// segment below, an unknown article included. The rewrite only ever hands
+// this layout en or ar, and localeOf 404s the rest.
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
 }
@@ -116,13 +103,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   };
 }
 
-// themeColor paints the browser chrome (mobile Safari/Chrome address bar) to
-// match --color-bg-canvas, so the viewport reads as one surface. No
-// maximumScale or userScalable limits — pinch-zoom is a WCAG 1.4.4 requirement.
-export const viewport: Viewport = {
-  themeColor: "#f8f5f0",
-  colorScheme: "light",
-};
+export const viewport: Viewport = SITE_VIEWPORT;
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const locale = await localeOf(params);
@@ -132,12 +113,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     // suppressHydrationWarning: the consent boot script sets data-consent on
     // <html> before React hydrates, which is its whole job. It covers this
     // element's own attributes only, never its children.
-    <html
-      lang={locale}
-      dir={direction(locale)}
-      className={`${manrope.variable} ${readex.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang={locale} dir={direction(locale)} className={FONT_VARIABLES} suppressHydrationWarning>
       <head>
         {/*
           Runs before first paint and decides whether the cookie banner, which

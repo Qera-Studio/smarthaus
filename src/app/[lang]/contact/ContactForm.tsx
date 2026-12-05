@@ -191,6 +191,8 @@ export function ContactForm({
             id="email"
             name="email"
             type="email"
+            // Typed left to right in Arabic too: an address and a number are.
+            dir="ltr"
             autoComplete="email"
             maxLength={MAX_LENGTH.email}
             defaultValue={values.email}
@@ -211,6 +213,8 @@ export function ContactForm({
             id="phone"
             name="phone"
             type="tel"
+            // Typed left to right in Arabic too: an address and a number are.
+            dir="ltr"
             inputMode="tel"
             autoComplete="tel"
             maxLength={MAX_LENGTH.phone}
