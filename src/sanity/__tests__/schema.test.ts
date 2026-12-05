@@ -11,7 +11,7 @@ import {
   processRule,
 } from "../schema/home-page";
 import { ANCHOR_ID, anchor, hasPlaceholder, legalRule } from "../schema/legal";
-import { ABOUT_ICONS, pricingPage } from "../schema/pages";
+import { ABOUT_ICONS, faqPage, pricingPage } from "../schema/pages";
 import {
   figure,
   link,
@@ -281,6 +281,16 @@ describe("faqDataRule, /faq's FAQPage budget", () => {
     expect(
       faqDataRule([{ entries: [{ structured: true }, { answer: [{}], structured: true }] }]),
     ).toBe(true);
+  });
+
+  it("holds the FAQ page's categories in the Studio, which must have at least one", () => {
+    const categories = field(faqPage, "categories");
+    const long = "x".repeat(FAQ_DATA_BUDGET);
+    expect(validate(categories, [{ entries: [stored("Q?", "A.", true)] }])).toBe(true);
+    expect(validate(categories, [{ entries: [stored("Q?", long, true)] }])).toMatch(
+      new RegExp(`over the ${FAQ_DATA_BUDGET}`),
+    );
+    expect(validate(categories, undefined)).toBe("Required");
   });
 });
 

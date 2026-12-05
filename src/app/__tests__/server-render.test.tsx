@@ -163,6 +163,11 @@ describe("the root layout", () => {
     expect(off).not.toContain("data-vercel");
   });
 
+  it("is built once for each language, English and Arabic, and for no other", async () => {
+    const { generateStaticParams } = await import("../[lang]/layout");
+    expect(generateStaticParams()).toEqual([{ lang: "en" }, { lang: "ar" }]);
+  });
+
   it("mounts the Studio's click-to-edit overlay in draft mode, and never for a visitor", async () => {
     jest.doMock("next-sanity/visual-editing", () => ({
       VisualEditing: () => <i data-visual-editing />,
