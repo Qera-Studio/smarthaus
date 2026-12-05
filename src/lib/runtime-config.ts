@@ -29,6 +29,11 @@ const CHECKS: Record<string, { schema: z.ZodType; problem: string }> = {
     schema: z.string().min(32),
     problem: "must be the webhook's secret, at least 32 characters",
   },
+  // Without it the Studio's preview fails, and only when an editor opens one.
+  SANITY_API_TOKEN: {
+    schema: z.string().min(32),
+    problem: "must be a Sanity Viewer token, for the Studio's preview",
+  },
 };
 
 export type ConfigProblem = { variable: string; problem: string };

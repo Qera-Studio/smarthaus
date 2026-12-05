@@ -10,10 +10,11 @@ const good = {
   NEXT_PUBLIC_SANITY_PROJECT_ID: "nqc5m5ls",
   NEXT_PUBLIC_SANITY_DATASET: "production",
   SANITY_REVALIDATE_SECRET: "x".repeat(32),
+  SANITY_API_TOKEN: "sk" + "a".repeat(40),
 };
 
 describe("checkConfig", () => {
-  it("checks exactly the six variables production needs", () => {
+  it("checks exactly the seven variables production needs", () => {
     expect(REQUIRED_VARIABLES).toEqual([
       "RESEND_API_KEY",
       "LEAD_EMAIL",
@@ -21,6 +22,7 @@ describe("checkConfig", () => {
       "NEXT_PUBLIC_SANITY_PROJECT_ID",
       "NEXT_PUBLIC_SANITY_DATASET",
       "SANITY_REVALIDATE_SECRET",
+      "SANITY_API_TOKEN",
     ]);
   });
 
@@ -57,6 +59,7 @@ describe("checkConfig", () => {
     ["NEXT_PUBLIC_SANITY_PROJECT_ID", "nqc5m5", "must be the Sanity project id"],
     ["NEXT_PUBLIC_SANITY_DATASET", "ci", "must be production: the ci dataset is test content"],
     ["SANITY_REVALIDATE_SECRET", "short", "must be the webhook's secret, at least 32 characters"],
+    ["SANITY_API_TOKEN", "sk123", "must be a Sanity Viewer token, for the Studio's preview"],
   ])("explains a malformed %s (%j)", (variable, value, problem) => {
     expect(checkConfig({ ...good, [variable]: value })).toEqual([{ variable, problem }]);
   });

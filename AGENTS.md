@@ -458,7 +458,7 @@ Every WhatsApp link opens a new tab and says so ("(opens in a new tab)", hidden 
 Embedded at `/studio` (`src/app/studio/[[...tool]]/page.tsx`, config `src/sanity/config.ts`, sidebar `src/sanity/structure.ts`). One sidebar entry per page; every document is fixed, with no create, duplicate or delete, because a route is code. The articles are the exception (`COLLECTIONS` in `src/sanity/schema/index.ts`): editors create, duplicate and delete them under "Blog". Not indexed, not in the sitemap, drawn without the site's chrome (`data-studio` and one rule in `globals.scss`).
 
 - **CORS origins** are set by hand in sanity.io/manage, with credentials: `http://localhost:3000` (the scheme counts) and the production hosts.
-- **Env:** `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` (public); `SANITY_REVALIDATE_SECRET` and `SANITY_API_TOKEN` (a Viewer token, never write access), server-only. `src/lib/runtime-config.ts` reports the first three if missing in production; it does not check `SANITY_API_TOKEN`, which only the draft preview needs.
+- **Env:** `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` (public); `SANITY_REVALIDATE_SECRET` and `SANITY_API_TOKEN` (a Viewer token, never write access), server-only. `src/lib/runtime-config.ts` reports all four if missing in production, the token since 2026-12-05: without it only the draft preview fails, and only when an editor opens one.
 - **Jest cannot load `sanity` or `next-sanity`** (ESM). Schemas are plain objects, not `defineType()`, so Jest can read them; the rest is mocked, and e2e covers the real Studio.
 
 ### Content rules, enforced in the schema

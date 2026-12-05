@@ -15,6 +15,7 @@ beforeEach(() => {
     "NEXT_PUBLIC_SANITY_PROJECT_ID",
     "NEXT_PUBLIC_SANITY_DATASET",
     "SANITY_REVALIDATE_SECRET",
+    "SANITY_API_TOKEN",
   ]) {
     delete process.env[name];
   }
@@ -39,6 +40,7 @@ describe("register", () => {
       "NEXT_PUBLIC_SANITY_PROJECT_ID",
       "NEXT_PUBLIC_SANITY_DATASET",
       "SANITY_REVALIDATE_SECRET",
+      "SANITY_API_TOKEN",
     ]);
   });
 
@@ -51,6 +53,7 @@ describe("register", () => {
       NEXT_PUBLIC_SANITY_PROJECT_ID: "nqc5m5ls",
       NEXT_PUBLIC_SANITY_DATASET: "production",
       SANITY_REVALIDATE_SECRET: "x".repeat(32),
+      SANITY_API_TOKEN: "sk" + "a".repeat(40),
     });
     const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     register();
