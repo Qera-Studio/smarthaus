@@ -77,7 +77,7 @@ test("the skip link moves the next Tab into the main content", async ({ page }) 
 //
 // 2026-10-28: focus on Solutions opens its menu, and the eight solutions are
 // the next stops, before Pricing (e2e/nav-menu.spec.ts).
-test("the header reads in order: skip, the contact bar, home, every nav link, then the CTA", async ({
+test("the header reads in order: skip, the contact bar and its language, home, every nav link, then the CTA", async ({
   page,
 }) => {
   await page.goto("/");
@@ -89,6 +89,8 @@ test("the header reads in order: skip, the contact bar, home, every nav link, th
     bar.getByRole("link", { name: /^call us at/ }),
     bar.getByRole("link", { name: /^mail us at/ }),
     bar.getByRole("link", { name: /^whatsapp at/ }),
+    // The other language, at the bar's end (2.1.0).
+    bar.getByRole("link", { name: "العربية", exact: true }),
     header.getByRole("link", { name: "Smarthaus, home" }).last(),
     ...NAV_LINKS.flatMap((link) => [
       // Solutions is the button that opens its menu (2026-12-04).

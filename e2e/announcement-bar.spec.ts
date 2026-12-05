@@ -283,13 +283,18 @@ test.describe("on the narrowest phone", () => {
     }
   });
 
-  test("the arrows sit at the two ends of the bar", async ({ page }) => {
+  test("the arrows sit at the two ends of the row, the other language at the bar's end", async ({
+    page,
+  }) => {
     test.skip(isWide(page), "wide screens hide the arrows");
     const barBox = (await bar(page).boundingBox())!;
     const left = (await prev(page).boundingBox())!;
     const right = (await next(page).boundingBox())!;
+    // The toggle (2.1.0) closes the bar on every screen, after the row.
+    const toggle = (await bar(page).getByRole("link", { name: "العربية" }).boundingBox())!;
     expect(Math.round(left.x)).toBe(Math.round(barBox.x));
-    expect(Math.round(right.x + right.width)).toBe(Math.round(barBox.x + barBox.width));
+    expect(Math.round(right.x + right.width)).toBeLessThanOrEqual(Math.round(toggle.x));
+    expect(Math.round(toggle.x + toggle.width)).toBe(Math.round(barBox.x + barBox.width));
   });
 });
 
