@@ -59,8 +59,37 @@ describe("the claims audit, in the Studio", () => {
     ["خدمة لا مثيل لها", "superlative"],
     ["احجز زيارتك اليوم!", "exclamation"],
     ["فريق واحد — رقم واحد", "em dash"],
+    // With the article, or a possessive: the same claim (2026-12-05).
+    ["النهج الثوري في الأتمتة", "tone of voice"],
+    ["والحلول الثورية", "tone of voice"],
+    ["الشريك الذهبي لـ TIS", "partner tier"],
+    ["شريكنا المميز", "partner tier"],
+    ["شركاؤنا المعتمدون في دبي", "tier"],
+    ["وكيلها المعتمد", "tier"],
+    ["الوكيل المعتمد لفيبارو", "tier"],
+    ["الحائز على جائزة", "award"],
+    // Written with its vowels, or a variant spelling: one word to the audit.
+    ["نهج ثوريًا", "tone of voice"],
+    ["مركَّب معتمَد", "tier"],
+    ["عشرة أعوامٍ من الخبرة", "track record"],
+    ["الاولى في دبي", "ranking"],
+    ["المركب رقم ١ في الإمارات", "ranking"],
+    // "Number one" in Arabic is also "one number": a ranking only like this.
+    ["رقم واحد في دبي", "ranking"],
+    ["الخيار رقم واحد للفلل", "ranking"],
   ])("refuses the Arabic %p", (text, reason) => {
     expect(claimProblem(text)).toContain(reason);
+  });
+
+  it.each([
+    "رقم واحد للاتصال، طوال مدة العقد",
+    "فريق واحد ورقم واحد تتصل به",
+    "الثورة الصناعية غيّرت البيوت",
+    "دوري الصيانة كل ستة أشهر",
+    "المعايير المعتمدة في المنزل",
+    "نعتمد على شبكة سلكية",
+  ])("lets 'one number' and the words that only look like a claim through: %p", (text) => {
+    expect(claimProblem(text)).toBeNull();
   });
 
   it.each([
