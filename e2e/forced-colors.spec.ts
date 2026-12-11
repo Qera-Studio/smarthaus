@@ -67,6 +67,34 @@ test.describe("forced colours @forced-colors", () => {
     expect(parseFloat(await style(analytics, "outline-width"))).toBeGreaterThanOrEqual(2);
   });
 
+  test("the shrunk bar is outlined at the capsule, not across the page", async ({ page }) => {
+    // A transparent border is drawn under forced colours, and the bar's box
+    // keeps its full width while the capsule shrinks inside it (Nav.module.scss,
+    // "The shrink, without layout"). So the box carries no border here, and
+    // the frame's two halves, which slide in with the capsule, are the outline.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/about");
+    await page.evaluate(() => window.scrollTo(0, 400));
+    const header = page.locator("header");
+    await expect(header).toHaveAttribute("data-stuck", "true");
+    expect(await style(header, "border-top-width")).toBe("0px");
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    for (const half of await header.locator("[data-nav-frame]").all()) {
+      expect(await style(half, "border-top-width")).toBe("1px");
+      expect(rgb(await style(half, "border-top-color"))).not.toBe(rgb(canvas));
+    }
+    // And they have moved in from the bar's ends, to the capsule's.
+    await expect
+      .poll(async () => {
+        const [bar, start] = [
+          await header.boundingBox(),
+          await header.locator('[data-nav-frame="start"]').boundingBox(),
+        ];
+        return start!.x - bar!.x;
+      })
+      .toBeGreaterThan(100);
+  });
+
   test("form fields keep their underline", async ({ page }) => {
     await page.goto("/contact");
     const control = page.locator("main").getByLabel("Name").locator("..");

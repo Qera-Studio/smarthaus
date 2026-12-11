@@ -103,10 +103,9 @@ describe("Nav.module.scss: the Solutions menu", () => {
       expect(menu).toMatch(
         /translate:\s*calc\(-50% \* var\(--inline-sign\)\) var\(--nav-menu-gap\)/,
       );
-      // The capsule's own width is the same token.
-      expect(rule(".nav[data-stuck]", desktop())).toMatch(
-        /max-inline-size:\s*var\(--nav-stuck-size\)/,
-      );
+      // The capsule's own width is the same token: the bar draws itself in
+      // to it by --nav-shift, its box keeping its place (shrink-styles.test.ts).
+      expect(rule(".nav", desktop())).toMatch(/min\(var\(--nav-stuck-size\), 100cqi \+ 2px\)/);
     });
 
     test("hangs just below the bar's 1px frame", () => {
@@ -164,7 +163,8 @@ describe("Nav.module.scss: the Solutions menu", () => {
       const stuck = rule(".nav[data-stuck] .menu", desktop());
       expect(stuck).toMatch(/translate:\s*calc\(-50% \* var\(--inline-sign\)\) 0/);
       expect(stuck).toMatch(/border-block-start-color:\s*transparent/);
-      expect(rule(".nav[data-stuck][data-menu]", desktop())).toMatch(
+      // The bar's frame is its two halves (shrink-styles.test.ts).
+      expect(rule(".nav[data-menu] .frame", desktop())).toMatch(
         /border-block-end-color:\s*transparent/,
       );
     });
@@ -310,7 +310,7 @@ describe("Nav.module.scss: the Solutions menu", () => {
           /--nav-reach-end:\s*min\(100%, calc\(50% \+ var\(--nav-stuck-size\) \/ 2 - 1px\)\)/,
         );
         expect(layer).toMatch(
-          /clip-path:\s*polygon\(0 0, 100% 0, 100% var\(--nav-reach-foot\), var\(--nav-reach-end\) var\(--nav-reach-foot\), var\(--nav-reach-end\) 100%, var\(--nav-reach-start\) 100%, var\(--nav-reach-start\) var\(--nav-reach-foot\), 0 var\(--nav-reach-foot\)\)/,
+          /clip-path:\s*polygon\(var\(--nav-shift\) 0, calc\(100% - var\(--nav-shift\)\) 0, calc\(100% - var\(--nav-shift\)\) var\(--nav-reach-foot\), var\(--nav-reach-end\) var\(--nav-reach-foot\), var\(--nav-reach-end\) 100%, var\(--nav-reach-start\) 100%, var\(--nav-reach-start\) var\(--nav-reach-foot\), var\(--nav-shift\) var\(--nav-reach-foot\)\)/,
         );
       });
 
@@ -346,7 +346,7 @@ describe("Nav.module.scss: the Solutions menu", () => {
     });
 
     test("joined, no shadow crosses the seam", () => {
-      expect(rule(".nav[data-stuck][data-menu]", desktop())).toMatch(/box-shadow:\s*none/);
+      expect(rule(".nav[data-menu] .frame", desktop())).toMatch(/box-shadow:\s*none/);
       expect(rule(".nav[data-stuck] .menu", desktop())).toMatch(
         /clip-path:\s*inset\(0 -48px -48px\)/,
       );

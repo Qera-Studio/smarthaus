@@ -18,12 +18,27 @@
   initial-value: 0px;
 }
 
+// How far the desktop bar has shrunk into its capsule, 0 to 1. Registered so
+// it interpolates, and inherited, because the bar's own box never moves: the
+// pieces that draw the capsule (the logo, the button, the frame and the glass)
+// each read it and move or clip themselves (see "The shrink, without layout").
+@property --nav-shrink {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 @layer components {
   // Marks the top of the document. Once it leaves the viewport the nav is
   // "stuck" and picks up the glass. Zero-height so it occupies no space.
   .sentinel {
     block-size: 1px;
     margin-block-end: -1px;
+  }
+
+  // The capsule's frame, in two halves: desktop only (see the desktop band).
+  .frame {
+    display: none;
   }
 
   // The two widths below in Arabic, set in Readex Pro: the link row is
@@ -626,31 +641,19 @@
       // the CTA's hop and the links' small vertical lift, separate from the
       // horizontal jump.
       gap: var(--nav-gap);
-      // An explicit LENGTH rather than `none` or `100%`. Both alternatives make
-      // the shrink jump in a single frame: `none` has no value to interpolate
-      // from, and a percentage cannot interpolate against the stuck state's
-      // length (measured: 1392 -> 1000 with two distinct widths, no frames
-      // between). --content-max is the width the body caps at; the capsule's
-      // 8px padding is added on each side so that, with the negative margin
-      // below, the CONTENT still spans exactly the content column at rest.
+      // --content-max is the width the body caps at; the capsule's 8px padding
+      // is added on each side so that, with the negative margin below, the
+      // CONTENT spans exactly the content column. The box keeps this width in
+      // both states: the shrink moves nothing in layout (see "The shrink,
+      // without layout" below).
       max-inline-size: calc(var(--content-max) + 2 * var(--nav-padding-stuck));
-      // Centring as an interpolable LENGTH, not `margin-inline: auto`. An auto
-      // margin resolves discretely: the frame [data-stuck] dropped, centring
-      // vanished and the capsule teleported 321px to the left gutter, then grew
-      // its right edge alone — the box appeared to expand out of the top-left
-      // corner instead of from its centre. Measured: left went 345 -> 24 in one
-      // frame while the width barely moved. The stuck rule sets the centring
-      // value; this and that interpolate as a pair of lengths.
-      //
-      // Negative by the capsule's padding, so the tall bar's box reaches 8px
-      // past the content column on each side while its content stays flush
-      // with it. That is what lets this state carry the same 8px inline
-      // padding as the capsule: the logo and CTA used to sit 1px inside the
-      // box, so the glass frame appeared hugging them and they were pushed
-      // inward as the padding grew from 0. Now the content-to-frame distance
-      // is 9px in both states and the two simply ride the edges inward. The
-      // gutter outside the column is never under 24px, so the 8px never leaves
-      // the viewport.
+      // Negative by the capsule's padding, so the box reaches 8px past the
+      // content column on each side while its content stays flush with it.
+      // That is what lets the tall bar carry the same 8px inline padding as
+      // the capsule: the content-to-frame distance is 9px in both states, and
+      // the logo and CTA simply ride the frame's edges inward. The gutter
+      // outside the column is never under 24px, so the 8px never leaves the
+      // viewport.
       margin-inline: calc(-1 * var(--nav-padding-stuck));
       // Reserved in BOTH states so sticking changes nothing in the document
       // flow, and the padding below is reduced so the bar's overall height —
@@ -662,7 +665,7 @@
       margin-block-start: var(--nav-rest-inset);
       // The capsule's padding on all four sides, so nothing about the box's
       // inside changes on stick: the content row and the logo/CTA insets are
-      // identical in both states, and only the box's width moves.
+      // identical in both states.
       //
       // The bottom used to be --nav-padding (24px), which held the bar at its
       // original 82px to the bottom edge. Evening it up shortens the bar to
@@ -671,23 +674,45 @@
       // have put the content row 15px lower in the tall bar than in the
       // capsule and reintroduced the vertical hop this all exists to remove.
       padding: var(--nav-padding-stuck);
-      // A transparent border of the same width the glass will paint. Without
-      // it the glass's 1px border appears on stick and grows the document by
-      // 2px, shifting every element below. Reserving it here means the border
-      // only ever changes colour.
+      // Transparent in both states: the capsule's frame is drawn by the two
+      // .frame halves, and the glass by ::after. Reserved all the same, so
+      // the box is the same size whatever paints it.
       border-style: solid;
       border-width: 1px;
       border-color: transparent;
-      // max-inline-size and padding are here because the stuck state shrinks
-      // the capsule; without them the width and padding would jump while the
-      // glass faded in. They are layout properties rather than compositor ones,
-      // but the nav is a sticky element with `contain` below lg and a single
-      // grid row here, so the reflow is bounded to its own three children.
-      // border-color is listed so the glass frame fades in with the fill: left
-      // out, it snapped on in the first frame as a crisp 1px box around the
-      // full-width bar while the tint was still fading in.
-      transition-property:
-        background-color, border-color, box-shadow, max-inline-size, margin, padding, border-radius;
+
+      // --- The shrink, without layout ---------------------------------------
+      //
+      // The bar shrinks into its capsule without its box moving, because a
+      // box that moves in layout is a layout shift, on every frame. Until
+      // 2026-12-12 the shrink animated this box's max-inline-size and
+      // margin-inline, so the logo and the CTA took a new place in layout on
+      // every frame: Clarity measured the site's CLS at 0.39, and three trips
+      // past the top at 1280px scored 0.148, three times the project's 0.05.
+      //
+      // Now the box keeps its rest geometry, and one number, --nav-shrink (0
+      // at rest, 1 stuck, registered above so it interpolates), drives what is
+      // drawn, by transforms and clips, which are not layout: the logo and
+      // the CTA translate inward by --nav-shift, the frame's two halves
+      // translate with them, and the glass and its grain are clipped to the
+      // capsule. Same curve, same clocks, same geometry on every frame as the
+      // old box (e2e/nav-shrink.spec.ts), and e2e/nav-cls.spec.ts holds the
+      // CLS under 0.05.
+      //
+      // A size container, so --nav-shift can read this box's width (100cqi is
+      // its content box, so the border box is 100cqi + 18px): how far each
+      // edge of the capsule sits inside the bar's, scaled by the shrink. The
+      // capsule is --nav-stuck-size, or the content column where that is
+      // narrower (100cqi + 2px, the box less the 8px it reaches past the
+      // column on each side). Unregistered, so each element that reads it
+      // resolves the units against this box.
+      container-type: inline-size;
+      --nav-shrink: 0;
+      --nav-shift: calc(
+        (100cqi + 2 * (var(--nav-padding-stuck) + 1px) - min(var(--nav-stuck-size), 100cqi + 2px)) *
+          var(--nav-shrink) / 2
+      );
+      transition-property: --nav-shrink;
       // This rule is the EXPANDED state, so these are the expand values — a
       // transition reads its duration from the state it is moving TO. The
       // collapse values live on [data-stuck] below.
@@ -728,9 +753,12 @@
       justify-self: center;
     }
 
+    // Inward with the frame as the bar shrinks, by a transform (see "The
+    // shrink, without layout" above).
     .ctaSlot {
       grid-column: 3;
       grid-row: 1;
+      translate: calc(-1 * var(--nav-shift) * var(--inline-sign)) 0;
     }
 
     .panelInner {
@@ -759,6 +787,13 @@
       grid-column: 1;
       grid-row: 1;
       transition-timing-function: var(--nav-stuck-ease);
+    }
+
+    // Inward with the frame, as the CTA is. The wrappers only: Nav.tsx gives
+    // each logo's svg the same class, and a second translate on it carried
+    // the mark twice as far, under the CTA.
+    .nav > :is(.brandFull, .brandMark) {
+      translate: calc(var(--nav-shift) * var(--inline-sign)) 0;
     }
 
     .brandFull {
@@ -813,15 +848,18 @@
       // value in the cascade for anything else that reads it.
       @include glass(0);
 
-      // A MAX, not a fixed width: below --nav-stuck-size the capsule keeps the
-      // content column's own width rather than growing past it, so it never
-      // exceeds the gutters it sits between. The auto margins centre it above
-      // that width.
-      max-inline-size: var(--nav-stuck-size);
-      // See the margin-inline note on the base rule: this is the centring, as a
-      // length that can interpolate. `max(0px, ...)` so a viewport narrower
-      // than the capsule gets 0 rather than a negative margin.
-      margin-inline: max(0px, calc((100% - var(--nav-stuck-size)) / 2));
+      // The capsule: --nav-stuck-size wide, or the content column where that
+      // is narrower, centred on the page (--nav-shift on the base rule). The
+      // box itself keeps its rest geometry, so the mixin's frame and shadow
+      // are drawn by the two .frame halves instead, which move with it.
+      --nav-shrink: 1;
+      border-color: transparent;
+      box-shadow: none;
+      // The box still spans the content column, but only the capsule is the
+      // bar: outside it a press reaches the page passing under, as it did
+      // when the box itself shrank. The bar's own pieces and its glass take
+      // presses again below.
+      pointer-events: none;
       // The collapse is the slower of the two — see --nav-stuck-duration.
       transition-duration: var(--nav-stuck-duration);
       --nav-glass-fade: var(--nav-stuck-duration);
@@ -852,6 +890,110 @@
 
     .nav[data-stuck] .brandMark {
       opacity: 1;
+    }
+
+    // What takes presses on the stuck bar: its own pieces, and its glass,
+    // which is clipped to the capsule (and to the panel under it while the
+    // menu is open), so a press between the links lands on the bar and not
+    // on the page behind the glass.
+    .nav[data-stuck] :is(.brandFull, .brandMark, .panel, .ctaSlot),
+    .nav[data-stuck]::after {
+      pointer-events: auto;
+    }
+
+    // --- The capsule's frame, in two halves ----------------------------------
+    //
+    // The frame and the shadow the glass mixin gives the bar, drawn by two
+    // boxes that keep their place in layout and only translate: each runs
+    // from one end of the bar to past its middle, moves inward by
+    // --nav-shift with the logo and the CTA, and is cut at the centre line,
+    // where the two meet. A whole frame could be neither clipped to the
+    // capsule (the clip takes its sides) nor scaled to it (its 1px sides and
+    // its shadow would stretch). Each runs --nav-frame-overlap past the
+    // centre before the cut, so the end of its own shadow is never seen.
+    .frame {
+      --nav-frame-overlap: #{$space-12};
+      // How far outside the box the shadow (0 8px 24px) may show.
+      --nav-frame-keep: -#{$space-12};
+      // How much of the half lies past the centre line, from its far end.
+      --nav-frame-cut: calc(var(--nav-frame-overlap) + var(--nav-shift));
+
+      display: block;
+      position: absolute;
+      inset-block: -1px;
+      // Half the padding box, the 1px border it starts under, and the overlap.
+      inline-size: calc(50% + 1px + var(--nav-frame-overlap));
+      // Over the glass (::after, -2) and its grain (::before, -1, which comes
+      // first in the tree). Under them, Chromium rounded the glass's clipped
+      // edge outward over the frame's 1px side and hid it (found 2026-12-12).
+      // The frame is clear inside, and its shadow falls outside the capsule,
+      // so neither covers the glass.
+      z-index: -1;
+      pointer-events: none;
+      border-style: solid;
+      border-width: 1px;
+      border-color: transparent;
+      transition-property: border-color, box-shadow;
+      transition-duration: var(--nav-expand-back-duration);
+      transition-timing-function: var(--nav-stuck-ease);
+    }
+
+    .frameStart {
+      inset-inline-start: -1px;
+      translate: calc(var(--nav-shift) * var(--inline-sign)) 0;
+    }
+
+    .frameEnd {
+      inset-inline-end: -1px;
+      translate: calc(-1 * var(--nav-shift) * var(--inline-sign)) 0;
+    }
+
+    // Cut at the centre: the start half on its end side, the end half on its
+    // start side. clip-path has no logical form, so right to left they swap.
+    .frameStart,
+    .frameEnd:dir(rtl) {
+      clip-path: inset(
+        var(--nav-frame-keep) var(--nav-frame-cut) var(--nav-frame-keep) var(--nav-frame-keep)
+      );
+    }
+
+    .frameEnd,
+    .frameStart:dir(rtl) {
+      clip-path: inset(
+        var(--nav-frame-keep) var(--nav-frame-keep) var(--nav-frame-keep) var(--nav-frame-cut)
+      );
+    }
+
+    .nav[data-stuck] .frame {
+      border-color: var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      transition-duration: var(--nav-stuck-duration);
+    }
+
+    // Forced colours draw a transparent border, so the bar's reserved one
+    // outlined the whole bar around the shrunk capsule. Here the same pixel
+    // is padding, so the box is the same size with no border to draw, and the
+    // halves, whose own border is drawn in both states, are the outline, as
+    // the bar's border was before the shrink moved off layout.
+    @media (forced-colors: active) {
+      .nav,
+      .nav[data-stuck] {
+        border-width: 0;
+        padding: calc(var(--nav-padding-stuck) + 1px);
+      }
+
+      .frame {
+        inset-block: 0;
+        inline-size: calc(50% + var(--nav-frame-overlap));
+      }
+
+      .frameStart {
+        inset-inline-start: 0;
+      }
+
+      .frameEnd {
+        inset-inline-end: 0;
+      }
     }
 
     // Sticky at the top here, so it leaves upwards.
@@ -1048,22 +1190,24 @@
           var(--nav-menu-block, 0px)
       );
       inset-block-end: calc(-1 * var(--nav-reach-block));
-      // Below the bar's foot the layer is only the panel's width. Joined,
-      // the two are the same width and this is the whole box; but a menu
-      // open on the tall bar joins it while the bar is still shrinking, and
-      // the reach then hung the bar's full width of glass under it.
+      // Above the bar's foot the layer is the capsule, as wide as the bar
+      // has shrunk (--nav-shift in from each side: the box never moves, see
+      // "The shrink, without layout"). Below it the layer is only the
+      // panel's width. Joined, the two are the same width; but a menu open on
+      // the tall bar joins it while the bar is still shrinking, and the reach
+      // then hung the bar's full width of glass under it.
       --nav-reach-foot: calc(100% - var(--nav-reach-block));
       --nav-reach-start: max(0px, calc(50% - var(--nav-stuck-size) / 2 + 1px));
       --nav-reach-end: min(100%, calc(50% + var(--nav-stuck-size) / 2 - 1px));
       clip-path: polygon(
-        0 0,
-        100% 0,
-        100% var(--nav-reach-foot),
+        var(--nav-shift) 0,
+        calc(100% - var(--nav-shift)) 0,
+        calc(100% - var(--nav-shift)) var(--nav-reach-foot),
         var(--nav-reach-end) var(--nav-reach-foot),
         var(--nav-reach-end) 100%,
         var(--nav-reach-start) 100%,
         var(--nav-reach-start) var(--nav-reach-foot),
-        0 var(--nav-reach-foot)
+        var(--nav-shift) var(--nav-reach-foot)
       );
       // This is the closed, unstuck state: the glass fades out on the bar's
       // way back, and the reach over the panel folds with the panel.
@@ -1112,10 +1256,18 @@
     // Joined, the two read as one box: no frame between them, and no shadow
     // across the seam. The bar's shadow fell through the panel's glass as a
     // dark band under the bar, and the panel's rose over the bar; the bar
-    // drops its own and the panel's is cut off at its top edge.
-    .nav[data-stuck][data-menu] {
+    // drops its own and the panel's is cut off at its top edge. On the tall
+    // bar the frame is clear already, so this holds whichever comes first.
+    .nav[data-menu] .frame {
       border-block-end-color: transparent;
       box-shadow: none;
+    }
+
+    // The grain, cut to the capsule as the glass is, and its tile started
+    // from the capsule's edge, where it started when the box itself shrank.
+    .nav::before {
+      clip-path: inset(0 var(--nav-shift));
+      background-position: var(--nav-shift) 0;
     }
 
     // The grain (the glass's ::before) stops inside the frame, so the two

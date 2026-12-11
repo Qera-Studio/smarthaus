@@ -17,7 +17,10 @@ import { test, expect, type Page } from "./fixtures";
  *     129px CTA had none;
  *   - the mark and the CTA keep a constant inset from the frame and only
  *     slide inward with it;
- *   - the two brand lockups cross-fade on one centre line (both in flow).
+ *   - the two brand lockups cross-fade on one centre line (both in flow);
+ *   - the bar's own box never moves. The frame is two halves that translate
+ *     inward ([data-nav-frame]), so the shrink is drawn rather than laid
+ *     out and shifts nothing (e2e/nav-cls.spec.ts measures the CLS).
  *
  * Each was a measured defect before it was fixed: a 24px drop of the whole
  * bar, a 55px sideways drift of the links, an 8px drop of every item, an 11px
@@ -38,6 +41,8 @@ type Frame = {
   ctaTop: number;
   leftInset: number;
   rightInset: number;
+  boxLeft: number;
+  boxWidth: number;
   markMid: number;
   fullMid: number;
   // What the capsule was built from on this frame: the widths NavShell wrote
@@ -68,6 +73,9 @@ function sample(
         );
         const links = header.querySelector<HTMLElement>("nav ul")!;
         const cta = header.querySelector<HTMLElement>('a[href="/contact"]')!;
+        // The frame's two halves: their outer edges are the capsule's.
+        const frameStart = header.querySelector<HTMLElement>('[data-nav-frame="start"]')!;
+        const frameEnd = header.querySelector<HTMLElement>('[data-nav-frame="end"]')!;
         const mid = (el: HTMLElement) => {
           const r = el.getBoundingClientRect();
           return r.top + r.height / 2;
@@ -88,8 +96,10 @@ function sample(
             linksX: l.left + l.width / 2,
             linksY: l.top + l.height / 2,
             ctaTop: c.top,
-            leftInset: brand.left - box.left,
-            rightInset: box.right - c.right,
+            leftInset: brand.left - frameStart.getBoundingClientRect().left,
+            rightInset: frameEnd.getBoundingClientRect().right - c.right,
+            boxLeft: box.left,
+            boxWidth: box.width,
             markMid: mid(mark!),
             fullMid: mid(full!),
             widths: `row ${header.style.getPropertyValue("--nav-links-row") || "unset"} (rendered ${l.width}), cta ${header.style.getPropertyValue("--nav-cta-width") || "unset"} (rendered ${c.width}), box ${box.width}`,
@@ -188,7 +198,9 @@ test("the capsule closes around a fixed row with the gaps held equal", async ({ 
     const header = document.querySelector("header")!;
     const items = header.querySelectorAll("nav ul > li");
     return {
-      width: header.getBoundingClientRect().width,
+      width:
+        header.querySelector('[data-nav-frame="end"]')!.getBoundingClientRect().right -
+        header.querySelector('[data-nav-frame="start"]')!.getBoundingClientRect().left,
       row:
         items[items.length - 1]!.getBoundingClientRect().right -
         items[0]!.getBoundingClientRect().left,
@@ -220,6 +232,9 @@ test("the capsule closes around a fixed row with the gaps held equal", async ({ 
       expect(Math.abs(f.linksX - first.linksX), `${label}: links moved on x`).toBeLessThan(1);
       expect(Math.abs(f.linksY - first.linksY), `${label}: links moved on y`).toBeLessThan(1);
       expect(Math.abs(f.ctaTop - first.ctaTop), `${label}: CTA moved on y`).toBeLessThan(1);
+      // The bar's box holds still: only what is drawn in it moves.
+      expect(Math.abs(f.boxLeft - first.boxLeft), `${label}: box moved`).toBeLessThan(0.5);
+      expect(Math.abs(f.boxWidth - first.boxWidth), `${label}: box resized`).toBeLessThan(0.5);
       // Both ends keep their distance from the frame while it travels.
       expect(Math.round(f.leftInset), `${label}: mark inset at ${at}`).toBe(9);
       expect(Math.round(f.rightInset), `${label}: CTA inset at ${at}`).toBe(9);

@@ -36,6 +36,20 @@ async function box(page: Page, selector: string) {
     });
 }
 
+/**
+ * The bar as drawn from lg: from its frame's start half to its end half. The
+ * header's own box keeps its rest width while the capsule shrinks inside it
+ * (Nav.module.scss, "The shrink, without layout"), so the capsule is what the
+ * halves draw, not the header's box.
+ */
+async function drawnBar(page: Page) {
+  return header(page).evaluate((el) => {
+    const start = el.querySelector('[data-nav-frame="start"]')!.getBoundingClientRect();
+    const end = el.querySelector('[data-nav-frame="end"]')!.getBoundingClientRect();
+    return { x: start.left, y: start.top, width: end.right - start.left, bottom: start.bottom };
+  });
+}
+
 test.describe("from lg", () => {
   test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -169,7 +183,7 @@ test.describe("from lg", () => {
     await trigger(page).hover();
     await expectOpen(page);
     const menu = await box(page, "[data-menu-panel]");
-    const bar = await box(page, "header");
+    const bar = await drawnBar(page);
     const capsule = await header(page).evaluate(
       (el) =>
         parseFloat(getComputedStyle(el).getPropertyValue("--nav-stuck-size")) ||
@@ -199,7 +213,7 @@ test.describe("from lg", () => {
     await expect(header(page)).toHaveAttribute("data-stuck", "true");
     await expect
       .poll(async () => {
-        const [menu, bar] = [await box(page, "[data-menu-panel]"), await box(page, "header")];
+        const [menu, bar] = [await box(page, "[data-menu-panel]"), await drawnBar(page)];
         return Math.round(menu.y - bar.bottom) + " " + Math.round(bar.width - menu.width);
       })
       .toBe("0 0");
@@ -207,12 +221,15 @@ test.describe("from lg", () => {
     expect(Math.abs(after.width - before.width)).toBeLessThan(1);
     expect(Math.abs(after.x - before.x)).toBeLessThan(1);
     await expect(header(page)).toHaveAttribute("data-menu", /^(hover|focus)$/);
-    // No frame between the two: both edges are transparent.
-    await expect(header(page)).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+    // No frame between the two: both edges are transparent. The bar's frame
+    // is its two halves.
+    for (const half of await header(page).locator("[data-nav-frame]").all()) {
+      await expect(half).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+      // And no shadow across the seam: the bar's own would show through the
+      // panel's glass as a band.
+      await expect(half).toHaveCSS("box-shadow", "none");
+    }
     await expect(panel(page)).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
-    // And no shadow across the seam: the bar's own would show through the
-    // panel's glass as a band.
-    await expect(header(page)).toHaveCSS("box-shadow", "none");
     // One glass for both: the capsule's layer reaches down over the panel,
     // which has none of its own, and ends just inside the panel's frame.
     await expect(header(page)).toHaveCSS("backdrop-filter", "none");
@@ -238,7 +255,7 @@ test.describe("from lg", () => {
     await page.waitForTimeout(600);
     await trigger(page).hover();
     await expectOpen(page);
-    const [menu, bar] = [await box(page, "[data-menu-panel]"), await box(page, "header")];
+    const [menu, bar] = [await box(page, "[data-menu-panel]"), await drawnBar(page)];
     expect(Math.abs(menu.y - bar.bottom)).toBeLessThan(1);
     expect(Math.abs(menu.x - bar.x)).toBeLessThan(1);
     expect(Math.abs(menu.width - bar.width)).toBeLessThan(1);

@@ -379,6 +379,22 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
           e2e/keyboard.spec.ts). Neither band's layout depends on this order:
           both place every piece by grid row and column (Nav.module.scss).
         */}
+        {/*
+          From lg, the capsule's frame and shadow: two halves that slide in
+          with the shrink while the bar's own box stays still, so shrinking
+          shifts nothing in layout (Nav.module.scss, "The shrink, without
+          layout"). Drawing only.
+        */}
+        <span
+          className={`${styles.frame} ${styles.frameStart}`}
+          data-nav-frame="start"
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.frame} ${styles.frameEnd}`}
+          data-nav-frame="end"
+          aria-hidden="true"
+        />
         <span className={styles.brandMark}>{brandMark}</span>
         <span className={styles.brandFull}>{brandFull}</span>
 
