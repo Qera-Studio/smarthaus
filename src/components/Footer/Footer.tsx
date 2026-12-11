@@ -11,7 +11,7 @@ import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
 import { LanguageToggle } from "../LanguageToggle";
 import { WhatsAppLink } from "../WhatsAppLink";
-import { ASSISTANTS, askHref } from "./ask-ai";
+import { ASSISTANTS, MARK_BOX, askHref } from "./ask-ai";
 import { BrandArt } from "./BrandArt";
 import { SOCIAL_ICONS } from "./socials";
 import styles from "./Footer.module.scss";
@@ -194,30 +194,30 @@ export async function Footer() {
             the contact block; below lg, last in the top half. A press is
             heard by ConsentShell's one listener, by data-ai-ask. */}
         <div className={styles.ask}>
-          <h2 className={styles.linkColTitle} id="footer-ask">
+          {/* The contact heading's size, as it sits level with it. */}
+          <h2 className={styles.contactTitle} id="footer-ask">
             {text.askTitle}
           </h2>
           <ul className={styles.socials} aria-labelledby="footer-ask">
             {ASSISTANTS.map((assistant) => (
               <li key={assistant.id}>
                 <a
-                  className={styles.chip}
+                  className={`${styles.chip} ${styles.askChip}`}
                   href={askHref(assistant, text.askQuestion)}
                   aria-label={assistant.name + t.newTab}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-ai-ask={assistant.id}
                 >
-                  {/* A file, as WhatsApp's: the real marks replace these. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  {/* One colour, the link's own: the mark carries none. */}
+                  <svg
                     className={styles.chipIcon}
-                    src={`/ai/${assistant.id}.svg`}
-                    alt={assistant.name}
-                    width={16}
-                    height={16}
-                    loading="lazy"
-                  />
+                    viewBox={MARK_BOX}
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d={assistant.path} fillRule={assistant.evenOdd && "evenodd"} />
+                  </svg>
                 </a>
               </li>
             ))}

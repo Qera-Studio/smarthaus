@@ -161,3 +161,23 @@ test("every in-page fragment a footer link points to exists on its page", async 
   }
   expect(missing).toEqual([]);
 });
+
+test("on a touch screen each Ask your AI square takes a finger 44px wide, though drawn at 32", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the wider tap area is for a coarse pointer only");
+  const links = footer(page).locator("a[data-ai-ask]");
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    await link.scrollIntoViewIfNeeded();
+    const box = (await link.boundingBox())!;
+    expect(Math.round(box.width)).toBe(32);
+    // 5px below the drawn square, inside the 44px area: still this link.
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.dataset.aiAsk ?? null,
+      { x: box.x + box.width / 2, y: box.y + box.height + 5 },
+    );
+    expect(hit).toBe(await link.getAttribute("data-ai-ask"));
+  }
+});

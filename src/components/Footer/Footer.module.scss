@@ -597,14 +597,46 @@
 
   // --- Top right: Ask your AI ----------------------------------------------
 
-  // A link column's heading over the social links' chips.
+  // The contact heading over the assistants' marks. Its gap, with the
+  // heading's own margin, is the contact block's from heading to first line.
   .ask {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
 
     .socials {
       margin-block-start: 0;
+    }
+  }
+
+  // The social chips' size and tap area, but drawn in one brown, mark and
+  // square edge alike (Shivanshu, 2026-12-12): brown-600 on this ground is
+  // 3.03:1, over the 3:1 an icon and a control's edge need (WCAG 1.4.11),
+  // held by src/styles/__tests__/contrast.test.ts. Full ink under a pointer
+  // or focus, as every other footer link goes.
+  .askChip {
+    --footer-ask-ink: #{$brown-600};
+    --footer-ask-edge: 1px;
+
+    background-color: transparent;
+    border-style: solid;
+    border-width: var(--footer-ask-edge);
+    border-color: currentColor;
+    color: var(--footer-ask-ink);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--footer-ink);
+    }
+
+    // The tap area is measured from inside the edge, so it reaches out by the
+    // edge as well: without this it was 42px, not 44 (found 2026-12-12).
+    @media (pointer: coarse) {
+      &::before {
+        inset: calc(
+          (var(--footer-chip-size) - var(--size-touch-target)) / 2 - var(--footer-ask-edge)
+        );
+      }
     }
   }
 

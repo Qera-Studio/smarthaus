@@ -94,3 +94,25 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
     expect(ratio(token("--color-border-focus"), brown["900"]!)).toBeLessThan(3);
   });
 });
+
+describe("the footer's Ask your AI marks (3:1, WCAG 1.4.11)", () => {
+  // One brown for each mark and its square edge (Shivanshu, 2026-12-12): the
+  // mark is all that says which assistant a link opens, and the edge all that
+  // shows where to press, so both are held to 3:1 on the footer's ground.
+  const footer = readFileSync(
+    join(process.cwd(), "src/components/Footer/Footer.module.scss"),
+    "utf8",
+  );
+  const ink = token("--footer-ask-ink", footer);
+  const ground = token("--color-bg-inverse-strong");
+
+  it("is brown-600, as asked", () => {
+    expect(ink).toBe(brown["600"]);
+  });
+
+  it("clears 3:1 on the footer's ground, by little: brown-700 would not", () => {
+    expect(ratio(ink, ground)).toBeGreaterThanOrEqual(3);
+    expect(ratio(ink, ground)).toBeCloseTo(3.03, 2);
+    expect(ratio(brown["700"]!, ground)).toBeLessThan(3);
+  });
+});

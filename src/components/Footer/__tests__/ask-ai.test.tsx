@@ -2,12 +2,10 @@
 // a typed question, and the block as the footer renders it in both languages.
 // Where it sits is e2e/footer.spec.ts; the press it reports is
 // ConsentShell.leads.test.tsx.
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { screen, within } from "@testing-library/react";
 import { lang } from "next/root-params";
 import { Footer } from "../Footer";
-import { ASSISTANTS, askHref } from "../ask-ai";
+import { ASSISTANTS, MARK_BOX, askHref } from "../ask-ai";
 import { seedDoc } from "../../../../sanity/seed";
 import type { SiteSettings } from "../../../sanity/types";
 import { NEW_TAB } from "../../../lib/contact";
@@ -22,9 +20,24 @@ const QUESTION = { en: settings("en").footer.askQuestion, ar: settings("ar").foo
 afterEach(() => jest.mocked(lang).mockResolvedValue("en"));
 
 describe("the assistants", () => {
-  it("are ChatGPT, Claude, Perplexity and Google's AI Mode, and not Gemini, whose address takes no question", () => {
-    expect(ASSISTANTS.map(({ id }) => id)).toEqual(["chatgpt", "claude", "perplexity", "google"]);
-    expect(ASSISTANTS.map(({ prefix }) => prefix).join(" ")).not.toMatch(/gemini/);
+  it("are the five whose marks Shivanshu sent: ChatGPT, Claude, Gemini, Perplexity and Grok", () => {
+    expect(ASSISTANTS.map(({ name }) => name)).toEqual([
+      "ChatGPT",
+      "Claude",
+      "Gemini",
+      "Perplexity",
+      "Grok",
+    ]);
+  });
+
+  it("each opens on its own site, with nothing in between", () => {
+    expect(ASSISTANTS.map(({ prefix }) => new URL(prefix).hostname)).toEqual([
+      "chatgpt.com",
+      "claude.ai",
+      "gemini.google.com",
+      "www.perplexity.ai",
+      "grok.com",
+    ]);
   });
 
   it.each(["en", "ar"] as const)(
@@ -38,20 +51,20 @@ describe("the assistants", () => {
     },
   );
 
-  it("sends Google's to AI Mode, not to its ordinary results", () => {
-    const google = ASSISTANTS.find(({ id }) => id === "google")!;
-    expect(new URL(askHref(google, "x")).searchParams.get("udm")).toBe("50");
-  });
-
   it("escapes what would end the question early: a space, an ampersand, a hash", () => {
     const url = new URL(askHref(ASSISTANTS[0]!, "A & B #1?"));
     expect(url.searchParams.get("q")).toBe("A & B #1?");
     expect(url.hash).toBe("");
   });
 
-  it("each has its icon in public/ai, under its own id", () => {
-    for (const { id } of ASSISTANTS)
-      expect(existsSync(path.join(process.cwd(), "public", "ai", `${id}.svg`))).toBe(true);
+  it("each has a mark of its own, drawn as shapes inside the box, never a picture", () => {
+    expect(new Set(ASSISTANTS.map(({ path }) => path)).size).toBe(ASSISTANTS.length);
+    for (const { path } of ASSISTANTS) {
+      expect(path).toMatch(/^M[\d.\s,-]/);
+      // Every coordinate inside the 15 to 75 box the marks were drawn in.
+      const numbers = path.match(/-?\d+(\.\d+)?/g)!.map(Number);
+      expect(Math.max(...numbers)).toBeLessThanOrEqual(75);
+    }
   });
 });
 
@@ -100,16 +113,30 @@ describe("the block in the footer", () => {
     }
   });
 
-  it("draws each icon sized and lazy, named for the assistant, so nothing shifts and nothing preloads", async () => {
+  it("draws each mark in one colour, the link's own, and hides it: the link's name says who it is", async () => {
     const list = await block("en");
-    const icons = list.querySelectorAll("img");
-    expect([...icons].map((img) => img.getAttribute("alt"))).toEqual(
-      ASSISTANTS.map(({ name }) => name),
-    );
-    for (const img of icons) {
-      expect(img).toHaveAttribute("width", "16");
-      expect(img).toHaveAttribute("height", "16");
-      expect(img).toHaveAttribute("loading", "lazy");
+    const marks = [...list.querySelectorAll("svg")];
+    expect(marks).toHaveLength(ASSISTANTS.length);
+    for (const svg of marks) {
+      expect(svg).toHaveAttribute("aria-hidden", "true");
+      expect(svg).toHaveAttribute("viewBox", MARK_BOX);
+      // No colour of its own anywhere in it: the stylesheet's currentColor.
+      expect(svg.outerHTML).not.toMatch(/fill="(?!currentColor)|stroke=|#[0-9a-f]{3,6}/i);
     }
+    expect(list.querySelectorAll("img")).toHaveLength(0);
+  });
+
+  it("puts each assistant's own mark in its link, so no logo stands for another", async () => {
+    const list = await block("en");
+    for (const assistant of ASSISTANTS) {
+      const link = within(list).getByRole("link", { name: assistant.name + NEW_TAB });
+      expect(link.querySelector("path")).toHaveAttribute("d", assistant.path);
+    }
+  });
+
+  it("cuts Perplexity's inner shapes out, and fills the rest whole", async () => {
+    const list = await block("en");
+    const rules = [...list.querySelectorAll("path")].map((path) => path.getAttribute("fill-rule"));
+    expect(rules).toEqual([null, null, null, "evenodd", null]);
   });
 });

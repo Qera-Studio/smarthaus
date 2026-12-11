@@ -191,3 +191,82 @@ test("a press opens the assistant in a new tab with the question typed, and the 
   );
   expect(new URL(page.url()).pathname).toBe("/about");
 });
+
+test("Ask your AI wears the contact heading's size, and its marks one brown with a square edge", async ({
+  page,
+}) => {
+  await page.goto("/about");
+  const footer = page.getByRole("contentinfo");
+  const size = (name: string) =>
+    footer
+      .getByRole("heading", { level: 2, name, exact: true })
+      .evaluate((h) => getComputedStyle(h).fontSize);
+  expect(await size("Ask your AI about us")).toBe(await size("Talk To Us"));
+
+  const links = footer.getByRole("list", { name: "Ask your AI about us" }).getByRole("link");
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    const drawn = await link.evaluate((a) => {
+      const box = getComputedStyle(a);
+      return {
+        mark: getComputedStyle(a.querySelector("path")!).fill,
+        edge: box.borderTopColor,
+        width: box.borderTopWidth,
+        radius: box.borderTopLeftRadius,
+        ground: box.backgroundColor,
+      };
+    });
+    // brown-600, #7a5537, for the mark and its edge alike.
+    expect(drawn).toEqual({
+      mark: "rgb(122, 85, 55)",
+      edge: "rgb(122, 85, 55)",
+      width: "1px",
+      radius: "0px",
+      ground: "rgba(0, 0, 0, 0)",
+    });
+  }
+});
+
+test("an Ask your AI mark goes to full ink under the pointer and under keyboard focus, edge and all", async ({
+  page,
+}) => {
+  await page.goto("/about");
+  const link = page.getByRole("contentinfo").getByRole("link", { name: /^Claude/ });
+  const colours = () =>
+    link.evaluate((a) => [
+      getComputedStyle(a.querySelector("path")!).fill,
+      getComputedStyle(a).borderTopColor,
+    ]);
+  // brown-100, the footer's ink, once the colour transition has run.
+  const FULL = ["rgb(240, 233, 221)", "rgb(240, 233, 221)"];
+  await link.hover();
+  await expect.poll(colours).toEqual(FULL);
+  await page.mouse.move(0, 0);
+  await expect.poll(colours).toEqual(["rgb(122, 85, 55)", "rgb(122, 85, 55)"]);
+  await link.focus();
+  await expect.poll(colours).toEqual(FULL);
+});
+
+test("on an Arabic page the block keeps its size and brown, and reads in the same order", async ({
+  page,
+}) => {
+  await page.goto("/ar/about");
+  const footer = page.getByRole("contentinfo");
+  const size = (name: string) =>
+    footer
+      .getByRole("heading", { level: 2, name, exact: true })
+      .evaluate((h) => getComputedStyle(h).fontSize);
+  expect(await size("اسأل مساعدك الذكي عنّا")).toBe(await size("تحدّث إلينا"));
+  const links = footer.getByRole("list", { name: "اسأل مساعدك الذكي عنّا" }).getByRole("link");
+  const names = await links.evaluateAll((all) => all.map((a) => a.getAttribute("aria-label")));
+  expect(names.map((name) => name!.split(" (")[0])).toEqual([
+    "ChatGPT",
+    "Claude",
+    "Gemini",
+    "Perplexity",
+    "Grok",
+  ]);
+  // Right to left, the first sits at the right.
+  const [first, last] = [await links.first().boundingBox(), await links.last().boundingBox()];
+  expect(first!.x).toBeGreaterThan(last!.x);
+});
