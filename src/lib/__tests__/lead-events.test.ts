@@ -1,4 +1,11 @@
-import { isWhatsAppPress, trackLead, trackWhatsApp, type LeadSource } from "../lead-events";
+import {
+  aiAskPress,
+  isWhatsAppPress,
+  trackAiAsk,
+  trackLead,
+  trackWhatsApp,
+  type LeadSource,
+} from "../lead-events";
 
 /**
  * The lead events (2.1.0): what Clarity and GA4 are told when a lead is sent
@@ -117,5 +124,54 @@ describe("isWhatsAppPress", () => {
     expect(isWhatsAppPress(null)).toBe(false);
     expect(isWhatsAppPress(document.createTextNode("wa.me"))).toBe(false);
     expect(isWhatsAppPress(window)).toBe(false);
+  });
+});
+
+describe("trackAiAsk", () => {
+  it("tags the session with the assistant in Clarity, then counts the press", () => {
+    withTools();
+    trackAiAsk("perplexity");
+    expect(clarity.mock.calls).toEqual([
+      ["set", "ai_assistant", "perplexity"],
+      ["event", "ai_ask_click"],
+    ]);
+  });
+
+  it("is one event in GA4, naming the assistant", () => {
+    withTools();
+    trackAiAsk("claude");
+    expect(gtag.mock.calls).toEqual([["event", "ai_ask_click", { assistant: "claude" }]]);
+  });
+
+  it("does nothing, and throws nothing, when neither tool is loaded", () => {
+    expect(() => trackAiAsk("chatgpt")).not.toThrow();
+  });
+});
+
+describe("aiAskPress", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  /** An Ask your AI link as the footer draws one: its icon inside. */
+  function link(id: string | null) {
+    const a = document.createElement("a");
+    a.href = "https://chatgpt.com/?q=x";
+    if (id !== null) a.dataset.aiAsk = id;
+    const img = document.createElement("img");
+    a.append(img);
+    document.body.append(a);
+    return a;
+  }
+
+  it("names the assistant of a press on the link or its icon", () => {
+    const a = link("chatgpt");
+    expect(aiAskPress(a)).toBe("chatgpt");
+    expect(aiAskPress(a.querySelector("img"))).toBe("chatgpt");
+  });
+
+  it("is null for any other link, even one to an assistant, and for what is not an element", () => {
+    expect(aiAskPress(link(null))).toBeNull();
+    expect(aiAskPress(document.body)).toBeNull();
+    expect(aiAskPress(null)).toBeNull();
+    expect(aiAskPress(window)).toBeNull();
   });
 });

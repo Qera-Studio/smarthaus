@@ -29,3 +29,19 @@ export function trackWhatsApp() {
 export function isWhatsAppPress(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('a[href^="https://wa.me/"]') !== null;
 }
+
+/**
+ * A press on one of the footer's "Ask your AI" links (Footer/ask-ai.ts): which
+ * assistant, so it shows whether anyone uses the block and which they pick.
+ */
+export function trackAiAsk(assistant: string) {
+  window.clarity?.("set", "ai_assistant", assistant);
+  window.clarity?.("event", "ai_ask_click");
+  window.gtag?.("event", "ai_ask_click", { assistant });
+}
+
+/** The assistant a press landed on, by its link's `data-ai-ask`, or null. */
+export function aiAskPress(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null;
+  return target.closest("a[data-ai-ask]")?.getAttribute("data-ai-ask") ?? null;
+}

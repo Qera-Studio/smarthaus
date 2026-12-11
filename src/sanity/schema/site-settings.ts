@@ -100,6 +100,11 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     str("contactTitle", "Contact heading"),
     str("pagesTitle", "Pages heading"),
     str("installTitle", "What we install heading"),
+    str("askTitle", "Ask your AI: heading"),
+    str("askQuestion", "Ask your AI: the question", {
+      description:
+        "Typed into the assistant the visitor picks. Keep the address, smarthaus.ae, in it, so the assistant reads the site rather than answering from memory.",
+    }),
     str("copyright", "Copyright line"),
     str("credit", "Credit"),
     plain("creditHref", "Credit link"),

@@ -42,6 +42,8 @@ export type SiteSettings = {
     contactTitle: string;
     pagesTitle: string;
     installTitle: string;
+    askTitle: string;
+    askQuestion: string;
     copyright: string;
     credit: string;
     creditHref: string;

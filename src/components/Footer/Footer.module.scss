@@ -214,6 +214,42 @@
       grid-template-columns: 1fr;
       gap: var(--space-10);
     }
+
+    // From lg, Ask your AI starts where the link columns start and level with
+    // the contact block (Shivanshu, 2026-12-12), so the two share a row: .left
+    // hands its three groups to this grid, and the link columns span the two
+    // rows above, which are taller than they are (286px to 249px at 1440).
+    // The gaps are .left's own, so nothing on the left moves.
+    @include bp-lg {
+      grid-template-areas:
+        "brand nav"
+        "newsletter nav"
+        "contact ask";
+
+      > .left {
+        display: contents;
+      }
+
+      .brand {
+        grid-area: brand;
+      }
+
+      .newsletter {
+        grid-area: newsletter;
+      }
+
+      .contact {
+        grid-area: contact;
+      }
+
+      > .right {
+        grid-area: nav;
+      }
+
+      > .ask {
+        grid-area: ask;
+      }
+    }
   }
 
   // Content height only. This does NOT stretch or space-between its children —
@@ -557,6 +593,19 @@
     }
 
     @include focus-ring(var(--footer-focus), 2px);
+  }
+
+  // --- Top right: Ask your AI ----------------------------------------------
+
+  // A link column's heading over the social links' chips.
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+
+    .socials {
+      margin-block-start: 0;
+    }
   }
 
   // --- Footer bottom -------------------------------------------------------

@@ -11,6 +11,7 @@ import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
 import { LanguageToggle } from "../LanguageToggle";
 import { WhatsAppLink } from "../WhatsAppLink";
+import { ASSISTANTS, askHref } from "./ask-ai";
 import { BrandArt } from "./BrandArt";
 import { SOCIAL_ICONS } from "./socials";
 import styles from "./Footer.module.scss";
@@ -188,6 +189,40 @@ export async function Footer() {
           <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} mark />
           <LinkColumn id="footer-install" title={text.installTitle} links={installLinks} />
         </nav>
+
+        {/* Ask your AI (ask-ai.ts): from lg under the link columns, level with
+            the contact block; below lg, last in the top half. A press is
+            heard by ConsentShell's one listener, by data-ai-ask. */}
+        <div className={styles.ask}>
+          <h2 className={styles.linkColTitle} id="footer-ask">
+            {text.askTitle}
+          </h2>
+          <ul className={styles.socials} aria-labelledby="footer-ask">
+            {ASSISTANTS.map((assistant) => (
+              <li key={assistant.id}>
+                <a
+                  className={styles.chip}
+                  href={askHref(assistant, text.askQuestion)}
+                  aria-label={assistant.name + t.newTab}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-ai-ask={assistant.id}
+                >
+                  {/* A file, as WhatsApp's: the real marks replace these. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    className={styles.chipIcon}
+                    src={`/ai/${assistant.id}.svg`}
+                    alt={assistant.name}
+                    width={16}
+                    height={16}
+                    loading="lazy"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       {/* The flexible gap. Grows to fill a tall viewport, holds at the

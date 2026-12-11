@@ -15,7 +15,7 @@ import {
 import { usePage } from "../../lib/use-page";
 import { applyClarity } from "../../lib/clarity";
 import { applyGa4 } from "../../lib/ga4";
-import { isWhatsAppPress, trackWhatsApp } from "../../lib/lead-events";
+import { aiAskPress, isWhatsAppPress, trackAiAsk, trackWhatsApp } from "../../lib/lead-events";
 import { Switch } from "./Switch";
 import styles from "./Consent.module.scss";
 
@@ -253,7 +253,8 @@ export function ConsentShell({
    * the effect above has applied the visitor's choice: the page's language as
    * a Clarity tag, so a funnel can split English from Arabic, and a press on
    * any WhatsApp link, wherever it sits (the contact bar, the footer, the
-   * contact page, a confirmation, an error page), heard once on the document.
+   * contact page, a confirmation, an error page), heard once on the document,
+   * and a press on one of the footer's Ask your AI links.
    * The banner's instance only: with the panel's on /cookie-preferences as
    * well, every press there would count twice.
    */
@@ -262,6 +263,8 @@ export function ConsentShell({
     window.clarity?.("set", "lang", locale);
     const onClick = (event: MouseEvent) => {
       if (isWhatsAppPress(event.target)) trackWhatsApp();
+      const assistant = aiAskPress(event.target);
+      if (assistant) trackAiAsk(assistant);
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);

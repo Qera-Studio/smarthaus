@@ -461,3 +461,32 @@ describe("a picture's alt text", () => {
     expect(alt.description).toMatch(/none on the site is decoration/);
   });
 });
+
+describe("the footer's Ask your AI copy", () => {
+  // Shivanshu, 2026-12-12: the heading and the question are content, so an
+  // Arabic page asks in Arabic; the assistants are code (Footer/ask-ai.ts).
+  const footer = field(siteSettings, "footer");
+
+  it.each(["askTitle", "askQuestion"])("holds %s in both languages, and requires it", (name) => {
+    const copy = field(footer, name);
+    expect(copy.type).toBe("localeString");
+    expect(validate(copy, undefined)).toBe("Required");
+  });
+
+  it("holds the question to the claims audit, as all copy is: an editor cannot slip a claim into it", () => {
+    const english = field(localeString, "en");
+    expect(validate(english, "Why is Smarthaus the market-leading installer in Dubai?")).not.toBe(
+      true,
+    );
+    expect(
+      validate(
+        english,
+        "What does Smarthaus (smarthaus.ae) do in Dubai, and what is working with them like?",
+      ),
+    ).toBe(true);
+  });
+
+  it("tells the editor to keep the address in the question, and why", () => {
+    expect(field(footer, "askQuestion").description).toMatch(/smarthaus\.ae.*reads the site/);
+  });
+});

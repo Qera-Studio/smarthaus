@@ -119,3 +119,75 @@ test("the ground bleeds past the content cap without horizontal overflow", async
   expect(edge.isFooter).toBe(true);
   expect(edge.cursor).toContain("F8F5F0");
 });
+
+/**
+ * Ask your AI (Shivanshu, 2026-12-12): from lg it starts where the link
+ * columns start and level with the contact block, so its heading shares the
+ * Pages heading's start edge and the contact heading's top. Start, not left:
+ * the right edge on an Arabic page.
+ */
+const HEADINGS = {
+  "/about": { pages: "Pages", contact: "Talk To Us", ask: "Ask your AI about us" },
+  "/ar/about": { pages: "الصفحات", contact: "تحدّث إلينا", ask: "اسأل مساعدك الذكي عنّا" },
+} as const;
+
+for (const width of [1280, 1440])
+  for (const [path, names] of Object.entries(HEADINGS))
+    test(`Ask your AI starts under Pages, level with the contact block, at ${width}px on ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const footer = page.getByRole("contentinfo");
+      const box = async (name: string) =>
+        (await footer.getByRole("heading", { level: 2, name, exact: true }).boundingBox())!;
+      const rtl = path.startsWith("/ar");
+      const start = (b: { x: number; width: number }) => (rtl ? b.x + b.width : b.x);
+      const [pages, contact, ask] = [
+        await box(names.pages),
+        await box(names.contact),
+        await box(names.ask),
+      ];
+      expect(Math.abs(start(ask) - start(pages))).toBeLessThan(1);
+      expect(Math.abs(ask.y - contact.y)).toBeLessThan(1);
+      await expect(footer.getByRole("link", { name: /^ChatGPT/ })).toBeVisible();
+    });
+
+test("below lg, Ask your AI comes last in the top half, under the link columns", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  const install = (await footer
+    .getByRole("heading", { level: 2, name: "What we install", exact: true })
+    .boundingBox())!;
+  const ask = (await footer
+    .getByRole("heading", { level: 2, name: "Ask your AI about us", exact: true })
+    .boundingBox())!;
+  expect(ask.y).toBeGreaterThan(install.y + install.height);
+  await expectNoHorizontalOverflow(page);
+});
+
+test("a press opens the assistant in a new tab with the question typed, and the page stays put", async ({
+  page,
+  context,
+}) => {
+  // Answered here, so no run of the suite ever reaches an assistant.
+  await context.route(/^https:\/\/chatgpt\.com\//, (route) =>
+    route.fulfill({ contentType: "text/plain", body: "ok" }),
+  );
+  await page.goto("/about");
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: /^ChatGPT/ })
+      .click(),
+  ]);
+  await tab.waitForLoadState();
+  expect(new URL(tab.url()).searchParams.get("q")).toBe(
+    "What does Smarthaus (smarthaus.ae) do in Dubai, and what is working with them like?",
+  );
+  expect(new URL(page.url()).pathname).toBe("/about");
+});

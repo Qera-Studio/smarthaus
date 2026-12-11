@@ -141,3 +141,31 @@ describe("the page's language, as a Clarity tag", () => {
     expect(() => render(shell())).not.toThrow();
   });
 });
+
+describe("a press on an Ask your AI link", () => {
+  function ask() {
+    const a = document.createElement("a");
+    a.href = "https://claude.ai/new?q=x";
+    a.dataset.aiAsk = "claude";
+    const img = document.createElement("img");
+    a.append(img);
+    document.body.append(a);
+    return img;
+  }
+
+  it("is heard from the same listener, naming the assistant", () => {
+    render(shell());
+    fireEvent.click(ask());
+    expect(clarity).toHaveBeenCalledWith("event", "ai_ask_click");
+    expect(gtag).toHaveBeenCalledWith("event", "ai_ask_click", { assistant: "claude" });
+    expect(presses()).toBe(0);
+  });
+
+  it("is not heard from a WhatsApp press or any other link", () => {
+    render(shell());
+    const { whatsapp, other } = links();
+    fireEvent.click(whatsapp);
+    fireEvent.click(other);
+    expect(clarity).not.toHaveBeenCalledWith("event", "ai_ask_click");
+  });
+});
