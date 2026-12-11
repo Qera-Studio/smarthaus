@@ -109,6 +109,71 @@ describe("the confirmation", () => {
   });
 });
 
+describe("the lead, as the analytics hear it", () => {
+  // lib/lead-events.ts says what is sent; this pins that the form says it,
+  // once, and only for a send that went.
+  const clarity = jest.fn();
+  const gtag = jest.fn();
+
+  beforeEach(() => {
+    submitEnquiry.mockReset();
+    submitShortEnquiry.mockReset();
+    clarity.mockReset();
+    gtag.mockReset();
+    window.clarity = clarity;
+    window.gtag = gtag;
+  });
+
+  afterEach(() => {
+    delete window.clarity;
+    delete window.gtag;
+  });
+
+  const leads = () => clarity.mock.calls.filter(([, name]) => name === "lead_sent");
+
+  it("counts a sent enquiry from the contact page once, as the contact page's", async () => {
+    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
+    render(<ContactForm {...FORM} />);
+    await submit();
+    await screen.findByRole("status");
+    expect(leads()).toHaveLength(1);
+    expect(clarity).toHaveBeenCalledWith("set", "lead_source", "contact_form");
+    expect(gtag).toHaveBeenCalledWith("event", "generate_lead", { lead_source: "contact_form" });
+  });
+
+  it("names the homepage's short form as its own source", async () => {
+    submitShortEnquiry.mockResolvedValue({ status: "ok", name: "James", phone: "+971501234567" });
+    render(<ContactForm {...FORM} variant="short" />);
+    await submit();
+    await screen.findByRole("status");
+    expect(leads()).toHaveLength(1);
+    expect(clarity).toHaveBeenCalledWith("set", "lead_source", "home_form");
+  });
+
+  it("counts nothing for a send that failed or a form that needs correcting", async () => {
+    submitEnquiry.mockResolvedValue({ status: "failed", values: {} });
+    render(<ContactForm {...FORM} />);
+    await submit();
+    await screen.findByRole("alert");
+    submitEnquiry.mockResolvedValue({
+      status: "invalid",
+      fieldErrors: { name: "Enter your name" },
+      values: {},
+    });
+    await submit();
+    expect(leads()).toHaveLength(0);
+    expect(gtag).not.toHaveBeenCalled();
+  });
+
+  it("never passes on what was typed", async () => {
+    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
+    render(<ContactForm {...FORM} />);
+    await submit();
+    await screen.findByRole("status");
+    expect(JSON.stringify([clarity.mock.calls, gtag.mock.calls])).not.toMatch(/Nadia|501234567/);
+  });
+});
+
 describe("a refused or failed send", () => {
   beforeEach(() => {
     submitEnquiry.mockReset();

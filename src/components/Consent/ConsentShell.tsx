@@ -15,6 +15,7 @@ import {
 import { usePage } from "../../lib/use-page";
 import { applyClarity } from "../../lib/clarity";
 import { applyGa4 } from "../../lib/ga4";
+import { isWhatsAppPress, trackWhatsApp } from "../../lib/lead-events";
 import { Switch } from "./Switch";
 import styles from "./Consent.module.scss";
 
@@ -175,7 +176,7 @@ export function ConsentShell({
   const lastStage = useRef(expanded);
   // The English path, so /ar/cookie-preferences and a prerendered
   // /en/cookie-preferences are both the preferences page (usePage).
-  const { path: pathname } = usePage();
+  const { locale, path: pathname } = usePage();
 
   // Resolve the stored choice after mount, and keep it resolved.
   //
@@ -246,6 +247,25 @@ export function ConsentShell({
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, []);
+
+  /**
+   * What the analytics hear besides page views (lib/lead-events.ts), after
+   * the effect above has applied the visitor's choice: the page's language as
+   * a Clarity tag, so a funnel can split English from Arabic, and a press on
+   * any WhatsApp link, wherever it sits (the contact bar, the footer, the
+   * contact page, a confirmation, an error page), heard once on the document.
+   * The banner's instance only: with the panel's on /cookie-preferences as
+   * well, every press there would count twice.
+   */
+  useEffect(() => {
+    if (standalone) return;
+    window.clarity?.("set", "lang", locale);
+    const onClick = (event: MouseEvent) => {
+      if (isWhatsAppPress(event.target)) trackWhatsApp();
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [standalone, locale]);
 
   const commit = useCallback(
     (allow: boolean) => {

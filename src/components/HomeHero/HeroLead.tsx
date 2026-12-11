@@ -6,6 +6,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { submitHeroLead } from "../../app/[lang]/contact/actions";
 import { INITIAL_STATE } from "../../app/[lang]/contact/state";
 import { HONEYPOT_FIELD, LOCALE_FIELD, MAX_LENGTH } from "../../lib/contact-fields";
+import { trackLead } from "../../lib/lead-events";
 import { usePage } from "../../lib/use-page";
 import { Button } from "../Button";
 import styles from "./HomeHero.module.scss";
@@ -36,6 +37,11 @@ export function HeroLead({ cta }: { cta: string }) {
   useEffect(() => {
     if (error) input.current?.focus();
   }, [error, state]);
+
+  // A sent lead, for the analytics the visitor allows (lib/lead-events.ts).
+  useEffect(() => {
+    if (state.status === "ok") trackLead("hero_email");
+  }, [state]);
 
   if (state.status === "ok") {
     return (

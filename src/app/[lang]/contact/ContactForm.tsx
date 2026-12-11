@@ -7,6 +7,7 @@ import { LocaleLink as Link } from "../../../components/LocaleLink";
 import { Button } from "../../../components/Button";
 import { HONEYPOT_FIELD, INTERESTS, LOCALE_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
 import { whatsappLink } from "../../../lib/contact";
+import { trackLead } from "../../../lib/lead-events";
 import { usePage } from "../../../lib/use-page";
 import type { ConsentCopy, ContactFormCopy } from "../../../sanity/types";
 import { submitEnquiry, submitShortEnquiry } from "./actions";
@@ -118,6 +119,13 @@ export function ContactForm({
     if (!first) return;
     formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
   }, [state]);
+
+  // A sent lead, for the analytics the visitor allows. The honeypot answers a
+  // bot with the same success on purpose, so one that runs scripts counts too;
+  // both tools drop the bots they know.
+  useEffect(() => {
+    if (state.status === "ok") trackLead(short ? "home_form" : "contact_form");
+  }, [state, short]);
 
   if (state.status === "ok") {
     return <Confirmation state={state} whatsapp={whatsappLink(whatsapp, copy.sentMessage)} />;
