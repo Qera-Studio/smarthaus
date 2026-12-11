@@ -215,8 +215,8 @@
       gap: var(--space-10);
     }
 
-    // From lg, Ask your AI starts where the link columns start and level with
-    // the contact block (Shivanshu, 2026-12-12), so the two share a row: .left
+    // From lg, Ask your AI starts where the link columns start, its foot level
+    // with the contact block's (Shivanshu, 2026-12-12), so the two share a row: .left
     // hands its three groups to this grid, and the link columns span the two
     // rows above, which are taller than they are (286px to 249px at 1440).
     // The gaps are .left's own, so nothing on the left moves.
@@ -246,8 +246,12 @@
         grid-area: nav;
       }
 
+      // Its foot on the contact block's, so its marks sit level with the
+      // social chips (Shivanshu, 2026-12-12; its top level with the contact
+      // heading's before that, the same day).
       > .ask {
         grid-area: ask;
+        align-self: end;
       }
     }
   }
@@ -609,24 +613,26 @@
     }
   }
 
-  // The social chips' size and tap area, but drawn in one brown, mark and
-  // square edge alike (Shivanshu, 2026-12-12): brown-200, after brown-600
-  // the same day. 12.07:1 on this ground, where an icon and a control's edge
-  // need 3:1 (WCAG 1.4.11), held by src/styles/__tests__/contrast.test.ts. Full ink under a pointer
-  // or focus, as every other footer link goes.
+  // The social chips' size and tap area, drawn in the headings' ink, mark and
+  // square edge alike (Shivanshu, 2026-12-12, after brown-600 and brown-200
+  // the same day): brown-100, 16.56:1 on this ground, where an icon and a
+  // control's edge need 3:1 (WCAG 1.4.11). Already at full ink, so a pointer
+  // or focus fills the square instead, the social chips' look with the
+  // footer's ground for its mark.
   .askChip {
-    --footer-ask-ink: #{$brown-200};
     --footer-ask-edge: 1px;
 
     background-color: transparent;
     border-style: solid;
     border-width: var(--footer-ask-edge);
-    border-color: currentColor;
-    color: var(--footer-ask-ink);
+    border-color: var(--footer-ink);
+    color: var(--footer-ink);
+    transition-property: color, background-color;
 
     &:hover,
     &:focus-visible {
-      color: var(--footer-ink);
+      background-color: var(--footer-ink);
+      color: var(--color-bg-inverse-strong);
     }
 
     // The tap area is measured from inside the edge, so it reaches out by the

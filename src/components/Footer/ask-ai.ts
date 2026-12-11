@@ -10,7 +10,8 @@
  * Where one ignores it, the visitor lands on the assistant with an empty box.
  *
  * The marks are Shivanshu's files (2026-12-12), on the 90-unit square they
- * were drawn on, with the square itself left out: each is drawn in one colour
+ * were drawn on, with the square itself left out, and drawn at the social
+ * icons' size beside them (MARK_BOX): each is drawn in one colour
  * by the stylesheet, as `currentColor`, so the geometry here carries none.
  * Gemini's came as a picture, not a drawing, so its four-point star is drawn
  * here to the same box. Other companies' marks: docs/launch-gate/accepted-risks.md.
@@ -25,8 +26,12 @@ export type Assistant = {
   readonly evenOdd?: true;
 };
 
-/** The box every mark is drawn in: the middle 60 units of the 90 it came on. */
-export const MARK_BOX = "15 15 60 60";
+/**
+ * The box every mark is drawn in: its 60 units with 6 to spare on each side,
+ * the 20-in-24 of the social icons beside them, so both draw 13.3px of their
+ * 16px box (Shivanshu, 2026-12-12: "the same size" as theirs).
+ */
+export const MARK_BOX = "9 9 72 72";
 
 export const ASSISTANTS: readonly Assistant[] = [
   {

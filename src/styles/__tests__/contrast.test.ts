@@ -96,22 +96,34 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
 });
 
 describe("the footer's Ask your AI marks (3:1, WCAG 1.4.11)", () => {
-  // One brown for each mark and its square edge (Shivanshu, 2026-12-12): the
-  // mark is all that says which assistant a link opens, and the edge all that
-  // shows where to press, so both are held to 3:1 on the footer's ground.
+  // One ink for each mark and its square edge, the headings' (Shivanshu,
+  // 2026-12-12, after brown-600 and brown-200 the same day): the mark is all
+  // that says which assistant a link opens, and the edge all that shows where
+  // to press, so both are held to 3:1 on the footer's ground, and the mark to
+  // 3:1 on the filled square a pointer or focus gives it.
   const footer = readFileSync(
     join(process.cwd(), "src/components/Footer/Footer.module.scss"),
     "utf8",
   );
-  const ink = token("--footer-ask-ink", footer);
+  const chip = footer.slice(footer.indexOf(".askChip {"));
+  const rest = chip.slice(0, chip.indexOf("&:hover"));
+  const lit = chip.slice(chip.indexOf("&:hover"), chip.indexOf("}", chip.indexOf("&:hover")));
+  const ink = token("--footer-ink", footer);
   const ground = token("--color-bg-inverse-strong");
 
-  it("is brown-200, as asked (brown-600 before it, the same day)", () => {
-    expect(ink).toBe(brown["200"]);
+  it("draws mark and edge in the headings' ink, brown-100, as asked", () => {
+    expect(rest).toMatch(/\bcolor: var\(--footer-ink\);/);
+    expect(rest).toMatch(/border-color: var\(--footer-ink\);/);
+    expect(ink).toBe(brown["100"]);
   });
 
-  it("clears 3:1 on the footer's ground, at 12:1", () => {
+  it("clears 3:1 on the footer's ground, at 16.6:1", () => {
     expect(ratio(ink, ground)).toBeGreaterThanOrEqual(3);
-    expect(ratio(ink, ground)).toBeCloseTo(12.07, 2);
+    expect(ratio(ink, ground)).toBeCloseTo(16.56, 2);
+  });
+
+  it("fills the square in that ink under a pointer or focus, the mark in the ground's colour, at the same 16.6:1", () => {
+    expect(lit).toMatch(/background-color: var\(--footer-ink\);/);
+    expect(lit).toMatch(/\bcolor: var\(--color-bg-inverse-strong\);/);
   });
 });

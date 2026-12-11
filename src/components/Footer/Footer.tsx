@@ -190,14 +190,14 @@ export async function Footer() {
           <LinkColumn id="footer-install" title={text.installTitle} links={installLinks} />
         </nav>
 
-        {/* Ask your AI (ask-ai.ts): from lg under the link columns, level with
-            the contact block; below lg, last in the top half. A press is
+        {/* Ask your AI (ask-ai.ts): from lg under the link columns, its foot
+            level with the contact block's; below lg, last in the top half. A press is
             heard by ConsentShell's one listener, by data-ai-ask. Left out
             while the settings lack its words, as production's do until the
             merge: an empty heading over links asking "undefined" otherwise. */}
         {text.askTitle && text.askQuestion && (
           <div className={styles.ask}>
-            {/* The contact heading's size, as it sits level with it. */}
+            {/* The contact heading's size, as it sits beside it. */}
             <h2 className={styles.contactTitle} id="footer-ask">
               {text.askTitle}
             </h2>

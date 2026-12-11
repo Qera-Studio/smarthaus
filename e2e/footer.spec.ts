@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, type Locator } from "./fixtures";
 import { expectNoHorizontalOverflow, withConsentDecided } from "./checks";
 
 /**
@@ -122,9 +122,10 @@ test("the ground bleeds past the content cap without horizontal overflow", async
 
 /**
  * Ask your AI (Shivanshu, 2026-12-12): from lg it starts where the link
- * columns start and level with the contact block, so its heading shares the
- * Pages heading's start edge and the contact heading's top. Start, not left:
- * the right edge on an Arabic page.
+ * columns start, its foot level with the contact block's, so its heading
+ * shares the Pages heading's start edge and its marks sit level with the
+ * social chips (its top level with the contact heading's before that, the
+ * same day). Start, not left: the right edge on an Arabic page.
  */
 const HEADINGS = {
   "/about": { pages: "Pages", contact: "Talk To Us", ask: "Ask your AI about us" },
@@ -133,7 +134,7 @@ const HEADINGS = {
 
 for (const width of [1280, 1440])
   for (const [path, names] of Object.entries(HEADINGS))
-    test(`Ask your AI starts under Pages, level with the contact block, at ${width}px on ${path}`, async ({
+    test(`Ask your AI starts under Pages, its foot level with the contact block's, at ${width}px on ${path}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -143,14 +144,18 @@ for (const width of [1280, 1440])
         (await footer.getByRole("heading", { level: 2, name, exact: true }).boundingBox())!;
       const rtl = path.startsWith("/ar");
       const start = (b: { x: number; width: number }) => (rtl ? b.x + b.width : b.x);
-      const [pages, contact, ask] = [
-        await box(names.pages),
-        await box(names.contact),
-        await box(names.ask),
-      ];
+      const [pages, ask] = [await box(names.pages), await box(names.ask)];
       expect(Math.abs(start(ask) - start(pages))).toBeLessThan(1);
-      expect(Math.abs(ask.y - contact.y)).toBeLessThan(1);
-      await expect(footer.getByRole("link", { name: /^ChatGPT/ })).toBeVisible();
+      // The last social chip ends the contact block.
+      const foot = async (link: Locator) => {
+        const b = (await link.boundingBox())!;
+        return b.y + b.height;
+      };
+      const contact = footer.getByRole("heading", { level: 2, name: names.contact, exact: true });
+      const social = contact.locator("..").getByRole("link").last();
+      const chatgpt = footer.getByRole("link", { name: /^ChatGPT/ });
+      await expect(chatgpt).toBeVisible();
+      expect(Math.abs((await foot(chatgpt)) - (await foot(social)))).toBeLessThan(1);
     });
 
 test("below lg, Ask your AI comes last in the top half, under the link columns", async ({
@@ -192,7 +197,7 @@ test("a press opens the assistant in a new tab with the question typed, and the 
   expect(new URL(page.url()).pathname).toBe("/about");
 });
 
-test("Ask your AI wears the contact heading's size, and its marks one brown with a square edge", async ({
+test("Ask your AI wears the contact heading's size, and its marks the headings' ink with a square edge", async ({
   page,
 }) => {
   await page.goto("/about");
@@ -216,10 +221,14 @@ test("Ask your AI wears the contact heading's size, and its marks one brown with
         ground: box.backgroundColor,
       };
     });
-    // brown-200, #d8c7ac, for the mark and its edge alike.
+    // brown-100, #f0e9dd, the headings' ink, for the mark and its edge alike.
+    const heading = await footer
+      .getByRole("heading", { level: 2, name: "Ask your AI about us", exact: true })
+      .evaluate((h) => getComputedStyle(h).color);
+    expect(heading).toBe("rgb(240, 233, 221)");
     expect(drawn).toEqual({
-      mark: "rgb(216, 199, 172)",
-      edge: "rgb(216, 199, 172)",
+      mark: heading,
+      edge: heading,
       width: "1px",
       radius: "0px",
       ground: "rgba(0, 0, 0, 0)",
@@ -227,7 +236,7 @@ test("Ask your AI wears the contact heading's size, and its marks one brown with
   }
 });
 
-test("an Ask your AI mark goes to full ink under the pointer and under keyboard focus, edge and all", async ({
+test("an Ask your AI square fills with the ink under the pointer and under keyboard focus, its mark in the ground's colour", async ({
   page,
 }) => {
   await page.goto("/about");
@@ -235,16 +244,42 @@ test("an Ask your AI mark goes to full ink under the pointer and under keyboard 
   const colours = () =>
     link.evaluate((a) => [
       getComputedStyle(a.querySelector("path")!).fill,
+      getComputedStyle(a).backgroundColor,
       getComputedStyle(a).borderTopColor,
     ]);
-  // brown-100, the footer's ink, once the colour transition has run.
-  const FULL = ["rgb(240, 233, 221)", "rgb(240, 233, 221)"];
+  // brown-950, the footer's ground, on brown-100, once the transition has run.
+  const FILLED = ["rgb(10, 8, 7)", "rgb(240, 233, 221)", "rgb(240, 233, 221)"];
   await link.hover();
-  await expect.poll(colours).toEqual(FULL);
+  await expect.poll(colours).toEqual(FILLED);
   await page.mouse.move(0, 0);
-  await expect.poll(colours).toEqual(["rgb(216, 199, 172)", "rgb(216, 199, 172)"]);
+  await expect
+    .poll(colours)
+    .toEqual(["rgb(240, 233, 221)", "rgba(0, 0, 0, 0)", "rgb(240, 233, 221)"]);
   await link.focus();
-  await expect.poll(colours).toEqual(FULL);
+  await expect.poll(colours).toEqual(FILLED);
+});
+
+test("the Ask your AI marks are drawn the social icons' size", async ({ page }) => {
+  // Shivanshu, 2026-12-12: the same size as the social links' icons. Both draw
+  // on 20 in 24 of a 16px box, so 13.3px across their longer side. A drawn
+  // icon's own box, not its 16px frame: WhatsApp's picture is left out.
+  await page.goto("/about");
+  const footer = page.getByRole("contentinfo");
+  const longest = (paths: Locator) =>
+    paths.evaluateAll((all) =>
+      all.map((path) => {
+        const b = path.getBoundingClientRect();
+        return Math.max(b.width, b.height);
+      }),
+    );
+  const contact = footer.getByRole("heading", { level: 2, name: "Talk To Us", exact: true });
+  const social = Math.max(...(await longest(contact.locator("..").locator("a svg path"))));
+  expect(social).toBeCloseTo(13.33, 1);
+  const marks = await longest(
+    footer.getByRole("list", { name: "Ask your AI about us" }).locator("path"),
+  );
+  expect(marks).toHaveLength(5);
+  for (const mark of marks) expect(Math.abs(mark - social)).toBeLessThan(0.5);
 });
 
 test("on an Arabic page the block keeps its size and brown, and reads in the same order", async ({
