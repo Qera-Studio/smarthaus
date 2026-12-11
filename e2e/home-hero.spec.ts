@@ -208,7 +208,7 @@ test("only the rating carries a mark, and every other line is its words alone", 
   );
   await expect(proofs(page)).toHaveText([
     "4.8 on Google reviews",
-    "180+ Dubai projects",
+    "182+ Dubai projects",
     "SIRA Licence",
     "by Maple Technologies",
   ]);
@@ -899,7 +899,7 @@ test.describe("without JavaScript", () => {
       "Smart home at your fingertips",
     );
     await expect(cards(page)).toHaveCount(8);
-    await expect(page.getByText("180+ Dubai projects")).toBeVisible();
+    await expect(page.getByText("182+ Dubai projects")).toBeVisible();
   });
 
   test("the strip still drifts, since it is CSS", async ({ page, hasTouch }) => {
