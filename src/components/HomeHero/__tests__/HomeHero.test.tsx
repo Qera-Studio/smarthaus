@@ -298,10 +298,10 @@ describe("HomeHero", () => {
 
     it("states the four proofs, in order, in the approved words", async () => {
       await renderServer(<HomeHero />);
-      expect(PROJECTS).toBe("180+ Dubai projects");
+      expect(PROJECTS).toBe("182+ Dubai projects");
       expect(lines()).toEqual([
         "4.8 on Google reviews",
-        "180+ Dubai projects",
+        "182+ Dubai projects",
         "SIRA Licence",
         "by Maple Technologies",
       ]);

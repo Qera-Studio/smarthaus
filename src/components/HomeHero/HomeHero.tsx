@@ -14,7 +14,7 @@ import { StripControls } from "./StripControls";
 import styles from "./HomeHero.module.scss";
 
 // The copy, the proof line and the cards are the homepage document in Sanity.
-// The proof line states claims (the rating, "180+ Dubai projects"): each was
+// The proof line states claims (the rating, "182+ Dubai projects"): each was
 // confirmed before it was published, and a new one is asked first
 // (AGENTS.md, claims audit). The title and lede word limits are the schema's,
 // matched to the counts this stylesheet times.

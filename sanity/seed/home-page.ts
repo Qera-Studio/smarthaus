@@ -3,8 +3,9 @@
 // hardware.ts, stats.ts, process.ts, and the copy in HomeHero, Hardware,
 // Stats, Process, Care, Pricing and HomeEnquiry).
 //
-// Claims, as confirmed (AGENTS.md, claims audit): the rating and "180+ Dubai
-// projects" (Shivanshu, 2026-10-28 and 2026-11-04); the four figures are
+// Claims, as confirmed (AGENTS.md, claims audit): the rating and "182+ Dubai
+// projects" (Shivanshu, 2026-10-28 and 2026-11-04; 182 from Sunil's records,
+// 2026-12-12); the four figures are
 // Smarthaus's own record (2026-10-07); TIS and Fibaro are formalised
 // partnerships (2026-10-06), claimed as a partnership and nothing more;
 // Premium Care's six-hour window (2026-09-28). Every hero, process and menu
@@ -27,7 +28,7 @@ export const HOME_PAGE: HomePage = {
     whatsappMessage: "Hi, I'm interested in home automation for my villa.",
     proof: [
       "4.8 on Google reviews",
-      "180+ Dubai projects",
+      "182+ Dubai projects",
       "SIRA Licence",
       "by Maple Technologies",
     ],
