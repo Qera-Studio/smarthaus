@@ -71,8 +71,10 @@ beforeAll(async () => {
 describe("HomeHero", () => {
   it("is a section named by its h1", async () => {
     await renderServer(<HomeHero />);
-    const h1 = screen.getByRole("heading", { level: 1, name: "Home at your fingertips" });
-    expect(screen.getByRole("region", { name: "Home at your fingertips" })).toContainElement(h1);
+    const h1 = screen.getByRole("heading", { level: 1, name: "Smart home at your fingertips" });
+    expect(screen.getByRole("region", { name: "Smart home at your fingertips" })).toContainElement(
+      h1,
+    );
   });
 
   it("carries the hook other suites find it by", async () => {

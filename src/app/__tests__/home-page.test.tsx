@@ -61,7 +61,7 @@ describe("the homepage", () => {
     expect(h1s).toHaveLength(1);
     // One span to a word, for the opening.
     const title = markup.match(/<h1[^>]*id="hero-title"[^>]*>(.*?)<\/h1>/)?.[1];
-    expect(title?.replace(/<[^>]+>/g, "")).toBe("Home at your fingertips");
+    expect(title?.replace(/<[^>]+>/g, "")).toBe("Smart home at your fingertips");
   });
 
   test("asks for an email in the hero, sent with the site visit button", async () => {
