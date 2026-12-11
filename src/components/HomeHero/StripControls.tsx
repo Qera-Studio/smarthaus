@@ -6,7 +6,6 @@ import {
   glideFrames,
   planGlide,
   GLIDE_TAU_MS,
-  PHONE_SCROLL_SPEED,
   SCROLL_SPEED,
   type GlidePlan,
   type GlideState,
@@ -46,11 +45,13 @@ export const BRANDS_HOVER_RATE = 0.08;
  * no animation and the strip is a plain scroller, so the drag scrolls it. A
  * vertical trackpad swipe is left to the page.
  *
- * Scroll (Shivanshu, 2026-11-04): while any of the strip is on screen, the
- * page's scroll glides it, with no limit either way: SCROLL_SPEED pixels of
- * strip per pixel of page (PHONE_SCROLL_SPEED below lg), whatever the pace of
- * the scroll. It never jumps: each scroll adds speed to where the strip is
- * and how fast it is going, and the speed eases away (glide.ts). The glide is
+ * Scroll (Shivanshu, 2026-11-04): from lg, while any of the strip is on
+ * screen, the page's scroll glides it, with no limit either way: SCROLL_SPEED
+ * pixels of strip per pixel of page, whatever the pace of the scroll. Below lg
+ * the page's scroll leaves it alone, and it drifts and swipes (Shivanshu,
+ * 2026-12-12, which took out the slower phone speed of 2026-11-27). It never
+ * jumps: each scroll adds speed to where the strip is and how fast it is
+ * going, and the speed eases away (glide.ts). The glide is
  * worked out whole when the scroll comes and run by the browser as one
  * animation over the drift's, which takes over where it ends (2026-12-04,
  * after a timer that eased it fired late on slow phones and flung the strip).
@@ -225,6 +226,7 @@ export function StripControls({
     const onScroll = () => {
       const dy = window.scrollY - lastY;
       lastY = window.scrollY;
+      if (!window.matchMedia(WIDE).matches) return;
       const track = el.firstElementChild;
       const [drift, ...others] = track?.getAnimations() ?? [];
       if (!dy || !track || !drift) return;
@@ -243,13 +245,12 @@ export function StripControls({
         glide = null;
       } else {
         const msPerPx = pass / (track.getBoundingClientRect().width / 2);
-        const speed = window.matchMedia(WIDE).matches ? SCROLL_SPEED : PHONE_SCROLL_SPEED;
         // Held by hover or the pause button, there is no drift to add to.
         const held = drift.playState === "paused" ? 0 : 1;
         start = { at: Number(drift.currentTime ?? 0), base: held, extra: 0, drift: held };
         // The speed one pixel adds, which, spent as the glide eases, runs the
-        // strip msPerPx * speed in all.
-        perPx = (msPerPx * speed) / GLIDE_TAU_MS;
+        // strip msPerPx * SCROLL_SPEED in all.
+        perPx = (msPerPx * SCROLL_SPEED) / GLIDE_TAU_MS;
       }
       const plan = planGlide({ ...start, extra: start.extra + dy * perPx });
       if (!(plan.ms > 0)) {

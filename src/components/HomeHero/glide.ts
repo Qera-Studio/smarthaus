@@ -20,15 +20,6 @@
  */
 export const SCROLL_SPEED = 2.125;
 
-/**
- * The same below lg. A phone's card is about as wide as a laptop's, since the
- * strip is a share of the screen's height, but the screen is a third as wide
- * and a flick scrolls far: at SCROLL_SPEED a 600px flick ran some 1,275px of
- * strip, three cards past (Shivanshu, 2026-11-27: "far too fast"). At this it
- * runs about one card. Reasoned, not yet tuned: tune it by eye on a phone.
- */
-export const PHONE_SCROLL_SPEED = 0.75;
-
 /** What a scroll adds is spent e-fold each this long: nine tenths within 210ms. */
 export const GLIDE_TAU_MS = 90;
 /** Below this extra speed, a share of the drift's own, the scroll's part is over. */

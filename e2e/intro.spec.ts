@@ -1,4 +1,4 @@
-import { GLIDE_TAU_MS, PHONE_SCROLL_SPEED, SCROLL_SPEED } from "../src/components/HomeHero/glide";
+import { GLIDE_TAU_MS, SCROLL_SPEED } from "../src/components/HomeHero/glide";
 import { expectAccessible } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
@@ -303,7 +303,26 @@ test.describe("the page's scroll", () => {
   // Off the strip, so hover does not hold the drift and muddy the clock.
   test.beforeEach(async ({ page }) => page.mouse.move(1, 1));
 
+  // The glide is lg's alone (Shivanshu, 2026-12-12).
+  const wide = (page: Page) => page.evaluate(() => matchMedia("(min-width: 1024px)").matches);
+  const fromLg = async (page: Page) =>
+    test.skip(!(await wide(page)), "below lg the page's scroll leaves the strip alone");
+
+  test("below lg leaves the strip to its drift, gliding it neither way", async ({ page }) => {
+    test.skip(await wide(page), "from lg the page's scroll glides it");
+    const strip = page.locator("[data-hero-strip]");
+    for (const top of [300, 0]) {
+      const before = await drift(page);
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await expect(strip).not.toHaveAttribute("data-gliding", "");
+      // Only its own clock moved it: a glide adds seconds of drift.
+      expect(Math.abs(added(before, await drift(page)))).toBeLessThan(100);
+    }
+  });
+
   test("glides on as the page scrolls down, and back as it scrolls up", async ({ page }) => {
+    await fromLg(page);
     let before = await drift(page);
     await scrollAndSettle(page, 200);
     expect(added(before, await drift(page))).toBeGreaterThan(1_000);
@@ -316,12 +335,12 @@ test.describe("the page's scroll", () => {
   test("never jumps: a scroll runs the strip on over time, as far as its ease has come", async ({
     page,
   }) => {
+    await fromLg(page);
     const track = page.locator("[data-hero-strip] > *").first();
     const x = await track
       .locator("li")
       .first()
       .evaluate((el) => el.getBoundingClientRect().x);
-    const wide = await page.evaluate(() => matchMedia("(min-width: 1024px)").matches);
     await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
     // A frame in: how far the first card has come, and how long the glide has
     // run. Its own clock, not a fixed allowance, so a slow frame on a busy
@@ -334,7 +353,7 @@ test.describe("the page's scroll", () => {
         ran: Number(glide?.currentTime),
       };
     }, x);
-    const all = 400 * (wide ? SCROLL_SPEED : PHONE_SCROLL_SPEED);
+    const all = 400 * SCROLL_SPEED;
     // A glide begun this very frame has run 0ms, which the browser's clock
     // subtraction gives as a hair either side (-8.9e-13 on Galaxy, run 8).
     expect(ran).toBeGreaterThan(-1e-6);
@@ -346,6 +365,7 @@ test.describe("the page's scroll", () => {
   });
 
   test("responds while only a sliver of the strip is on screen", async ({ page }) => {
+    await fromLg(page);
     const bottom = await page
       .locator("[data-hero-strip]")
       .evaluate((el) => el.getBoundingClientRect().bottom);
@@ -365,6 +385,7 @@ test.describe("the page's scroll", () => {
     page,
   }) => {
     test.skip(await page.evaluate(() => matchMedia("(hover: none)").matches), "no hover");
+    await fromLg(page);
     // By coordinates: hover() waits for the card to stop moving, and it drifts.
     // Near its top: only the top 5% of the screen shows it (2026-11-14).
     const box = (await page.locator("[data-hero-strip]").boundingBox())!;

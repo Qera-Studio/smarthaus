@@ -2,14 +2,7 @@ import { StrictMode } from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-import {
-  DRIFT_RETURN_MS,
-  GLIDE_END,
-  GLIDE_TAU_MS,
-  PHONE_SCROLL_SPEED,
-  SCROLL_SPEED,
-  planGlide,
-} from "../glide";
+import { DRIFT_RETURN_MS, GLIDE_END, GLIDE_TAU_MS, SCROLL_SPEED, planGlide } from "../glide";
 import { DRAG_MIN_PX, REVEAL_GUTTER_PX, StripControls } from "../StripControls";
 
 /**
@@ -714,37 +707,27 @@ describe("StripControls", () => {
         expect(queries).toContain("(min-width: 1024px)");
       });
 
-      test("over the whole glide it runs PHONE_SCROLL_SPEED pixels for every pixel scrolled", () => {
+      test("leaves the strip to its drift: no glide, either way (Shivanshu, 2026-12-12)", () => {
+        const { runs, animation, strip } = setup({ at: 10_000 });
+        onScreen(true);
+        scrollTo(600);
+        scrollTo(100);
+        expect(runs).toHaveLength(0);
+        expect(animation.currentTime).toBe(10_000);
+        expect(strip).not.toHaveAttribute("data-gliding");
+      });
+
+      test("keeps count of the page while it waits, so lg glides only the scroll it sees", () => {
         const { runs } = setup({ at: 10_000 });
         onScreen(true);
-        scrollTo(300);
+        scrollTo(600);
+        wide = true;
+        scrollTo(700);
         const run = runs[0]!;
         const expected = wrap(
-          10_000 + Number(run.options.duration) + 300 * PHONE_SCROLL_SPEED * MS_PER_PX,
+          10_000 + Number(run.options.duration) + 100 * SCROLL_SPEED * MS_PER_PX,
         );
         expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
-      });
-
-      test("is set to run a 600px flick about one phone card, not three", () => {
-        // A card is 4:3 at 42svh: about 420px on an iPhone 17's 750px of
-        // small viewport. At SCROLL_SPEED the same flick ran 1,275px.
-        const card = (750 * 0.42 * 4) / 3;
-        expect(600 * PHONE_SCROLL_SPEED).toBeGreaterThan(card * 0.75);
-        expect(600 * PHONE_SCROLL_SPEED).toBeLessThan(card * 1.5);
-        expect(PHONE_SCROLL_SPEED).toBe(0.75);
-      });
-
-      test("keeps the speed it began with until the glide ends", () => {
-        const { runs } = setup({ at: 10_000 });
-        onScreen(true);
-        scrollTo(100);
-        wide = true;
-        scrollTo(200);
-        const second = runs[1]!;
-        const expected = wrap(
-          10_000 + Number(second.options.duration) + 200 * PHONE_SCROLL_SPEED * MS_PER_PX,
-        );
-        expect(Math.abs(finish(second) - expected)).toBeLessThan(TAIL);
       });
     });
 
