@@ -128,8 +128,8 @@ test("the ground bleeds past the content cap without horizontal overflow", async
  * same day). Start, not left: the right edge on an Arabic page.
  */
 const HEADINGS = {
-  "/about": { pages: "Pages", contact: "Talk To Us", ask: "Ask your AI about us" },
-  "/ar/about": { pages: "الصفحات", contact: "تحدّث إلينا", ask: "اسأل مساعدك الذكي عنّا" },
+  "/about": { pages: "Pages", contact: "Talk To Us", ask: "Ask your AI about Smarthaus" },
+  "/ar/about": { pages: "الصفحات", contact: "تحدّث إلينا", ask: "اسأل مساعدك الذكي عن Smarthaus" },
 } as const;
 
 for (const width of [1280, 1440])
@@ -168,7 +168,7 @@ test("below lg, Ask your AI comes last in the top half, under the link columns",
     .getByRole("heading", { level: 2, name: "What we install", exact: true })
     .boundingBox())!;
   const ask = (await footer
-    .getByRole("heading", { level: 2, name: "Ask your AI about us", exact: true })
+    .getByRole("heading", { level: 2, name: "Ask your AI about Smarthaus", exact: true })
     .boundingBox())!;
   expect(ask.y).toBeGreaterThan(install.y + install.height);
   await expectNoHorizontalOverflow(page);
@@ -206,9 +206,9 @@ test("Ask your AI wears the contact heading's size, and its marks the headings' 
     footer
       .getByRole("heading", { level: 2, name, exact: true })
       .evaluate((h) => getComputedStyle(h).fontSize);
-  expect(await size("Ask your AI about us")).toBe(await size("Talk To Us"));
+  expect(await size("Ask your AI about Smarthaus")).toBe(await size("Talk To Us"));
 
-  const links = footer.getByRole("list", { name: "Ask your AI about us" }).getByRole("link");
+  const links = footer.getByRole("list", { name: "Ask your AI about Smarthaus" }).getByRole("link");
   await expect(links).toHaveCount(5);
   for (const link of await links.all()) {
     const drawn = await link.evaluate((a) => {
@@ -223,7 +223,7 @@ test("Ask your AI wears the contact heading's size, and its marks the headings' 
     });
     // brown-100, #f0e9dd, the headings' ink, for the mark and its edge alike.
     const heading = await footer
-      .getByRole("heading", { level: 2, name: "Ask your AI about us", exact: true })
+      .getByRole("heading", { level: 2, name: "Ask your AI about Smarthaus", exact: true })
       .evaluate((h) => getComputedStyle(h).color);
     expect(heading).toBe("rgb(240, 233, 221)");
     expect(drawn).toEqual({
@@ -276,7 +276,7 @@ test("the Ask your AI marks are drawn the social icons' size", async ({ page }) 
   const social = Math.max(...(await longest(contact.locator("..").locator("a svg path"))));
   expect(social).toBeCloseTo(13.33, 1);
   const marks = await longest(
-    footer.getByRole("list", { name: "Ask your AI about us" }).locator("path"),
+    footer.getByRole("list", { name: "Ask your AI about Smarthaus" }).locator("path"),
   );
   expect(marks).toHaveLength(5);
   for (const mark of marks) expect(Math.abs(mark - social)).toBeLessThan(0.5);
@@ -291,8 +291,10 @@ test("on an Arabic page the block keeps its size and brown, and reads in the sam
     footer
       .getByRole("heading", { level: 2, name, exact: true })
       .evaluate((h) => getComputedStyle(h).fontSize);
-  expect(await size("اسأل مساعدك الذكي عنّا")).toBe(await size("تحدّث إلينا"));
-  const links = footer.getByRole("list", { name: "اسأل مساعدك الذكي عنّا" }).getByRole("link");
+  expect(await size("اسأل مساعدك الذكي عن Smarthaus")).toBe(await size("تحدّث إلينا"));
+  const links = footer
+    .getByRole("list", { name: "اسأل مساعدك الذكي عن Smarthaus" })
+    .getByRole("link");
   const names = await links.evaluateAll((all) => all.map((a) => a.getAttribute("aria-label")));
   expect(names.map((name) => name!.split(" (")[0])).toEqual([
     "ChatGPT",

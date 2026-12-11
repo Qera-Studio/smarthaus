@@ -91,7 +91,9 @@ describe("the block in the footer", () => {
 
   it("is a list named by its visible heading, as the link columns are", async () => {
     const list = await block("en");
-    expect(screen.getByRole("heading", { level: 2, name: "Ask your AI about us" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Ask your AI about Smarthaus" }),
+    ).toBeVisible();
     expect(within(list).getAllByRole("listitem")).toHaveLength(ASSISTANTS.length);
   });
 

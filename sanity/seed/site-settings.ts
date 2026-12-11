@@ -46,7 +46,7 @@ export const SITE_SETTINGS: SiteSettings = {
     contactTitle: "Talk To Us",
     pagesTitle: "Pages",
     installTitle: "What we install",
-    askTitle: "Ask your AI about us",
+    askTitle: "Ask your AI about Smarthaus",
     askQuestion:
       "What does Smarthaus (smarthaus.ae) do in Dubai, and what is working with them like?",
     copyright: "© 2026. Maple Technologies Security Systems LLC. All rights reserved",
