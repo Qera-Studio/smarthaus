@@ -115,8 +115,8 @@ export async function expectHydrated(page: Page) {
 
 /**
  * A consent choice already on file, so the banner never mounts. For tests
- * whose subject is the page's own layout: the banner adds its height to the
- * footer's padding while it shows (Footer.module.scss), which is right for a
+ * whose subject is the page's own layout: the footer makes room above its
+ * wordmark while the banner shows (Footer.module.scss), which is right for a
  * visitor and noise for a geometry test. The record comes from the app's own
  * builder, so it cannot drift from what the site writes.
  */

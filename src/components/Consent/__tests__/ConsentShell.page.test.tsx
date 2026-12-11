@@ -51,3 +51,32 @@ describe("the site-wide consent shell", () => {
     expect(site()).not.toBeEmptyDOMElement();
   });
 });
+
+// The footer and the back-to-top button make room for the floating banner by
+// a mark on it, not by its name: the name is the page's language, so a rule
+// keyed to "Cookie preferences" missed every Arabic page (found 2026-12-12).
+describe("the mark the stylesheets make room by", () => {
+  it.each(["/", "/ar"])("is on the floating banner at %s", (path) => {
+    mockPathname = path;
+    expect(site().querySelector("section")).toHaveAttribute("data-consent-banner", "");
+  });
+
+  it("is not on the preferences page's own copy, which does not float", () => {
+    mockPathname = PREFERENCES_ROUTE;
+    const { container } = render(
+      <ConsentShell
+        copy={CONSENT_COPY}
+        intro={<p>intro</p>}
+        panelIntro={<p>panel</p>}
+        essential={<p>essential</p>}
+        analytics={<p>analytics</p>}
+        withdraw={<p>withdraw</p>}
+        idPrefix="p"
+        standalone
+      />,
+    );
+    const section = container.querySelector("section");
+    expect(section).not.toBeNull();
+    expect(section).not.toHaveAttribute("data-consent-banner");
+  });
+});

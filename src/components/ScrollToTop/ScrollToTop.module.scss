@@ -81,13 +81,13 @@
   // with cookies yet, and hiding this one would make returning to the top
   // impossible until they answered — which is a small cookie wall.
   //
-  // `:has()` on the banner's own region, so this needs no shared state and no
-  // JS coupling. The selector matches only while the banner is actually
+  // `:has()` on the banner's own mark (data-consent-banner, in either
+  // language), so this needs no shared state and no JS coupling. The selector matches only while the banner is actually
   // mounted, so the button returns to its normal position the moment a choice
   // is made. Not applied at lg and above: there the banner is 560px on the
   // start edge and this button is on the end edge, so they never meet.
   @include bp-max($bp-lg) {
-    :global(body):has([aria-label="Cookie preferences"]) .button {
+    :global(body):has([data-consent-banner]) .button {
       // Sits on top of the banner's own measured height plus one float inset.
       //
       // --consent-block-size is measured and published onto <html> by

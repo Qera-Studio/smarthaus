@@ -28,8 +28,8 @@ test.skip(
   "viewport-geometry assertions; runs on the desktop project only",
 );
 
-// The footer's own geometry, without the consent banner, whose height the
-// footer adds to its padding while the banner shows.
+// The footer's own geometry, without the consent banner, for which the footer
+// makes room above its wordmark while it shows (footer-banner.spec.ts).
 test.beforeEach(async ({ page }) => {
   await withConsentDecided(page);
 });

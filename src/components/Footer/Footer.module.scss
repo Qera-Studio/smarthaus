@@ -64,26 +64,27 @@
     // Longhands, not the `padding` shorthand: the top is its own value and a
     // shorthand would hide that behind a four-value list.
     padding-block-start: var(--space-12); // 48px
-    // Plus the consent banner while it shows (--consent-block-size, published
-    // by ConsentShell). The footer is the end of the page, so without this
-    // there is nothing left to scroll and its last links stay under the
-    // banner: measured entirely hidden when tabbed to on a phone (WCAG 2.4.11).
-    // Here and not on body, so the added room is the footer's dark ground.
-    padding-block-end: calc(var(--space-6) + var(--consent-block-size, 0px));
+    padding-block-end: var(--space-6);
     padding-inline: var(--space-6);
     color: var(--footer-ink);
 
+    // How far up the screen the consent banner reaches while it shows
+    // (--consent-block-size, published by ConsentShell). The footer is the end
+    // of the page, so with nothing left to scroll its last links would stay
+    // under the banner: measured entirely hidden when tabbed to on a phone
+    // (WCAG 2.4.11). .wordmarkWrap makes the room.
+    --footer-banner-reach: var(--consent-block-size, 0px);
+
     // Below lg the banner also lifts the back-to-top button above itself
     // (ScrollToTop.module.scss), which puts the button over this footer's last
-    // row: "Sitemap" was measured entirely hidden behind it. Reserve the whole
-    // stack, bar and banner and button, from the same tokens the button uses
-    // to position itself, so the two cannot drift.
+    // row: "Sitemap" was measured entirely hidden behind it. The reach is the
+    // whole stack, bar and banner and button, from the same tokens the button
+    // uses to position itself, so the two cannot drift.
     @include bp-max($bp-lg) {
-      :global(body):has([aria-label="Cookie preferences"]) & {
-        padding-block-end: calc(
-          var(--space-6) + var(--nav-bar-block-size) + var(--nav-float-inset) * 3 +
-            env(safe-area-inset-bottom) + var(--consent-block-size, 22rem) +
-            var(--scroll-top-block-size)
+      :global(body):has([data-consent-banner]) & {
+        --footer-banner-reach: calc(
+          var(--nav-bar-block-size) + var(--nav-float-inset) * 3 + env(safe-area-inset-bottom) +
+            var(--consent-block-size, 22rem) + var(--scroll-top-block-size)
         );
       }
     }
@@ -745,10 +746,22 @@
   // --- Gradient wordmark ---------------------------------------------------
 
   .wordmarkWrap {
+    // Its own height, from its width: the viewBox is 865.5 x 155. A margin's
+    // percentage is of the footer's width, as the wordmark's is.
+    --footer-wordmark-block: calc(min(100%, var(--content-max)) * 155 / 865.5);
+
     position: relative;
     inline-size: 100%;
     max-inline-size: var(--content-max);
     margin-inline: auto;
+    // The room the banner needs (--footer-banner-reach), made above the
+    // wordmark and less its height: a picture may lie under the banner where
+    // a link may not, so the wordmark keeps its place at the footer's foot and
+    // only the rows above it rise (Shivanshu, 2026-12-12; until then the room
+    // was the footer's padding, and the wordmark rose with the rest). Nothing
+    // without the banner. The last links stay at least the bottom group's gap
+    // and the footer's padding clear of it.
+    margin-block-start: max(0px, var(--footer-banner-reach, 0px) - var(--footer-wordmark-block));
   }
 
   // Holds only the <linearGradient> paint server. Zero-size so it occupies no

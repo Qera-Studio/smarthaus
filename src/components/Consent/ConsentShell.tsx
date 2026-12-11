@@ -467,6 +467,11 @@ export function ConsentShell({
       data-ground="dark"
       data-standalone={standalone || undefined}
       data-expanded={expanded || undefined}
+      // The floating card, for the stylesheets that make room for it (the
+      // footer's, the back-to-top button's) to find in either language: its
+      // name below is the page's, so a rule keyed to the English one missed
+      // every Arabic page (found 2026-12-12).
+      data-consent-banner={standalone ? undefined : ""}
       // A region, not a dialog. The label is what a screen reader announces
       // when it reaches this landmark.
       aria-label={copy.prefs.heading}
