@@ -106,13 +106,12 @@ describe("the footer's Ask your AI marks (3:1, WCAG 1.4.11)", () => {
   const ink = token("--footer-ask-ink", footer);
   const ground = token("--color-bg-inverse-strong");
 
-  it("is brown-600, as asked", () => {
-    expect(ink).toBe(brown["600"]);
+  it("is brown-200, as asked (brown-600 before it, the same day)", () => {
+    expect(ink).toBe(brown["200"]);
   });
 
-  it("clears 3:1 on the footer's ground, by little: brown-700 would not", () => {
+  it("clears 3:1 on the footer's ground, at 12:1", () => {
     expect(ratio(ink, ground)).toBeGreaterThanOrEqual(3);
-    expect(ratio(ink, ground)).toBeCloseTo(3.03, 2);
-    expect(ratio(brown["700"]!, ground)).toBeLessThan(3);
+    expect(ratio(ink, ground)).toBeCloseTo(12.07, 2);
   });
 });

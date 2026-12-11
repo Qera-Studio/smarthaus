@@ -610,12 +610,12 @@
   }
 
   // The social chips' size and tap area, but drawn in one brown, mark and
-  // square edge alike (Shivanshu, 2026-12-12): brown-600 on this ground is
-  // 3.03:1, over the 3:1 an icon and a control's edge need (WCAG 1.4.11),
-  // held by src/styles/__tests__/contrast.test.ts. Full ink under a pointer
+  // square edge alike (Shivanshu, 2026-12-12): brown-200, after brown-600
+  // the same day. 12.07:1 on this ground, where an icon and a control's edge
+  // need 3:1 (WCAG 1.4.11), held by src/styles/__tests__/contrast.test.ts. Full ink under a pointer
   // or focus, as every other footer link goes.
   .askChip {
-    --footer-ask-ink: #{$brown-600};
+    --footer-ask-ink: #{$brown-200};
     --footer-ask-edge: 1px;
 
     background-color: transparent;

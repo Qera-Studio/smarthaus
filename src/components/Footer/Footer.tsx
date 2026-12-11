@@ -192,37 +192,41 @@ export async function Footer() {
 
         {/* Ask your AI (ask-ai.ts): from lg under the link columns, level with
             the contact block; below lg, last in the top half. A press is
-            heard by ConsentShell's one listener, by data-ai-ask. */}
-        <div className={styles.ask}>
-          {/* The contact heading's size, as it sits level with it. */}
-          <h2 className={styles.contactTitle} id="footer-ask">
-            {text.askTitle}
-          </h2>
-          <ul className={styles.socials} aria-labelledby="footer-ask">
-            {ASSISTANTS.map((assistant) => (
-              <li key={assistant.id}>
-                <a
-                  className={`${styles.chip} ${styles.askChip}`}
-                  href={askHref(assistant, text.askQuestion)}
-                  aria-label={assistant.name + t.newTab}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-ai-ask={assistant.id}
-                >
-                  {/* One colour, the link's own: the mark carries none. */}
-                  <svg
-                    className={styles.chipIcon}
-                    viewBox={MARK_BOX}
-                    aria-hidden="true"
-                    focusable="false"
+            heard by ConsentShell's one listener, by data-ai-ask. Left out
+            while the settings lack its words, as production's do until the
+            merge: an empty heading over links asking "undefined" otherwise. */}
+        {text.askTitle && text.askQuestion && (
+          <div className={styles.ask}>
+            {/* The contact heading's size, as it sits level with it. */}
+            <h2 className={styles.contactTitle} id="footer-ask">
+              {text.askTitle}
+            </h2>
+            <ul className={styles.socials} aria-labelledby="footer-ask">
+              {ASSISTANTS.map((assistant) => (
+                <li key={assistant.id}>
+                  <a
+                    className={`${styles.chip} ${styles.askChip}`}
+                    href={askHref(assistant, text.askQuestion)}
+                    aria-label={assistant.name + t.newTab}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-ai-ask={assistant.id}
                   >
-                    <path d={assistant.path} fillRule={assistant.evenOdd && "evenodd"} />
-                  </svg>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+                    {/* One colour, the link's own: the mark carries none. */}
+                    <svg
+                      className={styles.chipIcon}
+                      viewBox={MARK_BOX}
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={assistant.path} fillRule={assistant.evenOdd && "evenodd"} />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {/* The flexible gap. Grows to fill a tall viewport, holds at the

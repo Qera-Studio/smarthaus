@@ -216,10 +216,10 @@ test("Ask your AI wears the contact heading's size, and its marks one brown with
         ground: box.backgroundColor,
       };
     });
-    // brown-600, #7a5537, for the mark and its edge alike.
+    // brown-200, #d8c7ac, for the mark and its edge alike.
     expect(drawn).toEqual({
-      mark: "rgb(122, 85, 55)",
-      edge: "rgb(122, 85, 55)",
+      mark: "rgb(216, 199, 172)",
+      edge: "rgb(216, 199, 172)",
       width: "1px",
       radius: "0px",
       ground: "rgba(0, 0, 0, 0)",
@@ -242,7 +242,7 @@ test("an Ask your AI mark goes to full ink under the pointer and under keyboard 
   await link.hover();
   await expect.poll(colours).toEqual(FULL);
   await page.mouse.move(0, 0);
-  await expect.poll(colours).toEqual(["rgb(122, 85, 55)", "rgb(122, 85, 55)"]);
+  await expect.poll(colours).toEqual(["rgb(216, 199, 172)", "rgb(216, 199, 172)"]);
   await link.focus();
   await expect.poll(colours).toEqual(FULL);
 });

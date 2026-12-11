@@ -7,6 +7,7 @@ import { lang } from "next/root-params";
 import { Footer } from "../Footer";
 import { ASSISTANTS, MARK_BOX, askHref } from "../ask-ai";
 import { seedDoc } from "../../../../sanity/seed";
+import { getDoc } from "../../../sanity/fetch";
 import type { SiteSettings } from "../../../sanity/types";
 import { NEW_TAB } from "../../../lib/contact";
 import { ui } from "../../../content/ui";
@@ -139,4 +140,26 @@ describe("the block in the footer", () => {
     const rules = [...list.querySelectorAll("path")].map((path) => path.getAttribute("fill-rule"));
     expect(rules).toEqual([null, null, null, "evenodd", null]);
   });
+});
+
+describe("settings without the block's words", () => {
+  // Production has neither field until the merge-time write, and a local
+  // server reads production: the block stays out rather than draw an empty
+  // heading over links that ask "undefined" (found 2026-12-12).
+  it.each(["askTitle", "askQuestion"] as const)(
+    "leave the block out when %s is missing",
+    async (name) => {
+      const english = settings("en");
+      jest.mocked(getDoc).mockResolvedValueOnce({
+        ...english,
+        footer: { ...english.footer, [name]: undefined },
+      } as never);
+      const { container } = await renderServer(<Footer />);
+      expect(container.querySelector("#footer-ask")).toBeNull();
+      expect(container.querySelector("[data-ai-ask]")).toBeNull();
+      expect(container.innerHTML).not.toContain("undefined");
+      // The rest of the footer is untouched.
+      expect(screen.getByRole("heading", { level: 2, name: "Pages" })).toBeInTheDocument();
+    },
+  );
 });
