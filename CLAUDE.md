@@ -258,7 +258,7 @@ Server Components first. `'use client'` limited to:
 - The contact bar's and the footer's WhatsApp link (`WhatsAppLink/WhatsAppLink.tsx` — `usePathname()` only, to start the message with the page it was sent from; rendered on the server with the path, so it works without JavaScript)
 - Legal page table of contents (active-section tracking via IntersectionObserver)
 - The articles page's search and tag filter (`Blog/ArticleBrowser.tsx` — two controlled fields that choose among the articles the server already sent; nothing is fetched as you type, the search button only puts the field down, and without JavaScript every article is listed)
-- 404 particle text (canvas + requestAnimationFrame — see the motion-stack exception below), on both 404s: the one inside the site and the one for an address no page answers
+- 404 particle text (canvas + requestAnimationFrame — see the motion-stack exception below), on both 404s, the one inside the site and the one for an address no page answers, and on the coming-soon pages. Fetched only where it is shown (`ParticleText/LazyParticleText.tsx`, next/dynamic, 2026-12-12)
 
 Everything else is a Server Component. If you're reaching for `'use client'`, a Server Component with a small client island probably works instead.
 
@@ -280,7 +280,7 @@ No GSAP. No Framer Motion. No Lenis. No smooth-scroll libraries. The JS budget c
 
 - **Zero dependencies.** No animation library; the whole effect is one file and adds ~1KB gzipped to a route nobody lands on deliberately.
 - **Cheaper than the compliant alternative.** The same effect in DOM needs 400+ nodes animating transforms — worse for main-thread time and CLS than a single canvas element.
-- **Contained.** It ships only on `not-found`, which is outside the conversion path, so it cannot regress the homepage's JS budget, LCP, or the Lighthouse gate.
+- **Contained.** It ships only on `not-found` and the coming-soon pages, which are outside the conversion path, so it cannot regress the homepage's JS budget, LCP, or the Lighthouse gate. That holds through `LazyParticleText`: the site's 404 boundary sits in every page's tree, so until 2026-12-12 a plain import had every page download it.
 
 **What it must always do** (and what to check if it is ever touched):
 
