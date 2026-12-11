@@ -72,6 +72,32 @@ describe("the confirmation", () => {
     expect(status).toHaveTextContent("Thanks. We’ll usually call you during business hours.");
   });
 
+  it("keeps the name and number it repeats out of session recordings", async () => {
+    // The privacy policy promises that what is typed into a form is never
+    // recorded. The confirmation shows it again as page text, outside the
+    // masked form, so it carries Clarity's mask itself: with the project's
+    // masking relaxed, nothing else would hide it.
+    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
+    render(<ContactForm {...FORM} />);
+    await submit();
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Nadia");
+    expect(status).toHaveAttribute("data-clarity-mask", "true");
+    // Nothing that repeats them sits outside it.
+    for (const node of Array.from(document.body.querySelectorAll("*"))) {
+      if (status.contains(node) || node.contains(status)) continue;
+      expect(node.textContent).not.toMatch(/Nadia|501234567/);
+    }
+  });
+
+  it("masks the short homepage form's confirmation too", async () => {
+    submitShortEnquiry.mockResolvedValue({ status: "ok", name: "James", phone: "+971501234567" });
+    render(<ContactForm {...FORM} variant="short" />);
+    await submit();
+    const status = await screen.findByRole("status");
+    expect(status).toHaveAttribute("data-clarity-mask", "true");
+  });
+
   it("confirms the short homepage form the same way", async () => {
     submitShortEnquiry.mockResolvedValue({ status: "ok", name: "James", phone: "+971501234567" });
     render(<ContactForm {...FORM} variant="short" />);

@@ -464,7 +464,14 @@ function Confirmation({
 }) {
   const { t } = usePage();
   return (
-    <div className={styles.confirmation} role="status">
+    <div
+      className={styles.confirmation}
+      role="status"
+      // It repeats the visitor's name and number outside the form, as page
+      // text, which Clarity records unless told not to. The policy promises
+      // what is typed into a form never is, whatever the project's masking.
+      data-clarity-mask="true"
+    >
       <p className={styles.confirmationLead}>
         {t.form.thanks(state.name)} {t.form.callBack(state.phone)}
       </p>
