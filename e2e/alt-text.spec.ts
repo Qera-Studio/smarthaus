@@ -37,11 +37,9 @@ test("the solution pages' pictures say what they show, not the page's name", asy
   expect(alt).not.toBe(await page.getByRole("heading", { level: 1 }).textContent());
 });
 
-test("the makers' copies are named but heard once", async ({ page }) => {
+test("the makers' marks are each named and heard once", async ({ page }) => {
   await page.goto("/");
-  const copies = page.locator("[data-copy] img[src*='/hero/brands/']");
-  expect(await copies.count()).toBeGreaterThan(0);
-  for (const name of ["TIS", "Fibaro"]) {
+  for (const name of ["TIS", "Fibaro", "LifeSmart"]) {
     await expect(page.getByRole("img", { name, exact: true })).toHaveCount(1);
   }
 });

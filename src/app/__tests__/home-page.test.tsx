@@ -107,11 +107,12 @@ describe("the makers' marks, where the partner cards were", () => {
     expect(await html()).not.toContain("A brand by Maple Technologies");
   });
 
-  test("name TIS and Fibaro in the hero's rail, once each for a screen reader", async () => {
+  test("name TIS, Fibaro and LifeSmart in the hero's rail, once each for a screen reader", async () => {
     const markup = await html();
     for (const [name, file] of [
       ["TIS", "tis.png"],
       ["Fibaro", "fibaro.png"],
+      ["LifeSmart", "lifesmart.svg"],
     ] as const) {
       // Every copy in the loop names its mark; only the first is outside
       // aria-hidden, so a screen reader hears it once.

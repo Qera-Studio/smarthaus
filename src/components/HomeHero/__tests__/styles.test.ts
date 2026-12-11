@@ -2,7 +2,7 @@ import { compile } from "sass";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { BRAND_RUNS } from "../brands";
+import { DRIFT_RUNS } from "../brands";
 
 /**
  * The hero stylesheet's contract, on the compiled CSS. jsdom applies no CSS
@@ -143,13 +143,6 @@ describe("HomeHero.module.scss", () => {
         /\.list\[data-copy\],\s*\.brandList\[data-copy\],\s*\.control\[data-pause\]\s*\{\s*display:\s*none/,
       );
       expect(reduce()).not.toMatch(/\.control\s*\{/);
-    });
-
-    test("stands the makers' marks still, wrapped and centred", () => {
-      expect(rule(".brandTrack", reduce())).toMatch(/justify-content:\s*center/);
-      const list = rule(".brandList", reduce());
-      expect(list).toMatch(/flex-wrap:\s*wrap/);
-      expect(list).toMatch(/justify-content:\s*center/);
     });
 
     test("comes after .card and .control, so it wins at equal specificity", () => {
@@ -785,18 +778,33 @@ describe("HomeHero.module.scss", () => {
   });
 
   describe("the makers' marks", () => {
-    test("loop by one run of ten, steadily, and never under reduced motion", () => {
+    test("stand still in the middle, wrapping on a narrow screen (Shivanshu, 2026-12-12)", () => {
+      const track = rule(".brandTrack");
+      expect(track).toMatch(/justify-content:\s*center/);
+      expect(track).not.toMatch(/animation|inline-size/);
+      const list = rule(".brandList");
+      expect(list).toMatch(/flex-wrap:\s*wrap/);
+      expect(list).toMatch(/justify-content:\s*center/);
+      expect(list).toMatch(/padding-inline:\s*16px/);
+    });
+
+    test("drift only while the track holds copies, by one run, and never under reduced motion", () => {
       const motion = media("(prefers-reduced-motion: no-preference)");
-      const track = rule(".brandTrack", motion);
+      const drift = ".brandTrack:has([data-copy])";
+      const track = rule(drift, motion);
       expect(track).toMatch(/animation-name:\s*hero-marks/);
-      // One run of BRAND_RUNS: a tenth of the track.
-      expect(BRAND_RUNS).toBe(10);
-      expect(css).toMatch(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*-10% 0/);
+      expect(track).toMatch(/inline-size:\s*max-content/);
       expect(css.match(/animation-name:\s*hero-marks/g)).toHaveLength(1);
       expect(track).toMatch(/animation-duration:\s*var\(--hero-brands-duration\)/);
       expect(track).toMatch(/animation-iteration-count:\s*infinite/);
-      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*8\.4s/);
-      expect(rule(".brandTrack")).not.toMatch(/animation/);
+      expect(rule(`${drift} .brandList`, motion)).toMatch(/flex-wrap:\s*nowrap/);
+      // One run of DRIFT_RUNS: a seventh of the track.
+      const by = Number(
+        css.match(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*(-[\d.]+)% 0/)?.[1],
+      );
+      expect(by).toBeCloseTo(-100 / DRIFT_RUNS, 6);
+      // 35px a second over one run of about 490px.
+      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*14s/);
     });
 
     test("stop with the strip's pause button, the stop WCAG 2.2.2 asks for", () => {
@@ -821,13 +829,15 @@ describe("HomeHero.module.scss", () => {
       expect(css).toMatch(/@media \(forced-colors: active\)\s*\{\s*\.brand\s*\{\s*filter:\s*none/);
     });
 
-    test("run edge to edge, 80px apart, each run ending in its gap", () => {
+    test("sit 80px apart on a rail edge to edge, each drifting run ending in its gap", () => {
       const rail = rule(".brands");
       expect(rail).toMatch(/inline-size:\s*100vw/);
       expect(rail).toMatch(/overflow:\s*hidden/);
-      const list = rule(".brandList");
-      expect(list).toMatch(/gap:\s*80px/);
-      expect(list).toMatch(/padding-inline-end:\s*80px/);
+      expect(rule(".brandList")).toMatch(/gap:\s*80px/);
+      const motion = media("(prefers-reduced-motion: no-preference)");
+      expect(rule(".brandTrack:has([data-copy]) .brandList", motion)).toMatch(
+        /padding-inline:\s*0 80px/,
+      );
     });
   });
 });

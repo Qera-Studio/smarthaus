@@ -1,12 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { BRAND_RUNS, BRANDS, BRANDS_LABEL } from "../brands";
+import { BRAND_RUNS, BRANDS, BRANDS_LABEL, DRIFT_RUNS } from "../brands";
 
 /**
  * The makers in the hero's rail. Each is a claim (AGENTS.md, claims audit:
- * TIS and Fibaro, confirmed partners since 2026-10-06, and since 2026-11-30 the
- * only two shown), so the list is pinned and a new maker is a deliberate edit. What fails
+ * TIS and Fibaro, confirmed partners since 2026-10-06, the only two shown from
+ * 2026-11-30, and LifeSmart, approved 2026-12-12), so the list is pinned and a
+ * new maker is a deliberate edit. What fails
  * quietly: a file that is not there (a broken image in the rail), a size that
  * stretches the mark, and a loop too short for a wide screen, which shows a
  * gap as it wraps.
@@ -27,8 +28,12 @@ function shape(file: string): { width: number; height: number } {
 }
 
 describe("the makers' marks", () => {
-  it("are TIS and Fibaro alone, in that order (Shivanshu, 2026-11-30)", () => {
-    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro"]);
+  it("are TIS, Fibaro and LifeSmart, in that order (Shivanshu, 2026-11-30 and 2026-12-12)", () => {
+    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart"]);
+  });
+
+  it("stand still for now: the list is laid out once, with no copies to run", () => {
+    expect(BRAND_RUNS).toBe(1);
   });
 
   it("leaves no other maker's file behind in the rail's folder", () => {
@@ -55,7 +60,8 @@ describe("the makers' marks", () => {
   );
 
   it("draws every SVG mark 2px under its own height (Shivanshu, 2026-11-14)", () => {
-    // None today: TIS and Fibaro are PNGs until their makers' SVGs arrive.
+    // LifeSmart; TIS and Fibaro are PNGs until their makers' SVGs arrive.
+    expect(BRANDS.filter((b) => b.logo.endsWith(".svg")).length).toBeGreaterThan(0);
     for (const brand of BRANDS.filter((b) => b.logo.endsWith(".svg")))
       expect(brand.height).toBe(shape(brand.logo).height - 2);
   });
@@ -68,16 +74,16 @@ describe("the makers' marks", () => {
     expect(BRANDS_LABEL).toBe("Brands we work with");
   });
 
-  it("is long enough that what the loop shows is wider than a 2560px screen", () => {
+  it("keeps a drift long enough that what the loop shows is wider than a 2560px screen", () => {
     // One run is every mark and the 80px after each (HomeHero.module.scss,
     // .brandList). The rail moves by one run, so the rest must fill a screen.
     const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
-    expect(run * (BRAND_RUNS - 1)).toBeGreaterThan(2560);
+    expect(run * (DRIFT_RUNS - 1)).toBeGreaterThan(2560);
   });
 
-  it("lays out no more runs than that needs, for the page's element budget", () => {
+  it("keeps it to no more runs than that needs, for the page's element budget", () => {
     const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
-    expect(run * (BRAND_RUNS - 2)).toBeLessThan(2560);
+    expect(run * (DRIFT_RUNS - 2)).toBeLessThan(2560);
   });
 
   it("states nothing about any maker beyond its name", () => {

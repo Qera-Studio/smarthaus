@@ -94,8 +94,9 @@ function Mark({ brand }: { brand: (typeof BRANDS)[number] }) {
 }
 
 /**
- * The makers' marks: one list, read once, then the loop's copies, named as
- * well but hidden from AT, so a screen reader hears each maker once.
+ * The makers' marks: one list, read once, then the drift's copies, named as
+ * well but hidden from AT, so a screen reader hears each maker once. None
+ * while the rail stands still (brands.ts, BRAND_RUNS).
  */
 function Brands({ label }: { label: string }) {
   return (
@@ -132,10 +133,9 @@ function Brands({ label }: { label: string }) {
  * lead cards off the start of the track are inert, since only the opening ever
  * brings them on screen. Hover or focus inside the strip stops it (the stylesheet), and
  * StripControls holds the pause button WCAG 2.2.2 asks for, and lets a mouse
- * drag or a trackpad swipe move the strip. The rail of marks runs the same
- * way and stops with the same button.
- * Under reduced motion the strip does not move and scrolls sideways instead,
- * and the marks stand in a row.
+ * drag or a trackpad swipe move the strip. The rail of marks stands still in
+ * the middle (2026-12-12); its drift is kept, off, for more makers.
+ * Under reduced motion the strip does not move and scrolls sideways instead.
  *
  * Replaced FluidHero on 2026-10-28; src/components/FluidHero stays, unmounted.
  * The h1 is the page's only one. The largest paint is usually the section

@@ -321,45 +321,27 @@ test.describe("the email field", () => {
 });
 
 test.describe("the makers' marks", () => {
-  const marks = (page: Page) => hero(page).locator("[data-hero-brands] > div");
-
-  test("stop with the strip's pause button", async ({ page }) => {
-    test.skip(
-      await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches),
-      "nothing moves under reduced motion",
-    );
-    await expectHydrated(page);
-    await pressPause(page);
-    await expect(marks(page)).toHaveCSS("animation-play-state", "paused");
-    await pressPause(page);
-    await expect(marks(page)).toHaveCSS("animation-play-state", "running");
-  });
-
-  test("slow to a crawl under a mouse, and pick up as it leaves", async ({ page, hasTouch }) => {
-    test.skip(hasTouch, "a pointer behaviour");
-    // The cookie banner would sit over the marks' left end.
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
-    const rate = () =>
-      marks(page).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? Number.NaN);
-    const box = (await marks(page).boundingBox())!;
-    await page.mouse.move(box.x + 200, box.y + box.height / 2);
-    await expect.poll(rate).toBeLessThan(0.2);
-    await page.mouse.move(box.x + 200, 5);
-    await expect.poll(rate).toBe(1);
-  });
-
-  test("stand still and wrapped under reduced motion", async ({ browser }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce" });
-    const page = await context.newPage();
-    await page.goto("/");
-    await expect(hero(page).locator("[data-hero-brands] > div")).toHaveCSS(
-      "animation-name",
-      "none",
-    );
-    await expect(hero(page).locator("[data-hero-brands] [data-copy]").first()).toBeHidden();
-    await context.close();
+  // Still and centred (Shivanshu, 2026-12-12); the drift is kept, off, in brands.ts.
+  test("stand still in the middle of the screen, one mark for each maker", async ({ page }) => {
+    const rail = hero(page).locator("[data-hero-brands]");
+    await expect(rail.locator("> div")).toHaveCSS("animation-name", "none");
+    await expect(rail.locator("[data-copy]")).toHaveCount(0);
+    const marks = rail.getByRole("img");
+    await expect(marks).toHaveCount(3);
+    const first = (await marks.first().boundingBox())!;
+    const last = (await marks.last().boundingBox())!;
+    const box = (await rail.boundingBox())!;
+    // On one line, their middle is the rail's, which spans the screen; a
+    // phone may wrap them.
+    if (Math.abs(first.y - last.y) < 1)
+      expect(Math.abs((first.x + last.x + last.width) / 2 - (box.x + box.width / 2))).toBeLessThan(
+        2,
+      );
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const mark of [first, last]) {
+      expect(mark.x).toBeGreaterThanOrEqual(0);
+      expect(mark.x + mark.width).toBeLessThanOrEqual(width);
+    }
   });
 });
 

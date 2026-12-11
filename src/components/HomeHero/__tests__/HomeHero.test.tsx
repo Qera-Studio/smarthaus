@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { GROUND, HomeHero, LEAD_CARDS } from "../HomeHero";
-import { BRAND_RUNS, BRANDS, BRANDS_LABEL } from "../brands";
+import { BRAND_RUNS, BRANDS, BRANDS_LABEL, DRIFT_RUNS } from "../brands";
 import { HERO_LEDE_WORDS, HERO_TITLE_WORDS } from "../../../sanity/schema/home-page";
 import { renderMarkup, renderServer } from "../../../__tests__/helpers/server";
 
@@ -29,6 +29,19 @@ const lead = () => strip().querySelector("ul[data-lead]") as HTMLElement;
 // The email field imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. HeroLead.test.tsx tests the field.
 jest.mock("../../../app/[lang]/contact/actions", () => ({ submitHeroLead: jest.fn() }));
+
+// The rail stands still (BRAND_RUNS is 1), and the drift is kept for later:
+// a test can lay the list out as the drift would.
+let mockRuns: number | undefined;
+jest.mock("../brands", () => {
+  const actual = jest.requireActual("../brands");
+  return {
+    ...actual,
+    get BRAND_RUNS() {
+      return mockRuns ?? actual.BRAND_RUNS;
+    },
+  };
+});
 
 // The glass draws on WebGL after an image decodes, neither of which jsdom
 // has. A stand-in with the same element; GlassCanvas.test.tsx tests the real one.
@@ -364,20 +377,56 @@ describe("HomeHero, the makers' marks", () => {
   const rail = () => document.querySelector("[data-hero-brands]") as HTMLElement;
   const runs = () => Array.from(rail().querySelectorAll(".brandList"));
 
-  it("lays the list end to end, enough times for the loop to have no seam", async () => {
+  it("lays the list out once, with no copies, so it stands still (Shivanshu, 2026-12-12)", async () => {
     await renderServer(<HomeHero />);
-    expect(runs()).toHaveLength(BRAND_RUNS);
-    for (const run of runs()) expect(run.querySelectorAll("img")).toHaveLength(BRANDS.length);
+    expect(BRAND_RUNS).toBe(1);
+    expect(runs()).toHaveLength(1);
+    expect(rail().querySelector("[data-copy]")).toBeNull();
   });
 
-  it("makes only the first run a list; the copies are bare images, for the element budget", async () => {
-    await renderServer(<HomeHero />);
-    const [first, ...copies] = runs();
-    expect(first!.tagName).toBe("UL");
-    for (const copy of copies) {
-      expect(copy.tagName).toBe("DIV");
-      expect(copy.querySelectorAll("li")).toHaveLength(0);
-    }
+  describe("with the drift switched back on", () => {
+    beforeEach(() => {
+      mockRuns = DRIFT_RUNS;
+    });
+    afterEach(() => {
+      mockRuns = undefined;
+    });
+
+    it("lays the list end to end, enough times for the loop to have no seam", async () => {
+      await renderServer(<HomeHero />);
+      expect(runs()).toHaveLength(DRIFT_RUNS);
+      for (const run of runs()) expect(run.querySelectorAll("img")).toHaveLength(BRANDS.length);
+    });
+
+    it("makes only the first run a list; the copies are bare images, for the element budget", async () => {
+      await renderServer(<HomeHero />);
+      const [first, ...copies] = runs();
+      expect(first!.tagName).toBe("UL");
+      expect(copies).toHaveLength(DRIFT_RUNS - 1);
+      for (const copy of copies) {
+        expect(copy.tagName).toBe("DIV");
+        expect(copy.querySelectorAll("li")).toHaveLength(0);
+      }
+    });
+
+    it("hides every other run from AT, though each of its marks is named too", async () => {
+      await renderServer(<HomeHero />);
+      const [, ...copies] = runs();
+      expect(copies.length).toBeGreaterThan(0);
+      for (const copy of copies) {
+        expect(copy).toHaveAttribute("aria-hidden", "true");
+        expect(copy).toHaveAttribute("data-copy", "");
+        expect(Array.from(copy.querySelectorAll("img"), (img) => img.getAttribute("alt"))).toEqual(
+          BRANDS.map((b) => b.name),
+        );
+      }
+    });
+
+    it("still reads each maker once", async () => {
+      await renderServer(<HomeHero />);
+      for (const brand of BRANDS)
+        expect(screen.getAllByRole("img", { name: brand.name })).toHaveLength(1);
+    });
   });
 
   it("names the first run as a list, and reads each maker once", async () => {
@@ -390,18 +439,6 @@ describe("HomeHero, the makers' marks", () => {
     ).toEqual(BRANDS.map((b) => b.name));
     for (const brand of BRANDS)
       expect(screen.getAllByRole("img", { name: brand.name })).toHaveLength(1);
-  });
-
-  it("hides every other run from AT, though each of its marks is named too", async () => {
-    await renderServer(<HomeHero />);
-    const [, ...copies] = runs();
-    for (const copy of copies) {
-      expect(copy).toHaveAttribute("aria-hidden", "true");
-      expect(copy).toHaveAttribute("data-copy", "");
-      expect(Array.from(copy.querySelectorAll("img"), (img) => img.getAttribute("alt"))).toEqual(
-        BRANDS.map((b) => b.name),
-      );
-    }
   });
 
   it("reserves every mark's box at its own size", async () => {
