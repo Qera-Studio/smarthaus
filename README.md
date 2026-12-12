@@ -155,7 +155,7 @@ Nothing merges into `latest` or `main` on trust. Every job below is a required s
 | `e2e (iPhone 17)`      | The same suite, WebKit, 402 px wide                                                                                 |
 | `e2e (Galaxy S24)`     | The same suite, Chromium, 360 px wide                                                                               |
 | `e2e-extra`            | `forced-colors` and 200% zoom                                                                                       |
-| `lighthouse`           | Lighthouse CI on the production build: `/`, `/pricing`, `/contact`, a solution page and an article, mobile          |
+| `lighthouse`           | Lighthouse CI on the production build: `/`, `/packages`, `/contact`, a solution page and an article, mobile         |
 
 `delivery` also runs on every pull request and is deliberately not required: it sends one real email through Resend, so a broken key, domain or quota shows without blocking code that did not cause it. Every other e2e job writes its emails to `.e2e-mail/` and reads them back.
 
@@ -209,7 +209,7 @@ smarthaus/
 └── CLAUDE.md             project orientation: who, what, why
 ```
 
-**Routes**, each in English and under `/ar`: `/`, `/about`, `/contact`, `/pricing`, `/faq`, `/blog` and one page per article, eight solution pages at `/solutions/<id>`, `/privacy`, `/terms`, `/accessibility` and `/cookie-preferences`. Placeholders until their content is written: `/solutions`, `/designers`, `/developers`. `/studio` is the Studio. A page with "Show in search" off in the Studio is `noindex` and out of the sitemap.
+**Routes**, each in English and under `/ar`: `/`, `/about`, `/contact`, `/packages` (`/pricing` redirects there), `/faq`, `/blog` and one page per article, eight solution pages at `/solutions/<id>`, `/privacy`, `/terms`, `/accessibility` and `/cookie-preferences`. Placeholders until their content is written: `/solutions`, `/designers`, `/developers`. `/studio` is the Studio. A page with "Show in search" off in the Studio is `noindex` and out of the sitemap.
 
 ---
 
