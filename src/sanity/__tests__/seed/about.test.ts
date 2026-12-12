@@ -36,44 +36,44 @@ describe("About content", () => {
   });
 
   it("states the vision as a home that asks nothing", () => {
-    expect(VISION.lead).toBe("A home that asks nothing of you.");
+    expect(VISION.lead).toBe("A home that asks nothing of you");
   });
 
   it("has the five values, in the mockup's order", () => {
     expect(VALUES.map((value) => value.title)).toEqual([
-      "We finish what we start.",
-      "We say what we can't do.",
-      "The work is in the walls.",
-      "Your home stays private.",
-      "We'd rather visit than guess.",
+      "We finish what we start",
+      "We say what we can't do",
+      "The work is in the walls",
+      "Your home stays private",
+      "We'd rather visit than guess",
     ]);
   });
 
   it("keeps the privacy and visit promises word for word", () => {
     const body = (title: string) => VALUES.find((value) => value.title === title)!.body;
-    expect(body("Your home stays private.")).toContain(
+    expect(body("Your home stays private")).toContain(
       "We don't photograph finished homes, publish addresses or share plans. Footage stays on equipment in your house.",
     );
-    expect(body("We'd rather visit than guess.")).toBe(
+    expect(body("We'd rather visit than guess")).toBe(
       "No quote leaves without someone standing in the house first.",
     );
   });
 
   it("has the six approach steps, in the mockup's order", () => {
     expect(APPROACH.map((step) => step.title)).toEqual([
-      "We start at the boundary.",
-      "We visit before we quote.",
-      "We work with what's there.",
-      "We design for the people, not specs.",
-      "We document everything.",
-      "We stay afterwards.",
+      "We start at the boundary",
+      "We visit before we quote",
+      "We work with what's there",
+      "We design for people, not specs",
+      "We document everything",
+      "We stay afterwards",
     ]);
   });
 
   it("keeps the visit's confirmed facts word for word", () => {
     // Confirmed by Shivanshu, 2026-10-07: who visits, for how long, and what
     // kind of price follows.
-    const visit = APPROACH.find((step) => step.title === "We visit before we quote.")!.body;
+    const visit = APPROACH.find((step) => step.title === "We visit before we quote")!.body;
     expect(visit).toContain("A technician and a technical lead spend about 90 minutes");
     expect(visit).toContain("fixed and itemised, not an estimate");
   });
@@ -131,7 +131,8 @@ describe("About content", () => {
 
   it("gives every value a title and a body", () => {
     for (const value of VALUES) {
-      expect(value.title).toMatch(/\.$/);
+      // A heading, so no full stop (2026-12-12).
+      expect(value.title).not.toMatch(/\.$/);
       expect(value.body.length).toBeGreaterThan(20);
     }
   });

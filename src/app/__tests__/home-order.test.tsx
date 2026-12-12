@@ -106,7 +106,7 @@ describe("Home page", () => {
   });
 
   it("puts the figures directly after the hero, then the standards, then the hardware", async () => {
-    // 2026-11-14, at Shivanshu's call: "By the numbers" above the hardware
+    // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware
     // carousel. From 2026-11-04 the hardware came first. 2026-11-16: the
     // standards section goes between the figures and the hardware.
     const { container } = await renderServer(<Home />);

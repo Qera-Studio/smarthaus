@@ -9,7 +9,7 @@ import styles from "./Stats.module.scss";
  * a hairline: two by two, in one row from lg.
  *
  * A list, not a table or a <dl>: each item reads as one sentence ("150+
- * Residential clients served"), number first, as it is drawn. The figures roll
+ * Households we've worked for"), number first, as it is drawn. The figures roll
  * up as they come on screen (RollingFigures), over the real text.
  */
 export async function Stats() {

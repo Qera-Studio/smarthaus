@@ -59,7 +59,7 @@ export const BLOG_PAGE: BlogPage = {
 };
 
 const FIVE_VENDORS: Post = {
-  title: "One Home, Five Vendors: The Hidden Cost of a Piecemeal Smart Home",
+  title: "One home, five vendors: the hidden cost of a piecemeal smart home",
   slug: "one-home-five-vendors",
   author: AUTHOR,
   date: "2026-11-05",
@@ -119,7 +119,7 @@ const FIVE_VENDORS: Post = {
 };
 
 const INSTALLATION_DAY: Post = {
-  title: "What Actually Happens on Installation Day",
+  title: "What actually happens on installation day",
   slug: "installation-day",
   author: AUTHOR,
   date: "2026-11-12",
@@ -176,7 +176,7 @@ const INSTALLATION_DAY: Post = {
 };
 
 const ON_THE_WALL: Post = {
-  title: "Why the Best Smart Homes Still Have Something on the Wall",
+  title: "Why the best smart homes still have something on the wall",
   slug: "something-on-the-wall",
   author: AUTHOR,
   date: "2026-10-29",
@@ -233,7 +233,7 @@ const ON_THE_WALL: Post = {
 };
 
 const WIFI: Post = {
-  title: "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On",
+  title: "Wi-Fi isn’t enough: the network your smart home really runs on",
   slug: "wifi-is-not-enough",
   author: AUTHOR,
   date: "2026-10-20",

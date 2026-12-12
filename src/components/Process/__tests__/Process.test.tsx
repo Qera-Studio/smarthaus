@@ -17,7 +17,7 @@ function sheets() {
 describe("Process", () => {
   it("is a region named by its own heading", async () => {
     await renderServer(<Process />);
-    const heading = screen.getByRole("heading", { level: 2, name: "Our Process" });
+    const heading = screen.getByRole("heading", { level: 2, name: "How a job runs" });
     expect(heading).toHaveAttribute("id", "our-process");
     expect(heading.closest("section")).toHaveAttribute("aria-labelledby", "our-process");
     expect(heading.closest("section")).toHaveAttribute("data-process", "");
@@ -33,7 +33,7 @@ describe("Process", () => {
   it("puts the section's title on the first sheet, in the slot the steps use", async () => {
     await renderServer(<Process />);
     const [intro, ...steps] = sheets();
-    expect(within(intro!).getByRole("heading", { level: 2 })).toHaveTextContent("Our Process");
+    expect(within(intro!).getByRole("heading", { level: 2 })).toHaveTextContent("How a job runs");
     expect(within(intro!).queryByText(/^Step /)).toBeNull();
     steps.forEach((sheet, index) => {
       expect(within(sheet).queryByRole("heading", { level: 2 })).toBeNull();

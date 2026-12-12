@@ -94,7 +94,7 @@ test("passes axe, does not overflow, and has no em dash", async ({ page }) => {
 });
 
 test("the h1 is the first thing in the hero, above the strip", async ({ page }) => {
-  const title = page.getByRole("heading", { level: 1, name: "Smart home at your fingertips" });
+  const title = page.getByRole("heading", { level: 1, name: "Your whole villa in one app" });
   await expect(title).toBeVisible();
   const titleBox = await title.boundingBox();
   const stripBox = await strip(page).boundingBox();
@@ -903,9 +903,7 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("the hero, the strip and the proof are all in the server HTML", async ({ page }) => {
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Smart home at your fingertips",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your whole villa in one app");
     await expect(cards(page)).toHaveCount(8);
     await expect(page.getByText("182+ Dubai projects")).toBeVisible();
   });

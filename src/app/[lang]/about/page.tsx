@@ -24,13 +24,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The About page: a hero, the approach, then mission, vision and values,
- * from Shivanshu's mockups of 2026-10-07, closing on the homepage's
- * enquiry form and a short FAQ. A Server Component; the only client code is the
- * values' hover (ValuesHover), and the hero's parallax is CSS.
+ * The About page: the vision as its opening, the approach, then the mission
+ * and the values, closing on the homepage's enquiry form and a short FAQ. A
+ * Server Component; the only client code is the values' hover (ValuesHover),
+ * and the mission photograph's parallax is CSS.
  *
- * Both photographs are decorative (empty alt): the words carry the meaning,
- * and the h1 says what the hero is.
+ * It opens on its own words, not on "About Us" over a photograph of office
+ * towers: the design review's call, written in on 2026-12-12 with the copy
+ * Shivanshu approved. The vision's line is the h1 and its paragraph the lead.
  */
 export default async function AboutPage() {
   const [page, { enquiry }, locale] = await Promise.all([
@@ -44,23 +45,11 @@ export default async function AboutPage() {
         <JsonLd data={pageGraph(seoInput(PATH, page.seo, locale), page.updatedAt)} />
       ) : null}
 
-      <section className={styles.hero} aria-labelledby="about-title" data-about-hero="">
-        <div className={styles.heroLayer} data-parallax="hero">
-          <Image
-            src={page.heroImage.src}
-            alt={page.heroImage.alt}
-            fill
-            // The page's LCP. `priority` is deprecated in Next 16; the docs
-            // recommend these two over `preload`.
-            loading="eager"
-            fetchPriority="high"
-            sizes="(min-width: 1440px) 1376px, 100vw"
-            className={styles.cover}
-          />
-        </div>
-        <h1 className={styles.heroTitle} id="about-title">
-          {page.title}
+      <section aria-labelledby="about-title" data-about-hero="">
+        <h1 className={styles.openingTitle} id="about-title">
+          {page.vision.lead}
         </h1>
+        <p className={styles.openingLead}>{page.vision.body}</p>
       </section>
 
       <section className={styles.approach} aria-labelledby="approach" data-about-approach="">
@@ -91,8 +80,8 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      {/* One dark band for the photograph, Mission and Vision (Shivanshu,
-          2026-10-07): two sections in it, so each keeps its own landmark. */}
+      {/* One dark band for the photograph and the mission (Shivanshu,
+          2026-10-07); the vision opens the page since 2026-12-12. */}
       <div className={styles.dark} data-about-dark="" data-ground="dark">
         <div className={styles.missionMedia} data-about-mission-media="">
           <div className={styles.mediaLayer} data-parallax="mission">
@@ -108,15 +97,6 @@ export default async function AboutPage() {
         <section className={styles.darkSection} aria-labelledby="mission" data-about-mission="">
           <Pattern id="mission" title={page.missionHeading}>
             <StatementCopy statement={page.mission} />
-          </Pattern>
-        </section>
-        <section
-          className={`${styles.darkSection} ${styles.darkRuled}`}
-          aria-labelledby="vision"
-          data-about-vision=""
-        >
-          <Pattern id="vision" title={page.visionHeading}>
-            <StatementCopy statement={page.vision} />
           </Pattern>
         </section>
       </div>

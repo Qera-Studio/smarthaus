@@ -8,7 +8,7 @@ import type { ConsentCopy } from "../../src/sanity/types";
 
 export const CONSENT_COPY: ConsentCopy = {
   seo: {
-    title: "Cookie Preferences",
+    title: "Cookie preferences",
     description:
       "Turn analytics cookies on or off, and see exactly what each category does. Analytics is off until you turn it on.",
     index: false,

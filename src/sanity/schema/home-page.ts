@@ -130,7 +130,7 @@ export const homePage = singleton(
     ),
     group(
       "stats",
-      obj("stats", "By the numbers", [
+      obj("stats", "Figures", [
         str("heading", "Heading"),
         list(
           "items",

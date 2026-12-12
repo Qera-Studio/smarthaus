@@ -136,7 +136,7 @@ describe("ArticleBrowser, searching", () => {
   it("narrows to the articles whose title has the word", () => {
     mount();
     type("network");
-    expect(titles()).toEqual(["Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On"]);
+    expect(titles()).toEqual(["Wi-Fi isn’t enough: the network your smart home really runs on"]);
   });
 
   it("finds by a tag as well as by a title", () => {
@@ -201,7 +201,7 @@ describe("ArticleBrowser, filtering by tag", () => {
     mount();
     pick("Planning");
     type("network");
-    expect(titles()).toEqual(["Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On"]);
+    expect(titles()).toEqual(["Wi-Fi isn’t enough: the network your smart home really runs on"]);
   });
 
   it("returns to everything on 'All tags'", () => {
@@ -390,6 +390,6 @@ describe("ArticleBrowser on an Arabic page", () => {
   it("finds an article by its tag's Arabic name", () => {
     mount();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "الشبكات" } });
-    expect(titles()).toEqual(["Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On"]);
+    expect(titles()).toEqual(["Wi-Fi isn’t enough: the network your smart home really runs on"]);
   });
 });

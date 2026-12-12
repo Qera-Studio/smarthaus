@@ -19,7 +19,7 @@ export const HOME_PAGE: HomePage = {
     index: true,
   },
   hero: {
-    title: "Smart home at your fingertips",
+    title: "Your whole villa in one app",
     lede: "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team.",
     visitCta: "Book a site visit",
     whatsappCta: "WhatsApp",
@@ -273,23 +273,23 @@ export const HOME_PAGE: HomePage = {
     ],
   },
   stats: {
-    heading: "By the numbers",
+    heading: "The work so far",
     items: [
       {
         value: "150+",
-        label: "Residential clients served",
+        label: "Households we've worked for",
       },
       {
         value: "200+",
-        label: "Homes fitted in residential deals",
+        label: "Homes we've fitted",
       },
       {
         value: "350+",
-        label: "Systems installed in all segments",
+        label: "Systems installed",
       },
       {
         value: "90%",
-        label: "Contract renewal rate for annual maintenance packages",
+        label: "Care plans renewed for another year",
       },
     ],
   },
@@ -300,7 +300,7 @@ export const HOME_PAGE: HomePage = {
     lead: "Your lights, locks, cameras and climate rarely share a maker. We install equipment on each of these standards and connect it, so all of it answers to one system.",
   },
   process: {
-    heading: "Our Process",
+    heading: "How a job runs",
     stepLabel: "Step",
     pages: [
       {
@@ -318,7 +318,7 @@ export const HOME_PAGE: HomePage = {
       {
         id: "site-assessment",
         step: "01",
-        title: "Site Assessment",
+        title: "Site assessment",
         body: [
           "A technician visits, checks your cabling, network and existing systems, and listens to how you use the house.",
         ],
@@ -432,7 +432,7 @@ export const HOME_PAGE: HomePage = {
     ],
   },
   care: {
-    heading: "Looked after, long after installation.",
+    heading: "Looked after, long after installation",
     lead: "With Smarthaus Premium Care you call one number, day or night, and someone who knows your installation picks up.",
     packagesHeading: "Annual maintenance packages",
     packages: [

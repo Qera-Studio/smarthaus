@@ -128,7 +128,7 @@ test("the ground bleeds past the content cap without horizontal overflow", async
  * same day). Start, not left: the right edge on an Arabic page.
  */
 const HEADINGS = {
-  "/about": { pages: "Pages", contact: "Talk To Us", ask: "Ask your AI about Smarthaus" },
+  "/about": { pages: "Pages", contact: "Talk to us", ask: "Ask your AI about Smarthaus" },
   "/ar/about": { pages: "الصفحات", contact: "تحدّث إلينا", ask: "اسأل مساعدك الذكي عن Smarthaus" },
 } as const;
 
@@ -206,7 +206,7 @@ test("Ask your AI wears the contact heading's size, and its marks the headings' 
     footer
       .getByRole("heading", { level: 2, name, exact: true })
       .evaluate((h) => getComputedStyle(h).fontSize);
-  expect(await size("Ask your AI about Smarthaus")).toBe(await size("Talk To Us"));
+  expect(await size("Ask your AI about Smarthaus")).toBe(await size("Talk to us"));
 
   const links = footer.getByRole("list", { name: "Ask your AI about Smarthaus" }).getByRole("link");
   await expect(links).toHaveCount(5);
@@ -272,7 +272,7 @@ test("the Ask your AI marks are drawn the social icons' size", async ({ page }) 
         return Math.max(b.width, b.height);
       }),
     );
-  const contact = footer.getByRole("heading", { level: 2, name: "Talk To Us", exact: true });
+  const contact = footer.getByRole("heading", { level: 2, name: "Talk to us", exact: true });
   const social = Math.max(...(await longest(contact.locator("..").locator("a svg path"))));
   expect(social).toBeCloseTo(13.33, 1);
   const marks = await longest(

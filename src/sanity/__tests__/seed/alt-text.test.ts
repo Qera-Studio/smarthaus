@@ -30,10 +30,10 @@ const label = ({ doc, path }: Found) => `${doc}${path}`;
 
 describe("the seed's pictures", () => {
   it("are all found: the walk reaches every page's pictures", () => {
-    // About (2), the menu (8), the solution pages (8), the hero strip, the
-    // Process sheets, the hardware slides and the blog: forty-eight in all,
-    // since the partner cards' two logos went in 2.1.0.
-    expect(ALL.length).toBeGreaterThanOrEqual(48);
+    // About (1), the menu (8), the solution pages (8), the hero strip, the
+    // Process sheets, the hardware slides and the blog: forty-seven in all,
+    // since the partner cards' two logos and About's towers went in 2.1.0.
+    expect(ALL.length).toBeGreaterThanOrEqual(47);
     for (const doc of ["aboutPage", "siteSettings", "homePage", "solution-cameras"]) {
       expect(ALL.some((p) => p.doc === doc)).toBe(true);
     }
@@ -57,8 +57,9 @@ describe("the seed's pictures", () => {
         p.src.startsWith("/hero/navBar/") ||
         /^\/solutions\/[^/]+\/features\./.test(p.src),
     );
-    expect(written).toHaveLength(18);
-    expect(new Set(written.map((p) => p.alt)).size).toBe(18);
+    // Seventeen since About's towers went (2026-12-12).
+    expect(written).toHaveLength(17);
+    expect(new Set(written.map((p) => p.alt)).size).toBe(17);
   });
 
   it("never names the picture as one: a screen reader already says 'image'", () => {

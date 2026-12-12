@@ -11,7 +11,7 @@ import {
 } from "./checks";
 
 /**
- * The "Our Process" stack: six full-screen sheets, each pinned at the top of
+ * The "How a job runs" stack: six full-screen sheets, each pinned at the top of
  * the screen while the next rises from the bottom edge and covers it.
  *
  * What matters is what only a browser shows: that a sheet really holds still
@@ -161,7 +161,7 @@ test("renders six sheets with their headings in order", async ({ page }) => {
   await expect(sheets(page)).toHaveCount(6);
   await expect(section(page).getByRole("heading", { level: 3 })).toHaveText([
     "Complete home automation cycle",
-    "Site Assessment",
+    "Site assessment",
     "Proposal",
     "Installation",
     "Handover",
@@ -172,7 +172,7 @@ test("renders six sheets with their headings in order", async ({ page }) => {
 test("keeps the homepage to one h1 and titles the section with an h2", async ({ page }) => {
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(
-    section(page).getByRole("heading", { level: 2, name: "Our Process" }),
+    section(page).getByRole("heading", { level: 2, name: "How a job runs" }),
   ).toBeAttached();
 });
 

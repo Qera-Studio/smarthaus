@@ -17,11 +17,11 @@ export const CONTACT_PAGE: ContactPage = {
   title: "Book a site visit",
   standfirst: "Tell us a little about your home and we’ll call you back during business hours.",
   formHeading: "Book a visit",
-  channelsHeading: "Get In Touch",
+  channelsHeading: "Get in touch",
   channels: {
     phone: "Phone",
     email: "Email",
-    whatsapp: "Whatsapp",
+    whatsapp: "WhatsApp",
     whatsappMessage: "Hi, I would like to talk about smart home automation.",
   },
   locationHeading: "Location",
@@ -32,7 +32,7 @@ export const CONTACT_PAGE: ContactPage = {
     alt: "Downtown Dubai at dusk, looking along Sheikh Zayed Road towards the Burj Khalifa",
   },
   directions: "Get directions",
-  faqHeading: "Frequently Asked Questions",
+  faqHeading: "Frequently asked questions",
   faqs: [
     {
       question: "Is the visit an obligation?",

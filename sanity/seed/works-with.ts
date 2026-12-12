@@ -185,7 +185,7 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     ],
   },
   "wall-controller": {
-    heading: "One panel. The whole house.",
+    heading: "One panel for the whole house",
     subtext:
       "Your wall panel connects every Smarthaus system, so anyone in the home can control lights, climate, doors and music without an app.",
     line: "One panel runs the whole house",
