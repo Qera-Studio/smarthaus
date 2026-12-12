@@ -19,6 +19,29 @@ export const WEEKDAYS = [
 ] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
+export type Hours = { days: readonly Weekday[]; opens: string; closes: string };
+
+const DUBAI = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Dubai",
+  weekday: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * Whether the business is open at `now`, in Dubai's time wherever the reader
+ * is: the chat box's switch, in the browser and again on the server before a
+ * message is sent. Opens inclusive, closes exclusive. Public holidays are not
+ * in the hours field, so they count as open.
+ */
+export function isOpen({ days, opens, closes }: Hours, now: Date): boolean {
+  const parts = DUBAI.formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  const time = `${part("hour")}:${part("minute")}`;
+  return days.includes(part("weekday") as Weekday) && opens <= time && time < closes;
+}
+
 /** "09:00" as "9am", "18:30" as "6:30pm"; in Arabic "9 صباحًا". */
 export function clock(hhmm: string, locale: Locale = "en"): string {
   const [h, m] = hhmm.split(":").map(Number) as [number, number];

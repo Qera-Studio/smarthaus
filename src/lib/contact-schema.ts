@@ -24,7 +24,7 @@ export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH };
  * and what the confirmation reads back to the visitor — so `0543755150` and
  * `+971 54 375 5150` must not become two different records of one number.
  */
-const normalisePhone = (value: string) =>
+export const normalisePhone = (value: string) =>
   value
     .replace(/[\s\-().]/g, "")
     // 00971… and 971… are both the international form written without the +.
@@ -42,7 +42,7 @@ const normalisePhone = (value: string) =>
  * Deliberately not a general matcher: this business installs in the UAE, and a
  * +44 number in the field is far more likely a typo than a real lead.
  */
-const UAE_PHONE = /^\+9715\d{8}$/;
+export const UAE_PHONE = /^\+9715\d{8}$/;
 
 /**
  * The schemas in one language: the messages a visitor reads are the page's
