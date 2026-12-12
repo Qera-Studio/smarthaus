@@ -47,18 +47,40 @@ remove `CHAT_ALIAS` and redeploy.
 
 1. **A number that is not on WhatsApp.** A new SIM, or a landline that can
    take a code by voice call. It becomes the chat number and cannot be used
-   in the WhatsApp app at the same time.
+   in the WhatsApp app at the same time. Not the number on the site today:
+   a number already on WhatsApp must be deleted from WhatsApp before it can
+   be registered, and Meta offers a number in the Business app and on the
+   Cloud API at once ("coexistence") only through a Solution Partner or Tech
+   Provider (Meta, "Phone numbers" and "Onboard WhatsApp Business app
+   users", read 2026-12-12). Keep a SIM topped up, so the number is never
+   recycled.
 2. **Meta Business verification** for Maple Technologies Security Systems LLC
    (business.facebook.com, Security Centre), with the trade licence. Can take
-   days.
+   days. Not needed to start: an unverified business portfolio can register
+   two numbers and write to 250 people a day outside a reply window, far
+   above what the chat sends. Verification raises those to 20 numbers and
+   2,000 people (Meta, "Phone numbers" and "Messaging limits", read
+   2026-12-12).
 3. **A WhatsApp Business Account** with the chat number, display name
-   "Smarthaus" (Meta reviews the name). Local storage is on (Decided): Meta keeps messages at rest in the UAE only if
-   `data_localization_region` is `AE` when the number is registered, and it
-   can be set only while the number is unregistered. Messages in use can
-   still be processed outside the UAE for up to 60 minutes (Meta, "Local
-   storage", read 2026-12-12).
+   "Smarthaus" (Meta reviews the name). Local storage is on (Decided): Meta
+   keeps messages at rest in the UAE only if it is set to `AE` before the
+   number is registered. After the code by SMS or call verifies the number,
+   set the number's `storage_configuration` (status
+   `IN_COUNTRY_STORAGE_ENABLED`, `data_localization_region` `AE`), then
+   register it with a six-digit two-step PIN, kept somewhere safe: moving or
+   deleting the number needs it. The register call no longer takes the
+   region itself. Messages in use can still be processed outside the UAE for
+   up to 60 minutes (Meta, "Local storage" and "Registration", read
+   2026-12-12). And **a payment method** in WhatsApp Manager: Meta charges
+   per delivered message, by the recipient's country, for every template and,
+   from 1 October 2026, for service messages past each number's first 1,000
+   a month. Without one, service messages past those 1,000 are not delivered
+   (Meta, "Pricing", read 2026-12-12).
 4. **An app** at developers.facebook.com, type Business, with the WhatsApp
-   product. A **System User** with a permanent token holding
+   product, switched to **Live** (App settings, Basic, with
+   `https://smarthaus.ae/privacy` as its privacy policy): Meta does not send
+   some webhooks to an app in Development mode (Meta, "Webhooks", read
+   2026-12-12). A **System User** with a permanent token holding
    `whatsapp_business_messaging` only: the templates and the webhook are set
    up by a person in Meta's dashboards, so the site never needs
    `whatsapp_business_management`, and a leaked token can send messages but
