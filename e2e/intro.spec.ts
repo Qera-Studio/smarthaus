@@ -124,6 +124,47 @@ test.describe("the homepage opening", () => {
     expect(proof).toBeGreaterThan(ctas);
   });
 
+  // A slow device parses the page in passes, and each piece's clock started
+  // when its pass was styled: on CI's phones the nav and the bar started two
+  // frames before the CTAs (2026-12-12). A seen tab now holds the opening at
+  // `parsing` until the HTML is all in (splash-boot.ts).
+  test("runs on one clock where a slow device parses the page in passes", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "the CPU throttle is Chromium's");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const clocks = () =>
+      page.evaluate(
+        (source) =>
+          document
+            .getAnimations()
+            .filter((a) => new RegExp(source).test((a as CSSAnimation).animationName ?? ""))
+            .map((a) => ({
+              on: ((a.effect as KeyframeEffect).target as Element).getAttribute("class") ?? "",
+              at: a.startTime,
+            })),
+        OPENING.source,
+      );
+    await expect
+      .poll(async () => {
+        const list = await clocks();
+        return (
+          list.every((c) => c.at !== null) &&
+          [/leadForm/, /track/, /_nav\b/, /_bar\b/].every((on) => list.some((c) => on.test(c.on)))
+        );
+      })
+      .toBe(true);
+    // Within half a frame, not to the microsecond: the strip's start is
+    // stamped up to 0.03ms off the rest's within one frame, while a start a
+    // pass later was 16.6ms off or more.
+    const list = await clocks();
+    const at = list.map((c) => c.at as number);
+    expect(Math.max(...at) - Math.min(...at), JSON.stringify(list)).toBeLessThan(8);
+  });
+
   test("everything is in, at full opacity, within about four seconds", async ({ page }) => {
     await page.goto("/");
     await page.waitForTimeout(4_000);

@@ -11,7 +11,7 @@ import { join } from "node:path";
 const css = compile(join(__dirname, "../Nav.module.scss")).css.replace(/\s+/g, " ");
 
 const gate = ":where(:root[data-intro]:has([data-hero])) .nav";
-const held = ":where(:root[data-intro][data-splash=show]) .nav";
+const held = ":where(:root[data-intro]:is([data-splash=show], [data-splash=parsing])) .nav";
 
 /** Every rule for exactly this selector, inside blocks whose query has `query`. */
 function rules(selector: string, query: string) {
@@ -61,7 +61,7 @@ describe("Nav.module.scss: the homepage opening", () => {
     );
   });
 
-  test("waits while the splash covers the page", () => {
+  test("waits while the splash covers the page, or a seen tab's HTML is still coming in", () => {
     const waiting = rules(held, "(prefers-reduced-motion: no-preference)");
     expect(waiting.join(" ")).toMatch(/animation-play-state: paused/);
   });

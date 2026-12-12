@@ -418,7 +418,7 @@ describe("HomeHero.module.scss", () => {
     // Selector lists on one line, so a list can be matched whole.
     const motion = () => media("(prefers-reduced-motion: no-preference)").replace(/,\s+/g, ", ");
     const gate = ":where(:root[data-intro])";
-    const held = ":where(:root[data-intro][data-splash=show])";
+    const held = ":where(:root[data-intro]:is([data-splash=show], [data-splash=parsing]))";
 
     test("plays only for a visitor who has not asked for less motion", () => {
       expect(css.match(/animation-name:\s*hero-in\b/g)).toHaveLength(1);
@@ -591,7 +591,7 @@ describe("HomeHero.module.scss", () => {
       );
     });
 
-    test("waits while the splash covers the page", () => {
+    test("waits while the splash covers the page, or a seen tab's HTML is still coming in", () => {
       const waiting = rule(
         `${held} .word, ${held} .leadForm, ${held} .leadDone, ${held} .proof, ${held} .brands, ${held} .controls, ${held} .track`,
         motion(),
