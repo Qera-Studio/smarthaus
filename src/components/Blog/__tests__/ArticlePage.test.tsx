@@ -84,15 +84,13 @@ describe("related", () => {
   });
 
   it.each(posts.map((p) => [p.slug, p] as const))(
-    "offers the other three after %s, while there are four articles",
+    "offers three others after %s, those sharing a tag before the rest",
     (_slug, post) => {
       const next = related(post, posts);
-      expect(next.map((p) => p.slug).sort()).toEqual(
-        posts
-          .filter((p) => p.slug !== post.slug)
-          .map((p) => p.slug)
-          .sort(),
-      );
+      expect(next).toHaveLength(3);
+      expect(next.map((p) => p.slug)).not.toContain(post.slug);
+      const shares = next.map((p) => p.tags.some((tag) => post.tags.includes(tag)));
+      expect(shares).toEqual([...shares].sort((a, b) => Number(b) - Number(a)));
     },
   );
 });

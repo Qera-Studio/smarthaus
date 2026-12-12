@@ -142,7 +142,7 @@ describe("ArticleBrowser, searching", () => {
   it("finds by a tag as well as by a title", () => {
     mount();
     type("security");
-    expect(titles()).toEqual([posts.find((p) => p.tags.includes("Security"))!.title]);
+    expect(titles()).toEqual(posts.filter((p) => p.tags.includes("Security")).map((p) => p.title));
   });
 
   it("gives the wide panel up while narrowing, so no match hides behind it", () => {
@@ -194,7 +194,8 @@ describe("ArticleBrowser, filtering by tag", () => {
     const root = mount();
     pick("Planning");
     expect(featured(root)).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("3 articles found");
+    const planning = posts.filter((p) => p.tags.includes("Planning")).length;
+    expect(screen.getByRole("status")).toHaveTextContent(`${planning} articles found`);
   });
 
   it("combines with the search", () => {

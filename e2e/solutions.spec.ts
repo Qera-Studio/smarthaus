@@ -238,14 +238,14 @@ test.describe(PAGE, () => {
     await expect(form.getByRole("button", { name: "Book a site visit" })).toBeVisible();
   });
 
-  test("ends on three articles, the security one first", async ({ page }) => {
+  test("ends on three articles, the newest security one first", async ({ page }) => {
     await page.goto(PAGE);
     const related = page.locator("section", {
       has: page.getByRole("heading", { name: "Related articles" }),
     });
     const links = related.locator("h3 a");
     await expect(links).toHaveCount(3);
-    await expect(links.first()).toHaveAttribute("href", "/blog/one-home-five-vendors");
+    await expect(links.first()).toHaveAttribute("href", "/blog/garage-doors-and-gates");
   });
 
   test("is in search, and describes itself as a page of the site", async ({ page }) => {

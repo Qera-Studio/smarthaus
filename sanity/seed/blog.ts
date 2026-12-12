@@ -1,4 +1,4 @@
-// The blog as it was first published: the articles page and four articles.
+// The blog: the articles page and its articles, the first four as published.
 //
 // "One Home, Five Vendors" is Shivanshu's text (2026-11-14). The other three
 // were drafted the same day for his review, approved as written (2026-11-19)
@@ -287,5 +287,148 @@ const WIFI: Post = {
   },
 };
 
+// Two more, drafted for Shivanshu's review (2026-12-13) on the topics Search
+// Console shows people already reach the site for: "room control system
+// dubai" and "uae", and "automatic garage doors in dubai" (docs/updates/
+// 2.1.0.md, read 2026-12-12). Held to the same limits as the three above;
+// the pairings they describe are the solution pages' confirmed Works with.
+const ROOM_CONTROL: Post = {
+  title: "Room control systems: how a villa works one room at a time",
+  slug: "room-control-systems",
+  author: AUTHOR,
+  date: "2026-12-13",
+  tags: ["Planning", "Everyday use"],
+  excerpt:
+    "A room control system puts a room’s lights, cooling, curtains and music behind one control by the door. Here is what it should do.",
+  image: {
+    src: "/blog/room-control-systems.png",
+    width: 2000,
+    height: 1125,
+    alt: "A bedroom at dusk with warm low light, curtains half drawn and a slim keypad beside the door",
+    stock: true,
+  },
+  body: body([
+    p(
+      "In a good hotel, every room has its own controls by the bed and the door: the lights, the cooling, the curtains. Guests use them on their first night without being shown. A room control system brings the same idea into a villa. Each room gets one place where its lights, its air conditioning, its curtains and its music are set, and the room behaves the same way every day.",
+    ),
+    h2("What a room controller actually controls"),
+    p(
+      "A room controller is the panel or keypad by the door. Behind it sits whatever the room has: the lighting circuits, the AC unit or its zone, the curtain motors, the speakers in the ceiling. The controller does not replace any of them. It gives them one face, so settling into a room no longer means reaching for a switch, a remote and a phone.",
+    ),
+    p(
+      "It should show only what is in that room. A guest bedroom panel with buttons for the garden lights and the pool pump is a panel nobody will trust.",
+    ),
+    h2("Scenes, named for what you are doing"),
+    p(
+      "The heart of room control is the scene: one press that sets several things at once. The useful ones are named for what is happening in the room, not for the equipment behind it. A bedroom might have Morning, Reading and Sleep. A living room might have Guests, Film and Off. A majlis might have Welcome and Evening.",
+    ),
+    p(
+      "Each room needs only a few. If a room has more scenes than anyone can remember, the extra ones will never be pressed.",
+    ),
+    quote("A room should be ready after one press, not after five."),
+    h2("No two rooms are set up the same"),
+    p(
+      "Rooms are not used the same way, so they should not behave the same way. A bedroom wants a dim light for the night and curtains that stay closed until you choose. A children’s room wants a few plain buttons within a child’s reach. A guest suite wants everything obvious, because the person using it has never seen it before. A kitchen wants bright light when it is busy and a low path of light late at night.",
+    ),
+    h2("The room and the house"),
+    p(
+      "Room control works best when the rooms also belong to one house. Goodnight, pressed by the bed, can lock the doors, turn off the lights and set the AC to sleep. Leaving home, pressed at the door, can lock the front door and close the gate. Each room keeps its own controls, and the house adds a few that reach everywhere, all in the same app.",
+    ),
+    p(
+      "It should also keep working when the internet does not. The controls in a room talk to the equipment inside the house, so the lights and the cooling still answer when the connection drops. The internet is only needed to reach the house from somewhere else.",
+    ),
+    h2("Planning it room by room"),
+    p(
+      "A room control system is planned the way it is used: room by room. Which rooms are used most, who uses them, where each control should sit and what each room already has. In a home that is already lived in, much of it can often use the wiring that is there, and anything that cannot is decided before a wall is opened.",
+    ),
+    p(
+      "Nor does it have to happen all at once. Many homes start with the rooms used every day, the living room and the main bedroom, and add the rest later on the same system.",
+    ),
+    h2("Questions to ask"),
+    li("What will each room’s control show, and will it show anything from another room?"),
+    li("Which scenes will each room have, and who decides what they do?"),
+    li("What still works in a room when the internet is down?"),
+    li("Can scenes and labels be changed later, and by whom?"),
+    box(
+      "Judge a room control system by the room, not the panel. Walk in, press one button, and the room should be ready.",
+    ),
+  ]),
+  seo: {
+    title: "Room control systems for villas in Dubai",
+    description:
+      "What a room control system does in a villa: one control per room for the lights, AC, curtains and music, scenes for each room, and what to ask first.",
+    index: true,
+  },
+};
+
+const GARAGE_AND_GATES: Post = {
+  title: "Automatic garage doors and gates: what to check before you connect them",
+  slug: "garage-doors-and-gates",
+  author: AUTHOR,
+  date: "2026-12-12",
+  tags: ["Security", "Everyday use"],
+  excerpt:
+    "A gate you can open from your phone is useful. One that closes on a car, or stays open all afternoon, is not. What to check first.",
+  image: {
+    src: "/blog/garage-doors-and-gates.png",
+    width: 2000,
+    height: 1125,
+    alt: "A villa driveway at dusk with a closed sliding gate and the driveway lights on",
+    stock: true,
+  },
+  body: body([
+    p(
+      "Connecting a garage door or a driveway gate is one of the most useful things a smart home can do. You open it as you turn into the street, you let a delivery in while you are out, and you stop wondering whether you closed it. It is also the one thing in the house that moves something heavy on its own, so a few checks come first.",
+    ),
+    h2("Start with the door, not the app"),
+    p(
+      "Most motorised doors and gates can be connected. A door that is opened by hand needs a motor first, and some older motors cannot be connected at all. That is worth knowing before anything is bought, and the visit is the time to find out, when someone can look at the motor, the track and the wiring.",
+    ),
+    p(
+      "Dubai is hard on moving parts. Heat, sand and dust wear tracks, rollers and seals, and a door that already sticks or strains will not improve because it now has an app. If it needs servicing, service it first.",
+    ),
+    h2("Safety before convenience"),
+    p(
+      "A door that can be closed from a phone can be closed by someone who cannot see it. It must stop and reverse when something is in the way: a car, a bicycle, a child. That is the job of the safety sensors across the opening, and they should be tested before the door is connected, not after.",
+    ),
+    p(
+      "For the same reason, think before letting it close itself. The door can close on its own after a set time, or your phone can simply remind you that it is still open. Where people and cars move about the opening, the reminder is usually the better choice.",
+    ),
+    h2("When the power goes"),
+    p(
+      "Ask what happens in a power cut. A properly connected door can still be opened by hand, the way it can today, and the system picks up again when the power returns. Make sure everyone at home knows where the manual release is and how to use it.",
+    ),
+    h2("Who can open it, and when"),
+    p(
+      "The real change is in who can open the door. Family can have permanent access. A driver or a delivery can be let in once. Every opening is recorded, so you can see when the gate was used.",
+    ),
+    p(
+      "With a camera at the gate, you see who is there before you open. A car stops, the gate camera opens on your phone, and you open the gate from the same screen, wherever you are.",
+    ),
+    h2("Part of the house, not a gadget"),
+    p(
+      "Connected to the rest of the house, the gate does more than open. After dark, the driveway and entrance lights can come on as it opens. Leaving home can close the gate and lock the front door in one tap. And arriving can start cooling the living areas before you are inside. One app runs all of it.",
+    ),
+    h2("Questions to ask"),
+    li("Can my door or gate be connected as it is, or does it need a new motor?"),
+    li("Do the safety sensors work, and who tests them?"),
+    li("How do we open it in a power cut?"),
+    li("Who can open it, and can I see when it was opened?"),
+  ]),
+  seo: {
+    title: "Automatic garage doors and gates in Dubai",
+    description:
+      "What to check before connecting a garage door or gate: safety sensors, power cuts, who can open it, the camera at the gate and reminders when it is left open.",
+    index: true,
+  },
+};
+
 /** Newest first, as the site lists them. */
-export const POSTS: readonly Post[] = [INSTALLATION_DAY, FIVE_VENDORS, ON_THE_WALL, WIFI];
+export const POSTS: readonly Post[] = [
+  ROOM_CONTROL,
+  GARAGE_AND_GATES,
+  INSTALLATION_DAY,
+  FIVE_VENDORS,
+  ON_THE_WALL,
+  WIFI,
+];

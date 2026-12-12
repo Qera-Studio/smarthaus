@@ -367,11 +367,11 @@ describe("SolutionPage", () => {
     it("fill up with the newest others", async () => {
       await render();
       const links = within(section(CAMERAS.articlesHeading)).getAllByRole("link");
-      const others = [...POSTS]
-        .filter((post) => !post.tags.includes(CAMERAS.articlesTag))
-        .sort((a, b) => b.date.localeCompare(a.date));
-      expect(links.slice(1).map((link) => link.getAttribute("href"))).toEqual(
-        others.slice(0, 2).map((post) => `/blog/${post.slug}`),
+      const newest = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
+      const carries = (post: (typeof POSTS)[number]) => post.tags.includes(CAMERAS.articlesTag);
+      const expected = [...newest.filter(carries), ...newest.filter((post) => !carries(post))];
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(
+        expected.slice(0, 3).map((post) => `/blog/${post.slug}`),
       );
     });
 

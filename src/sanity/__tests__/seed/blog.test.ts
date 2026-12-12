@@ -17,7 +17,7 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
  */
 
 const PUBLIC = join(process.cwd(), "public");
-const TODAY = "2026-11-14";
+const TODAY = "2026-12-13";
 
 /** The client's approved AI images (2026-12-13); approved-pictures.test.ts holds them. */
 const APPROVED = new Set([
@@ -62,10 +62,12 @@ describe("the articles page's document", () => {
 });
 
 describe("the articles", () => {
-  it("are four, as the blog launched", () => {
+  it("are the four the blog launched with and the two drafted on 2026-12-13", () => {
     expect(POSTS.map((p) => p.slug).sort()).toEqual([
+      "garage-doors-and-gates",
       "installation-day",
       "one-home-five-vendors",
+      "room-control-systems",
       "something-on-the-wall",
       "wifi-is-not-enough",
     ]);
@@ -82,8 +84,9 @@ describe("the articles", () => {
     expect(new Set(POSTS.map((p) => p.title)).size).toBe(POSTS.length);
   });
 
-  it("lead with the one the design features", () => {
-    expect(POSTS[0]!.title).toBe("What actually happens on installation day");
+  it("lead with the newest, which the articles page features", () => {
+    // Installation day led until the two drafted on 2026-12-13.
+    expect(POSTS[0]!.slug).toBe("room-control-systems");
   });
 
   it("use every tag at least once between them, or leave it out of the filter", () => {
