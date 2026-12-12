@@ -93,6 +93,25 @@ for (const route of PLACEHOLDER_ROUTES) {
   });
 }
 
+// A canvas no stylesheet sizes is 300 by 150. The particle canvas lifts the
+// reset's max-inline-size to bleed past its stage, so until the component had
+// measured the stage it hung 300px wide from the stage's start, and at 320px
+// the page scrolled sideways (CI's reflow test, 1 load in 20, 2026-12-12).
+test("the particle canvas takes no room until the component sizes it", async ({ page }) => {
+  await page.goto("/designers");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveCount(1);
+  const unsized = await canvas.evaluate((live) => {
+    const fresh = document.createElement("canvas");
+    fresh.className = live.className;
+    live.parentElement!.append(fresh);
+    const { width, height } = fresh.getBoundingClientRect();
+    fresh.remove();
+    return { width, height };
+  });
+  expect(unsized).toEqual({ width: 0, height: 0 });
+});
+
 test("every nav and footer link resolves", async ({ page }) => {
   // Guards the registry against drift: add a link without a page or a
   // placeholder and this fails rather than shipping a dead end.

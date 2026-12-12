@@ -281,7 +281,7 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
       // And the block one, BLEED itself, from here too, so the insets and the
       // canvas's size cannot disagree: they are one measurement, and this file
       // owns it. Set by script, which no CSP restricts, rather than in the
-      // server HTML; the canvas has no size before this runs anyway.
+      // server HTML; the stylesheet holds the canvas at no size until this runs.
       canvas.style.setProperty("--particle-canvas-bleed", `${BLEED}px`);
 
       // Read the paint colour from the element's own computed style, so the
