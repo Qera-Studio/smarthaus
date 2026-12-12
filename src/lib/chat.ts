@@ -31,6 +31,8 @@ export const MAX_MESSAGES = 60;
 const TTL = 7 * 24 * 60 * 60;
 /** Meta's customer service window: free text only within 24 hours of their last message. */
 const WINDOW_MS = 24 * 60 * 60_000;
+/** Two chats sent to staff within this of each other need a swipe to be told apart. */
+export const AMBIGUOUS_MS = 30 * 60_000;
 
 /** The approved templates, for when the window is shut. Their wording: docs/runbooks/chat-box.md. */
 export const STAFF_TEMPLATE = "website_chat";
@@ -52,10 +54,15 @@ const key = {
   ticks: (id: string) => `chat:${id}:t`,
   info: (id: string) => `chat:${id}:i`,
   wamid: (wamid: string) => `wamid:${wamid}`,
+  /** A WhatsApp number's own chat: someone writing to the chat number. */
   visitor: (phone: string) => `visitor:${phone}`,
+  /** The website chat a number was given in, for staff's label only. */
+  handoff: (phone: string) => `handoff:${phone}`,
   seen: (wamid: string) => `seen:${wamid}`,
-  /** The chat a reply without a swipe goes to: the last one sent to staff. */
+  /** The chat a reply without a swipe goes to, "id at": the last one sent to staff. */
   staffLast: "staff:last",
+  /** The chat sent to staff before it, "id at": while recent, a reply must be swiped. */
+  staffOther: "staff:other",
   /** When staff last wrote to the chat number, which opens their window. */
   staffAt: "staff:at",
 };
@@ -105,7 +112,10 @@ const parse = (stored: unknown) =>
  * swipe-reply. A refusal marks the message failed rather than throwing.
  */
 async function toStaff(chat: Chat, id: string, messageId: string, lead: string, text: string) {
-  const [staffAt] = await chat.redis([["GET", key.staffAt]]);
+  const [staffAt, last] = await chat.redis([
+    ["GET", key.staffAt],
+    ["GET", key.staffLast],
+  ]);
   const open = chat.now() - Number(staffAt ?? 0) < WINDOW_MS;
   try {
     const wamid = await chat.send(
@@ -114,9 +124,13 @@ async function toStaff(chat: Chat, id: string, messageId: string, lead: string, 
         ? { text: `${lead}\n${text}` }
         : { template: STAFF_TEMPLATE, language: "en", params: [lead, text] },
     );
+    const previous = typeof last === "string" ? last : null;
     await chat.redis([
       ["SET", key.wamid(wamid), `${id} ${messageId}`, "EX", TTL],
-      ["SET", key.staffLast, id, "EX", TTL],
+      ["SET", key.staffLast, `${id} ${chat.now()}`, "EX", TTL],
+      ...(previous && !previous.startsWith(`${id} `)
+        ? [["SET", key.staffOther, previous, "EX", TTL]]
+        : []),
     ]);
     return true;
   } catch (error) {
@@ -179,7 +193,7 @@ export async function read(chat: Chat, id: string): Promise<ChatView | null> {
   const flags = fields(ticks);
   const lastStaff = messages.findLastIndex((m) => m.from === "staff");
   return {
-    whatsapp: Boolean(fields(info).phone),
+    whatsapp: Boolean(fields(info).handoff),
     messages: messages.map((m, i) =>
       m.from === "user" ? { ...m, tick: tick(flags, m.id, i < lastStaff) } : m,
     ),
@@ -188,8 +202,12 @@ export async function read(chat: Chat, id: string): Promise<ChatView | null> {
 
 /**
  * The visitor asked to carry on in WhatsApp: the chat number writes to them
- * first, with the approved template, as the alias. Once per chat. Their reply
- * opens the window, after which staff replies reach their WhatsApp too.
+ * first, with the approved template, as the alias. Once per chat.
+ *
+ * The number is never joined to this chat: nobody has shown it is theirs, and
+ * joined, a stranger's reply to our message would appear in the box of
+ * whoever typed the number in. Their reply arrives as a WhatsApp chat of its
+ * own, which staff's label ties to this one.
  */
 export async function handOff(
   chat: Chat,
@@ -201,7 +219,7 @@ export async function handOff(
     ["HGETALL", key.info(id)],
   ]);
   if (!parse(stored).length) return "missing";
-  const { locale, phone: already } = fields(info);
+  const { locale, handoff: already } = fields(info);
   if (already) return "sent";
   const to = phone.replace(/^\+/, "");
   const language: Locale = locale === "ar" ? "ar" : "en";
@@ -213,8 +231,8 @@ export async function handOff(
   }
   const note: Message = { id: randomUUID(), from: "note", text: HANDOFF_NOTE, at: chat.now() };
   await chat.redis([
-    ["HSET", key.info(id), "phone", to],
-    ["SET", key.visitor(to), id, "EX", TTL],
+    ["HSET", key.info(id), "handoff", "1"],
+    ["SET", key.handoff(to), ref(id), "EX", TTL],
     ["RPUSH", key.messages(id), JSON.stringify(note)],
     ...expire(id),
   ]);
@@ -223,25 +241,41 @@ export async function handOff(
     id,
     note.id,
     `${ref(id)} · asked to carry on in WhatsApp, +${to}`,
-    "Reply as before. Once they answer our message there, your replies reach their WhatsApp too.",
+    "We wrote to them from this number as you. Their answer arrives here as a WhatsApp chat of its own.",
   );
   return "sent";
 }
 
-/** A staff member's message: to the chat they swiped, else to the last one sent. */
+/** Said to staff, never to a visitor. Their window is open: they have just written. */
+async function tellStaff(chat: Chat, text: string) {
+  await chat.send(chat.staff, { text }).catch(() => {});
+}
+
+/**
+ * A staff member's message: to the chat they swiped, else to the last one
+ * sent to them. Unless another chat was sent to them in the last half hour:
+ * then an unswiped reply could reach the wrong person, so it reaches nobody
+ * and staff are asked to swipe.
+ */
 async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
-  const [, last, swiped] = await chat.redis([
+  const [, last, other, swiped] = await chat.redis([
     ["SET", key.staffAt, String(chat.now()), "EX", TTL],
     ["GET", key.staffLast],
+    ["GET", key.staffOther],
     ...(m.replyTo ? [["GET", key.wamid(m.replyTo)]] : []),
   ]);
-  const id = (swiped as string | null | undefined)?.split(" ")[0] ?? (last as string | null);
-  if (!id) return;
-  if (!m.text) {
-    // A photo or a voice note. Their window is open: they have just written.
-    await chat.send(chat.staff, { text: "Only text reaches the website chat." }).catch(() => {});
-    return;
+  const swipedId = (swiped as string | null | undefined)?.split(" ")[0];
+  const lastId = (last as string | null)?.split(" ")[0];
+  if (!swipedId && !lastId) return;
+  if (!m.text) return tellStaff(chat, "Only text reaches the website chat.");
+  const otherAt = Number((other as string | null)?.split(" ")[1] ?? -Infinity);
+  if (!swipedId && chat.now() - otherAt < AMBIGUOUS_MS) {
+    return tellStaff(
+      chat,
+      "Two chats are open, so this reached nobody. Swipe the message you are answering and send it again.",
+    );
   }
+  const id = (swipedId ?? lastId)!;
   const message: Message = { id: randomUUID(), from: "staff", text: m.text, at: chat.now() };
   const [, info] = await chat.redis([
     ["RPUSH", key.messages(id), JSON.stringify(message)],
@@ -258,11 +292,15 @@ async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
 
 /**
  * Anyone else writing to the chat number: a visitor after a hand-off, or
- * someone who found the number. Either way a chat, relayed to staff.
+ * someone who found the number. Either way a chat of its own, relayed to
+ * staff, named with the website chat the number was given in, if it was.
  */
 async function fromVisitor(chat: Chat, m: Inbound["messages"][number]) {
   if (!m.text) return;
-  const [known] = await chat.redis([["GET", key.visitor(m.from)]]);
+  const [known, from] = await chat.redis([
+    ["GET", key.visitor(m.from)],
+    ["GET", key.handoff(m.from)],
+  ]);
   const id = typeof known === "string" ? known : randomUUID();
   const message: Message = { id: randomUUID(), from: "user", text: m.text, at: chat.now() };
   await chat.redis([
@@ -272,7 +310,8 @@ async function fromVisitor(chat: Chat, m: Inbound["messages"][number]) {
     ["RPUSH", key.messages(id), JSON.stringify(message)],
     ...expire(id),
   ]);
-  await toStaff(chat, id, message.id, `${ref(id)} · on WhatsApp, +${m.from}`, m.text);
+  const carrying = typeof from === "string" ? `, carrying on ${from}` : "";
+  await toStaff(chat, id, message.id, `${ref(id)} · on WhatsApp, +${m.from}${carrying}`, m.text);
 }
 
 const TICKS = new Set(["delivered", "read", "failed"]);
