@@ -59,7 +59,10 @@ remove `CHAT_ALIAS` and redeploy.
    storage", read 2026-12-12).
 4. **An app** at developers.facebook.com, type Business, with the WhatsApp
    product. A **System User** with a permanent token holding
-   `whatsapp_business_messaging` and `whatsapp_business_management`.
+   `whatsapp_business_messaging` only: the templates and the webhook are set
+   up by a person in Meta's dashboards, so the site never needs
+   `whatsapp_business_management`, and a leaked token can send messages but
+   change nothing.
 5. **Three templates**, category Utility:
 
    | Name                      | Language | Body                                                                                                                                                                            | Sample values                                                                            |
@@ -75,9 +78,11 @@ remove `CHAT_ALIAS` and redeploy.
    under it. The template needs its last line because Meta refuses a template
    that ends on a parameter (Template review, "Parameter formatting").
    `website_chat_translated` is the same for a message Claude translated
-   (step 9). In it, the original and the English are each cut at 400
-   characters, ending in "…", to keep the message under Meta's 1024; inside
-   the 24 hours, nothing is cut.
+   (step 9). Long messages are cut, ending in "…", to fit Meta's limits:
+   `website_chat` at 800 characters, `website_chat_translated` at 400 for the
+   original and 400 for the English (a template's body must fit 1024), and
+   plain text at 1,900 for each (a text must fit 4,096). The box allows 800,
+   but someone writing to the chat number on WhatsApp can send 4,096.
 
 6. **The webhook** in the app's WhatsApp settings: callback URL
    `https://smarthaus.ae/api/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN`
@@ -85,7 +90,11 @@ remove `CHAT_ALIAS` and redeploy.
 7. **Upstash Redis** from the Vercel Marketplace (Storage, Upstash, Redis).
    It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` for the project. It holds
    chats in progress only, for seven days.
-8. **The project's environment variables** on Vercel, Production and Preview:
+8. **The project's environment variables** on Vercel, **Production only**,
+   each marked **Sensitive**, so nobody can read a value back. Preview
+   deployments then have no chat and show the WhatsApp button: with these
+   values they would share the live store and catch replies meant for live
+   visitors.
 
    | Name                       | What                                                              |
    | -------------------------- | ----------------------------------------------------------------- |
@@ -113,6 +122,13 @@ remove `CHAT_ALIAS` and redeploy.
    names Anthropic: the build's accuracy gate fails without the row. A second
    key, `smarthaus-chat-local`, is for checks on a laptop, in `.env.local`.
 
+10. **Firewall rule for polls**, in Vercel, Firewall, as in
+    `docs/runbooks/vercel-firewall.md`: name `Throttle chat polls`, if
+    `Method` equals `GET` and `Request Path` equals `/api/chat`, then
+    `Rate Limit`, fixed window, 60 seconds, 60 requests, keyed on IP Address,
+    `Deny`. And in Upstash, the database's monthly **budget**, so a flood
+    costs a known amount at most.
+
 ## For the staff member
 
 - Save the chat number as a contact, and keep read receipts on: they turn
@@ -123,10 +139,17 @@ remove `CHAT_ALIAS` and redeploy.
   reaches your phone at once, at night too. Mute the chat number at night if
   you would rather see them in the morning.
 - **Swipe the message and reply**: the reply goes to that visitor. A reply
-  without a swipe goes to the chat that wrote last, but only while no other
-  chat has written in the last 30 minutes. With two chats open, an unswiped
-  reply reaches nobody and you get "Two chats are open, so this reached
-  nobody. Swipe the message you are answering and send it again."
+  without a swipe goes to the chat you last answered, as long as no other
+  chat has written since; your first answer to a chat goes without a swipe
+  only when it is the only chat there is. Answering a new chat, switching
+  between chats, or two chats waiting needs a swipe: otherwise the reply
+  reaches nobody and you get "Two chats are open, so this reached nobody.
+  Swipe the message you are answering and send it again." This is so that
+  someone writing "hi" after a real visitor never gets the answer meant for
+  them, at any hour.
+- A swipe on a message from a chat that has closed, a week after its last
+  message, gets "The message you swiped is from no open chat, so this
+  reached nobody."
 - Text only. A photo or voice note gets "Only text reaches the website chat."
 - When a visitor gives their number, you get "#3F2A · asked to carry on in
   WhatsApp, +971…". The chat number writes to them as your alias. Their
@@ -135,7 +158,10 @@ remove `CHAT_ALIAS` and redeploy.
   Replies to `#3F2A` stay in the box on the site. The two are kept apart, and
   marked not verified, because anyone can type any number: before going on
   from what was said in `#3F2A`, check it is the same person. If more than
-  one chat gave the number, all of them are named.
+  one chat gave the number, all of them are named. The chat number writes to
+  a number once a week at most: a second chat giving the same number within
+  the week gets you "We wrote to this number for another chat this week, so
+  not again."
 - Anyone who writes to the chat number directly arrives the same way, marked
   "on WhatsApp". That includes a visitor who pressed **Move to WhatsApp**:
   their first line says "ref 3F2A", the `#3F2A` of the web chat they came
@@ -180,6 +206,27 @@ English ("Al Barsha", "inshallah") are not translated.
 - Without `ANTHROPIC_API_KEY`, nothing is translated and nothing goes to
   Anthropic.
 
+## Limits
+
+Each in `src/lib/chat.ts` or the chat's routes, counted in the store, so
+every server instance shares them; the routes' own per-instance limits sit in
+front.
+
+- **Only the site's own pages** can send: a call must be JSON, and a browser
+  call must come from smarthaus.ae (`Sec-Fetch-Site`). Another site's page
+  driving its visitors' browsers gets 415 or 403.
+- **Messages from the site:** 60 an hour from one address, and 500 a day from
+  everyone. That bounds what staff's phone and the translator can ever be
+  sent; past it the box says to try later or use WhatsApp.
+- **Hand-offs:** three an hour from one address, one per chat, one a week per
+  number, and 30 new numbers a day. Past the day's 30 the box says it failed
+  and offers the WhatsApp link.
+- **WhatsApp:** 30 messages an hour from one number reach staff; the rest are
+  dropped. A chat of 60 messages starts another.
+- **Polls** (`GET /api/chat`, every few seconds while the box is open) are
+  limited per instance only, 40 a minute: a Vercel Firewall rule caps them
+  everywhere (step 10).
+
 ## When something goes wrong
 
 | What                         | Where to look                                                                                                                                            |
@@ -188,7 +235,8 @@ English ("Al Barsha", "inshallah") are not translated.
 | The visitor sees "Not sent"  | Vercel logs, `[chat] relay to staff failed`: a template not approved, an expired token, or the number's quality rating                                   |
 | Ticks stay at one            | The webhook is not subscribed to `messages`, or `WHATSAPP_APP_SECRET` is wrong (the webhook answers 401)                                                 |
 | Replies never reach the box  | The reply came from a number other than `CHAT_STAFF_NUMBER`, or the webhook is down                                                                      |
-| A hand-off fails             | `[chat] hand-off failed`: usually the `chat_handoff` template in that language is not approved                                                           |
+| A hand-off fails             | `[chat] hand-off failed`: usually the `chat_handoff` template in that language is not approved; with `day's cap`, the 30 numbers a day were reached      |
+| "Two chats are open"         | By design: swipe the message you are answering (For the staff member)                                                                                    |
 | An email reply never arrives | `[chat] reply by email failed`: Resend refused it (Resend dashboard, Logs), or the address was mistyped                                                  |
 | Arabic arrives untranslated  | `[chat] translation failed`: the key revoked or mistyped, the workspace's spend limit or credit reached (Console, Usage), or Claude took over 10 seconds |
 
@@ -211,10 +259,11 @@ English ("Al Barsha", "inshallah") are not translated.
   line of the reply email and of `chat_handoff` (Shivanshu, 2026-12-12).
 - The privacy policy names the chat box's processors at 1.1.0: Meta,
   Upstash, Anthropic, and Resend for email replies, with chats kept seven
-  days (Shivanshu, 2026-12-12). In the seed and the ci dataset; production
-  gets it at the merge, before any chat setting is set there, since the
-  build's accuracy gate refuses the chat without it. The e2e server runs
-  with the chat's settings from then on.
+  days (Shivanshu, 2026-12-12). In the seed. The ci dataset belongs to
+  `version/2.1.0`, whose e2e compares it with its own seed, so ci gets 1.1.0
+  in the same step that lands this work there, and production at the merge,
+  before any chat setting is set there: the build's accuracy gate refuses the
+  chat without it. The e2e server runs with the chat's settings from then on.
 
 ## Still to decide
 
@@ -228,3 +277,7 @@ English ("Al Barsha", "inshallah") are not translated.
 - A written commitment from Upstash that it handles chats only on our
   instructions, or accept the gap. My pick: ask.
 - The alias staff answer under (`CHAT_ALIAS`, `CHAT_ALIAS_AR`).
+- The limits (Limits), from the security review of 2026-12-12: 60 messages an
+  hour per address, 500 a day in all, 30 hand-offs a day, 30 WhatsApp
+  messages an hour per number. My pick: as set, since Smarthaus sees a few
+  chats a day and each limit is far above that.

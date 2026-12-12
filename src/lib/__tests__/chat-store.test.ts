@@ -280,6 +280,41 @@ describe("memoryRedis", () => {
     });
   });
 
+  describe("INCR, LLEN and HDEL, for the limits and the hand-off", () => {
+    it("counts up from nothing, keeping any expiry the key has", async () => {
+      const r = redis();
+      expect(await one(r, "INCR", "n")).toBe(1);
+      await one(r, "EXPIRE", "n", 10);
+      expect(await one(r, "INCR", "n")).toBe(2);
+      t += 10_000;
+      expect(await one(r, "GET", "n")).toBeNull();
+      expect(await one(r, "INCR", "n")).toBe(1);
+    });
+
+    it("sets an expiry with NX only where the key has none, as Redis does", async () => {
+      const r = redis();
+      await one(r, "INCR", "n");
+      expect(await one(r, "EXPIRE", "n", 10, "NX")).toBe(1);
+      expect(await one(r, "EXPIRE", "n", 99, "NX")).toBe(0);
+      t += 10_000;
+      expect(await one(r, "GET", "n")).toBeNull();
+    });
+
+    it("answers a list's length, and 0 for a missing one", async () => {
+      const r = redis();
+      await one(r, "RPUSH", "list", "a", "b");
+      expect(await one(r, "LLEN", "list")).toBe(2);
+      expect(await one(r, "LLEN", "nothing")).toBe(0);
+    });
+
+    it("deletes a hash's fields, answering how many there were", async () => {
+      const r = redis();
+      await one(r, "HSET", "h", "a", "1", "b", "2");
+      expect(await one(r, "HDEL", "h", "a", "missing")).toBe(1);
+      expect(await one(r, "HGETALL", "h")).toEqual(["b", "2"]);
+    });
+  });
+
   it("answers a pipeline in the order it was sent", async () => {
     const r = redis();
     expect(

@@ -17,20 +17,35 @@ const MONDAY_NIGHT = Date.parse("2026-12-14T18:00:00Z");
 let ipCounter = 0;
 const freshIp = () => `198.18.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
 
-function send(body: unknown, ip = freshIp()) {
-  return POST(
+function send(
+  body: unknown,
+  ip = freshIp(),
+  headers: Record<string, string> = {},
+  handler: typeof POST = POST,
+) {
+  return handler(
     new Request("https://smarthaus.ae/api/chat", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-forwarded-for": ip },
+      headers: { "content-type": "application/json", "x-forwarded-for": ip, ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
 }
 
+/** The route as another server instance loads it: its own limiters, the same store. */
+async function anotherInstance(): Promise<typeof POST> {
+  let handler: typeof POST | undefined;
+  await jest.isolateModulesAsync(async () => {
+    ({ POST: handler } = await import("../route"));
+  });
+  return handler!;
+}
+
 function poll(id: string | null, ip = freshIp()) {
-  const query = id === null ? "" : `?id=${encodeURIComponent(id)}`;
   return GET(
-    new Request(`https://smarthaus.ae/api/chat${query}`, { headers: { "x-forwarded-for": ip } }),
+    new Request("https://smarthaus.ae/api/chat", {
+      headers: { "x-forwarded-for": ip, ...(id === null ? {} : { "x-chat-id": id }) },
+    }),
   );
 }
 
@@ -115,6 +130,15 @@ describe("POST /api/chat", () => {
         ],
       },
     });
+  });
+
+  it("starts a chat of its own when a caller names one that does not exist", async () => {
+    // A page elsewhere could otherwise pick the id, and so read the chat it starts.
+    const chosen = randomUUID();
+    const { id } = await (await send(message("hello", { id: chosen }))).json();
+    expect(id).toMatch(UUID);
+    expect(id).not.toBe(chosen);
+    expect((await poll(chosen)).status).toBe(404);
   });
 
   it("keeps a chat going under the id it gave out", async () => {
@@ -222,6 +246,9 @@ describe("POST /api/chat", () => {
       ["text over 800 characters", message("x".repeat(801))],
       ["a page that is not a path on the site", message("hi", { page: "https://evil.example/" })],
       ["a page over 200 characters", message("hi", { page: `/${"a".repeat(200)}` })],
+      ["a page with a line break", message("hi", { page: "/\n\nNew website message (#9C1D)" })],
+      ["a page with spaces", message("hi", { page: "/ · asked to carry on" })],
+      ["a page with a bidi control", message("hi", { page: "/\u202Epricing" })],
       ["a language the site does not have", message("hi", { locale: "fr" })],
       ["an id that is not a string", message("hi", { id: 42 })],
       ["a honeypot that is not a string", message("hi", { [HONEYPOT_FIELD]: 1 })],
@@ -240,7 +267,67 @@ describe("POST /api/chat", () => {
     });
   });
 
+  describe("calls from other sites", () => {
+    it.each([
+      ["no content type", {}],
+      [
+        "text/plain, which a page elsewhere can send without asking",
+        { "content-type": "text/plain" },
+      ],
+      ["a form's", { "content-type": "application/x-www-form-urlencoded" }],
+    ])("answers 415 to a body with %s, and sends nothing", async (_name, headers) => {
+      const response = await POST(
+        new Request("https://smarthaus.ae/api/chat", {
+          method: "POST",
+          headers: { "x-forwarded-for": freshIp(), ...headers },
+          body: JSON.stringify(message("hello")),
+        }),
+      );
+      expect(response.status).toBe(415);
+      expect(sent).toHaveLength(0);
+    });
+
+    it.each(["cross-site", "same-site", "none"])(
+      "answers 403 to a call the browser marks %s, and sends nothing",
+      async (site) => {
+        expect((await send(message("hello"), freshIp(), { "sec-fetch-site": site })).status).toBe(
+          403,
+        );
+        expect(sent).toHaveLength(0);
+      },
+    );
+
+    it("takes a call from the site's own pages", async () => {
+      const response = await send(message("hello"), freshIp(), { "sec-fetch-site": "same-origin" });
+      expect(response.status).toBe(200);
+    });
+  });
+
   describe("rate limit", () => {
+    it("counts one client's messages on every server, and answers 429 past 60 an hour", async () => {
+      const ip = "198.19.1.9";
+      for (let server = 0; server < 3; server += 1) {
+        const handler = await anotherInstance();
+        for (let i = 0; i < 20; i += 1) {
+          expect((await send(message(`hello ${i}`), ip, {}, handler)).status).toBe(200);
+        }
+      }
+      const before = sent.length;
+      const response = await send(message("one too many"), ip, {}, await anotherInstance());
+      expect(response.status).toBe(429);
+      expect(await response.json()).toEqual({ error: "rate" });
+      expect(sent).toHaveLength(before);
+      now += 60 * 60_000 + 1;
+      expect((await send(message("an hour on"), ip, {}, await anotherInstance())).status).toBe(200);
+    });
+
+    it("answers 429 to everyone past 500 messages a day, the most staff could ever be sent", async () => {
+      for (let i = 0; i < 500; i += 1) expect((await send(message(`hi ${i}`))).status).toBe(200);
+      expect((await send(message("one too many"))).status).toBe(429);
+      now += 24 * 60 * 60_000 + 1;
+      expect((await send(message("tomorrow"))).status).toBe(200);
+    });
+
     it("answers 429 after 20 sends from one client, before reading the body", async () => {
       const ip = "198.19.1.1";
       for (let i = 0; i < 20; i += 1) expect((await send("{", ip)).status).toBe(400);
@@ -278,6 +365,15 @@ describe("GET /api/chat", () => {
 
   it("answers 404 for a chat that does not exist or has expired", async () => {
     expect((await poll(randomUUID())).status).toBe(404);
+  });
+
+  it("reads the chat's id from a header, never the address, which request logs keep", async () => {
+    const { id } = await (await send(message("hello"))).json();
+    const inAddress = new Request(`https://smarthaus.ae/api/chat?id=${id}`, {
+      headers: { "x-forwarded-for": freshIp() },
+    });
+    expect((await GET(inAddress)).status).toBe(400);
+    expect((await poll(id)).status).toBe(200);
   });
 
   it("answers 429 after 40 polls a minute from one client, and serves others", async () => {

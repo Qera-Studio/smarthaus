@@ -21,7 +21,8 @@
     // into view, the browser keeps it this far from each edge. Below lg the nav
     // is a bar floating at the bottom, so the bottom is reserved; from lg up it
     // is at the top. The consent banner publishes its height while it shows
-    // (--consent-block-size, ConsentShell) and is reserved on both.
+    // (--consent-block-size, ConsentShell) and is reserved on both, and so is
+    // the corner back-to-top and the chat launcher float in, above the banner.
     //
     // Trap: a view timeline's inset defaults to this padding. Every view()
     // and view-timeline in the codebase states a zero inset for that reason;
@@ -29,14 +30,17 @@
     scroll-padding-block-start: $space-4;
     scroll-padding-block-end: calc(
       var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size, 0px) +
-        #{$space-4}
+        var(--scroll-top-block-size) + var(--chat-launcher-block-size) + #{$space-2} + #{$space-4}
     );
 
     @include bp-lg {
       scroll-padding-block-start: calc(
         var(--nav-float-inset) + var(--nav-capsule-block-size) + #{$space-4}
       );
-      scroll-padding-block-end: calc(var(--consent-block-size, 0px) + #{$space-4});
+      scroll-padding-block-end: calc(
+        var(--consent-block-size, 0px) + var(--scroll-top-block-size) +
+          var(--chat-launcher-block-size) + #{$space-2} + #{$space-6}
+      );
     }
 
     // No rubber-band at the top or bottom of the page.

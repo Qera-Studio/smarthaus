@@ -14,14 +14,28 @@ const VISITOR = "971543755150";
 let ipCounter = 0;
 const freshIp = () => `198.18.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
 
-function handOff(body: unknown, ip = freshIp()) {
-  return POST(
+function handOff(
+  body: unknown,
+  ip = freshIp(),
+  headers: Record<string, string> = {},
+  handler: typeof POST = POST,
+) {
+  return handler(
     new Request("https://smarthaus.ae/api/chat/handoff", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-forwarded-for": ip },
+      headers: { "content-type": "application/json", "x-forwarded-for": ip, ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
+}
+
+/** The route as another server instance loads it: its own limiters, the same store. */
+async function anotherInstance(): Promise<typeof POST> {
+  let handler: typeof POST | undefined;
+  await jest.isolateModulesAsync(async () => {
+    ({ POST: handler } = await import("../route"));
+  });
+  return handler!;
 }
 
 /** A chat in progress, as the box would have started it. */
@@ -99,8 +113,8 @@ describe("POST /api/chat/handoff", () => {
     await handOff({ id, phone: "054 375 5150" });
     const view = await (
       await GET(
-        new Request(`https://smarthaus.ae/api/chat?id=${id}`, {
-          headers: { "x-forwarded-for": freshIp() },
+        new Request("https://smarthaus.ae/api/chat", {
+          headers: { "x-forwarded-for": freshIp(), "x-chat-id": id },
         }),
       )
     ).json();
@@ -155,8 +169,8 @@ describe("POST /api/chat/handoff", () => {
     const view = async (id: string) =>
       (
         await GET(
-          new Request(`https://smarthaus.ae/api/chat?id=${id}`, {
-            headers: { "x-forwarded-for": freshIp() },
+          new Request("https://smarthaus.ae/api/chat", {
+            headers: { "x-forwarded-for": freshIp(), "x-chat-id": id },
           }),
         )
       ).json();
@@ -255,7 +269,50 @@ describe("POST /api/chat/handoff", () => {
     });
   });
 
+  describe("calls from other sites", () => {
+    it("answers 415 to a body not sent as JSON, and writes to nobody", async () => {
+      const id = await startChat();
+      const response = await handOff({ id, phone: "054 375 5150" }, freshIp(), {
+        "content-type": "text/plain",
+      });
+      expect(response.status).toBe(415);
+      expect(sent).toHaveLength(0);
+    });
+
+    it("answers 403 to a call another site's page makes, and writes to nobody", async () => {
+      const id = await startChat();
+      const response = await handOff({ id, phone: "054 375 5150" }, freshIp(), {
+        "sec-fetch-site": "cross-site",
+      });
+      expect(response.status).toBe(403);
+      expect(sent).toHaveLength(0);
+    });
+  });
+
   describe("rate limit", () => {
+    it("counts one client's hand-offs on every server: three an hour in all", async () => {
+      const ip = "198.19.3.9";
+      for (let server = 0; server < 3; server += 1) {
+        const id = await startChat();
+        const response = await handOff(
+          { id, email: `v${server}@example.com` },
+          ip,
+          {},
+          await anotherInstance(),
+        );
+        expect(response.status).toBe(200);
+      }
+      const id = await startChat();
+      const response = await handOff(
+        { id, email: "v3@example.com" },
+        ip,
+        {},
+        await anotherInstance(),
+      );
+      expect(response.status).toBe(429);
+      expect(await response.json()).toEqual({ error: "rate" });
+    });
+
     it("answers 429 after three hand-offs an hour from one client", async () => {
       const ip = "198.19.3.1";
       for (let i = 0; i < 3; i += 1) {

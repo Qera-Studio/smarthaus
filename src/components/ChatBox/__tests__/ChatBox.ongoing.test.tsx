@@ -52,7 +52,11 @@ describe("ChatBox, asking for replies", () => {
     expect(gets()).toBe(before + 1);
     await wait(OPEN_POLL_MS);
     expect(gets()).toBe(before + 2);
-    expect(global.fetch).toHaveBeenLastCalledWith("/api/chat?id=chat-1", { cache: "no-store" });
+    // The id goes in a header: an address ends up in request logs.
+    expect(global.fetch).toHaveBeenLastCalledWith("/api/chat", {
+      cache: "no-store",
+      headers: { "x-chat-id": "chat-1" },
+    });
   });
 
   it("asks every 15 seconds while closed, if the chat moved in the last hour", async () => {
@@ -622,7 +626,13 @@ describe("ChatBox, when the browser refuses storage", () => {
     await write("Hello");
     expect(posts()[0]!.body).not.toHaveProperty("id");
     // The id lives on in memory: the box asks for this chat and sends to it.
-    expect(requests.some((r) => r.url === "/api/chat?id=chat-1")).toBe(true);
+    expect(
+      requests.some(
+        (r) =>
+          r.method === "GET" &&
+          (r.init?.headers as Record<string, string>)["x-chat-id"] === "chat-1",
+      ),
+    ).toBe(true);
     await wait(1000);
     await write("Again");
     expect(posts()[1]!.body).toMatchObject({ id: "chat-1" });
