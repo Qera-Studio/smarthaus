@@ -221,7 +221,7 @@ test.describe(PAGE, () => {
     await page.goto(PAGE);
     await expectHydrated(page);
     const questions = page.locator("details[name=solution-faq]");
-    await expect(questions).toHaveCount(5);
+    await expect(questions).toHaveCount(10);
     await questions.nth(0).locator("summary").click();
     await expect(questions.nth(0)).toHaveAttribute("open", "");
     await questions.nth(1).locator("summary").click();

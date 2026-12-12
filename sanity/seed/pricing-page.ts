@@ -265,6 +265,34 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
 
 const DEVICES = SYSTEMS.flatMap((system) => system.devices);
 
+/** "a, b, c and d" */
+const and = (parts: string[]) => `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+
+/**
+ * For a solution page to say what comes in each package, from the deck:
+ * "3 lighting keypads in Starter, 6 in Aura, 13 in Elevate and 20 in Luxe",
+ * or "one in each" where every package has one (the lock).
+ */
+export function perPackage(deviceId: string): string {
+  const device = DEVICES.find((d) => d.id === deviceId);
+  if (!device) throw new Error(`perPackage: the deck has no device "${deviceId}"`);
+  const [first] = device.counts;
+  if (device.counts.every((n) => n === first)) {
+    return `${first === 1 ? "one" : cardLine(device, first)} in each`;
+  }
+  return and(
+    PACKAGES.map(
+      ({ index, name }) =>
+        `${index === 0 ? cardLine(device, device.counts[0]) : device.counts[index]} in ${name}`,
+    ),
+  );
+}
+
+/** "AED 16,000 for Starter, AED 25,000 for Aura, AED 42,000 for Elevate and AED 68,000 for Luxe" */
+export const STARTING_PRICES = and(
+  PACKAGES.map(({ name, price }) => `AED ${price.toLocaleString("en-US")} for ${name}`),
+);
+
 /**
  * A card shows its first six lines (PricingTiers, Shivanshu, 2026-12-12), so
  * these lead, as what a buyer looks for first; the rest follow in the table's
