@@ -76,7 +76,7 @@ Name the actual thing: "as-built drawings and two handover sessions", not "we go
 
 **Avoid:** Security-industry orange/red, IT-company cold blue, consumer-tech bright white, full-black luxury overplay.
 
-**Typography:** Manrope (Google Fonts, variable, 200–800 weight). Geometric sans — confident and precise. Heavy weights (700–800) for headings, regular (400) for body. Reference zone: premium property developers and architecture practices — generous spacing, confident hierarchy.
+**Typography:** Manrope (Google Fonts, variable, 200–800 weight). Geometric sans — confident and precise. Medium (500) for every heading, set by `heading($role)` (Shivanshu, 2026-12-12), regular (400) for body. Reference zone: premium property developers and architecture practices — generous spacing, confident hierarchy.
 
 **Photography:** No client photography exists yet. The site launches with the pre-rendered Blender hero and stock/AI-generated lifestyle imagery. All imagery must feel residential Dubai — not Scandinavian, not American suburban. Warm light, natural materials, architectural scale.
 
