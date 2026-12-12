@@ -892,12 +892,15 @@
       opacity: 1;
     }
 
-    // What takes presses on the stuck bar: its own pieces, and its glass,
-    // which is clipped to the capsule (and to the panel under it while the
-    // menu is open), so a press between the links lands on the bar and not
-    // on the page behind the glass.
+    // What takes presses on the stuck bar: its own pieces, and the glass's
+    // grain (::before), which is cut to the capsule, so a press between the
+    // links lands on the bar and not on the page behind the glass. Not the
+    // glass itself (::after): it reaches down over the menu, and folds back
+    // for about half a second once the menu closes, when it swallowed every
+    // press in a column 370px deep under the capsule (found 2026-12-12). The
+    // open menu's panel takes its own.
     .nav[data-stuck] :is(.brandFull, .brandMark, .panel, .ctaSlot),
-    .nav[data-stuck]::after {
+    .nav[data-stuck]::before {
       pointer-events: auto;
     }
 

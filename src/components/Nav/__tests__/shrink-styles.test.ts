@@ -119,10 +119,23 @@ describe("Nav.module.scss: the desktop bar's shrink", () => {
     expect(rule(".nav[data-stuck]", desktop())).toMatch(/pointer-events:\s*none/);
     expect(
       rule(
-        ".nav[data-stuck] :is(.brandFull, .brandMark, .panel, .ctaSlot), .nav[data-stuck]::after",
+        ".nav[data-stuck] :is(.brandFull, .brandMark, .panel, .ctaSlot), .nav[data-stuck]::before",
         desktop(),
       ),
     ).toMatch(/pointer-events:\s*auto/);
+  });
+
+  // The glass reaches down over the menu and folds back once it closes: it
+  // took presses all the way down, a 370px column under the capsule for about
+  // half a second (found 2026-12-12). The grain, cut to the capsule, takes them.
+  it("takes presses on the capsule by its grain, never by the glass that reaches over the menu", () => {
+    const sheet = desktop();
+    const glassTakesPresses = [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(
+      ([, selector, body]) =>
+        /\.nav(\[[^\]]+\])*::after/.test(selector!) && /pointer-events:\s*auto/.test(body!),
+    );
+    expect(glassTakesPresses).toBe(false);
+    expect(rule(".nav::before", sheet)).toMatch(/clip-path:\s*inset\(0 var\(--nav-shift\)\)/);
   });
 
   it("under forced colours, outlines the capsule rather than the whole box", () => {
