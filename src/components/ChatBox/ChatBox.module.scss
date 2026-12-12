@@ -32,6 +32,18 @@
     }
   }
 
+  // From lg the banner is a bar across the whole foot, and back-to-top stands
+  // on it (ScrollToTop.module.scss): one step above the button, as below lg.
+  @include bp-lg {
+    :global(body):has([data-consent-banner]) .whatsapp,
+    :global(body):has([data-consent-banner]) .launcher {
+      inset-block-end: calc(
+        #{$space-6} + var(--consent-block-size, 8rem) + #{$space-4} + var(--scroll-top-block-size) +
+          #{$space-2}
+      );
+    }
+  }
+
   // Before the script runs, or while the chat is off: back-to-top's square
   // and colour, with WhatsApp's mark.
   .whatsapp {

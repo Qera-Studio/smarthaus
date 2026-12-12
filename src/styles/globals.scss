@@ -22,7 +22,8 @@
     // is a bar floating at the bottom, so the bottom is reserved; from lg up it
     // is at the top. The consent banner publishes its height while it shows
     // (--consent-block-size, ConsentShell) and is reserved on both, and so is
-    // the corner back-to-top and the chat launcher float in, above the banner.
+    // the corner back-to-top and the chat launcher float in, above the banner
+    // (from lg, 16px above its bar: room 16px over without one).
     //
     // Trap: a view timeline's inset defaults to this padding. Every view()
     // and view-timeline in the codebase states a zero inset for that reason;
@@ -39,7 +40,7 @@
       );
       scroll-padding-block-end: calc(
         var(--consent-block-size, 0px) + var(--scroll-top-block-size) +
-          var(--chat-launcher-block-size) + #{$space-2} + #{$space-6}
+          var(--chat-launcher-block-size) + #{$space-2} + #{$space-4} + #{$space-6}
       );
     }
 
