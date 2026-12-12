@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "draft",
-  "version": "0.6.0-draft",
+  "version": "0.7.0-draft",
   "updatedLabel": "Draft, not yet effective",
   "intro": [
     {
@@ -555,7 +555,13 @@
           "_type": "block",
           "_key": "k22",
           "style": "normal",
-          "markDefs": [],
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "pr7l1",
+              "href": "https://policies.google.com/technologies/partner-sites"
+            }
+          ],
           "children": [
             {
               "_type": "span",
@@ -567,6 +573,24 @@
               "_type": "span",
               "_key": "k21",
               "text": " Google Analytics runs only if you accept analytics. It counts visits and shows which pages are read, and it is not used to advertise to you.",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s1",
+              "text": " How Google uses this information is explained on its page ",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s2",
+              "text": "How Google uses information from sites or apps that use our services",
+              "marks": ["pr7l1"]
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s3",
+              "text": ".",
               "marks": []
             }
           ]
@@ -595,7 +619,13 @@
           "_type": "block",
           "_key": "k2a",
           "style": "normal",
-          "markDefs": [],
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "pr7l2",
+              "href": "https://privacy.microsoft.com/privacystatement"
+            }
+          ],
           "children": [
             {
               "_type": "span",
@@ -614,6 +644,24 @@
               "_key": "k29",
               "text": "Anything you type into a form is masked and never recorded.",
               "marks": ["strong"]
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s4",
+              "text": " Microsoft also uses what Clarity collects for its own purposes, advertising included, as the ",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s5",
+              "text": "Microsoft Privacy Statement",
+              "marks": ["pr7l2"]
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s6",
+              "text": " explains.",
+              "marks": []
             }
           ]
         },
@@ -626,7 +674,7 @@
             {
               "_type": "span",
               "_key": "k2b",
-              "text": "We do not use advertising or remarketing cookies. There is no Meta Pixel, no ad-network tag, and no third-party chat widget on this site.",
+              "text": "We do not use advertising or remarketing cookies ourselves. There is no Meta Pixel, no ad-network tag, and no third-party chat widget on this site.",
               "marks": []
             }
           ]
@@ -715,7 +763,7 @@
             {
               "_type": "span",
               "_key": "k2n",
-              "text": "We use a small number of service providers who process information on our instructions. Each one is listed below. We would rather name them than describe them vaguely.",
+              "text": "We use a small number of service providers, each listed below. All but Microsoft process information only on our instructions. We would rather name them than describe them vaguely.",
               "marks": []
             }
           ]
@@ -792,7 +840,7 @@
               "cells": [
                 "Microsoft (Clarity)",
                 "Heatmaps and session replay",
-                "Scrolling, clicks, pointer movement and the pages viewed. Form input masked"
+                "Scrolling, clicks, pointer movement and the pages viewed. Form input masked. Microsoft also uses it for its own purposes"
               ]
             },
             {
@@ -1098,8 +1146,8 @@
               "_key": "k40",
               "cells": [
                 "Analytics data",
-                "Up to 14 months",
-                "Year-on-year comparison, then deletion"
+                "Up to 14 months for detailed data; totals that identify no one are kept longer",
+                "Year-on-year comparison"
               ]
             },
             {
@@ -1107,7 +1155,7 @@
               "_key": "k41",
               "cells": [
                 "Session recordings",
-                "Microsoft’s own retention period: {confirm period}",
+                "30 days; a sample, and recordings we save, up to 9 months",
                 "Diagnosing where pages fail"
               ]
             },
@@ -1776,6 +1824,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "0.7.0-draft",
+      "date": "2026-12-12",
+      "note": "Corrected what this policy says about Google Analytics and Microsoft Clarity: Microsoft also uses what Clarity collects for its own purposes, both companies' own pages are linked, and how long each keeps data is stated."
+    },
     {
       "version": "0.6.0-draft",
       "date": "2026-11-21",

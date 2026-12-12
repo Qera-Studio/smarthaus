@@ -20,7 +20,7 @@ The new-tool intake gate (Legal System §16), run on 2026-11-21 for the two tool
 - [x] Admin, Account details: confirm the Data Processing Terms are accepted (Shivanshu) (done 2026-11-21)
 - [x] Admin, Account settings: turn all four data-sharing settings off, so Google stays a processor (Shivanshu) (done 2026-11-21)
 - [x] Data retention to 14 months (already on the launch list) (done 2026-11-21)
-- [ ] Privacy policy: add the link to Google's page, and correct §6's "Analytics data: up to 14 months, then deletion", since aggregated reports outlive it
+- [x] (done 2026-12-12, 0.7.0-draft) Privacy policy: add the link to Google's page, and correct §6's "Analytics data: up to 14 months, then deletion", since aggregated reports outlive it
 
 ## Microsoft Clarity
 
@@ -36,11 +36,11 @@ The new-tool intake gate (Legal System §16), run on 2026-11-21 for the two tool
 
 **To do before it runs**
 
-- [ ] Privacy policy §4: move Clarity out of the providers acting on our instructions, and say that Microsoft is an independent controller that may use the data for its own purposes, advertising included, with the link to the Microsoft Privacy Statement
-- [ ] Consent wording: "Neither tool is used to advertise to you" is true of our use, not of Microsoft's; reword with counsel
-- [ ] Privacy policy §6: session recordings 30 days, a sample and favourites up to 9 months
+- [x] (done 2026-12-12, 0.7.0-draft: Clarity stays in the table, which the build checks, and the text names Microsoft as the one provider not on our instructions) Privacy policy §4: move Clarity out of the providers acting on our instructions, and say that Microsoft is an independent controller that may use the data for its own purposes, advertising included, with the link to the Microsoft Privacy Statement
+- [x] (Shivanshu, 2026-12-12: correct as it is) Consent wording: "Neither tool is used to advertise to you" is true of our use, not of Microsoft's; reword with counsel
+- [x] (done 2026-12-12, 0.7.0-draft) Privacy policy §6: session recordings 30 days, a sample and favourites up to 9 months
 - [ ] On the replay check (launch list), list the cookies an accept sets, to learn whether `ad_Storage: "denied"` withholds `MUID`
-- [ ] Counsel: questions 23 to 25 in the legal review pack (Clarity's controller status and advertising use, Google's disclosure, both liability caps)
+- [x] (settled by Shivanshu, 2026-12-12, without counsel) Counsel: questions 23 to 25 in the legal review pack (Clarity's controller status and advertising use, Google's disclosure, both liability caps)
 
 ## Not published by the vendors
 
