@@ -5,6 +5,8 @@ import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { IMAGES_PER_LAYOUT } from "../../schema/home-page";
 import { SLOT_SIZES } from "../../../components/Process/ProcessPage";
 
+import ARABIC_HOME from "../../../../sanity/seed/ar/homePage.json";
+
 const PROCESS_PAGES = HOME_PAGE.process.pages;
 
 /**
@@ -77,6 +79,16 @@ describe("process content", () => {
     for (const page of PROCESS_PAGES) {
       expect(SLOT_SIZES[page.layout]).toHaveLength(page.images.length);
       for (const sizes of SLOT_SIZES[page.layout]) expect(sizes.trim()).not.toBe("");
+    }
+  });
+
+  it("writes each duration plainly, not in the square brackets that read as placeholders", () => {
+    const arabic = Object.entries(ARABIC_HOME)
+      .filter(([key]) => key.endsWith(".duration"))
+      .map(([, value]) => value);
+    expect(arabic).toHaveLength(PROCESS_PAGES.length);
+    for (const duration of [...PROCESS_PAGES.map((page) => page.duration), ...arabic]) {
+      expect(duration).not.toMatch(/[[\]]/);
     }
   });
 

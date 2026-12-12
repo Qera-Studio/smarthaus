@@ -332,7 +332,7 @@ export const HOME_PAGE: HomePage = {
           "At handover we set the system up with you and train everyone who will use it, then leave a full record of what went in and where. After that you have one number to call.",
           "You see the price before the work starts and the documentation before we leave. Nothing in this process arrives as a surprise.",
         ],
-        duration: "[3 days]",
+        duration: "3 days",
         layout: "intro",
         images: [],
       },
@@ -343,7 +343,7 @@ export const HOME_PAGE: HomePage = {
         body: [
           "A technician visits, checks your cabling, network and existing systems, and listens to how you use the house.",
         ],
-        duration: "[90 minutes]",
+        duration: "90 minutes",
         layout: "portraitLead",
         images: [
           {
@@ -369,7 +369,7 @@ export const HOME_PAGE: HomePage = {
         body: [
           "A fixed, itemised price within 48 hours. Every device, every hour of work, written down.",
         ],
-        duration: "[48 hours]",
+        duration: "48 hours",
         layout: "wideRight",
         images: [
           {
@@ -388,7 +388,7 @@ export const HOME_PAGE: HomePage = {
         body: [
           "Two to three days for a smaller system, four to five for a full villa. You stay in the house throughout.",
         ],
-        duration: "[2 to 5 days]",
+        duration: "2 to 5 days",
         layout: "bannerSplit",
         images: [
           {
@@ -414,7 +414,7 @@ export const HOME_PAGE: HomePage = {
         body: [
           "We set it up with you, train everyone who'll use it, and leave a full record of what was installed and where.",
         ],
-        duration: "[1 day]",
+        duration: "1 day",
         layout: "stacked",
         images: [
           {
@@ -431,7 +431,7 @@ export const HOME_PAGE: HomePage = {
         step: "05",
         title: "Care",
         body: ["Maintenance, updates and one number to call, for as long as you want us."],
-        duration: "[365 days]",
+        duration: "365 days",
         layout: "offsetPair",
         images: [
           {
