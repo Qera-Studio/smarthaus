@@ -578,9 +578,9 @@ The banner is an interactive component on every first visit, so the
   interrupts.
 - **Every control reachable, all three buttons equal weight** (see §3.3 — this
   is an a11y requirement _and_ a dark-pattern requirement at once).
-- Contrast: 4.5:1 body text, 3:1 UI and large text, per the AA floor. The bronze
-  accent is **decorative only** here — it may not carry button text on light
-  ground.
+- Contrast: the AA floor on the owned-facts register (Text contrast), for body
+  text, UI and large text. The bronze accent is **decorative only** here — it
+  may not carry button text on light ground.
 - Toggles are real `<button role="switch">` with `aria-checked`, or
   `<input type="checkbox">`. Never a styled `<div>`.
 - `prefers-reduced-motion`: no entrance animation.
