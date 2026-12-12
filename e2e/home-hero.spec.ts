@@ -538,6 +538,13 @@ test.describe("with a mouse", () => {
       await withConsentDecided(page);
       await page.reload();
       await expectHydrated(page);
+      // Wholly on screen, as for a visitor about to hover it. Left at the
+      // fold, a click's own scroll glides the strip sideways from under the
+      // pointer (StripControls), and the click lands where the link was.
+      await strip(page).scrollIntoViewIfNeeded();
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
     });
 
     const seek = (page: Page, fraction: number) =>
@@ -636,6 +643,7 @@ test.describe("with a mouse", () => {
       const card = await hoverAt(page, x!);
       const link = card.getByRole("link", { includeHidden: true });
       await expect(link).toHaveAttribute("tabindex", "-1");
+      await expect(link).toBeInViewport();
       await link.click({ force: true });
       await expect(page).toHaveURL(/\/solutions$/);
     });
