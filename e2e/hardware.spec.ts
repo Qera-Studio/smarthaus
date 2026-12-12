@@ -286,7 +286,7 @@ test.describe("reduced motion", () => {
 });
 
 test.describe("each slide's CTA", () => {
-  test("sits under the description, at the foot of the copy, and opens solutions", async ({
+  test("sits under the description, at the foot of the copy, and opens its page", async ({
     page,
   }) => {
     const s = section(page);
@@ -306,7 +306,7 @@ test.describe("each slide's CTA", () => {
     );
     expect(ctaTop).toBeGreaterThan(bodyBottom);
     await cta.click();
-    await expect(page).toHaveURL(/\/solutions$/);
+    await expect(page).toHaveURL(/\/solutions\/smart-lock$/);
   });
 
   test("only the showing slide's CTA can be reached", async ({ page }) => {

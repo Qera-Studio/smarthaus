@@ -110,15 +110,6 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     plain("creditHref", "Credit link"),
   ]),
   list("pageLinks", "Footer: pages", link),
-  list(
-    "installLinks",
-    "Footer: what we install",
-    obj("installLink", "Service", [
-      str("label", "Label"),
-      plain("href", "Goes to"),
-      plain("section", "Section id on /solutions"),
-    ]),
-  ),
   list("legalLinks", "Footer: legal", link),
   list(
     "socials",
@@ -145,7 +136,6 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     },
   ),
   obj("solutionsMenu", "Nav: Solutions menu", [
-    plain("href", "Where every item goes"),
     list(
       "items",
       "Solutions",

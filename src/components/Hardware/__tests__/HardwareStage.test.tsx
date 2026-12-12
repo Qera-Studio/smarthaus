@@ -26,6 +26,7 @@ const ITEMS: readonly HardwareItem[] = ["Cameras", "Smart lock", "Curtains"].map
   title,
   description: `${title} description`,
   cta: `View ${title.toLowerCase()}`,
+  href: `/solutions/${["cameras", "smart-lock", "curtains"][i]}`,
   icon: (["cctv.svg", "smartLock.svg", "curtains.svg"] as const)[i]!,
   image: { src: `image-${i}.avif`, width: 1600, height: 1200, alt: `${title} render` },
 }));
@@ -88,7 +89,7 @@ function swipe(dx: number, dy = 0, opts: { pointerType?: string; upId?: number }
 describe("HardwareStage", () => {
   describe("initial state", () => {
     it("selects the first tab and shows its panel only", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       expect(tab("Cameras")).toHaveAttribute("aria-selected", "true");
       expect(tab("Cameras")).toHaveAttribute("tabindex", "0");
       expect(tab("Smart lock")).toHaveAttribute("tabindex", "-1");
@@ -100,7 +101,7 @@ describe("HardwareStage", () => {
       // React puts an eager <img> in the head as a preload, and this section
       // is far down the homepage: eleven preloads competed with the hero's
       // ground until 2026-12-04.
-      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const { container } = render(<HardwareStage items={ITEMS} />);
       const pictures = [...container.querySelectorAll("img")];
       // A tab icon, a slide icon and a slide picture per item.
       expect(pictures).toHaveLength(ITEMS.length * 3);
@@ -108,7 +109,7 @@ describe("HardwareStage", () => {
     });
 
     it("sizes every icon in its markup, so nothing moves as it loads", () => {
-      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const { container } = render(<HardwareStage items={ITEMS} />);
       const icons = [...container.querySelectorAll('img[src^="/hero/hardware/icons/"]')];
       expect(icons).toHaveLength(ITEMS.length * 2);
       const sizes = icons.map((icon) => [icon.getAttribute("width"), icon.getAttribute("height")]);
@@ -116,14 +117,14 @@ describe("HardwareStage", () => {
     });
 
     it("renders every slide's copy in the HTML, visible or not", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       for (const item of ITEMS) {
         expect(screen.getByRole("heading", { level: 3, name: item.title })).toBeInTheDocument();
       }
     });
 
     it("labels the tablist and ties every tab to its panel", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       expect(screen.getByRole("tablist", { name: "Components" })).toBeInTheDocument();
       ITEMS.forEach((item, i) => {
         expect(tab(item.title)).toHaveAttribute("aria-controls", `hardware-panel-item-${i}`);
@@ -136,7 +137,7 @@ describe("HardwareStage", () => {
     // No picture on the site is decoration (2026-12-03): each icon says what
     // it shows, in the tab bar and on its slide alike.
     it("describes each slide's icon", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       for (const panel of screen.getAllByRole("tabpanel", { hidden: true })) {
         const index = Number(panel.id.replace(/\D+/g, ""));
         expect(panel.querySelector("img[width='40']")).toHaveAttribute(
@@ -147,7 +148,7 @@ describe("HardwareStage", () => {
     });
 
     it("describes each tab's icon, while the tab keeps the slide's name", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       screen.getAllByRole("tab").forEach((tab, i) => {
         expect(tab).toHaveAccessibleName(ITEMS[i]!.title);
         expect(tab.querySelector("img")).toHaveAttribute("alt", altFor(ITEMS[i]!.icon));
@@ -156,23 +157,27 @@ describe("HardwareStage", () => {
 
     it("refuses an icon with no words, rather than ship it without", () => {
       const unknown = [{ ...ITEMS[0]!, icon: "unknown.svg" }];
-      expect(() => render(<HardwareStage items={unknown} href="/solutions" />)).toThrow(
-        /No alt text/,
-      );
+      expect(() => render(<HardwareStage items={unknown} />)).toThrow(/No alt text/);
     });
   });
 
   describe("each slide's CTA", () => {
-    it("links its own component to the solutions page", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+    it("links each component to its own solution page", () => {
+      render(<HardwareStage items={ITEMS} />);
       ITEMS.forEach((item, i) => {
         const link = within(panel(i)).getByRole("link", { name: item.cta, hidden: true });
-        expect(link).toHaveAttribute("href", "/solutions");
+        expect(link).toHaveAttribute("href", item.href);
       });
     });
 
+    it("shows no button for a component without a page, as production's until the merge", () => {
+      const bare = ITEMS.map((item) => ({ ...item, href: undefined }));
+      render(<HardwareStage items={bare} />);
+      expect(within(panel(0)).queryByRole("link", { hidden: true })).toBeNull();
+    });
+
     it("sits under the description, last in the copy column", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       ITEMS.forEach((item, i) => {
         const body = within(panel(i)).getByText(item.description);
         const link = within(panel(i)).getByRole("link", { name: item.cta, hidden: true });
@@ -183,7 +188,7 @@ describe("HardwareStage", () => {
     });
 
     it("is not inside the picture, so the image stays a picture", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const img = within(panel(0)).getByRole("img", { name: `${ITEMS[0]!.title} render` });
       expect(img.closest("div")).not.toContainElement(
         within(panel(0)).getByRole("link", { name: ITEMS[0]!.cta }),
@@ -194,7 +199,7 @@ describe("HardwareStage", () => {
   describe("the arrow buttons", () => {
     it("puts previous first in the bar and next last, either side of the tabs", () => {
       // No pause button between them since 2026-12-12: there is no timer.
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const bar = screen.getByRole("tablist").parentElement!.parentElement!;
       const buttons = Array.from(bar.children).filter((el) => el.tagName === "BUTTON");
       expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
@@ -205,21 +210,21 @@ describe("HardwareStage", () => {
     });
 
     it("plays nothing on load: the first slide is simply there until the visitor changes it", () => {
-      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const { container } = render(<HardwareStage items={ITEMS} />);
       expect(container.firstElementChild).not.toHaveAttribute("data-direction");
       expect(container.querySelector('[data-state="active"]')).toBeInTheDocument();
       expect(container.querySelector('[data-state="leaving"]')).toBeNull();
     });
 
     it("next steps forward and travels up from below", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(selected()).toBe(1);
       expect(root()).toHaveAttribute("data-direction", "next");
     });
 
     it("previous steps back and travels down from above", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(tab("Curtains"));
       fireEvent.click(screen.getByRole("button", { name: "Previous component" }));
       expect(selected()).toBe(1);
@@ -229,7 +234,7 @@ describe("HardwareStage", () => {
     it("next wraps from the last slide to the first, still travelling as next", () => {
       // Picking the direction from the index would call 2 -> 0 a "prev" and
       // run the wrap backwards.
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(tab("Curtains"));
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(selected()).toBe(0);
@@ -237,14 +242,14 @@ describe("HardwareStage", () => {
     });
 
     it("previous wraps from the first slide to the last, still travelling as prev", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(screen.getByRole("button", { name: "Previous component" }));
       expect(selected()).toBe(2);
       expect(root()).toHaveAttribute("data-direction", "prev");
     });
 
     it("are plain buttons outside the tablist's roving tab order", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       for (const name of ["Previous component", "Next component"]) {
         const button = screen.getByRole("button", { name });
         expect(button).toHaveAttribute("type", "button");
@@ -255,7 +260,7 @@ describe("HardwareStage", () => {
 
     it("stay available under reduced motion", () => {
       reduced = true;
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(selected()).toBe(1);
     });
@@ -263,69 +268,69 @@ describe("HardwareStage", () => {
 
   describe("swipe", () => {
     it("a leftward swipe goes to the next slide", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX + 20));
       expect(selected()).toBe(1);
       expect(root()).toHaveAttribute("data-direction", "next");
     });
 
     it("a rightward swipe goes to the previous slide", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(SWIPE_MIN_PX + 20);
       expect(selected()).toBe(2);
       expect(root()).toHaveAttribute("data-direction", "prev");
     });
 
     it("counts a swipe of exactly the threshold", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-SWIPE_MIN_PX);
       expect(selected()).toBe(1);
     });
 
     it("ignores a movement shorter than the threshold, which is a tap", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX - 1));
       expect(selected()).toBe(0);
     });
 
     it("ignores a gesture more vertical than horizontal, which is a scroll", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX + 20), SWIPE_MIN_PX + 40);
       expect(selected()).toBe(0);
     });
 
     it("ignores an exactly diagonal gesture", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX + 20), SWIPE_MIN_PX + 20);
       expect(selected()).toBe(0);
     });
 
     it("works for a pen as well as a finger", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX + 20), 0, { pointerType: "pen" });
       expect(selected()).toBe(1);
     });
 
     it("ignores a mouse drag, which the image's own drag would take", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX + 20), 0, { pointerType: "mouse" });
       expect(selected()).toBe(0);
     });
 
     it("ignores a lift from a different pointer than the one that went down", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX + 20), 0, { upId: 2 });
       expect(selected()).toBe(0);
     });
 
     it("ignores a lift with no press before it", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.pointerUp(stage(), { pointerId: 1, pointerType: "touch", clientX: 0 });
       expect(selected()).toBe(0);
     });
 
     it("drops the gesture when the browser cancels it for a scroll", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.pointerDown(stage(), {
         pointerId: 1,
         pointerType: "touch",
@@ -343,7 +348,7 @@ describe("HardwareStage", () => {
     });
 
     it("forgets the press once lifted, so a later lift alone does nothing", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       swipe(-(SWIPE_MIN_PX + 20));
       fireEvent.pointerUp(stage(), {
         pointerId: 1,
@@ -370,20 +375,20 @@ describe("HardwareStage", () => {
     afterEach(() => jest.useRealTimers());
 
     it("a sideways gesture steps once and is kept from the browser", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const event = wheel(WHEEL_STEP_PX);
       expect(event.defaultPrevented).toBe(true);
       expect(selected()).toBe(1);
     });
 
     it("a gesture the other way goes back, wrapping", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       wheel(-WHEEL_STEP_PX);
       expect(selected()).toBe(ITEMS.length - 1);
     });
 
     it("sums small deltas, as a trackpad reports them", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const quarter = WHEEL_STEP_PX / 4;
       for (let i = 0; i < 3; i++) wheel(quarter);
       expect(selected()).toBe(0);
@@ -392,7 +397,7 @@ describe("HardwareStage", () => {
     });
 
     it("moves one slide per gesture, however long the momentum runs", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       for (let i = 0; i < 20; i++) {
         const event = wheel(WHEEL_STEP_PX);
         // Still cancelled after the step, or the coast would navigate away.
@@ -405,7 +410,7 @@ describe("HardwareStage", () => {
     });
 
     it("steps again once the wheel has gone quiet", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       wheel(WHEEL_STEP_PX);
       act(() => {
         jest.advanceTimersByTime(WHEEL_QUIET_MS);
@@ -423,7 +428,7 @@ describe("HardwareStage", () => {
     const play = (deltas: number[], sign = 1) => deltas.forEach((d) => wheel(sign * d));
 
     it("steps again for a second swipe made during the first one's coast", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       play(SWIPE);
       play(COAST);
       expect(selected()).toBe(1);
@@ -432,7 +437,7 @@ describe("HardwareStage", () => {
     });
 
     it("goes back for a swipe the other way made during the coast", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       play(SWIPE);
       play(COAST);
       play(SWIPE, -1);
@@ -440,7 +445,7 @@ describe("HardwareStage", () => {
     });
 
     it("keeps a swipe that is still speeding up after its step to one slide", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       play([...SWIPE, 48, 60, 72]);
       play(COAST);
       expect(selected()).toBe(1);
@@ -448,42 +453,42 @@ describe("HardwareStage", () => {
 
     it("does not read a coast that has not yet halved as a new swipe", () => {
       // A wobble near the peak is the same fingers, not fresh ones.
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       play(SWIPE);
       play([30, 20, 20 + WHEEL_RISE_PX, 26, 18]);
       expect(selected()).toBe(1);
     });
 
     it("needs a real climb over the coast's low, not jitter", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       play(SWIPE);
       play([18, 10, 4, 4 + WHEEL_RISE_PX - 1, 4]);
       expect(selected()).toBe(1);
     });
 
     it("cancels every event of the second swipe too", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       play(SWIPE);
       play(COAST);
       for (const d of SWIPE) expect(wheel(d).defaultPrevented).toBe(true);
     });
 
     it("leaves a vertical scroll to the page", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const event = wheel(10, WHEEL_STEP_PX * 2);
       expect(event.defaultPrevented).toBe(false);
       expect(selected()).toBe(0);
     });
 
     it("takes the gesture over the icon bar too", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const event = wheel(WHEEL_STEP_PX, 0, screen.getByRole("tablist"));
       expect(event.defaultPrevented).toBe(true);
       expect(selected()).toBe(1);
     });
 
     it("lets the tab strip scroll itself when it overflows", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const strip = screen.getByRole("tablist");
       Object.defineProperty(strip, "scrollWidth", { configurable: true, value: 600 });
       Object.defineProperty(strip, "clientWidth", { configurable: true, value: 300 });
@@ -493,7 +498,7 @@ describe("HardwareStage", () => {
     });
 
     it("stops listening when unmounted", () => {
-      const { unmount, container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const { unmount, container } = render(<HardwareStage items={ITEMS} />);
       const el = container.firstElementChild!;
       unmount();
       const event = new WheelEvent("wheel", { deltaX: WHEEL_STEP_PX, cancelable: true });
@@ -504,7 +509,7 @@ describe("HardwareStage", () => {
 
   describe("tabs and keyboard", () => {
     it("a click on a later tab travels as next, an earlier one as prev", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(tab("Curtains"));
       expect(root()).toHaveAttribute("data-direction", "next");
       fireEvent.click(tab("Cameras"));
@@ -513,7 +518,7 @@ describe("HardwareStage", () => {
     });
 
     it("a click on the tab already shown changes nothing", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(tab("Cameras"));
       expect(panel(0)).toHaveAttribute("data-state", "active");
       expect(document.querySelector("[data-state='leaving']")).toBeNull();
@@ -526,21 +531,21 @@ describe("HardwareStage", () => {
       ["ArrowUp", 2],
       ["End", 2],
     ])("%s from the first tab selects and focuses tab %i", (key, expected) => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.keyDown(tab("Cameras"), { key });
       expect(selected()).toBe(expected);
       expect(screen.getAllByRole("tab")[expected]).toHaveFocus();
     });
 
     it("Home from a later tab goes back to the first", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(tab("Curtains"));
       fireEvent.keyDown(tab("Curtains"), { key: "Home" });
       expect(selected()).toBe(0);
     });
 
     it("leaves every other key to the browser", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
       tab("Cameras").dispatchEvent(event);
       expect(event.defaultPrevented).toBe(false);
@@ -550,7 +555,7 @@ describe("HardwareStage", () => {
 
   describe("the push", () => {
     it("keeps the outgoing slide painted, and hidden from readers, until the incoming one lands", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(panel(0)).toHaveAttribute("data-state", "leaving");
       expect(panel(0)).toHaveAttribute("aria-hidden", "true");
@@ -564,14 +569,14 @@ describe("HardwareStage", () => {
     it("the outgoing slide's own animation end does not release it", () => {
       // Both slides animate now and end together; only the incoming one's end
       // may clear the outgoing slide, or a slower outgoing frame would vanish.
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       fireEvent.animationEnd(panel(0));
       expect(panel(0)).toHaveAttribute("data-state", "leaving");
     });
 
     it("an animation ending inside a slide does not release it", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       fireEvent.animationEnd(panel(1).querySelector("h3")!);
       expect(panel(0)).toHaveAttribute("data-state", "leaving");
@@ -580,7 +585,7 @@ describe("HardwareStage", () => {
 
   describe("keeping the selected tab in view", () => {
     it("scrolls only the strip, smoothly, when the slide changes", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       scrollTo.mockClear();
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -590,7 +595,7 @@ describe("HardwareStage", () => {
 
     it("jumps instead of gliding under reduced motion", () => {
       reduced = true;
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       scrollTo.mockClear();
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(scrollTo.mock.calls[0][0]).toMatchObject({ behavior: "auto" });
@@ -605,7 +610,7 @@ describe("HardwareStage", () => {
     afterEach(() => jest.useRealTimers());
 
     it("stays on the first slide however long the page is left open", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       act(() => {
         jest.advanceTimersByTime(60_000);
       });
@@ -615,7 +620,7 @@ describe("HardwareStage", () => {
     });
 
     it("stays on the slide the visitor chose", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       fireEvent.click(tab("Smart lock"));
       fireEvent.animationEnd(panel(1));
       act(() => {
@@ -625,7 +630,7 @@ describe("HardwareStage", () => {
     });
 
     it("draws no timer line and offers no pause, with motion allowed", () => {
-      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const { container } = render(<HardwareStage items={ITEMS} />);
       expect(screen.queryByRole("button", { name: /pause/i })).toBeNull();
       expect(container.querySelector("[aria-pressed]")).toBeNull();
       expect(container.querySelector("[data-running]")).toBeNull();
@@ -635,7 +640,7 @@ describe("HardwareStage", () => {
 
     it("is not advanced by an animation ending in the bar", () => {
       // The timer was a CSS animation whose end stepped the slide.
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const bar = screen.getByRole("tablist").parentElement!.parentElement!;
       for (const el of [bar, ...bar.querySelectorAll("*")]) fireEvent.animationEnd(el);
       expect(selected()).toBe(0);
@@ -649,7 +654,7 @@ describe("HardwareStage", () => {
       });
       const media = jest.fn(() => ({ matches: false, addEventListener: jest.fn() }));
       Object.defineProperty(window, "matchMedia", { configurable: true, value: media });
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       expect(observer).not.toHaveBeenCalled();
       for (const result of media.mock.results) {
         expect(result.value.addEventListener).not.toHaveBeenCalled();
@@ -671,20 +676,20 @@ describe("HardwareStage in Arabic", () => {
     ["ArrowDown", 1],
     ["ArrowUp", 2],
   ])("%s from the first tab selects and focuses tab %i", (key, expected) => {
-    render(<HardwareStage items={ITEMS} href="/solutions" />);
+    render(<HardwareStage items={ITEMS} />);
     fireEvent.keyDown(tab("Cameras"), { key });
     expect(selected()).toBe(expected);
     expect(screen.getAllByRole("tab")[expected]).toHaveFocus();
   });
 
   it("a finger moving right brings the next slide in", () => {
-    render(<HardwareStage items={ITEMS} href="/solutions" />);
+    render(<HardwareStage items={ITEMS} />);
     swipe(120);
     expect(selected()).toBe(1);
   });
 
   it("a finger moving left goes back, wrapping to the last", () => {
-    render(<HardwareStage items={ITEMS} href="/solutions" />);
+    render(<HardwareStage items={ITEMS} />);
     swipe(-120);
     expect(selected()).toBe(ITEMS.length - 1);
   });
@@ -692,7 +697,7 @@ describe("HardwareStage in Arabic", () => {
   it("a trackpad's sideways gesture steps the other way too", () => {
     jest.useFakeTimers();
     try {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
+      render(<HardwareStage items={ITEMS} />);
       const event = new WheelEvent("wheel", {
         deltaX: -WHEEL_STEP_PX,
         bubbles: true,

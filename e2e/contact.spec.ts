@@ -94,6 +94,11 @@ test("a valid submission confirms with the name and number given", async ({ page
       .evaluate((el) => el.getBoundingClientRect().top),
   ]);
   expect(Math.round(buttonTop - bodyBottom)).toBe(32);
+  // The homepage's hardware, not the coming-soon /solutions (2026-12-12).
+  await expect(status.getByRole("link", { name: "See what we install" })).toHaveAttribute(
+    "href",
+    "/#hardware",
+  );
   await expect(status.getByRole("link", { name: "See what we install" })).toHaveCSS(
     "margin-top",
     "24px",

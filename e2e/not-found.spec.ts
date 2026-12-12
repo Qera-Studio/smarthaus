@@ -69,6 +69,26 @@ test.describe("404", () => {
   });
 });
 
+// A canvas no stylesheet sizes is 300 by 150. The particle canvas lifts the
+// reset's max-inline-size to bleed past its stage, so until the component had
+// measured the stage it hung 300px wide from the stage's start, and at 320px
+// the page scrolled sideways (CI's reflow test on the coming-soon pages, which
+// drew it too until 2026-12-12, 1 load in 20).
+test("the particle canvas takes no room until the component sizes it", async ({ page }) => {
+  await page.goto(MISSING);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveCount(1);
+  const unsized = await canvas.evaluate((live) => {
+    const fresh = document.createElement("canvas");
+    fresh.className = live.className;
+    live.parentElement!.append(fresh);
+    const { width, height } = fresh.getBoundingClientRect();
+    fresh.remove();
+    return { width, height };
+  });
+  expect(unsized).toEqual({ width: 0, height: 0 });
+});
+
 test.describe("404 particle physics", () => {
   // These drive the field with `page.mouse` and measure a hovering cursor, so
   // they are desktop-only in the real sense: a mouse that stays where it was

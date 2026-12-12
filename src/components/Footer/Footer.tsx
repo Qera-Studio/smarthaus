@@ -7,6 +7,7 @@ import { requestLocale } from "../../lib/request-locale";
 import type { NavLink as NavLinkData } from "../../lib/nav-links";
 import { getSettings } from "../../sanity/content";
 import { PreferencesLink } from "../Consent";
+import { solutionLinks } from "../Nav/Nav";
 import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
 import { LanguageToggle } from "../LanguageToggle";
@@ -32,9 +33,9 @@ export async function Footer() {
     contact,
     footer: text,
     pageLinks,
-    installLinks,
     legalLinks,
     socials,
+    solutionsMenu,
   } = await getSettings();
   const locale = await requestLocale();
   const t = ui(locale);
@@ -187,8 +188,13 @@ export async function Footer() {
         {/* One nav landmark with two labelled lists, rather than two sibling
             navs — fewer landmarks in the rotor for the same information. */}
         <nav className={styles.right} aria-label={t.footer}>
-          <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} mark />
-          <LinkColumn id="footer-install" title={text.installTitle} links={installLinks} />
+          <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} />
+          {/* The nav's solutions, each to its own page. */}
+          <LinkColumn
+            id="footer-install"
+            title={text.installTitle}
+            links={solutionLinks(solutionsMenu).items}
+          />
         </nav>
 
         {/* Ask your AI (ask-ai.ts): from lg under the link columns, its foot
@@ -251,12 +257,6 @@ export async function Footer() {
                     <PreferencesLink className={styles.legalLink}>
                       <RollingText>{label}</RollingText>
                     </PreferencesLink>
-                  ) : FILE.test(href) ? (
-                    // A file, such as the sitemap, not a page: a plain link,
-                    // so the router neither prefetches it nor marks it.
-                    <a className={styles.legalLink} href={href}>
-                      <RollingText>{label}</RollingText>
-                    </a>
                   ) : (
                     <NavLink className={styles.legalLink} href={href}>
                       <RollingText>{label}</RollingText>
@@ -309,26 +309,16 @@ export async function Footer() {
   );
 }
 
-/** An address with an extension: a file, not a page. */
-const FILE = /\.[a-z]+$/;
-
-/**
- * `mark` says which link is the page being read (aria-current, WCAG 2.4.8).
- * Not the install column: its links share /solutions until it has its
- * sections, so on any solution page every one of them would claim it.
- */
+/** Each link says when it is the page being read (aria-current, WCAG 2.4.8). */
 function LinkColumn({
   id,
   title,
   links,
-  mark = false,
 }: {
   id: string;
   title: string;
   links: readonly NavLinkData[];
-  mark?: boolean;
 }) {
-  const Item = mark ? NavLink : Link;
   return (
     <div className={styles.linkCol}>
       {/* Labelled by the visible heading rather than a duplicated aria-label,
@@ -337,13 +327,11 @@ function LinkColumn({
         {title}
       </h2>
       <ul className={styles.linkList} aria-labelledby={id}>
-        {/* Keyed by label: the install links share one href until /solutions
-            has its sections (nav-links.ts). */}
         {links.map(({ href, label }) => (
-          <li key={label}>
-            <Item className={styles.link} href={href}>
+          <li key={href}>
+            <NavLink className={styles.link} href={href}>
               <RollingText>{label}</RollingText>
-            </Item>
+            </NavLink>
           </li>
         ))}
       </ul>

@@ -152,9 +152,10 @@ describe("Nav", () => {
 });
 
 /**
- * Where each solution in the menu goes (2026-11-15): its own page once it has
- * one, /solutions until then. All eight have one since that afternoon. The pages are fixed documents, so the list is
- * code's (SOLUTION_SLUGS); the menu's ids are the editors'.
+ * Where each solution in the menu goes: its own page (2026-11-15), and one
+ * without a page is left out rather than sent to the coming-soon /solutions
+ * (2026-12-12). The pages are fixed documents, so the list is code's
+ * (SOLUTION_SLUGS); the menu's ids are the editors'.
  */
 describe("solutionLinks", () => {
   const menu = SITE_SETTINGS.solutionsMenu;
@@ -167,26 +168,14 @@ describe("solutionLinks", () => {
   // Shivanshu, 2026-11-15: every solution in the menu has a page.
   it("sends every solution to its own page", () => {
     for (const item of linked) {
-      expect(item).toMatchObject({ href: `/solutions/${item.id}`, page: true });
+      expect(item.href).toBe(`/solutions/${item.id}`);
     }
   });
 
-  it("keeps the menu's own address for a solution without a page", () => {
-    const moved = solutionLinks({
-      ...menu,
-      href: "/what-we-do",
-      items: [...menu.items, { ...menu.items[0]!, id: "sauna", label: "Sauna" }],
-    }).items;
-    expect(moved.find((item) => item.id === "sauna")).toMatchObject({
-      href: "/what-we-do",
-      page: false,
-    });
-    expect(moved.find((item) => item.id === "cameras")!.href).toBe("/solutions/cameras");
-  });
-
-  it("gives no page to an id the code has no document for", () => {
-    const [item] = solutionLinks({ ...menu, items: [{ ...menu.items[0]!, id: "sauna" }] }).items;
-    expect(item).toMatchObject({ href: menu.href, page: false });
+  it("leaves out a solution the code has no page for, and keeps the rest", () => {
+    const sauna = { ...menu.items[0]!, id: "sauna", label: "Sauna" };
+    const kept = solutionLinks({ items: [sauna, ...menu.items] }).items;
+    expect(kept.map((item) => item.id)).toEqual(menu.items.map((item) => item.id));
   });
 
   it("hands both copies of the menu the same links", async () => {

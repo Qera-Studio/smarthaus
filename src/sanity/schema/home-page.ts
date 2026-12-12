@@ -84,7 +84,6 @@ export const homePage = singleton(
           type: "localeString",
         }),
         str("stripLabel", "Name of the picture strip, for screen readers"),
-        plain("cardsHref", "Where every card goes"),
         list(
           "cards",
           "Picture strip",
@@ -96,6 +95,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("line", "Line"),
               str("cta", "Link text"),
+              plain("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",
@@ -108,7 +108,6 @@ export const homePage = singleton(
       obj("hardware", "What goes in the house", [
         str("heading", "Heading"),
         txt("lead", "Lead"),
-        plain("href", "Where every button goes"),
         list(
           "items",
           "Components",
@@ -120,6 +119,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("description", "Description"),
               str("cta", "Button"),
+              plain("href", "Goes to (its solution's page)"),
               plain("icon", "Icon", { options: { list: [...HARDWARE_ICONS] } }),
               pic("image", "Picture"),
             ],

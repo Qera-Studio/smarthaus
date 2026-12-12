@@ -489,7 +489,9 @@ function Confirmation({
           {t.messageWhatsApp}
           <span className="visually-hidden">{t.newTab}</span>
         </Button>
-        <Link className={styles.secondaryCta} href="/solutions">
+        {/* The homepage's hardware, every part with its page: /solutions is
+            a coming-soon page, out of every menu (2026-12-12). */}
+        <Link className={styles.secondaryCta} href="/#hardware">
           {t.form.seeInstall}
         </Link>
       </div>

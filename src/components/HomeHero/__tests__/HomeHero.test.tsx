@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { screen, within } from "@testing-library/react";
 
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
+import { getDoc } from "../../../sanity/fetch";
+import type { HomePage } from "../../../sanity/types";
 import { GROUND, HomeHero, LEAD_CARDS } from "../HomeHero";
 import { BRAND_RUNS, BRANDS, BRANDS_LABEL, DRIFT_RUNS } from "../brands";
 import { HERO_LEDE_WORDS, HERO_TITLE_WORDS } from "../../../sanity/schema/home-page";
@@ -206,7 +208,24 @@ describe("HomeHero", () => {
         expect(within(list).getAllByText(item.title, { selector: "p" })).toHaveLength(1);
         expect(within(list).getAllByText(item.line)).toHaveLength(1);
         const link = screen.getByRole("link", { name: item.cta });
-        expect(link).toHaveAttribute("href", "/solutions");
+        expect(link).toHaveAttribute("href", item.href);
+      }
+    });
+
+    it("shows no button on a card without a page, as production's until the merge", async () => {
+      const seed = jest.mocked(getDoc).getMockImplementation()!;
+      jest.mocked(getDoc).mockImplementation(async (id, locale) => {
+        const doc = (await seed(id, locale)) as HomePage;
+        if (id !== "homePage") return doc;
+        const cards = doc.hero.cards.map((card) => ({ ...card, href: undefined }));
+        return { ...doc, hero: { ...doc.hero, cards } };
+      });
+      try {
+        await renderServer(<HomeHero />);
+        const list = screen.getByRole("list", { name: "What we install" });
+        expect(within(list).queryAllByRole("link")).toHaveLength(0);
+      } finally {
+        jest.mocked(getDoc).mockImplementation(seed);
       }
     });
 

@@ -18,15 +18,16 @@ import styles from "./Nav.module.scss";
 const MENU_HREF = "/solutions";
 
 /**
- * Where each solution goes: its own page once it has one (a solutionPage
- * document, SOLUTION_SLUGS), the menu's address until then.
+ * The solutions with a page of their own (a solutionPage document,
+ * SOLUTION_SLUGS), each with its page. One without a page is left out, not
+ * sent to the coming-soon /solutions (Shivanshu, 2026-12-12). The footer's
+ * "What we install" lists the same ones.
  */
-export function solutionLinks({ href, items }: SolutionsMenuData): { items: SolutionLink[] } {
+export function solutionLinks({ items }: SolutionsMenuData): { items: SolutionLink[] } {
   return {
-    items: items.map((item) => {
-      const page = SOLUTION_SLUGS.includes(item.id);
-      return { ...item, href: page ? solutionPath(item.id) : href, page };
-    }),
+    items: items
+      .filter((item) => SOLUTION_SLUGS.includes(item.id))
+      .map((item) => ({ ...item, href: solutionPath(item.id) })),
   };
 }
 

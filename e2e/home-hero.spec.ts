@@ -147,11 +147,11 @@ test("keyboard focus on a card stops the strip and shows its overlay", async ({ 
   expect(a).toBe(b);
 });
 
-test("each card's CTA leads to the solutions page", async ({ page }) => {
+test("each card's CTA leads to its own solution page", async ({ page }) => {
   const link = cards(page).nth(2).getByRole("link", { name: "View cameras" });
   await link.focus();
   await link.press("Enter");
-  await expect(page).toHaveURL(/\/solutions$/);
+  await expect(page).toHaveURL(/\/solutions\/cameras$/);
 });
 
 test("the title, email field, proofs, marks, pause button and strip read top to bottom", async ({
@@ -645,7 +645,7 @@ test.describe("with a mouse", () => {
       await expect(link).toHaveAttribute("tabindex", "-1");
       await expect(link).toBeInViewport();
       await link.click({ force: true });
-      await expect(page).toHaveURL(/\/solutions$/);
+      await expect(page).toHaveURL(/\/solutions\/[a-z-]+$/);
     });
   });
 
@@ -918,10 +918,8 @@ test.describe("without JavaScript", () => {
   });
 
   test("a card's link is a plain link", async ({ page }) => {
-    await page.goto("/solutions");
-    await page.goBack();
     const href = await cards(page).first().getByRole("link").getAttribute("href");
-    expect(href).toBe("/solutions");
+    expect(href).toBe("/solutions/lighting");
   });
 });
 

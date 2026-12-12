@@ -12,8 +12,6 @@ import { usePage } from "@/lib/use-page";
 
 type Props = {
   items: readonly HardwareItem[];
-  /** Where each slide's CTA goes, as the hero strip's cards do. */
-  href: string;
 };
 
 /**
@@ -83,7 +81,7 @@ export const WHEEL_RISE_PX = 8;
  * imported (that file lives in the Hero's chunk). Unlike the Hero, arrowing
  * switches the slide immediately: switching is cheap here.
  */
-export function HardwareStage({ items, href }: Props) {
+export function HardwareStage({ items }: Props) {
   const [active, setActive] = useState(0);
   const { locale, t } = usePage();
   const [leaving, setLeaving] = useState<number | null>(null);
@@ -337,11 +335,13 @@ export function HardwareStage({ items, href }: Props) {
               {/* Under the description, at the foot of the column with it. A
                   hidden slide is visibility: hidden, so its link is out of
                   the tab order with the rest of it. */}
-              <div className={styles.cta}>
-                <Button href={href} size="sm">
-                  {item.cta}
-                </Button>
-              </div>
+              {item.href && (
+                <div className={styles.cta}>
+                  <Button href={item.href} size="sm">
+                    {item.cta}
+                  </Button>
+                </div>
+              )}
             </div>
             <div className={styles.frame}>
               <Image

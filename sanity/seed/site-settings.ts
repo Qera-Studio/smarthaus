@@ -53,29 +53,20 @@ export const SITE_SETTINGS: SiteSettings = {
     credit: "Built by Qera Studio",
     creditHref: "https://www.qera.studio",
   },
+  // No Solutions: /solutions is a coming-soon page, out of every menu
+  // (Shivanshu, 2026-12-12). "What we install" is the nav's solutions.
   pageLinks: [
-    { href: "/solutions", label: "Solutions" },
     { href: "/packages", label: "Packages" },
     { href: "/about", label: "About" },
     { href: "/faq", label: "FAQs" },
     { href: "/blog", label: "Articles" },
     { href: "/contact", label: "Contact" },
   ],
-  installLinks: [
-    { href: "/solutions", section: "smart-home-automation", label: "Smart home automation" },
-    { href: "/solutions", section: "cctv-and-cameras", label: "CCTV and cameras" },
-    { href: "/solutions", section: "video-intercom", label: "Video Intercom" },
-    { href: "/solutions", section: "smart-locks-and-access", label: "Smart locks and access" },
-    { href: "/solutions", section: "multiroom-audio", label: "Multiroom audio" },
-    { href: "/solutions", section: "cabling-and-networks", label: "Cabling and networks" },
-    { href: "/solutions", section: "care-plans", label: "Care plans" },
-  ],
   legalLinks: [
     { href: "/terms", label: "Terms" },
     { href: "/privacy", label: "Privacy" },
     { href: "/accessibility", label: "Accessibility" },
     { href: "/cookie-preferences", label: "Cookie Preferences" },
-    { href: "/sitemap.xml", label: "Sitemap" },
   ],
   socials: [
     { id: "whatsapp", label: "Smarthaus on WhatsApp", href: "https://wa.me/971543755150" },
@@ -102,7 +93,6 @@ export const SITE_SETTINGS: SiteSettings = {
     },
   ],
   solutionsMenu: {
-    href: "/solutions",
     items: [
       {
         id: "cameras",

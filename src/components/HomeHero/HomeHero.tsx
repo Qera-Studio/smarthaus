@@ -43,17 +43,7 @@ export const LEAD_CARDS = 2;
  */
 type Load = "first" | "eager" | "late";
 
-function Card({
-  item,
-  href,
-  load,
-  copy,
-}: {
-  item: HeroCard;
-  href: string;
-  load: Load;
-  copy?: boolean;
-}) {
+function Card({ item, load, copy }: { item: HeroCard; load: Load; copy?: boolean }) {
   return (
     <li className={styles.card}>
       <Image
@@ -71,9 +61,11 @@ function Card({
       <div className={styles.overlay}>
         <p className={styles.cardTitle}>{item.title}</p>
         <p className={styles.cardLine}>{item.line}</p>
-        <Button href={href} variant="inverse" size="sm" tabIndex={copy ? -1 : undefined}>
-          {item.cta}
-        </Button>
+        {item.href && (
+          <Button href={item.href} variant="inverse" size="sm" tabIndex={copy ? -1 : undefined}>
+            {item.cta}
+          </Button>
+        )}
       </div>
     </li>
   );
@@ -187,7 +179,6 @@ export async function HomeHero() {
               <Card
                 key={item.id}
                 item={item}
-                href={hero.cardsHref}
                 load={index === 0 ? "first" : index < 4 ? "eager" : "late"}
               />
             ))}
@@ -197,7 +188,7 @@ export async function HomeHero() {
               (found 2026-11-04). Hidden from AT, and out of the tab order. */}
           <ul className={styles.list} aria-hidden="true" data-copy>
             {cards.map((item) => (
-              <Card key={item.id} item={item} href={hero.cardsHref} load="late" copy />
+              <Card key={item.id} item={item} load="late" copy />
             ))}
           </ul>
           <ul
@@ -208,7 +199,7 @@ export async function HomeHero() {
             data-lead
           >
             {cards.slice(-LEAD_CARDS).map((item) => (
-              <Card key={item.id} item={item} href={hero.cardsHref} load="late" />
+              <Card key={item.id} item={item} load="late" />
             ))}
           </ul>
         </div>

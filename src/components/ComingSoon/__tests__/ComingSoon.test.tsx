@@ -1,15 +1,8 @@
-// The placeholder every unbuilt route renders. The particle canvas is
-// decorative and has its own suite (ParticleText.test.tsx); here it is
-// stubbed to the real heading it renders.
-import type { ElementType } from "react";
+// The placeholder every unbuilt route renders.
 import { screen } from "@testing-library/react";
 import { lang } from "next/root-params";
 import { renderServer, resolve } from "../../../__tests__/helpers/server";
 import { ComingSoon } from "../ComingSoon";
-
-jest.mock("../../ParticleText", () => ({
-  ParticleText: ({ label, as: Tag }: { label: string; as: ElementType }) => <Tag>{label}</Tag>,
-}));
 
 const BLURB = "Case studies from finished villas, with the drawings that went with them.";
 
@@ -18,7 +11,13 @@ describe("ComingSoon", () => {
     await renderServer(<ComingSoon blurb={BLURB} />);
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent(/coming\s*soon/i);
+    expect(headings[0]).toHaveTextContent("Coming soon");
+  });
+
+  it("sets the heading in plain type, with no particle canvas", async () => {
+    // Shivanshu, 2026-12-12: the particle text stays on the 404 only.
+    const { container } = await renderServer(<ComingSoon blurb={BLURB} />);
+    expect(container.querySelector("canvas")).toBeNull();
   });
 
   it("says what is coming on this route, in the caller's words", async () => {

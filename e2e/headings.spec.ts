@@ -12,18 +12,15 @@ import { PRICING_PAGE } from "../sanity/seed/pricing-page";
  * (src/styles/__tests__/headings.test.ts); this holds every page to them.
  *
  * Outside the system: the homepage hero's display title, the "Our Process"
- * label, the particle titles of the 404 and the coming-soon pages, and the
- * footer's labels.
+ * label, the 404's particle title and the footer's labels. The coming-soon
+ * pages' plain title is a page heading, centred as the 404's (2026-12-12).
  */
 
 const ROLES = { page: 1.1, section: 1.1, group: 1.25, card: 1.25, minor: 1.25 };
 const OUTSIDE = ["#hero-title", "#our-process"];
-const CENTRED = [PRICING_PAGE.closing.heading, FAQ_PAGE.closing.heading];
-// The coming-soon pages draw their title as particle text, as the 404 does.
-const PAGES = ROUTES.filter(
-  (path) =>
-    !["/solutions", "/designers", "/developers", "/this-page-does-not-exist"].includes(path),
-);
+const CENTRED = [PRICING_PAGE.closing.heading, FAQ_PAGE.closing.heading, "Coming soon"];
+// The 404 draws its title as particle text.
+const PAGES = ROUTES.filter((path) => path !== "/this-page-does-not-exist");
 
 for (const path of PAGES) {
   test(`${path} draws every heading from the heading system`, async ({ page }) => {

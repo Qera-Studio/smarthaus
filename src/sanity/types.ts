@@ -49,7 +49,6 @@ export type SiteSettings = {
     creditHref: string;
   };
   pageLinks: Link[];
-  installLinks: (Link & { section: string })[];
   legalLinks: Link[];
   socials: { id: SocialPlatform; label: string; href: string; pending?: boolean }[];
   seo: { defaultTitle: string; defaultDescription: string; llmsSummary: string };
@@ -93,13 +92,26 @@ export type ContactPage = {
   form: ContactFormCopy;
 };
 
-export type HeroCard = { id: string; title: string; line: string; cta: string; image: Picture };
+export type HeroCard = {
+  id: string;
+  title: string;
+  line: string;
+  cta: string;
+  /**
+   * Its solution's page. Without one the card shows no button, as
+   * production's cards have none until the merge (2.1.0).
+   */
+  href?: string;
+  image: Picture;
+};
 
 export type HardwareItem = {
   id: string;
   title: string;
   description: string;
   cta: string;
+  /** Its solution's page; no button without one, as HeroCard. */
+  href?: string;
   /** A file in public/hero/hardware/icons/, picked from a list in the Studio. */
   icon: string;
   image: Picture;
@@ -143,10 +155,9 @@ export type HomePage = {
     /** The proof line under the copy. The first carries the star. */
     proof: string[];
     stripLabel: string;
-    cardsHref: string;
     cards: HeroCard[];
   };
-  hardware: { heading: string; lead: string; href: string; items: HardwareItem[] };
+  hardware: { heading: string; lead: string; items: HardwareItem[] };
   stats: { heading: string; items: Stat[] };
   /** The standards section under the figures; its logos are code's (Connectivity/protocols.ts). */
   connectivity: { heading: string; lead: string; cta: string };
@@ -159,7 +170,6 @@ export type HomePage = {
 };
 
 export type SolutionsMenu = {
-  href: string;
   items: { id: string; label: string; image: Picture }[];
 };
 

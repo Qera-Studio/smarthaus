@@ -256,7 +256,7 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
       // INLINE axis — capped at the stage's own side gutter. A full bleed made
       // the canvas wider than the viewport (measured: clientWidth 390 against
       // scrollWidth 438) and the PAGE became horizontally scrollable, which
-      // the project forbids outright and the coming-soon spec asserts against.
+      // the project forbids outright (the 404's reflow check).
       // `overflow: clip` + `overflow-clip-margin` on the stage is the textbook
       // answer and is unusable — WebKit ships the first without the second, so
       // iOS would clip flush at the stage edge and show the rectangle even more

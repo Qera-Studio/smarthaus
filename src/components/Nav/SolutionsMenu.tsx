@@ -31,12 +31,8 @@ export const OPENING = "data-solution-opening";
  */
 export const LEAVING = "data-solution-leaving";
 
-/** A solution in the menu, and where it goes: its own page, or /solutions. */
-export type SolutionLink = SolutionsMenuData["items"][number] & {
-  href: string;
-  /** It has a page of its own, which the picture can grow into. */
-  page: boolean;
-};
+/** A solution in the menu and its page, which the picture can grow into. */
+export type SolutionLink = SolutionsMenuData["items"][number] & { href: string };
 
 /**
  * The page's picture and copy, named for the view transition, once the page
@@ -155,8 +151,8 @@ export type SolutionsMenuClasses = {
  * The picture is a second way to the same link, for a pointer: hidden from
  * AT and out of the tab order, since the text link beside it is the real one.
  *
- * A solution with a page of its own opens it with the opening above; the
- * rest go to /solutions. Reaching a link warms its page's picture.
+ * A solution opens its page with the opening above. Reaching a link warms its
+ * page's picture.
  */
 export function SolutionsMenu({
   menu: { items },
@@ -183,7 +179,7 @@ export function SolutionsMenu({
   // when the opening needs it. React sends each file once.
   const warm = (index: number) => {
     const item = items[index];
-    if (!item?.page) return;
+    if (!item) return;
     const { props } = getImageProps(solutionPictureProps(item.image));
     if (!props.src) return;
     preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes });
@@ -196,7 +192,7 @@ export function SolutionsMenu({
 
   const open = (event: React.MouseEvent, index: number) => {
     const item = items[index];
-    if (!item?.page || item.href === pathname || !plainClick(event) || !canOpen()) return;
+    if (!item || item.href === pathname || !plainClick(event) || !canOpen()) return;
     const picture = media.current?.querySelectorAll("img")[index];
     // A copy of the menu that is not on screen has nothing to grow.
     if (!picture || picture.getClientRects().length === 0) return;
@@ -251,9 +247,8 @@ export function SolutionsMenu({
               onPointerDown={(event) => event.pointerType === "touch" && warm(index)}
               onFocus={() => show(index)}
               onClick={(event) => open(event, index)}
-              // The solution whose page this is (WCAG 2.4.8). Only a page of
-              // its own: the others share the menu's address.
-              aria-current={item.page && item.href === pathname ? "page" : undefined}
+              // The solution whose page this is (WCAG 2.4.8).
+              aria-current={item.href === pathname ? "page" : undefined}
             >
               {item.label}
             </Link>
@@ -262,7 +257,7 @@ export function SolutionsMenu({
       </ul>
       <Link
         ref={media}
-        href={items[active]?.href ?? "/solutions"}
+        href={items[active]?.href ?? "/"}
         className={classes.media}
         tabIndex={-1}
         aria-hidden="true"

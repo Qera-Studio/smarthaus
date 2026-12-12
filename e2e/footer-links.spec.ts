@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
+import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 
 /**
  * What every footer link promises, on every device: where it goes, how it
@@ -130,17 +131,18 @@ test.describe("the newsletter field", () => {
 });
 
 /**
- * Reported 2026-09-26 as a known failure: the install links pointed at seven
- * fragments of /solutions, a coming-soon page with none of those ids. Since
- * 2026-09-27 they point at /solutions itself until the page has its sections
- * (src/lib/nav-links.ts). Any fragment a footer link does carry must exist.
+ * The install links went to the coming-soon /solutions until 2026-12-12; now
+ * they are the nav's solutions, each to its own page, and every one answers.
  */
-test("the install links land on /solutions, which answers", async ({ page }) => {
+test("the install links land on the solution pages, which answer", async ({ page }) => {
   const install = footer(page).getByRole("list", { name: "What we install" }).getByRole("link");
-  await expect(install).toHaveCount(7);
-  for (const link of await install.all()) await expect(link).toHaveAttribute("href", "/solutions");
-  const response = await page.request.get("/solutions");
-  expect(response.status()).toBe(200);
+  const items = SITE_SETTINGS.solutionsMenu.items;
+  await expect(install).toHaveCount(items.length);
+  for (const [i, link] of (await install.all()).entries()) {
+    const href = `/solutions/${items[i]!.id}`;
+    await expect(link).toHaveAttribute("href", href);
+    expect((await page.request.get(href)).status()).toBe(200);
+  }
 });
 
 test("every in-page fragment a footer link points to exists on its page", async ({ page }) => {

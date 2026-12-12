@@ -28,8 +28,6 @@ const en = {
   back: "Back",
   backToTop: "Back to top",
   comingSoon: "Coming soon",
-  // The particle lockup's lines: two short ones fit a phone (ComingSoon).
-  comingSoonLines: ["COMING", "SOON"],
   loading: "Loading",
   newTab: " (opens in a new tab)",
   whatsapp: "WhatsApp",
@@ -198,7 +196,6 @@ const ar: Ui = {
   back: "رجوع",
   backToTop: "العودة إلى الأعلى",
   comingSoon: "قريبًا",
-  comingSoonLines: ["قريبًا"],
   loading: "جارٍ التحميل",
   newTab: " (تُفتح في علامة تبويب جديدة)",
   whatsapp: "واتساب",

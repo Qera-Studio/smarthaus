@@ -24,7 +24,7 @@ export async function Hardware() {
         </p>
       </div>
 
-      <HardwareStage items={hardware.items} href={hardware.href} />
+      <HardwareStage items={hardware.items} />
     </section>
   );
 }

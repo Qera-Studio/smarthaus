@@ -2,11 +2,11 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
+import { SOLUTION_SLUGS, solutionPath } from "../../../sanity/content";
 import { pixelSize } from "../../../__tests__/helpers/pixel-size";
 
 const HARDWARE_ITEMS = HOME_PAGE.hardware.items;
 const HERO_CAROUSEL_ITEMS = HOME_PAGE.hero.cards;
-const HERO_CAROUSEL_HREF = HOME_PAGE.hero.cardsHref;
 
 /**
  * The hero strip's content. What fails quietly: an image path that does not
@@ -32,9 +32,15 @@ describe("hero carousel content", () => {
     expect(strip).toEqual(hardware);
   });
 
-  it("sends every card to the solutions page", () => {
-    // Shivanshu, 2026-10-28: no product pages yet, so every CTA goes here.
-    expect(HERO_CAROUSEL_HREF).toBe("/solutions");
+  // Every card and every hardware button goes to its solution's own page, not
+  // the coming-soon /solutions (2026-12-12). The TV's button says "View audio".
+  it.each([
+    ["card", HERO_CAROUSEL_ITEMS],
+    ["hardware item", HARDWARE_ITEMS],
+  ] as const)("sends every %s to a solution page that exists", (_, items) => {
+    for (const item of items) {
+      expect(SOLUTION_SLUGS.map(solutionPath)).toContain(item.href);
+    }
   });
 
   it("gives every card a title, a line, a CTA and alt text", () => {

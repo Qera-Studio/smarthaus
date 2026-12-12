@@ -1,6 +1,6 @@
 // The footer as rendered: the newsletter that must not accept an address, the
 // published contact channels, and the social links' honest names.
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { Footer } from "../Footer";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOCIAL_ICONS } from "../socials";
@@ -123,6 +123,41 @@ describe("Footer", () => {
   });
 });
 
+// Shivanshu, 2026-12-12: the coming-soon pages are out of every menu and the
+// Sitemap link is out of the footer; tagline, newsletter and wordmark stay.
+describe("the footer's links", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("lists the nav's solutions under What we install, each to its own page", async () => {
+    await renderServer(<Footer />);
+    const install = screen.getByRole("list", { name: SITE_SETTINGS.footer.installTitle });
+    const { items } = SITE_SETTINGS.solutionsMenu;
+    expect(within(install).getAllByRole("link")).toHaveLength(items.length);
+    for (const { id, label } of items) {
+      expect(within(install).getByRole("link", { name: label })).toHaveAttribute(
+        "href",
+        `/solutions/${id}`,
+      );
+    }
+  });
+
+  it("sends no one to a coming-soon page or the sitemap's XML", async () => {
+    await renderServer(<Footer />);
+    const hrefs = [...document.querySelectorAll("footer a")].map((a) => a.getAttribute("href"));
+    for (const dead of ["/solutions", "/designers", "/developers", "/sitemap.xml"]) {
+      expect(hrefs).not.toContain(dead);
+    }
+  });
+
+  it("keeps the tagline and the newsletter form", async () => {
+    await renderServer(<Footer />);
+    expect(screen.getByText(SITE_SETTINGS.footer.tagline)).toBeInTheDocument();
+    expect(screen.getByText(SITE_SETTINGS.footer.newsletterTitle)).toBeInTheDocument();
+  });
+});
+
 describe("the footer's hover roll", () => {
   // Per letter, at Shivanshu's request (2026-09-28): the whole-word roll that
   // briefly replaced it cut elements but read as the word flipping at once.
@@ -180,22 +215,13 @@ describe("the footer's location marks", () => {
     expect(marked()).toEqual(["/privacy"]);
   });
 
-  it("marks Solutions on a solution page, and never the install list, which shares its address", async () => {
+  it("marks the solution being read in the install list, its own page", async () => {
     await at("/solutions/cameras");
-    expect(marked()).toEqual(["/solutions"]);
-    const install = screen.getByRole("list", { name: SITE_SETTINGS.footer.installTitle });
-    expect(install.querySelector("[aria-current]")).toBeNull();
+    expect(marked()).toEqual(["/solutions/cameras"]);
   });
 
   it("marks nothing on the homepage, which the footer does not list", async () => {
     await at("/");
     expect(marked()).toEqual([]);
-  });
-
-  it("gives the sitemap a plain link, a file the router should not fetch or mark", async () => {
-    await at("/sitemap.xml");
-    const sitemap = screen.getByRole("link", { name: /Sitemap/ });
-    expect(sitemap).toHaveAttribute("href", "/sitemap.xml");
-    expect(sitemap).not.toHaveAttribute("aria-current");
   });
 });

@@ -1,9 +1,10 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { SOLUTION_SLUGS } from "../../content";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 
-const { href: SOLUTIONS_MENU_HREF, items: SOLUTIONS_MENU_ITEMS } = SITE_SETTINGS.solutionsMenu;
+const { items: SOLUTIONS_MENU_ITEMS } = SITE_SETTINGS.solutionsMenu;
 
 /**
  * The Solutions menu's content. What fails quietly: a picture path that does
@@ -33,8 +34,10 @@ describe("solutions menu content", () => {
     expect(SOLUTIONS_MENU_ITEMS.map((item) => item.label)).not.toContain("Lightings");
   });
 
-  it("sends every solution to /solutions for now", () => {
-    expect(SOLUTIONS_MENU_HREF).toBe("/solutions");
+  // One without a page would be left out of the menu and the footer (Nav's
+  // solutionLinks), so every one the seed lists has a page.
+  it("lists only solutions with a page of their own", () => {
+    for (const item of SOLUTIONS_MENU_ITEMS) expect(SOLUTION_SLUGS).toContain(item.id);
   });
 
   it("points each at a picture that exists", () => {
