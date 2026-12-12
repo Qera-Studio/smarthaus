@@ -36,6 +36,13 @@ const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
     [9, "", true],
     [6, ":30", false],
   ],
+  // The chat box's: the on-duty staff member's alias, and closing time.
+  online: [["Sara"]],
+  title: [["Sara"]],
+  here: [["6pm"]],
+  intro: [["Sara"]],
+  lead: [["Sara"]],
+  sent: [["Sara"]],
 };
 
 type Leaf = { path: string; value: string };
