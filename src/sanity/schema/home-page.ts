@@ -132,6 +132,7 @@ export const homePage = singleton(
       "stats",
       obj("stats", "Figures", [
         str("heading", "Heading"),
+        txt("statement", "The line beside the heading, filled in as it scrolls"),
         list(
           "items",
           "Figures (each confirmed against our records)",

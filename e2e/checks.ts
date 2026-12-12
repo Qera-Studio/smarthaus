@@ -70,6 +70,16 @@ export async function expectAccessible(page: Page, options: { include?: string }
  */
 export const NAV_OVER_HERO = "[data-site-nav] ul:not([data-menu-panel] *) > li > :is(a, button)";
 
+/**
+ * The figures' line, below the middle of the screen: its characters wait at
+ * 25% (1.7:1) and fill to full as it rises, as Shivanshu asked on 2026-12-12,
+ * knowing the faint state is below contrast. A page scan catches it wherever
+ * the page happens to sit, so the contrast of a character not yet full is
+ * left to e2e/stats.spec.ts, which scans the line filled; a full one is
+ * measured here like any other text.
+ */
+export const STATS_LINE_FILLING = "[data-stats-statement] > span";
+
 async function leaveMeasuredContrast(
   page: Page,
   violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"],
@@ -77,18 +87,25 @@ async function leaveMeasuredContrast(
   const contrast = violations.find((violation) => violation.id === "color-contrast");
   if (!contrast) return;
   const measured = await page.evaluate(
-    ({ targets, selector }) => {
+    ({ targets, selector, filling }) => {
       const nav = document.querySelector("[data-site-nav]");
       const overHero =
         matchMedia("(min-width: 1024px)").matches &&
         document.querySelector("[data-hero]") !== null &&
         nav !== null &&
         !nav.hasAttribute("data-stuck");
-      return targets.map(
-        (target) => overHero && Boolean(document.querySelector(target)?.closest(selector)),
-      );
+      return targets.map((target) => {
+        const element = document.querySelector(target);
+        if (!element) return false;
+        if (element.matches(filling)) return Number(getComputedStyle(element).opacity) < 1;
+        return overHero && Boolean(element.closest(selector));
+      });
     },
-    { targets: contrast.nodes.map((node) => String(node.target[0])), selector: NAV_OVER_HERO },
+    {
+      targets: contrast.nodes.map((node) => String(node.target[0])),
+      selector: NAV_OVER_HERO,
+      filling: STATS_LINE_FILLING,
+    },
   );
   contrast.nodes = contrast.nodes.filter((_, i) => !measured[i]);
   if (contrast.nodes.length === 0) violations.splice(violations.indexOf(contrast), 1);

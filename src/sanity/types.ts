@@ -159,7 +159,7 @@ export type HomePage = {
     cards: HeroCard[];
   };
   hardware: { heading: string; lead: string; items: HardwareItem[] };
-  stats: { heading: string; items: Stat[] };
+  stats: { heading: string; statement: string; items: Stat[] };
   /** The standards section under the figures; its logos are code's (Connectivity/protocols.ts). */
   connectivity: { heading: string; lead: string };
   process: { heading: string; stepLabel: string; pages: ProcessPage[] };

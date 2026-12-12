@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import { lang } from "next/root-params";
 
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { Stats } from "../Stats";
@@ -59,6 +60,50 @@ describe("Stats", () => {
   it("adds no heading inside the cards", async () => {
     await renderServer(<Stats />);
     expect(screen.getAllByRole("heading")).toHaveLength(1);
+  });
+});
+
+describe("the line beside the title", () => {
+  const LINE = HOME_PAGE.stats.statement;
+  const line = () => document.querySelector<HTMLElement>("[data-stats-statement]")!;
+  const units = () => Array.from(line().querySelectorAll<HTMLElement>("span"));
+
+  it("reads as the seed's one sentence, after the title", async () => {
+    await renderServer(<Stats />);
+    expect(line().tagName).toBe("P");
+    expect(line().textContent).toBe(LINE);
+    expect(line().previousElementSibling).toHaveAttribute("id", "stats");
+  });
+
+  it("gives every character a span of its own, in reading order, and no other element", async () => {
+    await renderServer(<Stats />);
+    const chars = units();
+    expect(chars.map((el) => el.textContent)).toEqual(Array.from(LINE.replaceAll(" ", "")));
+    // sibling-index() counts every element on the line: any other would skew it.
+    expect(line().children).toHaveLength(chars.length);
+  });
+
+  it("writes no style attribute, which the strict CSP would report", async () => {
+    await renderServer(<Stats />);
+    expect(line().querySelectorAll("[style]")).toHaveLength(0);
+    expect(line()).not.toHaveAttribute("style");
+  });
+
+  it("leaves the spaces as plain text, so it wraps where words do", async () => {
+    await renderServer(<Stats />);
+    expect(units().filter((el) => /\s/.test(el.textContent!))).toEqual([]);
+  });
+
+  it("goes a word at a time in Arabic, so no span parts two joined letters", async () => {
+    jest.mocked(lang).mockResolvedValue("ar");
+    try {
+      await renderServer(<Stats />);
+      const words = line().textContent!.split(" ");
+      expect(units().map((el) => el.textContent)).toEqual(words);
+      expect(line().children).toHaveLength(words.length);
+    } finally {
+      jest.mocked(lang).mockResolvedValue("en");
+    }
   });
 });
 

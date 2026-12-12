@@ -274,6 +274,10 @@ export const HOME_PAGE: HomePage = {
   },
   stats: {
     heading: "The work so far",
+    // Drafted 2026-12-12 and approved by Shivanshu the same day, from facts
+    // on the site: operating since 2019, one licensed team.
+    statement:
+      "Since 2019, one licensed team has designed, installed and looked after the systems we put in. These are the numbers it adds up to.",
     items: [
       {
         value: "150+",

@@ -1,13 +1,20 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
+// Registered so it animates as a number and rests at 1 (see .char below).
+@property --stats-fill {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 @layer components {
-  // A rule across the top with 96px above it, as the enquiry's sections, and
-  // the title over the figures: beside them it was a heading with nothing
-  // under it (design review, 2026-12-12).
+  // A rule across the top with 96px above it, as the enquiry's sections; the
+  // title and its line, then the figures as a block of their own, 96px under
+  // them from lg (Shivanshu, 2026-12-12).
   .stats {
     display: grid;
-    gap: $space-10;
+    gap: $space-16;
     margin-block-start: $space-24;
     padding-block: $space-3 $space-24;
     border-block-start-style: solid;
@@ -15,8 +22,20 @@
     border-block-start-color: var(--color-border);
 
     @include bp-lg {
-      gap: $space-12;
+      gap: $space-24;
       padding-block-start: $space-4;
+    }
+  }
+
+  // The title on the left half and its line on the right from lg, the house
+  // pattern (About's); stacked on a phone.
+  .intro {
+    display: grid;
+    gap: $space-6;
+
+    @include bp-lg {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: $space-8;
     }
   }
 
@@ -26,9 +45,57 @@
     text-wrap: balance;
   }
 
-  // Large type with no boxes (Shivanshu, 2026-12-12): two by two, and the
-  // four in one row from lg. Each figure stands on a hairline, which keeps
-  // the four reading as a set without a card round each.
+  // Large and regular, against the title's medium.
+  .statement {
+    font-size: var(--type-h2);
+    font-weight: $font-weight-regular;
+    line-height: $line-height-snug;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+
+  // The fill (Shivanshu, 2026-12-12): each character at 25% until the line's
+  // progress reaches it, then full over its own step, in reading order.
+  // --stats-fill runs 0 to 1 as the line rises from the foot of the screen
+  // to its middle; sibling-index() and sibling-count() place each character
+  // on that run. Wherever the fill cannot run (no scroll timelines or sibling
+  // counts, reduced motion, forced colours) the line is simply whole.
+  // Registered at the top of the file: @property is not allowed in a layer.
+  // The inset is zeroed, or it takes html's scroll-padding (globals.scss) and
+  // the fill runs late by the nav's height, and on a phone the consent's.
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    @supports (animation-timeline: view()) and (width: calc(sibling-index() * 1px)) {
+      .statement {
+        animation-name: stats-fill;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view(block 0px);
+        animation-range: cover 10% cover 50%;
+      }
+
+      .char {
+        opacity: clamp(
+          0.25,
+          0.25 + 0.75 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
+          1
+        );
+      }
+    }
+  }
+
+  @keyframes stats-fill {
+    from {
+      --stats-fill: 0;
+    }
+
+    to {
+      --stats-fill: 1;
+    }
+  }
+
+  // Large type with nothing round it (Shivanshu, 2026-12-12): two by two on
+  // a phone; from lg one row, the first figure on the start edge and the last
+  // on the end edge, the space between them shared.
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -38,8 +105,9 @@
     list-style: none;
 
     @include bp-lg {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: $space-8;
+      display: flex;
+      justify-content: space-between;
+      gap: $space-8;
     }
   }
 
@@ -47,10 +115,6 @@
     display: flex;
     flex-direction: column;
     gap: $space-3;
-    padding-block-start: $space-4;
-    border-block-start-style: solid;
-    border-block-start-width: 1px;
-    border-block-start-color: var(--color-border);
   }
 
   // The figure is the section's type: the display size, regular against the
