@@ -189,7 +189,7 @@ test.describe("every CSP report the browser sends", () => {
     page.on("response", (response) => {
       if (response.url().includes("/api/csp-report")) answered.push(response.status());
     });
-    await page.goto("/pricing");
+    await page.goto("/packages");
     await page.evaluate(() => {
       const picture = new Image();
       picture.src = "https://evil.example/x.png";

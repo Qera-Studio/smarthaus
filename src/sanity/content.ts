@@ -92,7 +92,7 @@ export const ROUTES: readonly { path: string; load: () => Promise<Routed> }[] = 
   { path: "/", load: () => getHomePage("en") },
   { path: "/about", load: () => getAboutPage("en") },
   { path: "/contact", load: () => getContactPage("en") },
-  { path: "/pricing", load: () => getPricingPage("en") },
+  { path: "/packages", load: () => getPricingPage("en") },
   {
     path: "/faq",
     load: async () => {

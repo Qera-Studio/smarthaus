@@ -1,4 +1,4 @@
-// /faq, /pricing, /about and the coming-soon pages.
+// /faq, /packages, /about and the coming-soon pages.
 import { closingCta, faqDataRule, faqList, structuredFaqList } from "./faq";
 import {
   list,
@@ -57,7 +57,7 @@ const cell = obj(
   "note",
 );
 
-export const pricingPage = singleton("pricingPage", "Pricing", [
+export const pricingPage = singleton("pricingPage", "Packages", [
   seoField,
   str("title", "Heading"),
   txt("standfirst", "Standfirst"),

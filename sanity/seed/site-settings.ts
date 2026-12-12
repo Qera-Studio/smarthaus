@@ -55,7 +55,7 @@ export const SITE_SETTINGS: SiteSettings = {
   },
   pageLinks: [
     { href: "/solutions", label: "Solutions" },
-    { href: "/pricing", label: "Pricing" },
+    { href: "/packages", label: "Packages" },
     { href: "/about", label: "About" },
     { href: "/faq", label: "FAQs" },
     { href: "/blog", label: "Articles" },

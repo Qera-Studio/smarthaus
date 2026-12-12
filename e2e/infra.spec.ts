@@ -204,7 +204,7 @@ test.describe("forced colours @forced-colors", () => {
 
 // Runs only in the zoom-200 project: a 1440px laptop at 200% zoom.
 test.describe("200% zoom @zoom", () => {
-  for (const route of ["/contact", "/privacy", "/terms", "/faq", "/pricing"]) {
+  for (const route of ["/contact", "/privacy", "/terms", "/faq", "/packages"]) {
     test(`${route} fits the width at 200% zoom`, async ({ page }) => {
       await page.goto(route);
       const overflow = await page.evaluate(

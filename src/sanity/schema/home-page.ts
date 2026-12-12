@@ -228,7 +228,7 @@ export const homePage = singleton(
     ),
     group(
       "pricing",
-      obj("pricing", "Pricing teaser", [
+      obj("pricing", "Packages teaser", [
         str("heading", "Heading"),
         txt("standfirst", "Standfirst"),
         str("compareCta", "Compare button"),
@@ -250,7 +250,7 @@ export const homePage = singleton(
     { name: "connectivity", title: "Connectivity" },
     { name: "process", title: "Process" },
     { name: "care", title: "Maintenance" },
-    { name: "pricing", title: "Pricing" },
+    { name: "pricing", title: "Packages" },
     { name: "enquiry", title: "Enquiry" },
     { name: "articles", title: "Articles" },
     { name: "seo", title: "Search" },

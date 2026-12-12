@@ -7,7 +7,7 @@ import { usePage } from "../../lib/use-page";
 
 /**
  * Every internal link on the site: next/link, kept in the page's language, so
- * a link on an Arabic page stays in Arabic (/ar/pricing). Another site, a
+ * a link on an Arabic page stays in Arabic (/ar/packages). Another site, a
  * fragment, a phone number and a file are left as they are (localePath). The
  * links Sanity holds go through it too.
  *

@@ -1,4 +1,5 @@
-import { cardLine, PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
+import { CARD_FIRST, cardLine, PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
+import ARABIC from "../../../../sanity/seed/ar/pricingPage.json";
 
 const { comparison: COMPARISON, faqs: PRICING_FAQS, tiers: PRICING_TIERS } = PRICING_PAGE;
 
@@ -86,14 +87,35 @@ describe("pricing tiers", () => {
     expect(PRICING_PAGE.priceLabel).toBe("Starting from");
   });
 
+  // A card shows its first six lines (2026-12-12), so lighting, climate,
+  // curtains, the lock and the cameras lead; the rest keep the table's order.
   it("lists on each card exactly the devices the table gives it, then installation", () => {
+    const ordered = [
+      ...CARD_FIRST.map((id) => rows().find((r) => r.id === id)!),
+      ...rows().filter((r) => !CARD_FIRST.includes(r.id)),
+    ];
     PRICING_TIERS.forEach((tier, i) => {
-      const expected = rows()
+      const expected = ordered
         .filter((r) => r.id !== "installation" && r.values[i]!.included)
         .map((r) => r.values[i]!.note);
       const counts = tier.includes.slice(0, -1).map((line) => line.match(/^(\d+) /)?.[1] ?? "1");
       expect({ tier: tier.id, counts }).toEqual({ tier: tier.id, counts: expected });
       expect(tier.includes.at(-1)).toBe("Installation and configuration");
+    });
+  });
+
+  it("keeps the Arabic card lines on their English lines, by count", () => {
+    const arabic = ARABIC as Record<string, string>;
+    PRICING_TIERS.forEach((tier, t) => {
+      tier.includes.forEach((line, j) => {
+        const count = (text: string) => text.match(/^(\d+) /)?.[1] ?? null;
+        expect([tier.id, j, count(arabic[`tiers[${t}].includes[${j}]`]!)]).toEqual([
+          tier.id,
+          j,
+          count(line),
+        ]);
+      });
+      expect(arabic[`tiers[${t}].includes[${tier.includes.length}]`]).toBeUndefined();
     });
   });
 

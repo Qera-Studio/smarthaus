@@ -151,7 +151,7 @@ test.describe("from lg", () => {
   });
 
   // A button lays out as an inline block, which set "Solutions" a pixel
-  // above "Pricing" and "About" (found 2026-12-04).
+  // above "Packages" and "About" (found 2026-12-04).
   test("Solutions, a button, sits level with the links beside it", async ({ page }) => {
     const tops = await header(page)
       .locator("nav > ul > li > :first-child > span")
@@ -353,7 +353,7 @@ test.describe("from lg", () => {
     await trigger(page).focus();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Pricing" }).first()).toBeFocused();
+    await expect(page.getByRole("link", { name: "Packages" }).first()).toBeFocused();
   });
 
   test("under reduced motion it opens at once", async ({ page }) => {

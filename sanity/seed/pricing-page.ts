@@ -265,10 +265,21 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
 
 const DEVICES = SYSTEMS.flatMap((system) => system.devices);
 
+/**
+ * A card shows its first six lines (PricingTiers, Shivanshu, 2026-12-12), so
+ * these lead, as what a buyer looks for first; the rest follow in the table's
+ * order. The Arabic (ar/pricingPage.json) is keyed by line, in this order.
+ */
+export const CARD_FIRST = ["lighting-keypads", "ac-thermostats", "curtains", "smart-lock", "cctv"];
+const CARD_ORDER = [
+  ...CARD_FIRST.map((id) => DEVICES.find((d) => d.id === id)!),
+  ...DEVICES.filter((d) => !CARD_FIRST.includes(d.id)),
+];
+
 const TIERS: PricingTier[] = PACKAGES.map(({ index, ...tier }) => ({
   ...tier,
   includes: [
-    ...DEVICES.filter((d) => d.counts[index]! > 0).map((d) => cardLine(d, d.counts[index]!)),
+    ...CARD_ORDER.filter((d) => d.counts[index]! > 0).map((d) => cardLine(d, d.counts[index]!)),
     INSTALLATION.feature,
   ],
 }));

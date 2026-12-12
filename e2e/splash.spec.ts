@@ -253,8 +253,8 @@ test("never shows twice in a tab: not on a reload", async ({ page }) => {
 test("never shows twice in a tab: not on a soft navigation", async ({ page }) => {
   await page.goto("/contact");
   await expect(html(page)).toHaveAttribute("data-splash", "done", { timeout: GONE_WITHIN });
-  await page.getByRole("contentinfo").getByRole("link", { name: "Pricing" }).first().click();
-  await expect(page).toHaveURL(/\/pricing$/);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Packages" }).first().click();
+  await expect(page).toHaveURL(/\/packages$/);
   await expect(html(page)).toHaveAttribute("data-splash", "done");
   await expect(splash(page)).toBeHidden();
 });

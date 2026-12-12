@@ -22,7 +22,7 @@ export type NavLink = {
  */
 export const NAV_LINKS: readonly NavLink[] = [
   { href: "/solutions", label: "Solutions" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/packages", label: "Packages" },
   { href: "/about", label: "About" },
 ] as const;
 

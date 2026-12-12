@@ -48,11 +48,13 @@ const en = {
 
   // The nav, the bars and the footer.
   nav: { primary: "Primary", openMenu: "Open menu", closeMenu: "Close menu" },
-  navLinks: { "/solutions": "Solutions", "/pricing": "Pricing", "/about": "About" } as Record<
+  navLinks: { "/solutions": "Solutions", "/packages": "Packages", "/about": "About" } as Record<
     string,
     string
   >,
   bookVisit: "Book a site visit",
+  // Under a package card's first lines (PricingTiers).
+  moreIncludes: (count: number) => `and ${count} more in the comparison`,
   contactBar: "Contact Smarthaus",
   previousContact: "Previous contact",
   nextContact: "Next contact",
@@ -212,8 +214,9 @@ const ar: Ui = {
   notFoundBody: "يبدو أن هذه الصفحة غير موجودة.",
 
   nav: { primary: "القائمة الرئيسية", openMenu: "افتح القائمة", closeMenu: "أغلق القائمة" },
-  navLinks: { "/solutions": "الحلول", "/pricing": "الأسعار", "/about": "من نحن" },
+  navLinks: { "/solutions": "الحلول", "/packages": "الباقات", "/about": "من نحن" },
   bookVisit: "احجز زيارة للموقع",
+  moreIncludes: (count: number) => `و${count} غيرها في جدول المقارنة`,
   contactBar: "تواصل مع Smarthaus",
   previousContact: "وسيلة التواصل السابقة",
   nextContact: "وسيلة التواصل التالية",

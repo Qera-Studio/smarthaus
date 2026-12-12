@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { PRICING_PAGE } from "../sanity/seed/pricing-page";
 import {
   expectAccessible,
   expectHydrated,
@@ -8,7 +9,7 @@ import {
 } from "./checks";
 
 /**
- * The /pricing page: four cards, then the comparison.
+ * The /packages page (/pricing until 2026-12-12): four cards, then the comparison.
  *
  * What the unit suite cannot see is here: that the sticky feature column and
  * the sideways scroll only exist in a real layout, that the page itself never
@@ -27,11 +28,33 @@ const comparison = (page: import("@playwright/test").Page) =>
 // in the run). These tests are about the page; the banner has its own suite.
 test.beforeEach(async ({ page }) => {
   await withConsentDecided(page);
-  await page.goto("/pricing");
+  await page.goto("/packages");
+});
+
+// Pricing became Packages (Shivanshu, 2026-12-12); the old address still lands.
+for (const [from, to] of [
+  ["/pricing", "/packages"],
+  ["/ar/pricing", "/ar/packages"],
+] as const) {
+  test(`sends ${from} on to ${to}, permanently`, async ({ page }) => {
+    const response = await page.request.get(from, { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers()["location"]).toBe(to);
+  });
+}
+
+// Shivanshu, 2026-12-12: a summary and the top five or six, the rest in the table.
+test("shows each card's first six lines and counts the rest", async ({ page }) => {
+  for (const tier of PRICING_PAGE.tiers) {
+    const name = page.getByRole("heading", { level: 2, name: tier.name, exact: true });
+    const card = page.locator("li").filter({ has: name });
+    await expect(card.locator("ul > li")).toHaveText(tier.includes.slice(0, 6));
+    await expect(card).toContainText(`and ${tier.includes.length - 6} more in the comparison`);
+  }
 });
 
 test("responds 200, with one h1 and the comparison under an h2", async ({ page }) => {
-  const response = await page.goto("/pricing");
+  const response = await page.goto("/packages");
   expect(response?.status()).toBe(200);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: "Smart home packages" })).toBeVisible();
@@ -208,6 +231,6 @@ test("the homepage's comparison button now lands here", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Compare the packages" })).toHaveAttribute(
     "href",
-    "/pricing",
+    "/packages",
   );
 });

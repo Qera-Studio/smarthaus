@@ -9,7 +9,7 @@ import { pageMetadata, seoInput } from "../../../lib/metadata";
 import { getPricingPage } from "../../../sanity/content";
 import { requestLocale } from "../../../lib/request-locale";
 
-const PATH = "/pricing";
+const PATH = "/packages";
 
 /**
  * "Show in search" on the pricing document decides the robots line and the
@@ -22,7 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The pricing page: the four package cards, the device table, the deck's
+ * The packages page (at /pricing until 2026-12-12, which now redirects here):
+ * the four package cards, the device table, the deck's
  * package notes, then the questions a price raises.
  *
  * Not LegalPage. That shell brings a table-of-contents rail and a prose column

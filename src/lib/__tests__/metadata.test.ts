@@ -133,7 +133,7 @@ describe("every page's metadata", () => {
 
   it("finds the pages, so the sweep below is not vacuous", () => {
     expect(all.map(([route]) => route)).toEqual(
-      expect.arrayContaining(["/", "/contact", "/accessibility", "/privacy", "/pricing"]),
+      expect.arrayContaining(["/", "/contact", "/accessibility", "/privacy", "/packages"]),
     );
   });
 

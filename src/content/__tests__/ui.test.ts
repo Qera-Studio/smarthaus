@@ -25,6 +25,7 @@ const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
   ],
   said: [["Cameras", "Lights on arrival", "a camera sees a car", "the lights come on", "Body."]],
   minRead: [[1], [2], [4], [5]],
+  moreIncludes: [[3], [5], [7], [11]],
   minutes: [[1], [2], [4], [5]],
   found: [[0], [1], [2], [3], [10], [11]],
   scrollableNamed: [["Providers"]],

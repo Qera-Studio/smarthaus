@@ -257,7 +257,7 @@ test.describe("on a wide screen", () => {
 
 // Every page, since the bar lives in the root layout: above the nav, never
 // inside main, so the skip link still lands past it.
-for (const route of ["/about", "/pricing", "/faq", "/privacy", "/terms", "/solutions"]) {
+for (const route of ["/about", "/packages", "/faq", "/privacy", "/terms", "/solutions"]) {
   test(`${route}: the bar is the first thing on the page, outside main`, async ({ page }) => {
     await page.goto(route);
     await expect(bar(page)).toBeVisible();
@@ -306,7 +306,7 @@ test("WhatsApp opens in a new tab with the page it was sent from, and follows th
   await expect(whatsapp).toHaveAttribute("href", /\?text=.*smarthaus\.ae$/);
   // A soft navigation: the bar is in the layout and is not rendered again.
   await expectHydrated(page);
-  await page.getByRole("contentinfo").getByRole("link", { name: "Pricing" }).first().click();
-  await expect(page).toHaveURL(/\/pricing$/);
-  await expect(whatsapp).toHaveAttribute("href", /smarthaus\.ae%2Fpricing$/);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Packages" }).first().click();
+  await expect(page).toHaveURL(/\/packages$/);
+  await expect(whatsapp).toHaveAttribute("href", /smarthaus\.ae%2Fpackages$/);
 });

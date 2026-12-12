@@ -776,8 +776,8 @@ test.describe("the opening, from the Solutions menu", () => {
 
     test("closes the menu behind any link it follows", async ({ page }) => {
       await page.getByRole("button", { name: "Open menu" }).click();
-      await header(page).getByRole("link", { name: "Pricing", exact: true }).tap();
-      await expect(page).toHaveURL("/pricing");
+      await header(page).getByRole("link", { name: "Packages", exact: true }).tap();
+      await expect(page).toHaveURL("/packages");
       await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
     });
   });

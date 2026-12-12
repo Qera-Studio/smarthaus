@@ -1,4 +1,4 @@
-// A question and its answer, shared by /faq, /pricing and /about.
+// A question and its answer, shared by /faq, /packages and /about.
 import { FAQ_DATA_BUDGET, faqDataSize } from "../../lib/faq-data";
 import { list, obj, optional, paragraphs, plain, str, txt, type SchemaField } from "./primitives";
 

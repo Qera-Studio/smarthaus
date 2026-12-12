@@ -72,7 +72,7 @@ for (const path of PAGES) {
 
 test.describe("what has a direction, in Arabic", () => {
   test("the nav starts at the right: the logo is on the right of the menu", async ({ page }) => {
-    await page.goto("/ar/pricing");
+    await page.goto("/ar/packages");
     const logo = (await page.getByRole("link", { name: t.logoHome }).first().boundingBox())!;
     const width = page.viewportSize()!.width;
     expect(logo.x + logo.width / 2).toBeGreaterThan(width / 2);

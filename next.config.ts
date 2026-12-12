@@ -53,6 +53,10 @@ const nextConfig: NextConfig = {
       { source: "/en", destination: "/", permanent: true },
       { source: "/en/:path*", destination: "/:path*", permanent: true },
       { source: "/apple-touch-icon.png", destination: "/apple-icon.png", permanent: true },
+      // Pricing became Packages (Shivanshu, 2026-12-12); old links and search
+      // results keep working.
+      { source: "/pricing", destination: "/packages", permanent: true },
+      { source: "/ar/pricing", destination: "/ar/packages", permanent: true },
       {
         source: "/apple-touch-icon-precomposed.png",
         destination: "/apple-icon.png",

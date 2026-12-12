@@ -41,7 +41,7 @@ export function localePath(path: string, locale: Locale): string {
 /**
  * A pathname's locale, and the path it would have in English. An English page
  * is built at /en/... and served at its own path by a rewrite, and while it
- * is prerendered usePathname() says /en/pricing, not /pricing: so /en is
+ * is prerendered usePathname() says /en/packages, not /packages: so /en is
  * read as English and dropped too, or a link built from it carries /en into
  * the page (found 2026-12-04 in the WhatsApp message, and aria-current).
  */

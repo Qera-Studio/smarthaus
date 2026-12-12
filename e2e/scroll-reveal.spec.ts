@@ -151,8 +151,8 @@ test.describe("on the homepage", () => {
 });
 
 test.describe("elsewhere", () => {
-  test("/pricing shares the tier cards, and nothing on it ever waits", async ({ page }) => {
-    await page.goto("/pricing");
+  test("/packages shares the tier cards, and nothing on it ever waits", async ({ page }) => {
+    await page.goto("/packages");
     await expectHydrated(page);
     await expect(marked(page).first()).toHaveAttribute("data-reveal", "");
     await expect(waiting(page)).toHaveCount(0);

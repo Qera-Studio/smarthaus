@@ -76,7 +76,7 @@ test("the skip link moves the next Tab into the main content", async ({ page }) 
 // hidden from md up and take no stop here.
 //
 // 2026-10-28: focus on Solutions opens its menu, and the eight solutions are
-// the next stops, before Pricing (e2e/nav-menu.spec.ts).
+// the next stops, before Packages (e2e/nav-menu.spec.ts).
 test("the header reads in order: skip, the contact bar and its language, home, every nav link, then the CTA", async ({
   page,
 }) => {
@@ -112,7 +112,7 @@ test("the header reads in order: skip, the contact bar and its language, home, e
   }
 });
 
-for (const route of ["/", "/contact", "/pricing"]) {
+for (const route of ["/", "/contact", "/packages"]) {
   test(`${route}: Tab walks the whole page to the footer without a trap`, async ({ page }) => {
     await page.goto(route);
     await expectHydrated(page);

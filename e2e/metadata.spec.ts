@@ -15,7 +15,7 @@ const INDEXABLE = [
   "/about",
   "/accessibility",
   "/blog",
-  "/pricing",
+  "/packages",
   "/faq",
   // Reviewed and approved as written; in search since 2026-11-20.
   "/solutions/cameras",

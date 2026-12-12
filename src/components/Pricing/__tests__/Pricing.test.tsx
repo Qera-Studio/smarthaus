@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 
 import { Pricing } from "../Pricing";
-import { formatPrice } from "../../PricingTiers/PricingTiers";
+import { CARD_LINES, formatPrice } from "../../PricingTiers/PricingTiers";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { renderServer } from "../../../__tests__/helpers/server";
 
@@ -76,6 +76,31 @@ describe("Pricing", () => {
         "/contact",
       );
     }
+  });
+
+  // Shivanshu, 2026-12-12: a summary and the top five or six, the rest left
+  // to the table. Luxe listed 17, and every card on its row grew to match.
+  it("shows each card's first six lines and counts the rest", async () => {
+    await renderServer(<Pricing />);
+    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
+    cards.forEach((card, i) => {
+      const { includes } = PRICING_PAGE.tiers[i]!;
+      const lines = within(card)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent);
+      expect(lines).toEqual(includes.slice(0, CARD_LINES));
+      expect(
+        within(card).getByText(`and ${includes.length - CARD_LINES} more in the comparison`),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("sends the comparison button to /packages, the page's address since 2026-12-12", async () => {
+    await renderServer(<Pricing />);
+    expect(screen.getByRole("link", { name: "Compare the packages" })).toHaveAttribute(
+      "href",
+      "/packages",
+    );
   });
 
   /**

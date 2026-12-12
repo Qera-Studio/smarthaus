@@ -188,7 +188,7 @@ test("carries its questions as FAQPage structured data, now the free visit is co
 });
 
 test("the page quotes no price", async ({ page }) => {
-  // The prices are on /pricing, the one place they change.
+  // The prices are on /packages, the one place they change.
   await expect(page.locator("main")).not.toContainText(/AED|\d,\d{3}/);
   const answers = (await page.locator("details p").allTextContents()).join(" ");
   expect(answers).not.toMatch(/AED|\d,\d{3}/);

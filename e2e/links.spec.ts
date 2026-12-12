@@ -8,7 +8,7 @@ import { test, expect } from "./fixtures";
  *
  * Desktop Chrome only: the link set is the same markup on every device.
  */
-const PAGES = ["/", "/contact", "/pricing", "/faq", "/privacy", "/terms", "/accessibility"];
+const PAGES = ["/", "/contact", "/packages", "/faq", "/privacy", "/terms", "/accessibility"];
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "Desktop Chrome", "the links are identical on every device");
