@@ -42,6 +42,7 @@ export async function expectAccessible(page: Page, options: { include?: string }
   let builder = new AxeBuilder({ page });
   if (options.include) builder = builder.include(options.include);
   const { violations } = await builder.analyze();
+  await leaveMeasuredContrast(page, violations);
   if (violations.length > 0) {
     await test.info().attach("axe violations", {
       body: JSON.stringify(violations, null, 2),
@@ -57,6 +58,40 @@ export async function expectAccessible(page: Page, options: { include?: string }
     ),
     "axe violations",
   ).toEqual([]);
+}
+
+/**
+ * The nav's links at rest, from lg, on the homepage's dark hero. axe measures
+ * them against the page's light ground, since the hero's glass is drawn
+ * beneath the page where it does not look, and fails them at 1.1:1 though
+ * they read at 4.5:1 or better on the glass. e2e/nav-hero-contrast.spec.ts
+ * measures what is painted under each, so their colour-contrast results, and
+ * only those, are left to it; every other rule still runs on them.
+ */
+export const NAV_OVER_HERO = "[data-site-nav] ul:not([data-menu-panel] *) > li > :is(a, button)";
+
+async function leaveMeasuredContrast(
+  page: Page,
+  violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"],
+) {
+  const contrast = violations.find((violation) => violation.id === "color-contrast");
+  if (!contrast) return;
+  const measured = await page.evaluate(
+    ({ targets, selector }) => {
+      const nav = document.querySelector("[data-site-nav]");
+      const overHero =
+        matchMedia("(min-width: 1024px)").matches &&
+        document.querySelector("[data-hero]") !== null &&
+        nav !== null &&
+        !nav.hasAttribute("data-stuck");
+      return targets.map(
+        (target) => overHero && Boolean(document.querySelector(target)?.closest(selector)),
+      );
+    },
+    { targets: contrast.nodes.map((node) => String(node.target[0])), selector: NAV_OVER_HERO },
+  );
+  contrast.nodes = contrast.nodes.filter((_, i) => !measured[i]);
+  if (contrast.nodes.length === 0) violations.splice(violations.indexOf(contrast), 1);
 }
 
 /**
