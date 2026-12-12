@@ -33,6 +33,27 @@ describe("cloudApi", () => {
   };
   const sentBody = () => JSON.parse(fetchSpy.mock.calls[0][1].body);
 
+  it("gives up on a Meta that does not answer in time", async () => {
+    fetchSpy = jest.spyOn(global, "fetch").mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+        }),
+    );
+    await expect(
+      cloudApi(TOKEN, "1234567890", 20)("971500000001", { text: "hi" }),
+    ).rejects.toThrow();
+  });
+
+  it("waits ten seconds for Meta by default", async () => {
+    const timeout = jest.spyOn(AbortSignal, "timeout");
+    meta({ messages: [{ id: "wamid.1" }] });
+    await cloudApi(TOKEN, "1234567890")("971500000001", { text: "hi" });
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    expect(fetchSpy.mock.calls[0][1].signal).toBe(timeout.mock.results[0]!.value);
+    timeout.mockRestore();
+  });
+
   it("posts to the number's messages endpoint with the token, never cached", async () => {
     meta({ messages: [{ id: "wamid.1" }] });
     await cloudApi(TOKEN, "1234567890")("971500000001", { text: "hi" });
@@ -240,6 +261,18 @@ describe("inbound", () => {
       entry: [{ changes: [{ value: { statuses: [{ id: "w", status: "read", ...extra }] } }] }],
     };
     expect(inbound(payload).statuses).toEqual([{ id: "w", status: "read" }]);
+  });
+
+  it("skips what was sent to another number, when told which is ours", () => {
+    const sentTo = (number: string, from: string) => ({
+      metadata: { phone_number_id: number },
+      messages: [{ from, id: `wamid.${from}`, type: "text", text: { body: "hi" } }],
+    });
+    const payload = {
+      entry: [{ changes: [{ value: sentTo("123", STAFF) }, { value: sentTo("999", VISITOR) }] }],
+    };
+    expect(inbound(payload, "123").messages.map((m) => m.from)).toEqual([STAFF]);
+    expect(inbound(payload).messages).toHaveLength(2);
   });
 
   it("reads a message that answers nothing as having no replyTo", () => {

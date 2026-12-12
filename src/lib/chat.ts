@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { ui } from "../content/ui";
 import {
@@ -35,8 +35,12 @@ export const MAX_MESSAGES = 60;
 const TTL = 7 * 24 * 60 * 60;
 /** Meta's customer service window: free text only within 24 hours of their last message. */
 const WINDOW_MS = 24 * 60 * 60_000;
-/** Two chats sent to staff within this of each other need a swipe to be told apart. */
-export const AMBIGUOUS_MS = 30 * 60_000;
+
+/** Numbers the chat number may write to first in a day, across every chat: each one is paid. */
+export const HANDOFFS_PER_DAY = 30;
+const DAY = 24 * 60 * 60;
+/** Messages relayed an hour from one number writing to the chat number. */
+export const WHATSAPP_PER_HOUR = 30;
 
 /** The approved templates, for when the window is shut. Their wording: docs/runbooks/chat-box.md. */
 export const STAFF_TEMPLATE = "website_chat";
@@ -72,13 +76,46 @@ const key = {
   /** The website chat a number was given in, for staff's label only. */
   handoff: (phone: string) => `handoff:${phone}`,
   seen: (wamid: string) => `seen:${wamid}`,
+  /** A number the chat number wrote to first, this week. */
+  written: (phone: string) => `written:${phone}`,
   /** The chat a reply without a swipe goes to, "id at": the last one sent to staff. */
   staffLast: "staff:last",
-  /** The chat sent to staff before it, "id at": while recent, a reply must be swiped. */
+  /** The chat sent to staff before it, "id at". */
   staffOther: "staff:other",
   /** When staff last wrote to the chat number, which opens their window. */
   staffAt: "staff:at",
+  /** The chat staff last answered, "id at". */
+  staffAnswered: "staff:answered",
 };
+
+/**
+ * One more against a limit every server instance shares, in a window that
+ * starts with the first; false once past it. The routes' own limiters are per
+ * instance, so they slow one client down but cap nothing.
+ */
+export async function allow(chat: Chat, name: string, limit: number, seconds: number) {
+  // Keyed, as what it counts is often an address, and four billion of those are quickly tried.
+  const counter = `rate:${createHmac("sha256", chat.appSecret).update(name).digest("hex").slice(0, 32)}`;
+  const [count] = await chat.redis([
+    ["INCR", counter],
+    ["EXPIRE", counter, seconds, "NX"],
+  ]);
+  return Number(count) <= limit;
+}
+
+/**
+ * A call from a page on another site, which the chat's routes refuse. Its
+ * page can send JSON only after asking first, which nothing here answers, and
+ * a browser says where a call came from; anything else is not a browser, and
+ * the limits are for that.
+ */
+export function fromElsewhere(request: Request): Response | null {
+  if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) {
+    return new Response(null, { status: 415 });
+  }
+  const site = request.headers.get("sec-fetch-site");
+  return site && site !== "same-origin" ? new Response(null, { status: 403 }) : null;
+}
 
 const expire = (id: string): Command[] =>
   [key.messages(id), key.ticks(id), key.info(id)].map((k) => ["EXPIRE", k, TTL]);
@@ -162,11 +199,17 @@ async function understand(chat: Chat, text: string): Promise<Understood> {
   };
 }
 
-/** Each of a translated template's two values: two of them have to fit Meta's 1024. */
-const TEMPLATE_PART = 400;
-const clip = (text: string) => {
+/**
+ * How much of a message each way to staff carries. A template's whole body
+ * must fit Meta's 1024, its own words and the lead included; a text,
+ * WhatsApp's 4096. A WhatsApp visitor can send 4096 on their own.
+ */
+const PART = { translated: 400, template: 800, text: 1900 };
+/** Controls that reorder text, which could show staff a number backwards. */
+const plain = (text: string) => text.replace(/[\u202A-\u202E\u2066-\u2069]/g, "");
+const clip = (text: string, size: number) => {
   const chars = Array.from(text);
-  return chars.length > TEMPLATE_PART ? `${chars.slice(0, TEMPLATE_PART - 1).join("")}…` : text;
+  return chars.length > size ? `${chars.slice(0, size - 1).join("")}…` : text;
 };
 
 /**
@@ -186,42 +229,49 @@ async function toStaff(
   text: string,
   english: string | null = null,
 ) {
+  [lead, text, english] = [plain(lead), plain(text), english && plain(english)];
   const [staffAt, last] = await chat.redis([
     ["GET", key.staffAt],
     ["GET", key.staffLast],
   ]);
   const open = chat.now() - Number(staffAt ?? 0) < WINDOW_MS;
+  let wamid: string;
   try {
-    const wamid = await chat.send(
+    wamid = await chat.send(
       chat.staff,
       open
         ? {
             text: `New website message (${lead})\n\n\n${
-              english ? `Original text:\n${text}\n\nTranslated text:\n${english}` : text
+              english
+                ? `Original text:\n${clip(text, PART.text)}\n\nTranslated text:\n${clip(english, PART.text)}`
+                : clip(text, PART.text)
             }`,
           }
         : english
           ? {
               template: STAFF_TRANSLATED_TEMPLATE,
               language: "en",
-              params: [lead, clip(text), clip(english)],
+              params: [lead, clip(text, PART.translated), clip(english, PART.translated)],
             }
-          : { template: STAFF_TEMPLATE, language: "en", params: [lead, text] },
+          : { template: STAFF_TEMPLATE, language: "en", params: [lead, clip(text, PART.template)] },
     );
-    const previous = typeof last === "string" ? last : null;
-    await chat.redis([
-      ["SET", key.wamid(wamid), `${id} ${messageId}`, "EX", TTL],
-      ["SET", key.staffLast, `${id} ${chat.now()}`, "EX", TTL],
-      ...(previous && !previous.startsWith(`${id} `)
-        ? [["SET", key.staffOther, previous, "EX", TTL]]
-        : []),
-    ]);
-    return true;
   } catch (error) {
     console.error("[chat] relay to staff failed", error);
     await chat.redis([["HSET", key.ticks(id), `${messageId}.failed`, "1"], ...expire(id)]);
     return false;
   }
+  // Staff have it now: a store failure costs its ticks and its swipe, never a second copy.
+  const previous = typeof last === "string" ? last : null;
+  await chat
+    .redis([
+      ["SET", key.wamid(wamid), `${id} ${messageId}`, "EX", TTL],
+      ["SET", key.staffLast, `${id} ${chat.now()}`, "EX", TTL],
+      ...(previous && !previous.startsWith(`${id} `)
+        ? [["SET", key.staffOther, previous, "EX", TTL]]
+        : []),
+    ])
+    .catch((error: unknown) => console.error("[chat] recording a relay failed", error));
+  return true;
 }
 
 export type Posted =
@@ -235,9 +285,11 @@ export async function post(
   chat: Chat,
   input: { id?: string | undefined; text: string; page: string; locale: Locale },
 ): Promise<Posted> {
-  const id = isChatId(input.id) ? input.id : randomUUID();
-  const [stored] = await chat.redis([["LRANGE", key.messages(id), 0, -1]]);
+  const given = isChatId(input.id) ? input.id : null;
+  const [stored] = given ? await chat.redis([["LRANGE", key.messages(given), 0, -1]]) : [null];
   const messages = parse(stored);
+  // Only a chat that exists is carried on: an id from elsewhere would let its chooser read along.
+  const id = given && messages.length ? given : randomUUID();
   if (messages.length >= MAX_MESSAGES) return { ok: false, error: "full" };
 
   const message: Message = { id: randomUUID(), from: "user", text: input.text, at: chat.now() };
@@ -293,7 +345,8 @@ export async function read(chat: Chat, id: string): Promise<ChatView | null> {
 
 /**
  * The visitor asked to carry on in WhatsApp: the chat number writes to them
- * first, with the approved template, as the alias. Once per chat.
+ * first, with the approved template, as the alias. Once per chat, once a week
+ * per number, and at most HANDOFFS_PER_DAY numbers a day.
  *
  * The number is never joined to this chat: nobody has shown it is theirs, and
  * joined, a stranger's reply to our message would appear in the box of
@@ -310,30 +363,48 @@ export async function handOff(
     ["HGETALL", key.info(id)],
   ]);
   if (!parse(stored).length) return "missing";
-  const { locale, handoff: already } = fields(info);
-  if (already) return "sent";
+  // Claimed before sending, so two taps at once send one message.
+  const [claimed] = await chat.redis([["HSETNX", key.info(id), "handoff", "1"]]);
+  if (!claimed) return "sent";
   const to = phone.replace(/^\+/, "");
-  const language: Locale = locale === "ar" ? "ar" : "en";
-  try {
-    await chat.send(to, { template: HANDOFF_TEMPLATE, language, params: [chat.alias[language]] });
-  } catch (error) {
-    console.error("[chat] hand-off failed", error);
-    return "failed";
+  const language: Locale = fields(info).locale === "ar" ? "ar" : "en";
+  const [fresh] = await chat.redis([["SET", key.written(to), "1", "NX", "EX", TTL]]);
+  const unclaim = (): Command[] => [
+    ["HDEL", key.info(id), "handoff"],
+    ...(fresh === null ? [] : [["DEL", key.written(to)]]),
+  ];
+  if (fresh !== null) {
+    try {
+      if (!(await allow(chat, "handoffs", HANDOFFS_PER_DAY, DAY))) throw new Error("day's cap");
+      await chat.send(to, {
+        template: HANDOFF_TEMPLATE,
+        language,
+        params: [chat.alias[language]],
+      });
+    } catch (error) {
+      console.error("[chat] hand-off failed", error);
+      await chat.redis(unclaim());
+      return "failed";
+    }
   }
   const note: Message = { id: randomUUID(), from: "note", text: HANDOFF_NOTE, at: chat.now() };
-  await chat.redis([
-    ["HSET", key.info(id), "handoff", "1"],
-    ["RPUSH", key.handoff(to), ref(id)],
-    ["EXPIRE", key.handoff(to), TTL],
-    ["RPUSH", key.messages(id), JSON.stringify(note)],
-    ...expire(id),
-  ]);
+  // Sent now: a store failure costs the note and staff's label, never a second message.
+  await chat
+    .redis([
+      ["RPUSH", key.handoff(to), ref(id)],
+      ["EXPIRE", key.handoff(to), TTL],
+      ["RPUSH", key.messages(id), JSON.stringify(note)],
+      ...expire(id),
+    ])
+    .catch((error: unknown) => console.error("[chat] recording a hand-off failed", error));
   await toStaff(
     chat,
     id,
     note.id,
     `${ref(id)} · asked to carry on in WhatsApp, +${to}`,
-    "We wrote to them from this number as you. Their answer arrives here as a WhatsApp chat of its own.",
+    fresh === null
+      ? "We wrote to this number for another chat this week, so not again. Their answer arrives here as a WhatsApp chat of its own."
+      : "We wrote to them from this number as you. Their answer arrives here as a WhatsApp chat of its own.",
   );
   return "sent";
 }
@@ -370,24 +441,35 @@ async function tellStaff(chat: Chat, text: string) {
 }
 
 /**
- * A staff member's message: to the chat they swiped, else to the last one
- * sent to them. Unless another chat was sent to them in the last half hour:
- * then an unswiped reply could reach the wrong person, so it reaches nobody
- * and staff are asked to swipe.
+ * A staff member's message: to the chat they swiped. Unswiped, to the chat
+ * they last answered, while it is the only one to have written since they
+ * last did; the first answer to a chat, while it is the only one at all.
+ * Anything else could be the wrong person, so it reaches nobody and staff are
+ * asked to swipe: someone writing "hi" after a real visitor must never get
+ * the answer meant for them.
  */
 async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
-  const [, last, other, swiped] = await chat.redis([
+  const [, last, other, answered, swiped] = await chat.redis([
     ["SET", key.staffAt, String(chat.now()), "EX", TTL],
     ["GET", key.staffLast],
     ["GET", key.staffOther],
+    ["GET", key.staffAnswered],
     ...(m.replyTo ? [["GET", key.wamid(m.replyTo)]] : []),
   ]);
   const swipedId = (swiped as string | null | undefined)?.split(" ")[0];
   const lastId = (last as string | null)?.split(" ")[0];
   if (!swipedId && !lastId) return;
   if (!m.text) return tellStaff(chat, "Only text reaches the website chat.");
-  const otherAt = Number((other as string | null)?.split(" ")[1] ?? -Infinity);
-  if (!swipedId && chat.now() - otherAt < AMBIGUOUS_MS) {
+  if (m.replyTo && !swipedId) {
+    return tellStaff(
+      chat,
+      "The message you swiped is from no open chat, so this reached nobody. A chat closes a week after its last message.",
+    );
+  }
+  const [answeredId, answeredAt] = ((answered as string | null) ?? "").split(" ");
+  const otherAt = Number((other as string | null)?.split(" ")[1] ?? 0);
+  const clear = otherAt <= Number(answeredAt ?? 0) && (answeredId === lastId || !answeredId);
+  if (!swipedId && !clear) {
     return tellStaff(
       chat,
       "Two chats are open, so this reached nobody. Swipe the message you are answering and send it again.",
@@ -404,7 +486,11 @@ async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
     at: chat.now(),
     ...(arabic ? { translated: true as const } : {}),
   };
-  await chat.redis([["RPUSH", key.messages(id), JSON.stringify(message)], ...expire(id)]);
+  await chat.redis([
+    ["RPUSH", key.messages(id), JSON.stringify(message)],
+    ["SET", key.staffAnswered, `${id} ${chat.now()}`, "EX", TTL],
+    ...expire(id),
+  ]);
   // Away from the box, the label travels inside the text.
   const out = arabic ? `${arabic}\n\n${ui("ar").chat.translated}` : m.text;
   if (phone && chat.now() - Number(waAt ?? 0) < WINDOW_MS) {
@@ -429,11 +515,17 @@ async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
  */
 async function fromVisitor(chat: Chat, m: Inbound["messages"][number]) {
   if (!m.text) return;
-  const [known, claims] = await chat.redis([
+  // ponytail: past the limit a message is dropped, not kept; a person never writes this much.
+  if (!(await allow(chat, `whatsapp:${m.from}`, WHATSAPP_PER_HOUR, 60 * 60))) return;
+  const [chatOf, claims] = await chat.redis([
     ["GET", key.visitor(m.from)],
     ["LRANGE", key.handoff(m.from), 0, -1],
   ]);
-  const id = typeof known === "string" ? known : randomUUID();
+  const [held] =
+    typeof chatOf === "string" ? await chat.redis([["LLEN", key.messages(chatOf)]]) : [0];
+  // A full chat starts another, as the box does.
+  const known = typeof chatOf === "string" && Number(held) < MAX_MESSAGES ? chatOf : null;
+  const id = known ?? randomUUID();
   const message: Message = { id: randomUUID(), from: "user", text: m.text, at: chat.now() };
   const { english, speaks, lead } = await understand(chat, m.text);
   await chat.redis([

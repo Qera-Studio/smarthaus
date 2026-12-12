@@ -77,9 +77,13 @@ export function createLimiter({
 const SECRET = randomBytes(32);
 
 export function clientKey(headers: Pick<Headers, "get">): string {
+  return createHmac("sha256", SECRET).update(clientIp(headers)).digest("hex");
+}
+
+/** The address itself, for a limit every instance shares, which keys it with a secret of its own. */
+export function clientIp(headers: Pick<Headers, "get">): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || headers.get("x-real-ip")?.trim() || "unknown";
-  return createHmac("sha256", SECRET).update(ip.toLowerCase()).digest("hex");
+  return (forwarded || headers.get("x-real-ip")?.trim() || "unknown").toLowerCase();
 }
 
 /**

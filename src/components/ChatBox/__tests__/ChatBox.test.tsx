@@ -455,6 +455,31 @@ describe("ChatBox, sending", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("keeps the whole box out of session recordings, messages and staff's replies alike", async () => {
+    // Names, numbers and addresses get typed here, as in the contact form, which is masked too.
+    await mount();
+    await openBox();
+    expect(screen.getByRole("complementary")).toHaveAttribute("data-clarity-mask", "true");
+    expect(screen.getByRole("complementary")).toContainElement(dialog());
+  });
+
+  it("carries on in the chat the server starts when the one it remembered has gone", async () => {
+    localStorage.setItem(STORE, "chat-gone");
+    server.poll = { status: 503 };
+    server.send = (body) => {
+      const answer = accept(body) as { json: { message: unknown } };
+      return { json: { id: "chat-2", message: answer.json.message } };
+    };
+    await mount();
+    await openBox();
+    await write("Hello again");
+    expect(posts()[0]!.body).toMatchObject({ id: "chat-gone" });
+    expect(localStorage.getItem(STORE)).toBe("chat-2");
+    await wait(1000);
+    await write("Still there?");
+    expect(posts()[1]!.body).toMatchObject({ id: "chat-2" });
+  });
+
   it("counts a chat's first message as a lead, and only the first", async () => {
     window.gtag = jest.fn();
     window.clarity = jest.fn();
@@ -797,7 +822,7 @@ describe("ChatBox, in Arabic", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(ar.chat.awayNow(alias)) }));
     await settle();
     expect(
-      screen.getByText("غير متاح · العودة يوم الاثنين الساعة 9 صباحًا، بتوقيت دبي"),
+      screen.getByText("خارج الدوام · العودة يوم الاثنين الساعة 9 صباحًا، بتوقيت دبي"),
     ).toBeVisible();
     expect(screen.getByText("يمكنك التحدث مع سارة يوم الاثنين الساعة 9 صباحًا")).toBeVisible();
   });

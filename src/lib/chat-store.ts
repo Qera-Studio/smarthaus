@@ -64,6 +64,8 @@ export function memoryRedis(now: () => number = Date.now): Redis {
         keys.set(key!, { ...live(key!), value: values });
         return values.length;
       }
+      case "LLEN":
+        return list(key!).length;
       case "LRANGE":
         return list(key!);
       case "HSET": {
@@ -81,13 +83,22 @@ export function memoryRedis(now: () => number = Date.now): Redis {
         fields.set(args[0]!, args[1]!);
         return 1;
       }
+      case "HDEL": {
+        const fields = hash(key!);
+        return args.filter((field) => fields.delete(field)).length;
+      }
+      case "INCR": {
+        const count = Number(live(key!)?.value ?? 0) + 1;
+        keys.set(key!, { ...live(key!), value: String(count) });
+        return count;
+      }
       case "HGETALL":
         return [...((live(key!)?.value as Map<string, string> | undefined) ?? [])].flat();
       case "DEL":
         return live(key!) && keys.delete(key!) ? 1 : 0;
       case "EXPIRE": {
         const entry = live(key!);
-        if (!entry) return 0;
+        if (!entry || (args[1] === "NX" && entry.until !== undefined)) return 0;
         entry.until = now() + Number(args[0]) * 1000;
         return 1;
       }

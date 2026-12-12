@@ -185,7 +185,10 @@ export function ChatBox({
 
   const refresh = useCallback(async () => {
     if (!id || sending.current) return;
-    const response = await fetch(`/api/chat?id=${id}`, { cache: "no-store" }).catch(() => null);
+    const response = await fetch("/api/chat", {
+      cache: "no-store",
+      headers: { "x-chat-id": id },
+    }).catch(() => null);
     if (response?.status === 404) return forget();
     if (!response?.ok) return;
     // Not JSON despite the 200: a captive portal's page, say.
@@ -293,7 +296,8 @@ export function ChatBox({
     sending.current--;
     if (ok) {
       const message = answer.message as Shown;
-      if (!chat) {
+      // A new chat, or one the server started afresh when the remembered one had gone.
+      if (answer.id !== chat) {
         store(STORE, answer.id as string);
         trackLead("chat");
       }
@@ -339,7 +343,8 @@ export function ChatBox({
 
   if (!alias || minute === null) {
     return (
-      <aside aria-label={c.region}>
+      // Masked in Clarity, as the contact form is: what is typed here names people.
+      <aside aria-label={c.region} data-clarity-mask="true" data-chat>
         <WhatsAppLink number={whatsapp} className={styles.whatsapp} label={t.messageWhatsApp}>
           {/* Named, as every picture on the site is; lazy, so React does not
               preload it in the head of every page. */}
@@ -442,7 +447,8 @@ export function ChatBox({
 
   // A landmark of its own: it floats over every page, outside main and footer.
   return (
-    <aside aria-label={c.region}>
+    // Masked in Clarity, as the contact form is: what is typed here names people.
+    <aside aria-label={c.region} data-clarity-mask="true" data-chat>
       {!open && (
         <button
           ref={launcher}

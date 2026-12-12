@@ -1,3 +1,4 @@
+import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 import { clock, formatHours, isOpen, reopens, WEEKDAYS } from "../hours";
 
 /**
@@ -197,5 +198,106 @@ describe("reopens", () => {
 
   it("is null when no day is open", () => {
     expect(reopens({ days: [], opens: "09:00", closes: "18:00" }, new Date())).toBeNull();
+  });
+});
+
+/**
+ * The hours the site settings hold, walked one minute at a time through a
+ * Dubai week from Monday midnight (Sunday 20:00 UTC). Each minute is named by
+ * counting from that start, not by a formatter, so the names cannot share a
+ * mistake with the code.
+ */
+describe("the seeded hours, minute by minute through a Dubai week", () => {
+  const { hours } = SITE_SETTINGS.contact;
+  const MONDAY = Date.parse("2026-12-13T20:00:00Z");
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const week = Array.from({ length: 7 * 24 * 60 }, (_, minute) => ({
+    at: new Date(MONDAY + minute * 60_000),
+    name: `${WEEKDAYS[Math.floor(minute / 1440)]} ${pad(Math.floor(minute / 60) % 24)}:${pad(minute % 60)}`,
+  }));
+  /** The first minute, and every minute whose answer differs from the one before. */
+  const changes = (answer: (at: Date) => unknown) => {
+    const said = week.map(({ at }) => JSON.stringify(answer(at)));
+    return week.flatMap(({ name }, i) => (said[i] === said[i - 1] ? [] : [`${name} ${said[i]}`]));
+  };
+
+  it("opens at 9:00 and closes at 18:00 sharp, Monday to Saturday, and never on Sunday", () => {
+    expect(changes((at) => isOpen(hours, at))).toEqual([
+      "Monday 00:00 false",
+      ...["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].flatMap((day) => [
+        `${day} 09:00 true`,
+        `${day} 18:00 false`,
+      ]),
+    ]);
+  });
+
+  it("names the next opening: today until 9:00, then the next open day, past Sunday", () => {
+    const next = (inDays: number, day: string) => JSON.stringify({ inDays, day });
+    expect(changes((at) => reopens(hours, at))).toEqual([
+      `Monday 00:00 ${next(0, "Monday")}`,
+      `Monday 09:00 ${next(1, "Tuesday")}`,
+      `Tuesday 00:00 ${next(0, "Tuesday")}`,
+      `Tuesday 09:00 ${next(1, "Wednesday")}`,
+      `Wednesday 00:00 ${next(0, "Wednesday")}`,
+      `Wednesday 09:00 ${next(1, "Thursday")}`,
+      `Thursday 00:00 ${next(0, "Thursday")}`,
+      `Thursday 09:00 ${next(1, "Friday")}`,
+      `Friday 00:00 ${next(0, "Friday")}`,
+      `Friday 09:00 ${next(1, "Saturday")}`,
+      `Saturday 00:00 ${next(0, "Saturday")}`,
+      `Saturday 09:00 ${next(2, "Monday")}`,
+      `Sunday 00:00 ${next(1, "Monday")}`,
+    ]);
+  });
+});
+
+/**
+ * A runner whose own zone is not Dubai's. Jest cannot move the process's zone
+ * once it runs, and the machine these tests are written on is in Dubai, where
+ * reading the machine's clock gives the right answer by luck. So the two
+ * places a clock falls back to the machine's zone, Intl's default and a Date's
+ * local getters, are moved to Honolulu (UTC-10, no summer time), and the
+ * module is loaded again under them. There Dubai's Monday 9:00 is Sunday 19:00.
+ */
+describe("hours on a runner in Honolulu", () => {
+  const { hours } = SITE_SETTINGS.contact;
+  const Format = Intl.DateTimeFormat;
+  let here: typeof import("../hours");
+
+  beforeEach(async () => {
+    jest
+      .spyOn(Intl, "DateTimeFormat")
+      .mockImplementation(
+        (locales, options) => new Format(locales, { timeZone: "Pacific/Honolulu", ...options }),
+      );
+    for (const [local, utc] of [
+      ["getDay", "getUTCDay"],
+      ["getHours", "getUTCHours"],
+      ["getMinutes", "getUTCMinutes"],
+    ] as const) {
+      jest.spyOn(Date.prototype, local).mockImplementation(function (this: Date) {
+        return new Date(this.getTime() - 10 * 3_600_000)[utc]();
+      });
+    }
+    await jest.isolateModulesAsync(async () => {
+      here = await import("../hours");
+    });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("is open at Dubai's Monday 9:00, though it is Sunday evening here", () => {
+    expect(here.isOpen(hours, new Date("2026-12-14T05:00:00Z"))).toBe(true);
+  });
+
+  it("is shut at Dubai's Sunday midnight, though it is Saturday morning here", () => {
+    expect(here.isOpen(hours, new Date("2026-12-19T20:00:00Z"))).toBe(false);
+  });
+
+  it("names Dubai's Monday after Dubai's Saturday evening, not this morning", () => {
+    expect(here.reopens(hours, new Date("2026-12-19T15:00:00Z"))).toEqual({
+      inDays: 2,
+      day: "Monday",
+    });
   });
 });

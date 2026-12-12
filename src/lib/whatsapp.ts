@@ -21,7 +21,7 @@ export type Send = (to: string, message: Outgoing) => Promise<string>;
 export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /** Sends one message and returns Meta's id for it (`wamid...`). Throws on any refusal. */
-export function cloudApi(token: string, phoneNumberId: string): Send {
+export function cloudApi(token: string, phoneNumberId: string, waitMs = 10_000): Send {
   return async (to, message) => {
     const body =
       "text" in message
@@ -53,6 +53,8 @@ export function cloudApi(token: string, phoneNumberId: string): Send {
         ...body,
       }),
       cache: "no-store",
+      // A Meta that hangs fails the message, rather than holding the visitor's send open.
+      signal: AbortSignal.timeout(waitMs),
     });
     const answer = (await response.json().catch(() => ({}))) as {
       messages?: { id: string }[];
@@ -91,6 +93,7 @@ type Payload = {
   entry?: {
     changes?: {
       value?: {
+        metadata?: { phone_number_id?: string };
         messages?: {
           id: string;
           from: string;
@@ -108,11 +111,15 @@ type Payload = {
 const each = <T>(list: T[] | undefined): NonNullable<T>[] =>
   Array.isArray(list) ? list.filter((item): item is NonNullable<T> => item != null) : [];
 
-/** Flattens Meta's entry/changes/value nesting. Anything not text has no `text`. */
-export function inbound(payload: unknown): Inbound {
-  const values = each((payload as Payload | null)?.entry).flatMap((e) =>
-    each(e.changes).map((c) => c.value ?? {}),
-  );
+/**
+ * Flattens Meta's entry/changes/value nesting. Anything not text has no
+ * `text`. Given `ours`, what was sent to any other of the app's numbers (Meta's
+ * test number, a second line) is skipped.
+ */
+export function inbound(payload: unknown, ours?: string): Inbound {
+  const values = each((payload as Payload | null)?.entry)
+    .flatMap((e) => each(e.changes).map((c) => c.value ?? {}))
+    .filter((v) => ours === undefined || v.metadata?.phone_number_id === ours);
   return {
     messages: values.flatMap((v) =>
       each(v.messages).map((m) => ({

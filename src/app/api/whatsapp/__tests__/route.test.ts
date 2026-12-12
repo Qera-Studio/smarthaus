@@ -29,9 +29,12 @@ let wamidSeq = 0;
 const payload = ({
   messages = [],
   statuses = [],
+  number = "123",
 }: {
   messages?: { from: string; text?: string; replyTo?: string }[];
   statuses?: { id: string; status: string }[];
+  /** The app's number it was sent to. */
+  number?: string;
 }) =>
   JSON.stringify({
     object: "whatsapp_business_account",
@@ -43,7 +46,7 @@ const payload = ({
             field: "messages",
             value: {
               messaging_product: "whatsapp",
-              metadata: { phone_number_id: "123" },
+              metadata: { phone_number_id: number },
               messages: messages.map(({ from, text, replyTo }) => ({
                 from,
                 id: `wamid.in${++wamidSeq}`,
@@ -75,8 +78,8 @@ async function startChat() {
 
 async function view(id: string) {
   const response = await poll(
-    new Request(`https://smarthaus.ae/api/chat?id=${id}`, {
-      headers: { "x-forwarded-for": freshIp() },
+    new Request("https://smarthaus.ae/api/chat", {
+      headers: { "x-forwarded-for": freshIp(), "x-chat-id": id },
     }),
   );
   return response.json();
@@ -208,6 +211,14 @@ describe("POST /api/whatsapp: Meta's webhook", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]?.to).toBe(STAFF);
     expect(JSON.stringify(sent[0])).toContain(`on WhatsApp, +${VISITOR}`);
+  });
+
+  it("ignores what was sent to another of the app's numbers, Meta's test number say", async () => {
+    const response = await webhook(
+      payload({ messages: [{ from: VISITOR, text: "Hi there" }], number: "999" }),
+    );
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(0);
   });
 
   it("tells staff a photo does not reach the website chat", async () => {
