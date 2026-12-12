@@ -448,18 +448,23 @@ CHANNELS (a rights channel must exist and be monitored — Legal System §7)
 RETENTION (confirm with accountant + counsel; these are proposals)
   [ ] Non-converting enquiries (proposed 24 months)
   [ ] Project records (proposed 7 years)
-  [ ] Vercel server log retention period — confirm from Vercel documentation
+  [x] Vercel server log retention period — runtime logs 1 hour on Hobby, 1 day on
+      Pro, 30 days with Observability Plus (vercel.com/docs/logs/runtime, read
+      2026-12-12). Vercel publishes no period for its own fraud and abuse logs
   [ ] Statutory retention periods for a UAE entity
 
 TRANSFERS
-  [ ] Vercel deployment region
+  [x] Vercel deployment region — functions in iad1, Washington, D.C. (project
+      settings, read 2026-12-12); pages are served from Vercel's edge
   [ ] PDPL transfer mechanism for that corridor, documented in writing
   [ ] Vercel sub-processor list reviewed for onward transfers
   [ ] Resend sending region — Tokyo, Japan, confirmed by Shivanshu on 2026-11-04
       (it was first reported as US East, Virginia)
   [ ] PDPL transfer mechanism for the UAE to Japan corridor, for Resend
   [ ] Resend sub-processor list reviewed for onward transfers
-  [ ] Sanity data region — confirm from the project's settings in sanity.io/manage
+  [x] Sanity data region — Google Cloud, Belgium primary, the US also listed
+      (sanity.io/third-party-sub-processors, dated 2026-01-19, read 2026-12-12).
+      No per-project choice is published
   [ ] Sanity sub-processor list reviewed for onward transfers
 
 RIGHTS
