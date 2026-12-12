@@ -99,13 +99,16 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
     expect(wires.map((w) => w.getAttribute("data-slot"))).toEqual(rows);
   });
 
-  it("opens on its first pair", async () => {
+  // Shivanshu, 2026-12-12: it rests on the middle, with no wire lit, until a pick.
+  it("opens on its own card, the middle pressed and no wire lit", async () => {
     await draw(slug);
     const shown = section().querySelector("[data-shown]")!;
-    expect(shown).toHaveAttribute("data-panel", paired[0]);
+    expect(shown).toHaveAttribute("data-panel", slug);
     expect(within(shown as HTMLElement).getByRole("heading", { level: 3 })).toHaveTextContent(
-      worksWith.pairs[0]!.title,
+      worksWith.line,
     );
+    expect(section().querySelector("[data-node]")).toHaveAttribute("aria-pressed", "true");
+    expect(section().querySelector("[data-lit]")).toBeNull();
   });
 
   it("links every pair to that solution's own page", async () => {

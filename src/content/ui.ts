@@ -123,7 +123,6 @@ const en = {
   // Solution pages.
   worksWith: {
     tab: (node: string, centre: string) => `${node}, works with ${centre}`,
-    pause: "Pause the animation",
     when: "When",
     then: "Then",
     pairs: (list: string, one: boolean) =>
@@ -282,7 +281,6 @@ const ar: Ui = {
 
   worksWith: {
     tab: (node: string, centre: string) => `${node}، يعمل مع ${centre}`,
-    pause: "أوقف الحركة",
     when: "عندما",
     then: "عندها",
     pairs: (list: string, one: boolean) =>

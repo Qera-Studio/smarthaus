@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import { stubBrowser, type FakeBrowser } from "../../../__tests__/helpers/browser";
-import { ENTRANCE_RATIO, Wiring, type WiringNode } from "../Wiring";
+import { ui } from "../../../content/ui";
+import { Wiring, type WiringNode } from "../Wiring";
 
 /**
  * The diagram's client island (Shivanshu, 2026-11-16). jsdom draws no CSS, so
  * the geometry is styles.test.ts's and e2e/works-with.spec.ts's; what is
  * here is behaviour: which row each tab and wire takes, what is picked and
- * what the panel says, which wire carries the bar, what a reader is told and
- * when, the cycle and its pause, and what reduced motion leaves out.
+ * what the panel says, which wire is lit, what a reader is told and when,
+ * and that nothing changes until the visitor picks (Shivanshu, 2026-12-12).
  */
 
 const node = (id: string, name: string, title: string): WiringNode => ({
@@ -38,19 +39,12 @@ const CENTRE = {
 };
 
 let browser: FakeBrowser;
-let below = false;
+let pathname = "/solutions/cameras";
+jest.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 beforeEach(() => {
   browser = stubBrowser();
-  below = false;
-  // Above or below the screen's foot on mount, for the entrance.
-  jest
-    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockImplementation(() => ({ top: below ? window.innerHeight + 100 : 0 }) as DOMRect);
-});
-
-afterEach(() => {
-  jest.restoreAllMocks();
+  pathname = "/solutions/cameras";
 });
 
 function draw(nodes = NODES) {
@@ -60,13 +54,10 @@ function draw(nodes = NODES) {
 const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>("[data-node]"));
 const shown = () => document.querySelector("[data-shown]")!;
 const live = () => document.querySelector("[aria-live]")!;
-const pauseButton = () => screen.queryByRole("button", { name: "Pause the animation" });
 const tab = (name: string) => screen.getByRole("button", { name: `${name}, works with Cameras` });
 const wires = () => Array.from(document.querySelector(".wires")!.children);
 const wire = (slot: string) => document.querySelector(`.wire[data-slot="${slot}"]`)!;
-const bars = (el: Element) => Array.from(el.children).map((c) => c.className);
-const onScreen = () => act(() => browser.intersect({ isIntersecting: true }));
-const running = () => document.querySelector("[data-running]");
+const pressed = () => buttons().find((b) => b.getAttribute("aria-pressed") === "true")!;
 
 describe("Wiring", () => {
   describe("the middle and the tabs", () => {
@@ -145,55 +136,63 @@ describe("Wiring", () => {
       expect(wires()).toHaveLength(NODES.length);
     });
 
-    // Shivanshu, 2026-11-16: the line itself a glowing progress bar.
-    it("carry the progress bar on the picked tab's wire only while it cycles: up, then across", () => {
+    // Shivanshu, 2026-12-12: the glowing bar that filled a wire is gone.
+    it("are empty lines: no bar or glow inside any of them", () => {
       draw();
-      expect(bars(wire("top"))).toEqual(["rise", "run"]);
-      expect(bars(wire("middle"))).toEqual([]);
-      expect(bars(wire("bottom"))).toEqual([]);
-      for (const w of wires()) expect(w).not.toHaveAttribute("data-lit");
+      for (const w of wires()) expect(w.children).toHaveLength(0);
+      fireEvent.click(tab("Smart lock"));
+      for (const w of wires()) expect(w.children).toHaveLength(0);
     });
 
-    it("move the bar to the next wire with the panel, straight across on the middle one", () => {
+    it("light none of them at rest, the middle being picked", () => {
       draw();
-      onScreen();
-      fireEvent.animationEnd(running()!);
-      expect(bars(wire("top"))).toEqual([]);
-      expect(bars(wire("middle"))).toEqual(["run"]);
-      fireEvent.animationEnd(running()!);
-      expect(bars(wire("bottom"))).toEqual(["rise", "run"]);
+      expect(document.querySelector("[data-lit]")).toBeNull();
     });
 
-    it("light the picked wire end to end, with no bar, once a tab is picked by hand", () => {
+    it("light the picked tab's wire end to end, and that one only", () => {
       draw();
       fireEvent.click(tab("Lighting"));
       expect(wire("bottom")).toHaveAttribute("data-lit");
       expect(document.querySelectorAll("[data-lit]")).toHaveLength(1);
-      expect(document.querySelector(".rise, .run")).toBeNull();
     });
 
-    it("light none of them when the middle is picked", () => {
+    it("move the light with the pick, and put it out when the middle is picked again", () => {
       draw();
+      fireEvent.click(tab("Smart lock"));
+      expect(wire("top")).toHaveAttribute("data-lit");
+      fireEvent.click(tab("Garage"));
+      expect(wire("top")).not.toHaveAttribute("data-lit");
+      expect(wire("middle")).toHaveAttribute("data-lit");
       fireEvent.click(buttons()[0]!);
       expect(document.querySelector("[data-lit]")).toBeNull();
-      expect(document.querySelector(".rise, .run")).toBeNull();
     });
 
-    it("light the one wire there is, with nothing to cycle", () => {
+    it("light the outer two for two pairs, with no wire across the middle", () => {
+      draw(NODES.slice(0, 2));
+      expect(document.querySelector('.wire[data-slot="middle"]')).toBeNull();
+      fireEvent.click(tab("Garage"));
+      expect(wire("bottom")).toHaveAttribute("data-lit");
+      expect(wire("top")).not.toHaveAttribute("data-lit");
+    });
+
+    it("light the one wire there is once its tab is picked", () => {
       draw(NODES.slice(0, 1));
+      expect(wire("middle")).not.toHaveAttribute("data-lit");
+      fireEvent.click(tab("Smart lock"));
       expect(wire("middle")).toHaveAttribute("data-lit");
-      expect(bars(wire("middle"))).toEqual([]);
     });
   });
 
   describe("the panel", () => {
-    it("opens on the first pair", () => {
+    // Shivanshu, 2026-12-12: at rest, the middle's own card, not the first pair.
+    it("opens on the middle's own card: its line, and what it pairs with by name", () => {
       draw();
-      expect(tab("Smart lock")).toHaveAttribute("aria-pressed", "true");
-      expect(shown()).toHaveAttribute("data-panel", "smart-lock");
+      expect(buttons()[0]).toHaveAttribute("aria-pressed", "true");
+      expect(shown()).toHaveAttribute("data-panel", "cameras");
       expect(within(shown() as HTMLElement).getByRole("heading", { level: 3 })).toHaveTextContent(
-        "Let them in",
+        CENTRE.line,
       );
+      expect(shown()).toHaveTextContent(CENTRE.body);
     });
 
     it("opens on the middle when nothing is paired", () => {
@@ -246,6 +245,7 @@ describe("Wiring", () => {
 
     it("bolds When and Then, the chips' own words, and hides the arrow between them", () => {
       draw();
+      fireEvent.click(tab("Smart lock"));
       const strong = Array.from(shown().querySelectorAll("strong")).map((s) => s.textContent);
       expect(strong).toEqual(["When", "Then"]);
       expect(shown().querySelector("svg")).toHaveAttribute("aria-hidden", "true");
@@ -265,16 +265,15 @@ describe("Wiring", () => {
       draw();
       fireEvent.click(tab("Lighting"));
       expect(tab("Lighting")).toHaveAttribute("aria-pressed", "true");
+      expect(buttons()[0]).toHaveAttribute("aria-pressed", "false");
       expect(tab("Smart lock")).toHaveAttribute("aria-pressed", "false");
     });
 
-    it("holds the pause button in the card, after every card's content", () => {
+    // Shivanshu, 2026-12-12: it only existed because the panel moved by itself.
+    it("has no pause button: the only buttons are the middle and the tabs", () => {
       draw();
-      const panel = pauseButton()!.parentElement!;
-      expect(panel).toHaveClass("panel");
-      for (const card of panel.querySelectorAll("[data-panel]")) {
-        expect(card.compareDocumentPosition(pauseButton()!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-      }
+      expect(screen.queryByRole("button", { name: /pause/i })).toBeNull();
+      expect(screen.getAllByRole("button")).toEqual(buttons());
     });
   });
 
@@ -298,14 +297,6 @@ describe("Wiring", () => {
       draw();
       fireEvent.click(buttons()[0]!);
       expect(live()).toHaveTextContent("Cameras: See home from anywhere");
-    });
-
-    it("announces nothing when the cycle moves the panel on: it would talk every few seconds", () => {
-      draw();
-      onScreen();
-      fireEvent.animationEnd(running()!);
-      expect(shown()).toHaveAttribute("data-panel", "garage");
-      expect(live()).toHaveTextContent("");
     });
   });
 
@@ -349,8 +340,27 @@ describe("Wiring", () => {
     it("moves focus without picking: Enter and Space are the buttons' own", () => {
       draw();
       fireEvent.keyDown(buttons()[0]!, { key: "ArrowDown" });
-      expect(buttons()[0]).toHaveAttribute("aria-pressed", "false");
-      expect(tab("Smart lock")).toHaveAttribute("aria-pressed", "true");
+      expect(document.activeElement).toBe(tab("Smart lock"));
+      expect(buttons()[0]).toHaveAttribute("aria-pressed", "true");
+      expect(tab("Smart lock")).toHaveAttribute("aria-pressed", "false");
+      expect(live()).toHaveTextContent("");
+    });
+
+    it("walks between the middle and a single tab, both ways", () => {
+      draw(NODES.slice(0, 1));
+      const [centre, only] = buttons();
+      act(() => centre!.focus());
+      fireEvent.keyDown(centre!, { key: "ArrowUp" });
+      expect(document.activeElement).toBe(only);
+      fireEvent.keyDown(only!, { key: "ArrowRight" });
+      expect(document.activeElement).toBe(centre);
+    });
+
+    it("keeps focus on the middle when it has nothing to walk to", () => {
+      draw([]);
+      act(() => buttons()[0]!.focus());
+      fireEvent.keyDown(buttons()[0]!, { key: "ArrowDown" });
+      expect(document.activeElement).toBe(buttons()[0]);
     });
 
     it("leaves every other key to the page", () => {
@@ -376,180 +386,103 @@ describe("Wiring", () => {
     });
   });
 
-  describe("the cycle", () => {
-    it("waits until the diagram is on screen", () => {
-      draw();
-      const waiting = document.querySelectorAll(".timer");
-      expect(waiting).toHaveLength(1);
-      expect(waiting[0]).not.toHaveAttribute("data-running");
-      onScreen();
-      expect(running()).not.toBeNull();
-    });
+  // 2.1.0: the words are the page's language, read from its path.
+  describe("in Arabic", () => {
+    const AR = ui("ar").worksWith;
 
-    it("moves down the column when its timer runs out, and wraps to the top", () => {
-      draw();
-      onScreen();
-      fireEvent.animationEnd(running()!);
-      expect(shown()).toHaveAttribute("data-panel", "garage");
-      fireEvent.animationEnd(running()!);
-      expect(shown()).toHaveAttribute("data-panel", "lighting");
-      fireEvent.animationEnd(running()!);
-      expect(shown()).toHaveAttribute("data-panel", "smart-lock");
-    });
-
-    it("gives each pair a fresh timer", () => {
-      draw();
-      onScreen();
-      const first = running();
-      fireEvent.animationEnd(first!);
-      expect(running()).not.toBe(first);
-    });
-
-    it("stops off screen", () => {
-      draw();
-      onScreen();
-      act(() => browser.intersect({ isIntersecting: false }));
-      expect(running()).toBeNull();
-    });
-
-    it("stops for good once a tab is picked", () => {
-      draw();
-      onScreen();
-      fireEvent.click(tab("Lighting"));
-      expect(document.querySelector(".timer")).toBeNull();
-    });
-
-    it("stops for good once a tab has focus", () => {
-      draw();
-      onScreen();
-      fireEvent.focus(tab("Lighting"));
-      expect(document.querySelector(".timer")).toBeNull();
-      expect(shown()).toHaveAttribute("data-panel", "smart-lock");
-      // And the pair it stopped on stays lit.
-      expect(wire("top")).toHaveAttribute("data-lit");
-    });
-
-    it("stops for good once a mouse is over a tab, but not for a finger passing", () => {
-      draw();
-      onScreen();
-      fireEvent.pointerEnter(tab("Lighting"), { pointerType: "touch" });
-      expect(document.querySelector(".timer")).not.toBeNull();
-      fireEvent.pointerEnter(tab("Lighting"), { pointerType: "mouse" });
-      expect(document.querySelector(".timer")).toBeNull();
-    });
-
-    it("has nothing to cycle through with one pair", () => {
-      draw(NODES.slice(0, 1));
-      onScreen();
-      expect(document.querySelector(".timer")).toBeNull();
-    });
-  });
-
-  describe("the pause button (WCAG 2.2.2)", () => {
-    it("is shown once motion is allowed, and starts unpressed", () => {
-      draw();
-      expect(pauseButton()).toHaveAttribute("aria-pressed", "false");
-    });
-
-    it("stops the cycle and the bar, and starts them again", () => {
-      const { container } = draw();
-      onScreen();
-      expect(container.firstElementChild).not.toHaveAttribute("data-paused");
-      fireEvent.click(pauseButton()!);
-      expect(pauseButton()).toHaveAttribute("aria-pressed", "true");
-      expect(container.firstElementChild).toHaveAttribute("data-paused");
-      expect(running()).toBeNull();
-      // Held where it is, not taken away.
-      expect(bars(wire("top"))).toEqual(["rise", "run"]);
-      fireEvent.click(pauseButton()!);
-      expect(container.firstElementChild).not.toHaveAttribute("data-paused");
-      expect(running()).not.toBeNull();
-    });
-
-    it("holds the bar off screen too, without being pressed", () => {
-      const { container } = draw();
-      expect(container.firstElementChild).toHaveAttribute("data-paused");
-      expect(pauseButton()).toHaveAttribute("aria-pressed", "false");
-    });
-
-    it("carries both glyphs, hidden from a screen reader: the stylesheet shows one", () => {
-      draw();
-      const glyphs = pauseButton()!.querySelectorAll("svg");
-      expect(glyphs).toHaveLength(2);
-      for (const glyph of glyphs) expect(glyph).toHaveAttribute("aria-hidden", "true");
-    });
-  });
-
-  describe("the entrance", () => {
-    it("waits, unseen, when the diagram is below the screen", () => {
-      below = true;
-      const { container } = draw();
-      expect(container.firstElementChild).toHaveAttribute("data-entrance", "waiting");
-    });
-
-    it(`draws in once ${ENTRANCE_RATIO * 100}% of it is on screen, not before`, () => {
-      below = true;
-      const { container } = draw();
-      act(() => browser.intersect({ isIntersecting: true, intersectionRatio: 0.1 }));
-      expect(container.firstElementChild).toHaveAttribute("data-entrance", "waiting");
-      act(() => browser.intersect({ isIntersecting: true, intersectionRatio: ENTRANCE_RATIO }));
-      expect(container.firstElementChild).toHaveAttribute("data-entrance", "in");
-    });
-
-    it("stays drawn in when it leaves the screen and comes back", () => {
-      below = true;
-      const { container } = draw();
-      act(() => browser.intersect({ isIntersecting: true, intersectionRatio: 1 }));
-      act(() => browser.intersect({ isIntersecting: false, intersectionRatio: 0 }));
-      act(() => browser.intersect({ isIntersecting: true, intersectionRatio: 1 }));
-      expect(container.firstElementChild).toHaveAttribute("data-entrance", "in");
-    });
-
-    it("never hides a diagram already on screen: it stays as the server drew it", () => {
-      const { container } = draw();
-      act(() => browser.intersect({ isIntersecting: true, intersectionRatio: 1 }));
-      expect(container.firstElementChild).not.toHaveAttribute("data-entrance");
-    });
-
-    it("watches the whole stage, at the two thresholds it needs", () => {
-      const { container } = draw();
-      const [observer] = browser.observers;
-      expect(observer!.observed).toEqual([container.firstElementChild]);
-      expect(observer!.options).toEqual({ threshold: [0, ENTRANCE_RATIO] });
-    });
-
-    it("lets its observer go on unmount", () => {
-      const { unmount } = draw();
-      unmount();
-      expect(browser.observers[0]!.disconnected).toBe(true);
-    });
-  });
-
-  describe("under reduced motion", () => {
     beforeEach(() => {
-      browser.reduced = true;
+      pathname = "/ar/solutions/cameras";
     });
 
-    it("never cycles, never shows the pause button, and never hides anything to draw it in", () => {
-      below = true;
+    it("names each tab for what it does with the middle, in Arabic", () => {
+      draw();
+      for (const [i, node] of NODES.entries()) {
+        expect(buttons()[i + 1]).toHaveAttribute("aria-label", AR.tab(node.name, CENTRE.name));
+      }
+    });
+
+    it("words the chips in Arabic", () => {
+      draw();
+      fireEvent.click(buttons()[1]!);
+      const strong = Array.from(shown().querySelectorAll("strong")).map((s) => s.textContent);
+      expect(strong).toEqual([AR.when, AR.then]);
+    });
+
+    it("announces a pick in Arabic", () => {
+      draw();
+      fireEvent.click(buttons()[2]!);
+      expect(live()).toHaveTextContent(
+        `Garage: At the gate. ${AR.when} At the gate trigger. ${AR.then} At the gate action.`,
+      );
+    });
+
+    it("still rests on the middle's own card", () => {
+      draw();
+      expect(pressed()).toBe(buttons()[0]);
+      expect(shown()).toHaveAttribute("data-panel", "cameras");
+    });
+  });
+
+  // Shivanshu, 2026-12-12: the cycle, its glowing bar, the draw-in and the
+  // pause button are gone. Only the visitor changes what is shown.
+  describe("nothing moves by itself", () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("shows the same card, pressed button and wires however long it waits", () => {
+      jest.useFakeTimers();
+      draw();
+      const before = document.body.innerHTML;
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(document.body.innerHTML).toBe(before);
+      expect(pressed()).toBe(buttons()[0]);
+    });
+
+    it("holds a pick as long as it waits", () => {
+      jest.useFakeTimers();
+      draw();
+      fireEvent.click(tab("Garage"));
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(pressed()).toBe(tab("Garage"));
+      expect(shown()).toHaveAttribute("data-panel", "garage");
+    });
+
+    it("moves nothing on an animation's end: no animation is a timer", () => {
+      draw();
+      const before = document.body.innerHTML;
+      for (const el of document.querySelectorAll("*")) fireEvent.animationEnd(el);
+      expect(document.body.innerHTML).toBe(before);
+    });
+
+    it("changes nothing on focus or a mouse over a tab: only a pick does", () => {
+      draw();
+      fireEvent.focus(tab("Lighting"));
+      fireEvent.pointerEnter(tab("Lighting"), { pointerType: "mouse" });
+      expect(pressed()).toBe(buttons()[0]);
+      expect(shown()).toHaveAttribute("data-panel", "cameras");
+    });
+
+    it("watches nothing: no observer, and nothing marked for one", () => {
       const { container } = draw();
-      expect(document.querySelector(".timer")).toBeNull();
-      expect(pauseButton()).toBeNull();
-      expect(container.firstElementChild).not.toHaveAttribute("data-entrance");
-    });
-
-    it("lights the first pair's wire, still, with no bar", () => {
-      draw();
-      expect(wire("top")).toHaveAttribute("data-lit");
-      expect(document.querySelector(".rise, .run")).toBeNull();
-    });
-
-    it("watches nothing", () => {
-      draw();
       expect(browser.observers).toHaveLength(0);
+      const stage = container.firstElementChild!;
+      for (const name of ["data-entrance", "data-paused"]) expect(stage).not.toHaveAttribute(name);
+      expect(document.querySelector(".timer, .rise, .run, .pause")).toBeNull();
     });
 
-    it("still picks, and still tells a screen reader", () => {
+    it("draws the same under reduced motion: there is nothing to leave out", () => {
+      const moving = draw().container.innerHTML;
+      browser.reduced = true;
+      expect(draw().container.innerHTML).toBe(moving);
+    });
+
+    it("still picks under reduced motion, and still tells a screen reader", () => {
+      browser.reduced = true;
       draw();
       fireEvent.click(tab("Garage"));
       expect(shown()).toHaveAttribute("data-panel", "garage");
