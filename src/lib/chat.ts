@@ -232,7 +232,8 @@ export async function handOff(
   const note: Message = { id: randomUUID(), from: "note", text: HANDOFF_NOTE, at: chat.now() };
   await chat.redis([
     ["HSET", key.info(id), "handoff", "1"],
-    ["SET", key.handoff(to), ref(id), "EX", TTL],
+    ["RPUSH", key.handoff(to), ref(id)],
+    ["EXPIRE", key.handoff(to), TTL],
     ["RPUSH", key.messages(id), JSON.stringify(note)],
     ...expire(id),
   ]);
@@ -293,13 +294,13 @@ async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
 /**
  * Anyone else writing to the chat number: a visitor after a hand-off, or
  * someone who found the number. Either way a chat of its own, relayed to
- * staff, named with the website chat the number was given in, if it was.
+ * staff, with the website chats the number was typed into, if any.
  */
 async function fromVisitor(chat: Chat, m: Inbound["messages"][number]) {
   if (!m.text) return;
-  const [known, from] = await chat.redis([
+  const [known, claims] = await chat.redis([
     ["GET", key.visitor(m.from)],
-    ["GET", key.handoff(m.from)],
+    ["LRANGE", key.handoff(m.from), 0, -1],
   ]);
   const id = typeof known === "string" ? known : randomUUID();
   const message: Message = { id: randomUUID(), from: "user", text: m.text, at: chat.now() };
@@ -310,8 +311,10 @@ async function fromVisitor(chat: Chat, m: Inbound["messages"][number]) {
     ["RPUSH", key.messages(id), JSON.stringify(message)],
     ...expire(id),
   ]);
-  const carrying = typeof from === "string" ? `, carrying on ${from}` : "";
-  await toStaff(chat, id, message.id, `${ref(id)} · on WhatsApp, +${m.from}${carrying}`, m.text);
+  // Anyone can type any number, so this names where it was typed, not who answers.
+  const given = (claims as string[]).slice(-3).join(", ");
+  const note = given ? `, number given in ${given}, not verified` : "";
+  await toStaff(chat, id, message.id, `${ref(id)} · on WhatsApp, +${m.from}${note}`, m.text);
 }
 
 const TICKS = new Set(["delivered", "read", "failed"]);
