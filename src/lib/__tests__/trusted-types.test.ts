@@ -58,6 +58,8 @@ describe("Trusted Types' default policy", () => {
       "/api/lead",
       "/_next/../evil.js",
       "not a url at all: \u0000",
+      // Throws inside the policy, not just a mismatch: refused all the same.
+      "https://[evil.example/x.js",
     ]) {
       expect([url, createScriptURL(url)]).toEqual([url, undefined]);
     }

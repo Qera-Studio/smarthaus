@@ -122,6 +122,14 @@ describe("POST /api/csp-report", () => {
     expect((await POST(report({ hello: "world" }))).status).toBe(400);
   });
 
+  it("answers 400 to a report that names no content type", async () => {
+    const request = report(legacy("https://evil.example/x.js"));
+    request.headers.delete("content-type");
+    expect(request.headers.get("content-type")).toBeNull();
+    expect((await POST(request)).status).toBe(400);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
   it("answers 400 to the wrong content type", async () => {
     expect((await POST(report(legacy("x"), { type: "application/json" }))).status).toBe(400);
   });

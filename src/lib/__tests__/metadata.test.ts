@@ -11,6 +11,7 @@ import {
   TITLE_RANGE,
   fullTitle,
   pageMetadata,
+  shareImage,
 } from "../metadata";
 
 const text = (n: number) => "x".repeat(n);
@@ -201,5 +202,16 @@ describe("an article's metadata", () => {
     expect(meta.openGraph).toMatchObject({ type: "website", images: OG_IMAGES });
     expect(meta.openGraph).not.toHaveProperty("publishedTime");
     expect(meta.openGraph).not.toHaveProperty("authors");
+  });
+});
+
+describe("a page's own share card", () => {
+  it("comes from its picture once that picture is ours, and never from a stock one", () => {
+    const ours = { src: "https://cdn.sanity.io/images/p/d/wall-panel.jpg", alt: "A wall panel" };
+    expect(shareImage(ours)).toEqual({ image: ours });
+    // Ticked "Temporary stock image" in the Studio, or no picture at all: the
+    // page keeps the site's own cards.
+    expect(shareImage({ ...ours, stock: true })).toEqual({});
+    expect(shareImage(undefined)).toEqual({});
   });
 });

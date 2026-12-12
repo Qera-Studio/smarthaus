@@ -793,6 +793,8 @@ Run it with `pnpm test:ratio`.
 
 Once the tree is at 3:1 the absolute check applies and the ratchet no longer matters.
 
+**Where it stands** (2026-12-12): 2.58:1 on `version/2.1.0`, 6,971 test lines short of 3:1, with 99.49% of lines and 96.78% of branches covered. Deleting the dormant code took it from 2.25 to 2.57, and tests for the rules no test checked (stock pictures kept out of the sitemap and the share cards, a consent timestamp that is not a string, a script URL that cannot be parsed, a report with no content type) took it to 2.58. What is left is not untested code: the lines no unit test runs are the particle canvas, which jsdom cannot draw and e2e does. Closing the gap means tests for edge cases and behaviour the suite does not yet name, not more lines for code already covered, which would be the padding the coverage gate is there to catch.
+
 **Coverage** (`scripts/coverage-gate.mjs --base <ref>`). Line counts alone can be padded, so coverage proves the tests exercise the code:
 
 1. **Floor:** global line and statement coverage may not fall below `coverage-baseline.json`. Raise it with `pnpm coverage:raise` after adding tests, and commit it. It only ever goes up. Functions and branches are reported but not floored: Jest counts them only in files a test loads, so the first test for an untested file lowers their percentage (measured: lines 30% to 45%, branches 77.9% to 76.7%, in a change that only added tests).

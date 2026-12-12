@@ -147,6 +147,58 @@ describe("the sitemap", () => {
     }
   });
 
+  it("names a page's own pictures for image search, and never a stock one", async () => {
+    // Every seeded picture is licensed stock, which is temporary and would put
+    // the wrong picture in Google Images (2.1.0, section 10). One article's is
+    // made ours here, so neither half of the rule is vacuous.
+    const ours = POSTS[0]!;
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDocs: (type: string) => { slug: string; image: object }[];
+    };
+    jest
+      .mocked(getDocs)
+      .mockImplementation(async (type: string) =>
+        seed
+          .seedDocs(type)
+          .map((doc) =>
+            doc.slug === ours.slug ? { ...doc, image: { ...doc.image, stock: undefined } } : doc,
+          ),
+      );
+    try {
+      const pictured = (await sitemap()).filter((entry) => entry.images);
+      expect(pictured.map((entry) => route(entry.url)).sort()).toEqual([
+        `/ar/blog/${ours.slug}`,
+        `/blog/${ours.slug}`,
+      ]);
+      for (const entry of pictured) {
+        expect(entry.images).toEqual([expect.stringContaining(ours.image.src)]);
+      }
+    } finally {
+      jest.mocked(getDocs).mockImplementation(async (type: string) => seed.seedDocs(type));
+    }
+  });
+
+  it("gives a solution page its menu picture, and none when its menu item has none", async () => {
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDoc: (id: string) => { solutionsMenu?: { items: { id: string; image?: object }[] } };
+    };
+    const lighting = (await routes()).find((r) => r.path === "/solutions/lighting")!;
+    expect((await lighting.load()).pictures).toHaveLength(1);
+    jest.mocked(getDoc).mockImplementation(async (id: string) => {
+      const doc = seed.seedDoc(id);
+      if (!doc.solutionsMenu) return doc;
+      const items = doc.solutionsMenu.items.map(({ image, ...item }) =>
+        item.id === "lighting" ? item : { ...item, image },
+      );
+      return { ...doc, solutionsMenu: { ...doc.solutionsMenu, items } };
+    });
+    try {
+      expect((await lighting.load()).pictures).toEqual([]);
+    } finally {
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+    }
+  });
+
   it("invents no date for a document that has none", async () => {
     // The seed carries no edit times; Sanity always does.
     for (const entry of await sitemap()) expect(entry).not.toHaveProperty("lastModified");
