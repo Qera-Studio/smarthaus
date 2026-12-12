@@ -1,5 +1,5 @@
 import { GLIDE_TAU_MS, SCROLL_SPEED } from "../src/components/HomeHero/glide";
-import { expectAccessible } from "./checks";
+import { expectAccessible, withoutScrollTimelines } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
 /**
@@ -415,6 +415,26 @@ test.describe("the page's scroll", () => {
     const later = await offset();
     expect(later).toBeGreaterThan(start);
     expect(later).toBeLessThanOrEqual(0);
+  });
+
+  test("where there are no scroll timelines, the photographs sit still, filling their cards", async ({
+    page,
+  }) => {
+    await withoutScrollTimelines(page);
+    const image = page.locator("[data-hero-strip] img").first();
+    const fit = () =>
+      image.evaluate((el) => {
+        const frame = el.parentElement!.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return {
+          top: Math.round(box.top - frame.top),
+          spare: Math.round(box.height - frame.height),
+        };
+      });
+    expect(await fit()).toEqual({ top: 0, spare: 0 });
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    expect(await fit()).toEqual({ top: 0, spare: 0 });
   });
 });
 

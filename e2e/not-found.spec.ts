@@ -60,7 +60,8 @@ test.describe("404", () => {
     // display:none or visibility:hidden here would pass a screenshot test and
     // fail a screen reader, which is why this asserts the accessible name.
     const canvas = page.locator("canvas");
-    if ((await canvas.count()) === 0) test.skip();
+    // Drawn on every device unless motion is reduced (ParticleText.tsx).
+    await expect(canvas).toHaveCount(1);
 
     await expect(page.locator("h1")).toHaveCSS("opacity", "0");
     // toBeVisible() is false at opacity 0, so assert the a11y tree directly.
@@ -103,7 +104,7 @@ test.describe("404 particle physics", () => {
   test("the field keeps drifting when nothing is touching it", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(2000);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
     // Cursor never enters. The field must still be moving: every particle
     // wanders slowly around its origin so the "404" reads as alive rather than
@@ -131,7 +132,7 @@ test.describe("404 particle physics", () => {
   test("momentum decays after the cursor stops", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(2000);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
     /** Vertical spread of painted pixels — grows as particles leave the glyph. */
     const spread = () =>
@@ -169,7 +170,7 @@ test.describe("404 particle physics", () => {
   test("no particle enters the exclusion zone around the cursor", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(1200);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
     // Park inside a solid stroke, NOT the hollow middle of the "0" — parking in
     // a counter measures the distance to the stroke edge rather than to a

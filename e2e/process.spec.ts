@@ -7,6 +7,7 @@ import {
   expectNoEmDash,
   expectNoHorizontalOverflow,
   withConsentDecided,
+  withoutScrollTimelines,
 } from "./checks";
 
 /**
@@ -87,41 +88,41 @@ test("no sheet's shadow reaches the page beside the stack", async ({ page }) => 
   expect(clip).toBe("clip");
 });
 
+/**
+ * A picture's top against its frame's, with its sheet at `rise` of the way
+ * on. Scrolled through scrollTo(), which waits until the page is there: two
+ * frames alone read the picture 1.61px and 3.52px into a move of more than
+ * 15 on the phones' WebKit and Chromium under CI load (PR #72, PR #75).
+ */
+const at = async (page: Page, sheet: number, rise: number) => {
+  const target = await page.evaluate(
+    ({ sheet, rise }) => {
+      const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
+      const list = li.parentElement!;
+      // Sticky boxes report where they are stuck, so measure from the list.
+      const top = list.getBoundingClientRect().top + window.scrollY;
+      return top + sheet * li.offsetHeight - innerHeight + rise * innerHeight;
+    },
+    { sheet, rise },
+  );
+  await scrollTo(page, target);
+  return page.evaluate((sheet) => {
+    const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
+    const image = li.querySelector("img")!;
+    const frame = image.parentElement!;
+    return {
+      offset: image.getBoundingClientRect().top - frame.getBoundingClientRect().top,
+      spare: image.getBoundingClientRect().height - frame.getBoundingClientRect().height,
+      foot: image.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom,
+    };
+  }, sheet);
+};
+
 test.describe("the pictures' parallax", () => {
   test.beforeEach(async ({ page }) => {
     const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
     test.skip(!supported, "no scroll timelines in this engine: the pictures sit still");
   });
-
-  /**
-   * A picture's top against its frame's, with its sheet at `rise` of the way
-   * on. Scrolled through scrollTo(), which waits until the page is there: two
-   * frames alone read the picture 1.61px and 3.52px into a move of more than
-   * 15 on the phones' WebKit and Chromium under CI load (PR #72, PR #75).
-   */
-  const at = async (page: Page, sheet: number, rise: number) => {
-    const target = await page.evaluate(
-      ({ sheet, rise }) => {
-        const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
-        const list = li.parentElement!;
-        // Sticky boxes report where they are stuck, so measure from the list.
-        const top = list.getBoundingClientRect().top + window.scrollY;
-        return top + sheet * li.offsetHeight - innerHeight + rise * innerHeight;
-      },
-      { sheet, rise },
-    );
-    await scrollTo(page, target);
-    return page.evaluate((sheet) => {
-      const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
-      const image = li.querySelector("img")!;
-      const frame = image.parentElement!;
-      return {
-        offset: image.getBoundingClientRect().top - frame.getBoundingClientRect().top,
-        spare: image.getBoundingClientRect().height - frame.getBoundingClientRect().height,
-        foot: image.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom,
-      };
-    }, sheet);
-  };
 
   test("each picture slides down through its frame as its sheet rises", async ({ page }) => {
     // Two sheets, one early and one later in the stack, whose timelines differ.
@@ -141,6 +142,17 @@ test.describe("the pictures' parallax", () => {
       const { offset, foot } = await at(page, 1, rise);
       expect(offset).toBeLessThanOrEqual(0.5);
       expect(foot).toBeGreaterThanOrEqual(-0.5);
+    }
+  });
+});
+
+test.describe("the pictures where there are no scroll timelines", () => {
+  test("each sits still in its frame, filling it", async ({ page }) => {
+    await withoutScrollTimelines(page);
+    for (const rise of [0.5, 1, 1.4]) {
+      const { offset, spare } = await at(page, 1, rise);
+      expect(Math.abs(offset)).toBeLessThan(0.5);
+      expect(Math.abs(spare)).toBeLessThan(0.5);
     }
   });
 });

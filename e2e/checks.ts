@@ -110,6 +110,33 @@ export async function expectNoHorizontalOverflow(page: Page) {
 }
 
 /**
+ * Drops every `@supports (animation-timeline: …)` rule from the page's
+ * stylesheets, nested ones included, which is what an engine without scroll
+ * timelines does with them. Chromium and WebKit both have them (2026-12-12),
+ * and neither can turn them off, so without this the still fallback behind
+ * each parallax is never drawn in a test.
+ */
+export async function withoutScrollTimelines(page: Page) {
+  const dropped = await page.evaluate(() => {
+    let count = 0;
+    const walk = (owner: CSSStyleSheet | CSSGroupingRule) => {
+      for (let i = owner.cssRules.length - 1; i >= 0; i -= 1) {
+        const rule = owner.cssRules[i]!;
+        if (rule instanceof CSSSupportsRule && rule.conditionText.includes("animation-timeline")) {
+          owner.deleteRule(i);
+          count += 1;
+        } else if (rule instanceof CSSGroupingRule) {
+          walk(rule);
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet);
+    return count;
+  });
+  expect(dropped, "no scroll-timeline rule found to drop").toBeGreaterThan(0);
+}
+
+/**
  * No em dash anywhere in the scope, the house copy rule. `textContent`, not
  * `innerText`: a closed <details> hides its answer from the rendered text, and
  * that is exactly the copy most likely to be pasted in from elsewhere. And the

@@ -112,11 +112,11 @@ test.describe("/faq", () => {
     await expect(page.locator("[data-stuck]")).toHaveCount(0);
   });
 
-  test("the ToC follows the section being read", async ({ page }) => {
+  test("the ToC follows the section being read", async ({ page, isMobile }) => {
+    // Below lg the rail is not rendered at all; from lg it must be there.
+    test.skip(isMobile, "the phones are below lg, where there is no rail");
     await page.goto("/faq");
-    // Below lg the rail is not rendered at all.
-    const rail = page.locator("nav", { hasText: "On this page" });
-    if ((await rail.count()) === 0) test.skip();
+    await expect(page.locator("nav", { hasText: "On this page" })).toBeVisible();
 
     const activeLabel = () =>
       page
@@ -143,10 +143,13 @@ test.describe("/faq", () => {
     }
   });
 
-  test("the ToC marks the last section once the page is fully scrolled", async ({ page }) => {
+  test("the ToC marks the last section once the page is fully scrolled", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the phones are below lg, where there is no rail");
     await page.goto("/faq");
-    const rail = page.locator("nav", { hasText: "On this page" });
-    if ((await rail.count()) === 0) test.skip();
+    await expect(page.locator("nav", { hasText: "On this page" })).toBeVisible();
 
     // The final sections are short, so their headings never climb to the
     // reading line — the document runs out of scroll first. Without the
