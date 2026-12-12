@@ -115,13 +115,11 @@
       }
     }
 
-    // Below lg the banner lifts the corner above itself, as it does back-to-top.
+    // The banner lifts the corner one step above back-to-top, at every width.
     :global(body):has([data-chat]):has([data-consent-banner]) & {
-      @include bp-max($bp-lg) {
-        --footer-chat-reach: calc(
-          var(--footer-banner-reach) + var(--space-2) + var(--chat-launcher-block-size)
-        );
-      }
+      --footer-chat-reach: calc(
+        var(--footer-banner-reach) + var(--space-2) + var(--chat-launcher-block-size)
+      );
     }
 
     // Below lg the footer's own gutter is redundant: body already applies the
