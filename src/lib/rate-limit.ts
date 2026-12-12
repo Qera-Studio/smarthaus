@@ -27,7 +27,10 @@ export type LimiterOptions = {
 export function createLimiter({
   capacity,
   windowMs,
-  now = Date.now,
+  // Read on every take, not captured: `now = Date.now` kept the function
+  // that existed when the module loaded, so a test could not hold the clock
+  // (2026-12-12).
+  now = () => Date.now(),
   maxKeys = 10_000,
 }: LimiterOptions) {
   if (!(capacity >= 1) || !(windowMs > 0)) {

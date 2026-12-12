@@ -142,6 +142,25 @@ describe("createLimiter", () => {
   });
 });
 
+describe("createLimiter's default clock", () => {
+  it("reads Date.now on every take, so a test can hold it", async () => {
+    // Captured at creation, a real pause refilled the bucket while the test
+    // held the clock still, and the CSP report test's 241st report passed
+    // under load (2026-12-12).
+    const limiter = createLimiter({ capacity: 2, windowMs: 100 });
+    const clock = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    try {
+      expect([limiter.take("k").ok, limiter.take("k").ok]).toEqual([true, true]);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(limiter.take("k").ok).toBe(false);
+      clock.mockReturnValue(1_000_100);
+      expect(limiter.take("k").ok).toBe(true);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
+
 describe("clientKey", () => {
   const key = (init: Record<string, string>) => clientKey(new Headers(init));
 
