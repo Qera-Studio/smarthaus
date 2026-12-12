@@ -33,7 +33,8 @@ export const viewport: Viewport = SITE_VIEWPORT;
  * In both languages at once, because nothing tells it which was asked for:
  * it is built once, with no route params, and nothing in the request carries
  * the path. No nav or footer for the same reason, since theirs would be one
- * language's; the two ways home are the way out.
+ * language's; the two ways home are the way out. Kept bare, in both languages,
+ * by Shivanshu's decision of 2026-12-12.
  */
 export default function GlobalNotFound() {
   return (
