@@ -1,14 +1,14 @@
 {
   "seo": {
-    "title": "Privacy Policy",
-    "description": "How Smarthaus collects, uses, and protects your personal information, how long we keep it, and your rights over it.",
-    "index": false
+    "title": "Privacy Policy and Your Data Rights",
+    "description": "How Smarthaus collects, uses and protects your personal information, who else sees it, how long we keep it, and your rights over it.",
+    "index": true
   },
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
-  "status": "draft",
-  "version": "0.7.0-draft",
-  "updatedLabel": "Draft, not yet effective",
+  "status": "effective",
+  "version": "1.0.0",
+  "updatedLabel": "Effective",
   "intro": [
     {
       "_type": "block",
@@ -129,19 +129,19 @@
             {
               "_type": "span",
               "_key": "kg",
-              "text": "Smarthaus is a sub-brand of ",
+              "text": "Smarthaus is a trading name of ",
               "marks": []
             },
             {
               "_type": "span",
               "_key": "kh",
-              "text": "parent company name",
-              "marks": ["placeholder"]
+              "text": "Maple Technologies Security Systems LLC",
+              "marks": []
             },
             {
               "_type": "span",
               "_key": "ki",
-              "text": ". Where information is shared within the group, it is covered by section 4.",
+              "text": ", the company named above. Where information is shared within the group, it is covered by section 4.",
               "marks": []
             }
           ]
@@ -230,8 +230,8 @@
             {
               "_type": "span",
               "_key": "kt",
-              "text": "parent company name",
-              "marks": ["placeholder"]
+              "text": "Maple Technologies Security Systems LLC",
+              "marks": []
             },
             {
               "_type": "span",
@@ -610,7 +610,7 @@
             {
               "_type": "span",
               "_key": "k24",
-              "text": " Vercel Web Analytics and Speed Insights count page views and record how quickly pages load. They set no cookies, store nothing in your browser, and create no identifier that survives your visit, so there is nothing here for you to switch off. You are counted; you are not followed.",
+              "text": " Vercel Web Analytics and Speed Insights count page views and record how quickly pages load. They set no cookies and store nothing in your browser. So that one visit is not counted twice, Vercel works out a code from each request and discards it after 24 hours. There is nothing here for you to switch off. You are counted; you are not followed.",
               "marks": []
             }
           ]
@@ -763,7 +763,7 @@
             {
               "_type": "span",
               "_key": "k2n",
-              "text": "We use a small number of service providers, each listed below. All but Microsoft process information only on our instructions. We would rather name them than describe them vaguely.",
+              "text": "We use a small number of service providers, each listed below. They handle what you send us only on our instructions, with two kinds of exception. Microsoft also uses what Clarity collects for its own purposes. And Vercel, Resend and Sanity each keep records of their own about how their service is used, which they decide about themselves: Vercel its server logs, Resend its delivery records, and Sanity the sign-in details of our own staff. We would rather name them than describe them vaguely.",
               "marks": []
             }
           ]
@@ -794,7 +794,7 @@
               "_key": "k2s",
               "cells": [
                 "Vercel Inc.",
-                "Hosts and serves this website",
+                "Hosts and serves this website, from Washington, D.C., in the United States",
                 "Server log data described in section 3"
               ]
             },
@@ -822,7 +822,7 @@
               "cells": [
                 "Vercel Web Analytics and Speed Insights",
                 "Aggregate page performance and visit counts",
-                "Aggregated, non-identifying usage data. No cookies, and no identifier that survives your visit"
+                "Aggregated usage data. No cookies, and a code worked out from each request that is discarded after 24 hours"
               ]
             },
             {
@@ -848,7 +848,7 @@
               "_key": "k2x",
               "cells": [
                 "Sanity",
-                "Stores and manages the website’s content",
+                "Stores and manages the website’s content, with Google Cloud in Belgium and the United States",
                 "Nothing about you. The site’s content, and the sign-in details of our own staff who edit it"
               ]
             }
@@ -937,8 +937,8 @@
             {
               "_type": "span",
               "_key": "k39",
-              "text": "parent company name",
-              "marks": ["placeholder"]
+              "text": "Maple Technologies Security Systems LLC",
+              "marks": []
             },
             {
               "_type": "span",
@@ -1051,7 +1051,7 @@
             {
               "_type": "span",
               "_key": "k3o",
-              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country, for example by our hosting provider, by Resend, which delivers enquiries from Tokyo, Japan, by Google, which hosts our email and runs one of our analytics tools, and by Microsoft, which runs the other.",
+              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country: by Vercel, our hosting provider, which runs this site from Washington, D.C., in the United States; by Resend, which delivers enquiries from Tokyo, Japan, and keeps each one, with its delivery records, in the United States; by Google, which hosts our email and runs one of our analytics tools; and by Microsoft, which runs the other.",
               "marks": []
             }
           ]
@@ -1101,7 +1101,7 @@
               "_key": "k3v",
               "cells": [
                 "Enquiries that do not become projects",
-                "{24 months} from last contact",
+                "24 months from last contact",
                 "Enquiries in this sector mature slowly: a villa renovation decision can take a year or more, and we would rather know we have spoken before than start cold"
               ]
             },
@@ -1110,7 +1110,7 @@
               "_key": "k3w",
               "cells": [
                 "Enquiries that become projects",
-                "For the life of the project and {7 years} after completion",
+                "For the life of the project and 7 years after completion",
                 "Warranty, as-built records, and statutory record-keeping"
               ]
             },
@@ -1128,7 +1128,7 @@
               "_key": "k3y",
               "cells": [
                 "Server logs",
-                "Per our hosting provider’s schedule: {confirm period}",
+                "Per our hosting provider’s schedule: up to 30 days",
                 "Security and fault diagnosis"
               ]
             },
@@ -1411,7 +1411,7 @@
               "_type": "span",
               "_key": "k4z",
               "text": "30 days",
-              "marks": ["placeholder"]
+              "marks": []
             },
             {
               "_type": "span",
@@ -1825,6 +1825,11 @@
   ],
   "changelog": [
     {
+      "version": "1.0.0",
+      "date": "2026-12-12",
+      "note": "In effect. Names Maple Technologies Security Systems LLC, of which Smarthaus is a trading name. States how long we keep enquiries (24 months), project records (7 years after completion) and server logs (up to 30 days). Says where Vercel, Resend and Sanity keep information, what each of them decides about itself, and that Vercel’s visit code lasts 24 hours."
+    },
+    {
       "version": "0.7.0-draft",
       "date": "2026-12-12",
       "note": "Corrected what this policy says about Google Analytics and Microsoft Clarity: Microsoft also uses what Clarity collects for its own purposes, both companies' own pages are linked, and how long each keeps data is stated."
@@ -1864,5 +1869,6 @@
       "date": "2026-09-26",
       "note": "Corrected three statements the build contradicted: Resend in use, the only cookie is the consent record, and which form fields are required."
     }
-  ]
+  ],
+  "updated": "2026-12-12"
 }

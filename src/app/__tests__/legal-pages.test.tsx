@@ -9,6 +9,7 @@ import TermsAndConditions, { generateMetadata as termsMeta } from "../[lang]/ter
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 import { LEGAL } from "../../../sanity/seed/legal";
 import { renderServer } from "../../__tests__/helpers/server";
+import { INDEXABLE_ROBOTS } from "../../lib/metadata";
 
 let privacyMetadata: Metadata;
 let termsMetadata: Metadata;
@@ -76,7 +77,7 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("0.7.0-draft");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.0.0");
   });
 
   it("states the registered address from the one shared source", async () => {
@@ -141,8 +142,28 @@ describe("/privacy", () => {
     expect(row).not.toHaveTextContent("where you provide it");
   });
 
-  it("is noindex while it is a draft", async () => {
-    expect(privacyMetadata.robots).toEqual({ index: false, follow: true });
+  it("is in search, in effect, with no placeholder left", async () => {
+    expect(privacyMetadata.robots).toEqual(INDEXABLE_ROBOTS);
+    expect(document.body).toHaveTextContent(/Effective \d/);
+    expect(document.querySelector("mark[data-placeholder]")).toBeNull();
+  });
+
+  it("names the company Smarthaus trades under, as Shivanshu confirmed on 2026-12-12", async () => {
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain(
+      "Smarthaus is a trading name of Maple Technologies Security Systems LLC, the company named above.",
+    );
+    expect(text).toContain("colleagues at Maple Technologies Security Systems LLC where they");
+    expect(text).not.toContain("parent company name");
+  });
+
+  it("states the confirmed retention periods and the rights window", async () => {
+    expect(valuesFor("Enquiries that do not become projects")[0]).toContain(
+      "24 months from last contact",
+    );
+    expect(valuesFor("Enquiries that become projects")[0]).toContain("7 years after completion");
+    expect(valuesFor("Server logs")[0]).toContain("up to 30 days");
+    expect(document.body).toHaveTextContent("respond within 30 days of receiving it");
   });
 });
 
@@ -170,7 +191,15 @@ describe("/terms", () => {
     expect(valuesFor("Phone")).toEqual([PHONE_DISPLAY, PHONE_DISPLAY]);
   });
 
-  it("is noindex while it is a draft", async () => {
-    expect(termsMetadata.robots).toEqual({ index: false, follow: true });
+  it("is in search, in effect, with no placeholder left", async () => {
+    expect(termsMetadata.robots).toEqual(INDEXABLE_ROBOTS);
+    expect(TERMS_VERSION).toBe("1.0.0");
+    expect(document.querySelector("mark[data-placeholder]")).toBeNull();
+  });
+
+  it("states the confirmed liability cap and forum", async () => {
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("it is limited to AED 1,000.");
+    expect(text).toContain("The courts of the Emirate of Dubai have jurisdiction");
   });
 });

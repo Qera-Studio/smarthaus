@@ -267,8 +267,11 @@ for (const path of ["/privacy", "/terms"]) {
       await page.goto(path);
     });
 
-    test("stays out of search while it is a draft", async ({ page }) => {
-      await expect(page.locator('head meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    test("is in search now that it is in effect", async ({ page }) => {
+      await expect(page.locator('head meta[name="robots"]')).not.toHaveAttribute(
+        "content",
+        /noindex/,
+      );
     });
 
     test("states the confirmed registered address, email and phone", async ({ page }) => {
@@ -282,13 +285,9 @@ for (const path of ["/privacy", "/terms"]) {
       await expect(page.locator("main")).not.toContainText("The Iridium. Umm Suqeim");
     });
 
-    test("marks every unconfirmed fact as a visible placeholder", async ({ page }) => {
-      const marks = page.locator("main mark[data-placeholder]");
-      expect(await marks.count()).toBeGreaterThan(0);
-      for (const mark of await marks.all()) {
-        await expect(mark).toBeAttached();
-        expect((await mark.textContent())?.trim()).toBeTruthy();
-      }
+    test("shows no placeholder, every fact confirmed", async ({ page }) => {
+      await expect(page.locator("main h1")).toBeVisible();
+      await expect(page.locator("main mark[data-placeholder]")).toHaveCount(0);
     });
   });
 }
@@ -298,8 +297,8 @@ test.describe("/privacy says what the build does", () => {
     await page.goto("/privacy");
   });
 
-  test("prints version 0.7.0-draft", async ({ page }) => {
-    await expect(page.locator("main")).toContainText("0.7.0-draft");
+  test("prints version 1.0.0", async ({ page }) => {
+    await expect(page.locator("main")).toContainText("1.0.0");
   });
 
   test("lists Resend among the providers in use, and not among the planned ones", async ({

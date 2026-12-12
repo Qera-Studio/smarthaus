@@ -12,7 +12,7 @@ title: Privacy Policy
 slug: privacy
 version: 0.5.0-draft
 status: DRAFT — NOT FOR PUBLICATION. Requires review by a UAE-admitted lawyer before launch.
-effectiveDate: null # set on counsel sign-off, not on merge
+effectiveDate: null # 1.0.0 is in effect by Shivanshu's confirmation of 2026-12-12, without counsel; production dates it the day it is published
 lastUpdated: 2026-11-11
 governingRegime: UAE Federal PDPL (Decree-Law 45/2021) — ASSUMED, see Drafting Notes
 noindex: false
@@ -416,13 +416,15 @@ PLACEHOLDER REGISTER — clear every row before publication
 ================================================================================
 
 IDENTITY
-  [ ] Registered legal entity name (and whether parent or sub-brand contracts)
+  [x] Registered legal entity name — Maple Technologies Security Systems LLC, which
+      contracts; Smarthaus is its trading name (Shivanshu, 2026-12-12)
   [x] Trade licence number — 897839
   [x] SIRA licence number — SSP202210037219
   [ ] Licensing authority — THIS ALSO SETTLES THE REGIME QUESTION (federal vs DIFC/ADGM)
   [x] Registered address — The Iridium, 2nd Floor, Office 225, Umm Suqeim St,
       Al Barsha First, Dubai (confirmed 2026-09-26 against the trade licence)
-  [ ] Exact corporate relationship to the parent company
+  [x] Exact corporate relationship to the parent company — a trading name, not a
+      separate company (Shivanshu, 2026-12-12)
 
 REGULATED SECTOR — NEW, TRIGGERED BY THE SIRA LICENCE
   A SIRA licence means Smarthaus is regulated by Dubai's Security Industry
@@ -443,11 +445,12 @@ REGULATED SECTOR — NEW, TRIGGERED BY THE SIRA LICENCE
 CHANNELS (a rights channel must exist and be monitored — Legal System §7)
   [ ] privacy@ inbox — created, monitored, owner named
   [ ] hello@ inbox
-  [ ] Effective date — set on counsel sign-off, not on merge
+  [x] Effective date — 1.0.0 in effect on Shivanshu's confirmation, without
+      counsel (Shivanshu, 2026-12-12); production is dated the day the 2.1.0 merge publishes it
 
 RETENTION (confirm with accountant + counsel; these are proposals)
-  [ ] Non-converting enquiries (proposed 24 months)
-  [ ] Project records (proposed 7 years)
+  [x] Non-converting enquiries — 24 months from last contact (Shivanshu, 2026-12-12)
+  [x] Project records — 7 years after completion (Shivanshu, 2026-12-12)
   [x] Vercel server log retention period — runtime logs 1 hour on Hobby, 1 day on
       Pro, 30 days with Observability Plus (vercel.com/docs/logs/runtime, read
       2026-12-12). Vercel publishes no period for its own fraud and abuse logs
@@ -468,7 +471,8 @@ TRANSFERS
   [ ] Sanity sub-processor list reviewed for onward transfers
 
 RIGHTS
-  [ ] Statutory response window (proposed 30 days — verify, do not assume)
+  [x] Response window — 30 days (Shivanshu, 2026-12-12); the PDPL sets none itself and its
+      executive regulations are unpublished
   [ ] Correct regulator name and complaint route
 
 VERIFICATION BEFORE PUBLICATION
@@ -477,7 +481,9 @@ VERIFICATION BEFORE PUBLICATION
   [ ] §4.1 matches package.json exactly on the day of publication
   [ ] Breach decision owner + backup named in writing (Legal System §8)
   [ ] Records of processing written for this client (Legal System §1)
-  [ ] Reviewed and signed off by a UAE-admitted lawyer  ← (co-counsel) gate
+  [x] Reviewed and signed off by a UAE-admitted lawyer — waived: Shivanshu
+      confirmed every value and the publication himself (Shivanshu, 2026-12-12). The rows still
+      open here stay open after publication, by the same decision
   [ ] Remove all drafting-note comment blocks
 ================================================================================
 -->

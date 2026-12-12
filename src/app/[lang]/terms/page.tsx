@@ -6,7 +6,8 @@ import { requestLocale } from "../../../lib/request-locale";
 
 // The wording is the "legal-terms" document in Sanity, with its version and
 // changelog there. An edit to it is a legal change: bump the version, add a
-// changelog entry, and have counsel review it before it is marked effective.
+// changelog entry, and have Shivanshu confirm it before it is published. In
+// effect since 1.0.0, on his confirmation of 2026-12-12, without counsel.
 const PATH = "/terms";
 
 export async function generateMetadata(): Promise<Metadata> {

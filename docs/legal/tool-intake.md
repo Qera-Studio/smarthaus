@@ -78,9 +78,9 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 **To do**
 
 - [ ] The project is on Hobby (2026-12-12), so the business site breaches §4 and has no DPA: move it to a Pro team (Shivanshu)
-- [ ] Privacy policy §6: replace "Per our hosting provider's schedule: confirm period" with the plan's figure (1 hour Hobby, 1 day Pro, 30 days with Observability Plus)
-- [ ] Privacy policy §3.3 and §4.1: "no identifier that survives your visit" is not what Vercel says; its request hash lasts up to 24 hours
-- [ ] Privacy policy §4: Vercel may use logs for any business purpose and is a controller of service-generated data, so it does not act only on our instructions
+- [x] (done 2026-12-12, privacy 1.0.0: "up to 30 days", confirmed by Shivanshu) Privacy policy §6: replace "Per our hosting provider's schedule: confirm period" with the plan's figure (1 hour Hobby, 1 day Pro, 30 days with Observability Plus)
+- [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §3.3 and §4.1: "no identifier that survives your visit" is not what Vercel says; its request hash lasts up to 24 hours
+- [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §4: Vercel may use logs for any business purpose and is a controller of service-generated data, so it does not act only on our instructions
 - [ ] Once on Pro, email privacy@vercel.com to subscribe to subprocessor notices
 
 ## Resend
@@ -96,8 +96,8 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 
 **To do**
 
-- [ ] Privacy policy §5: say that Resend stores each email, its metadata and its logs in the United States, and sends from Tokyo
-- [ ] Privacy policy §4: Resend is a controller of its usage data, not only on our instructions
+- [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §5: say that Resend stores each email, its metadata and its logs in the United States, and sends from Tokyo
+- [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §4: Resend is a controller of its usage data, not only on our instructions
 
 ## Sanity
 
@@ -112,9 +112,9 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 
 **To do**
 
-- [ ] Ask Sanity which region project `nqc5m5ls` is stored in, and where its user database is; the published pages give Belgium, the US, or "specific by customer"
+- [x] (Shivanshu, 2026-12-12: Belgium is the project's main region, as the policy now says; where the user database is stays unpublished) Ask Sanity which region project `nqc5m5ls` is stored in, and where its user database is; the published pages give Belgium, the US, or "specific by customer"
 - [ ] Record the plan and which terms bind it; if the order terms do, tell each Studio editor that Sanity holds their account and usage data as its own controller
-- [ ] Privacy policy §4.1: the Sanity row lists staff sign-in details among providers acting on our instructions; Sanity is a controller of them
+- [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §4.1: the Sanity row lists staff sign-in details among providers acting on our instructions; Sanity is a controller of them
 - [ ] Subscribe to Sanity's subprocessor notices
 
 ## Not published by the vendors

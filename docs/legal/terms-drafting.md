@@ -12,7 +12,7 @@ title: Terms and Conditions
 slug: terms
 version: 0.1.0-draft
 status: DRAFT — NOT FOR PUBLICATION. Requires review by a UAE-admitted lawyer before launch.
-effectiveDate: null # set on counsel sign-off, not on merge
+effectiveDate: null # 1.0.0 is in effect by Shivanshu's confirmation of 2026-12-12, without counsel; production dates it the day it is published
 lastUpdated: 2026-09-13
 governingRegime: UAE Federal law, Emirate of Dubai — ASSUMED, see Drafting Notes
 noindex: false
@@ -350,21 +350,24 @@ PLACEHOLDER REGISTER — clear every row before publication
 ================================================================================
 
 IDENTITY (same set as the privacy policy — fill both together)
-  [ ] Registered legal entity name
+  [x] Registered legal entity name — Maple Technologies Security Systems LLC (Shivanshu, 2026-12-12)
   [ ] Licensing authority and jurisdiction  ← ALSO SETTLES §14 FORUM
   [x] Trade licence number — 897839
   [x] SIRA licence number — SSP202210037219
   [x] Registered address — The Iridium, 2nd Floor, Office 225, Umm Suqeim St,
       Al Barsha First, Dubai (confirmed 2026-09-26 against the trade licence)
   [ ] hello@ inbox
-  [ ] Effective date — set on counsel sign-off, not on merge
+  [x] Effective date — 1.0.0 in effect on Shivanshu's confirmation, without
+      counsel (Shivanshu, 2026-12-12); production is dated the day the 2.1.0 merge publishes it
 
 COUNSEL TO ADVISE (do not guess any of these)
   [ ] §8  — disclaimer scope calibrated to UAE law
-  [ ] §10 — liability cap figure and currency, where no consideration is paid
+  [x] §10 — liability cap figure and currency, where no consideration is paid —
+      AED 1,000 (Shivanshu, 2026-12-12)
   [ ] §10 — carve-outs correctly stated for UAE law
   [ ] §11 — indemnity scope and enforceability
-  [ ] §14 — governing law and forum confirmed against actual entity licensing
+  [x] §14 — governing law and forum confirmed against actual entity licensing —
+      the courts of the Emirate of Dubai, for a mainland Dubai licence (Shivanshu, 2026-12-12)
   [ ] §14 — whether to add a dispute-resolution mechanism
 
 CONSISTENCY CHECKS
