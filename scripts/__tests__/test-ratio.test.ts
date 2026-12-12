@@ -202,6 +202,23 @@ describe("paths that must be skipped", () => {
     expect(report()).toMatchObject({ code: 0, tests: 0 });
   });
 
+  // Finder numbers past 9, and copies whole folders: "Partners 14.tsx" got
+  // through when only " 2." was skipped (2026-12-12).
+  it("skips Finder duplicates with any number, and duplicated folders", () => {
+    put("src/components/Partners 14.tsx", lines(30));
+    put("src/lib/__tests__/a.test 103.ts", lines(30));
+    put("src/components/Hero 2/Hero.tsx", lines(30));
+    put("e2e 3/home.spec.ts", lines(30));
+    put("src/lib/a.ts", lines(1));
+    expect(report()).toMatchObject({ code: 1, tests: 0 });
+  });
+
+  it("still counts a file whose name has a number but no space before it", () => {
+    put("src/lib/base64.ts", lines(2));
+    put("src/lib/h2.ts", lines(3));
+    expect(report().code).toBe(5);
+  });
+
   it("skips node_modules, .next and dot-directories inside src", () => {
     put("src/node_modules/pkg/a.ts", lines(10));
     put("src/.next/a.ts", lines(10));

@@ -60,9 +60,15 @@ next-env.d.ts
 # Jest coverage output. The committed floor is coverage-baseline.json.
 /coverage/
 
-# macOS Finder duplicates ("name 2.ts"). They are never code: a copy of a test
-# runs twice, a copy of a type shadows the original. Archive, never commit.
+# macOS Finder duplicates ("name 2.ts", "name 14.tsx", a folder "name 2").
+# They are never code: a copy of a test runs twice, a copy of a type shadows
+# the original. Archive, never commit. Up to 999, which Finder never reaches.
 * [2-9].*
+* [1-9][0-9].*
+* [1-9][0-9][0-9].*
+* [2-9]/
+* [1-9][0-9]/
+* [1-9][0-9][0-9]/
 
 # e2e mail sink: emails the test server wrote instead of sending
 .e2e-mail/

@@ -28,8 +28,9 @@ const SINK_ENV = REAL_MAIL ? "" : `E2E_MAIL_SINK=${MAIL_SINK} `;
 
 export default defineConfig({
   testDir: "./e2e",
-  // " 2." is macOS Finder's duplicate suffix; a copied spec would run twice.
-  testIgnore: /.* 2\./,
+  // A space and a number before a dot or a slash is macOS Finder's duplicate
+  // ("home.spec 2.ts", "a 14.ts", a folder "e2e 2"); a copied spec would run twice.
+  testIgnore: / \d+[./]/,
   fullyParallel: true,
   forbidOnly: CI,
   // Retries tell a reproducible failure from an intermittent one. Neither is

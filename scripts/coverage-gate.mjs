@@ -40,11 +40,14 @@ export const FLOOR_METRICS = ["lines", "statements"];
 // corrupted runtime could take.
 export const BRANCH_BAR = 90;
 
+/** macOS Finder duplicates, as test-ratio.mjs: a space and a number before a dot or a slash. */
+const FINDER_COPY = / \d+[./]/;
+
 // Same set as jest.config.ts collectCoverageFrom. Content modules are data:
 // they are held to the ratio, not to coverage, which would be meaningless.
 export function isCoverable(relPath) {
   const p = relPath.split(path.sep).join("/");
-  if (p.includes(" 2.")) return false;
+  if (FINDER_COPY.test(p)) return false;
   if (!p.startsWith("src/") || !/\.(ts|tsx)$/.test(p)) return false;
   if (p.startsWith("src/content/")) return false;
   if (p.includes("/__tests__/") || /\.test\.tsx?$/.test(p)) return false;

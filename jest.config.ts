@@ -18,8 +18,9 @@ const config: Config = {
   moduleNameMapper: {
     "^.+\\.module\\.(css|sass|scss)$": "<rootDir>/__mocks__/strictStyleProxy.js",
   },
-  // " 2." is macOS Finder's duplicate suffix. A copied test would otherwise run
-  // twice and count twice.
+  // A space and a number before a dot or a slash is macOS Finder's duplicate
+  // ("a.test 2.ts", "Partners 14.tsx", a folder "Hero 2"). A copied test would
+  // otherwise run twice and count twice.
   testPathIgnorePatterns: [
     "<rootDir>/node_modules/",
     "<rootDir>/e2e/",
@@ -30,7 +31,7 @@ const config: Config = {
     // Shared setup a suite imports, not a suite itself. Still under
     // __tests__, so the ratio counts it as test code.
     "/__tests__/helpers/",
-    " 2\\.",
+    " \\d+[./]",
   ],
   // Keep in step with isCoverable() in scripts/coverage-gate.mjs; the gate
   // fails loudly on a touched file that is missing from the report.

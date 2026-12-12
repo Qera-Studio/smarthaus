@@ -329,6 +329,8 @@ describe("changed lines, with --base", () => {
     "src/types/global.d.ts",
     "src/styles/x.scss",
     "src/lib/new 2.ts",
+    "src/lib/new 14.ts",
+    "src/components/Hero 2/Hero.tsx",
   ])("does not hold %s to the rule", (rel) => {
     put(rel, "x\n");
     expect(run("--base", "base").status).toBe(0);

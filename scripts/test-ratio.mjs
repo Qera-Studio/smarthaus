@@ -11,7 +11,8 @@
 //        to serve tests.
 //
 // Blank lines are dropped on both sides so whitespace cannot pad either.
-// Any path containing " 2." is skipped: macOS Finder duplicates, never code.
+// Any path with a space and a number before a dot or a slash is skipped
+// ("a 2.ts", "a 14.ts", a folder "a 2"): macOS Finder duplicates, never code.
 //
 // Usage: node scripts/test-ratio.mjs [--root <dir>] [--min <n>] [--base <ref>] [--json]
 //
@@ -73,10 +74,13 @@ export function nonBlankLines(text) {
   return text.split(/\r?\n/).filter((line) => line.trim() !== "").length;
 }
 
+/** macOS Finder duplicates: a space and a number before a dot or a slash. */
+export const FINDER_COPY = / \d+[./]/;
+
 // One place decides what a file is. Returns "code", "unit", "e2e" or null.
 export function classify(relPath) {
   const p = relPath.split(path.sep).join("/");
-  if (p.includes(" 2.")) return null;
+  if (FINDER_COPY.test(p)) return null;
   if (!SOURCE_EXT.test(p)) return null;
   if (p.startsWith("e2e/")) return "e2e";
   if (!p.startsWith("src/")) return null;
