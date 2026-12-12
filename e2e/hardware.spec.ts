@@ -145,38 +145,57 @@ test("the arrows step through the slides and wrap at both ends", async ({ page }
 });
 
 /**
- * Both slides' offsets from the stage, taken once the push is under way.
+ * Both slides' offsets from the stage, held in the middle of the push.
  *
  * A fixed 270ms sleep after the click was the flaky part: on a loaded CI
  * runner the leaving slide was still at 0 when sampled (2026-09-28, twice on
- * iPhone 17), because the click's frame had not landed yet. The push takes
- * 800ms, so this polls until both slides have left their start and returns
- * that sample, which is mid-flight by construction.
+ * iPhone 17), because the click's frame had not landed yet. So this polls
+ * until both slides have left their start.
+ *
+ * Then, in the same call, it pauses both, moves both on by the same amount
+ * to the middle of the 800ms push, reads them and lets them go. Paused,
+ * because WebKit places a running slide by the clock at each read, not the
+ * frame's: read 10ms apart, the two measured 8 to 31px out of step, the sign
+ * following the order of the reads, and 0.11px when both were paused first
+ * (2026-12-12; a loaded CI runner gave 16px). The middle, because the curve
+ * is fastest there: a slide started a frame late measured under 1px where the
+ * poll first finds the two moving, and shows in the middle as tens of pixels.
+ * Moving both by one amount keeps whatever lies between them.
  */
 async function midFlight(s: Locator) {
   type Offset = { dx: number; dy: number; h: number };
-  const sample = () =>
-    s.evaluate((el) =>
-      ["active", "leaving"].map((state) => {
-        const slide = el.querySelector(`[data-state="${state}"]`);
-        if (!slide) return null;
-        const stage = slide.parentElement!.getBoundingClientRect();
-        const r = slide.getBoundingClientRect();
-        return { dx: r.left - stage.left, dy: r.top - stage.top, h: stage.height };
-      }),
-    );
-  let last: (Offset | null)[] = [];
+  let held: [Offset, Offset] | null = null;
   await expect
     .poll(
       async () => {
-        last = await sample();
-        const [incoming, outgoing] = last;
-        return Boolean(incoming && outgoing && incoming.dy !== 0 && outgoing.dy !== 0);
+        held = await s.evaluate((el) => {
+          const slides = ["active", "leaving"].map((state) =>
+            el.querySelector(`[data-state="${state}"]`),
+          );
+          const offset = (slide: Element) => {
+            const stage = slide.parentElement!.getBoundingClientRect();
+            const r = slide.getBoundingClientRect();
+            return { dx: r.left - stage.left, dy: r.top - stage.top, h: stage.height };
+          };
+          const [incoming, outgoing] = slides;
+          if (!incoming || !outgoing) return null;
+          if (offset(incoming).dy === 0 || offset(outgoing).dy === 0) return null;
+          const animations = [incoming, outgoing].map((slide) => slide.getAnimations()[0]!);
+          animations.forEach((animation) => animation.pause());
+          const shift = 400 - Number(animations[0]!.currentTime);
+          animations.forEach((animation) => {
+            animation.currentTime = Number(animation.currentTime) + shift;
+          });
+          const offsets: [Offset, Offset] = [offset(incoming), offset(outgoing)];
+          animations.forEach((animation) => animation.play());
+          return offsets;
+        });
+        return held !== null;
       },
       { timeout: 700, intervals: [20] },
     )
     .toBe(true);
-  return last as [Offset, Offset];
+  return held!;
 }
 
 test("a switch moves both slides vertically, in opposite halves of the stage", async ({ page }) => {
@@ -186,11 +205,10 @@ test("a switch moves both slides vertically, in opposite halves of the stage", a
   // Next: the incoming slide rises from below, the outgoing one leaves upward.
   expect(incoming!.dy).toBeGreaterThan(0);
   expect(outgoing!.dy).toBeLessThan(0);
-  // Together, as one strip: the gap between them is one stage height. Within
-  // 2px, not 0.5: WebKit snaps each transformed layer on its own and was
-  // measured 1.2px apart mid-flight on iPhone 17. A real desync (a different
+  // Together, as one strip: the gap between them is one stage height, to
+  // within layout rounding (0.11px on iPhone 17). A real desync (a different
   // curve, or one slide starting a frame late) is tens of pixels here.
-  expect(Math.abs(incoming!.dy - outgoing!.dy - incoming!.h)).toBeLessThan(2);
+  expect(Math.abs(incoming!.dy - outgoing!.dy - incoming!.h)).toBeLessThan(0.5);
   // Vertical only, whatever the arrow's direction.
   expect(incoming!.dx).toBe(0);
   expect(outgoing!.dx).toBe(0);
