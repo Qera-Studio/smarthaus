@@ -1,4 +1,4 @@
-import { clock, formatHours, WEEKDAYS } from "../hours";
+import { clock, formatHours, isOpen, WEEKDAYS } from "../hours";
 
 /**
  * The opening hours as the footer shows them. One field in Sanity feeds both
@@ -103,5 +103,59 @@ describe("hours in Arabic", () => {
     expect(formatHours(hours(["Monday", "Tuesday", "Wednesday"]))).toBe(
       "Monday to Wednesday, 9am to 6pm",
     );
+  });
+});
+
+/**
+ * The chat box's switch. Dubai is UTC+4 all year, so each instant below is
+ * written in UTC and named by its Dubai time. The seeded hours: Monday to
+ * Saturday, 9am to 6pm.
+ */
+describe("isOpen", () => {
+  const seeded = {
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const,
+    opens: "09:00",
+    closes: "18:00",
+  };
+  // 2026-12-14 is a Monday, 2026-12-19 a Saturday, 2026-12-20 a Sunday.
+  it.each([
+    ["Monday 9:00, the minute it opens", "2026-12-14T05:00:00Z", true],
+    ["Monday 8:59, a minute before", "2026-12-14T04:59:00Z", false],
+    ["Monday 17:59, the last open minute", "2026-12-14T13:59:00Z", true],
+    ["Monday 18:00, the minute it closes", "2026-12-14T14:00:00Z", false],
+    ["Monday noon", "2026-12-14T08:00:00Z", true],
+    ["Saturday 10:30", "2026-12-19T06:30:00Z", true],
+    ["Sunday noon, a day it is closed", "2026-12-20T08:00:00Z", false],
+    ["Monday 00:30 Dubai, still Sunday in UTC", "2026-12-13T20:30:00Z", false],
+    ["Sunday 23:30 UTC, already Monday 3:30 in Dubai", "2026-12-13T23:30:00Z", false],
+    ["Monday 2:00 UTC, 6:00 in Dubai", "2026-12-14T02:00:00Z", false],
+  ])("%s: %s is %s", (_name, instant, open) => {
+    expect(isOpen(seeded, new Date(instant))).toBe(open);
+  });
+
+  it("reads Dubai's clock, not the machine's: the same instant is one answer everywhere", () => {
+    // 05:30 UTC is 09:30 in Dubai: open, though it is before nine in London.
+    expect(isOpen(seeded, new Date("2026-12-14T05:30:00Z"))).toBe(true);
+  });
+
+  it("takes any set of days, not only a run", () => {
+    const split = { days: ["Sunday", "Wednesday"] as const, opens: "10:00", closes: "12:00" };
+    expect(isOpen(split, new Date("2026-12-20T07:00:00Z"))).toBe(true); // Sunday 11:00
+    expect(isOpen(split, new Date("2026-12-16T06:00:00Z"))).toBe(true); // Wednesday 10:00
+    expect(isOpen(split, new Date("2026-12-15T07:00:00Z"))).toBe(false); // Tuesday 11:00
+  });
+
+  it("is shut on a day with no days at all", () => {
+    expect(
+      isOpen({ days: [], opens: "00:00", closes: "23:59" }, new Date("2026-12-14T08:00:00Z")),
+    ).toBe(false);
+  });
+
+  it("compares minutes, so half-hour times work", () => {
+    const halves = { days: ["Monday"] as const, opens: "09:30", closes: "17:30" };
+    expect(isOpen(halves, new Date("2026-12-14T05:29:00Z"))).toBe(false); // 9:29
+    expect(isOpen(halves, new Date("2026-12-14T05:30:00Z"))).toBe(true); // 9:30
+    expect(isOpen(halves, new Date("2026-12-14T13:29:00Z"))).toBe(true); // 17:29
+    expect(isOpen(halves, new Date("2026-12-14T13:30:00Z"))).toBe(false); // 17:30
   });
 });
