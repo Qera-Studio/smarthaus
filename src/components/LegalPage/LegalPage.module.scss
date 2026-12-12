@@ -387,10 +387,10 @@
     counter-reset: legal-body;
   }
 
-  .section {
-    & + & {
-      margin-block-start: var(--legal-section-gap);
-    }
+  // Every section after anything, the opening paragraphs included: the first
+  // heading sat straight under them until 2026-12-12, as if it ended them.
+  .section:not(:first-child) {
+    margin-block-start: var(--legal-section-gap);
   }
 
   .sectionTitle {

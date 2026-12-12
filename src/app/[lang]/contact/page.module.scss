@@ -19,7 +19,6 @@ $checkbox-size: 18px;
     --contact-section-gap: #{$space-10};
     --contact-rule: 1px solid var(--color-border);
     --contact-field-gap: #{$space-10};
-    --contact-card-bg: #{$brown-900};
 
     padding-block: $space-12 $space-20;
 
@@ -60,6 +59,9 @@ $checkbox-size: 18px;
   // tied to the scale instead of becoming two numbers nobody can place.
   .section {
     display: grid;
+    // Each column as tall as its own content: stretched to a taller heading
+    // column, the channel list spread its two rows apart.
+    align-items: start;
     gap: var(--contact-section-gap);
     padding-block: $space-3 ($space-20 * 2);
     border-block-start: var(--contact-rule);
@@ -81,6 +83,33 @@ $checkbox-size: 18px;
 
   .sectionBody {
     min-inline-size: 0;
+  }
+
+  // The left column when it carries more than its heading: the hours, the
+  // address, the link to every question.
+  .sectionHead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-6;
+    min-inline-size: 0;
+  }
+
+  .sectionNote {
+    max-inline-size: 40ch;
+    font-size: var(--type-body);
+    line-height: $line-height-normal;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+
+  .textLink {
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-semibold;
+    color: var(--color-text-primary);
+    text-decoration-line: underline;
+    text-underline-offset: 4px;
+    @include focus-ring;
   }
 
   // --- Form -----------------------------------------------------------------
@@ -432,64 +461,27 @@ $checkbox-size: 18px;
 
   // --- Location -------------------------------------------------------------
 
-  // Two equal panels, identical in both dimensions.
-  //
-  // Equal width comes from 1fr/1fr; equal height from putting the aspect-ratio
-  // on the ROW rather than on the image. Ratio on the image would make the
-  // photo set its own height and the card stretch to match it, which is only
-  // the same height by coincidence of content. Sizing the row means both cells
-  // are handed one box, and the box is still reserved before the image loads,
-  // so this costs no CLS.
-  .location {
-    display: grid;
-    gap: $space-4;
-
-    @include bp-md {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: 1fr;
-      align-items: stretch;
-      // 3:4 per panel, across two panels plus the gap between them.
-      aspect-ratio: calc(3 / 4 * 2) / 1;
-    }
-  }
-
+  // The photo in the right column, landscape: the address and the way there
+  // sit under the heading on the left, where a dark card held them beside it
+  // until 2026-12-12. The ratio is on the box, so the space is reserved before
+  // the image loads.
   .locationImage {
     position: relative;
-    // Below md the panels stack, so the image carries its own ratio. From md up
-    // the row owns the height and this is overridden to fill the cell.
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 4 / 3;
     overflow: hidden;
-    max-inline-size: 100%;
-
-    @include bp-md {
-      aspect-ratio: auto;
-      block-size: 100%;
-    }
   }
 
   .locationPhoto {
     object-fit: cover;
   }
 
-  .locationCard {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: $space-12;
-    padding: $space-6;
-    background-color: var(--contact-card-bg);
-    color: var(--color-text-inverse);
-    // Matches .locationImage so neither panel can outgrow the other.
-    min-inline-size: 0;
-    block-size: 100%;
-  }
-
   .address {
     display: flex;
     flex-direction: column;
     font-style: normal;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-relaxed;
+    color: var(--color-text-secondary);
   }
 
   .addressLine {
@@ -504,11 +496,11 @@ $checkbox-size: 18px;
     padding-inline: $space-4;
     border-style: solid;
     border-width: 1px;
-    border-color: var(--color-text-inverse);
+    border-color: var(--color-text-primary);
     border-radius: 0;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
-    color: var(--color-text-inverse);
+    color: var(--color-text-primary);
     text-decoration: none;
 
     transition-property: background-color, color;
@@ -516,11 +508,11 @@ $checkbox-size: 18px;
     transition-timing-function: var(--ease-out);
 
     &:hover {
-      background-color: var(--color-text-inverse);
-      color: var(--contact-card-bg);
+      background-color: var(--color-text-primary);
+      color: var(--color-bg-canvas);
     }
 
-    @include focus-ring(var(--color-text-inverse));
+    @include focus-ring;
   }
 
   // --- FAQs -----------------------------------------------------------------

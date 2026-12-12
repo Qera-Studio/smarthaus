@@ -273,16 +273,19 @@ test.describe("approach", () => {
     }
   });
 
-  test("puts the icon at the head of the card and the words at its foot", async ({ page }) => {
+  // The design review (2026-12-12): icon at the head and words at the foot
+  // left every card an empty middle. Now they read down from the top together.
+  test("keeps the icon, the title and the words together, with no empty middle", async ({
+    page,
+  }) => {
     const gaps = await cards(page).evaluateAll((all) =>
       all.map((el) => {
-        const card = el.getBoundingClientRect();
         const icon = el.querySelector("img")!.getBoundingClientRect();
-        const words = el.querySelector("p")!.getBoundingClientRect();
-        return { head: icon.top - card.top, foot: card.bottom - words.bottom };
+        const title = el.querySelector("h3")!.getBoundingClientRect();
+        return title.top - icon.bottom;
       }),
     );
-    for (const { head, foot } of gaps) expect(Math.abs(head - foot)).toBeLessThan(2);
+    for (const gap of gaps) expect(gap).toBeLessThanOrEqual(24);
   });
 });
 
@@ -581,6 +584,18 @@ test.describe("faq", () => {
     const heading = (await section.getByRole("heading", { level: 2 }).boundingBox())!;
     const first = (await faqRows(page).first().boundingBox())!;
     expect(first.x).toBeGreaterThan(heading.x + heading.width);
+  });
+
+  // The title stood alone in its column until 2026-12-12.
+  test("links to every question, under its title", async ({ page }) => {
+    const section = region(page, "Frequently Asked Questions");
+    const heading = (await section.getByRole("heading", { level: 2 }).boundingBox())!;
+    const link = section.getByRole("link", { name: "All questions" });
+    const box = (await link.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+    expect(Math.round(box.x)).toBe(Math.round(heading.x));
+    await link.click();
+    await expect(page).toHaveURL(/\/faq$/);
   });
 });
 

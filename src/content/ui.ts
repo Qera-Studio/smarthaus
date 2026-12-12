@@ -28,6 +28,8 @@ const en = {
   back: "Back",
   backToTop: "Back to top",
   comingSoon: "Coming soon",
+  // Under a page's own few questions, to the FAQ page (contact, about).
+  allQuestions: "All questions",
   loading: "Loading",
   newTab: " (opens in a new tab)",
   whatsapp: "WhatsApp",
@@ -196,6 +198,7 @@ const ar: Ui = {
   back: "رجوع",
   backToTop: "العودة إلى الأعلى",
   comingSoon: "قريبًا",
+  allQuestions: "كل الأسئلة",
   loading: "جارٍ التحميل",
   newTab: " (تُفتح في علامة تبويب جديدة)",
   whatsapp: "واتساب",

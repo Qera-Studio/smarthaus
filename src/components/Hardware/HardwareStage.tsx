@@ -44,7 +44,7 @@ export const WHEEL_QUIET_MS = 200;
 export const WHEEL_RISE_PX = 8;
 
 /**
- * A vertical carousel: the icon bar is an ARIA tablist, the slides stack in
+ * A vertical carousel: the bar of icons and names is an ARIA tablist, the slides stack in
  * one grid cell, and a switch pushes one slide out while the next comes in:
  * next rises from below as the outgoing one leaves upward, previous is the
  * reverse. Both move on one curve, so the travel reads as one deliberate
@@ -276,6 +276,7 @@ export function HardwareStage({ items }: Props) {
                   height={24}
                   loading="lazy"
                 />
+                <span>{item.title}</span>
               </button>
             ))}
           </div>

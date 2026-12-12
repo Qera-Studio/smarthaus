@@ -89,8 +89,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   .arrow {
     display: grid;
     place-items: center;
-    // 48px tall, the client's number. Wider than tall so eight tabs still
-    // read as a row rather than a strip of squares.
+    // 48px tall, the client's number.
     inline-size: $space-16;
     block-size: $space-12;
     flex-shrink: 0;
@@ -141,7 +140,17 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   // A tab sits inside the tab pill's glass, so its hover is the same tint
   // laid over it rather than a pill of its own. Not on the selected tab,
   // which is already at full strength.
+  // The icon and its name (2026-12-12): eight icons alone were a row to
+  // guess at. As wide as the name needs, so the strip scrolls on a phone and
+  // below 1280px rather than squeezing a name onto two lines.
   .tab {
+    display: flex;
+    gap: $space-2;
+    inline-size: auto;
+    padding-inline: $space-4;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-medium;
+    white-space: nowrap;
     transition-property: opacity, background-color;
 
     &:hover:not([aria-selected="true"]) {
@@ -232,6 +241,8 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   }
 
   // Image first on small screens, so the picture is what a reader lands on.
+  // Centred on the photo from lg, so no empty middle opens between the
+  // icon and the title (2026-12-12: the title was pinned to the foot).
   .copy {
     display: flex;
     flex-direction: column;
@@ -240,18 +251,17 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
     @include bp-lg {
       order: 0;
+      justify-content: center;
     }
   }
 
   .icon {
     inline-size: $space-10;
     block-size: $space-10;
-    margin-block-end: $space-8;
+    margin-block-end: $space-6;
   }
 
-  // Title and body pinned to the foot of the column.
   .title {
-    margin-block-start: auto;
     @include heading(section);
     color: var(--brown-950);
     text-wrap: balance;

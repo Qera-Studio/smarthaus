@@ -20,9 +20,14 @@ describe("Hardware.module.scss", () => {
     expect(rule(".cta")).toMatch(/margin-block-start:\s*32px/);
   });
 
-  test("the title's auto margin carries title, body and CTA to the column's foot", () => {
-    expect(rule(".title")).toMatch(/margin-block-start:\s*auto/);
+  test("centres the copy on the photo, with no auto margin opening a gap", () => {
+    expect(rule(".title")).not.toMatch(/margin-block-start/);
     expect(rule(".copy")).toMatch(/flex-direction:\s*column/);
+    expect(css).toMatch(/\.copy \{[^}]*justify-content: center/);
+  });
+
+  test("names each tab beside its icon, on one line", () => {
+    expect(css).toMatch(/\.tab \{[^}]*inline-size: auto[^}]*white-space: nowrap/);
   });
 });
 

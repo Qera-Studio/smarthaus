@@ -9,10 +9,10 @@ import {
 } from "./checks";
 
 /**
- * "By the numbers", under the hardware carousel. What only a browser shows: that
- * the four cards really are one size, that they sit two by two at every
- * width, that the title takes the left half once the columns are side by
- * side, and that the cards' ground is the tint asked for, not the canvas.
+ * "By the numbers", under the hardware carousel. What only a browser shows:
+ * the title over the figures, the four figures one width, two by two on a
+ * phone and in one row from lg, each a large number on a hairline with no
+ * box round it (2026-12-12: four tinted cards read as one card repeated).
  */
 
 const section = (page: Page) => page.getByRole("region", { name: "By the numbers" });
@@ -143,61 +143,62 @@ test("shows the four figures, number first", async ({ page }) => {
   ]);
 });
 
-test("draws the cards two by two, every one the same size", async ({ page }) => {
+test("draws the figures two by two below lg and in one row from lg, all one width", async ({
+  page,
+}) => {
   const [a, b, c, d] = await boxes(page);
-  // Two rows of two: the first pair shares a top, as does the second, and
-  // the columns line up.
-  expect(b!.y).toBeCloseTo(a!.y, 0);
-  expect(d!.y).toBeCloseTo(c!.y, 0);
-  expect(c!.y).toBeGreaterThan(a!.y + a!.height - 1);
-  expect(c!.x).toBeCloseTo(a!.x, 0);
-  expect(d!.x).toBeCloseTo(b!.x, 0);
-  for (const box of [b, c, d]) {
-    expect(box!.width).toBeCloseTo(a!.width, 0);
-    expect(box!.height).toBeCloseTo(a!.height, 0);
+  for (const box of [b, c, d]) expect(box!.width).toBeCloseTo(a!.width, 0);
+  const lg = await page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches);
+  if (lg) {
+    for (const box of [b, c, d]) expect(box!.y).toBeCloseTo(a!.y, 0);
+    expect(b!.x).toBeGreaterThan(a!.x);
+    expect(c!.x).toBeGreaterThan(b!.x);
+    expect(d!.x).toBeGreaterThan(c!.x);
+  } else {
+    expect(b!.y).toBeCloseTo(a!.y, 0);
+    expect(d!.y).toBeCloseTo(c!.y, 0);
+    expect(c!.y).toBeGreaterThan(a!.y + a!.height - 1);
+    expect(c!.x).toBeCloseTo(a!.x, 0);
+    expect(d!.x).toBeCloseTo(b!.x, 0);
   }
 });
 
-test("keeps every label inside its card", async ({ page }) => {
+test("keeps every label inside its figure", async ({ page }) => {
   const overflowing = await cards(page).evaluateAll((all) =>
     all.filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent),
   );
   expect(overflowing).toEqual([]);
 });
 
-test("puts the title on the left half once the columns sit side by side", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "The title stacks above the grid on a phone.");
-  const heading = await section(page).getByRole("heading", { level: 2 }).boundingBox();
+test("puts the title above the figures, at their start edge", async ({ page }) => {
+  const heading = (await section(page).getByRole("heading", { level: 2 }).boundingBox())!;
   const [first] = await boxes(page);
-  const middle = await section(page).evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return r.x + r.width / 2;
-  });
-  expect(heading!.x + heading!.width).toBeLessThanOrEqual(middle);
-  expect(first!.x).toBeGreaterThanOrEqual(middle);
-  // Title and first row share a top line, as in the enquiry below.
-  expect(Math.abs(heading!.y - first!.y)).toBeLessThan(heading!.height);
+  expect(first!.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+  expect(first!.x).toBeCloseTo(heading.x, 0);
 });
 
-test("grounds each card in brown-200 at half strength over the canvas", async ({ page }) => {
-  const backgrounds = await cards(page).evaluateAll((all) =>
-    all.map((el) => getComputedStyle(el).backgroundColor),
-  );
-  expect(new Set(backgrounds)).toEqual(new Set(["rgba(216, 199, 172, 0.5)"]));
-});
-
-test("draws the cards square and borderless, on their ground alone", async ({ page }) => {
-  // The 1px border came off on 2026-10-07, at Shivanshu's call.
+test("draws each figure on the canvas under a 1px hairline, with no box", async ({ page }) => {
   const edges = await cards(page).evaluateAll((all) =>
     all.map((el) => {
       const style = getComputedStyle(el);
-      return [style.borderTopLeftRadius, style.borderTopWidth, style.borderLeftWidth];
+      return [
+        style.backgroundColor,
+        style.borderTopWidth,
+        style.borderBottomWidth,
+        style.borderLeftWidth,
+        style.paddingLeft,
+      ];
     }),
   );
-  edges.forEach((edge) => expect(edge).toEqual(["0px", "0px", "0px"]));
+  edges.forEach((edge) => expect(edge).toEqual(["rgba(0, 0, 0, 0)", "1px", "0px", "0px", "0px"]));
+});
+
+test("sets each figure larger than the section's title", async ({ page }) => {
+  const size = (locator: ReturnType<typeof section>) =>
+    locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const title = await size(section(page).getByRole("heading", { level: 2 }));
+  const figure = await size(section(page).locator("[data-stat-value]").first());
+  expect(figure).toBeGreaterThan(title);
 });
 
 test("is accessible, and fits the screen", async ({ page }) => {
@@ -206,14 +207,13 @@ test("is accessible, and fits the screen", async ({ page }) => {
   await expectNoEmDash(section(page));
 });
 
-test("the cards are 16px apart, across and down", async ({ page }) => {
-  await page.goto("/");
-  const grid = page.locator("[data-stats] ul");
-  await grid.scrollIntoViewIfNeeded();
+test("the figures are 40px apart down, and 24px across, 32px from lg", async ({ page }) => {
+  const grid = section(page).locator("ul");
   const [row, column] = await grid.evaluate((el) => [
     getComputedStyle(el).rowGap,
     getComputedStyle(el).columnGap,
   ]);
-  expect(row).toBe("16px");
-  expect(column).toBe("16px");
+  const lg = await page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches);
+  expect(row).toBe("40px");
+  expect(column).toBe(lg ? "32px" : "24px");
 });

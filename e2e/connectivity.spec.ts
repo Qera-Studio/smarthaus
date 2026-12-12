@@ -150,14 +150,23 @@ test.describe("the connectivity section", () => {
     );
   });
 
-  test("is the frame's 1200 by 594, centred, on a desktop", async ({ page, isMobile }) => {
+  test("is the frame's 1200 wide, centred, on a desktop", async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop's block");
     await page.setViewportSize({ width: 1440, height: 900 });
     await frame(page);
     const box = (await section(page).boundingBox())!;
     expect(Math.round(box.width)).toBe(1200);
-    expect(Math.round(box.height)).toBe(594);
     expect(Math.round(box.x)).toBe((1440 - 1200) / 2);
+  });
+
+  // The 594px frame held open an empty middle (2026-12-12): the marks now
+  // sit 64px under the button.
+  test("puts the marks 64px under the button", async ({ page }) => {
+    await frame(page);
+    const s = section(page);
+    const button = (await s.getByRole("link").first().boundingBox())!;
+    const marks = (await s.getByRole("list").boundingBox())!;
+    expect(Math.round(marks.y - (button.y + button.height))).toBe(64);
   });
 
   test("runs edge to edge on a phone", async ({ page, isMobile }) => {

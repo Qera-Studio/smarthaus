@@ -155,6 +155,13 @@ describe("HardwareStage", () => {
       });
     });
 
+    it("shows each tab's name beside its icon, the same words it is named by", () => {
+      render(<HardwareStage items={ITEMS} />);
+      screen.getAllByRole("tab").forEach((tab, i) => {
+        expect(tab).toHaveTextContent(ITEMS[i]!.title);
+      });
+    });
+
     it("refuses an icon with no words, rather than ship it without", () => {
       const unknown = [{ ...ITEMS[0]!, icon: "unknown.svg" }];
       expect(() => render(<HardwareStage items={unknown} />)).toThrow(/No alt text/);

@@ -59,6 +59,16 @@
       translate: 0 0;
     }
 
+    // 32px drawn, 44px to a finger (Accessibility System §9). Fixed is
+    // already a containing block for the ::before.
+    @media (pointer: coarse) {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc((var(--scroll-top-block-size) - var(--size-touch-target)) / 2);
+      }
+    }
+
     @include bp-lg {
       // Desktop nav is at the top, so only the float inset applies.
       inset-block-end: $space-6;

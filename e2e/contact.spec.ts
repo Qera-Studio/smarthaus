@@ -209,6 +209,41 @@ test("the FAQ states the confirmed founding year and the free visit", async ({ p
   expect(copy).not.toContain("[YEAR]");
 });
 
+// No heading stands alone in its column (2026-12-12): the hours under Get in
+// touch, the address and the way there under Location, a link to every
+// question under the FAQs.
+test.describe("what each heading carries under it", () => {
+  const head = (page: import("@playwright/test").Page, id: string) =>
+    page.locator(`section[aria-labelledby='${id}'] h2 + *`);
+
+  test("the opening hours, under Get in touch", async ({ page }) => {
+    await expect(head(page, "get-in-touch")).toHaveText(/\d(am|pm) to \d/);
+  });
+
+  test("the address and the directions under Location, the photo beside or below", async ({
+    page,
+    isMobile,
+  }) => {
+    const section = page.locator("section[aria-labelledby='location']");
+    await expect(head(page, "location")).toHaveText(/Dubai/);
+    const directions = (await section.getByRole("link", { name: "Get directions" }).boundingBox())!;
+    const photo = (await section.locator("img").boundingBox())!;
+    if (isMobile) expect(photo.y).toBeGreaterThan(directions.y + directions.height);
+    else expect(photo.x).toBeGreaterThan(directions.x + directions.width);
+  });
+
+  test("no dark card behind the address", async ({ page }) => {
+    await expect(page.locator("section[aria-labelledby='location'] [data-ground]")).toHaveCount(0);
+  });
+
+  test("a link to every question, under the FAQs", async ({ page }) => {
+    const link = head(page, "faqs");
+    await expect(link).toHaveText("All questions");
+    await link.click();
+    await expect(page).toHaveURL(/\/faq$/);
+  });
+});
+
 test("the directions link opens safely off-site", async ({ page }) => {
   const link = page.getByRole("link", { name: "Get directions" });
   await expect(link).toHaveAttribute("href", /maps\.app\.goo\.gl/);
@@ -254,7 +289,7 @@ test("puts the contact channels in the right column, three across, label over va
     }),
   );
   const column = await page
-    .locator("section[aria-labelledby='location'] > div")
+    .locator("section[aria-labelledby='location'] > div:last-child")
     .evaluate((el) => Math.round(el.getBoundingClientRect().x));
 
   expect(rows).toHaveLength(3);

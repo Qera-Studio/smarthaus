@@ -189,6 +189,9 @@
   .consent[data-standalone] {
     position: static;
     z-index: auto;
+    // In flow, over nothing, so no shadow: it read as a heavy smudge under
+    // the card (design review, 2026-12-12).
+    box-shadow: none;
     inline-size: 100%;
     max-block-size: none;
     // Unbounded here, so nothing needs clipping and nothing needs to shrink:
@@ -584,6 +587,11 @@
   //
   // The 2px inner gap is on purpose: the knob reads as a block that slides
   // within a frame rather than a dot floating in a capsule.
+  //
+  // Square kept when the design review (2026-12-12) found these unfinished:
+  // what read unfinished was the grey, a half-strength knob in a half-strength
+  // frame, and the Essential one faded to grey on top. Now the frame is drawn
+  // firm, off is an empty knob and on a filled track.
   .switch {
     appearance: none;
     // 52x30 visual, with a 44px hit area added below on coarse pointers. The
@@ -596,8 +604,8 @@
     border-radius: 0;
     border-style: solid;
     border-width: 1px;
-    border-color: #{rgba($brown-100, 0.45)};
-    background-color: #{rgba($brown-100, 0.08)};
+    border-color: #{rgba($brown-100, 0.7)};
+    background-color: transparent;
     position: relative;
 
     transition-property: background-color, border-color;
@@ -606,13 +614,12 @@
 
     // The knob. Square, inset 3px from the frame on every edge.
     //
-    // Muted when off, full-strength when on. A bright knob in the off position
+    // Empty when off, solid when on. A bright filled knob in the off position
     // reads as an active control — the eye takes the brightest thing in the
     // widget as the "on" signal and the position as secondary, so a light knob
-    // on the left says "on, and something else is off". Position AND value both
-    // have to change, or the state is ambiguous at a glance. This also means
-    // the control is not relying on position alone, which matters for anyone
-    // reading it at low vision or on a small screen.
+    // on the left says "on, and something else is off". Position AND fill both
+    // change, so the state is never read from position alone, which matters
+    // for anyone reading it at low vision or on a small screen.
     &::after {
       content: "";
       position: absolute;
@@ -620,9 +627,13 @@
       inset-inline-start: 3px;
       inline-size: 22px;
       block-size: 22px;
+      box-sizing: border-box;
       border-radius: 0;
-      background-color: #{rgba($brown-100, 0.45)};
-      transition-property: translate, background-color;
+      border-style: solid;
+      border-width: 1px;
+      border-color: #{rgba($brown-100, 0.7)};
+      background-color: transparent;
+      transition-property: translate, background-color, border-color;
       transition-duration: var(--duration-fast);
       transition-timing-function: var(--ease-out);
     }
@@ -637,6 +648,7 @@
     // 1px borders.
     &:checked::after {
       translate: calc(22px * var(--inline-sign)) 0;
+      border-color: var(--color-bg-inverse-strong);
       background-color: var(--color-bg-inverse-strong);
     }
 
@@ -644,8 +656,10 @@
     // correct HERE, because it truly is not interactive — which is the opposite
     // of a greyed-out Decline, where the same treatment would be a dark
     // pattern.
+    // At 0.55 it went grey and looked broken; at 0.75 it still steps back
+    // from the live switch above it, and "Always on" says why.
     &:disabled {
-      opacity: 0.55;
+      opacity: 0.75;
     }
 
     // WCAG 2.2 · 2.5.8. The visual control is 52x30, so on a touch device the
@@ -672,6 +686,7 @@
     @media (forced-colors: active) {
       &::after {
         forced-color-adjust: none;
+        border-color: GrayText;
         background-color: GrayText;
       }
 
@@ -680,6 +695,7 @@
       }
 
       &:checked::after {
+        border-color: Highlight;
         background-color: Highlight;
       }
     }

@@ -5,8 +5,8 @@ import styles from "./Stats.module.scss";
 
 /**
  * Four figures above the hardware carousel: the evidence James & Emma look for
- * before trusting a young brand. Laid out as the enquiry's section pattern,
- * title on the left, a two by two grid of equal cards on the right.
+ * before trusting a young brand. The title over four large figures, each on
+ * a hairline: two by two, in one row from lg.
  *
  * A list, not a table or a <dl>: each item reads as one sentence ("150+
  * Residential clients served"), number first, as it is drawn. The figures roll

@@ -170,15 +170,14 @@ $mission-travel: 10%;
     }
   }
 
-  // The homepage figures' ground (Stats.module.scss), with the mockup's thin
-  // border. Icon at the head, words at the foot. Text is brown-900 on this,
-  // 13.4:1.
+  // brown-200 at half strength, with the mockup's thin border. The icon, the
+  // title and the words read down from the top together: the icon at the
+  // head and the words at the foot left an empty middle in every card (the
+  // design review, 2026-12-12). Text is brown-900 on this, 13.4:1.
   .approachCard {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: $space-8;
-    min-block-size: clamp(#{$space-32 * 1.5}, 18vw, #{$space-32 * 2});
+    gap: $space-5;
     padding: $space-5;
     background-color: rgba($brown-200, 0.5);
     border-style: solid;
@@ -301,6 +300,22 @@ $mission-travel: 10%;
   .titleSmall {
     @include heading(section);
     color: inherit;
+  }
+
+  .patternHead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-6;
+  }
+
+  .textLink {
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-semibold;
+    color: inherit;
+    text-decoration-line: underline;
+    text-underline-offset: 4px;
+    @include focus-ring;
   }
 
   .content {

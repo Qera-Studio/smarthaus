@@ -56,7 +56,8 @@ test("keeps brown-600 over light prose and over the dark footer", async ({ page 
   await expect.poll(paint).toEqual(BROWN_600_ON_BONE);
 });
 
-test("is an arrow, not words, a square the footer reserves", async ({ page }) => {
+// 32px since 2026-12-12: at 40px it read as a second call to action.
+test("is an arrow, not words, a 32px square the footer reserves", async ({ page }) => {
   await page.goto("/");
   const back = page.locator(button);
   expect(await back.evaluate((el) => el.textContent)).toBe("");
@@ -65,5 +66,5 @@ test("is an arrow, not words, a square the footer reserves", async ({ page }) =>
     (el as HTMLElement).offsetWidth,
     (el as HTMLElement).offsetHeight,
   ]);
-  expect(size[0]).toBe(size[1]);
+  expect(size).toEqual([32, 32]);
 });

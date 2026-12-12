@@ -3,6 +3,8 @@ import Image from "next/image";
 
 import { ui } from "../../../content/ui";
 import { whatsappLink } from "../../../lib/contact";
+import { formatHours } from "../../../lib/hours";
+import { LocaleLink } from "../../../components/LocaleLink/LocaleLink";
 import { ContactForm } from "./ContactForm";
 import styles from "./page.module.scss";
 import { FaqSchema } from "../../../components/Faq";
@@ -91,9 +93,16 @@ export default async function ContactPage() {
         </section>
 
         <section className={styles.section} aria-labelledby="get-in-touch">
-          <h2 className={styles.sectionTitle} id="get-in-touch">
-            {page.channelsHeading}
-          </h2>
+          {/* Each heading carries what belongs to it, so no left column is
+              a heading alone (2026-12-12): the hours here, the address and
+              the way there under Location, the rest of the questions under
+              FAQs. */}
+          <div className={styles.sectionHead}>
+            <h2 className={styles.sectionTitle} id="get-in-touch">
+              {page.channelsHeading}
+            </h2>
+            <p className={styles.sectionNote}>{formatHours(contact.hours, locale)}</p>
+          </div>
           <ul className={styles.channels}>
             {channels.map(({ label, value, href, external }) => (
               <li key={label} className={styles.channel}>
@@ -113,50 +122,50 @@ export default async function ContactPage() {
         </section>
 
         <section className={styles.section} aria-labelledby="location">
-          <h2 className={styles.sectionTitle} id="location">
-            {page.locationHeading}
-          </h2>
-          <div className={styles.location}>
-            <div className={styles.locationImage}>
-              {/* Served through next/image so the 3024x4032 source is re-encoded
-                  to AVIF/WebP at the widths actually needed. sizes is explicit:
-                  without it the largest candidate is picked at every viewport. */}
-              <Image
-                src={page.locationPhoto.src}
-                alt={page.locationPhoto.alt}
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 45vw, 90vw"
-                className={styles.locationPhoto}
-              />
-            </div>
-
-            {/* data-ground: this panel paints brown-900, where the default
-                brown-900 cursor dot is invisible. See globals.scss. */}
-            <div className={styles.locationCard} data-ground="dark">
-              <address className={styles.address}>
-                {contact.addressLines.map((line) => (
-                  <span key={line} className={styles.addressLine}>
-                    {line}
-                  </span>
-                ))}
-              </address>
-              <a
-                className={styles.outlineCta}
-                href={contact.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {page.directions}
-                <span className="visually-hidden">{t.newTab}</span>
-              </a>
-            </div>
+          <div className={styles.sectionHead}>
+            <h2 className={styles.sectionTitle} id="location">
+              {page.locationHeading}
+            </h2>
+            <address className={styles.address}>
+              {contact.addressLines.map((line) => (
+                <span key={line} className={styles.addressLine}>
+                  {line}
+                </span>
+              ))}
+            </address>
+            <a
+              className={styles.outlineCta}
+              href={contact.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {page.directions}
+              <span className="visually-hidden">{t.newTab}</span>
+            </a>
+          </div>
+          <div className={styles.locationImage}>
+            {/* Served through next/image so the 3024x4032 source is re-encoded
+                to AVIF/WebP at the widths actually needed. sizes is explicit:
+                without it the largest candidate is picked at every viewport. */}
+            <Image
+              src={page.locationPhoto.src}
+              alt={page.locationPhoto.alt}
+              fill
+              sizes="(min-width: 1024px) 45vw, 90vw"
+              className={styles.locationPhoto}
+            />
           </div>
         </section>
 
         <section className={styles.section} aria-labelledby="faqs">
-          <h2 className={styles.sectionTitle} id="faqs">
-            {page.faqHeading}
-          </h2>
+          <div className={styles.sectionHead}>
+            <h2 className={styles.sectionTitle} id="faqs">
+              {page.faqHeading}
+            </h2>
+            <LocaleLink className={styles.textLink} href="/faq">
+              {t.allQuestions}
+            </LocaleLink>
+          </div>
           <div className={styles.faqs}>
             {page.faqs.map(({ question: q, answer: a }) => (
               // Native details/summary: keyboard operable and open without JS for

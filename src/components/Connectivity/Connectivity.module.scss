@@ -1,9 +1,10 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// The frame in Figma (4914:839): 1200 by 594, its content 88px in.
+// The frame in Figma (4914:839): 1200 wide, its content 88px in. Its 594px
+// height is gone (2026-12-12): held open, it left an empty middle between
+// the button and the marks.
 $frame-inline: 75rem;
-$frame-block: 37.125rem;
 $frame-padding: $space-20 + $space-2;
 // The line under the heading stops at 900px, as drawn.
 $lead-max: 56.25rem;
@@ -14,7 +15,6 @@ $lead-max: 56.25rem;
   .section {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     gap: $space-16;
     max-inline-size: $frame-inline;
     margin-inline: calc(-1 * var(--page-gutter));
@@ -42,7 +42,6 @@ $lead-max: 56.25rem;
     }
 
     @include bp-lg {
-      min-block-size: $frame-block;
       padding: $frame-padding;
     }
 

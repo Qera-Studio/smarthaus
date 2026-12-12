@@ -4,10 +4,18 @@
 @layer components {
   // No padding-inline: body already carries the site-wide cap and gutter
   // (globals.scss), so a gutter here would be a second one on top of it.
-  // 96px above and below, fixed rather than fluid, on the client's call. The
-  // row inside carries no bottom padding of its own so this is the whole gap.
+  // 96px above and below, fixed rather than fluid, on the client's call.
+  //
+  // The lead-in on the left and the packages on the right from lg, tops level.
   .care {
+    display: grid;
+    gap: clamp(#{$space-12}, 8vw, #{$space-20});
     padding-block: $space-24;
+
+    @include bp-lg {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: $space-12;
+    }
   }
 
   // --- Lead-in --------------------------------------------------------------
@@ -16,7 +24,6 @@
   // (Shivanshu, 2026-12-12); it was centred.
   .lead {
     max-inline-size: 80ch;
-    margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
   }
 
   .leadHeading {
@@ -34,26 +41,13 @@
     text-wrap: pretty;
   }
 
-  // --- Title + cards --------------------------------------------------------
+  // --- The packages ---------------------------------------------------------
 
-  // The contact page's section pattern: a title on the left, content on the
-  // right, a rule across the top. Restated rather than imported — a CSS
-  // Module's class names are local to its file. Same values, deliberately.
-  .row {
+  .offer {
     display: grid;
-    gap: $space-10;
-    // Top only: the gap between the rule and the content. The section's own
-    // padding is the gap below.
-    padding-block: $space-3 0;
-    border-block-start-style: solid;
-    border-block-start-width: 1px;
-    border-block-start-color: var(--color-border);
-
-    @include bp-lg {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: $space-12;
-      padding-block-start: $space-4;
-    }
+    align-content: start;
+    gap: $space-6;
+    min-inline-size: 0;
   }
 
   .title {

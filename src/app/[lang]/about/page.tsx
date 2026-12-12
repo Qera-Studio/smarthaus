@@ -7,6 +7,8 @@ import styles from "../../../components/About/About.module.scss";
 import { FaqAccordion } from "../../../components/Faq";
 import faq from "../../../components/Faq/Faq.module.scss";
 import { HomeEnquiry } from "../../../components/HomeEnquiry";
+import { LocaleLink } from "../../../components/LocaleLink/LocaleLink";
+import { ui } from "../../../content/ui";
 import { JsonLd, pageGraph } from "../../../components/Schema";
 import { pageMetadata, seoInput } from "../../../lib/metadata";
 import { altFor } from "../../../lib/picture-alt";
@@ -144,7 +146,16 @@ export default async function AboutPage() {
       <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />
 
       <section className={styles.ruled} aria-labelledby="about-faqs" data-about-faqs="">
-        <Pattern id="about-faqs" title={page.faqHeading} small>
+        <Pattern
+          id="about-faqs"
+          title={page.faqHeading}
+          small
+          under={
+            <LocaleLink className={styles.textLink} href="/faq">
+              {ui(locale).allQuestions}
+            </LocaleLink>
+          }
+        >
           <div className={styles.rows}>
             {page.faqs.map((entry) => (
               <FaqAccordion key={entry.id} entry={entry} group="about-faq" />
@@ -161,19 +172,32 @@ function Pattern({
   id,
   title,
   small = false,
+  under,
   children,
 }: {
   id: string;
   title: string;
   /** The contact page's section size, for a title that sits beside the form. */
   small?: boolean;
+  /** Under the title, so the left column is more than a heading. */
+  under?: ReactNode;
   children: ReactNode;
 }) {
+  const heading = (
+    <h2 className={small ? styles.titleSmall : styles.title} id={id}>
+      {title}
+    </h2>
+  );
   return (
     <div className={styles.pattern}>
-      <h2 className={small ? styles.titleSmall : styles.title} id={id}>
-        {title}
-      </h2>
+      {under ? (
+        <div className={styles.patternHead}>
+          {heading}
+          {under}
+        </div>
+      ) : (
+        heading
+      )}
       <div className={styles.content}>{children}</div>
     </div>
   );

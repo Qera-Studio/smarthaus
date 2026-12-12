@@ -156,6 +156,26 @@ for (const { path, heading, sections } of PAGES) {
       await expectNoEmDash(page.locator("main"));
     });
 
+    // The first heading sat straight under the opening paragraphs, as if it
+    // ended them (2026-12-12). Each section after anything stands 64px off it.
+    test("every section heading after other copy stands 64px clear of it", async ({ page }) => {
+      await page.goto(path);
+      const gaps = await page
+        .locator("article section")
+        .evaluateAll((all) =>
+          all
+            .filter((el) => el.previousElementSibling)
+            .map((el) =>
+              Math.round(
+                el.getBoundingClientRect().top -
+                  el.previousElementSibling!.getBoundingClientRect().bottom,
+              ),
+            ),
+        );
+      expect(gaps.length).toBeGreaterThan(0);
+      for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(64);
+    });
+
     test("the ToC stops at the end of the article", async ({ page }) => {
       await page.goto(path);
       if (!(await isDesktop(page))) test.skip();
