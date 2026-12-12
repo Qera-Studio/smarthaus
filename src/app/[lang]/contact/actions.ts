@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { headers } from "next/headers";
 import { Resend } from "resend";
@@ -256,7 +256,11 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
   const sink = process.env.PLAYWRIGHT === "1" ? process.env.E2E_MAIL_SINK : undefined;
   if (sink) {
     await mkdir(sink, { recursive: true });
-    await writeFile(join(sink, `${Date.now()}-${randomUUID()}.json`), JSON.stringify(email));
+    // Written whole under a name the tests skip, then renamed, which is
+    // atomic: a parallel worker reading the sink never parses half a file.
+    const file = join(sink, `${Date.now()}-${randomUUID()}`);
+    await writeFile(`${file}.tmp`, JSON.stringify(email));
+    await rename(`${file}.tmp`, `${file}.json`);
     return;
   }
 

@@ -30,6 +30,12 @@ jest.mock("resend", () => ({
   Resend: jest.fn(() => ({ emails: { send } })),
 }));
 
+// The real file system, watched, so the sink's order of writes can be checked.
+jest.mock("node:fs/promises", () => {
+  const actual = jest.requireActual<typeof import("node:fs/promises")>("node:fs/promises");
+  return { ...actual, writeFile: jest.fn(actual.writeFile), rename: jest.fn(actual.rename) };
+});
+
 // Imported after the mock is registered, since the action pulls in Resend.
 import { submitEnquiry, submitShortEnquiry } from "../actions";
 import { LEGAL } from "../../../../../sanity/seed/legal";
@@ -511,6 +517,22 @@ describe("the e2e mail sink", () => {
     expect(email.replyTo).toBe("nadia@example.com");
     expect(email.text).toContain("Phone:     +971501234567");
     expect(email.text).toContain("Contact about this enquiry: yes, ticked");
+  });
+
+  it("writes each email whole before a reader can see it: a name the reader skips, then a rename to .json", async () => {
+    // Parallel e2e workers read the sink while others write to it; a .json
+    // file caught half-written failed lead-email.spec.ts on 2026-12-12.
+    process.env.PLAYWRIGHT = "1";
+    process.env.E2E_MAIL_SINK = dir;
+    await submitEnquiry(initial, validForm());
+    const { writeFile, rename } = jest.requireMock<{
+      writeFile: jest.Mock;
+      rename: jest.Mock;
+    }>("node:fs/promises");
+    const [[draft]] = writeFile.mock.calls as [[string]];
+    expect(draft).not.toMatch(/\.json$/);
+    expect(rename).toHaveBeenCalledWith(draft, expect.stringMatching(/\.json$/));
+    expect(readdirSync(dir)).toEqual([expect.stringMatching(/\.json$/)]);
   });
 
   it("works without any Resend configuration, so local e2e needs no keys", async () => {
