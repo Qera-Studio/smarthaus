@@ -1,3 +1,4 @@
+@use "sass:list";
 @use "sass:math";
 @use "variables" as *;
 
@@ -147,7 +148,7 @@
 $heading-roles: (page, section, group, card, minor);
 
 @mixin heading($role) {
-  @if not index($heading-roles, $role) {
+  @if not list.index($heading-roles, $role) {
     @error "heading(#{$role}): the roles are #{$heading-roles}";
   }
   font-size: var(--heading-#{$role});
