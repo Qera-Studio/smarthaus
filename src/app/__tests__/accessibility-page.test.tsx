@@ -1,5 +1,7 @@
 // The accessibility statement (Accessibility System §22): dated, with its
 // method and its known gaps, never a blanket conformance badge.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Metadata } from "next";
 import { screen } from "@testing-library/react";
 import AccessibilityStatement, { generateMetadata } from "../[lang]/accessibility/page";
@@ -65,7 +67,6 @@ describe("/accessibility", () => {
 
   it("names each known limitation", async () => {
     for (const limitation of [
-      "Very high zoom.",
       "Screen readers.",
       "Keyboards on iPhone.",
       "Pages marked “Coming soon”",
@@ -83,9 +84,22 @@ describe("/accessibility", () => {
     expect(text()).toContain("is met for screen readers only");
   });
 
+  it("claims 400% zoom only while every page is checked at 320px in both languages", async () => {
+    // e2e/reflow.spec.ts is the check; the statement may name it as done only
+    // while that spec walks every route in English and in Arabic.
+    expect(text()).not.toContain("not yet at 400% zoom");
+    expect(text()).toContain("every page in both languages 320 pixels wide");
+    const reflow = readFileSync(join(__dirname, "../../../e2e/reflow.spec.ts"), "utf8");
+    expect(reflow).toMatch(/viewport: \{ width: 320,/);
+    expect(reflow).toMatch(/for \(const locale of LOCALES\)/);
+    expect(reflow).toMatch(/for \(const route of ROUTES\.map/);
+  });
+
   it("says what was tested and what was not", async () => {
     expect(text()).toContain("an automated accessibility scan (axe) of every page");
-    expect(text()).toContain("Windows high-contrast mode, and the page at 200% zoom");
+    expect(text()).toContain(
+      "Windows high-contrast mode, the page at 200% zoom, and every page in both languages 320 pixels wide",
+    );
     expect(text()).toContain("It has not had an independent audit");
     expect(text()).toContain("We have not yet tested the site with VoiceOver, NVDA or TalkBack");
   });
