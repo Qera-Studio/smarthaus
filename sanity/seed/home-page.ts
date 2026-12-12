@@ -5,9 +5,7 @@
 //
 // Claims, as confirmed (AGENTS.md, claims audit): the rating and "182+ Dubai
 // projects" (Shivanshu, 2026-10-28 and 2026-11-04; 182 from Sunil's records,
-// 2026-12-12); the four figures are
-// Smarthaus's own record (2026-10-07); TIS and Fibaro are formalised
-// partnerships (2026-10-06), claimed as a partnership and nothing more;
+// 2026-12-12); the four figures are Smarthaus's own record (2026-10-07);
 // Premium Care's six-hour window (2026-09-28). Every hero, process and menu
 // picture is licensed stock standing in for our own work, marked stock.
 import type { HomePage } from "../../src/sanity/types";
@@ -137,38 +135,6 @@ export const HOME_PAGE: HomePage = {
           height: 403,
           alt: "A speaker on a wooden sideboard in warm light",
           stock: true,
-        },
-      },
-    ],
-  },
-  partners: {
-    heading: "Our partners",
-    visit: "Visit",
-    items: [
-      {
-        id: "tis",
-        name: "TIS",
-        title: "A TIS partner",
-        body: "TIS makes wired home control: the wall panels, keypads and modules that run a villa's lighting, climate and scenes from one system. As a TIS partner, Smarthaus installs and sets up TIS systems.",
-        href: "https://www.tiscontrol.com/",
-        logo: {
-          src: "/hero/partners/tis.png",
-          width: 1152,
-          height: 451,
-          alt: "TIS",
-        },
-      },
-      {
-        id: "fibaro",
-        name: "Fibaro",
-        title: "A Fibaro partner",
-        body: "Fibaro, a Nice brand, makes wireless smart home devices: sensors, switches and a central controller that add automation without rewiring. As a Fibaro partner, Smarthaus installs and sets up Fibaro systems where the walls are already finished.",
-        href: "https://www.fibaro.com/en/",
-        logo: {
-          src: "/hero/partners/fibaro.png",
-          width: 1152,
-          height: 364,
-          alt: "Fibaro",
         },
       },
     ],

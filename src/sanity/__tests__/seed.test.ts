@@ -158,7 +158,7 @@ describe("the seed's Arabic (sanity/seed/ar/)", () => {
         ...[".", "1", "2", "3", "4", "5", "6", "7", "13", "20"],
         ...["897839", "SSP202210037219", "Maple Technologies Security Systems LLC"],
         ...["Smarthaus", "Starter", "Aura", "Elevate", "Luxe", "Standard Care", "Premium Care"],
-        ...["TIS", "Fibaro", "Fibaro Home Center 3"],
+        ...["Fibaro Home Center 3"],
         ...["Sanity", "Vercel Inc.", "Resend", "Cloudflare Turnstile", "Google Workspace"],
         ...["Google (Analytics 4)", "Microsoft (Clarity)"],
       ].sort(),

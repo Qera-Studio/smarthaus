@@ -150,10 +150,11 @@ const nextConfig: NextConfig = {
         // full 'unsafe-eval'. Dev server only — never in production.
         //
         // No 'wasm-unsafe-eval' and no worker-src since 2026-12-04: they were
-        // for the villa hero's Draco decoder (public/draco/), which compiles
-        // wasm in a worker built from a blob:, and the villa has been
-        // unmounted since 2026-09-28. Mounting it again needs both back,
-        // with the reasoning AGENTS.md keeps under three.js.
+        // for the villa hero's Draco decoder (public/draco/), which compiled
+        // wasm in a worker built from a blob:. The villa was unmounted on
+        // 2026-09-28 and deleted in 2.1.0 (tag archive/dormant-heroes);
+        // bringing it back needs both back, with the reasoning AGENTS.md
+        // keeps under three.js.
         `script-src 'self'${studio ? "" : clarity.script + ga4.script} 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
         "style-src 'self' 'unsafe-inline'",
         `img-src 'self' data:${studio ? sanity.img : clarity.img + ga4.img}`,
@@ -191,13 +192,13 @@ const nextConfig: NextConfig = {
       "report-to csp-endpoint",
     ].join("; ");
 
-    // The public/ assets: the hero model and poster, the Draco decoder, the
-    // logos and icons. A day, then a week of serving the cached copy while
+    // The public/ assets: the hero's pictures, the makers' marks, the logos
+    // and icons. A day, then a week of serving the cached copy while
     // it revalidates in the background (Performance System §8).
     //
     // Not `immutable`, which §8 reserves for fingerprinted files: these keep
     // their names when they change, so a year-long immutable cache would serve
-    // a replaced villa.glb to returning visitors for a year. Next's own hashed
+    // a replaced picture to returning visitors for a year. Next's own hashed
     // files under /_next/static are already immutable and cannot be changed.
     const publicAssetCache = {
       key: "Cache-Control",
@@ -337,7 +338,6 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/hero/:path*", headers: [publicAssetCache] },
-      { source: "/draco/:path*", headers: [publicAssetCache] },
       { source: "/brand/:path*", headers: [publicAssetCache] },
       { source: "/icons/:path*", headers: [publicAssetCache] },
     ];

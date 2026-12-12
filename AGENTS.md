@@ -112,12 +112,14 @@ The build must fail if:
 ### Phase 1 — Landing
 
 > **SUPERSEDED — this section describes an image-parallax landing that is not
-> what shipped.** Phase 1 is now real-time WebGL: `src/components/Hero/`
-> renders `public/hero/villa.glb` with three.js and orbits the camera on
-> pointer move. The still-image parallax below, and the 45-frame cursor grid
-> that briefly replaced it, are both gone. See the three.js section under
-> "Dependency policy" for why, and `scripts/export-villa.py` for the Blender
-> export. Phases 2 and 3 below are unbuilt and their spec still stands.
+> what shipped.** Phase 1 shipped as real-time WebGL: a three.js villa
+> (`villa.glb`), then the fluid hero, then `HomeHero`'s reeded
+> glass, which is the hero today. The villa, the fluid hero and three.js were
+> deleted in 2.1.0 (2026-12-12), with the Blender export script; all are at
+> the git tag `archive/dormant-heroes`. The still-image parallax below, and the
+> 45-frame cursor grid that briefly replaced it, are gone too. See the three.js
+> section under "Dependency policy" for why the villa was allowed. Phases 2
+> and 3 below are unbuilt and their spec still stands.
 >
 > What carried over unchanged: the two CTAs, the camera range (azimuth ±4°,
 > elevation 0–5°, one-sided so the camera never looks up from below ground),
@@ -298,14 +300,13 @@ Mobile bottom nav must account for `env(safe-area-inset-bottom)` — iOS home in
 
 The three pipeline scripts for hero phases 2 and 3 are **planned, not written**: they arrive with those phases, and nothing in the build calls them yet.
 
-| Script                                 | Purpose                                                      | Status  |
-| -------------------------------------- | ------------------------------------------------------------ | ------- |
-| `scripts/export-villa.py`              | Blender: export the villa to `public/hero/villa.glb` (Draco) | Exists  |
-| `scripts/optimise-process-images.mjs`  | One-shot: shrink the Process photographs in place            | Exists  |
-| `scripts/optimise-hardware-images.mjs` | One-shot: shrink the hardware renders in place               | Exists  |
-| render-export.sh                       | Wraps Blender CLI render → raw frames/clips                  | Planned |
-| encode-video.sh                        | ffmpeg: raw → AV1 (`.mp4` container) + H.264 fallback        | Planned |
-| optimise-images.sh                     | Sharp: raw stills → AVIF primary + WebP fallback             | Planned |
+| Script                                 | Purpose                                               | Status  |
+| -------------------------------------- | ----------------------------------------------------- | ------- |
+| `scripts/optimise-process-images.mjs`  | One-shot: shrink the Process photographs in place     | Exists  |
+| `scripts/optimise-hardware-images.mjs` | One-shot: shrink the hardware renders in place        | Exists  |
+| render-export.sh                       | Wraps Blender CLI render → raw frames/clips           | Planned |
+| encode-video.sh                        | ffmpeg: raw → AV1 (`.mp4` container) + H.264 fallback | Planned |
+| optimise-images.sh                     | Sharp: raw stills → AVIF primary + WebP fallback      | Planned |
 
 ### Asset naming
 
@@ -382,10 +383,10 @@ None. Sanity's images reach visitors through Next's image optimiser on our own d
 
 **The hero's Draco decoder's widening is removed** (2026-12-04). It added
 `'wasm-unsafe-eval'` to `script-src` and `worker-src 'self' blob:`, and no new
-origin, for the villa, which has been unmounted since 2026-09-28; nothing else
-compiles wasm or builds a worker (the Studio included). Mounting the villa
-again puts both back in the same change, with the reasoning kept under the
-three.js section below.
+origin, for the villa, unmounted since 2026-09-28 and deleted in 2.1.0;
+nothing else compiles wasm or builds a worker (the Studio included). Bringing
+the villa back puts both back in the same change, with the reasoning kept
+under the three.js section below.
 
 **Vercel Analytics and Speed Insights needed no CSP change, and the rows that said otherwise are gone.** They listed `vitals.vercel-insights.com` and `va.vercel-scripts.com`, which were the v1 external domains. Version 2 of both packages serves from first-party paths — `/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js` — which `default-src 'self'` already allows. Verified by loading the page with the CSP live and watching for violations: none.
 
@@ -476,7 +477,7 @@ Embedded at `/studio` (`src/app/studio/[[...tool]]/page.tsx`, config `src/sanity
 
 ### What stays in code
 
-The error, 404 and global-error pages (they render when Sanity may be what failed, with `FALLBACK_CONTACT` in `src/lib/contact.ts`); UI chrome (aria-labels, carousel controls, table headers, the skip link); the form's validation, error and confirmation messages and its interest options (a closed set the server action checks: reading them from Sanity would put a second network call on the lead path); the scene manifest; and the unmounted villa, FluidHero and Maple components.
+The error, 404 and global-error pages (they render when Sanity may be what failed, with `FALLBACK_CONTACT` in `src/lib/contact.ts`); UI chrome (aria-labels, carousel controls, table headers, the skip link); the form's validation, error and confirmation messages and its interest options (a closed set the server action checks: reading them from Sanity would put a second network call on the lead path); and the scene manifest.
 
 ### Legal pages
 
@@ -527,7 +528,7 @@ Consent is owned by **Legal System §6** (Consent, Cookies & Tracking). Earlier 
   - **The licence evidences security work — it is not a warranty of anything else.** Do not stretch it into a general quality or safety claim, and do not imply SIRA endorses Smarthaus
   - **Regulated sector consequence:** a SIRA licence puts Smarthaus in a regulated sector, which Legal System §0 makes a `(counsel)` item — sector rules stack on top of privacy law. Open items are tracked in the privacy policy's placeholder register
 - **The About page's promises are confirmed** (Shivanshu, 2026-10-07, as true of every job today): one team designs, installs and maintains; no finished home is photographed, no address published, no plan shared; footage stays on equipment in the house; no quote without a visit. The approach cards' facts were confirmed the same day: a technician and a technical lead spend about 90 minutes at the visit, the price that follows is fixed and itemised, and most jobs are in homes already lived in. Copy in the About page document in Sanity (seed: `sanity/seed/about-page.ts`). Its two photographs (`public/about/`) were chosen by Shivanshu as final after the cold-blue, non-residential look was raised against the visual direction. Both are licensed for commercial use (Shivanshu, 2026-11-20), as is every picture on the site
-- **TIS and Fibaro partnerships are confirmed** (formalised, confirmed by Shivanshu on 2026-10-06). The partner cards (`src/components/Partners/`, copy in the homepage document's Partners tab in Sanity, unmounted since 2026-11-14) say Smarthaus is a partner and installs each maker's systems, and nothing more: no tier ("certified", "authorised"), no figure and no superlative until one is confirmed with a source. The Studio refuses "certified", "authorised dealer", partner tiers, superlatives and the rest of the list in `src/sanity/claims.ts` in every copy field. Any other partner or brand reference still needs asking first, before an editor adds it as a card
+- **TIS and Fibaro partnerships are confirmed** (formalised, confirmed by Shivanshu on 2026-10-06). The partner cards said Smarthaus is a partner and installs each maker's systems, and nothing more (unmounted on 2026-11-14, deleted in 2.1.0 with their Partners tab; at the git tag `archive/dormant-heroes`). The hero's rail of makers' marks names them now, under the same limit: no tier ("certified", "authorised"), no figure and no superlative until one is confirmed with a source. The Studio refuses "certified", "authorised dealer", partner tiers, superlatives and the rest of the list in `src/sanity/claims.ts` in every copy field. Any other partner or brand reference still needs asking first, before an editor adds it as a card
 - **The solution pages' pairings are confirmed** (Shivanshu, 2026-11-16): every pairing in the "Works with" sections has been delivered on a client's job, one app runs every system on every job, and gates are installed as well as garage doors. So a pair needs no pending mark, and the copy may say "in the same app". A new pairing an editor adds is a new claim: ask first
 - **The six standards in the homepage's standards section are confirmed** (Shivanshu, 2026-11-16, as installed in clients' homes): CoSS (LifeSmart's own protocol), Matter, Zigbee, Wi-Fi, Z-Wave and Bluetooth, as marks only. Five are certification marks, shown pending counsel's review (`docs/launch-gate/accepted-risks.md`); the copy beside them claims no certification. `src/components/Connectivity/__tests__/protocols.test.ts` pins the list; a new one is asked first
 - **The hero's rail shows TIS, Fibaro and LifeSmart** (Shivanshu: TIS and Fibaro alone from 2026-11-30, shipped to production at once; LifeSmart back on 2026-12-12, once it approved): the other seven makers confirmed on 2026-11-14 (Lutron, Shelly, Control4, KNX, Aqara, Loxone, Crestron) were taken out, and their files are in git history. As marks only; the rail says nothing about any of them beyond the name a screen reader reads. `src/components/HomeHero/__tests__/brands.test.ts` pins the list; a maker goes back in, or a new one goes in, only when asked
@@ -634,7 +635,7 @@ Built in 2.1.0 (Shivanshu, 2026-12-04). This replaced "no `/en` prefix at V1", a
 ### Right to left
 
 - **One sign for everything that moves sideways:** `--inline-sign` (`_tokens.scss`, 1, or -1 under `:root[dir="rtl"]`) in CSS, and `isRtl()` (`src/lib/locale.ts`) in script, which reads the nearest `dir` attribute rather than computed style. A slide is `translate: calc(Xpx * var(--inline-sign))`, an origin `calc(50% ± 50% * var(--inline-sign))`, a chevron `scale: var(--inline-sign) 1`. `src/styles/__tests__/rtl.test.ts` fails on a physical translate, origin, position or gradient direction outside the components kept left to right.
-- **Kept left to right:** the hero strip and the makers' marks (`direction: ltr` on the track, each card back to `rtl` by `:dir(rtl)`), numbers, addresses and the fields that take them (`dir="ltr"`, or `<bdi dir="ltr">` inside a sentence), and the unmounted villa, fluid hero and partner cards.
+- **Kept left to right:** the hero strip and the makers' marks (`direction: ltr` on the track, each card back to `rtl` by `:dir(rtl)`), numbers, addresses and the fields that take them (`dir="ltr"`, or `<bdi dir="ltr">` inside a sentence).
 - **Arabic letters join**, so `RollingText` rolls Arabic as whole words: one span per letter would break every join.
 - **Scroll positions run negative** right to left: a script works in position times sign (`AnnouncementScroller`, `HardwareStage`).
 
@@ -679,11 +680,14 @@ Before adding any dependency, answer:
 
 ### three.js — the ban, and why it was lifted for the hero only
 
-three.js was on the list above and is not any more. It is now a dependency, used
-by exactly one component, `src/components/Hero/VillaCanvas.tsx`. Everything else
-in the motion stack is unchanged, and **React Three Fiber and drei remain
-banned** — they are a second React reconciler and a grab-bag, for no capability
-the hero needs.
+three.js was on the list above, and the ban was lifted for one component, the
+villa hero (`VillaCanvas.tsx`). The villa was unmounted on
+2026-09-28 and deleted in 2.1.0 (2026-12-12) with its model, its self-hosted
+Draco decoder and three.js itself; all are at the git tag
+`archive/dormant-heroes`. three.js is not a dependency now, and bringing it
+back is a new decision, which starts from the reasoning and conditions below.
+**React Three Fiber and drei remain banned** — they are a second React
+reconciler and a grab-bag, for no capability a hero needs.
 
 **Why the original reasoning did not hold.** CLAUDE.md's Blender-hero section
 rejects runtime 3D on the grounds that "a 10MB WebGL bundle would blow the JS
@@ -730,7 +734,7 @@ motion`, `Save-Data`, 2g/3g and any WebGL failure keep the poster and load
   export is richer, and uncompressed it is far past the point where gzip alone
   is acceptable on a Dubai mobile connection.
 
-  `public/hero/villa.glb` declares `KHR_draco_mesh_compression` in
+  `villa.glb` declares `KHR_draco_mesh_compression` in
   `extensionsRequired`, so this is not a tuning knob: without the decoder the
   model cannot be parsed at all.
 
@@ -745,15 +749,15 @@ motion`, `Save-Data`, 2g/3g and any WebGL failure keep the poster and load
     allow `blob:` as a script or frame source.
 
   Both are reviewed against Security System §8. The decoder is **self-hosted**
-  under `public/draco/`, never a public CDN, so the only wasm module that can be
+  under public/draco/, never a public CDN, so the only wasm module that can be
   compiled is one this repo ships. That self-hosting is the condition the
   exception rests on — if the decoder ever moves to a CDN, this decision is
   reopened.
 
-  The decoder is Google's Draco under Apache-2.0, so `public/draco/` carries
+  The decoder is Google's Draco under Apache-2.0, so public/draco/ carried
   `LICENSE` (the full text) and `NOTICE` (upstream, copyright, and the three.js
   version it was copied from). The two decoder files are byte-identical to
-  `three/examples/jsm/libs/draco/gltf/`; `src/components/Hero/__tests__/draco.test.ts`
+  `three/examples/jsm/libs/draco/gltf/`; `draco.test.ts`
   fails when a three.js upgrade leaves them stale, and when anything unlicensed
   lands beside them.
 

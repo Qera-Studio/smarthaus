@@ -116,7 +116,7 @@ describe("shouldMark", () => {
 
   it.each([
     [["process", "pages", 0, "layout"]],
-    [["partners", "items", 0, "href"]],
+    [["hardware", "href"]],
     [["seo", "title", "ar"]],
     [["seo", "title", "en"]],
   ])("leaves %j clean, because the code compares it", (path) => {

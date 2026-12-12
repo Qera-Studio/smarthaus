@@ -125,7 +125,7 @@ flowchart LR
 - **The browser never talks to Sanity.** Pictures go through Next's image optimiser on our own domain.
 - **CSP is `default-src 'self'`**, plus the Clarity and Google hosts while their ids are set, and one widening, `'unsafe-inline'`, an accepted risk reasoned in [`next.config.ts`](next.config.ts). Trusted Types runs beside it, report-only; both report to `/api/csp-report`. `/studio` and draft preview have a policy of their own.
 - **Analytics.** Vercel Web Analytics and Speed Insights set no cookies and are not behind the banner. GA4 loads only after an accept; Clarity runs without cookies before a choice and not at all after a decline. Both have been live since 2026-11-21, ahead of counsel's review: AGENTS.md, "Analytics", says what is still open.
-- **The homepage hero** is reeded glass drawn in raw WebGL2 over a picture the stylesheet paints first (`src/components/HomeHero/`). The three.js villa (`src/components/Hero/`) and the fluid hero (`src/components/FluidHero/`) came before it and are unmounted, not deleted.
+- **The homepage hero** is reeded glass drawn in raw WebGL2 over a picture the stylesheet paints first (`src/components/HomeHero/`). The three.js villa and the fluid hero came before it, and were deleted in 2.1.0; both are at the git tag `archive/dormant-heroes`.
 
 ---
 
@@ -200,7 +200,7 @@ smarthaus/
 │   ├── lib/              Zod schemas, locale helpers, consent record, analytics loaders
 │   └── styles/           tokens, reset, cascade layers
 ├── sanity/seed/          the content as migrated, in both languages
-├── public/               pictures, the brand's marks, the self-hosted Draco decoder
+├── public/               pictures, the brand's marks, icons
 ├── e2e/                  Playwright specs, one per surface
 ├── scripts/              the gates, legal accuracy, layer order, CSS budget, Lighthouse, bakes
 ├── docs/                 the 2.1.0 list, the accepted risks, the legal records, the runbooks

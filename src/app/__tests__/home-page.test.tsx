@@ -50,9 +50,6 @@ describe("the homepage", () => {
       ),
     ]);
     expect(markup).not.toContain("data-hero-quiet");
-    expect(markup).not.toContain("/hero/grid/");
-    expect(markup).not.toContain("villa.glb");
-    expect(markup).not.toContain("Explore the villa");
   });
 
   test("has exactly one h1, the hero's", async () => {
@@ -104,19 +101,9 @@ describe("the homepage", () => {
   });
 });
 
-describe("the makers' marks, where the partner cards were", () => {
-  // The partner cards were unmounted on 2026-11-14 at Shivanshu's call; TIS
-  // and Fibaro are in the hero's rail, alone since 2026-11-30.
-  test("leave the partner cards off the page", async () => {
-    const markup = await html();
-    expect(markup).not.toContain("data-partners");
-    expect(markup).not.toContain('aria-labelledby="partners"');
-  });
-
-  test("leave the Maple banner off the page", async () => {
-    expect(await html()).not.toContain("A brand by Maple Technologies");
-  });
-
+describe("the makers' marks", () => {
+  // In the hero's rail since the partner cards went (2026-11-14), alone since
+  // 2026-11-30.
   test("name TIS, Fibaro and LifeSmart in the hero's rail, once each for a screen reader", async () => {
     const markup = await html();
     for (const [name, file] of [

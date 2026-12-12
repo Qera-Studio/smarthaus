@@ -17,14 +17,10 @@ const SRC = join(process.cwd(), "src");
 /**
  * Stylesheets that keep a physical direction on purpose. The hero's strip and
  * makers' marks are pictures without a reading order, pinned to ltr so their
- * loop (two copies moved left by half) has no seam in either language. The
- * rest are unmounted, and come back through their own decision.
+ * loop (two copies moved left by half) has no seam in either language.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
   "components/HomeHero/HomeHero.module.scss": "the strip and marks are pinned to ltr",
-  "components/Hero/Hero.module.scss": "the villa, unmounted",
-  "components/FluidHero/FluidHero.module.scss": "the fluid hero, unmounted",
-  "components/Partners/Partners.module.scss": "the partner cards, unmounted",
 };
 
 const sheets = (dir: string): string[] =>

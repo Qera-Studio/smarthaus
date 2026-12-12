@@ -104,30 +104,6 @@ export const homePage = singleton(
       ]),
     ),
     group(
-      "partners",
-      obj("partners", "Partners", [
-        str("heading", "Heading, for screen readers"),
-        str("visit", 'Before the name on each link ("Visit")'),
-        list(
-          "items",
-          "Partners",
-          obj(
-            "partner",
-            "Partner",
-            [
-              plain("id", "Id"),
-              plain("name", "Name"),
-              str("title", "Title"),
-              txt("body", "What they make, and what we do with it"),
-              plain("href", "Their website"),
-              pic("logo", "Logo"),
-            ],
-            "name",
-          ),
-        ),
-      ]),
-    ),
-    group(
       "hardware",
       obj("hardware", "What goes in the house", [
         str("heading", "Heading"),
@@ -244,7 +220,6 @@ export const homePage = singleton(
   ],
   [
     { name: "hero", title: "Hero", default: true },
-    { name: "partners", title: "Partners" },
     { name: "hardware", title: "Hardware" },
     { name: "stats", title: "Figures" },
     { name: "connectivity", title: "Connectivity" },

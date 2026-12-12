@@ -137,7 +137,7 @@ function Brands({ label }: { label: string }) {
  * the middle (2026-12-12); its drift is kept, off, for more makers.
  * Under reduced motion the strip does not move and scrolls sideways instead.
  *
- * Replaced FluidHero on 2026-10-28; src/components/FluidHero stays, unmounted.
+ * Replaced the fluid hero on 2026-10-28.
  * The h1 is the page's only one. The largest paint is usually the section
  * itself: the ground picture, painted as its background, which is 3KB and
  * preloaded at high priority so it lands with the first paint (measured

@@ -72,8 +72,7 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     "coverage/**",
-    // Vendored and generated assets. public/draco/ is Google's Draco decoder,
-    // shipped byte for byte; linting it reports six errors nobody may fix.
+    // Static assets: pictures, marks and icons, nothing to lint.
     "public/**",
     // The standards submodule is documentation, read-only from this repo.
     "qera-system/**",

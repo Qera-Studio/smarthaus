@@ -31,15 +31,15 @@ const label = ({ doc, path }: Found) => `${doc}${path}`;
 describe("the seed's pictures", () => {
   it("are all found: the walk reaches every page's pictures", () => {
     // About (2), the menu (8), the solution pages (8), the hero strip, the
-    // Process sheets, the hardware slides and the blog: fifty in all.
-    expect(ALL.length).toBeGreaterThanOrEqual(50);
+    // Process sheets, the hardware slides and the blog: forty-eight in all,
+    // since the partner cards' two logos went in 2.1.0.
+    expect(ALL.length).toBeGreaterThanOrEqual(48);
     for (const doc of ["aboutPage", "siteSettings", "homePage", "solution-cameras"]) {
       expect(ALL.some((p) => p.doc === doc)).toBe(true);
     }
   });
 
-  // A maker's mark is named by its name alone ("TIS"); anything else says
-  // what it shows in a phrase.
+  // Each says what it shows in a phrase.
   it.each(ALL.map((p) => [label(p), p] as const))("%s has words", (_, { alt }) => {
     expect(typeof alt).toBe("string");
     expect(alt).toMatch(/\p{L}{2}/u);

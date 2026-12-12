@@ -10,39 +10,33 @@ export { expect, devices, type Locator, type Page } from "@playwright/test";
  * Every spec imports `test` from here, never from @playwright/test. ESLint
  * enforces it (eslint.config.mjs) and so does scripts/__tests__/e2e-fixtures.test.ts.
  *
- * ## The villa is off unless a spec asks for it
+ * ## The hero's canvas is off unless a spec asks for it
  *
- * The hero's three.js villa renders every animation frame while the hero is on
- * screen. In a headless browser the GPU is software-emulated, so each frame of
- * the model is expensive, and under parallel load it blocked the main thread
- * for up to 3s: the back-to-top button's smooth scroll stalled at 687px and
- * failed its test (measured 2026-09-26: 1.0s to the top with the model
- * blocked, 1.5s with it, multi-second stalls under contention).
+ * The homepage hero's glass (src/components/HomeHero/GlassCanvas.tsx) draws
+ * in WebGL2, and a headless browser emulates the GPU in software. The villa
+ * hero before it, drawn every frame, blocked the main thread for up to 3s
+ * under parallel load, and the back-to-top button's smooth scroll stalled at
+ * 687px and failed its test (measured 2026-09-26).
  *
- * Decided 2026-09-26: switch the villa off in e2e rather than change how the
- * hero renders. It is switched off through the product's own gate, not a test
- * hook: every page reports Save-Data, which VillaCanvas already honours by
- * keeping the poster and loading no three.js. Nothing else on the site reads
- * Save-Data (checked). A spec that tests the villa opts back in with
- *   test.use({ villa: true });
+ * So e2e switches the hero's canvas off through the product's own gate, not a
+ * test hook: every page reports Save-Data, which GlassCanvas honours by loading
+ * nothing. Nothing else on the site reads Save-Data (checked 2026-12-12). A
+ * spec that tests the canvas opts back in with
+ *   test.use({ heroCanvas: true });
+ * and infra.spec.ts pins both halves.
  *
- * The recorded cost: e2e no longer measures what the villa does to scrolling
+ * The recorded cost: e2e does not measure what the canvas does to scrolling
  * and input on a slow machine. That is a known gap, not a fixed one.
  *
  * Contexts a test creates itself (browser.newContext) do not get this; none of
  * them load the homepage today.
  *
- * 2026-09-28: the homepage now mounts the fluid hero (FluidHero/FluidCanvas),
- * which honours the same Save-Data gate, so this fixture keeps it off in the
- * same way and `villa: true` opts back in to whichever hero canvas is mounted.
- * The option keeps its name: renaming it touches every spec for no behaviour.
- *
- * 2026-10-28: HomeHero replaced the fluid hero and has no canvas, so the
- * option currently changes nothing on the homepage. infra.spec.ts pins that.
+ * (The option was `villa` until 2.1.0, when the villa and the fluid hero
+ * were deleted.)
  */
 type Options = {
   consoleAllow: readonly RegExp[];
-  villa: boolean;
+  heroCanvas: boolean;
   cardBlur: boolean;
   intro: boolean;
   reveal: boolean;
@@ -184,7 +178,7 @@ export function addressFor(seed: string): string {
 
 export const test = base.extend<
   Options & {
-    villaGate: void;
+    heroCanvasGate: void;
     consoleGate: void;
     cardBlurGate: void;
     introGate: void;
@@ -287,10 +281,10 @@ export const test = base.extend<
     },
     { auto: true },
   ],
-  villa: [false, { option: true }],
-  villaGate: [
-    async ({ page, villa }, use) => {
-      if (!villa) {
+  heroCanvas: [false, { option: true }],
+  heroCanvasGate: [
+    async ({ page, heroCanvas }, use) => {
+      if (!heroCanvas) {
         await page.addInitScript(() => {
           const connection = (navigator as Navigator & { connection?: object }).connection ?? {};
           Object.defineProperty(navigator, "connection", {

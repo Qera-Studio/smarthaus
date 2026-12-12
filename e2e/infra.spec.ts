@@ -218,19 +218,11 @@ test.describe("200% zoom @zoom", () => {
 // The hero-canvas default lives in e2e/fixtures.ts. Both halves are pinned
 // here: off unless asked, and on when asked, so the switch cannot rot into
 // "always off". Since 2026-11-14 the homepage hero's canvas is the glass,
-// which Save-Data keeps from drawing; the fluid chunk and the villa's model
-// and decoder are watched because both are unmounted, not deleted, and a
-// stray import would fetch them again.
+// which Save-Data keeps from drawing.
 test.describe("the hero's canvas in e2e", () => {
   test("is off by default: the page reports Save-Data and the glass draws nothing", async ({
     page,
   }) => {
-    const heavyRequests: string[] = [];
-    page.on("request", (request) => {
-      if (/\/hero\/villa\.glb|\/draco\/|FluidHero_fluid/.test(request.url())) {
-        heavyRequests.push(request.url());
-      }
-    });
     await page.goto("/");
     expect(
       await page.evaluate(
@@ -240,29 +232,21 @@ test.describe("the hero's canvas in e2e", () => {
     ).toBe(true);
     // The gate runs in an effect at hydration and, when it passes, starts the
     // import at once. So: hydrated, then a window far longer than that, and
-    // neither the simulation chunk nor the villa's files were ever asked for.
+    // the glass never became ready.
     await expect(page.locator("html[data-consent-ready]")).toBeAttached();
     await page.waitForTimeout(2_000);
-    expect(heavyRequests).toEqual([]);
     await expect(page.locator("[data-hero][data-ready]")).toHaveCount(0);
   });
 
   test.describe("when a spec opts in", () => {
-    test.use({ villa: true });
+    test.use({ heroCanvas: true });
 
     // 2026-11-14: HomeHero's canvas is the glass. Opting in draws it where
-    // the browser has WebGL2, and still fetches neither unmounted hero.
-    test("draws the glass, and fetches none of the unmounted heroes' files", async ({ page }) => {
-      const heavyRequests: string[] = [];
-      page.on("request", (request) => {
-        if (/\/hero\/villa\.glb|\/draco\/|FluidHero_fluid/.test(request.url())) {
-          heavyRequests.push(request.url());
-        }
-      });
+    // the browser has WebGL2.
+    test("draws the glass", async ({ page }) => {
       await page.goto("/");
       await expect(page.locator("html[data-consent-ready]")).toBeAttached();
       await page.waitForTimeout(2_000);
-      expect(heavyRequests).toEqual([]);
       await expect(page.locator("[data-hero] canvas")).toHaveCount(1);
       const webgl = await page.evaluate(
         () => document.createElement("canvas").getContext("webgl2") !== null,

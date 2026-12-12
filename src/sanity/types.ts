@@ -95,18 +95,6 @@ export type ContactPage = {
 
 export type HeroCard = { id: string; title: string; line: string; cta: string; image: Picture };
 
-export type Partner = {
-  /** Stable key, and the tab's id. */
-  id: string;
-  /** The tab's label and the logo's accessible name. */
-  name: string;
-  title: string;
-  body: string;
-  /** The maker's own site. */
-  href: string;
-  logo: Picture;
-};
-
 export type HardwareItem = {
   id: string;
   title: string;
@@ -158,7 +146,6 @@ export type HomePage = {
     cardsHref: string;
     cards: HeroCard[];
   };
-  partners: { heading: string; visit: string; items: Partner[] };
   hardware: { heading: string; lead: string; href: string; items: HardwareItem[] };
   stats: { heading: string; items: Stat[] };
   /** The standards section under the figures; its logos are code's (Connectivity/protocols.ts). */

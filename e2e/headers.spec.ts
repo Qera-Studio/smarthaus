@@ -105,9 +105,8 @@ test.describe("/api/csp-report", () => {
 
 test.describe("caching of public assets", () => {
   for (const path of [
-    "/hero/villa.glb",
-    "/hero/grid/r4_c4.webp",
-    "/draco/draco_decoder.wasm",
+    "/hero/glass/ground.webp",
+    "/hero/brands/lifesmart.svg",
     "/brand/smarthaus-mark.svg",
     "/icons/icon-192.png",
   ]) {

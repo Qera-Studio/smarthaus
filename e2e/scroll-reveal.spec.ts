@@ -53,10 +53,8 @@ test.describe("on the homepage", () => {
     await expect(waiting(page).first()).toHaveCSS("opacity", "0");
   });
 
-  test("nothing in the hero, the sheets, the carousels or the form is ever marked", async ({
-    page,
-  }) => {
-    for (const area of ["[data-hero]", "[data-process]", "[data-partners]", "form"]) {
+  test("nothing in the hero, the sheets or the form is ever marked", async ({ page }) => {
+    for (const area of ["[data-hero]", "[data-process]", "form"]) {
       await expect(page.locator(`${area} [data-reveal]`)).toHaveCount(0);
     }
   });

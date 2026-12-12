@@ -53,8 +53,8 @@ next-env.d.ts
 /.lighthouseci/
 
 # Blender source frames from the retired hero grid: 1.9MB PNGs, 82MB the set.
-# Only the poster's resting frame survives, as public/hero/grid/r4_c4.webp;
-# the script that built the grid was deleted on 2026-09-27.
+# The grid's last frame went with the villa in 2.1.0 (tag archive/dormant-heroes),
+# and its script on 2026-09-27; this keeps a local copy of the frames out of git.
 /public/hero/hero_grid/*.png
 
 # Jest coverage output. The committed floor is coverage-baseline.json.

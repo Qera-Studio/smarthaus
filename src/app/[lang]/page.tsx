@@ -36,12 +36,7 @@ export default async function Home() {
   return (
     <>
       {meta.index ? <JsonLd data={pageGraph(meta, updatedAt)} /> : null}
-      {/* FluidHero is unmounted, not deleted (2026-10-28), like the villa;
-          src/components/FluidHero stays intact. */}
       <HomeHero />
-      {/* The partner cards are unmounted, not deleted (2026-11-14): TIS and
-          Fibaro are in the hero's logo rail now. src/components/Partners and
-          its content stay intact, as src/components/Maple does. */}
       {/* What Smarthaus has done, and the standards it connects (under the
           figures: Shivanshu, 2026-11-16); what the house is made of; how it
           gets installed; then keeping it running, and the levels (the figures

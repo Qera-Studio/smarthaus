@@ -9,7 +9,7 @@ import { getPosts } from "../../sanity/content";
  * what it costs, then the enquiry. Each
  * section has its own suite; this one only holds the sequence.
  *
- * Every section is stubbed to a marker. The real ones pull in three.js, scroll
+ * Every section is stubbed to a marker. The real ones pull in WebGL, scroll
  * timelines and observers that jsdom cannot run, and none of that is what is
  * under test here.
  */
@@ -25,9 +25,6 @@ function mockSection(name: string) {
 }
 
 jest.mock("../../components/HomeHero", () => ({ HomeHero: mockSection("hero") }));
-jest.mock("../../components/FluidHero", () => ({ FluidHero: mockSection("fluid") }));
-jest.mock("../../components/Maple", () => ({ Maple: mockSection("maple") }));
-jest.mock("../../components/Partners", () => ({ Partners: mockSection("partners") }));
 jest.mock("../../components/Stats", () => ({ Stats: mockSection("stats") }));
 jest.mock("../../components/Connectivity", () => ({
   Connectivity: mockSection("connectivity"),
@@ -89,21 +86,6 @@ describe("Home page", () => {
       "enquiry",
       "articles",
     ]);
-  });
-
-  it("leaves the fluid hero off the page", async () => {
-    // Unmounted 2026-10-28 when HomeHero replaced it. The component is kept in
-    // src/components/FluidHero; this fails if it comes back by accident.
-    const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("fluid");
-  });
-
-  it("leaves the Maple banner off the page", async () => {
-    // Unmounted 2026-10-02 at Shivanshu's request. The component is kept in
-    // src/components/Maple so it can come back; this fails if it does by
-    // accident rather than by decision.
-    const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("maple");
   });
 
   it("puts the care packages directly above the pricing", async () => {

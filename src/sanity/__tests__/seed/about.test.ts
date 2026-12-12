@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { ABOUT_PAGE } from "../../../../sanity/seed/about-page";
-import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 
 const {
@@ -12,7 +11,8 @@ const {
   values: VALUES,
   vision: VISION,
 } = ABOUT_PAGE;
-const PARTNERS = HOME_PAGE.partners.items;
+// The two partnerships confirmed (AGENTS.md, Claims, 2026-10-06).
+const PARTNERS = ["TIS", "Fibaro"];
 
 /**
  * The About copy makes promises a buyer will hold the company to, confirmed
@@ -112,9 +112,9 @@ describe("About content", () => {
       }
     });
 
-    it("names only the partners the homepage confirms", () => {
+    it("names the partners that are confirmed", () => {
       const named = answer("what-do-you-install");
-      for (const partner of PARTNERS) expect(named).toContain(partner.name);
+      for (const partner of PARTNERS) expect(named).toContain(partner);
     });
 
     it("repeats the handover and privacy promises, adding nothing", () => {

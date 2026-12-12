@@ -1,75 +1,21 @@
 // Stale IntersectionObserver entries, found by the nav-shrink e2e test in CI.
 //
 // A callback can receive several queued entries for one target at once, oldest
-// first. Six components read only the first, so when two arrived together they
-// applied the stale state and dropped the current one, with no later crossing
-// to correct it. The back-to-top button's dark-ground observer had the
+// first. Six components read only the first (the villa hero among them,
+// deleted in 2.1.0), so when two arrived together they applied the stale
+// state and dropped the current one, with no later crossing to correct it. The back-to-top button's dark-ground observer had the
 // many-target form of the same mistake.
 //
 // Every component test below delivers the batch that broke it and asserts the
 // NEWEST state wins. Each fails against the code before the fix.
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { latestEntry } from "@/lib/observer";
 import { NavShell } from "@/components/Nav/NavShell";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
-import { VillaCanvas } from "@/components/Hero/VillaCanvas";
 import { ConsentShell } from "@/components/Consent/ConsentShell";
 import { CONSENT_COPY } from "../../../sanity/seed/consent-copy";
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
-
-// --- The Hero's dynamic imports, faked just far enough to reach the observer.
-jest.mock("three", () => ({
-  PerspectiveCamera: class {
-    aspect = 1;
-    fov = 32;
-    updateProjectionMatrix() {}
-  },
-  Scene: class {
-    add() {}
-  },
-  Vector3: class {
-    constructor(
-      public x = 0,
-      public y = 0,
-      public z = 0,
-    ) {}
-  },
-  WebGLRenderer: class {
-    domElement = document.createElement("canvas");
-    setPixelRatio() {}
-    setSize() {}
-    render() {}
-    dispose() {}
-  },
-}));
-jest.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
-  GLTFLoader: class {
-    setDRACOLoader() {}
-    loadAsync() {
-      return Promise.resolve({ scene: { traverse() {} } });
-    }
-  },
-}));
-jest.mock("three/examples/jsm/loaders/DRACOLoader.js", () => ({
-  DRACOLoader: class {
-    setDecoderPath() {}
-    dispose() {}
-  },
-}));
-jest.mock("../../components/Hero/villa", () => ({ addLighting() {}, configureRenderer() {} }));
-jest.mock("../../components/Hero/automations", () => ({ bindAnimation: () => null }));
-jest.mock("../../components/Hero/tour", () => ({
-  ShotResolver: class {
-    pivot = {};
-  },
-  ShellFader: class {
-    dispose() {}
-  },
-  Flight: class {},
-  applyState() {},
-  restState: () => ({ position: { distanceTo: () => 10 }, target: { x: 0, y: 0, z: 0 } }),
-}));
 
 // --- A controllable IntersectionObserver ------------------------------------
 
@@ -269,52 +215,6 @@ describe("ScrollToTop", () => {
     deliver(sentinel, GONE);
     deliver(sentinel, GONE, SEEN);
     expect(button).not.toHaveAttribute("data-visible");
-  });
-});
-
-// --- Hero villa canvas ------------------------------------------------------
-
-describe("VillaCanvas", () => {
-  let add: jest.SpyInstance;
-  let remove: jest.SpyInstance;
-  let raf: jest.SpyInstance;
-
-  beforeEach(() => {
-    stubMatchMedia((q) => q === "(hover: hover) and (pointer: fine)");
-    add = jest.spyOn(window, "addEventListener");
-    remove = jest.spyOn(window, "removeEventListener");
-    raf = jest.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
-  });
-
-  afterEach(() => {
-    add.mockRestore();
-    remove.mockRestore();
-    raf.mockRestore();
-  });
-
-  const listensForPointer = (spy: jest.SpyInstance) =>
-    spy.mock.calls.some(([type]) => type === "pointermove");
-
-  async function mountReady() {
-    const { container } = render(<VillaCanvas poster={<span data-poster />} />);
-    const host = container.firstElementChild!;
-    await waitFor(() => expect(host).toHaveAttribute("data-ready"));
-    return host;
-  }
-
-  it("starts following the pointer when the hero enters in a batch with its earlier absence", async () => {
-    const host = await mountReady();
-    deliver(host, GONE, SEEN);
-    expect(listensForPointer(add)).toBe(true);
-  });
-
-  it("stops following the pointer when the hero leaves in a batch with its earlier presence", async () => {
-    const host = await mountReady();
-    deliver(host, SEEN);
-    add.mockClear();
-    deliver(host, SEEN, GONE);
-    expect(listensForPointer(remove)).toBe(true);
-    expect(listensForPointer(add)).toBe(false);
   });
 });
 
