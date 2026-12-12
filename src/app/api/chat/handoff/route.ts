@@ -1,7 +1,14 @@
 import { z } from "zod";
-import { chatFromEnv, handOff, isChatId, replyByEmail } from "../../../../lib/chat";
+import {
+  allow,
+  chatFromEnv,
+  fromElsewhere,
+  handOff,
+  isChatId,
+  replyByEmail,
+} from "../../../../lib/chat";
 import { normalisePhone, UAE_PHONE } from "../../../../lib/contact-schema";
-import { clientKey, createLimiter } from "../../../../lib/rate-limit";
+import { clientIp, clientKey, createLimiter } from "../../../../lib/rate-limit";
 
 /**
  * "Want the reply after you close this page?", after hours. On WhatsApp: the
@@ -28,6 +35,8 @@ const Body = z.union([
 export async function POST(request: Request): Promise<Response> {
   const chat = chatFromEnv();
   if (!chat) return new Response(null, { status: 404 });
+  const refused = fromElsewhere(request);
+  if (refused) return refused;
   const raw = await request.text();
   if (raw.length > 1024) return new Response(null, { status: 413 });
   let json: unknown;
@@ -39,7 +48,11 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = Body.safeParse(json);
   // A mistype costs nothing, so it is answered before the limiter.
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
-  if (!handoffLimiter.take(clientKey(request.headers)).ok) {
+  if (
+    !handoffLimiter.take(clientKey(request.headers)).ok ||
+    // The same three an hour, counted on every server instance.
+    !(await allow(chat, `handoff:${clientIp(request.headers)}`, 3, 60 * 60))
+  ) {
     return Response.json({ error: "rate" }, { status: 429 });
   }
   const { data } = parsed;

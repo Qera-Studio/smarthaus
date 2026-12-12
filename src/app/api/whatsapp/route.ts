@@ -40,6 +40,6 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return new Response(null, { status: 400 });
   }
-  await receive(chat, inbound(payload));
+  await receive(chat, inbound(payload, process.env.WHATSAPP_PHONE_NUMBER_ID));
   return new Response(null, { status: 200 });
 }

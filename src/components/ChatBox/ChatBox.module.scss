@@ -49,7 +49,7 @@
     display: flex;
     align-items: center;
     gap: $space-3;
-    min-block-size: $space-12;
+    min-block-size: var(--chat-launcher-block-size);
     padding-block: $space-2;
     padding-inline: $space-2 $space-4;
     border: 0;

@@ -96,6 +96,34 @@
       }
     }
 
+    // The chat's corner, the launcher or before the script the WhatsApp
+    // square, floats above back-to-top at every scroll position, banner or
+    // not (ChatBox.module.scss): "Cookie preferences" was measured under the
+    // launcher on a phone. Its top, from the tokens it is placed by; the
+    // wordmark's room is the larger of the two reaches.
+    :global(body):has([data-chat]) & {
+      --footer-chat-reach: calc(
+        var(--space-6) + var(--scroll-top-block-size) + var(--space-2) +
+          var(--chat-launcher-block-size)
+      );
+
+      @include bp-max($bp-lg) {
+        --footer-chat-reach: calc(
+          var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
+            var(--scroll-top-block-size) + var(--space-2) + var(--chat-launcher-block-size)
+        );
+      }
+    }
+
+    // Below lg the banner lifts the corner above itself, as it does back-to-top.
+    :global(body):has([data-chat]):has([data-consent-banner]) & {
+      @include bp-max($bp-lg) {
+        --footer-chat-reach: calc(
+          var(--footer-banner-reach) + var(--space-2) + var(--chat-launcher-block-size)
+        );
+      }
+    }
+
     // Below lg the footer's own gutter is redundant: body already applies the
     // full --page-gutter at these widths (it only shrinks once the viewport
     // passes --content-max), so the two stacked to 48px a side and squeezed
@@ -761,7 +789,7 @@
     inline-size: 100%;
     max-inline-size: var(--content-max);
     margin-inline: auto;
-    // The room the banner needs (--footer-banner-reach), made above the
+    // The room the banner or the chat needs (the reaches above), made above the
     // wordmark and less what already lies between the last links and the
     // screen's foot: the bottom group's gap, the wordmark and the footer's
     // padding. A picture may lie under the banner where a link may not, so the
@@ -771,9 +799,9 @@
     // the room was the footer's padding, and the wordmark rose with the rest).
     margin-block-start: max(
       0px,
-      var(--footer-banner-reach, 0px) - var(--space-3) - var(--footer-wordmark-block) - var(
-          --space-6
-        )
+      max(var(--footer-banner-reach, 0px), var(--footer-chat-reach, 0px)) - var(--space-3) - var(
+          --footer-wordmark-block
+        ) - var(--space-6)
     );
   }
 

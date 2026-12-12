@@ -21,6 +21,15 @@ async function atTheEnd(page: Page, path: string) {
       ),
     )
     .not.toBe("");
+  return measureTheEnd(page);
+}
+
+/**
+ * The footer at the page's end: what lies under the banner, back-to-top, or
+ * the chat's corner above it (the launcher, or before the script the WhatsApp
+ * square), which float there at every scroll position.
+ */
+async function measureTheEnd(page: Page) {
   // Twice, a frame apart: the end can move once the banner's room is made.
   for (let i = 0; i < 2; i += 1) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -32,6 +41,9 @@ async function atTheEnd(page: Page, path: string) {
     const covers = [
       document.querySelector("[data-consent-banner]"),
       document.querySelector('[aria-label="Back to top"], [aria-label="العودة إلى الأعلى"]'),
+      ...document.querySelectorAll(
+        'aside[aria-label="Talk to our team"] > *, aside[aria-label="تحدث مع فريقنا"] > *',
+      ),
     ]
       .filter((el): el is Element => el !== null && box(el).height > 0)
       .map(box);
@@ -121,6 +133,28 @@ for (const path of ["/about", "/ar/about"])
   }) => {
     test.skip(!isMobile, "the phone's own layout, where the banner spans the screen");
     const end = await atTheEnd(page, path);
+    expect(end.padding).toBe(24);
+    expect(Math.abs(end.wordmarkGap - end.padding)).toBeLessThan(1);
+    expect(end.under).toEqual([]);
+  });
+
+// The chat's corner floats over the footer with the banner gone too, so the
+// footer keeps room for it then: on a phone the launcher was measured over
+// "Cookie preferences", the only way back to the choice once it is made.
+for (const path of ["/about", "/ar/about"])
+  test(`on a phone, with a choice on file, no footer link lies under the chat or the back-to-top button, on ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone's own layout, where the chat floats over the footer");
+    await withConsentDecided(page);
+    await page.goto(path);
+    await expect(
+      page
+        .getByRole("complementary", { name: /Talk to our team|تحدث مع فريقنا/ })
+        .getByRole("button"),
+    ).toBeVisible();
+    const end = await measureTheEnd(page);
     expect(end.padding).toBe(24);
     expect(Math.abs(end.wordmarkGap - end.padding)).toBeLessThan(1);
     expect(end.under).toEqual([]);

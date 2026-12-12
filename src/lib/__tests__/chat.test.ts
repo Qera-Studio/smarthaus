@@ -6,27 +6,32 @@ jest.mock("resend", () => ({
   Resend: jest.fn(() => ({ emails: { send: resendSend } })),
 }));
 
+import { createHash } from "node:crypto";
 import { Resend } from "resend";
 import {
-  AMBIGUOUS_MS,
   chatFromEnv,
   EMAIL_NOTE,
   HANDOFF_NOTE,
   HANDOFF_TEMPLATE,
+  HANDOFFS_PER_DAY,
+  WHATSAPP_PER_HOUR,
   handOff,
   isChatId,
   MAX_MESSAGES,
+  MAX_TEXT,
   post,
   read,
   receive,
   replyByEmail,
   STAFF_TEMPLATE,
   STAFF_TRANSLATED_TEMPLATE,
+  allow,
+  fromElsewhere,
   type Chat,
 } from "../chat";
-import { memoryRedis } from "../chat-store";
+import { memoryRedis, type Command } from "../chat-store";
 import type { Reading } from "../translate";
-import type { Inbound, Outgoing } from "../whatsapp";
+import { oneLine, type Inbound, type Outgoing } from "../whatsapp";
 
 /**
  * The chat box's server side, end to end against the in-process store and a
@@ -38,6 +43,10 @@ const STAFF = "971500000001";
 const VISITOR = "971501234567";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const TWO_CHATS =
+  "Two chats are open, so this reached nobody. Swipe the message you are answering and send it again.";
+const CLOSED =
+  "The message you swiped is from no open chat, so this reached nobody. A chat closes a week after its last message.";
 
 function setup() {
   let t = Date.parse("2026-12-14T06:00:00Z");
@@ -108,12 +117,83 @@ async function start(s: ReturnType<typeof setup>, text = "Do you install in Arab
   return result;
 }
 
+/** Meta's limit on a template's body, the template's own words included. */
+const META_BODY = 1024;
+
+/** The body Meta builds from a staff template, in the words of docs/runbooks/chat-box.md. */
+function templateBody(message: Outgoing) {
+  if (!("template" in message)) throw new Error("expected a template");
+  const [lead, text, english] = message.params.map(oneLine);
+  return message.template === STAFF_TRANSLATED_TEMPLATE
+    ? `New website message (${lead})\n\n\nOriginal text:\n${text}\n\nTranslated text:\n${english}\n\n\nReply here to answer.`
+    : `New website message (${lead})\n\n\n${text}\n\n\nReply here to answer.`;
+}
+
+/** A store that throws for the first batch `failing` picks, then works again. */
+function blink(s: ReturnType<typeof setup>, failing: (commands: Command[]) => boolean) {
+  const store = s.chat.redis;
+  let down = true;
+  s.chat.redis = async (commands) => {
+    if (down && failing(commands)) {
+      down = false;
+      throw new Error("store down");
+    }
+    return store(commands);
+  };
+}
+
 let errors: jest.SpyInstance;
 beforeEach(() => {
   errors = jest.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
   errors.mockRestore();
+});
+
+describe("allow: a limit every server instance shares", () => {
+  it("lets the limit through, then refuses until the window has passed", async () => {
+    const s = setup();
+    for (let i = 0; i < 3; i++) expect(await allow(s.chat, "someone", 3, 60)).toBe(true);
+    expect(await allow(s.chat, "someone", 3, 60)).toBe(false);
+    s.advance(60_000);
+    expect(await allow(s.chat, "someone", 3, 60)).toBe(true);
+  });
+
+  it("counts each name apart", async () => {
+    const s = setup();
+    expect(await allow(s.chat, "one", 1, 60)).toBe(true);
+    expect(await allow(s.chat, "two", 1, 60)).toBe(true);
+    expect(await allow(s.chat, "one", 1, 60)).toBe(false);
+  });
+
+  it("keeps no address in the store, only a keyed hash of it", async () => {
+    // An address hashed without a key is four billion guesses from being read back.
+    const s = setup();
+    const keys: string[] = [];
+    const store = s.chat.redis;
+    s.chat.redis = async (commands) => {
+      keys.push(...commands.map(([, key]) => String(key)));
+      return store(commands);
+    };
+    await allow(s.chat, "chat:203.0.113.7", 5, 60);
+    expect(keys.join(" ")).not.toContain("203.0.113.7");
+    const plainHash = createHash("sha256").update("chat:203.0.113.7").digest("hex");
+    expect(keys.join(" ")).not.toContain(plainHash.slice(0, 32));
+  });
+});
+
+describe("fromElsewhere: calls only the site's own pages make", () => {
+  const call = (headers: Record<string, string>) =>
+    fromElsewhere(new Request("https://smarthaus.ae/api/chat", { method: "POST", headers }));
+
+  it("takes JSON with a charset, and a call with no fetch metadata, which is not a browser's", () => {
+    expect(call({ "content-type": "application/json; charset=utf-8" })).toBeNull();
+    expect(call({ "content-type": "application/json" })).toBeNull();
+  });
+
+  it("refuses a type that merely starts like JSON", () => {
+    expect(call({ "content-type": "application/jsonp" })?.status).toBe(415);
+  });
 });
 
 describe("isChatId", () => {
@@ -227,6 +307,88 @@ describe("post: a visitor's message", () => {
       error: "full",
     });
     expect(s.sent).toHaveLength(before);
+  });
+
+  it("does not send a message to Claude once the chat is full", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    for (let i = 1; i < MAX_MESSAGES; i++) await post(s.chat, input(`line ${i}`, id));
+    const readings: string[] = [];
+    s.chat.translator = {
+      read: async (text) => {
+        readings.push(text);
+        return null;
+      },
+      toArabic: async () => null,
+    };
+    await post(s.chat, input("one too many", id));
+    expect(readings).toEqual([]);
+  });
+
+  it("sends free text up to the last moment of staff's 24 hours, and the template from the 24th hour on", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    await receive(s.chat, staffSays("Hi"));
+    s.advance(24 * HOUR - 1);
+    await post(s.chat, input("Still there?", id));
+    expect(s.last().message).toEqual({
+      text: "New website message (smarthaus.ae/pricing)\n\n\nStill there?",
+    });
+    s.advance(1);
+    await post(s.chat, input("Hello?", id));
+    expect(s.last().message).toMatchObject({ template: STAFF_TEMPLATE });
+  });
+
+  it("keeps the longest message the box takes, from a long page, inside Meta's 1024 for the template", async () => {
+    const s = setup();
+    s.chat.translator = { read: async () => null, toArabic: async () => null };
+    await post(s.chat, {
+      text: "ع".repeat(MAX_TEXT),
+      page: "/ar/blog/how-to-choose-smart-lighting-blinds-and-cameras-for-your-villa",
+      locale: "ar",
+    });
+    const body = templateBody(s.last().message);
+    expect(body).toContain("· Arabic, translation failed");
+    expect(body.length).toBeLessThanOrEqual(META_BODY);
+  });
+
+  it("starts an expired chat afresh under a new id, taking the new page's language for a hand-off", async () => {
+    // The box keeps the id in the browser, so a visitor back after a week sends it again.
+    const s = setup();
+    const started = await post(s.chat, { text: "مرحبا", page: "/ar", locale: "ar" });
+    const old = (started as { id: string }).id;
+    s.advance(7 * 24 * HOUR + 1);
+    const again = await post(s.chat, {
+      id: old,
+      text: "مرحبا مرة أخرى",
+      page: "/ar",
+      locale: "ar",
+    });
+    const id = (again as { id: string }).id;
+    expect(id).not.toBe(old);
+    expect(await read(s.chat, old)).toBeNull();
+    expect((await read(s.chat, id))?.messages.map((m) => m.text)).toEqual(["مرحبا مرة أخرى"]);
+    await handOff(s.chat, id, `+${VISITOR}`);
+    expect(s.sent.find((m) => m.to === VISITOR)?.message).toMatchObject({
+      language: "ar",
+      params: ["سارة"],
+    });
+  });
+
+  it("sends nothing to staff when the message could not be stored", async () => {
+    const s = setup();
+    blink(s, (commands) => commands.some(([name]) => name === "RPUSH"));
+    await expect(post(s.chat, input("hello"))).rejects.toThrow("store down");
+    expect(s.sent).toHaveLength(0);
+  });
+
+  it("shows a message as sent once Meta has taken it, even when the store blinks just after", async () => {
+    // Shown "Not sent · Tap to retry", the visitor would send staff the same question twice.
+    const s = setup();
+    blink(s, (commands) => commands.some(([, key]) => String(key).startsWith("wamid:")));
+    const result = await post(s.chat, input("Do you install in Arabian Ranches?"));
+    expect(s.sent).toHaveLength(1);
+    expect(result.ok && result.message.tick).toBe("sent");
   });
 });
 
@@ -393,6 +555,49 @@ describe("read: the chat as the box shows it", () => {
     expect(view?.email).toBe(true);
     expect(JSON.stringify(view)).not.toContain("amal@example.com");
   });
+
+  it("applies every receipt in a call, past one for a message that is not a chat's", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    const wamid = s.last().wamid;
+    await receive(s.chat, {
+      messages: [],
+      statuses: [
+        { id: "wamid.unknown", status: "read" },
+        { id: wamid, status: "sent" },
+        { id: wamid, status: "delivered" },
+      ],
+    });
+    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("delivered");
+  });
+
+  it("shows no status under its own notes, even once staff have read them", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    await handOff(s.chat, id, `+${VISITOR}`);
+    await receive(s.chat, status(s.last().wamid, "read"));
+    const note = (await read(s.chat, id))?.messages.at(-1);
+    expect(note).toMatchObject({ from: "note", text: HANDOFF_NOTE });
+    expect(note).not.toHaveProperty("tick");
+  });
+
+  it("does not take a note for an answer: asking for email leaves the question unseen", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    await replyByEmail(s.chat, id, "amal@example.com");
+    const question = (await read(s.chat, id))?.messages[0];
+    expect(question).toMatchObject({ from: "user", tick: "sent" });
+    expect(question).not.toHaveProperty("seenAt");
+  });
+
+  it("keeps a chat seven days from staff's last reply, so the visitor can come back for it", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    s.advance(6 * 24 * HOUR);
+    await receive(s.chat, staffSays("Sorry for the wait: yes, we do."));
+    s.advance(2 * 24 * HOUR);
+    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Sorry for the wait: yes, we do.");
+  });
 });
 
 describe("replyByEmail: the answer by email, after hours", () => {
@@ -542,11 +747,13 @@ describe("receive: staff replies", () => {
     expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
   });
 
-  it("falls back to the last chat when the swiped message is not a chat's", async () => {
+  it("reaches nobody when the swiped message is from no open chat, and says so", async () => {
+    // A swipe on a week-old message must not land in whichever chat wrote last.
     const s = setup();
     const { id } = await start(s);
     await receive(s.chat, staffSays("hello", "wamid.from-elsewhere"));
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("hello");
+    expect(s.last().message).toEqual({ text: CLOSED });
+    expect((await read(s.chat, id))?.messages).toHaveLength(1);
   });
 
   it("drops a reply when there has never been a chat", async () => {
@@ -623,6 +830,39 @@ describe("receive: staff replies", () => {
     const view = await read(s.chat, id);
     expect(view?.messages.map((m) => m.tick ?? m.text)).toEqual(["read", "Morning!"]);
   });
+
+  it("handles the new messages in a call that repeats one already handled", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    const handled = staffSays("First answer");
+    await receive(s.chat, handled);
+    await receive(s.chat, {
+      statuses: [],
+      messages: [...handled.messages, ...staffSays("Second answer").messages],
+    });
+    const replies = (await read(s.chat, id))?.messages.filter((m) => m.from === "staff");
+    expect(replies?.map((m) => m.text)).toEqual(["First answer", "Second answer"]);
+  });
+
+  it("opens staff's window even when what they send reaches no chat", async () => {
+    const s = setup();
+    await receive(s.chat, staffSays("Morning, on duty"));
+    await start(s);
+    expect(s.last().message).toEqual({
+      text: "New website message (smarthaus.ae/pricing)\n\n\nDo you install in Arabian Ranches?",
+    });
+  });
+
+  it("leaves a plain reply with the earlier chat when the later one never reached staff", async () => {
+    const s = setup();
+    const first = await start(s, "from the first visitor");
+    s.refuse(true);
+    const lost = await post(s.chat, input("from the second visitor"));
+    s.refuse(false);
+    await receive(s.chat, staffSays("Yes, we do."));
+    expect((await read(s.chat, first.id))?.messages.at(-1)?.text).toBe("Yes, we do.");
+    expect((await read(s.chat, (lost as { id: string }).id))?.messages).toHaveLength(1);
+  });
 });
 
 describe("handOff: carrying on in WhatsApp", () => {
@@ -677,6 +917,67 @@ describe("handOff: carrying on in WhatsApp", () => {
     const count = s.sent.length;
     expect(await handOff(s.chat, id, "+971509999999")).toBe("sent");
     expect(s.sent).toHaveLength(count);
+  });
+
+  it("sends one message when the visitor asks twice at once", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    const asked = [handOff(s.chat, id, `+${VISITOR}`), handOff(s.chat, id, `+${VISITOR}`)];
+    expect(await Promise.all(asked)).toEqual(["sent", "sent"]);
+    expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1);
+  });
+
+  it("says sent once Meta has taken it, even when the store blinks just after, and never sends twice", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    blink(s, (commands) => commands.some(([, key]) => String(key).startsWith("handoff:")));
+    expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("sent");
+    expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("sent");
+    expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1);
+  });
+
+  it("writes to a number once a week, however many chats give it, and tells staff why", async () => {
+    // Anyone can type anyone's number: this is the most one person can be sent.
+    const s = setup();
+    const first = await start(s, "from the first visitor");
+    const second = await start(s, "from someone else");
+    expect(await handOff(s.chat, first.id, `+${VISITOR}`)).toBe("sent");
+    expect(await handOff(s.chat, second.id, `+${VISITOR}`)).toBe("sent");
+    expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1);
+    expect((s.last().message as { params: string[] }).params[1]).toMatch(
+      /^We wrote to this number for another chat this week, so not again\./,
+    );
+    s.advance(7 * 24 * HOUR + 1);
+    const third = await start(s, "a week on");
+    await handOff(s.chat, third.id, `+${VISITOR}`);
+    expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(2);
+  });
+
+  it(`writes to at most ${HANDOFFS_PER_DAY} numbers a day, and then says it failed`, async () => {
+    const s = setup();
+    const number = (i: number) => `+9715${String(i).padStart(8, "0")}`;
+    for (let i = 0; i < HANDOFFS_PER_DAY; i++) {
+      const { id } = await start(s, `visitor ${i}`);
+      expect(await handOff(s.chat, id, number(i))).toBe("sent");
+    }
+    const { id } = await start(s, "one too many");
+    const before = s.sent.length;
+    expect(await handOff(s.chat, id, number(HANDOFFS_PER_DAY))).toBe("failed");
+    expect(s.sent).toHaveLength(before);
+    expect((await read(s.chat, id))?.whatsapp).toBe(false);
+    s.advance(24 * HOUR + 1);
+    const { id: tomorrow } = await start(s, "tomorrow");
+    expect(await handOff(s.chat, tomorrow, number(HANDOFFS_PER_DAY))).toBe("sent");
+  });
+
+  it("can be asked again after a refusal, and the number is not used up", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    s.refuse(true);
+    expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("failed");
+    s.refuse(false);
+    expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("sent");
+    expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1);
   });
 
   it("reports a refusal, logs it, and leaves the chat as it was", async () => {
@@ -800,13 +1101,33 @@ describe("handOff: carrying on in WhatsApp", () => {
       expect.any(Error),
     );
   });
+
+  it("reports the hand-off made once the visitor is written to, even when telling staff fails", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    const send = s.chat.send;
+    s.chat.send = async (to, message) => {
+      if (to === STAFF) throw new Error("meta refused");
+      return send(to, message);
+    };
+    expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("sent");
+    expect((await read(s.chat, id))?.whatsapp).toBe(true);
+    expect(errors).toHaveBeenCalledWith("[chat] relay to staff failed", expect.any(Error));
+  });
+
+  it("forgets which web chat gave a number once seven days pass, as it forgets the chat", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    await handOff(s.chat, id, `+${VISITOR}`);
+    s.advance(7 * 24 * HOUR + 1);
+    await receive(s.chat, visitorSays("Hi, sorry for the delay"));
+    const [lead] = (s.last().message as { params: string[] }).params;
+    expect(lead).toMatch(new RegExp(`^#[0-9A-F]{4} · on WhatsApp, \\+${VISITOR}$`));
+  });
 });
 
-describe("receive: an unswiped reply while two chats are open", () => {
-  const TWO_CHATS =
-    "Two chats are open, so this reached nobody. Swipe the message you are answering and send it again.";
-
-  it("reaches nobody, and staff are told to swipe", async () => {
+describe("receive: an unswiped reply, only where it cannot be the wrong chat", () => {
+  it("reaches nobody while two chats wait, and staff are told to swipe", async () => {
     const s = setup();
     const first = await start(s, "from the first visitor");
     const second = await start(s, "from the second visitor");
@@ -824,14 +1145,80 @@ describe("receive: an unswiped reply while two chats are open", () => {
     expect((await read(s.chat, second.id))?.messages.at(-1)?.text).toBe("For you");
   });
 
-  it("goes to the latest chat once the other has been quiet for half an hour", async () => {
+  it("reaches nobody in the morning when two visitors wrote overnight, however long ago", async () => {
+    // Someone writing "hi" after a real visitor must not receive the answer meant for them.
+    const s = setup();
+    const visitor = await start(s, "Quote for villa 12, please");
+    s.advance(5 * MINUTE);
+    const other = await start(s, "hi");
+    s.advance(10 * HOUR);
+    await receive(s.chat, staffSays("Hi Ahmed, villa 12 comes to AED 85,000"));
+    expect(s.last().message).toEqual({ text: TWO_CHATS });
+    expect((await read(s.chat, visitor.id))?.messages).toHaveLength(1);
+    expect((await read(s.chat, other.id))?.messages).toHaveLength(1);
+  });
+
+  it("carries on with the chat staff are answering", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    await receive(s.chat, staffSays("Yes, we do."));
+    s.advance(2 * HOUR);
+    await receive(s.chat, staffSays("Also: installation is included."));
+    const replies = (await read(s.chat, id))?.messages.filter((m) => m.from === "staff");
+    expect(replies?.map((m) => m.text)).toEqual(["Yes, we do.", "Also: installation is included."]);
+  });
+
+  it("reaches nobody when another chat wrote since staff's last answer, however long after", async () => {
+    // Writing every few minutes, someone else must not catch a follow-up meant for the visitor.
+    const s = setup();
+    const visitor = await start(s, "from the visitor");
+    await receive(s.chat, staffSays("Yes, we do."));
+    s.advance(MINUTE);
+    const other = await start(s, "hi");
+    s.advance(HOUR);
+    await receive(s.chat, staffSays("Also: your villa's price includes installation."));
+    expect(s.last().message).toEqual({ text: TWO_CHATS });
+    expect((await read(s.chat, visitor.id))?.messages).toHaveLength(2);
+    expect((await read(s.chat, other.id))?.messages).toHaveLength(1);
+  });
+
+  it("needs one swipe to answer a new chat, the next day too, then carries on with it", async () => {
+    const s = setup();
+    await start(s, "from yesterday's visitor");
+    await receive(s.chat, staffSays("Yes, we do."));
+    s.advance(24 * HOUR);
+    const today = await start(s, "from today's visitor");
+    await receive(s.chat, staffSays("Morning!"));
+    expect(s.last().message).toEqual({ text: TWO_CHATS });
+    await receive(s.chat, staffSays("Morning!", s.sent.at(-2)!.wamid));
+    await receive(s.chat, staffSays("Which community?"));
+    const replies = (await read(s.chat, today.id))?.messages.filter((m) => m.from === "staff");
+    expect(replies?.map((m) => m.text)).toEqual(["Morning!", "Which community?"]);
+  });
+
+  it("reaches nobody when staff swiped one chat and the other wrote last", async () => {
     const s = setup();
     const first = await start(s, "from the first visitor");
-    s.advance(AMBIGUOUS_MS);
+    const firstWamid = s.last().wamid;
     const second = await start(s, "from the second visitor");
-    await receive(s.chat, staffSays("Hello"));
-    expect((await read(s.chat, second.id))?.messages.at(-1)?.text).toBe("Hello");
-    expect((await read(s.chat, first.id))?.messages).toHaveLength(1);
+    await receive(s.chat, staffSays("For the first", firstWamid));
+    await receive(s.chat, staffSays("And for whom is this?"));
+    expect(s.last().message).toEqual({ text: TWO_CHATS });
+    expect((await read(s.chat, first.id))?.messages).toHaveLength(2);
+    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
+  });
+
+  it("needs a swipe to answer the WhatsApp chat a hand-off starts, a chat of its own", async () => {
+    // The number was never shown to be the visitor's: the answer on WhatsApp is a new person until staff say otherwise.
+    const s = setup();
+    const web = await start(s, "from the website");
+    await receive(s.chat, staffSays("Yes, we do."));
+    await handOff(s.chat, web.id, `+${VISITOR}`);
+    await receive(s.chat, visitorSays("Hi, it's me from the website"));
+    await receive(s.chat, staffSays("Great, which villa?"));
+    expect(s.last().message).toEqual({ text: TWO_CHATS });
+    await receive(s.chat, staffSays("Great, which villa?", s.sent.at(-2)!.wamid));
+    expect(s.last()).toMatchObject({ to: VISITOR, message: { text: "Great, which villa?" } });
   });
 
   it("is not set off by the same chat writing twice", async () => {
@@ -840,6 +1227,29 @@ describe("receive: an unswiped reply while two chats are open", () => {
     await post(s.chat, input("and another thing", id));
     await receive(s.chat, staffSays("Both noted"));
     expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Both noted");
+  });
+
+  it("is set off again when the earlier chat writes after the later one", async () => {
+    const s = setup();
+    const first = await start(s, "from the first visitor");
+    s.advance(40 * MINUTE);
+    const second = await start(s, "from the second visitor");
+    s.advance(5 * MINUTE);
+    await post(s.chat, input("first visitor again", first.id));
+    await receive(s.chat, staffSays("Which of you?"));
+    expect(s.last().message).toEqual({ text: TWO_CHATS });
+    expect((await read(s.chat, first.id))?.messages).toHaveLength(2);
+    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
+  });
+
+  it("reaches nobody when the swipe is on a message from no open chat, even with two open", async () => {
+    const s = setup();
+    const first = await start(s, "from the first visitor");
+    const second = await start(s, "from the second visitor");
+    await receive(s.chat, staffSays("Swiped on an old notice", "wamid.from-elsewhere"));
+    expect(s.last().message).toEqual({ text: CLOSED });
+    expect((await read(s.chat, first.id))?.messages).toHaveLength(1);
+    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
   });
 });
 
@@ -877,6 +1287,117 @@ describe("receive: someone writing to the chat number directly", () => {
     const s = setup();
     await receive(s.chat, visitorSays(undefined, "971555555555"));
     expect(s.sent).toHaveLength(0);
+  });
+
+  it("does not open staff's window: only staff writing to the chat number does", async () => {
+    const s = setup();
+    await receive(s.chat, visitorSays("Hello?", "971555555555"));
+    await start(s);
+    expect(s.last().message).toMatchObject({ template: STAFF_TEMPLATE });
+  });
+
+  it("answers on their WhatsApp up to the last moment of their 24 hours, and not from the 24th hour", async () => {
+    const s = setup();
+    await receive(s.chat, visitorSays("Hi", "971555555555"));
+    const relay = s.last().wamid;
+    s.advance(24 * HOUR - 1);
+    await receive(s.chat, staffSays("Still with us?", relay));
+    s.advance(1);
+    await receive(s.chat, staffSays("Following up", relay));
+    const toThem = s.sent.filter((m) => m.to === "971555555555");
+    expect(toThem.map((m) => m.message)).toEqual([{ text: "Still with us?" }]);
+  });
+
+  it("keeps their number with the chat while they keep writing, so replies reach them a week on", async () => {
+    const s = setup();
+    await receive(s.chat, visitorSays("Hello?", "971555555555"));
+    s.advance(6 * 24 * HOUR);
+    await receive(s.chat, visitorSays("Any news?", "971555555555"));
+    s.advance(2 * 24 * HOUR);
+    await receive(s.chat, visitorSays("Still keen", "971555555555"));
+    await receive(s.chat, staffSays("Yes, Thursday works.", s.last().wamid));
+    expect(s.last()).toMatchObject({
+      to: "971555555555",
+      message: { text: "Yes, Thursday works." },
+    });
+  });
+
+  it("forgets what they wrote seven days after their last message, as the privacy policy says", async () => {
+    const s = setup();
+    await receive(s.chat, visitorSays("We live at 12 Street, Al Barsha", "971555555555"));
+    const [target] = await s.chat.redis([["GET", `wamid:${s.last().wamid}`]]);
+    const id = String(target).split(" ")[0]!;
+    expect(await read(s.chat, id)).not.toBeNull();
+    s.advance(7 * 24 * HOUR + 1);
+    expect(await read(s.chat, id)).toBeNull();
+  });
+
+  it("still answers on WhatsApp someone who writes again after a quiet week, once their chat is gone", async () => {
+    const s = setup();
+    await receive(s.chat, visitorSays("Hello?", "971555555555"));
+    s.advance(7 * 24 * HOUR + 1);
+    await receive(s.chat, visitorSays("Me again", "971555555555"));
+    await receive(s.chat, staffSays("Welcome back!", s.last().wamid));
+    expect(s.last()).toMatchObject({ to: "971555555555", message: { text: "Welcome back!" } });
+  });
+
+  it(`relays at most ${WHATSAPP_PER_HOUR} messages an hour from one number, and keeps none past that`, async () => {
+    // Every message costs a reading by Claude and a buzz on staff's phone.
+    const s = setup();
+    for (let i = 0; i <= WHATSAPP_PER_HOUR; i++) {
+      await receive(s.chat, visitorSays(`message ${i}`, "971555555555"));
+    }
+    const relayed = s.sent.filter((m) => m.to === STAFF);
+    expect(relayed).toHaveLength(WHATSAPP_PER_HOUR);
+    s.advance(HOUR + 1);
+    await receive(s.chat, visitorSays("an hour on", "971555555555"));
+    expect(s.sent.filter((m) => m.to === STAFF)).toHaveLength(WHATSAPP_PER_HOUR + 1);
+  });
+
+  it("starts a new chat for a WhatsApp number once its chat is full", async () => {
+    const s = setup();
+    const refs = new Set<string>();
+    for (let i = 0; i <= MAX_MESSAGES; i++) {
+      s.advance(5 * MINUTE);
+      await receive(s.chat, visitorSays(`message ${i}`, "971555555555"));
+      refs.add(/#([0-9A-F]{4})/.exec(JSON.stringify(s.last().message))![1]!);
+    }
+    expect(refs.size).toBe(2);
+  });
+
+  it("keeps the controls that reorder text out of what reaches staff", async () => {
+    // U+202E shows "+971 50 123 4567" backwards, and staff would call the wrong number.
+    const s = setup();
+    await receive(
+      s.chat,
+      visitorSays("Call me on \u202E7654 321 05 179+\u202C please", "971555555555"),
+    );
+    const relayed = JSON.stringify(s.last().message);
+    expect(relayed).toContain("Call me on 7654 321 05 179+ please");
+    expect(relayed).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
+  });
+
+  it("keeps a long WhatsApp message inside Meta's 1024 when it reaches staff as the template", async () => {
+    // WhatsApp lets them send 4,096 characters; the box's own cap (MAX_TEXT) never sees these.
+    const s = setup();
+    const long =
+      "We have a four-bedroom villa in Arabian Ranches and want lighting, blinds and cameras. ".repeat(
+        20,
+      );
+    await receive(s.chat, visitorSays(long, "971555555555"));
+    const relayed = s.last().message;
+    expect((relayed as { params: string[] }).params[1]).toMatch(/^We have a four-bedroom villa/);
+    expect(templateBody(relayed).length).toBeLessThanOrEqual(META_BODY);
+  });
+
+  it("keeps the longest WhatsApp message inside WhatsApp's 4096 when it reaches staff as text", async () => {
+    const s = setup();
+    await receive(s.chat, staffSays("Morning, on duty"));
+    const longest = "Please call me about cameras for the villa. ".repeat(100).slice(0, 4096);
+    await receive(s.chat, visitorSays(longest, "971555555555"));
+    const { text } = s.last().message as { text: string };
+    expect(text).toMatch(/^New website message \(#[0-9A-F]{4} · on WhatsApp, \+971555555555\)/);
+    expect(text.length).toBeLessThanOrEqual(4096);
   });
 });
 
@@ -929,6 +1450,40 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
   const params = (s: ReturnType<typeof setup>) => (s.last().message as { params: string[] }).params;
 
   describe("to staff", () => {
+    // Claude's English for 4,096 characters of Arabic can run longer than the Arabic.
+    const LONG_AR = "نريد إضاءة ذكية وستائر وكاميرات للفيلا. ".repeat(110).slice(0, 4096);
+    const LONG_EN = "We want smart lighting, curtains and cameras for the villa. ".repeat(120);
+
+    it("keeps a long message and its longer translation inside Meta's 1024 as the template", async () => {
+      const s = setup();
+      translating(s, { english: LONG_EN, replyIn: "ar" });
+      await receive(s.chat, visitorSays(LONG_AR, "971555555555"));
+      const relayed = s.last().message;
+      expect(templateBody(relayed).length).toBeLessThanOrEqual(META_BODY);
+      const [, original, english] = (relayed as { params: string[] }).params;
+      expect(original).toMatch(/^نريد إضاءة ذكية/);
+      expect(english).toMatch(/^We want smart lighting/);
+      expect(english).toMatch(/…$/);
+    });
+
+    it("keeps a long message and its longer translation inside WhatsApp's 4096 as text, both labelled", async () => {
+      const s = setup();
+      translating(s, { english: LONG_EN, replyIn: "ar" });
+      await receive(s.chat, staffSays("Morning, on duty"));
+      await receive(s.chat, visitorSays(LONG_AR, "971555555555"));
+      const { text } = s.last().message as { text: string };
+      expect(text.length).toBeLessThanOrEqual(4096);
+      expect(text).toMatch(/\n\nOriginal text:\nنريد إضاءة ذكية/);
+      expect(text).toMatch(/\n\nTranslated text:\nWe want smart lighting/);
+    });
+
+    it("keeps the controls that reorder text out of Claude's English too", async () => {
+      const s = setup();
+      translating(s, { english: "Call me on \u202E7654 321 05 179+\u202C", replyIn: "ar" });
+      await startIn(s, fromArabicSite(AR));
+      expect(JSON.stringify(s.last().message)).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
+    });
+
     it("reaches staff as the translated template while their window is shut: page, original, translation", async () => {
       const s = setup();
       translating(s);
@@ -1001,6 +1556,23 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
       }
     });
 
+    it("leaves a value of exactly 400 characters whole, an emoji counting as one, and cuts one of 401", async () => {
+      const s = setup();
+      translating(s, { english: "e".repeat(401), replyIn: "ar" });
+      const original = `${"ع".repeat(390)}${"🙏".repeat(10)}`;
+      await startIn(s, fromArabicSite(original));
+      const [, sentOriginal, sentEnglish] = params(s);
+      expect(sentOriginal).toBe(original);
+      expect(sentEnglish).toBe(`${"e".repeat(399)}…`);
+    });
+
+    it("never cuts an emoji in half where it clips", async () => {
+      const s = setup();
+      translating(s);
+      await startIn(s, fromArabicSite(`${"ع".repeat(398)}🙏🙏🙏`));
+      expect(params(s)[1]).toBe(`${"ع".repeat(398)}🙏…`);
+    });
+
     it("keeps text inside the window whole, however long", async () => {
       const s = setup();
       const t = translating(s);
@@ -1041,6 +1613,17 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
       await receive(s.chat, staffSays("Hi"));
       expect(t.calls.toArabic).toEqual([]);
       expect((await read(s.chat, id))?.messages.at(-1)).not.toHaveProperty("translated");
+    });
+
+    it("says the translation failed on a WhatsApp message in Arabic script as well", async () => {
+      const s = setup();
+      translating(s, null);
+      await receive(s.chat, visitorSays(AR, "971555555555"));
+      const [lead, text] = params(s);
+      expect(lead).toMatch(
+        /^#[0-9A-F]{4} · on WhatsApp, \+971555555555 · Arabic, translation failed$/,
+      );
+      expect(text).toBe(AR);
     });
   });
 
@@ -1198,8 +1781,21 @@ describe("chatFromEnv", () => {
     });
   });
 
+  it("falls back to the English alias when the Arabic one is set but empty", () => {
+    expect(chatFromEnv({ ...complete, CHAT_ALIAS_AR: "" })?.alias).toEqual({
+      en: "Sara",
+      ar: "Sara",
+    });
+  });
+
   it("is off on a deployment without Upstash, where chats would split across instances", () => {
     expect(chatFromEnv({ ...complete, VERCEL: "1" })).toBeNull();
+  });
+
+  it("is off on a deployment with Upstash's address but not its token", () => {
+    expect(
+      chatFromEnv({ ...complete, VERCEL: "1", KV_REST_API_URL: "https://kv.example" }),
+    ).toBeNull();
   });
 
   it("shares one in-process store between calls, as two route files would", async () => {

@@ -24,6 +24,9 @@ export type Translator = {
 };
 
 /** Arabic script anywhere. Only for when `read` fails: Latin-letter Arabic needs Claude. */
+/** The visitor's words, unable to close the tags they sit in: a "<" opening a message tag becomes "‹". */
+const fenced = (text: string) => text.replace(/<(?=\s*\/?\s*message\b)/gi, "‹");
+
 export const isArabic = (text: string) => /\p{Script=Arabic}/u.test(text);
 
 const KEEP =
@@ -77,7 +80,7 @@ export function translatorFromEnv(
       fallbacks: "default",
       output_config: { effort: "low", ...(format && { format }) },
       system,
-      messages: [{ role: "user", content: `<message>\n${text}\n</message>` }],
+      messages: [{ role: "user", content: `<message>\n${fenced(text)}\n</message>` }],
     });
     if (response.stop_reason !== "end_turn") throw new Error(`stopped: ${response.stop_reason}`);
     const answer = response.content
