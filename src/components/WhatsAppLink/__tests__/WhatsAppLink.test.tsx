@@ -30,6 +30,40 @@ describe("WhatsAppLink", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", href("/solutions/cameras"));
   });
 
+  it("starts with the message it is given instead, line breaks and all", () => {
+    render(
+      <WhatsAppLink number={NUMBER} text={"Hi Sara (ref AB12)\n\nPrices?"}>
+        WhatsApp us
+      </WhatsAppLink>,
+    );
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      `https://wa.me/${NUMBER}?text=Hi%20Sara%20(ref%20AB12)%0A%0APrices%3F`,
+    );
+  });
+
+  it("falls back to the page's message when the one given is undefined", () => {
+    render(
+      <WhatsAppLink number={NUMBER} text={undefined}>
+        WhatsApp us
+      </WhatsAppLink>,
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", href("/solutions/cameras"));
+  });
+
+  it("tells the page it was followed, and still follows it", () => {
+    const followed = jest.fn();
+    render(
+      <WhatsAppLink number={NUMBER} onClick={followed}>
+        WhatsApp us
+      </WhatsAppLink>,
+    );
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    screen.getByRole("link").dispatchEvent(click);
+    expect(followed).toHaveBeenCalledTimes(1);
+    expect(click.defaultPrevented).toBe(false);
+  });
+
   it("follows the page after a soft navigation", () => {
     const { rerender } = render(<WhatsAppLink number={NUMBER}>WhatsApp us</WhatsAppLink>);
     pathname = "/faq";

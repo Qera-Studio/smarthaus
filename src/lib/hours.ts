@@ -36,10 +36,31 @@ const DUBAI = new Intl.DateTimeFormat("en-US", {
  * in the hours field, so they count as open.
  */
 export function isOpen({ days, opens, closes }: Hours, now: Date): boolean {
+  const { day, time } = inDubai(now);
+  return days.includes(day) && opens <= time && time < closes;
+}
+
+/**
+ * When the business next opens after `now`, by Dubai's calendar: `inDays` 0
+ * is later today, 1 tomorrow. Null when no day is open at all.
+ */
+export function reopens(
+  { days, opens }: Hours,
+  now: Date,
+): { inDays: number; day: Weekday } | null {
+  const { day, time } = inDubai(now);
+  const today = WEEKDAYS.indexOf(day);
+  for (let inDays = time < opens ? 0 : 1; inDays <= 7; inDays++) {
+    const next = WEEKDAYS[(today + inDays) % 7]!;
+    if (days.includes(next)) return { inDays, day: next };
+  }
+  return null;
+}
+
+function inDubai(now: Date): { day: Weekday; time: string } {
   const parts = DUBAI.formatToParts(now);
   const part = (type: string) => parts.find((p) => p.type === type)!.value;
-  const time = `${part("hour")}:${part("minute")}`;
-  return days.includes(part("weekday") as Weekday) && opens <= time && time < closes;
+  return { day: part("weekday") as Weekday, time: `${part("hour")}:${part("minute")}` };
 }
 
 /** "09:00" as "9am", "18:30" as "6:30pm"; in Arabic "9 صباحًا". */

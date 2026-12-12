@@ -5,7 +5,30 @@ A visitor writes in the box on the site. The site sends each message from the
 reply by swiping the message, and the reply appears in the box. The visitor
 sees the staff member's alias, never their name or number. Decided by
 Shivanshu on 2026-11-27 and 2026-12-12 (`docs/updates/2.1.0.md`, "A live chat
-box in business hours").
+box in business hours"), and redesigned on 2026-12-12: open at every hour,
+with an introduction, popular questions, page cards and a way to WhatsApp.
+
+What the visitor sees:
+
+- **The launcher**: the alias, a dot, "Sara is online" in hours or "Sara is
+  away" out of them, and a dot for a reply not yet seen.
+- **First open**: who answers and until when, in Dubai's time, and four
+  popular questions to tap. No name, number or email is asked for.
+- **A conversation**: each message's status in words, "Sent · 11:02" or
+  "Seen by Sara · 11:09" (the time on the staff phone's read receipt, or of
+  the reply that answered it), "Not sent · Tap to retry". A reply that names a
+  page on the site, `smarthaus.ae/packages` for example, gets a card that
+  opens it. Under Sara's first reply: two quick replies, and once, "Sara's
+  replies only show on this page" with **Move to WhatsApp**, which opens the
+  visitor's own WhatsApp to the chat number with "continuing from the
+  Smarthaus website chat (ref 3F2A)" and their last question.
+- **Out of hours**: when Sara is back, and the box still takes the question.
+  Under it, an optional form, "Want the reply after you close this page?",
+  takes a UAE WhatsApp number or an email. "No thanks" leaves the reply on
+  the site.
+- **In Arabic**: the visitor writes as they like, and Sara's replies come back
+  in Arabic, each run of them marked "مترجمة آليًا من الإنجليزية"
+  (machine-translated from English). See "Arabic translation" below.
 
 ```
 visitor's box ──POST /api/chat──▶ site ──Meta Cloud API──▶ staff member's WhatsApp
@@ -13,7 +36,8 @@ visitor's box ◀─GET /api/chat── site ◀──webhook /api/whatsapp─�
 ```
 
 Code: `src/components/ChatBox/`, `src/lib/chat.ts`, `src/lib/whatsapp.ts`,
-`src/lib/chat-store.ts`, `src/app/api/chat/`, `src/app/api/whatsapp/`.
+`src/lib/chat-store.ts`, `src/lib/translate.ts`, `src/app/api/chat/`,
+`src/app/api/whatsapp/`.
 
 While any setting below is missing, the site shows the WhatsApp button at
 every hour and the chat endpoints answer 404. That is the off switch too:
@@ -32,17 +56,24 @@ remove `CHAT_ALIAS` and redeploy.
 4. **An app** at developers.facebook.com, type Business, with the WhatsApp
    product. A **System User** with a permanent token holding
    `whatsapp_business_messaging` and `whatsapp_business_management`.
-5. **Two templates**, category Utility:
+5. **Three templates**, category Utility:
 
-   | Name           | Language | Body                                                                                                                       | Sample values                                                                    |
-   | -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-   | `website_chat` | English  | New website chat message ({{1}}): {{2}} Swipe this message to reply.                                                       | `#3F2A · new chat on smarthaus.ae/pricing`, `Do you install in Arabian Ranches?` |
-   | `chat_handoff` | English  | Hi, this is {{1}} from Smarthaus. You asked to carry on your smarthaus.ae chat on WhatsApp. Reply here and we'll continue. | `Sara`                                                                           |
-   | `chat_handoff` | Arabic   | مرحبًا، معك {{1}} من Smarthaus. طلبت متابعة محادثتك على smarthaus.ae عبر واتساب. ردّ هنا وسنكمل.                             | `سارة`                                                                           |
+   | Name                      | Language | Body                                                                                                                                                                            | Sample values                                                                            |
+   | ------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+   | `website_chat`            | English  | New website message ({{1}}), two empty lines, {{2}}, two empty lines, Reply here to answer.                                                                                     | `smarthaus.ae/pricing`, `Do you install in Arabian Ranches?`                             |
+   | `website_chat_translated` | English  | New website message ({{1}}), two empty lines, "Original text:", a new line, {{2}}, an empty line, "Translated text:", a new line, {{3}}, two empty lines, Reply here to answer. | `smarthaus.ae/ar`, `هل تركبون في المرابع العربية؟`, `Do you install in Arabian Ranches?` |
+   | `chat_handoff`            | English  | Hi, this is {{1}} from Smarthaus. You asked to carry on your smarthaus.ae chat on WhatsApp. Reply here and we'll continue.                                                      | `Sara`                                                                                   |
+   | `chat_handoff`            | Arabic   | مرحبًا، معك {{1}} من Smarthaus. طلبت متابعة محادثتك على smarthaus.ae عبر واتساب. ردّ هنا وسنكمل.                                                                                  | `سارة`                                                                                   |
 
    `website_chat` reaches the staff member when they have not written to the
    chat number in the last 24 hours. Inside those 24 hours, messages go as
-   plain text.
+   plain text: the same first line, two empty lines, the message, and nothing
+   under it. The template needs its last line because Meta refuses a template
+   that ends on a parameter (Template review, "Parameter formatting").
+   `website_chat_translated` is the same for a message Claude translated
+   (step 9). In it, the original and the English are each cut at 400
+   characters, ending in "…", to keep the message under Meta's 1024; inside
+   the 24 hours, nothing is cut.
 
 6. **The webhook** in the app's WhatsApp settings: callback URL
    `https://smarthaus.ae/api/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN`
@@ -61,16 +92,32 @@ remove `CHAT_ALIAS` and redeploy.
    | `CHAT_STAFF_NUMBER`        | The on-duty staff member's WhatsApp, digits only: `9715…`         |
    | `CHAT_ALIAS`               | The name the visitor sees, for example `Sara`                     |
    | `CHAT_ALIAS_AR`            | The same name in Arabic, for example `سارة` (optional)            |
+   | `ANTHROPIC_API_KEY`        | The translator's key, step 9 (optional)                           |
 
    Then redeploy: the pages read the alias when they are built. Check the
    variables by name only (`vercel env ls`); never print a value.
+
+   Replies by email go out with the forms' settings, already set:
+   `RESEND_API_KEY` and `LEAD_FROM_EMAIL`, from "Smarthaus", with answers to
+   `LEAD_EMAIL`. Without the first two the box refuses an email address
+   rather than promise a reply that cannot go.
+
+9. **Arabic translation** (optional): a Claude Console account
+   (platform.claude.com, Shivanshu's since 2026-12-12), a workspace for the
+   chat with a monthly spend limit, and in it the key `smarthaus-chat` as
+   `ANTHROPIC_API_KEY`. Set the key only once the published privacy policy
+   names Anthropic: the build's accuracy gate fails without the row. A second
+   key, `smarthaus-chat-local`, is for checks on a laptop, in `.env.local`.
 
 ## For the staff member
 
 - Save the chat number as a contact, and keep read receipts on: they turn
   the visitor's ticks blue.
-- Each message arrives starting `#3F2A`, the chat's reference. The first
-  names the page the visitor was on.
+- A website message arrives as "New website message (smarthaus.ae/…)", the
+  page the visitor was on, then the message under it. **At any hour**: out of
+  hours the box tells the visitor when you are back, and the message still
+  reaches your phone at once, at night too. Mute the chat number at night if
+  you would rather see them in the morning.
 - **Swipe the message and reply**: the reply goes to that visitor. A reply
   without a swipe goes to the chat that wrote last, but only while no other
   chat has written in the last 30 minutes. With two chats open, an unswiped
@@ -86,27 +133,83 @@ remove `CHAT_ALIAS` and redeploy.
   from what was said in `#3F2A`, check it is the same person. If more than
   one chat gave the number, all of them are named.
 - Anyone who writes to the chat number directly arrives the same way, marked
-  "on WhatsApp".
-- Out of hours the box is hidden, but a chat you answered in the last 30
-  minutes can go on.
+  "on WhatsApp". That includes a visitor who pressed **Move to WhatsApp**:
+  their first line says "ref 3F2A", the `#3F2A` of the web chat they came
+  from.
+- A visitor who asked for the reply **by email** needs nothing from you:
+  reply as usual. Each reply shows on the site and is emailed to them as
+  your alias, from the forms' address; their answer comes to the leads inbox.
+- Mention a page by its address, `smarthaus.ae/packages`, and the visitor
+  gets a card that opens it.
+- A message with Arabic in it arrives with **Original text:** and
+  **Translated text:** under the page. Reply in English as usual: the visitor
+  gets it in Arabic. The translation is a machine's, so when it reads oddly,
+  check the original before answering.
+
+## Arabic translation
+
+Decided by Shivanshu on 2026-12-12: Claude Opus 5.5 reads **every** visitor
+message before it reaches staff, on the site and on WhatsApp, and steps in
+only when it finds Arabic: in Arabic script, or typed in Latin letters and
+digits ("kam alsi3r"), on either site. Place names and courtesy words inside
+English ("Al Barsha", "inshallah") are not translated.
+
+- **Staff** get the page, then "Original text:" with the message as typed,
+  then "Translated text:" with the English. English messages arrive as
+  before.
+- **The visitor** sees their own words as typed. Staff replies go back in
+  Arabic script (Modern Standard Arabic, Western digits, names, prices,
+  links and references kept), also to someone who typed Arabic in Latin
+  letters. The box marks each run of them "مترجمة آليًا من الإنجليزية"
+  after its time; on WhatsApp and by email, the same line goes under the
+  reply.
+- **The reply language follows the visitor's last message** that has one: a
+  visitor who switches to English gets English, while a phone number, an
+  email address or "ok" leaves it as it was.
+- **Every message waits for Claude**, English ones too, so "Sending…" shows a
+  little longer; the call gives up after 10 seconds.
+- **When Claude fails** (down, slow, the spend limit reached, or a refusal),
+  nothing is lost: the message reaches staff as typed. Arabic script then
+  arrives under a page line ending "· Arabic, translation failed", and the
+  reply still goes back in Arabic if that call works, else in English.
+  Latin-letter Arabic arrives as typed.
+- Without `ANTHROPIC_API_KEY`, nothing is translated and nothing goes to
+  Anthropic.
 
 ## When something goes wrong
 
-| What                          | Where to look                                                                                                          |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| No chat box in business hours | A variable missing, or Upstash missing on a deployment. The WhatsApp button shows instead, by design                   |
-| The visitor sees "Not sent"   | Vercel logs, `[chat] relay to staff failed`: a template not approved, an expired token, or the number's quality rating |
-| Ticks stay at one             | The webhook is not subscribed to `messages`, or `WHATSAPP_APP_SECRET` is wrong (the webhook answers 401)               |
-| Replies never reach the box   | The reply came from a number other than `CHAT_STAFF_NUMBER`, or the webhook is down                                    |
-| A hand-off fails              | `[chat] hand-off failed`: usually the `chat_handoff` template in that language is not approved                         |
+| What                         | Where to look                                                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No chat box                  | A variable missing, or Upstash missing on a deployment. The WhatsApp button shows instead, by design                                                     |
+| The visitor sees "Not sent"  | Vercel logs, `[chat] relay to staff failed`: a template not approved, an expired token, or the number's quality rating                                   |
+| Ticks stay at one            | The webhook is not subscribed to `messages`, or `WHATSAPP_APP_SECRET` is wrong (the webhook answers 401)                                                 |
+| Replies never reach the box  | The reply came from a number other than `CHAT_STAFF_NUMBER`, or the webhook is down                                                                      |
+| A hand-off fails             | `[chat] hand-off failed`: usually the `chat_handoff` template in that language is not approved                                                           |
+| An email reply never arrives | `[chat] reply by email failed`: Resend refused it (Resend dashboard, Logs), or the address was mistyped                                                  |
+| Arabic arrives untranslated  | `[chat] translation failed`: the key revoked or mistyped, the workspace's spend limit or credit reached (Console, Usage), or Claude took over 10 seconds |
+
+## Decided
+
+- A chat is kept seven days in the store, from its last message (`TTL` in
+  `src/lib/chat.ts`; Shivanshu, 2026-12-12).
+- Status in words, not ticks: "Sent", "Seen by Sara", "Not sent · Tap to
+  retry". Delivered still reads "Sent" (Shivanshu, 2026-12-12, the redesign).
+- Open at every hour; out of hours, the reply by WhatsApp or email is
+  optional and asked for after the question, never before (Shivanshu,
+  2026-12-12).
+- Staff answer only from the business number's WhatsApp on their phone; there
+  is no inbox on the site (Shivanshu, 2026-12-12).
+- Arabic is translated by Claude Opus 5.5, every message read, staff shown
+  the original above the translation (Shivanshu, 2026-12-12).
 
 ## Still to decide
 
-- How long a chat is kept: seven days in the store for now (`TTL` in
-  `src/lib/chat.ts`).
 - The transcript to the leads mailbox after an hour of silence (the system of
   record, 2026-11-27): not built yet.
 - Public holidays: the hours field has none, so they count as open.
 - The privacy policy: Meta (WhatsApp Business Platform) and Upstash as
-  processors, the chat's id kept in the browser, and how long chats are kept.
-  Published before the box is mounted; the accuracy gate checks.
+  processors, the chat's id kept in the browser, how long chats are kept,
+  and the email address a visitor gives for a reply, sent through Resend and
+  kept with the chat. With translation on, Anthropic as well: every chat
+  message, Arabic or not, goes to Claude in the US. Published before the box is mounted; the accuracy gate
+  checks, and the e2e server runs with the chat on only once it is.

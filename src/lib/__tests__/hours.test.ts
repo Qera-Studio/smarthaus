@@ -1,4 +1,4 @@
-import { clock, formatHours, isOpen, WEEKDAYS } from "../hours";
+import { clock, formatHours, isOpen, reopens, WEEKDAYS } from "../hours";
 
 /**
  * The opening hours as the footer shows them. One field in Sanity feeds both
@@ -157,5 +157,45 @@ describe("isOpen", () => {
     expect(isOpen(halves, new Date("2026-12-14T05:30:00Z"))).toBe(true); // 9:30
     expect(isOpen(halves, new Date("2026-12-14T13:29:00Z"))).toBe(true); // 17:29
     expect(isOpen(halves, new Date("2026-12-14T13:30:00Z"))).toBe(false); // 17:30
+  });
+});
+
+describe("reopens", () => {
+  const seeded = {
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const,
+    opens: "09:00",
+    closes: "18:00",
+  };
+  // 2026-12-14 is a Monday, 2026-12-19 a Saturday, 2026-12-20 a Sunday.
+  it.each([
+    ["Monday 7:00, before opening: later today", "2026-12-14T03:00:00Z", 0, "Monday"],
+    ["Monday 8:59, a minute before: still today", "2026-12-14T04:59:00Z", 0, "Monday"],
+    ["Monday 9:00, open now: the next opening is tomorrow's", "2026-12-14T05:00:00Z", 1, "Tuesday"],
+    ["Monday 19:00, after closing: tomorrow", "2026-12-14T15:00:00Z", 1, "Tuesday"],
+    ["Saturday 19:00: Sunday is shut, so Monday", "2026-12-19T15:00:00Z", 2, "Monday"],
+    ["Sunday noon, a shut day: tomorrow, Monday", "2026-12-20T08:00:00Z", 1, "Monday"],
+    ["Sunday 23:30 UTC, already Monday 3:30 in Dubai: today", "2026-12-13T23:30:00Z", 0, "Monday"],
+  ])("%s", (_name, instant, inDays, day) => {
+    expect(reopens(seeded, new Date(instant))).toEqual({ inDays, day });
+  });
+
+  it("reads Dubai's calendar for a visitor anywhere: 23:00 in London is 3am the next day", () => {
+    // Saturday 23:00 UTC is Sunday 3:00 in Dubai, so Monday is tomorrow, not in two days.
+    expect(reopens(seeded, new Date("2026-12-19T23:00:00Z"))).toEqual({
+      inDays: 1,
+      day: "Monday",
+    });
+  });
+
+  it("waits a whole week for the one open day, once it has passed", () => {
+    const once = { days: ["Monday"] as const, opens: "09:00", closes: "18:00" };
+    expect(reopens(once, new Date("2026-12-14T10:00:00Z"))).toEqual({
+      inDays: 7,
+      day: "Monday",
+    });
+  });
+
+  it("is null when no day is open", () => {
+    expect(reopens({ days: [], opens: "09:00", closes: "18:00" }, new Date())).toBeNull();
   });
 });
