@@ -135,6 +135,9 @@ test.describe("llms.txt", () => {
     const text = await response.text();
     expect(text.startsWith("# Smarthaus\n")).toBe(true);
     expect(text).toContain("](https://smarthaus.ae/about)");
-    expect(text).not.toContain("](https://smarthaus.ae/privacy)");
+    // The privacy policy is in search since 1.0.0 (2026-12-12); a coming-soon
+    // page is not.
+    expect(text).toContain("](https://smarthaus.ae/privacy)");
+    expect(text).not.toContain("](https://smarthaus.ae/designers)");
   });
 });

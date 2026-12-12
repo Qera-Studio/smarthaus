@@ -26,15 +26,11 @@ const INDEXABLE = [
   "/solutions/smart-lock",
   "/solutions/wall-controller",
   "/solutions/curtains",
-];
-const NOINDEX = [
+  // In effect at 1.0.0 since Shivanshu's confirmation of 2026-12-12.
   "/privacy",
   "/terms",
-  "/cookie-preferences",
-  "/solutions",
-  "/designers",
-  "/developers",
 ];
+const NOINDEX = ["/cookie-preferences", "/solutions", "/designers", "/developers"];
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "Desktop Chrome", "the head is identical on every device");
