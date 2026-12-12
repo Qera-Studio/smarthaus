@@ -11,7 +11,7 @@ import { PRICING_PAGE } from "../sanity/seed/pricing-page";
  * others, and nothing failed. The unit test holds the tokens and the mixin
  * (src/styles/__tests__/headings.test.ts); this holds every page to them.
  *
- * Outside the system: the homepage hero's display title, the "Our Process"
+ * Outside the system: the homepage hero's display title, the "How a job runs"
  * label, the 404's particle title and the footer's labels. The coming-soon
  * pages' plain title is a page heading, centred as the 404's (2026-12-12).
  */

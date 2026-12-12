@@ -37,63 +37,61 @@ const values = () => document.querySelectorAll<HTMLDetailsElement>("[data-about-
 
 describe("About page", () => {
   describe("structure", () => {
-    it("has one h1, About Us", async () => {
-      await renderServer(<AboutPage />);
+    it("opens on the vision: its line the one h1, its paragraph under it", async () => {
+      // 2026-12-12: no longer "About Us" over a photograph of office towers.
+      const { container } = await renderServer(<AboutPage />);
       const h1s = screen.getAllByRole("heading", { level: 1 });
       expect(h1s).toHaveLength(1);
-      expect(h1s[0]).toHaveTextContent("About Us");
+      expect(h1s[0]).toHaveTextContent(VISION.lead);
+      expect(h1s[0]!.nextElementSibling).toHaveTextContent(VISION.body);
+      expect(container.querySelector("[data-about-hero] img")).toBeNull();
     });
 
-    it("has the five sections as h2, in order", async () => {
+    it("has the four sections as h2, in order", async () => {
       await renderServer(<AboutPage />);
       const h2s = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
       expect(h2s).toEqual([
-        "Our Approach",
-        "Mission",
-        "Vision",
+        "How we work",
+        "What we're for",
         "Values",
-        "Frequently Asked Questions",
+        "Frequently asked questions",
       ]);
     });
 
     it("names each section by its heading", async () => {
       await renderServer(<AboutPage />);
-      for (const name of ["About Us", "Our Approach", "Mission", "Vision", "Values"]) {
+      for (const name of [VISION.lead, "How we work", "What we're for", "Values"]) {
         expect(screen.getByRole("region", { name })).toBeInTheDocument();
       }
     });
 
-    it("describes both photographs and every icon: no picture is decoration", async () => {
+    it("describes the photograph and every icon: no picture is decoration", async () => {
       const { container } = await renderServer(<AboutPage />);
       const alts = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("alt"));
       expect(alts).toEqual([
-        ABOUT_PAGE.heroImage.alt,
         ...APPROACH.map((step) => altFor(step.icon)),
         ABOUT_PAGE.missionImage.alt,
       ]);
       for (const alt of alts) expect(alt).toMatch(/\w{3}/);
     });
 
-    it("holds Mission and Vision in one dark ground, for the focus ring and cursor", async () => {
+    it("holds the mission in the dark ground, for the focus ring and cursor", async () => {
       await renderServer(<AboutPage />);
-      const mission = screen.getByRole("region", { name: "Mission" });
-      const vision = screen.getByRole("region", { name: "Vision" });
-      const ground = mission.closest('[data-ground="dark"]');
-      expect(ground).not.toBeNull();
-      expect(vision.closest('[data-ground="dark"]')).toBe(ground);
+      const mission = screen.getByRole("region", { name: "What we're for" });
+      expect(mission.closest('[data-ground="dark"]')).not.toBeNull();
     });
 
-    it("gives each photograph its own parallax layer", async () => {
+    it("gives the photograph its parallax layer", async () => {
       const { container } = await renderServer(<AboutPage />);
       const layers = Array.from(container.querySelectorAll("[data-parallax]"));
-      expect(layers.map((el) => el.getAttribute("data-parallax"))).toEqual(["hero", "mission"]);
-      layers.forEach((layer) => expect(layer.querySelector("img")).not.toBeNull());
+      expect(layers.map((el) => el.getAttribute("data-parallax"))).toEqual(["mission"]);
+      expect(layers[0]!.querySelector("img")).not.toBeNull();
     });
   });
 
   describe("approach", () => {
     const cards = () =>
-      within(screen.getByRole("region", { name: "Our Approach" })).getAllByRole("listitem");
+      within(screen.getByRole("region", { name: "How we work" })).getAllByRole("listitem");
 
     it("lists the six steps in order, each an h3 over its paragraph", async () => {
       await renderServer(<AboutPage />);
@@ -135,7 +133,6 @@ describe("About page", () => {
         "about-title",
         "approach",
         "mission",
-        "vision",
         "values",
         "home-enquiry",
         "about-faqs",
@@ -143,15 +140,12 @@ describe("About page", () => {
     });
   });
 
-  describe("mission and vision", () => {
-    it.each([
-      ["Mission", MISSION],
-      ["Vision", VISION],
-    ])("%s sets its lead and body as two paragraphs", async (name, statement) => {
+  describe("mission", () => {
+    it("sets its lead and body as two paragraphs", async () => {
       await renderServer(<AboutPage />);
-      const region = screen.getByRole("region", { name });
+      const region = screen.getByRole("region", { name: "What we're for" });
       const paragraphs = Array.from(region.querySelectorAll("p")).map((p) => p.textContent);
-      expect(paragraphs).toEqual([statement.lead, statement.body]);
+      expect(paragraphs).toEqual([MISSION.lead, MISSION.body]);
     });
   });
 
@@ -226,11 +220,10 @@ describe("About page", () => {
         .getAllByRole("heading", { level: 2 })
         .map((h) => [h.textContent, h.className]);
       expect(classes).toEqual([
-        ["Our Approach", "approachTitle"],
-        ["Mission", "title"],
-        ["Vision", "title"],
+        ["How we work", "approachTitle"],
+        ["What we're for", "title"],
         ["Values", "title"],
-        ["Frequently Asked Questions", "titleSmall"],
+        ["Frequently asked questions", "titleSmall"],
       ]);
     });
 

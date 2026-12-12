@@ -13,7 +13,7 @@ test.describe("/faq", () => {
     expect(response?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Frequently Asked Questions" }),
+      page.getByRole("heading", { level: 1, name: "Frequently asked questions" }),
     ).toBeAttached();
   });
 

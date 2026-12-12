@@ -7,7 +7,7 @@ import { renderServer } from "../../../__tests__/helpers/server";
 const STATS = HOME_PAGE.stats.items;
 
 /**
- * "By the numbers" makes four claims about Smarthaus's own record, so it sits
+ * "The work so far" makes four claims about Smarthaus's own record, so it sits
  * under the AGENTS.md claims audit. What fails silently: a figure dropped or
  * reordered, a label that no longer reads with its number, and a superlative
  * or "trusted by" slipping in beside the figures.
@@ -34,10 +34,10 @@ beforeAll(async () => {
 describe("Stats", () => {
   it("is a region named by its h2", async () => {
     await renderServer(<Stats />);
-    const region = screen.getByRole("region", { name: "By the numbers" });
+    const region = screen.getByRole("region", { name: "The work so far" });
     expect(region.tagName).toBe("SECTION");
     expect(region).toHaveAttribute("data-stats");
-    expect(within(region).getByRole("heading", { level: 2 })).toHaveTextContent("By the numbers");
+    expect(within(region).getByRole("heading", { level: 2 })).toHaveTextContent("The work so far");
   });
 
   it("lists every figure once, in order", async () => {
@@ -53,7 +53,7 @@ describe("Stats", () => {
     // The space between the two spans is what keeps a screen reader from
     // running "150+Residential" together.
     await renderServer(<Stats />);
-    expect(items()[0]!.textContent).toBe("150+ Residential clients served");
+    expect(items()[0]!.textContent).toBe("150+ Households we've worked for");
   });
 
   it("adds no heading inside the cards", async () => {
@@ -65,10 +65,10 @@ describe("Stats", () => {
 describe("STATS content", () => {
   it("carries the four figures Shivanshu confirmed on 2026-10-07", async () => {
     expect(STATS).toEqual([
-      { value: "150+", label: "Residential clients served" },
-      { value: "200+", label: "Homes fitted in residential deals" },
-      { value: "350+", label: "Systems installed in all segments" },
-      { value: "90%", label: "Contract renewal rate for annual maintenance packages" },
+      { value: "150+", label: "Households we've worked for" },
+      { value: "200+", label: "Homes we've fitted" },
+      { value: "350+", label: "Systems installed" },
+      { value: "90%", label: "Care plans renewed for another year" },
     ]);
   });
 

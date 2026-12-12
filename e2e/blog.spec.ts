@@ -13,13 +13,13 @@ import {
  */
 
 const ARTICLE = "/blog/one-home-five-vendors";
-const ARTICLE_TITLE = "One Home, Five Vendors: The Hidden Cost of a Piecemeal Smart Home";
-const NEWEST = "What Actually Happens on Installation Day";
+const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
+const NEWEST = "What actually happens on installation day";
 const ALL = [
   NEWEST,
   ARTICLE_TITLE,
-  "Why the Best Smart Homes Still Have Something on the Wall",
-  "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On",
+  "Why the best smart homes still have something on the wall",
+  "Wi-Fi isn’t enough: the network your smart home really runs on",
 ];
 
 for (const route of ["/blog", ARTICLE, "/blog/installation-day"]) {
@@ -349,8 +349,8 @@ test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
     [NEWEST]: 2,
     [ARTICLE_TITLE]: 3,
-    "Why the Best Smart Homes Still Have Something on the Wall": 2,
-    "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On": 2,
+    "Why the best smart homes still have something on the wall": 2,
+    "Wi-Fi isn’t enough: the network your smart home really runs on": 2,
   };
 
   test("every card says it, in whole minutes, five at most", async ({ page }) => {

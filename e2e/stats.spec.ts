@@ -9,13 +9,13 @@ import {
 } from "./checks";
 
 /**
- * "By the numbers", under the hardware carousel. What only a browser shows:
+ * "The work so far", under the hardware carousel. What only a browser shows:
  * the title over the figures, the four figures one width, two by two on a
  * phone and in one row from lg, each a large number on a hairline with no
  * box round it (2026-12-12: four tinted cards read as one card repeated).
  */
 
-const section = (page: Page) => page.getByRole("region", { name: "By the numbers" });
+const section = (page: Page) => page.getByRole("region", { name: "The work so far" });
 const cards = (page: Page) => section(page).getByRole("listitem");
 
 const boxes = async (page: Page) =>
@@ -113,7 +113,7 @@ test.describe("the figures' roll", () => {
 test("sits directly after the hero, then the standards, then the hardware carousel", async ({
   page,
 }) => {
-  // 2026-11-14, at Shivanshu's call: "By the numbers" above the hardware.
+  // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware.
   // 2026-11-16: the standards section goes between them. 2026-12-12: the
   // hardware is a section of its own again, no longer held by the Process
   // stack, which follows it.
@@ -136,10 +136,10 @@ test("sits directly after the hero, then the standards, then the hardware carous
 
 test("shows the four figures, number first", async ({ page }) => {
   await expect(cards(page)).toHaveText([
-    "150+ Residential clients served",
-    "200+ Homes fitted in residential deals",
-    "350+ Systems installed in all segments",
-    "90% Contract renewal rate for annual maintenance packages",
+    "150+ Households we've worked for",
+    "200+ Homes we've fitted",
+    "350+ Systems installed",
+    "90% Care plans renewed for another year",
   ]);
 });
 

@@ -3,7 +3,7 @@ import { ProcessPage } from "./ProcessPage";
 import styles from "./Process.module.scss";
 
 /**
- * The "Our Process" stack. Server Component, no client code.
+ * The "How a job runs" stack. Server Component, no client code.
  *
  * Six full-screen sheets, one per page of `PROCESS_PAGES`. Each one pins to
  * the top of the screen when it gets there, and the next rises from the

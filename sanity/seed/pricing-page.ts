@@ -359,7 +359,7 @@ export const PRICING_PAGE: PricingPage = {
     "Curtain prices and installation depend on the curtains' sizes, the tracks and the site.",
     "Civil works, electrical changes, authority approvals and anything not listed may be quoted separately.",
   ],
-  faqHeading: "Frequently Asked Questions",
+  faqHeading: "Frequently asked questions",
   faqs: [
     {
       id: "what-moves-the-price",

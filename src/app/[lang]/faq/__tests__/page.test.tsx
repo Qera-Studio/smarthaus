@@ -159,7 +159,7 @@ describe("/faq", () => {
     await renderServer(<FaqPage />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Frequently Asked Questions",
+      "Frequently asked questions",
     );
   });
 
@@ -183,6 +183,6 @@ describe("/faq", () => {
       "href",
       "/contact",
     );
-    expect(screen.getByRole("link", { name: "Contact Us" })).toHaveAttribute("href", "/contact");
+    expect(screen.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/contact");
   });
 });

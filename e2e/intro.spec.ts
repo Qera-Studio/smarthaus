@@ -1,3 +1,4 @@
+import { HOME_PAGE } from "../sanity/seed/home-page";
 import { GLIDE_TAU_MS, SCROLL_SPEED } from "../src/components/HomeHero/glide";
 import { expectAccessible, withConsentDecided, withoutScrollTimelines } from "./checks";
 import { expect, test, type Page } from "./fixtures";
@@ -89,7 +90,8 @@ test.describe("the homepage opening", () => {
     const list = await starts(page);
     const title = list.filter((s) => /word.*\|H1$/.test(s.el)).map((s) => s.at);
     const lede = list.filter((s) => /word.*\|P$/.test(s.el)).map((s) => s.at);
-    expect(title).toHaveLength(5);
+    // One per word of the seed's headline, whatever it says.
+    expect(title).toHaveLength(HOME_PAGE.hero.title.split(/\s+/).length);
     expect(lede).toHaveLength(18);
     // In reading order: no word starts ahead of the one before it.
     for (const words of [title, lede]) {

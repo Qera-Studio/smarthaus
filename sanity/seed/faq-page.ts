@@ -12,12 +12,12 @@ import type { FaqPage } from "../../src/sanity/types";
 
 export const FAQ_PAGE: FaqPage = {
   seo: {
-    title: "Frequently Asked Questions",
+    title: "Frequently asked questions",
     description:
       "What a Smarthaus system costs, how the site assessment works, what happens at handover, and who we are, answered plainly.",
     index: true,
   },
-  title: "Frequently Asked Questions",
+  title: "Frequently asked questions",
   standfirst: "Everything below is what people actually ask us before they commit.",
   intro: {
     before: "If your question isn’t here,",
@@ -374,6 +374,6 @@ export const FAQ_PAGE: FaqPage = {
   closing: {
     heading: "Still have doubts?",
     body: "Every home is different, and the questions above will not cover yours. Tell us what you are planning and we will answer it properly.",
-    cta: "Contact Us",
+    cta: "Contact us",
   },
 };

@@ -80,7 +80,7 @@ describe("the articles", () => {
   });
 
   it("lead with the one the design features", () => {
-    expect(POSTS[0]!.title).toBe("What Actually Happens on Installation Day");
+    expect(POSTS[0]!.title).toBe("What actually happens on installation day");
   });
 
   it("use every tag at least once between them, or leave it out of the filter", () => {

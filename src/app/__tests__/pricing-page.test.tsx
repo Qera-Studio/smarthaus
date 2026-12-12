@@ -14,7 +14,7 @@ beforeAll(async () => {
 
 const PRICING_FAQS = PRICING_PAGE.faqs;
 
-const faqs = () => screen.getByRole("region", { name: "Frequently Asked Questions" });
+const faqs = () => screen.getByRole("region", { name: "Frequently asked questions" });
 
 describe("the pricing page", () => {
   it("has one h1, and the cards and sections sit under it as h2", async () => {
