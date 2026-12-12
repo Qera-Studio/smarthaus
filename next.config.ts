@@ -1,7 +1,5 @@
 import type { NextConfig } from "next";
 import bundleAnalyzer from "@next/bundle-analyzer";
-import { CONSENT_BOOT_HASH } from "./src/lib/consent-boot";
-import { SPLASH_BOOT_HASH } from "./src/lib/splash-boot";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env["ANALYZE"] === "true",
@@ -97,19 +95,13 @@ const nextConfig: NextConfig = {
     // script-src 'unsafe-inline': Next.js emits inline <script> tags for the
     // bootstrap payload and streaming chunks. A nonce-based CSP would require
     // per-request header generation, which forces dynamic rendering and defeats
-    // this site's static-generation performance strategy. Accepted as a risk
-    // (docs/launch-gate/accepted-risks.md), with the report-only twin below
-    // measuring what removing it would break.
-    // Revisit if the site ever adds authentication or renders user-generated content.
-    //
-    // One builder for both policies so they cannot drift: `strict` drops
-    // 'unsafe-inline' from script-src and style-src, and allows our two boot
-    // scripts (src/lib/consent-boot.ts, src/lib/splash-boot.ts) by their
-    // hashes instead.
-    //
-    // The hash is in the STRICT policy only, and must stay out of the enforced
-    // one: a policy that lists a hash makes browsers ignore its
-    // 'unsafe-inline', which would block every inline script Next emits.
+    // this site's static-generation performance strategy. Accepted as a
+    // permanent risk (docs/launch-gate/accepted-risks.md, Shivanshu,
+    // 2026-12-12), so the strict report-only twin that measured removing it
+    // is retired. Revisit if the site ever adds authentication or renders
+    // user-generated content. Never add a hash or nonce to this policy: a
+    // policy that lists one makes browsers ignore its 'unsafe-inline', which
+    // would block every inline script Next emits.
     // Microsoft Clarity (consent-content-deck.md §8): open only once its id is
     // set, so the policy stays closed until it can run. Its ingest hosts vary,
     // so connect-src needs the wildcard; c.bing.com is its cookie sync.
@@ -147,7 +139,7 @@ const nextConfig: NextConfig = {
     // `studio` is the Studio's own policy (Sanity's origins in, analytics out).
     // `preview` is a page the Studio frames for an editor's draft preview: the
     // same, and framable by our own origin only.
-    const csp = (strict: boolean, studio = false, preview = false) =>
+    const csp = (studio = false, preview = false) =>
       [
         "default-src 'self'",
         // React's dev-only debugging (callstack reconstruction) needs
@@ -158,8 +150,8 @@ const nextConfig: NextConfig = {
         // wasm in a worker built from a blob:, and the villa has been
         // unmounted since 2026-09-28. Mounting it again needs both back,
         // with the reasoning AGENTS.md keeps under three.js.
-        `script-src 'self'${studio ? "" : clarity.script + ga4.script}${strict ? ` ${CONSENT_BOOT_HASH} ${SPLASH_BOOT_HASH}` : " 'unsafe-inline'"}${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-        `style-src 'self'${strict ? "" : " 'unsafe-inline'"}`,
+        `script-src 'self'${studio ? "" : clarity.script + ga4.script} 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+        "style-src 'self' 'unsafe-inline'",
         `img-src 'self' data:${studio ? sanity.img : clarity.img + ga4.img}`,
         `font-src 'self'${studio ? sanity.font : ""}`,
         `connect-src 'self'${studio ? sanity.connect : clarity.connect + ga4.connect}`,
@@ -178,14 +170,22 @@ const nextConfig: NextConfig = {
         // Chromium exempts loopback, which is why this only ever showed
         // up on the iPhone project. Production is unaffected: PLAYWRIGHT
         // is set by the e2e run, nothing else.
-        // Meaningless in a report-only policy, which only observes.
-        ...(isE2E || strict ? [] : ["upgrade-insecure-requests"]),
+        ...(isE2E ? [] : ["upgrade-insecure-requests"]),
         // Both reporting mechanisms: report-to is the Reporting API
         // (Chromium, via the Reporting-Endpoints header above); report-uri
         // is what Firefox and Safari still send to. Same endpoint.
         "report-uri /api/csp-report",
         "report-to csp-endpoint",
       ].join("; ");
+
+    // Report-only, beside the enforced policy above. Enforce it (move the
+    // directive into csp()) once a release reads no reports on live with
+    // analytics accepted, Clarity's and Google's tags included.
+    const TRUSTED_TYPES = [
+      "require-trusted-types-for 'script'",
+      "report-uri /api/csp-report",
+      "report-to csp-endpoint",
+    ].join("; ");
 
     // The public/ assets: the hero model and poster, the Draco decoder, the
     // logos and icons. A day, then a week of serving the cached copy while
@@ -233,6 +233,10 @@ const nextConfig: NextConfig = {
           // Restricts which browser features (camera, mic, geolocation, etc.) this site can access.
           // Omits deprecated/removed directives (interest-cohort, browsing-topics, ambient-light-sensor).
           // Keeps fullscreen=(self) for embedded video players.
+          // No bluetooth (2026-12-12): Chrome on Linux ships without Web
+          // Bluetooth and logs "Unrecognized feature: 'bluetooth'" on every
+          // page, which failed CI's console gate. Its default allowlist is
+          // 'self', and the CSP frames no other origin, so nothing is lost.
           {
             key: "Permissions-Policy",
             value: [
@@ -247,7 +251,6 @@ const nextConfig: NextConfig = {
               "usb=()",
               "hid=()",
               "serial=()",
-              "bluetooth=()",
               "midi=()",
               "screen-wake-lock=()",
               "xr-spatial-tracking=()",
@@ -280,12 +283,11 @@ const nextConfig: NextConfig = {
             value: "same-origin",
           },
 
-          // Controls cross-origin resource loading; "credentialless" is less restrictive
-          // than "require-corp" while still enabling SharedArrayBuffer if needed.
-          {
-            key: "Cross-Origin-Embedder-Policy",
-            value: "credentialless",
-          },
+          // No Cross-Origin-Embedder-Policy (dropped 2026-12-12, Shivanshu):
+          // nothing on the site needs cross-origin isolation. WebKit notes on
+          // a reload that a page with COOP is not isolated, with or without
+          // "credentialless", which it does not support; allowed by name in
+          // e2e/console.ts.
 
           // Where browsers send CSP violation reports (report-to csp-endpoint).
           // A relative URL resolves against the page, so previews report to
@@ -297,26 +299,24 @@ const nextConfig: NextConfig = {
 
           {
             key: "Content-Security-Policy",
-            value: csp(false),
-          },
-
-          // Security System §8: report-only CSP on every build. The target
-          // policy without 'unsafe-inline', observed rather than enforced, so
-          // the reports say exactly what enforcing it would break.
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value: csp(true),
+            value: csp(),
           },
         ],
       },
-      // After the site-wide rule, so these two keys replace its (the last
-      // match wins). `:path*` matches /studio itself too.
+      // Trusted Types, reported and not yet enforced (accepted-risks.md): a
+      // script sink fed a plain string (innerHTML, a script's src) goes
+      // through the default policy (src/lib/trusted-types-boot.ts), and what
+      // it refuses is reported to /api/csp-report, where e2e fails on the
+      // console line. Every page but the Studio's, which is Sanity's code.
+      {
+        source: "/:path((?!studio).*)",
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: TRUSTED_TYPES }],
+      },
+      // After the site-wide rule, so this key replaces its (the last match
+      // wins). `:path*` matches /studio itself too.
       {
         source: "/studio/:path*",
-        headers: [
-          { key: "Content-Security-Policy", value: csp(false, true) },
-          { key: "Content-Security-Policy-Report-Only", value: csp(true, true) },
-        ],
+        headers: [{ key: "Content-Security-Policy", value: csp(true) }],
       },
       // Draft preview, and only that: the Studio's Presentation tool frames the
       // page beside the form, so it may be framed by our own origin, and runs
@@ -329,8 +329,7 @@ const nextConfig: NextConfig = {
         has: [{ type: "cookie", key: "__prerender_bypass" }],
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: csp(false, true, true) },
-          { key: "Content-Security-Policy-Report-Only", value: csp(true, true, true) },
+          { key: "Content-Security-Policy", value: csp(true, true) },
         ],
       },
       { source: "/hero/:path*", headers: [publicAssetCache] },

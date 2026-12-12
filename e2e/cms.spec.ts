@@ -122,8 +122,6 @@ test.describe("the draft preview", () => {
       "'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com",
     );
     expect(policy["script-src"]).not.toMatch(/https?:/);
-    const strict = directives(response.headers()["content-security-policy-report-only"]!);
-    expect(strict["frame-ancestors"]).toBe("'self'");
   });
 });
 

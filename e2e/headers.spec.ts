@@ -37,44 +37,32 @@ for (const route of ROUTES) {
       expect(policy["report-to"]).toBe("csp-endpoint");
     });
 
-    test("observes the strict policy in report-only mode", async ({ request }) => {
-      const strict = (await request.get(route)).headers()["content-security-policy-report-only"];
-      expect(strict, "report-only policy present").toBeTruthy();
-      const policy = directives(strict!);
-      // 'self' and the consent and splash boot scripts by their hashes. No
-      // 'unsafe-inline': that is what makes this policy strict. No
-      // 'wasm-unsafe-eval' either, since the villa's decoder left (2026-12-04).
-      expect(policy["script-src"]).toMatch(
-        /^'self' 'sha256-[A-Za-z0-9+/]{43}=' 'sha256-[A-Za-z0-9+/]{43}='$/,
-      );
-      expect(policy["style-src"]).toBe("'self'");
-      expect(policy["report-uri"]).toBe("/api/csp-report");
-      expect(policy["report-to"]).toBe("csp-endpoint");
+    test("asks for Trusted Types, reporting only, and nothing else report-only", async ({
+      request,
+    }) => {
+      const header = (await request.get(route)).headers()["content-security-policy-report-only"];
+      expect(directives(header!)).toEqual({
+        "require-trusted-types-for": "'script'",
+        "report-uri": "/api/csp-report",
+        "report-to": "csp-endpoint",
+      });
+    });
+
+    test("enforces 'unsafe-inline' with no hash or nonce, which would switch it off", async ({
+      request,
+    }) => {
+      const policy = directives((await request.get(route)).headers()["content-security-policy"]!);
+      expect(policy["script-src"]).toContain("'unsafe-inline'");
+      expect(policy["style-src"]).toBe("'self' 'unsafe-inline'");
+      expect(JSON.stringify(policy)).not.toMatch(/'sha256-|'nonce-/);
+    });
+
+    test("asks for no cross-origin isolation", async ({ request }) => {
+      const headers = (await request.get(route)).headers();
+      expect(headers["cross-origin-embedder-policy"]).toBeUndefined();
     });
   });
 }
-
-test("the report-only policy differs from the enforced one only by 'unsafe-inline' and the boot hashes", async ({
-  request,
-}) => {
-  const headers = (await request.get("/")).headers();
-  const enforced = directives(headers["content-security-policy"]!);
-  const strict = directives(headers["content-security-policy-report-only"]!);
-  const without = (value: string) => value.replace(" 'unsafe-inline'", "");
-  // The two boot scripts' hashes (consent, splash) stand in for
-  // 'unsafe-inline' in the strict script-src only; see next.config.ts.
-  const hash = /^'sha256-[A-Za-z0-9+/]{43}='$/;
-  const strictScript = strict["script-src"]!.split(" ");
-  const bootHashes = strictScript.filter((source) => hash.test(source));
-  expect(bootHashes, "the strict policy allows both boot scripts by hash").toHaveLength(2);
-  strict["script-src"] = strictScript.filter((source) => !hash.test(source)).join(" ");
-  expect(enforced["script-src"]).not.toMatch(/'sha256-/);
-  // upgrade-insecure-requests is absent from both under Playwright.
-  expect(Object.keys(strict).sort()).toEqual(Object.keys(enforced).sort());
-  for (const [name, value] of Object.entries(enforced)) {
-    expect(strict[name], name).toBe(without(value));
-  }
-});
 
 test.describe("/api/csp-report", () => {
   const legacy = {
@@ -191,16 +179,25 @@ test.describe("files crawlers and researchers read", () => {
 
 // Safari posts each violation as one Reporting API report labelled
 // application/csp-report. The endpoint refused that shape with a 400 until
-// 2026-09-28, so every Safari report was lost. The strict report-only policy
-// reports inline styles on every page, so a page load is enough to prove it.
-test("every CSP report the browser sends is accepted", async ({ page }) => {
-  const refused: string[] = [];
-  page.on("response", (response) => {
-    if (!response.url().includes("/api/csp-report")) return;
-    if (response.status() !== 204)
-      refused.push(`${response.status()} ${response.request().headers()["content-type"]}`);
+// 2026-09-28, so every Safari report was lost. The pages violate nothing, so
+// the test provokes one: a picture from a host img-src does not allow.
+test.describe("every CSP report the browser sends", () => {
+  test.use({ consoleAllow: [/evil\.example/] });
+
+  test("is accepted", async ({ page, browserName }) => {
+    const answered: number[] = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/api/csp-report")) answered.push(response.status());
+    });
+    await page.goto("/pricing");
+    await page.evaluate(() => {
+      const picture = new Image();
+      picture.src = "https://evil.example/x.png";
+      document.body.append(picture);
+    });
+    await page.waitForTimeout(2_000);
+    // Chromium batches its reports past the wait; WebKit posts each at once.
+    if (browserName === "webkit") expect(answered.length).toBeGreaterThan(0);
+    expect(answered.filter((status) => status !== 204)).toEqual([]);
   });
-  await page.goto("/pricing");
-  await page.waitForTimeout(2_000);
-  expect(refused).toEqual([]);
 });

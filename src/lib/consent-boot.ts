@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { CONSENT_COOKIE, CONSENT_MAX_AGE_DAYS, CONSENT_VERSION } from "./consent";
 
 /**
@@ -24,9 +23,6 @@ import { CONSENT_COOKIE, CONSENT_MAX_AGE_DAYS, CONSENT_VERSION } from "./consent
  * against every case readConsentState() handles, so the two cannot disagree.
  * Anything unexpected throws into the catch and leaves no attribute: the
  * banner then appears at hydration as it always did, never wrongly hidden.
- *
- * It is allowed by its SHA-256 hash in both CSP policies (next.config.ts),
- * not by 'unsafe-inline', so the strict report-only policy stays strict.
  */
 export const CONSENT_BOOT_SCRIPT = [
   "(function(){try{",
@@ -51,6 +47,3 @@ export const CONSENT_BOOT_SCRIPT = [
   "d.setAttribute('data-consent',ask?'ask':'decided');",
   "}catch(err){}})();",
 ].join("");
-
-/** The CSP source that allows exactly this script and nothing else. */
-export const CONSENT_BOOT_HASH = `'sha256-${createHash("sha256").update(CONSENT_BOOT_SCRIPT).digest("base64")}'`;

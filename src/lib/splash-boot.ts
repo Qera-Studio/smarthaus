@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 /** The sessionStorage key that marks the splash as seen in this tab. */
 export const SPLASH_SEEN_KEY = "smarthaus-splash";
 
@@ -82,8 +80,7 @@ export const SPLASH_DARK_PATHS = ["/", "/ar"];
  * opening"), and StripControls takes it off once the opening has played.
  *
  * ES5, because it runs before any bundle, and Date.now rather than
- * performance.now so the unit suite's fake clock drives it. Allowed by its
- * SHA-256 hash in the strict CSP (next.config.ts), like the consent boot.
+ * performance.now so the unit suite's fake clock drives it.
  */
 export const SPLASH_BOOT_SCRIPT = [
   "(function(){",
@@ -144,6 +141,3 @@ export const SPLASH_BOOT_SCRIPT = [
   "}catch(err){end=true;done();}",
   "})();",
 ].join("");
-
-/** The CSP source that allows exactly this script and nothing else. */
-export const SPLASH_BOOT_HASH = `'sha256-${createHash("sha256").update(SPLASH_BOOT_SCRIPT).digest("base64")}'`;

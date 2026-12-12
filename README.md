@@ -123,7 +123,7 @@ flowchart LR
 - **Pages live under `src/app/[lang]/`.** A rewrite serves `/x` from `/en/x`, and `/en/x` redirects to `/x`, so English keeps its addresses. An address no page answers gets `src/app/global-not-found.tsx`, in both languages at once.
 - **No database.** A lead is an email. When a CRM exists, that changes. Not before.
 - **The browser never talks to Sanity.** Pictures go through Next's image optimiser on our own domain.
-- **CSP is `default-src 'self'`**, plus the Clarity and Google hosts while their ids are set, and one widening, `'unsafe-inline'`, an accepted risk reasoned in [`next.config.ts`](next.config.ts). A stricter report-only twin runs beside it; both report to `/api/csp-report`. `/studio` and draft preview have a policy of their own.
+- **CSP is `default-src 'self'`**, plus the Clarity and Google hosts while their ids are set, and one widening, `'unsafe-inline'`, an accepted risk reasoned in [`next.config.ts`](next.config.ts). Trusted Types runs beside it, report-only; both report to `/api/csp-report`. `/studio` and draft preview have a policy of their own.
 - **Analytics.** Vercel Web Analytics and Speed Insights set no cookies and are not behind the banner. GA4 loads only after an accept; Clarity runs without cookies before a choice and not at all after a decline. Both have been live since 2026-11-21, ahead of counsel's review: AGENTS.md, "Analytics", says what is still open.
 - **The homepage hero** is reeded glass drawn in raw WebGL2 over a picture the stylesheet paints first (`src/components/HomeHero/`). The three.js villa (`src/components/Hero/`) and the fluid hero (`src/components/FluidHero/`) came before it and are unmounted, not deleted.
 

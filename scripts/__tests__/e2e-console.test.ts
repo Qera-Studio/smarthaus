@@ -16,11 +16,9 @@ const none = new Set<string>();
 const line = (text: string, url = "http://127.0.0.1:3210/") => ({ text, url });
 
 describe("the console lines a test may hear", () => {
-  it("are seven, each with its reason", () => {
+  it("are five, each with its reason", () => {
     expect(EXPECTED_CONSOLE.map((known) => known.why)).toEqual([
-      "the strict CSP twin's reports",
-      "the report endpoint refusing a report",
-      "WebKit ignoring COEP credentialless",
+      "WebKit noting on a reload that the page is not cross-origin isolated",
       "headless Chromium's GPU stall",
       "the files of a page Next fetched ahead",
       "WebKit cancelling Next's prefetch as the page leaves",
@@ -141,7 +139,17 @@ describe("the console lines a test may hear", () => {
     ).toBe(false);
   });
 
-  it("let through the strict twin's reports, in Chromium's words and WebKit's", () => {
+  it("stop a report-only violation, since the only report-only policy left is Trusted Types", () => {
+    expect(
+      expected(
+        line(
+          "[Report Only] This document requires 'TrustedScriptURL' assignment. The action has been blocked.",
+        ),
+        none,
+        [],
+        none,
+      ),
+    ).toBe(false);
     expect(
       expected(
         line(
@@ -151,15 +159,7 @@ describe("the console lines a test may hear", () => {
         [],
         none,
       ),
-    ).toBe(true);
-    expect(
-      expected(
-        line("[Report Only] Refused to execute a script because its hash does not appear"),
-        none,
-        [],
-        none,
-      ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("stop an enforced CSP violation, which never says report-only", () => {
@@ -175,27 +175,36 @@ describe("the console lines a test may hear", () => {
     ).toBe(false);
   });
 
-  it("let through a refused report only from the report endpoint", () => {
+  it("stop the report endpoint refusing a report, since a report is itself a finding", () => {
     const refused =
       "Failed to load resource: the server responded with a status of 429 (Too Many Requests)";
     expect(expected(line(refused, "http://127.0.0.1:3210/api/csp-report"), none, [], none)).toBe(
-      true,
+      false,
     );
-    expect(expected(line(refused, "http://127.0.0.1:3210/api/lead"), none, [], none)).toBe(false);
+  });
+
+  it("let through WebKit's reload notice and headless Chromium's GPU stall, word for word, and no COEP notice", () => {
     expect(
       expected(
         line(
-          "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-          "http://127.0.0.1:3210/api/csp-report",
+          "This document is not cross-origin isolated because the Cross-Origin-Embedder-Policy header is missing (it must be 'require-corp'). window.crossOriginIsolated is false and SharedArrayBuffer is unavailable.",
+        ),
+        none,
+        [],
+        none,
+      ),
+    ).toBe(true);
+    expect(
+      expected(
+        line(
+          "This document is not cross-origin isolated because the Cross-Origin-Opener-Policy header value is not 'same-origin'.",
         ),
         none,
         [],
         none,
       ),
     ).toBe(false);
-  });
-
-  it("let through WebKit's COEP notice and headless Chromium's GPU stall, word for word", () => {
+    // The header is gone (2026-12-12): WebKit's notice would mean it came back.
     expect(
       expected(
         line(
@@ -205,7 +214,7 @@ describe("the console lines a test may hear", () => {
         [],
         none,
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       expected(
         line(

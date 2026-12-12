@@ -47,24 +47,16 @@ export const EXPECTED_CONSOLE: readonly {
   matches: (line: ConsoleLine, own: ReadonlySet<string>) => boolean;
 }[] = [
   {
-    // The strict policy is sent report-only beside the enforced one, and
-    // each browser logs what it would have blocked: Next's own inline
-    // scripts and its pictures' styles. Until "The strict CSP" (2.1.0,
-    // section 8) is decided. An enforced violation never says this.
-    why: "the strict CSP twin's reports",
-    matches: ({ text }) => /policy is report-only|\[Report Only\]/i.test(text),
-  },
-  {
-    // WebKit posts every one of those reports, and the endpoint answers past
-    // its rate limit with a 429 (and a malformed one with a 400).
-    why: "the report endpoint refusing a report",
-    matches: ({ text, url }) => /\/api\/csp-report/.test(url) && /status of 4\d\d/.test(text),
-  },
-  {
-    // WebKit does not support COEP credentialless and says so on every page.
-    // Whether to keep the header is in 2.1.0, section 9.
-    why: "WebKit ignoring COEP credentialless",
-    matches: ({ text }) => /Cross-Origin-Embedder-Policy header value 'credentialless'/.test(text),
+    // WebKit says this on every reload of a page that sets COOP without
+    // COEP require-corp (probed 2026-12-12: none on a first load, none
+    // without COOP). COOP stays (Security System §8), require-corp would
+    // block the analytics tags, and COEP credentialless, dropped that day,
+    // drew a notice of its own in its place.
+    why: "WebKit noting on a reload that the page is not cross-origin isolated",
+    matches: ({ text }) =>
+      /^This document is not cross-origin isolated because the Cross-Origin-Embedder-Policy header is missing/.test(
+        text,
+      ),
   },
   {
     // Headless Chromium paints the glass in software and warns as it reads
@@ -76,10 +68,9 @@ export const EXPECTED_CONSOLE: readonly {
     // A link on screen makes Next fetch its page ahead, and React puts that
     // page's stylesheets, font and first-screen pictures into this page's
     // head; unused here, each draws a warning a few seconds after load.
-    // Every page's logo links the homepage, so its font, glass ground and
-    // makers' marks come along. Told from this page's own preloads, which
-    // still fail, by its server HTML, since WebKit names no page. Turning
-    // prefetch off is the fix weighed in 2.1.0, section 9.
+    // Kept for every link but the logo, which does not prefetch (2026-12-12),
+    // so a page opens at once. Told from this page's own preloads, which
+    // still fail, by its server HTML, since WebKit names no page.
     why: "the files of a page Next fetched ahead",
     matches: ({ text }, own) => {
       const url = preloaded(text);

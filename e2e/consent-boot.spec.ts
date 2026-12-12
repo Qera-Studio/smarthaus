@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { expectHydrated, withConsentDecided } from "./checks";
 
@@ -76,21 +75,4 @@ test("once hydrated, React owns it: deciding removes it, and it stays gone", asy
   await expectHydrated(page);
   await expect(page.locator("html")).toHaveAttribute("data-consent", "decided");
   await expect(banner(page)).toHaveCount(0);
-});
-
-test("the strict policy's hash is the hash of the script the page actually serves", async ({
-  page,
-}) => {
-  const response = await page.goto("/");
-  const policy = response!.headers()["content-security-policy-report-only"]!;
-  const script = await page
-    .locator("head script:not([src])")
-    .evaluateAll((els) =>
-      els.map((el) => el.textContent ?? "").find((t) => t.includes("data-consent"))!,
-    );
-  const digest = createHash("sha256").update(script).digest("base64");
-  expect(policy).toContain(`'sha256-${digest}'`);
-  // And never in the enforced policy, where a hash would switch off
-  // 'unsafe-inline' for every script Next emits.
-  expect(response!.headers()["content-security-policy"]).not.toContain("'sha256-");
 });

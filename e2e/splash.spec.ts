@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import {
   SPLASH_GRACE_MS,
   SPLASH_HOLD_MS,
@@ -271,21 +269,6 @@ test("shows again in a new tab, which is a new session", async ({ context }) => 
   // It went up: it left to its fade or straight to done, never from `skip`.
   expect((await left(second)).state).not.toBe("skip");
   expect(await second.evaluate((key) => sessionStorage.getItem(key), SPLASH_SEEN_KEY)).toBe("1");
-});
-
-test("the strict policy's hash is the hash of the splash script the page serves", async ({
-  page,
-}) => {
-  const response = await page.goto("/");
-  const policy = response!.headers()["content-security-policy-report-only"]!;
-  const script = await page
-    .locator("head script:not([src])")
-    .evaluateAll((els) =>
-      els.map((el) => el.textContent ?? "").find((t) => t.includes("data-splash"))!,
-    );
-  const digest = createHash("sha256").update(script).digest("base64");
-  expect(policy).toContain(`'sha256-${digest}'`);
-  expect(response!.headers()["content-security-policy"]).not.toContain("'sha256-");
 });
 
 test.describe("reduced motion", () => {

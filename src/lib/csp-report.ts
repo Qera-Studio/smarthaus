@@ -109,10 +109,9 @@ export function parseReport(contentType: string, body: unknown): Violation[] | n
 }
 
 /**
- * Each distinct violation is logged once per hour per server instance. The
- * report-only policy is stricter than what Next.js emits, so it reports the
- * same inline bootstrap script on every page view; logging each one would
- * bury a real violation under thousands of known ones.
+ * Each distinct violation is logged once per hour per server instance. A
+ * violation in shared code repeats on every page view; logging each one would
+ * bury a new violation under thousands of known ones.
  */
 export function createDeduper({ windowMs = 60 * 60_000, now = Date.now, maxKeys = 1000 } = {}) {
   const seen = new Map<string, number>();
@@ -131,7 +130,8 @@ export function createDeduper({ windowMs = 60 * 60_000, now = Date.now, maxKeys 
 /**
  * Reports per client a minute: generous for a real browser, a wall for a
  * flood. Safari posts one report per violation, and the strict report-only
- * policy reports every inline style, so one page load sends 33 to 35, and
+ * policy (retired 2026-12-12) reported every inline style, so one page load
+ * sent 33 to 35, and
  * the homepage 68 (iPhone 17 WebKit, measured 2026-11-02; Chromium batches
  * and sends none in that time). The limit of 30 it had before refused part
  * of a single ordinary page view. 240 is about four pages a minute, the

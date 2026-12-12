@@ -8,9 +8,8 @@ import {
 
 /**
  * Where browsers send Content-Security-Policy violation reports, from both
- * the enforced policy and the stricter report-only one (next.config.ts).
- * Security System §8: report-only CSP on every build, so what an enforced
- * policy would break is known before it is enforced.
+ * the enforced policy and the Trusted Types one, sent report-only
+ * (next.config.ts) so what enforcing it would break is known first.
  *
  * Unauthenticated by nature, so it is bounded on every axis: rate-limited per
  * client, capped in size, schema-checked, and it logs each distinct violation

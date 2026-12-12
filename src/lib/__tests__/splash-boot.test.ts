@@ -1,7 +1,4 @@
-import { createHash } from "node:crypto";
-
 import {
-  SPLASH_BOOT_HASH,
   SPLASH_BOOT_SCRIPT,
   SPLASH_DARK_PATHS,
   SPLASH_EXIT_MS,
@@ -557,11 +554,6 @@ describe("the bar and the count", () => {
 });
 
 describe("the script itself", () => {
-  it("is allowed by exactly its own hash", () => {
-    const digest = createHash("sha256").update(SPLASH_BOOT_SCRIPT).digest("base64");
-    expect(SPLASH_BOOT_HASH).toBe(`'sha256-${digest}'`);
-  });
-
   it("is ES5, since it runs before any bundle", () => {
     expect(SPLASH_BOOT_SCRIPT).not.toMatch(/=>|`|\?\.|\?\?|\b(let|const|class)\b/);
   });
