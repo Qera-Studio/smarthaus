@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "effective",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -402,6 +402,46 @@
               "_type": "span",
               "_key": "k1f",
               "text": " using a link on this site opens a conversation in your own WhatsApp application with a message pre-filled for convenience. You choose whether to send it. That conversation is carried by WhatsApp under WhatsApp’s own privacy policy. We receive the message content and your WhatsApp display name and number, as in any WhatsApp chat.",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ch1",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ch2",
+              "text": "If you use the chat box,",
+              "marks": ["strong"]
+            },
+            {
+              "_type": "span",
+              "_key": "ch3",
+              "text": " we receive what you type and the page you sent it from. No name, number or email is asked for. A random identifier for your chat is kept in your browser so you can come back to it. Messages are passed through Meta’s WhatsApp Business Platform to the team member answering, and kept on our chat server for seven days after the last message. If, out of hours, you give a WhatsApp number or an email address for the reply, we use it only to answer that question: the number gets one WhatsApp message from us, and replies to the address are sent by Resend.",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ch4",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ch5",
+              "text": "In the chat box, every message is also read by Claude,",
+              "marks": ["strong"]
+            },
+            {
+              "_type": "span",
+              "_key": "ch6",
+              "text": " an AI model made by Anthropic. When a message is in Arabic, written in Arabic letters or English ones, Claude translates it into English for the team member, who sees your own words above the translation, and translates their reply back into Arabic for you. A reply translated this way is marked as machine-translated. Claude does not answer you and decides nothing about you: a person reads and answers every message.",
               "marks": []
             }
           ]
@@ -803,8 +843,8 @@
               "_key": "k2t",
               "cells": [
                 "Resend",
-                "Delivers each enquiry you send to our mailbox",
-                "Everything you submit in an enquiry form"
+                "Delivers each enquiry you send to our mailbox, and a chat reply to an email address you give",
+                "Everything you submit in an enquiry form, and a chat reply with the address it goes to"
               ]
             },
             {
@@ -850,6 +890,33 @@
                 "Sanity",
                 "Stores and manages the website’s content, with Google Cloud in Belgium and the United States",
                 "Nothing about you. The site’s content, and the sign-in details of our own staff who edit it"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch7",
+              "cells": [
+                "Meta (WhatsApp Business Platform)",
+                "Carries chat box messages between you and the team member answering, and any WhatsApp reply to a number you give",
+                "What you type in the chat box, the page you sent it from, and a WhatsApp number if you give one"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch8",
+              "cells": [
+                "Upstash",
+                "Holds chats in progress",
+                "What you type in the chat box, the page you sent it from, and a number or email address if you give one, for seven days after the last message"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch9",
+              "cells": [
+                "Anthropic (Claude)",
+                "Reads each chat message, and translates Arabic into English and replies back into Arabic",
+                "What you type in the chat box, and the team member’s replies to messages in Arabic"
               ]
             }
           ]
@@ -1051,7 +1118,7 @@
             {
               "_type": "span",
               "_key": "k3o",
-              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country: by Vercel, our hosting provider, which runs this site from Washington, D.C., in the United States; by Resend, which delivers enquiries from Tokyo, Japan, and keeps each one, with its delivery records, in the United States; by Google, which hosts our email and runs one of our analytics tools; and by Microsoft, which runs the other.",
+              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country: by Vercel, our hosting provider, which runs this site from Washington, D.C., in the United States; by Resend, which delivers enquiries from Tokyo, Japan, and keeps each one, with its delivery records, in the United States; by Google, which hosts our email and runs one of our analytics tools; by Microsoft, which runs the other; by Meta, which carries chat box messages through its WhatsApp Business Platform; by Upstash, which holds chats in progress; and by Anthropic, a company in the United States, which reads chat messages to translate them.",
               "marks": []
             }
           ]
@@ -1157,6 +1224,15 @@
                 "Session recordings",
                 "30 days; a sample, and recordings we save, up to 9 months",
                 "Diagnosing where pages fail"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch10",
+              "cells": [
+                "Chats in the chat box",
+                "7 days after the last message. The copy in the answering team member’s WhatsApp is kept as an enquiry",
+                "Long enough for a conversation to carry on; one that leads somewhere is kept like any other enquiry"
               ]
             },
             {
@@ -1712,7 +1788,7 @@
             {
               "_type": "span",
               "_key": "k62",
-              "text": "We do not make decisions about you by automated means. Every enquiry is read and answered by a person. Nothing on this site scores, ranks, or profiles you.",
+              "text": "We do not make decisions about you by automated means. Every enquiry is read and answered by a person. The chat box uses an AI model to translate messages, not to answer them or to decide anything. Nothing on this site scores, ranks, or profiles you.",
               "marks": []
             }
           ]
@@ -1824,6 +1900,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-12",
+      "note": "Adds the chat box. Says what it collects; that Meta’s WhatsApp Business Platform carries its messages, Upstash holds chats for seven days after the last message, and Anthropic’s Claude reads each message to translate Arabic; and that Resend sends a reply to an email address you give."
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-12",

@@ -161,6 +161,7 @@ describe("the seed's Arabic (sanity/seed/ar/)", () => {
         ...["Fibaro Home Center 3"],
         ...["Sanity", "Vercel Inc.", "Resend", "Cloudflare Turnstile", "Google Workspace"],
         ...["Google (Analytics 4)", "Microsoft (Clarity)"],
+        ...["Meta (WhatsApp Business Platform)", "Upstash", "Anthropic (Claude)"],
       ].sort(),
     );
   });
