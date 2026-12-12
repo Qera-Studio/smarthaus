@@ -52,7 +52,11 @@ remove `CHAT_ALIAS` and redeploy.
    (business.facebook.com, Security Centre), with the trade licence. Can take
    days.
 3. **A WhatsApp Business Account** with the chat number, display name
-   "Smarthaus" (Meta reviews the name).
+   "Smarthaus" (Meta reviews the name). Local storage is on (Decided): Meta keeps messages at rest in the UAE only if
+   `data_localization_region` is `AE` when the number is registered, and it
+   can be set only while the number is unregistered. Messages in use can
+   still be processed outside the UAE for up to 60 minutes (Meta, "Local
+   storage", read 2026-12-12).
 4. **An app** at developers.facebook.com, type Business, with the WhatsApp
    product. A **System User** with a permanent token holding
    `whatsapp_business_messaging` and `whatsapp_business_management`.
@@ -62,8 +66,8 @@ remove `CHAT_ALIAS` and redeploy.
    | ------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
    | `website_chat`            | English  | New website message ({{1}}), two empty lines, {{2}}, two empty lines, Reply here to answer.                                                                                     | `smarthaus.ae/pricing`, `Do you install in Arabian Ranches?`                             |
    | `website_chat_translated` | English  | New website message ({{1}}), two empty lines, "Original text:", a new line, {{2}}, an empty line, "Translated text:", a new line, {{3}}, two empty lines, Reply here to answer. | `smarthaus.ae/ar`, `هل تركبون في المرابع العربية؟`, `Do you install in Arabian Ranches?` |
-   | `chat_handoff`            | English  | Hi, this is {{1}} from Smarthaus. You asked to carry on your smarthaus.ae chat on WhatsApp. Reply here and we'll continue.                                                      | `Sara`                                                                                   |
-   | `chat_handoff`            | Arabic   | مرحبًا، معك {{1}} من Smarthaus. طلبت متابعة محادثتك على smarthaus.ae عبر واتساب. ردّ هنا وسنكمل.                                                                                  | `سارة`                                                                                   |
+   | `chat_handoff`            | English  | Hi, this is {{1}} from Smarthaus. You asked to carry on your smarthaus.ae chat on WhatsApp. Reply here and we'll continue. Didn't ask? Ignore this message.                     | `Sara`                                                                                   |
+   | `chat_handoff`            | Arabic   | مرحبًا، معك {{1}} من Smarthaus. طلبت متابعة محادثتك على smarthaus.ae عبر واتساب. ردّ هنا وسنكمل. لم تطلب ذلك؟ تجاهل هذه الرسالة.                                                  | `سارة`                                                                                   |
 
    `website_chat` reaches the staff member when they have not written to the
    chat number in the last 24 hours. Inside those 24 hours, messages go as
@@ -201,15 +205,26 @@ English ("Al Barsha", "inshallah") are not translated.
   is no inbox on the site (Shivanshu, 2026-12-12).
 - Arabic is translated by Claude Opus 5.5, every message read, staff shown
   the original above the translation (Shivanshu, 2026-12-12).
+- Meta keeps the chat's messages at rest in the UAE: `data_localization_region`
+  `AE`, set before the number is registered (Shivanshu, 2026-12-12).
+- Someone given a reply they never asked for is told to ignore it: the last
+  line of the reply email and of `chat_handoff` (Shivanshu, 2026-12-12).
+- The privacy policy names the chat box's processors at 1.1.0: Meta,
+  Upstash, Anthropic, and Resend for email replies, with chats kept seven
+  days (Shivanshu, 2026-12-12). In the seed and the ci dataset; production
+  gets it at the merge, before any chat setting is set there, since the
+  build's accuracy gate refuses the chat without it. The e2e server runs
+  with the chat's settings from then on.
 
 ## Still to decide
 
 - The transcript to the leads mailbox after an hour of silence (the system of
   record, 2026-11-27): not built yet.
 - Public holidays: the hours field has none, so they count as open.
-- The privacy policy: Meta (WhatsApp Business Platform) and Upstash as
-  processors, the chat's id kept in the browser, how long chats are kept,
-  and the email address a visitor gives for a reply, sent through Resend and
-  kept with the chat. With translation on, Anthropic as well: every chat
-  message, Arabic or not, goes to Claude in the US. Published before the box is mounted; the accuracy gate
-  checks, and the e2e server runs with the chat on only once it is.
+- The Upstash region: `us-east-1`, beside the functions in `iad1`, or
+  Mumbai. My pick: `us-east-1`.
+- The Upstash plan: pay-as-you-go, since the free plan deletes a database
+  that sits idle. My pick: pay-as-you-go.
+- A written commitment from Upstash that it handles chats only on our
+  instructions, or accept the gap. My pick: ask.
+- The alias staff answer under (`CHAT_ALIAS`, `CHAT_ALIAS_AR`).

@@ -460,6 +460,25 @@ describe("receive: a staff reply to a chat that asked for email", () => {
     expect(s.mailed[0]?.subject).toBe("ردّ سارة من Smarthaus على سؤالك");
   });
 
+  it("ends by telling someone who never asked that they can ignore it, in the chat's language", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    await replyByEmail(s.chat, id, "amal@example.com");
+    await receive(s.chat, staffSays("Yes."));
+    expect(s.mailed[0]?.text.split("\n\n").slice(-2)).toEqual([
+      "Reply to this email to carry on.",
+      "Didn’t ask this on smarthaus.ae? Someone may have typed your address by mistake, so you can ignore this email.",
+    ]);
+
+    const a = setup();
+    const started = await post(a.chat, { text: "مرحبا", page: "/", locale: "ar" });
+    await replyByEmail(a.chat, (started as { id: string }).id, "amal@example.com");
+    await receive(a.chat, staffSays("أهلًا"));
+    expect(a.mailed[0]?.text.split("\n\n").at(-1)).toBe(
+      "لم تسأل هذا في smarthaus.ae؟ ربما كتب أحدهم عنوانك عن طريق الخطأ، فيمكنك تجاهل هذه الرسالة.",
+    );
+  });
+
   it("goes by email every time staff answer, not only the first", async () => {
     const s = setup();
     const { id } = await start(s);
