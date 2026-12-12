@@ -214,6 +214,33 @@ test.describe("the consent banner", () => {
     expect(placement.start).toBeLessThan(placement.viewport / 2);
   });
 
+  // A slim bar, not a card (design review, 2026-12-12): about 250px tall on a
+  // desktop and 40% of an iPhone's screen before. Same words, same three
+  // choices; only the layout moved.
+  test("from lg, is a bar across the screen no taller than 100px", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the bar is the desktop's layout");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await waitForBanner(page);
+    const box = (await region(page).boundingBox())!;
+    expect(Math.round(box.x)).toBe(24);
+    expect(Math.round(box.width)).toBe(1440 - 48);
+    expect(box.height).toBeLessThanOrEqual(100);
+  });
+
+  test("puts its three choices on one row, the decisions the same width", async ({ page }) => {
+    await page.goto("/");
+    await waitForBanner(page);
+    const boxes = await Promise.all(
+      ["Accept analytics", "Decline", "Choose what to share"].map(
+        async (label) => (await bannerButton(page, label).boundingBox())!,
+      ),
+    );
+    const tops = boxes.map((b) => Math.round(b.y));
+    expect(new Set(tops).size).toBe(1);
+    expect(Math.round(boxes[0]!.width)).toBe(Math.round(boxes[1]!.width));
+  });
+
   test("is not a modal: the page stays reachable behind it", async ({ page }) => {
     await page.goto("/terms");
     await waitForBanner(page);

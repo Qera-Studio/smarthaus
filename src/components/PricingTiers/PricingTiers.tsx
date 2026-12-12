@@ -33,7 +33,14 @@ export const CARD_LINES = 6;
  * 2026-11-19). Prices are shown from that date; until then the site disclosed
  * none (2026-11-04).
  */
-export async function PricingTiers({ headingLevel }: { headingLevel: "h2" | "h3" }) {
+export async function PricingTiers({
+  headingLevel,
+  buttons = true,
+}: {
+  headingLevel: "h2" | "h3";
+  /** Off on the homepage, which had eight site-visit buttons (2026-12-12). */
+  buttons?: boolean;
+}) {
   const [{ tiers, tierCta, includes, priceLabel }, locale] = await Promise.all([
     getPricingPage(),
     requestLocale(),
@@ -63,13 +70,15 @@ export async function PricingTiers({ headingLevel }: { headingLevel: "h2" | "h3"
             <span className={styles.priceAmount}>{formatPrice(tier.price)}</span>
           </p>
 
-          <div className={styles.tierCta}>
-            {/* Every package goes to the same form: the enquiry is the only
-                conversion event on the site, and a package is not a checkout. */}
-            <Button href="/contact" variant={tier.ctaVariant}>
-              {tierCta}
-            </Button>
-          </div>
+          {buttons && (
+            <div className={styles.tierCta}>
+              {/* Every package goes to the same form: the enquiry is the only
+                  conversion event on the site, and a package is not a checkout. */}
+              <Button href="/contact" variant={tier.ctaVariant}>
+                {tierCta}
+              </Button>
+            </div>
+          )}
 
           <p className={styles.includesLabel}>
             {tier.name} {includes}

@@ -120,9 +120,9 @@ describe("Connectivity.module.scss", () => {
       expect(lead).toMatch(/max-inline-size: 56\.25rem/);
     });
 
-    it("leaves 36px from the line to the button: a 12px gap and 24px", () => {
+    it("sets the line 12px under the heading, with nothing under it to clear", () => {
       expect(rule(".copy")).toMatch(/gap: 12px/);
-      expect(rule(".lead")).toMatch(/margin-block-end: 24px/);
+      expect(rule(".lead")).not.toMatch(/margin-block-end/);
     });
   });
 

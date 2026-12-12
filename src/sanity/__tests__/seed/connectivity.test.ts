@@ -36,8 +36,9 @@ describe("the connectivity copy", () => {
     expect(COPY.lead).toMatch(/these standards/);
   });
 
-  it("asks for the site visit, as the hero's button does", () => {
-    expect(COPY.cta).toBe(HOME_PAGE.hero.visitCta);
+  // Its button went on 2026-12-12: the homepage had eight.
+  it("is a heading and a line, with no button to label", () => {
+    expect(Object.keys(COPY)).toEqual(["heading", "lead"]);
   });
 });
 
@@ -48,11 +49,10 @@ describe("the connectivity fields in the Studio", () => {
     expect(groups.indexOf("connectivity")).toBe(groups.indexOf("stats") + 1);
   });
 
-  it("are the heading, the line and the button, as copy an editor translates", () => {
+  it("are the heading and the line, as copy an editor translates", () => {
     expect(section.fields.map((f) => [f.name, f.type])).toEqual([
       ["heading", "localeString"],
       ["lead", "localeText"],
-      ["cta", "localeString"],
     ]);
   });
 

@@ -160,7 +160,7 @@ export type HomePage = {
   hardware: { heading: string; lead: string; items: HardwareItem[] };
   stats: { heading: string; items: Stat[] };
   /** The standards section under the figures; its logos are code's (Connectivity/protocols.ts). */
-  connectivity: { heading: string; lead: string; cta: string };
+  connectivity: { heading: string; lead: string };
   process: { heading: string; stepLabel: string; pages: ProcessPage[] };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };

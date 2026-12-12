@@ -39,13 +39,11 @@ describe("Connectivity", () => {
     expect(within(section()).getByText(COPY.lead).tagName).toBe("P");
   });
 
-  it("sends the button to the contact page", async () => {
+  // The homepage had eight site-visit buttons (2026-12-12): not this one.
+  it("carries no button or link", async () => {
     await renderServer(<Connectivity />);
-    const button = within(section()).getByRole("link", { name: COPY.cta });
-    expect(button).toHaveAttribute("href", "/contact");
-    // The light button over the dark ground, as the solution pages' box has it.
-    expect(button).toHaveAttribute("data-variant", "inverse");
-    expect(button).toHaveAttribute("data-size", "sm");
+    expect(within(section()).queryByRole("link")).toBeNull();
+    expect(within(section()).queryByRole("button")).toBeNull();
   });
 
   it("reveals the heading word by word and the rest with it, as the homepage's do", async () => {

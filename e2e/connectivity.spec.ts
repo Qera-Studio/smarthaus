@@ -142,12 +142,10 @@ test.describe("the connectivity section", () => {
     }
   });
 
-  test("sends its button to the contact page", async ({ page }) => {
+  // One of eight site-visit buttons on the homepage until 2026-12-12.
+  test("carries no button", async ({ page }) => {
     await frame(page);
-    await expect(section(page).getByRole("link", { name: "Book a site visit" })).toHaveAttribute(
-      "href",
-      "/contact",
-    );
+    await expect(section(page).getByRole("link")).toHaveCount(0);
   });
 
   test("is the frame's 1200 wide, centred, on a desktop", async ({ page, isMobile }) => {
@@ -160,13 +158,13 @@ test.describe("the connectivity section", () => {
   });
 
   // The 594px frame held open an empty middle (2026-12-12): the marks now
-  // sit 64px under the button.
-  test("puts the marks 64px under the button", async ({ page }) => {
+  // sit 64px under the line.
+  test("puts the marks 64px under the line", async ({ page }) => {
     await frame(page);
     const s = section(page);
-    const button = (await s.getByRole("link").first().boundingBox())!;
+    const line = (await s.locator("p").first().boundingBox())!;
     const marks = (await s.getByRole("list").boundingBox())!;
-    expect(Math.round(marks.y - (button.y + button.height))).toBe(64);
+    expect(Math.round(marks.y - (line.y + line.height))).toBe(64);
   });
 
   test("runs edge to edge on a phone", async ({ page, isMobile }) => {

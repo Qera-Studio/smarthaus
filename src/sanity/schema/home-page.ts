@@ -146,11 +146,7 @@ export const homePage = singleton(
     ),
     group(
       "connectivity",
-      obj("connectivity", "Standards we connect", [
-        str("heading", "Heading"),
-        txt("lead", "Lead"),
-        str("cta", "Site visit button"),
-      ]),
+      obj("connectivity", "Standards we connect", [str("heading", "Heading"), txt("lead", "Lead")]),
     ),
     group(
       "process",

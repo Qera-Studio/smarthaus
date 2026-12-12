@@ -1,5 +1,5 @@
 import { GLIDE_TAU_MS, SCROLL_SPEED } from "../src/components/HomeHero/glide";
-import { expectAccessible, withoutScrollTimelines } from "./checks";
+import { expectAccessible, withConsentDecided, withoutScrollTimelines } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
 /**
@@ -309,6 +309,9 @@ test.describe("the homepage opening", () => {
 
 test.describe("the page's scroll", () => {
   test.beforeEach(async ({ page }) => {
+    // From lg the banner is a bar across the foot of the screen, over the
+    // strip's top that the hover test rests on (2026-12-12).
+    await withConsentDecided(page);
     await page.goto("/");
     await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
   });

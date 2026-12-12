@@ -66,10 +66,8 @@ $lead-max: 56.25rem;
     text-wrap: balance;
   }
 
-  // 36px from the line to the button, as drawn: the 12px gap and this.
   .lead {
     max-inline-size: $lead-max;
-    margin-block-end: $space-6;
     font-size: var(--font-size-lg);
     font-weight: $font-weight-medium;
     line-height: $line-height-snug;

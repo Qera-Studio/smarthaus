@@ -26,16 +26,18 @@ test("keeps the homepage to one h1 and titles the section with an h2", async ({ 
   ).toBeVisible();
 });
 
-test("shows four packages, each reaching the enquiry form", async ({ page }) => {
+// The homepage had eight site-visit buttons (2026-12-12): the cards keep
+// theirs on /packages (e2e/pricing-page.spec.ts), and the section's one
+// button goes there.
+test("shows four packages with no button of their own, and one to /packages", async ({ page }) => {
   const section = pricing(page);
   await expect(section.locator("[data-tone]")).toHaveCount(4);
-
-  const ctas = section.getByRole("link", { name: "Book a site visit" });
-  await expect(ctas).toHaveCount(4);
-
-  for (const cta of await ctas.all()) {
-    await expect(cta).toHaveAttribute("href", "/contact");
-  }
+  await expect(section.locator("[data-tone]").getByRole("link")).toHaveCount(0);
+  await expect(section.getByRole("link")).toHaveCount(1);
+  await expect(section.getByRole("link", { name: "Compare the packages" })).toHaveAttribute(
+    "href",
+    "/packages",
+  );
 });
 
 /**
@@ -84,28 +86,6 @@ test("puts all four tiers on one row at desktop width", async ({ page }) => {
   expect(new Set(tops).size).toBe(1);
 });
 
-/**
- * The subgrid is what makes the set read as one comparison rather than four
- * cards: without it each card stacks independently and the buttons land at
- * four different heights.
- */
-test("lines the four buttons up on one row", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await pricing(page).scrollIntoViewIfNeeded();
-
-  const tops = await pricing(page)
-    .getByRole("link", { name: "Book a site visit" })
-    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-
-  expect(tops).toHaveLength(4);
-  expect(new Set(tops).size).toBe(1);
-});
-
-/**
- * The Elevate card's CTA is the solid band. Its hover swipes: the band
- * empties and the ground runs back in from the start edge in 300ms
- * (Shivanshu, 2026-11-04), ending as it began.
- */
 // The Elevate card's swirl, as WebP: 2KB where the PNG it replaced was 97KB,
 // fetched at once from far down the homepage (2026-12-04).
 test("paints the Elevate card's swirl from a 2KB WebP", async ({ page }) => {
@@ -116,35 +96,6 @@ test("paints the Elevate card's swirl from a 2KB WebP", async ({ page }) => {
   expect(file.status()).toBe(200);
   expect(file.headers()["content-type"]).toBe("image/webp");
   expect((await file.body()).length).toBeLessThan(4_000);
-});
-
-test("swipes the Elevate card's CTA on hover, ending as it began", async ({ page, isMobile }) => {
-  test.skip(isMobile, "hover is a mouse concern");
-  const cta = pricing(page)
-    .locator('[data-tone="image"]')
-    .getByRole("link", { name: "Book a site visit" });
-  await cta.scrollIntoViewIfNeeded();
-  const BROWN_950 = "rgb(10, 8, 7)";
-  expect(await cta.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(BROWN_950);
-  const ink = await cta.evaluate((el) => getComputedStyle(el).color);
-
-  await cta.hover();
-  const swipe = await cta.evaluate((el) => {
-    const [animation] = el.getAnimations();
-    animation!.pause();
-    const name = (animation as CSSAnimation).animationName;
-    const duration = animation!.effect!.getComputedTiming().duration;
-    animation!.currentTime = 0;
-    const from = getComputedStyle(el).backgroundSize;
-    animation!.finish();
-    return { name, duration, from };
-  });
-  expect(swipe.name).toMatch(/button-swipe$/);
-  expect(swipe.duration).toBe(300);
-  expect(swipe.from).toBe("0% 100%");
-
-  await expect.poll(() => cta.evaluate((el) => getComputedStyle(el).color)).toBe(ink);
-  await expectAccessible(page);
 });
 
 /**

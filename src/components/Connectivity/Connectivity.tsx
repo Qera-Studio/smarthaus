@@ -1,7 +1,6 @@
 import { getHomePage } from "../../sanity/content";
 import { ui } from "../../content/ui";
 import { requestLocale } from "../../lib/request-locale";
-import { Button } from "../Button";
 import { Words } from "../Words";
 import { PROTOCOLS } from "./protocols";
 import styles from "./Connectivity.module.scss";
@@ -10,8 +9,9 @@ const DIR = "/landing/connectivity";
 
 /**
  * The standards Smarthaus installs, under the figures (Figma 4914:839, built
- * 2026-11-16): a heading, a line and the site-visit button over a brown
- * ground, and the six marks along its foot.
+ * 2026-11-16): a heading and a line over a brown ground, and the six marks
+ * under them. Its site-visit button went on 2026-12-12: the homepage had
+ * eight, and the buyers here dislike pressure (the design review).
  *
  * The ground is Figma's own export (bg.svg), baked to a picture and painted
  * by the stylesheet. The Figma's Dither effect over it was built and dropped
@@ -19,7 +19,7 @@ const DIR = "/landing/connectivity";
  */
 export async function Connectivity() {
   const [{ connectivity }, locale] = await Promise.all([getHomePage(), requestLocale()]);
-  const { heading, lead, cta } = connectivity;
+  const { heading, lead } = connectivity;
   return (
     <section className={styles.section} aria-labelledby="connectivity" data-ground="dark">
       <div className={styles.copy}>
@@ -29,9 +29,6 @@ export async function Connectivity() {
         <p className={styles.lead} data-reveal="">
           {lead}
         </p>
-        <Button href="/contact" variant="inverse" size="sm">
-          {cta}
-        </Button>
       </div>
 
       <ul className={styles.marks} aria-label={ui(locale).protocols}>

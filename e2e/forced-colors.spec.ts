@@ -49,7 +49,7 @@ test.describe("forced colours @forced-colors", () => {
 
   test("a button keeps a visible edge, since its background is replaced", async ({ page }) => {
     await page.goto("/");
-    const cta = page.locator("main").getByRole("link", { name: "Book a site visit" }).first();
+    const cta = page.locator("main").getByRole("link", { name: "Compare the packages" });
     expect(await style(cta, "border-top-style")).toBe("solid");
     expect(await style(cta, "border-top-width")).toBe("1px");
     const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);

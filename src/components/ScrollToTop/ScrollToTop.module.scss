@@ -94,8 +94,8 @@
   // `:has()` on the banner's own mark (data-consent-banner, in either
   // language), so this needs no shared state and no JS coupling. The selector matches only while the banner is actually
   // mounted, so the button returns to its normal position the moment a choice
-  // is made. Not applied at lg and above: there the banner is 560px on the
-  // start edge and this button is on the end edge, so they never meet.
+  // is made. From lg the banner is a bar across the whole foot of the screen
+  // (2026-12-12), so the button stands on it there too (the rule after this).
   @include bp-max($bp-lg) {
     :global(body):has([data-consent-banner]) .button {
       // Sits on top of the banner's own measured height plus one float inset.
@@ -117,6 +117,14 @@
         var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
           var(--consent-block-size, 22rem) + var(--nav-float-inset)
       );
+    }
+  }
+
+  // From lg: the bar's own inset, its measured height, and a 16px step. The
+  // fallback covers the frame before the height is published, as above.
+  @include bp-lg {
+    :global(body):has([data-consent-banner]) .button {
+      inset-block-end: calc(#{$space-6} + var(--consent-block-size, 8rem) + #{$space-4});
     }
   }
 }

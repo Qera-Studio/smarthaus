@@ -298,7 +298,6 @@ export const HOME_PAGE: HomePage = {
   connectivity: {
     heading: "One system, whatever your devices speak",
     lead: "Your lights, locks, cameras and climate rarely share a maker. We install equipment on each of these standards and connect it, so all of it answers to one system.",
-    cta: "Book a site visit",
   },
   process: {
     heading: "Our Process",

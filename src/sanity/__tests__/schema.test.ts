@@ -30,7 +30,7 @@ import {
 import { seoRule } from "../schema/seo";
 import { schemaTypes } from "../schema";
 import { siteSettings } from "../schema/site-settings";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -428,6 +428,17 @@ describe("the icon lists", () => {
     ...ABOUT_ICONS.map((f) => ["about/icons", f]),
   ])("offer %s/%s, which exists", (dir, file) => {
     expect(existsSync(join(process.cwd(), "public", dir, file))).toBe(true);
+  });
+
+  // One family with the solution pages' Lucide icons (2026-12-12): each file
+  // is a Lucide drawing at their 1.5 stroke, in the ink they are drawn in.
+  it.each([
+    ...HARDWARE_ICONS.map((f) => ["hero/hardware/icons", f]),
+    ...ABOUT_ICONS.map((f) => ["about/icons", f]),
+  ])("draw %s/%s as a Lucide outline", (dir, file) => {
+    const svg = readFileSync(join(process.cwd(), "public", dir, file), "utf8");
+    expect(svg).toMatch(/^<!-- Lucide "\w+"/);
+    expect(svg).toMatch(/viewBox="0 0 24 24" fill="none" stroke="#14110e" stroke-width="1\.5"/);
   });
 });
 
