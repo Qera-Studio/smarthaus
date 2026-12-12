@@ -93,15 +93,23 @@ describe("what lets the 404 render at all", () => {
       return /^(layout|page)\.tsx$/.test(name) ? [full] : [];
     });
 
-  it("is no segment refusing params it was not built with, an unknown article's included", () => {
-    const read = files(join(APP, "[lang]"));
-    expect(read).toContain(join(APP, "[lang]", "layout.tsx"));
+  it("is no segment on an article's path refusing params it was not built with", () => {
+    // An article published after a deploy is rendered on request, and Next
+    // applies dynamicParams = false to every segment below the one that sets
+    // it, so neither the layout above articles nor their own route may.
+    const read = [join(APP, "[lang]", "layout.tsx"), ...files(join(APP, "[lang]", "blog"))];
+    expect(read).toContain(join(APP, "[lang]", "blog", "[slug]", "page.tsx"));
     for (const file of read) {
       expect([file, readFileSync(file, "utf8")]).not.toEqual([
         file,
         expect.stringMatching(/export const dynamicParams\s*=\s*false/),
       ]);
     }
+  });
+
+  it("is an unknown solution matching no route, since its slugs are in the code", () => {
+    const route = join(APP, "[lang]", "solutions", "[slug]", "page.tsx");
+    expect(readFileSync(route, "utf8")).toMatch(/export const dynamicParams\s*=\s*false/);
   });
 
   it("is no catch-all under [lang], which would take the address from the global 404", () => {
