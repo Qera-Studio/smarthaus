@@ -14,7 +14,17 @@ import { requestLocale } from "../../../../lib/request-locale";
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** One page per solution with a document; every other address is a 404. */
+/**
+ * One page per solution with a document; every other address is a 404.
+ *
+ * `dynamicParams = false` serves that 404 without rendering this page: a
+ * notFound() thrown under [lang] escapes server rendering in Next 16 and
+ * leaves an empty error shell, blank without JavaScript, where an unmatched
+ * slug gets src/app/global-not-found.tsx, whole in its HTML. Safe here, not
+ * on articles: the list is in the code, so a new solution ships with a deploy.
+ */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return SOLUTION_SLUGS.map((slug) => ({ slug }));
 }

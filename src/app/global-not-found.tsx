@@ -20,9 +20,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = SITE_VIEWPORT;
 
 /**
- * The 404 for an address no page answers (/fr, /ar/x, /solutions/a/b), with
- * the real 404 status and fully in the server HTML, so it reads without
- * JavaScript. Next serves it before any layout, with
+ * The 404 for an address no page answers (/fr, /ar/x, /solutions/a/b, an
+ * unknown solution), with the real 404 status and fully in the server HTML,
+ * so it reads without JavaScript. Next serves it before any layout, with
  * `experimental.globalNotFound` in next.config.ts: the site's root layout is
  * under [lang], and a notFound() thrown there while a page is rendered on
  * request escapes server rendering, leaving an empty error shell (found

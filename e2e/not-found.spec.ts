@@ -535,7 +535,15 @@ test.describe("404 for an address no page answers, in both languages", () => {
   // layout, so nothing tells it which language was asked for. Read here with
   // JavaScript off, because a notFound() thrown under [lang] left an empty
   // error shell (2026-12-04), and an experimental Next flag now prevents it.
-  for (const path of [MISSING, "/ar/this-page-does-not-exist", "/solutions/a/b"]) {
+  for (const path of [
+    MISSING,
+    "/ar/this-page-does-not-exist",
+    "/solutions/a/b",
+    // An unknown solution is one too since 2.1.0: its route takes no slug it
+    // was not built with (dynamicParams), so nothing under [lang] throws.
+    "/solutions/no-such-solution",
+    "/ar/solutions/no-such-solution",
+  ]) {
     test(`${path} answers 404 with the whole page in its HTML`, async ({ browser }) => {
       const context = await browser.newContext({ javaScriptEnabled: false });
       const page = await context.newPage();
