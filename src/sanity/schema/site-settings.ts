@@ -31,7 +31,15 @@ export function socialRule(
   return true;
 }
 
-export const SOCIAL_PLATFORMS = ["whatsapp", "instagram", "facebook", "x", "linkedin"] as const;
+export const SOCIAL_PLATFORMS = [
+  "whatsapp",
+  "instagram",
+  "facebook",
+  "x",
+  "linkedin",
+  "tiktok",
+  "snapchat",
+] as const;
 
 export const siteSettings = singleton("siteSettings", "Site settings", [
   obj("contact", "How to reach us", [

@@ -44,8 +44,8 @@ test("the email link opens a message to the published address", async ({ page })
 test.describe("social links", () => {
   const socials = (page: Page) => footer(page).locator("ul a[aria-label^='Smarthaus on']");
 
-  test("there are five, each with an accessible name and a hidden icon", async ({ page }) => {
-    await expect(socials(page)).toHaveCount(5);
+  test("there are seven, each with an accessible name and a hidden icon", async ({ page }) => {
+    await expect(socials(page)).toHaveCount(7);
     // WhatsApp is the official logo as an image, named as its link is; the
     // rest are hidden paths. Either way the link's label is its name.
     for (const link of await socials(page).all()) {
@@ -84,6 +84,9 @@ test.describe("social links", () => {
     ["Instagram", "https://www.instagram.com/smarthaus.dxb/"],
     ["Facebook", "https://www.facebook.com/profile.php?id=61596663210810"],
     ["LinkedIn", "https://www.linkedin.com/company/smarthaus-smart-home-automation"],
+    // Live with their marks since 2026-12-12 (Shivanshu).
+    ["TikTok", "https://www.tiktok.com/@smarthaus.home.aut"],
+    ["Snapchat", "https://www.snapchat.com/add/smarthaus.ae"],
   ]) {
     test(`${platform} goes to the Smarthaus profile, named as the profile`, async ({ page }) => {
       const link = footer(page).getByRole("link", {

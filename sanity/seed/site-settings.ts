@@ -91,6 +91,17 @@ export const SITE_SETTINGS: SiteSettings = {
       label: "Smarthaus on LinkedIn",
       href: "https://www.linkedin.com/company/smarthaus-smart-home-automation",
     },
+    // Shivanshu, 2026-12-12, with the marks (both profiles exist since 2026-11-20).
+    {
+      id: "tiktok",
+      label: "Smarthaus on TikTok",
+      href: "https://www.tiktok.com/@smarthaus.home.aut",
+    },
+    {
+      id: "snapchat",
+      label: "Smarthaus on Snapchat",
+      href: "https://www.snapchat.com/add/smarthaus.ae",
+    },
   ],
   solutionsMenu: {
     items: [

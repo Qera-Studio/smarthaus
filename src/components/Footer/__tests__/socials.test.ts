@@ -27,13 +27,15 @@ const pending = SOCIALS.filter((social) => social.pending);
 const live = SOCIALS.filter((social) => !social.pending);
 
 describe("footer socials", () => {
-  it("lists the five platforms in the designed order", () => {
+  it("lists the seven platforms in the designed order", () => {
     expect(SOCIALS.map((social) => social.id)).toEqual([
       "whatsapp",
       "instagram",
       "facebook",
       "x",
       "linkedin",
+      "tiktok",
+      "snapchat",
     ]);
   });
 
@@ -89,6 +91,9 @@ describe("footer socials", () => {
     ["instagram", "https://www.instagram.com/smarthaus.dxb/", "Instagram"],
     ["facebook", "https://www.facebook.com/profile.php?id=61596663210810", "Facebook"],
     ["linkedin", "https://www.linkedin.com/company/smarthaus-smart-home-automation", "LinkedIn"],
+    // Live with their marks since 2026-12-12 (Shivanshu).
+    ["tiktok", "https://www.tiktok.com/@smarthaus.home.aut", "TikTok"],
+    ["snapchat", "https://www.snapchat.com/add/smarthaus.ae", "Snapchat"],
   ])("links %s to the Smarthaus profile, named without the pending suffix", (id, href, name) => {
     // Instagram was smarthaus_dxb on 2026-11-19, an empty account: the brand's
     // own is smarthaus.dxb ("Smarthaus Home Automation"), checked 2026-11-20.

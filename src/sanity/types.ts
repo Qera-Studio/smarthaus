@@ -8,7 +8,8 @@ export type { Picture };
 
 export type Link = { label: string; href: string };
 
-export type SocialPlatform = "whatsapp" | "instagram" | "facebook" | "x" | "linkedin";
+export type SocialPlatform =
+  "whatsapp" | "instagram" | "facebook" | "x" | "linkedin" | "tiktok" | "snapchat";
 
 export type SiteSettings = {
   contact: {

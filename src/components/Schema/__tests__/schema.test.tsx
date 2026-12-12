@@ -82,6 +82,8 @@ describe("siteGraph", () => {
       "https://www.instagram.com/smarthaus.dxb/",
       "https://www.facebook.com/profile.php?id=61596663210810",
       "https://www.linkedin.com/company/smarthaus-smart-home-automation",
+      "https://www.tiktok.com/@smarthaus.home.aut",
+      "https://www.snapchat.com/add/smarthaus.ae",
     ]);
   });
 
