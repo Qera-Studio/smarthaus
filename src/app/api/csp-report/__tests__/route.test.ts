@@ -149,8 +149,16 @@ describe("POST /api/csp-report", () => {
   it(`rate-limits one client after ${REPORTS_PER_MINUTE} reports a minute`, async () => {
     const ip = "198.19.0.1";
     const statuses: number[] = [];
-    for (let i = 0; i <= REPORTS_PER_MINUTE; i += 1) {
-      statuses.push((await POST(report(legacy(`https://evil.example/${i}.js`), { ip }))).status);
+    // One instant: the bucket refills a report every 250ms, and on a loaded
+    // machine the burst itself took longer than that, so the last one passed
+    // (2026-12-12, under coverage in the whole suite).
+    const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
+    try {
+      for (let i = 0; i <= REPORTS_PER_MINUTE; i += 1) {
+        statuses.push((await POST(report(legacy(`https://evil.example/${i}.js`), { ip }))).status);
+      }
+    } finally {
+      clock.mockRestore();
     }
     expect(statuses.slice(0, REPORTS_PER_MINUTE).every((s) => s === 204)).toBe(true);
     expect(statuses[REPORTS_PER_MINUTE]).toBe(429);
