@@ -1,6 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import { lang } from "next/root-params";
 
+import { getDoc } from "../../../sanity/fetch";
+
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { Stats } from "../Stats";
 import { renderServer } from "../../../__tests__/helpers/server";
@@ -92,6 +94,27 @@ describe("the line beside the title", () => {
   it("leaves the spaces as plain text, so it wraps where words do", async () => {
     await renderServer(<Stats />);
     expect(units().filter((el) => /\s/.test(el.textContent!))).toEqual([]);
+  });
+
+  it("is left out, title and figures standing, where the dataset has no line yet", async () => {
+    const seed = jest.requireActual("../../../../sanity/seed") as {
+      seedDoc: (id: string) => object;
+    };
+    jest
+      .mocked(getDoc)
+      .mockImplementation(async (id: string) =>
+        id === "homePage"
+          ? { ...HOME_PAGE, stats: { ...HOME_PAGE.stats, statement: undefined } }
+          : seed.seedDoc(id),
+      );
+    try {
+      await renderServer(<Stats />);
+      expect(document.querySelector("[data-stats-statement]")).toBeNull();
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(HOME_PAGE.stats.heading);
+      expect(items()).toHaveLength(4);
+    } finally {
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+    }
   });
 
   it("goes a word at a time in Arabic, so no span parts two joined letters", async () => {

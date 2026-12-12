@@ -48,8 +48,13 @@ export async function Stats() {
  * spaces stay plain text and the spans inline, so it wraps as one paragraph
  * and a screen reader reads one sentence. Arabic goes a word at a time, since
  * a span between two letters can break their join.
+ *
+ * Nothing at all where the dataset has no line yet, as a missing field is
+ * empty anywhere else: production gets it only at the merge, and 2.1.0's
+ * preview builds read it (a crash here failed the f2b257e preview).
  */
 function Statement({ text, locale }: { text: string; locale: Locale }) {
+  if (!text) return null;
   return (
     <p className={styles.statement} data-stats-statement="">
       {text.split(" ").map((word, index) => (
