@@ -21,6 +21,8 @@ export { SITE_URL };
 
 const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
+/** Where the business works, and so where each of its services is offered. */
+const AREA_SERVED = { "@type": "City", name: "Dubai" };
 
 /** The street part of the registered address: every line before the city. */
 export function streetAddress(lines: readonly string[]): string {
@@ -62,7 +64,7 @@ export function siteGraph({
           addressRegion: "Dubai",
           addressCountry: "AE",
         },
-        areaServed: { "@type": "City", name: "Dubai" },
+        areaServed: AREA_SERVED,
         // As the footer shows them, from the same field (src/lib/hours.ts).
         openingHoursSpecification: {
           "@type": "OpeningHoursSpecification",
@@ -104,11 +106,18 @@ export function siteGraph({
 
 /**
  * A page's own node and its breadcrumb. Indexable pages only. `dateModified`
- * is the page document's last edit in Sanity, when known.
+ * is the page document's last edit in Sanity, when known. A page that offers a
+ * service (a solution page) names it as its main entity, in the words its
+ * heading and lede show (SEO System §9).
  */
-export function pageGraph(input: PageMetadataInput, dateModified?: string) {
+export function pageGraph(
+  input: PageMetadataInput,
+  dateModified?: string,
+  service?: { name: string; description: string },
+) {
   const locale = inLanguage(input);
   const url = pageUrl(localePath(input.path, locale));
+  const serviceId = `${url}#service`;
   if (!input.index) throw new Error(`pageGraph: ${input.path} is noindex and gets no page schema`);
   const crumbs = [{ name: ui(locale).home, url: pageUrl(localePath("/", locale)) }];
   if (input.path !== "/") crumbs.push({ name: input.title.split(" | ")[0]!, url });
@@ -124,9 +133,22 @@ export function pageGraph(input: PageMetadataInput, dateModified?: string) {
         inLanguage: locale,
         isPartOf: { "@id": WEBSITE_ID },
         about: { "@id": ORG_ID },
+        ...(service ? { mainEntity: { "@id": serviceId } } : {}),
         ...(dateModified ? { dateModified } : {}),
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },
+      ...(service
+        ? [
+            {
+              "@type": "Service",
+              "@id": serviceId,
+              ...service,
+              url,
+              provider: { "@id": ORG_ID },
+              areaServed: AREA_SERVED,
+            },
+          ]
+        : []),
       {
         "@type": "BreadcrumbList",
         "@id": `${url}#breadcrumb`,

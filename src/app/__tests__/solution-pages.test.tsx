@@ -164,9 +164,33 @@ describe("/solutions/[slug]", () => {
 
   it("describes a page in search as a page of the site, with a breadcrumb", async () => {
     const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params("cameras"))));
-    expect(graph!["@graph"].map((node) => node["@type"])).toEqual(["WebPage", "BreadcrumbList"]);
+    expect(graph!["@graph"].map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "Service",
+      "BreadcrumbList",
+    ]);
     expect(graph!["@graph"][0]).toMatchObject({
       url: "https://smarthaus.ae/solutions/cameras",
     });
+  });
+
+  it("names the service the page offers in its own heading and lede, from the business, in Dubai", async () => {
+    const html = await renderMarkup(await SolutionRoute(params("cameras")));
+    const [graph] = jsonLd(html);
+    const [page, service] = graph!["@graph"];
+    expect(service).toEqual({
+      "@type": "Service",
+      "@id": "https://smarthaus.ae/solutions/cameras#service",
+      name: CAMERAS.title,
+      description: CAMERAS.lede,
+      url: "https://smarthaus.ae/solutions/cameras",
+      provider: { "@id": "https://smarthaus.ae/#organization" },
+      areaServed: { "@type": "City", name: "Dubai" },
+    });
+    expect(page).toMatchObject({ mainEntity: { "@id": service!["@id"] } });
+    // Schema must match what the page shows (SEO System §9).
+    const text = html.replaceAll("&amp;", "&").replaceAll("&#x27;", "'");
+    expect(text).toContain(`>${CAMERAS.title}</h1>`);
+    expect(text).toContain(CAMERAS.lede);
   });
 });

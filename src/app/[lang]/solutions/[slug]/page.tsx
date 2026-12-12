@@ -52,6 +52,7 @@ export default async function SolutionRoute({ params }: Props) {
           data={pageGraph(
             seoInput(solutionPath(slug), page.seo, await requestLocale()),
             page.updatedAt,
+            { name: page.title, description: page.lede },
           )}
         />
       ) : null}

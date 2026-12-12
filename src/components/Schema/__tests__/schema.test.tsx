@@ -4,6 +4,7 @@ import { render } from "@testing-library/react";
 import { JsonLd, serializeJsonLd } from "../JsonLd";
 import { pageGraph, siteGraph, SITE_URL, streetAddress } from "../schema";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
+import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 
 const { email: EMAIL, phoneE164: PHONE_E164 } = SITE_SETTINGS.contact;
 const ADDRESS = SITE_SETTINGS.contact.addressLines.join(" ");
@@ -171,6 +172,55 @@ describe("pageGraph", () => {
     const bytes =
       serializeJsonLd(siteGraph(SITE_SETTINGS)).length +
       serializeJsonLd(pageGraph(contact, EDITED)).length;
+    expect(bytes).toBeLessThan(4096);
+  });
+
+  it("adds a service a page offers as its main entity, provided by the business, in Dubai", () => {
+    const graph = pageGraph(contact, EDITED, {
+      name: "Wall controllers",
+      description: "One panel.",
+    });
+    const service = byType(graph, "Service");
+    expect(service).toEqual({
+      "@type": "Service",
+      "@id": `${SITE_URL}/contact#service`,
+      name: "Wall controllers",
+      description: "One panel.",
+      url: `${SITE_URL}/contact`,
+      provider: { "@id": `${SITE_URL}/#organization` },
+      areaServed: byType(siteGraph(SITE_SETTINGS), "LocalBusiness").areaServed,
+    });
+    expect(byType(graph, "WebPage").mainEntity).toEqual({ "@id": service["@id"] });
+  });
+
+  it("names a service in the page's language, at its /ar address", () => {
+    const graph = pageGraph({ ...contact, locale: "ar" }, EDITED, {
+      name: "وحدات التحكم",
+      description: "لوحة واحدة.",
+    });
+    expect(byType(graph, "Service")).toMatchObject({
+      "@id": `${SITE_URL}/ar/contact#service`,
+      name: "وحدات التحكم",
+      url: `${SITE_URL}/ar/contact`,
+    });
+  });
+
+  it("gives a page that offers no service no Service node and no main entity", () => {
+    const graph = pageGraph(contact, EDITED);
+    expect(nodes(graph).map((node) => node["@type"])).toEqual(["WebPage", "BreadcrumbList"]);
+    expect(byType(graph, "WebPage")).not.toHaveProperty("mainEntity");
+  });
+
+  it("stays under 4KB with the longest service the seed describes", () => {
+    const longest = Object.values(SOLUTION_PAGES).sort((a, b) => b.lede.length - a.lede.length)[0]!;
+    const bytes =
+      serializeJsonLd(siteGraph(SITE_SETTINGS)).length +
+      serializeJsonLd(
+        pageGraph({ ...contact, description: "x".repeat(160) }, EDITED, {
+          name: longest.title,
+          description: longest.lede,
+        }),
+      ).length;
     expect(bytes).toBeLessThan(4096);
   });
 });

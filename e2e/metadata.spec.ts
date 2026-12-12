@@ -76,7 +76,10 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     expect(blocks.length).toBeLessThanOrEqual(4);
     expect(blocks.join("").length).toBeLessThan(4096);
     const parsed = blocks.map(
-      (block) => JSON.parse(block) as { "@graph"?: { "@type": string; url?: string }[] },
+      (block) =>
+        JSON.parse(block) as {
+          "@graph"?: { "@type": string; url?: string; name?: string; provider?: object }[];
+        },
     );
     const graph = parsed.flatMap((block) => block["@graph"] ?? []);
     expect(graph.filter((node) => node["@type"] === "LocalBusiness")).toHaveLength(1);
@@ -88,6 +91,16 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     } else {
       // No page schema on a page that refuses indexing.
       expect(pages).toHaveLength(0);
+    }
+
+    // A solution page names the service it offers as its heading shows it.
+    const services = graph.filter((node) => node["@type"] === "Service");
+    if (route.startsWith("/solutions/")) {
+      expect(services).toHaveLength(1);
+      expect(services[0]!.name).toBe((await page.locator("h1").textContent())?.trim());
+      expect(services[0]!.provider).toEqual({ "@id": `${SITE}/#organization` });
+    } else {
+      expect(services).toHaveLength(0);
     }
   });
 }
