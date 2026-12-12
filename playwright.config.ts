@@ -26,6 +26,20 @@ const EXTRA_TAGS = /@forced-colors|@zoom|@delivery/;
 const REAL_MAIL = process.env.E2E_REAL_MAIL === "1";
 const SINK_ENV = REAL_MAIL ? "" : `E2E_MAIL_SINK=${MAIL_SINK} `;
 
+// The chat box mounts only with its settings, as in production. Fake values:
+// e2e/chat.spec.ts fakes the box's server in the browser, so nothing reaches
+// Meta, and without KV the store is in memory. The build's privacy gate then
+// asks the ci dataset's policy to name Meta, which it does from 1.1.0.
+const CHAT_ENV = [
+  "WHATSAPP_TOKEN=e2e",
+  "WHATSAPP_PHONE_NUMBER_ID=e2e",
+  "WHATSAPP_APP_SECRET=e2e",
+  "WHATSAPP_VERIFY_TOKEN=e2e",
+  "CHAT_STAFF_NUMBER=971500000001",
+  "CHAT_ALIAS=Sara",
+  "CHAT_ALIAS_AR=سارة",
+].join(" ");
+
 export default defineConfig({
   testDir: "./e2e",
   // A space and a number before a dot or a slash is macOS Finder's duplicate
@@ -125,7 +139,7 @@ export default defineConfig({
     // that renders but never hydrates.
     // NEXT_PUBLIC_SANITY_DATASET=ci: the suite pins wording, so it reads the
     // seeded ci dataset, never production, which editors change.
-    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=ci && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
+    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=ci ${CHAT_ENV} && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
     port: PORT,
     reuseExistingServer: false,
     // A cold `next build` takes well over Playwright's 60s default.
