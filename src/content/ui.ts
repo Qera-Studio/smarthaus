@@ -282,7 +282,7 @@ const en = {
     email: {
       subject: (alias: string) => `${alias} from Smarthaus answered your question`,
       body: (alias: string, text: string) =>
-        `${alias} from Smarthaus replied to your question on smarthaus.ae:\n\n${text}\n\nReply to this email to carry on.`,
+        `${alias} from Smarthaus replied to your question on smarthaus.ae:\n\n${text}\n\nReply to this email to carry on.\n\nDidn’t ask this on smarthaus.ae? Someone may have typed your address by mistake, so you can ignore this email.`,
     },
   },
 };
@@ -544,7 +544,7 @@ const ar: Ui = {
     email: {
       subject: (alias: string) => `ردّ ${alias} من Smarthaus على سؤالك`,
       body: (alias: string, text: string) =>
-        `ردّ ${alias} من Smarthaus على سؤالك في smarthaus.ae:\n\n${text}\n\nرُدّ على هذه الرسالة للمتابعة.`,
+        `ردّ ${alias} من Smarthaus على سؤالك في smarthaus.ae:\n\n${text}\n\nرُدّ على هذه الرسالة للمتابعة.\n\nلم تسأل هذا في smarthaus.ae؟ ربما كتب أحدهم عنوانك عن طريق الخطأ، فيمكنك تجاهل هذه الرسالة.`,
     },
   },
 };
