@@ -34,13 +34,20 @@ const legacy = (blocked: string, page = "https://smarthaus.ae/") => ({
 
 describe("POST /api/csp-report", () => {
   let logged: jest.SpyInstance;
+  let clock: jest.SpyInstance;
 
+  // Each test at one instant: the bucket refills a report every 250ms, and on
+  // a loaded machine a test's 240 reports took longer than that, so the one
+  // after them passed the limit (2026-12-12, under coverage in the whole
+  // suite, twice: the 241st report, then the unreadable body read as 400).
   beforeEach(() => {
     logged = jest.spyOn(console, "info").mockImplementation(() => {});
+    clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
   });
 
   afterEach(() => {
     logged.mockRestore();
+    clock.mockRestore();
   });
 
   it("accepts a legacy report with 204 and logs one structured line", async () => {
@@ -149,16 +156,8 @@ describe("POST /api/csp-report", () => {
   it(`rate-limits one client after ${REPORTS_PER_MINUTE} reports a minute`, async () => {
     const ip = "198.19.0.1";
     const statuses: number[] = [];
-    // One instant: the bucket refills a report every 250ms, and on a loaded
-    // machine the burst itself took longer than that, so the last one passed
-    // (2026-12-12, under coverage in the whole suite).
-    const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
-    try {
-      for (let i = 0; i <= REPORTS_PER_MINUTE; i += 1) {
-        statuses.push((await POST(report(legacy(`https://evil.example/${i}.js`), { ip }))).status);
-      }
-    } finally {
-      clock.mockRestore();
+    for (let i = 0; i <= REPORTS_PER_MINUTE; i += 1) {
+      statuses.push((await POST(report(legacy(`https://evil.example/${i}.js`), { ip }))).status);
     }
     expect(statuses.slice(0, REPORTS_PER_MINUTE).every((s) => s === 204)).toBe(true);
     expect(statuses[REPORTS_PER_MINUTE]).toBe(429);
