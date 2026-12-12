@@ -322,6 +322,13 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         answer: ["Yes. Scenes can be changed after handover, by the team that installed them."],
       },
       costs("What does lighting control cost?", "Lighting control comes", "lighting-keypads"),
+      {
+        id: "colour",
+        question: "Can the lights change colour?",
+        answer: [
+          `Yes, on lighting strips. A colour lighting controller is a smart RGBW module that sets a strip's colour and brightness, and they come in three of our four packages: ${perPackage("colour-lighting")}.`,
+        ],
+      },
       worksWith(
         "Does the lighting work with the rest of the house?",
         "Yes. On weekday mornings the curtains can open as the lights fade off. “Dinner” on a wall panel dims the dining room and turns the rest off. After dark, movement outside turns on the garden and driveway lights.",

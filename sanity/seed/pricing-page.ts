@@ -280,10 +280,11 @@ export function perPackage(deviceId: string): string {
   if (device.counts.every((n) => n === first)) {
     return `${first === 1 ? "one" : cardLine(device, first)} in each`;
   }
+  // A package without the device is left out: "2 colour lighting controllers in Aura, ...".
   return and(
-    PACKAGES.map(
-      ({ index, name }) =>
-        `${index === 0 ? cardLine(device, device.counts[0]) : device.counts[index]} in ${name}`,
+    PACKAGES.filter(({ index }) => device.counts[index]! > 0).map(
+      ({ index, name }, i) =>
+        `${i === 0 ? cardLine(device, device.counts[index]!) : device.counts[index]} in ${name}`,
     ),
   );
 }
