@@ -6,9 +6,7 @@
 import { createHmac } from "node:crypto";
 import { chatFromEnv, post } from "../../../../lib/chat";
 import { GET as poll } from "../../chat/route";
-import { GET, POST } from "../route";
-
-jest.mock("../../../../sanity/content", () => ({ getSettings: jest.fn() }));
+import { GET, maxDuration, POST } from "../route";
 
 const SECRET = "app-secret";
 const STAFF = "971500000001";
@@ -70,11 +68,7 @@ const payload = ({
 
 /** A chat in progress on the site, with Meta's id for the line staff received. */
 async function startChat() {
-  const result = await post(
-    chatFromEnv()!,
-    { text: "Do you install?", page: "/", locale: "en" },
-    true,
-  );
+  const result = await post(chatFromEnv()!, { text: "Do you install?", page: "/", locale: "en" });
   if (!result.ok) throw new Error("expected the chat to start");
   return { id: result.id, wamid: `wamid.${sent.length}` };
 }
@@ -288,5 +282,11 @@ describe("POST /api/whatsapp: Meta's webhook", () => {
       expect(body.length).toBeLessThan(256 * 1024);
       expect((await webhook(body)).status).toBe(413);
     });
+  });
+});
+
+describe("how long a call may run", () => {
+  it("allows 30 seconds, as a message waits up to 10 on its translation", () => {
+    expect(maxDuration).toBe(30);
   });
 });

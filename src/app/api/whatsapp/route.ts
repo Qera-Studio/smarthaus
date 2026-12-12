@@ -11,6 +11,9 @@ import { inbound, signedByMeta } from "../../../lib/whatsapp";
  */
 const MAX_BODY = 256 * 1024;
 
+/** Seconds a call may run: a message waits up to 10 on its translation (lib/translate.ts). */
+export const maxDuration = 30;
+
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const token = process.env.WHATSAPP_VERIFY_TOKEN;

@@ -83,7 +83,8 @@ export function signedByMeta(raw: Buffer, header: string | null, appSecret: stri
 /** What one webhook call carries that the chat box reads. */
 export type Inbound = {
   messages: { id: string; from: string; text?: string; replyTo?: string }[];
-  statuses: { id: string; status: string }[];
+  /** `at`: when it happened, in ms, from Meta's timestamp, when there is one. */
+  statuses: { id: string; status: string; at?: number }[];
 };
 
 type Payload = {
@@ -97,7 +98,7 @@ type Payload = {
           text?: { body?: string };
           context?: { id?: string };
         }[];
-        statuses?: { id: string; status: string }[];
+        statuses?: { id: string; status: string; timestamp?: string }[];
       };
     }[];
   }[];
@@ -121,6 +122,12 @@ export function inbound(payload: unknown): Inbound {
         ...(m.context?.id ? { replyTo: m.context.id } : {}),
       })),
     ),
-    statuses: values.flatMap((v) => each(v.statuses).map(({ id, status }) => ({ id, status }))),
+    statuses: values.flatMap((v) =>
+      each(v.statuses).map(({ id, status, timestamp }) => ({
+        id,
+        status,
+        ...(Number(timestamp) > 0 ? { at: Number(timestamp) * 1000 } : {}),
+      })),
+    ),
   };
 }

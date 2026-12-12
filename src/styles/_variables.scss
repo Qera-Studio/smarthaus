@@ -36,6 +36,10 @@ $brown-200: #d8c7ac; // oat
 $brown-100: #f0e9dd; // linen
 $brown-50: #f8f5f0; // porcelain
 
+// The one colour outside the ramp: the chat's "someone is here" dot, which
+// readers expect green. 7.3:1 on espresso; always beside words that say it.
+$status-online: #6fae7b;
+
 // --- L0: Spacing (8px base rhythm) ------------------------------------------
 
 $space-1: 4px;

@@ -36,13 +36,31 @@ const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
     [9, "", true],
     [6, ":30", false],
   ],
-  // The chat box's: the on-duty staff member's alias, and closing time.
+  // The chat box's: the on-duty staff member's alias, times and days.
   online: [["Sara"]],
+  awayNow: [["Sara"]],
   title: [["Sara"]],
-  here: [["6pm"]],
-  intro: [["Sara"]],
-  lead: [["Sara"]],
-  sent: [["Sara"]],
+  status: [["6pm"]],
+  statusAway: [["9am tomorrow"]],
+  hello: [["Sara"]],
+  hereToday: [["6pm"]],
+  backAt: [["9am tomorrow"]],
+  when: [
+    ["9am", 0, "Monday"],
+    ["9am", 1, "Monday"],
+    ["9am", 3, "Monday"],
+  ],
+  awayTitle: [["Sara", "9am tomorrow"]],
+  awaySub: [["Sara"]],
+  sentAt: [["15:03"]],
+  seenBy: [["Sara", "15:03"]],
+  keep: [["Sara"]],
+  waText: [["Sara", "AB12CD"]],
+  doneWhatsapp: [["Sara"]],
+  doneEmail: [["Sara"]],
+  declined: [["Sara"]],
+  subject: [["Sara"]],
+  body: [["Sara", "Yes, we install there."]],
 };
 
 type Leaf = { path: string; value: string };
@@ -86,6 +104,8 @@ const functions = (value: unknown, path = ""): string[] =>
 const ARABIC = /[؀-ۿ]/;
 /** The Arabic table's own Latin: the brand's name, and the toggle's English. */
 const LATIN_IN_ARABIC = new Set(["intl", "otherLanguage.name", "otherLanguage.locale"]);
+/** Examples of what to type, a number and an address: the same in either language. */
+const EXAMPLES = new Set(["chat.capture.placeholderWhatsapp", "chat.capture.placeholderEmail"]);
 
 describe("the interface's words", () => {
   it("has samples for every phrase that takes arguments, so each one is said here", () => {
@@ -109,7 +129,7 @@ describe("the interface's words", () => {
 
   it("says every Arabic word in Arabic, with Latin only for the brand's name", () => {
     for (const { path, value } of leaves(ui("ar"))) {
-      if (LATIN_IN_ARABIC.has(path)) continue;
+      if (LATIN_IN_ARABIC.has(path) || EXAMPLES.has(path)) continue;
       expect([path, ARABIC.test(value)]).toEqual([path, true]);
       // A phrase's output carries the English samples it was given.
       if (path.includes("(")) continue;
@@ -123,7 +143,7 @@ describe("the interface's words", () => {
   it("leaves no Arabic string the same as its English", () => {
     const en = new Map(leaves(ui("en")).map(({ path, value }) => [path, value]));
     for (const { path, value } of leaves(ui("ar")))
-      expect([path, value]).not.toEqual([path, en.get(path)]);
+      if (!EXAMPLES.has(path)) expect([path, value]).not.toEqual([path, en.get(path)]);
   });
 
   it("speaks in the site's voice: no em dash and no exclamation mark", () => {

@@ -678,6 +678,8 @@ Before adding any dependency, answer:
 
 **`lucide-react`** (2026-11-15, Shivanshu's call for the solution pages' icons). ISC licence, maintained, no data flow, no CSP change. Server Components only: each icon is an inline SVG in the HTML, so it ships no JavaScript, and only the icons `src/components/Solution/icons.ts` imports are bundled.
 
+**`@anthropic-ai/sdk`** (2026-12-12, Shivanshu's call for the chat box's Arabic translation, Claude Opus 5.5). Apache-2.0, Anthropic's own, maintained. Server only, in `src/lib/translate.ts`: no client JavaScript, no CSP change. It touches user data: with `ANTHROPIC_API_KEY` set, every chat message goes to Anthropic, so the privacy policy names Anthropic and `scripts/legal-accuracy.mjs` fails the build without that row.
+
 ### three.js — the ban, and why it was lifted for the hero only
 
 three.js was on the list above, and the ban was lifted for one component, the

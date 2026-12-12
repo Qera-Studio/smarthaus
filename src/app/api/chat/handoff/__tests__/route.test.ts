@@ -2,13 +2,11 @@
  * @jest-environment node
  */
 
-// "Carry on in WhatsApp" as a visitor's browser, or a script, reaches it.
+// "Want the reply after you close this page?" as a visitor's browser, or a script, reaches it.
 import { randomUUID } from "node:crypto";
 import { chatFromEnv, post } from "../../../../../lib/chat";
 import { GET } from "../../route";
 import { POST } from "../route";
-
-jest.mock("../../../../../sanity/content", () => ({ getSettings: jest.fn() }));
 
 const STAFF = "971500000001";
 const VISITOR = "971543755150";
@@ -28,7 +26,7 @@ function handOff(body: unknown, ip = freshIp()) {
 
 /** A chat in progress, as the box would have started it. */
 async function startChat(locale: "en" | "ar" = "en") {
-  const result = await post(chatFromEnv()!, { text: "hello", page: "/", locale }, true);
+  const result = await post(chatFromEnv()!, { text: "hello", page: "/", locale });
   if (!result.ok) throw new Error("expected the chat to start");
   sent.length = 0;
   return result.id;
@@ -47,6 +45,9 @@ beforeEach(() => {
     CHAT_STAFF_NUMBER: STAFF,
     CHAT_ALIAS: "Sara",
     CHAT_ALIAS_AR: "سارة",
+    // The forms' email settings, which replies by email go out with.
+    RESEND_API_KEY: "re_test",
+    LEAD_FROM_EMAIL: "hello@send.smarthaus.ae",
   };
   for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "VERCEL"]) delete process.env[name];
   delete (globalThis as { chatMemory?: unknown }).chatMemory;
@@ -150,6 +151,70 @@ describe("POST /api/chat/handoff", () => {
     expect(errors).toHaveBeenCalledWith("[chat] hand-off failed", expect.any(Error));
   });
 
+  describe("by email", () => {
+    const view = async (id: string) =>
+      (
+        await GET(
+          new Request(`https://smarthaus.ae/api/chat?id=${id}`, {
+            headers: { "x-forwarded-for": freshIp() },
+          }),
+        )
+      ).json();
+
+    it("takes the address, writes to nobody, and shows the box the reply will come by email", async () => {
+      const id = await startChat();
+      const response = await handOff({ id, email: "amal@example.com" });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: true });
+      expect(sent).toHaveLength(0);
+      const shown = await view(id);
+      expect(shown.email).toBe(true);
+      expect(shown.messages.at(-1)).toMatchObject({ from: "note", text: "email" });
+      expect(JSON.stringify(shown)).not.toContain("amal@example.com");
+    });
+
+    it("answers 404 for a chat that does not exist", async () => {
+      expect((await handOff({ id: randomUUID(), email: "amal@example.com" })).status).toBe(404);
+    });
+
+    it.each(["RESEND_API_KEY", "LEAD_FROM_EMAIL"])(
+      "answers 502 failed without %s, rather than promise a reply that cannot go",
+      async (name) => {
+        delete process.env[name];
+        const id = await startChat();
+        const response = await handOff({ id, email: "amal@example.com" });
+        expect(response.status).toBe(502);
+        expect(await response.json()).toEqual({ error: "failed" });
+        expect((await view(id)).email).toBe(false);
+        // A number still goes: it needs no email.
+        expect((await handOff({ id, phone: "054 375 5150" })).status).toBe(200);
+      },
+    );
+
+    it.each([
+      ["an address without a domain", "amal@"],
+      ["a word", "amal"],
+      ["an empty address", ""],
+      ["an address over 254 characters", `${"a".repeat(64)}@${"b".repeat(186)}.com`],
+      ["an address that is not a string", 42],
+    ])("answers 400 invalid to %s", async (_name, email) => {
+      const id = await startChat();
+      const response = await handOff({ id, email });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "invalid" });
+      expect((await view(id)).email).toBe(false);
+    });
+
+    it("counts against the same three an hour as a number", async () => {
+      const ip = "198.19.3.4";
+      await handOff({ id: await startChat(), phone: "054 375 5150" }, ip);
+      await handOff({ id: await startChat(), email: "a@example.com" }, ip);
+      await handOff({ id: await startChat(), email: "b@example.com" }, ip);
+      const response = await handOff({ id: await startChat(), email: "c@example.com" }, ip);
+      expect(response.status).toBe(429);
+    });
+  });
+
   describe("numbers and bodies it refuses", () => {
     it.each([
       ["a UK number", "+44 20 7946 0958"],
@@ -158,16 +223,16 @@ describe("POST /api/chat/handoff", () => {
       ["letters", "call me"],
       ["an empty number", ""],
       ["a number over 24 characters", `054 375 5150${" ".repeat(13)}`],
-    ])("answers 400 phone to %s, and writes to nobody", async (_name, phone) => {
+    ])("answers 400 invalid to %s, and writes to nobody", async (_name, phone) => {
       const id = await startChat();
       const response = await handOff({ id, phone });
       expect(response.status).toBe(400);
-      expect(await response.json()).toEqual({ error: "phone" });
+      expect(await response.json()).toEqual({ error: "invalid" });
       expect(sent).toHaveLength(0);
     });
 
     it.each([
-      ["no number", { id: randomUUID() }],
+      ["neither a number nor an email", { id: randomUUID() }],
       ["no chat id", { phone: "054 375 5150" }],
       ["a chat id that is not one of ours", { id: "chat:1:m", phone: "054 375 5150" }],
       ["JSON that is not an object", ["054 375 5150"]],

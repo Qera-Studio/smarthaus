@@ -39,6 +39,14 @@ export const PROCESSORS = [
     name: "Cloudflare Turnstile",
     evidence: ({ text }) => text("next.config.ts").includes("challenges.cloudflare.com"),
   },
+  // The chat box (src/lib/chat.ts) is always mounted, but sends nothing to
+  // either until its credentials are set, so they are the evidence: setting
+  // them in Vercel before the policy names both fails that deploy.
+  { name: "Meta (WhatsApp Business Platform)", evidence: ({ env }) => env("WHATSAPP_TOKEN") },
+  { name: "Upstash", evidence: ({ env }) => env("KV_REST_API_URL") },
+  // Its translator (src/lib/translate.ts) sends every chat message to Claude
+  // once the key is set.
+  { name: "Anthropic", evidence: ({ env }) => env("ANTHROPIC_API_KEY") },
 ];
 
 /** Sentences the policy promises while a tool is wired in. */
@@ -60,7 +68,12 @@ export const PROMISES = [
   },
 ];
 
-export function evidenceFor(root) {
+/**
+ * What the repo at `root` installs, and which settings the build has.
+ * @param {string} root
+ * @param {Record<string, string | undefined>} [vars]
+ */
+export function evidenceFor(root, vars = process.env) {
   const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   return {
@@ -70,6 +83,7 @@ export function evidenceFor(root) {
       const full = path.join(root, rel);
       return existsSync(full) ? readFileSync(full, "utf8") : "";
     },
+    env: (name) => Boolean(vars[name]),
   };
 }
 

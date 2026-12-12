@@ -18,21 +18,27 @@ export function WhatsAppLink({
   number,
   className,
   label,
+  text,
+  onClick,
   children,
 }: {
   /** Digits only, from the site settings. */
   number: string;
   className?: string;
   label?: string;
+  /** The message to start with, in place of the page's. */
+  text?: string | undefined;
+  onClick?: () => void;
   children: ReactNode;
 }) {
   const { href, locale, t } = usePage();
   return (
     <a
       className={className}
-      href={whatsappLink(number, pageMessage(href, locale))}
+      href={whatsappLink(number, text ?? pageMessage(href, locale))}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onClick}
       aria-label={label === undefined ? undefined : label + t.newTab}
     >
       {children}
