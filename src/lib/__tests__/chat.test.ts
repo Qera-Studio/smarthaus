@@ -483,7 +483,7 @@ describe("handOff: carrying on in WhatsApp", () => {
     expect(view?.messages).toHaveLength(1);
   });
 
-  it("relays the visitor's WhatsApp answer as a chat of its own, named with the web chat", async () => {
+  it("relays the visitor's WhatsApp answer as a chat of its own, naming the web chat as unverified", async () => {
     const s = setup();
     const { id } = await start(s);
     await handOff(s.chat, id, `+${VISITOR}`);
@@ -491,10 +491,37 @@ describe("handOff: carrying on in WhatsApp", () => {
     const [lead, text] = (s.last().message as { params: string[] }).params;
     expect(lead).toMatch(
       new RegExp(
-        `^#[0-9A-F]{4} · on WhatsApp, \\+${VISITOR}, carrying on #${id.slice(0, 4).toUpperCase()}$`,
+        `^#[0-9A-F]{4} · on WhatsApp, \\+${VISITOR}, number given in #${id.slice(0, 4).toUpperCase()}, not verified$`,
       ),
     );
     expect(text).toBe("Hi Sara, it's me from the website");
+  });
+
+  it("keeps every web chat that gave the same number, so a later one cannot replace the first", async () => {
+    const s = setup();
+    const first = await start(s, "from the first visitor");
+    const second = await start(s, "from someone else");
+    await handOff(s.chat, first.id, `+${VISITOR}`);
+    await handOff(s.chat, second.id, `+${VISITOR}`);
+    await receive(s.chat, visitorSays("Hi"));
+    const [lead] = (s.last().message as { params: string[] }).params;
+    const [a, b] = [first.id, second.id].map((id) => id.slice(0, 4).toUpperCase());
+    expect(lead).toMatch(new RegExp(`, number given in #${a}, #${b}, not verified$`));
+  });
+
+  it("names at most the last three web chats that gave the number", async () => {
+    const s = setup();
+    const ids: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const { id } = await start(s, `visitor ${i}`);
+      await handOff(s.chat, id, `+${VISITOR}`);
+      ids.push(id.slice(0, 4).toUpperCase());
+    }
+    await receive(s.chat, visitorSays("Hi"));
+    const [lead] = (s.last().message as { params: string[] }).params;
+    expect(lead).toMatch(
+      new RegExp(`, number given in #${ids.slice(1).join(", #")}, not verified$`),
+    );
   });
 
   it("never shows the web chat what was written from the number it was given", async () => {
