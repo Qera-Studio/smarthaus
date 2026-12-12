@@ -152,8 +152,8 @@ export async function takeRevealOff(target: Pick<Page, "addInitScript">) {
 /*
  * ## The splash is seen unless a spec asks for it
  *
- * The first full load in a tab shows the loading splash over the page for up
- * to 2.5s (src/lib/splash-boot.ts). Every test is a first load, so every test
+ * The first full load in a tab covers the page with the loading splash until
+ * the page is ready, for up to 5s (src/lib/splash-boot.ts). Every test is a first load, so every test
  * would wait behind it, and any test that reads what is on screen by point or
  * by pixel would read the splash. Each page therefore starts with the splash
  * marked as seen in sessionStorage, through the same key the product reads.

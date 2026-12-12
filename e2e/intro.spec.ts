@@ -243,14 +243,15 @@ test.describe("the homepage opening", () => {
     test.use({ splash: true });
 
     // A paused animation at its start still fires animationstart, so the
-    // proof is where the title's fade stands as the splash starts leaving:
-    // at its very start, held, however long the splash was up.
-    test("holds at its start until the splash starts leaving", async ({ page }) => {
+    // proof is where the title's fade stands as the splash lets the page
+    // through: at its very start, held, however long the splash was up. A
+    // page ready inside the grace goes from show to done with no fade.
+    test("holds at its start until the splash lets the page through", async ({ page }) => {
       await page.addInitScript(() => {
         new MutationObserver(() => {
           const w = window as unknown as { __held?: number | null };
-          if (w.__held !== undefined || document.documentElement.dataset.splash !== "leaving")
-            return;
+          const state = document.documentElement.dataset.splash;
+          if (w.__held !== undefined || !state || state === "show") return;
           const fade = document.querySelector("h1 span")?.getAnimations()[0];
           w.__held = fade ? Number(fade.currentTime) : null;
         }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-splash"] });

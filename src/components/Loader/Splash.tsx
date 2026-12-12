@@ -1,4 +1,5 @@
 import { Loader } from "./Loader";
+import { SplashReady } from "./SplashReady";
 import styles from "./Splash.module.scss";
 
 /**
@@ -15,11 +16,14 @@ import styles from "./Splash.module.scss";
  * never flashes it, and a visitor without JavaScript never sees an overlay
  * that nothing could take down.
  *
- * Everything that moves is driven by that script: the bar's length through
- * `--splash-progress` on <html>, the percentage through `#splash-pct`, and the
- * exit through `data-splash` going to `leaving` (the fade) and then `done`.
- * The progress is real: fonts ready and the `load` event, with a floor and a
- * cap. This component renders no script of its own.
+ * Everything that moves is driven by that script: whether the loader shows
+ * at all (`data-splash-busy`, only when the page takes longer than its grace),
+ * the bar's length through `--splash-progress` on <html>, the percentage
+ * through `#splash-pct`, and the exit through `data-splash` going to
+ * `leaving` (the fade) and then `done`, or straight to `done` when it never
+ * showed. The progress is real: the share of the checks the page is ready
+ * by, one of which, hydration, SplashReady reports. This component renders no
+ * script of its own.
  *
  * ## Never removed from the DOM
  *
@@ -31,8 +35,8 @@ import styles from "./Splash.module.scss";
  * ## Accessibility
  *
  * The overlay is `aria-hidden`; nothing inside is focusable, so it cannot
- * trap the keyboard. Under prefers-reduced-motion the bar and count show
- * complete rather than moving, and the splash still leaves when the page is
+ * trap the keyboard. Under prefers-reduced-motion the bar and count step to
+ * each share rather than easing, and the splash still leaves when the page is
  * ready.
  */
 
@@ -41,6 +45,7 @@ export function Splash({ label }: { label?: string }) {
     // An id rather than a module class as the script's hook: module class
     // names are hashed at build time and the script is a string.
     <div id="splash" className={styles.splash} aria-hidden="true">
+      <SplashReady />
       <div className={styles.centre}>
         <Loader label={label} />
       </div>
