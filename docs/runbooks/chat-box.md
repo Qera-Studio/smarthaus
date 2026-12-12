@@ -79,10 +79,12 @@ remove `CHAT_ALIAS` and redeploy.
 - Text only. A photo or voice note gets "Only text reaches the website chat."
 - When a visitor gives their number, you get "#3F2A · asked to carry on in
   WhatsApp, +971…". The chat number writes to them as your alias. Their
-  answer arrives as a chat of its own, "#7C10 · on WhatsApp, +971…, carrying
-  on #3F2A": swipe that one to reply on their WhatsApp. Replies to `#3F2A`
-  stay in the box on the site. The two are kept apart because the site cannot
-  check that the number typed in belongs to the person in the box.
+  answer arrives as a chat of its own, "#7C10 · on WhatsApp, +971…, number
+  given in #3F2A, not verified": swipe that one to reply on their WhatsApp.
+  Replies to `#3F2A` stay in the box on the site. The two are kept apart, and
+  marked not verified, because anyone can type any number: before going on
+  from what was said in `#3F2A`, check it is the same person. If more than
+  one chat gave the number, all of them are named.
 - Anyone who writes to the chat number directly arrives the same way, marked
   "on WhatsApp".
 - Out of hours the box is hidden, but a chat you answered in the last 30
