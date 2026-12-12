@@ -130,10 +130,12 @@ describe("the rules", () => {
       "",
       ["ANTHROPIC_API_KEY"],
     );
-    expect(problems(published(), today)).not.toContain(missing);
-    expect(problems(published(), keyed)).toContain(missing);
-    const named = JSON.parse(JSON.stringify(published()).replace('"Sanity"', '"Anthropic"'));
-    expect(problems(named, keyed)).not.toContain(missing);
+    expect(problems(published(), keyed)).toEqual([]);
+    const unnamed = JSON.parse(
+      JSON.stringify(published()).replace('"Anthropic (Claude)"', '"Someone"'),
+    );
+    expect(problems(unnamed, today)).toEqual([]);
+    expect(problems(unnamed, keyed)).toEqual([missing]);
   });
 
   it("fails when an installed processor is still listed as planned", () => {

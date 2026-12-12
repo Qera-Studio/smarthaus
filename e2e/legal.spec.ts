@@ -317,8 +317,30 @@ test.describe("/privacy says what the build does", () => {
     await page.goto("/privacy");
   });
 
-  test("prints version 1.0.0", async ({ page }) => {
-    await expect(page.locator("main")).toContainText("1.0.0");
+  test("prints version 1.1.0", async ({ page }) => {
+    await expect(page.locator("main")).toContainText("1.1.0");
+  });
+
+  test("lists the chat box's Meta, Upstash and Anthropic among the providers in use", async ({
+    page,
+  }) => {
+    const current = page.getByRole("table", { name: /currently processing/i });
+    const planned = page.getByRole("table", { name: /planned but not yet/i });
+    for (const name of ["Meta (WhatsApp Business Platform)", "Upstash", "Anthropic (Claude)"]) {
+      await expect(current.getByRole("rowheader", { name })).toHaveCount(1);
+      await expect(planned.getByRole("rowheader", { name })).toHaveCount(0);
+    }
+  });
+
+  test("says how long chats are kept, and that a person answers every message", async ({
+    page,
+  }) => {
+    const main = page.locator("main");
+    await expect(main).toContainText(
+      "kept on our chat server for seven days after the last message",
+    );
+    await expect(main).toContainText("a person reads and answers every message");
+    await expect(main).toContainText("Chats in the chat box");
   });
 
   test("lists Resend among the providers in use, and not among the planned ones", async ({
