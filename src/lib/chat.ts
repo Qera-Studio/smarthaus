@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { Resend } from "resend";
+import { ui } from "../content/ui";
 import {
-  GRACE_MS,
+  EMAIL_NOTE,
   HANDOFF_NOTE,
   MAX_TEXT,
+  refOf,
   type ChatView,
   type From,
   type Message,
@@ -10,6 +13,7 @@ import {
 } from "./chat-shared";
 import { fields, memoryRedis, upstash, type Command, type Redis } from "./chat-store";
 import type { Locale } from "./locale";
+import { isArabic, translatorFromEnv, type Translator } from "./translate";
 import { cloudApi, type Inbound, type Send } from "./whatsapp";
 
 /**
@@ -23,11 +27,11 @@ import { cloudApi, type Inbound, type Send } from "./whatsapp";
  * the only lines it adds itself are notes, which the box shows as its own.
  */
 
-export { GRACE_MS, HANDOFF_NOTE, MAX_TEXT };
+export { EMAIL_NOTE, HANDOFF_NOTE, MAX_TEXT };
 export type { ChatView, From, Message, Tick };
 
 export const MAX_MESSAGES = 60;
-/** ponytail: retention is still to decide (2.1.0.md); seven days is the example given there. */
+/** Seven days from a chat's last message (Shivanshu, 2026-12-12), as the privacy policy says. */
 const TTL = 7 * 24 * 60 * 60;
 /** Meta's customer service window: free text only within 24 hours of their last message. */
 const WINDOW_MS = 24 * 60 * 60_000;
@@ -36,17 +40,26 @@ export const AMBIGUOUS_MS = 30 * 60_000;
 
 /** The approved templates, for when the window is shut. Their wording: docs/runbooks/chat-box.md. */
 export const STAFF_TEMPLATE = "website_chat";
+/** The same, for a message Claude translated: the original, then the English. */
+export const STAFF_TRANSLATED_TEMPLATE = "website_chat_translated";
 export const HANDOFF_TEMPLATE = "chat_handoff";
+
+/** An email to a visitor who asked for the reply that way. */
+export type Mail = (to: string, subject: string, text: string) => Promise<void>;
 
 export type Chat = {
   redis: Redis;
   send: Send;
+  /** Absent while the forms' email settings are: no reply goes by email then. */
+  mail?: Mail;
   /** The on-duty staff member's WhatsApp, digits only. */
   staff: string;
   /** The name the visitor knows them by. Never their own. */
   alias: Record<Locale, string>;
   appSecret: string;
   now: () => number;
+  /** Absent without an Anthropic key: nothing is translated then. */
+  translator?: Translator;
 };
 
 const key = {
@@ -73,8 +86,8 @@ const expire = (id: string): Command[] =>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export const isChatId = (id: unknown): id is string => typeof id === "string" && UUID.test(id);
 
-/** How staff tell chats apart on their phone: the id's first four characters. */
-const ref = (id: string) => `#${id.slice(0, 4).toUpperCase()}`;
+/** How staff tell chats apart on their phone. */
+const ref = (id: string) => `#${refOf(id)}`;
 
 const shared = globalThis as { chatMemory?: Redis };
 
@@ -93,6 +106,7 @@ export function chatFromEnv(env: NodeJS.ProcessEnv = process.env): Chat | null {
   const url = env.KV_REST_API_URL;
   const kvToken = env.KV_REST_API_TOKEN;
   if (!(url && kvToken) && env.VERCEL) return null;
+  const translator = translatorFromEnv(env);
   return {
     redis: url && kvToken ? upstash(url, kvToken) : (shared.chatMemory ??= memoryRedis()),
     send: cloudApi(token, phoneNumberId),
@@ -100,18 +114,78 @@ export function chatFromEnv(env: NodeJS.ProcessEnv = process.env): Chat | null {
     alias: { en: alias, ar: env.CHAT_ALIAS_AR || alias },
     appSecret,
     now: Date.now,
+    ...(env.RESEND_API_KEY && env.LEAD_FROM_EMAIL
+      ? { mail: resendMail(env.RESEND_API_KEY, env.LEAD_FROM_EMAIL, env.LEAD_EMAIL) }
+      : {}),
+    ...(translator ? { translator } : {}),
   };
 }
+
+/** From the forms' send-only address; an answer to it reaches the leads inbox. */
+const resendMail =
+  (apiKey: string, from: string, replyTo: string | undefined): Mail =>
+  async (to, subject, text) => {
+    const { error } = await new Resend(apiKey).emails.send({
+      from: `Smarthaus <${from}>`,
+      to,
+      subject,
+      text,
+      ...(replyTo ? { replyTo } : {}),
+    });
+    // The SDK answers a refusal instead of throwing it.
+    if (error) throw new Error(`${error.name}: ${error.message}`);
+  };
 
 const parse = (stored: unknown) =>
   ((stored as string[] | null) ?? []).map((s) => JSON.parse(s) as Message);
 
+/** What staff need of a visitor's message: its English, and the language to answer in. */
+type Understood = { english: string | null; speaks: Locale | null; lead: string };
+
+/**
+ * Every visitor message goes past Claude, which alone can tell Arabic typed in
+ * Latin letters. When that fails, the script is the only clue left. A message
+ * that says nothing of its language (a number, an address, a failed reading
+ * of Latin letters) leaves `speaks` as it was.
+ */
+async function understand(chat: Chat, text: string): Promise<Understood> {
+  if (!chat.translator) return { english: null, speaks: null, lead: "" };
+  const reading = await chat.translator.read(text);
+  if (reading) {
+    return { english: reading.english, speaks: reading.replyIn, lead: "" };
+  }
+  const arabic = isArabic(text);
+  return {
+    english: null,
+    speaks: arabic ? "ar" : null,
+    lead: arabic ? " · Arabic, translation failed" : "",
+  };
+}
+
+/** Each of a translated template's two values: two of them have to fit Meta's 1024. */
+const TEMPLATE_PART = 400;
+const clip = (text: string) => {
+  const chars = Array.from(text);
+  return chars.length > TEMPLATE_PART ? `${chars.slice(0, TEMPLATE_PART - 1).join("")}…` : text;
+};
+
 /**
  * Relays one line to staff: as text while their window is open, else as the
- * template. Maps Meta's id for it back to the message, for its ticks and for a
- * swipe-reply. A refusal marks the message failed rather than throwing.
+ * template. Both read "New website message (lead)", two empty lines, then the
+ * text, or for a translated message the original and the English, each under
+ * its label; the template adds a closing line, since Meta refuses one that
+ * ends on a parameter. Maps Meta's id for it back to the message, for its
+ * ticks and for a swipe-reply. A refusal marks the message failed rather than
+ * throwing.
  */
-async function toStaff(chat: Chat, id: string, messageId: string, lead: string, text: string) {
+async function toStaff(
+  chat: Chat,
+  id: string,
+  messageId: string,
+  lead: string,
+  text: string,
+  english: string | null = null,
+) {
   const [staffAt, last] = await chat.redis([
     ["GET", key.staffAt],
     ["GET", key.staffLast],
@@ -121,8 +195,18 @@ async function toStaff(chat: Chat, id: string, messageId: string, lead: string, 
     const wamid = await chat.send(
       chat.staff,
       open
-        ? { text: `${lead}\n${text}` }
-        : { template: STAFF_TEMPLATE, language: "en", params: [lead, text] },
+        ? {
+            text: `New website message (${lead})\n\n\n${
+              english ? `Original text:\n${text}\n\nTranslated text:\n${english}` : text
+            }`,
+          }
+        : english
+          ? {
+              template: STAFF_TRANSLATED_TEMPLATE,
+              language: "en",
+              params: [lead, clip(text), clip(english)],
+            }
+          : { template: STAFF_TEMPLATE, language: "en", params: [lead, text] },
     );
     const previous = typeof last === "string" ? last : null;
     await chat.redis([
@@ -141,36 +225,38 @@ async function toStaff(chat: Chat, id: string, messageId: string, lead: string, 
 }
 
 export type Posted =
-  | { ok: true; id: string; message: Message & { tick: Tick } }
-  | { ok: false; error: "closed" | "full" };
+  { ok: true; id: string; message: Message & { tick: Tick } } | { ok: false; error: "full" };
 
 /**
- * A visitor's message from the site. `open` is the business hours; past them
- * a chat goes on only while the staff member is still in it (GRACE_MS).
+ * A visitor's message from the site, at any hour: out of hours it waits on
+ * staff's phone for the morning, and the box says when that is.
  */
 export async function post(
   chat: Chat,
   input: { id?: string | undefined; text: string; page: string; locale: Locale },
-  open: boolean,
 ): Promise<Posted> {
   const id = isChatId(input.id) ? input.id : randomUUID();
   const [stored] = await chat.redis([["LRANGE", key.messages(id), 0, -1]]);
   const messages = parse(stored);
-  const lastStaff = messages.findLast((m) => m.from === "staff")?.at ?? -Infinity;
-  if (!open && chat.now() - lastStaff > GRACE_MS) return { ok: false, error: "closed" };
   if (messages.length >= MAX_MESSAGES) return { ok: false, error: "full" };
 
   const message: Message = { id: randomUUID(), from: "user", text: input.text, at: chat.now() };
   const first = messages.length === 0;
+  const { english, speaks, lead } = await understand(chat, input.text);
   await chat.redis([
     ...(first ? [["HSET", key.info(id), "page", input.page, "locale", input.locale]] : []),
+    ...(speaks ? [["HSET", key.info(id), "speaks", speaks]] : []),
     ["RPUSH", key.messages(id), JSON.stringify(message)],
     ...expire(id),
   ]);
-  const lead = first
-    ? `${ref(id)} · new chat on smarthaus.ae${input.page}${input.locale === "ar" ? " (Arabic site)" : ""}`
-    : ref(id);
-  const sent = await toStaff(chat, id, message.id, lead, input.text);
+  const sent = await toStaff(
+    chat,
+    id,
+    message.id,
+    `smarthaus.ae${input.page}${lead}`,
+    input.text,
+    english,
+  );
   return { ok: true, id, message: { ...message, tick: sent ? "sent" : "failed" } };
 }
 
@@ -191,12 +277,17 @@ export async function read(chat: Chat, id: string): Promise<ChatView | null> {
   const messages = parse(stored);
   if (!messages.length) return null;
   const flags = fields(ticks);
-  const lastStaff = messages.findLastIndex((m) => m.from === "staff");
   return {
     whatsapp: Boolean(fields(info).handoff),
-    messages: messages.map((m, i) =>
-      m.from === "user" ? { ...m, tick: tick(flags, m.id, i < lastStaff) } : m,
-    ),
+    email: Boolean(fields(info).email),
+    messages: messages.map((m, i) => {
+      if (m.from !== "user") return m;
+      const answer = messages.find((n, j) => j > i && n.from === "staff");
+      const shown = tick(flags, m.id, answer !== undefined);
+      if (shown !== "read") return { ...m, tick: shown };
+      // Seen when the receipt says, or by the time of the reply that answered it.
+      return { ...m, tick: shown, seenAt: Number(flags[`${m.id}.read`]) || answer!.at };
+    }),
   };
 }
 
@@ -247,6 +338,32 @@ export async function handOff(
   return "sent";
 }
 
+/**
+ * The visitor wants the reply by email, after hours: each staff reply to this
+ * chat then goes to the address as well. Once per chat. Nobody has shown the
+ * address is theirs, as with a number, but only staff's answer to what was
+ * asked goes there, as from any contact form.
+ */
+export async function replyByEmail(
+  chat: Chat,
+  id: string,
+  email: string,
+): Promise<"sent" | "missing"> {
+  const [stored, info] = await chat.redis([
+    ["LRANGE", key.messages(id), 0, -1],
+    ["HGETALL", key.info(id)],
+  ]);
+  if (!parse(stored).length) return "missing";
+  if (fields(info).email) return "sent";
+  const note: Message = { id: randomUUID(), from: "note", text: EMAIL_NOTE, at: chat.now() };
+  await chat.redis([
+    ["HSET", key.info(id), "email", email],
+    ["RPUSH", key.messages(id), JSON.stringify(note)],
+    ...expire(id),
+  ]);
+  return "sent";
+}
+
 /** Said to staff, never to a visitor. Their window is open: they have just written. */
 async function tellStaff(chat: Chat, text: string) {
   await chat.send(chat.staff, { text }).catch(() => {});
@@ -277,16 +394,30 @@ async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
     );
   }
   const id = (swipedId ?? lastId)!;
-  const message: Message = { id: randomUUID(), from: "staff", text: m.text, at: chat.now() };
-  const [, info] = await chat.redis([
-    ["RPUSH", key.messages(id), JSON.stringify(message)],
-    ["HGETALL", key.info(id)],
-    ...expire(id),
-  ]);
-  const { phone, waAt } = fields(info);
+  const [info] = await chat.redis([["HGETALL", key.info(id)]]);
+  const { phone, waAt, email, locale, speaks } = fields(info);
+  const arabic = speaks === "ar" && chat.translator ? await chat.translator.toArabic(m.text) : null;
+  const message: Message = {
+    id: randomUUID(),
+    from: "staff",
+    text: arabic ?? m.text,
+    at: chat.now(),
+    ...(arabic ? { translated: true as const } : {}),
+  };
+  await chat.redis([["RPUSH", key.messages(id), JSON.stringify(message)], ...expire(id)]);
+  // Away from the box, the label travels inside the text.
+  const out = arabic ? `${arabic}\n\n${ui("ar").chat.translated}` : m.text;
   if (phone && chat.now() - Number(waAt ?? 0) < WINDOW_MS) {
-    await chat.send(phone, { text: m.text }).catch((error: unknown) => {
+    await chat.send(phone, { text: out }).catch((error: unknown) => {
       console.error("[chat] reply to visitor's WhatsApp failed", error);
+    });
+  }
+  if (email && chat.mail) {
+    const language: Locale = arabic || locale === "ar" ? "ar" : "en";
+    const words = ui(language).chat.email;
+    const alias = chat.alias[language];
+    await chat.mail(email, words.subject(alias), words.body(alias, out)).catch((error: unknown) => {
+      console.error("[chat] reply by email failed", error);
     });
   }
 }
@@ -304,9 +435,11 @@ async function fromVisitor(chat: Chat, m: Inbound["messages"][number]) {
   ]);
   const id = typeof known === "string" ? known : randomUUID();
   const message: Message = { id: randomUUID(), from: "user", text: m.text, at: chat.now() };
+  const { english, speaks, lead } = await understand(chat, m.text);
   await chat.redis([
     ...(known ? [] : [["HSET", key.info(id), "page", "WhatsApp", "locale", "en", "phone", m.from]]),
     ["HSET", key.info(id), "waAt", String(chat.now())],
+    ...(speaks ? [["HSET", key.info(id), "speaks", speaks]] : []),
     ["SET", key.visitor(m.from), id, "EX", TTL],
     ["RPUSH", key.messages(id), JSON.stringify(message)],
     ...expire(id),
@@ -314,19 +447,28 @@ async function fromVisitor(chat: Chat, m: Inbound["messages"][number]) {
   // Anyone can type any number, so this names where it was typed, not who answers.
   const given = (claims as string[]).slice(-3).join(", ");
   const note = given ? `, number given in ${given}, not verified` : "";
-  await toStaff(chat, id, message.id, `${ref(id)} · on WhatsApp, +${m.from}${note}`, m.text);
+  await toStaff(
+    chat,
+    id,
+    message.id,
+    `${ref(id)} · on WhatsApp, +${m.from}${note}${lead}`,
+    m.text,
+    english,
+  );
 }
 
 const TICKS = new Set(["delivered", "read", "failed"]);
 
 /** One webhook call: ticks first, then messages, each message once. */
 export async function receive(chat: Chat, { messages, statuses }: Inbound): Promise<void> {
-  for (const { id: wamid, status } of statuses) {
+  for (const { id: wamid, status, at } of statuses) {
     if (!TICKS.has(status)) continue;
     const [target] = await chat.redis([["GET", key.wamid(wamid)]]);
     if (typeof target !== "string") continue;
     const [id, messageId] = target.split(" ") as [string, string];
-    await chat.redis([["HSET", key.ticks(id), `${messageId}.${status}`, "1"], ...expire(id)]);
+    // When it happened, so the box can say when it was seen.
+    const when = String(at ?? chat.now());
+    await chat.redis([["HSET", key.ticks(id), `${messageId}.${status}`, when], ...expire(id)]);
   }
   for (const m of messages) {
     // Meta delivers at least once, so a retry is answered and dropped.

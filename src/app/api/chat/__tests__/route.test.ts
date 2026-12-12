@@ -5,17 +5,14 @@
 // The chat box's endpoint as a visitor's browser, or a script, reaches it.
 import { randomUUID } from "node:crypto";
 import { HONEYPOT_FIELD } from "../../../../lib/contact-fields";
-import { getSettings } from "../../../../sanity/content";
-import { GET, POST } from "../route";
-
-jest.mock("../../../../sanity/content", () => ({ getSettings: jest.fn() }));
+import { GET, maxDuration, POST } from "../route";
 
 const STAFF = "971500000001";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** Monday 12:00 in Dubai. */
 const MONDAY_NOON = Date.parse("2026-12-14T08:00:00Z");
-/** Monday 19:00 in Dubai, an hour after closing. */
-const MONDAY_EVENING = Date.parse("2026-12-14T15:00:00Z");
+/** Monday 22:00 in Dubai, four hours after closing. */
+const MONDAY_NIGHT = Date.parse("2026-12-14T18:00:00Z");
 
 let ipCounter = 0;
 const freshIp = () => `198.18.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
@@ -72,20 +69,10 @@ beforeEach(() => {
     sent.push(JSON.parse(String(init?.body)));
     return Response.json({ messages: [{ id: `wamid.${sent.length}` }] });
   });
-  jest.mocked(getSettings).mockResolvedValue({
-    contact: {
-      hours: {
-        days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-        opens: "09:00",
-        closes: "18:00",
-      },
-    },
-  } as never);
 });
 
 afterEach(() => {
   jest.restoreAllMocks();
-  jest.mocked(getSettings).mockReset();
   process.env = env;
 });
 
@@ -121,14 +108,13 @@ describe("POST /api/chat", () => {
         components: [
           {
             parameters: [
-              { text: `#${body.id.slice(0, 4).toUpperCase()} · new chat on smarthaus.ae/pricing` },
+              { text: "smarthaus.ae/pricing" },
               { text: "Do you install in Arabian Ranches?" },
             ],
           },
         ],
       },
     });
-    expect(getSettings).toHaveBeenCalledWith("en");
   });
 
   it("keeps a chat going under the id it gave out", async () => {
@@ -139,11 +125,10 @@ describe("POST /api/chat", () => {
     expect(view.messages.map((m: { text: string }) => m.text)).toEqual(["First", "Second"]);
   });
 
-  it("reads the hours in the visitor's language and tells staff the chat is from the Arabic site", async () => {
-    const response = await send(message("مرحبا", { page: "/", locale: "ar" }));
+  it("names the Arabic page a visitor wrote from, so staff can tell", async () => {
+    const response = await send(message("مرحبا", { page: "/ar/packages", locale: "ar" }));
     expect(response.status).toBe(200);
-    expect(getSettings).toHaveBeenCalledWith("ar");
-    expect(JSON.stringify(sent[0])).toContain("(Arabic site)");
+    expect(JSON.stringify(sent[0])).toContain('{"type":"text","text":"smarthaus.ae/ar/packages"}');
   });
 
   it("trims the visitor's text before it is stored or sent", async () => {
@@ -164,12 +149,11 @@ describe("POST /api/chat", () => {
     expect(view.messages[0].tick).toBe("failed");
   });
 
-  it("answers 409 after closing time, and nothing reaches staff", async () => {
-    now = MONDAY_EVENING;
+  it("takes a message after closing time too, and relays it at once", async () => {
+    now = MONDAY_NIGHT;
     const response = await send(message("Anyone there?"));
-    expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: "closed" });
-    expect(sent).toHaveLength(0);
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(1);
   });
 
   it("answers 429 full once a chat holds 60 messages, and relays no more", async () => {
@@ -200,7 +184,6 @@ describe("POST /api/chat", () => {
         },
       });
       expect(sent).toHaveLength(0);
-      expect(getSettings).not.toHaveBeenCalled();
       expect((await poll(body.id)).status).toBe(404);
     });
 
@@ -281,7 +264,7 @@ describe("GET /api/chat", () => {
     const response = await poll(id);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({ whatsapp: false, messages: [stored] });
+    expect(await response.json()).toEqual({ whatsapp: false, email: false, messages: [stored] });
   });
 
   it.each([
@@ -303,5 +286,11 @@ describe("GET /api/chat", () => {
     for (let i = 0; i < 40; i += 1) expect((await poll(id, ip)).status).toBe(404);
     expect((await poll(id, ip)).status).toBe(429);
     expect((await poll(id)).status).toBe(404);
+  });
+});
+
+describe("how long a call may run", () => {
+  it("allows 30 seconds, as a message waits up to 10 on its translation", () => {
+    expect(maxDuration).toBe(30);
   });
 });

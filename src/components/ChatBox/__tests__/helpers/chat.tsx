@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { HANDOFF_NOTE, type Message, type Tick } from "../../../../lib/chat-shared";
+import { EMAIL_NOTE, HANDOFF_NOTE, type Message, type Tick } from "../../../../lib/chat-shared";
 import type { Hours } from "../../../../lib/hours";
 import { ChatBox } from "../../ChatBox";
 
@@ -13,6 +13,8 @@ import { ChatBox } from "../../ChatBox";
 export const NUMBER = "971543755150";
 export const STORE = "smarthaus-chat";
 export const SEEN = "smarthaus-chat-seen";
+export const MOVED = "smarthaus-chat-moved";
+export const DECLINED = "smarthaus-chat-declined";
 export const MINUTE = 60_000;
 export const HOURS: Hours = {
   days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -27,8 +29,10 @@ export const EVENING = Date.parse("2026-12-14T15:00:00Z");
 export const SUNDAY = Date.parse("2026-12-20T08:00:00Z");
 /** 5:59pm, a minute before closing. */
 export const CLOSING = Date.parse("2026-12-14T13:59:00Z");
+/** Saturday at 7pm: Sunday is shut, so the next opening is Monday's. */
+export const SATURDAY_EVENING = Date.parse("2026-12-19T15:00:00Z");
 
-export type Shown = Message & { tick?: Tick };
+export type Shown = Message & { tick?: Tick; seenAt?: number };
 export type Body = Record<string, unknown>;
 export type Answer = { status?: number; json?: unknown } | "offline";
 
@@ -36,6 +40,7 @@ type Handler = (body: Body) => Answer | Promise<Answer>;
 export const server = {
   messages: [] as Shown[],
   whatsapp: false,
+  email: false,
   /** Answers every poll instead of the chat, while set. */
   poll: null as Answer | null,
   send: accept as Handler,
@@ -57,9 +62,12 @@ export function accept(body: Body): Answer {
   return { json: { id: body.id ?? "chat-1", message } };
 }
 
-export function handOver(): Answer {
-  server.whatsapp = true;
-  server.messages.push({ id: "note", from: "note", text: HANDOFF_NOTE, at: Date.now() });
+/** What lib/chat.ts does with a number or an address given after hours. */
+export function handOver(body: Body): Answer {
+  const byEmail = "email" in body;
+  server[byEmail ? "email" : "whatsapp"] = true;
+  const text = byEmail ? EMAIL_NOTE : HANDOFF_NOTE;
+  server.messages.push({ id: `note-${text}`, from: "note", text, at: Date.now() });
   return { json: { ok: true } };
 }
 
@@ -77,7 +85,9 @@ function respond(answer: Answer): Response {
 }
 
 const chat = () => ({
-  json: JSON.parse(JSON.stringify({ messages: server.messages, whatsapp: server.whatsapp })),
+  json: JSON.parse(
+    JSON.stringify({ messages: server.messages, whatsapp: server.whatsapp, email: server.email }),
+  ),
 });
 
 beforeEach(() => {
@@ -85,6 +95,7 @@ beforeEach(() => {
   localStorage.clear();
   server.messages = [];
   server.whatsapp = false;
+  server.email = false;
   server.poll = null;
   server.send = accept;
   server.handoff = handOver;
@@ -101,6 +112,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  Reflect.deleteProperty(window, "matchMedia");
   jest.useRealTimers();
   jest.restoreAllMocks();
   Reflect.deleteProperty(global, "fetch");
@@ -145,21 +157,25 @@ export async function mount(props: Partial<Props> = {}) {
 export const settle = () => act(async () => {});
 export const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
-export const launcher = () => screen.getByRole("button", { name: /Sara is online/ });
+export const launcher = () => screen.getByRole("button", { name: /^Sara is (online|away)/ });
 export const iconLink = () =>
   screen.getByRole("link", { name: "Message us on WhatsApp (opens in a new tab)" });
 export const dialog = () => screen.getByRole("dialog", { name: "You’re talking to Sara" });
 export const field = () => screen.getByRole("textbox", { name: "Your message" });
 export const sendButton = () => screen.getByRole("button", { name: "Send" });
 export const log = () => screen.getByRole("log", { name: "Messages" });
-export const carryOn = () => screen.queryByRole("button", { name: "Carry on in WhatsApp" });
 export const gets = () => requests.filter((r) => r.method === "GET").length;
 export const posts = (url = "/api/chat") =>
   requests.filter((r) => r.method === "POST" && r.url === url);
 export const bubble = (text: string) =>
   within(log()).getByText(text).closest<HTMLElement>("[data-from]")!;
-export const tickOf = (text: string) =>
-  within(bubble(text)).queryByRole("img")?.getAttribute("aria-label");
+/** The line under a message: Sending…, Sent · 12:00, Seen by Sara · 12:00, Not sent. */
+export const statusOf = (text: string) =>
+  bubble(text).querySelector(".meta, .retry")?.textContent ?? undefined;
+/** On a phone or tablet: no fine pointer. */
+export function touchScreen() {
+  window.matchMedia = ((query: string) => ({ matches: false, media: query })) as never;
+}
 
 export async function openBox() {
   fireEvent.click(launcher());

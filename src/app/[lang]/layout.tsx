@@ -15,6 +15,8 @@ import { Splash } from "../../components/Loader/Splash";
 import { SPLASH_BOOT_SCRIPT } from "../../lib/splash-boot";
 import { Consent } from "../../components/Consent";
 import { ScrollToTop } from "../../components/ScrollToTop";
+import { ChatBox } from "../../components/ChatBox";
+import { chatFromEnv } from "../../lib/chat";
 import { JsonLd, siteGraph } from "../../components/Schema";
 import { VisualEditing } from "next-sanity/visual-editing";
 import { getSettings } from "../../sanity/content";
@@ -167,6 +169,17 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           up, keyed off a height the banner publishes as --consent-block-size.
         */}
         <ScrollToTop />
+        {/*
+          The chat box, at any hour: out of hours it takes a question for the
+          morning. The WhatsApp link whenever the chat is off (src/lib/chat.ts,
+          chatFromEnv). After back-to-top, which it stacks above, and before
+          the consent banner.
+        */}
+        <ChatBox
+          hours={settings.contact.hours}
+          alias={chatFromEnv()?.alias[locale]}
+          whatsapp={settings.contact.whatsapp}
+        />
         {/*
           Last in the body, after the footer.
 

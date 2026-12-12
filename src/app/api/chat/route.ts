@@ -2,10 +2,8 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { chatFromEnv, isChatId, MAX_TEXT, post, read } from "../../../lib/chat";
 import { HONEYPOT_FIELD } from "../../../lib/contact-fields";
-import { isOpen } from "../../../lib/hours";
 import { LOCALES } from "../../../lib/locale";
 import { clientKey, createLimiter } from "../../../lib/rate-limit";
-import { getSettings } from "../../../sanity/content";
 
 /**
  * The chat box's two calls: GET reads a chat (the box polls it while open),
@@ -19,6 +17,9 @@ const pollLimiter = createLimiter({ capacity: 40, windowMs: 60_000 });
 const sendLimiter = createLimiter({ capacity: 20, windowMs: 10 * 60_000 });
 
 const MAX_BODY = 4096;
+
+/** Seconds a call may run: a message waits up to 10 on its translation (lib/translate.ts). */
+export const maxDuration = 30;
 
 const Body = z.object({
   id: z.string().optional(),
@@ -71,14 +72,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ id: randomUUID(), message }, { headers: noStore });
   }
 
-  // The browser decides when the box shows; the server decides what is sent.
-  const { contact } = await getSettings(input.locale);
-  const result = await post(chat, input, isOpen(contact.hours, new Date(chat.now())));
-  if (!result.ok) {
-    return Response.json(
-      { error: result.error },
-      { status: result.error === "closed" ? 409 : 429 },
-    );
-  }
+  const result = await post(chat, input);
+  if (!result.ok) return Response.json({ error: result.error }, { status: 429 });
   return Response.json({ id: result.id, message: result.message }, { headers: noStore });
 }

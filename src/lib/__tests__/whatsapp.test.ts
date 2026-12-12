@@ -213,7 +213,9 @@ describe("inbound", () => {
                     context: { from: "971400000000", id: "wamid.X" },
                   },
                 ],
-                statuses: [{ id: "wamid.X", status: "read", timestamp: "1", recipient_id: STAFF }],
+                statuses: [
+                  { id: "wamid.X", status: "read", timestamp: "1765695720", recipient_id: STAFF },
+                ],
               },
             },
           ],
@@ -222,8 +224,22 @@ describe("inbound", () => {
     };
     expect(inbound(payload)).toEqual({
       messages: [{ id: "wamid.in1", from: STAFF, text: "Yes, we do.", replyTo: "wamid.X" }],
-      statuses: [{ id: "wamid.X", status: "read" }],
+      // Meta's timestamp is in seconds; the chat counts in milliseconds.
+      statuses: [{ id: "wamid.X", status: "read", at: 1_765_695_720_000 }],
     });
+  });
+
+  it.each([
+    ["no timestamp", {}],
+    ["an empty one", { timestamp: "" }],
+    ["one that is not a number", { timestamp: "soon" }],
+    ["zero", { timestamp: "0" }],
+    ["a negative one", { timestamp: "-5" }],
+  ])("reads a receipt with %s as having no time", (_name, extra) => {
+    const payload = {
+      entry: [{ changes: [{ value: { statuses: [{ id: "w", status: "read", ...extra }] } }] }],
+    };
+    expect(inbound(payload).statuses).toEqual([{ id: "w", status: "read" }]);
   });
 
   it("reads a message that answers nothing as having no replyTo", () => {
