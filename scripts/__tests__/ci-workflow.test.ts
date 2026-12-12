@@ -414,3 +414,29 @@ describe("supply chain (Security System §12)", () => {
     }
   });
 });
+
+describe("the nightly backup", () => {
+  const backup = read(".github/workflows/backup.yml");
+
+  it("runs every night and on demand", () => {
+    expect(backup).toMatch(/schedule:\n\s+- cron: "30 23 \* \* \*"/);
+    expect(backup).toContain("workflow_dispatch:");
+  });
+
+  it("exports production without a token, refuses a draft, and keeps the files 30 days", () => {
+    expect(backup).toContain("api.sanity.io/v2025-02-19/data/export/production");
+    expect(backup).not.toMatch(/secrets\./);
+    expect(backup).toMatch(/grep -q '"_id":"drafts\\\.'.*exit 1/);
+    expect(backup).toContain("retention-days: 30");
+  });
+
+  it("reads the repository and nothing else", () => {
+    expect(backup).toMatch(/^permissions:\n {2}contents: read\n/m);
+  });
+
+  it("has a script for the full backup taken by hand before a production write", () => {
+    const script = read("scripts/backup-sanity.sh");
+    expect(script).toContain("sanity dataset export production");
+    expect(statSync(path.join(ROOT, "scripts/backup-sanity.sh")).mode & 0o111).not.toBe(0);
+  });
+});
