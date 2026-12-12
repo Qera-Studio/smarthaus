@@ -403,9 +403,10 @@ $hero-lede-words: 24;
     justify-content: flex-end;
   }
 
-  // The hardware carousel's pause button (Hardware.module.scss .pause), at
-  // 32px rather than 48 (2026-10-28): glass, the glyph at 45% until hover or
-  // pressed, the ground stepping a shade on hover. The tap area stays 44px
+  // The hardware carousel's arrows' glass (Hardware.module.scss .arrow), at
+  // 32px rather than 48 (2026-10-28; it matched that carousel's pause button
+  // until the button went, 2026-12-12): glass, the glyph at 45% until hover
+  // or pressed, the ground stepping a shade on hover. The tap area stays 44px
   // through an invisible ::after; glass has the ::before.
   .control {
     position: relative;

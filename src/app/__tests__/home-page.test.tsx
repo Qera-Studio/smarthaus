@@ -75,13 +75,23 @@ describe("the homepage", () => {
 
   test("still composes every other section in order", async () => {
     const markup = await html();
-    // data-process="", the section itself: the stack around it and the held
-    // hardware (data-process-stack) come first.
     const order = ["data-hero", "data-stats", 'aria-labelledby="hardware', 'data-process=""'].map(
       (hook) => markup.indexOf(hook),
     );
     expect(order.every((at) => at > -1)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  test("puts the hardware and the Process stack side by side, neither inside the other", async () => {
+    // Process held the hardware still under its first sheet from 2026-11-14
+    // until Shivanshu removed the hold (2026-12-12).
+    const page = document.createElement("div");
+    page.innerHTML = await html();
+    const hardware = page.querySelector('section[aria-labelledby="hardware"]')!;
+    const process = page.querySelector("section[data-process]")!;
+    expect(hardware.nextElementSibling).toBe(process);
+    expect(hardware.parentElement).toBe(process.parentElement);
+    expect(page.querySelector("[data-process-stack], [data-process-held], [data-snap]")).toBeNull();
   });
 
   test("the hero is a labelled section, once", async () => {

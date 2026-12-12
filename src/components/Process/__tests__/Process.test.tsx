@@ -14,16 +14,6 @@ function sheets() {
   return within(screen.getByRole("list")).getAllByRole("listitem");
 }
 
-// SheetSnap, the stack's one island, asks for the stack's own gate. jsdom has
-// no matchMedia; answering "no stack" keeps it out of these tests, which are
-// about the markup. SheetSnap.test.tsx tests it.
-beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: () => ({ matches: false }),
-  });
-});
-
 describe("Process", () => {
   it("is a region named by its own heading", async () => {
     await renderServer(<Process />);
@@ -69,22 +59,23 @@ describe("Process", () => {
     });
   });
 
-  it("shares one box with the section it holds, that section first", async () => {
-    // 2026-11-14: the homepage hands it the hardware, which holds still while
-    // the first sheet rises over it.
-    const { container } = await renderServer(<Process held={<p>The held section</p>} />);
-    const stack = container.querySelector("[data-process-stack]")!;
-    const [held, section] = Array.from(stack.children);
-    expect(held).toHaveAttribute("data-process-held", "");
-    expect(held).toHaveTextContent("The held section");
-    expect(section!.tagName).toBe("SECTION");
-    expect(section).toHaveAttribute("data-process", "");
+  it("is the section alone: nothing wrapped round it, nothing held before it", async () => {
+    // The hardware was held still under the first sheet from 2026-11-14 until
+    // Shivanshu removed the hold (2026-12-12): it is the homepage's own
+    // section again, and this one stands beside it.
+    const { container } = await renderServer(<Process />);
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild!.tagName).toBe("SECTION");
+    expect(container.firstElementChild).toHaveAttribute("data-process", "");
+    expect(container.querySelector("[data-process-stack], [data-process-held]")).toBeNull();
   });
 
-  it("draws no held box when it holds nothing", async () => {
-    const { container } = await renderServer(<Process />);
-    expect(container.querySelector("[data-process-held]")).toBeNull();
-    expect(container.querySelector("[data-process-stack] > section[data-process]")).not.toBeNull();
+  it("marks no sheet for a snap: the first rises whole, as the others do", async () => {
+    await renderServer(<Process />);
+    sheets().forEach((sheet) => {
+      expect(sheet).not.toHaveAttribute("data-snap");
+      expect(sheet).not.toHaveAttribute("style");
+    });
   });
 
   it("no longer offers a scroll region: nothing scrolls sideways", async () => {
@@ -166,25 +157,39 @@ describe("the stack's mechanism", () => {
     expect(scss).not.toMatch(/margin-block-start:\s*calc\(-1/);
   });
 
-  it("holds the section before it with its foot above the banner and the floating nav", async () => {
-    // Pinned at the very foot, a button near it sat under the cookie banner
-    // where no scroll could bring it out (WCAG 2.4.11, found 2026-11-14).
-    const held = scss.slice(scss.indexOf(".held {"), scss.indexOf(".stack {"));
-    expect(held).toMatch(/position:\s*sticky/);
-    expect(held).toMatch(/var\(--held-block, 1000000px\) - var\(--held-foot\)/);
-    expect(held).toMatch(
-      /--held-foot:\s*calc\(\s*var\(--nav-float-inset\) \+ var\(--nav-bar-block-size\) \+ var\(--consent-block-size, 0px\)/,
-    );
-    expect(held).toMatch(/@include bp-lg \{\s*--held-foot:\s*var\(--consent-block-size, 0px\);/);
+  // The hold and the snap were removed (Shivanshu, 2026-12-12). What made
+  // them, and what made room for them, is gone; the stack is the sheets.
+  describe("no hold and no snap", () => {
+    const rules = scss.replace(/\/\/.*$/gm, "");
+
+    it("holds nothing before the stack: no held box, its height or its foot", async () => {
+      expect(rules).not.toMatch(/\.held\b|--held-block|--held-foot|\.stack\b/);
+    });
+
+    it("draws the first sheet at full size from the start, with nothing to grow", async () => {
+      expect(rules).not.toMatch(/data-snap|\$snap-scale|\bscale:|transform-origin/);
+      expect(rules).not.toMatch(/transition-property|transition-duration/);
+    });
+
+    it("keeps 96px above and below the section, in the stack as out of it", async () => {
+      expect(rules).toMatch(/\.process \{\s*padding-block: \$space-24;/);
+      expect(rules.match(/padding-block:\s*0\b/g)).toBeNull();
+    });
+
+    it("still pins every sheet, the first included, at the top of the screen", async () => {
+      const stack = rules.slice(rules.indexOf("@media (prefers-reduced-motion: no-preference)"));
+      expect(stack).toMatch(/\.sheet \{\s*position: sticky;\s*inset-block-start: 0;/);
+      expect(stack).toMatch(/block-size: 100svh/);
+    });
   });
 
-  it("ships one client island, SheetSnap, which renders nothing", async () => {
-    // No client code until 2026-11-14: the first sheet's snap needs to know
-    // when it has covered four fifths of the screen, which CSS cannot tell.
+  it("ships no client code", async () => {
+    // SheetSnap was its one island from 2026-11-14 until the snap went
+    // (2026-12-12). The stack is the browser's own scrolling again.
     const client = readdirSync(dir)
       .filter((name) => /\.tsx?$/.test(name) && !/ \d+\./.test(name))
       .filter((file) => /["']use client["']/.test(readFileSync(join(dir, file), "utf8")));
-    expect(client).toEqual(["SheetSnap.tsx"]);
-    expect(readFileSync(join(dir, "SheetSnap.tsx"), "utf8")).toMatch(/return null;\s*\}\s*$/);
+    expect(client).toEqual([]);
+    expect(readdirSync(dir)).not.toContain("SheetSnap.tsx");
   });
 });

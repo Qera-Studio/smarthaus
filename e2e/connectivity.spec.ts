@@ -119,10 +119,10 @@ test.describe("the connectivity section", () => {
     const order = await page.evaluate(() => {
       const stats = document.querySelector("[data-stats]")!;
       const own = document.querySelector('section[aria-labelledby="connectivity"]')!;
-      const process = document.querySelector("[data-process-stack]")!;
+      const hardware = document.querySelector('section[aria-labelledby="hardware"]')!;
       const follows = (a: Element, b: Element) =>
         Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      return [follows(stats, own), follows(own, process)];
+      return [follows(stats, own), follows(own, hardware)];
     });
     expect(order).toEqual([true, true]);
   });

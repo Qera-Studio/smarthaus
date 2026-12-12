@@ -1,13 +1,9 @@
-import type { ReactNode } from "react";
-
 import { getHomePage } from "../../sanity/content";
 import { ProcessPage } from "./ProcessPage";
-import { SheetSnap } from "./SheetSnap";
 import styles from "./Process.module.scss";
 
 /**
- * The "Our Process" stack. Server Component; its one client island is
- * SheetSnap, which renders nothing.
+ * The "Our Process" stack. Server Component, no client code.
  *
  * Six full-screen sheets, one per page of `PROCESS_PAGES`. Each one pins to
  * the top of the screen when it gets there, and the next rises from the
@@ -21,33 +17,14 @@ import styles from "./Process.module.scss";
  * The section's h2 is the first sheet's label, where each step's sheet
  * carries "Step 01": one slot, so every sheet reads the same way.
  *
- * `held` is the section before this one (the homepage passes the hardware).
- * It shares a box with the stack so it can hold still at the foot of the
- * screen while the first sheet rises over it, as every later sheet rises over
- * the one before (Shivanshu, 2026-11-14). That first sheet comes up at 80% of
- * its size and, once it covers four fifths of the screen, grows to fill it:
- * SheetSnap marks the moment and the stylesheet does the rest.
+ * The section before this one is no longer held still under the first sheet,
+ * and the first sheet no longer rises at 80% and grows to fill the screen
+ * (Shivanshu, 2026-12-12). The section before scrolls away as any section
+ * does, and the first sheet rises and pins at full size as every later one
+ * does.
  */
-export async function Process({ held }: { held?: ReactNode }) {
+export async function Process() {
   const { process } = await getHomePage();
-  return (
-    <div className={styles.stack} data-process-stack="">
-      {held ? (
-        <div className={styles.held} data-process-held="">
-          {held}
-        </div>
-      ) : null}
-      <ProcessSection process={process} />
-      <SheetSnap />
-    </div>
-  );
-}
-
-function ProcessSection({
-  process,
-}: {
-  process: Awaited<ReturnType<typeof getHomePage>>["process"];
-}) {
   return (
     <section
       className={styles.process}

@@ -12,13 +12,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { latestEntry } from "@/lib/observer";
 import { NavShell } from "@/components/Nav/NavShell";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
-import { HardwareStage } from "@/components/Hardware/HardwareStage";
 import { VillaCanvas } from "@/components/Hero/VillaCanvas";
 import { ConsentShell } from "@/components/Consent/ConsentShell";
-import { HOME_PAGE } from "../../../sanity/seed/home-page";
 import { CONSENT_COPY } from "../../../sanity/seed/consent-copy";
-
-const HARDWARE_ITEMS = HOME_PAGE.hardware.items;
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -273,30 +269,6 @@ describe("ScrollToTop", () => {
     deliver(sentinel, GONE);
     deliver(sentinel, GONE, SEEN);
     expect(button).not.toHaveAttribute("data-visible");
-  });
-});
-
-// --- Hardware carousel ------------------------------------------------------
-
-describe("HardwareStage", () => {
-  function renderStage() {
-    const { container } = render(<HardwareStage href="/solutions" items={HARDWARE_ITEMS} />);
-    const root = container.firstElementChild!;
-    const bar = () => container.querySelector("[data-running]")!;
-    return { root, bar };
-  }
-
-  it("runs autoplay when the carousel comes into view in a batch with its earlier absence", () => {
-    const { root, bar } = renderStage();
-    deliver(root, GONE, SEEN);
-    expect(bar()).toHaveAttribute("data-running", "true");
-  });
-
-  it("stops autoplay when the carousel leaves in a batch with its earlier presence", () => {
-    const { root, bar } = renderStage();
-    deliver(root, SEEN);
-    deliver(root, SEEN, GONE);
-    expect(bar()).toHaveAttribute("data-running", "false");
   });
 });
 

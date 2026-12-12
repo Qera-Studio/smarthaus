@@ -113,22 +113,24 @@ test.describe("the figures' roll", () => {
 test("sits directly after the hero, then the standards, then the hardware carousel", async ({
   page,
 }) => {
-  // 2026-11-14, at Shivanshu's call: "By the numbers" above the hardware,
-  // which the Process stack now holds (data-process-stack). 2026-11-16: the
-  // standards section goes between them.
-  const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => ({
-    before: el.previousElementSibling?.getAttribute("aria-labelledby"),
-    next: el.nextElementSibling?.getAttribute("aria-labelledby"),
-    then: el.nextElementSibling?.nextElementSibling?.hasAttribute("data-process-stack"),
-    held: el.nextElementSibling?.nextElementSibling
-      ?.querySelector("[data-process-held] > section")
-      ?.getAttribute("aria-labelledby"),
-  }));
+  // 2026-11-14, at Shivanshu's call: "By the numbers" above the hardware.
+  // 2026-11-16: the standards section goes between them. 2026-12-12: the
+  // hardware is a section of its own again, no longer held by the Process
+  // stack, which follows it.
+  const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => {
+    const hardware = el.nextElementSibling?.nextElementSibling;
+    return {
+      before: el.previousElementSibling?.getAttribute("aria-labelledby"),
+      next: el.nextElementSibling?.getAttribute("aria-labelledby"),
+      then: hardware?.getAttribute("aria-labelledby"),
+      after: hardware?.nextElementSibling?.hasAttribute("data-process"),
+    };
+  });
   expect(around).toEqual({
     before: "hero-title",
     next: "connectivity",
-    then: true,
-    held: "hardware",
+    then: "hardware",
+    after: true,
   });
 });
 

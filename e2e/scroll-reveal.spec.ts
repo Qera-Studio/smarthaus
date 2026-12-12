@@ -132,10 +132,9 @@ test.describe("on the homepage", () => {
     await onScreen("[data-pricing] ul > li[data-reveal]");
     await page.reload();
     await expectHydrated(page);
-    // The figures' heading, not the hardware's (2026-11-14): the hardware is
-    // held under the Process stack, and on an iPhone WebKit scrolls its
-    // heading "into view" to where the held section has it above the screen.
-    // e2e/process.spec.ts tests the hold.
+    // The figures' heading, not the hardware's: from 2026-11-14 the hardware
+    // was held under the Process stack, where an iPhone scrolled its heading
+    // above the screen. The hold is gone (2026-12-12); the figures stay.
     for (const selector of ["[data-pricing] ul > li[data-reveal]", "#stats"]) {
       await onScreen(selector);
       await expect(page.locator(selector).first()).toHaveCSS("opacity", "1");

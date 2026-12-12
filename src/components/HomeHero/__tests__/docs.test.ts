@@ -68,10 +68,11 @@ describe("CLAUDE.md records the glass as the third exception", () => {
     expect(claude).toContain("**This still does not license a fourth.**");
   });
 
-  test("the client-component list names the glass, the email field and the snap", () => {
+  test("the client-component list names the glass and the email field, and not the snap", () => {
     expect(claude).toMatch(/- Hero glass \(`HomeHero\/GlassCanvas\.tsx`/);
     expect(claude).toMatch(/- Hero email field \(`HomeHero\/HeroLead\.tsx`/);
-    expect(claude).toMatch(/- The Process stack's snap \(`Process\/SheetSnap\.tsx`/);
+    // SheetSnap was removed with the snap and the hold (Shivanshu, 2026-12-12).
+    expect(claude).not.toMatch(/Process\/SheetSnap\.tsx/);
   });
 
   test("records the email field's one exception to the visible-label rule", () => {

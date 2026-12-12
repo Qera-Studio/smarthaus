@@ -507,14 +507,14 @@ test.describe("the hand on the strip", () => {
 });
 
 test("the pause button is the hardware carousel's glass, at 32px", async ({ page }) => {
-  const hardwarePause = page.getByRole("button", { name: "Pause automatic advance" });
+  const hardwareArrow = page.getByRole("button", { name: "Next component" });
   const props = ["border-top-style", "background-color", "box-shadow"];
   const read = (locator: import("@playwright/test").Locator) =>
     locator.evaluate(
       (el, names) => names.map((n) => getComputedStyle(el).getPropertyValue(n)),
       props,
     );
-  expect(await read(pause(page))).toEqual(await read(hardwarePause));
+  expect(await read(pause(page))).toEqual(await read(hardwareArrow));
   const box = (await pause(page).boundingBox())!;
   expect(Math.round(box.width)).toBe(32);
   expect(Math.round(box.height)).toBe(32);

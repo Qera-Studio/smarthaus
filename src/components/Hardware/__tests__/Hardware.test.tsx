@@ -9,7 +9,7 @@ const HARDWARE_ITEMS = HOME_PAGE.hardware.items;
 /**
  * The section around the carousel: its heading and lead. The carousel itself
  * is HardwareStage.test.tsx's subject and is stubbed here, since it needs
- * IntersectionObserver and matchMedia that jsdom does not have.
+ * matchMedia and Element.scrollTo, which jsdom does not have.
  */
 
 // The `mock` prefix is what jest allows a hoisted factory to reference.

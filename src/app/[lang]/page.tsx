@@ -45,12 +45,13 @@ export default async function Home() {
       {/* What Smarthaus has done, and the standards it connects (under the
           figures: Shivanshu, 2026-11-16); what the house is made of; how it
           gets installed; then keeping it running, and the levels (the figures
-          above the hardware: Shivanshu, 2026-11-14). The hardware is handed
-          to Process, which holds it still while its first sheet rises over
-          it. */}
+          above the hardware: Shivanshu, 2026-11-14). The hardware and the
+          Process stack are two sections side by side: Process no longer holds
+          the hardware still under its first sheet (Shivanshu, 2026-12-12). */}
       <Stats />
       <Connectivity />
-      <Process held={<Hardware />} />
+      <Hardware />
+      <Process />
       <Care />
       <Pricing />
       <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />

@@ -7,7 +7,6 @@ import type { HardwareItem } from "../../sanity/types";
 import { Button } from "../Button";
 import styles from "./Hardware.module.scss";
 import { isRtl } from "@/lib/locale";
-import { latestEntry } from "@/lib/observer";
 import { altFor } from "@/lib/picture-alt";
 import { usePage } from "@/lib/use-page";
 
@@ -70,21 +69,13 @@ export const WHEEL_RISE_PX = 8;
  * page still scrolls over it. iOS Safari's edge swipe is the browser's own
  * and no page can cancel it.
  *
- * ## The timer is a CSS animation
+ * ## Nothing moves on its own
  *
- * The bronze line along the bar's bottom edge is the timer. It animates from
- * empty to full over `--hardware-interval`, and its `animationend` advances
- * the carousel. No setInterval: pausing is `animation-play-state: paused`,
- * set by focus-within in the stylesheet and by the pause button or an
- * off-screen section here. The line is keyed on the active index so each
- * slide gets a fresh run.
- *
- * ## prefers-reduced-motion is gated in JS, not only in CSS
- *
- * _reset.scss collapses every animation to 0.01ms, which would make the
- * progress line end instantly and advance forever. So autoplay starts only
- * after mount, and only when the query is not set. The tabs still work under
- * reduced motion; the slides simply switch without travelling.
+ * The slide changes only when the visitor asks: a tab, an arrow, a key, a
+ * swipe. The timer that advanced it every 3s, and the pause button it needed
+ * (WCAG 2.2.2), were removed (Shivanshu, 2026-12-12), so there is no timer,
+ * no observer and nothing to pause. Under reduced motion the slides switch
+ * without travelling, by _reset.scss.
  *
  * ## Roving tabindex, automatic activation
  *
@@ -96,10 +87,11 @@ export function HardwareStage({ items, href }: Props) {
   const [active, setActive] = useState(0);
   const { locale, t } = usePage();
   const [leaving, setLeaving] = useState<number | null>(null);
-  const [direction, setDirection] = useState<"next" | "prev">("next");
-  const [autoplay, setAutoplay] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [inView, setInView] = useState(false);
+  // No direction until the visitor changes slide, so the first slide is
+  // simply there on load. It used to rise from below once on every load,
+  // unseen below the fold, and a jump down the page while it rose let
+  // WebKit's scroll anchoring follow it and move the page (2026-12-12).
+  const [direction, setDirection] = useState<"next" | "prev" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
@@ -109,8 +101,8 @@ export function HardwareStage({ items, href }: Props) {
 
   // Keep the selected tab in view inside the strip, which scrolls sideways on
   // a phone once the arrows take their share of the bar. Only the strip's own
-  // scrollLeft moves: scrollIntoView would also scroll the page, and would do
-  // it while the timer advances with the section half off screen.
+  // scrollLeft moves: scrollIntoView would also scroll the page under the
+  // visitor, who asked only for the next slide.
   useEffect(() => {
     const strip = tabs.current;
     const tab = strip?.querySelectorAll<HTMLElement>('[role="tab"]')[active];
@@ -122,26 +114,6 @@ export function HardwareStage({ items, href }: Props) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     strip.scrollTo({ left, behavior: still ? "auto" : "smooth" });
   }, [active]);
-
-  useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setAutoplay(!reduced.matches);
-    sync();
-    reduced.addEventListener("change", sync);
-
-    const io = new IntersectionObserver(
-      (entries) => setInView(latestEntry(entries)?.isIntersecting ?? false),
-      {
-        threshold: 0.4,
-      },
-    );
-    if (root.current) io.observe(root.current);
-
-    return () => {
-      reduced.removeEventListener("change", sync);
-      io.disconnect();
-    };
-  }, []);
 
   // A native listener, not onWheel: React attaches wheel listeners as
   // passive, and a passive listener cannot cancel the browser's navigation.
@@ -259,10 +231,8 @@ export function HardwareStage({ items, href }: Props) {
     select(target);
   };
 
-  const running = autoplay && inView && !paused;
-
   return (
-    <div ref={root} className={styles.stageRoot} data-direction={direction}>
+    <div ref={root} className={styles.stageRoot} data-direction={direction ?? undefined}>
       <div ref={bar} className={styles.bar}>
         {/* Outside the tablist: these are plain buttons that step, not tabs,
             so they sit in the tab order on their own rather than in the
@@ -279,8 +249,8 @@ export function HardwareStage({ items, href }: Props) {
           </svg>
         </button>
 
-        {/* The tab pill: the strip, which scrolls on a phone, and the timer
-            line along its foot, which must not scroll with it. */}
+        {/* The tab pill: the glass round the strip, which scrolls on a
+            phone. */}
         <div className={styles.tabPill}>
           <div ref={tabs} role="tablist" aria-label={t.hardware.tabs} className={styles.tabs}>
             {items.map((item, i) => (
@@ -311,51 +281,7 @@ export function HardwareStage({ items, href }: Props) {
               </button>
             ))}
           </div>
-          {autoplay ? (
-            <span
-              key={active}
-              className={styles.progress}
-              data-running={running}
-              aria-hidden="true"
-              onAnimationEnd={() => select(active + 1, "next")}
-            />
-          ) : null}
         </div>
-
-        {autoplay ? (
-          <button
-            type="button"
-            className={styles.pause}
-            aria-label={t.hardware.pause}
-            aria-pressed={paused}
-            onClick={() => setPaused((p) => !p)}
-          >
-            {/* Both glyphs ship; the stylesheet shows the one that names the
-                current state, which includes a focus pause the component
-                never hears about. aria-pressed stays the reader's own
-                toggle. */}
-            <svg
-              className={styles.glyphPause}
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              aria-hidden="true"
-              fill="currentColor"
-            >
-              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-            </svg>
-            <svg
-              className={styles.glyphPlay}
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              aria-hidden="true"
-              fill="currentColor"
-            >
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </button>
-        ) : null}
 
         <button
           type="button"

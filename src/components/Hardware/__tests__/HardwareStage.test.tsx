@@ -13,12 +13,12 @@ import {
 /**
  * The hardware carousel's behaviour: which slide is shown, which way it
  * travels, and what moves it (tabs, keyboard, the two arrows, a sideways
- * swipe, the timer). Appearance is not asserted here: jsdom applies no CSS,
- * so the vertical push is covered in e2e/hardware.spec.ts.
+ * swipe), and that nothing else does: there is no timer since 2026-12-12.
+ * Appearance is not asserted here: jsdom applies no CSS, so the vertical push
+ * is covered in e2e/hardware.spec.ts.
  *
- * jsdom has no IntersectionObserver, no matchMedia and no Element.scrollTo,
- * so each is stubbed per test: what the component does with them is what is
- * under test.
+ * jsdom has no matchMedia and no Element.scrollTo, so each is stubbed per
+ * test: what the component does with them is what is under test.
  */
 
 const ITEMS: readonly HardwareItem[] = ["Cameras", "Smart lock", "Curtains"].map((title, i) => ({
@@ -48,20 +48,10 @@ beforeAll(() => {
   Object.defineProperty(window, "PointerEvent", { configurable: true, value: FakePointerEvent });
 });
 
-type IoCallback = (entries: { isIntersecting: boolean }[]) => void;
-
-let ioCallback: IoCallback | undefined;
-let disconnected = 0;
-let mediaListener: (() => void) | undefined;
-let mediaRemoved = 0;
 let reduced = false;
 let scrollTo: jest.Mock;
 
 beforeEach(() => {
-  ioCallback = undefined;
-  disconnected = 0;
-  mediaListener = undefined;
-  mediaRemoved = 0;
   reduced = false;
 
   Object.defineProperty(window, "matchMedia", {
@@ -70,27 +60,7 @@ beforeEach(() => {
       get matches() {
         return reduced;
       },
-      addEventListener: (_: string, fn: () => void) => {
-        mediaListener = fn;
-      },
-      removeEventListener: () => {
-        mediaRemoved += 1;
-      },
     }),
-  });
-
-  class FakeIntersectionObserver {
-    constructor(callback: IoCallback) {
-      ioCallback = callback;
-    }
-    observe() {}
-    disconnect() {
-      disconnected += 1;
-    }
-  }
-  Object.defineProperty(window, "IntersectionObserver", {
-    configurable: true,
-    value: FakeIntersectionObserver,
   });
 
   scrollTo = jest.fn();
@@ -101,7 +71,6 @@ const tab = (name: string) => screen.getByRole("tab", { name });
 const panel = (i: number) => document.getElementById(`hardware-panel-item-${i}`)!;
 const root = () => document.querySelector("[data-direction]")!;
 const stage = () => panel(0).parentElement!;
-const progress = () => document.querySelector("span[aria-hidden='true']");
 const selected = () =>
   screen.getAllByRole("tab").findIndex((t) => t.getAttribute("aria-selected") === "true");
 
@@ -223,13 +192,23 @@ describe("HardwareStage", () => {
   });
 
   describe("the arrow buttons", () => {
-    it("puts previous first in the bar and next last, around the tabs and pause", () => {
+    it("puts previous first in the bar and next last, either side of the tabs", () => {
+      // No pause button between them since 2026-12-12: there is no timer.
       render(<HardwareStage items={ITEMS} href="/solutions" />);
       const bar = screen.getByRole("tablist").parentElement!.parentElement!;
       const buttons = Array.from(bar.children).filter((el) => el.tagName === "BUTTON");
-      expect(buttons[0]).toHaveAccessibleName("Previous component");
-      expect(buttons.at(-1)).toHaveAccessibleName("Next component");
-      expect(buttons.at(-2)).toHaveAccessibleName("Pause automatic advance");
+      expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+        "Previous component",
+        "Next component",
+      ]);
+      expect(bar.children).toHaveLength(3);
+    });
+
+    it("plays nothing on load: the first slide is simply there until the visitor changes it", () => {
+      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      expect(container.firstElementChild).not.toHaveAttribute("data-direction");
+      expect(container.querySelector('[data-state="active"]')).toBeInTheDocument();
+      expect(container.querySelector('[data-state="leaving"]')).toBeNull();
     });
 
     it("next steps forward and travels up from below", () => {
@@ -274,10 +253,9 @@ describe("HardwareStage", () => {
       }
     });
 
-    it("stay available under reduced motion, where there is no pause", () => {
+    it("stay available under reduced motion", () => {
       reduced = true;
       render(<HardwareStage items={ITEMS} href="/solutions" />);
-      expect(screen.queryByRole("button", { name: "Pause automatic advance" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(selected()).toBe(1);
     });
@@ -515,8 +493,8 @@ describe("HardwareStage", () => {
     });
 
     it("stops listening when unmounted", () => {
-      const { unmount } = render(<HardwareStage items={ITEMS} href="/solutions" />);
-      const el = root();
+      const { unmount, container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      const el = container.firstElementChild!;
       unmount();
       const event = new WheelEvent("wheel", { deltaX: WHEEL_STEP_PX, cancelable: true });
       el.dispatchEvent(event);
@@ -619,63 +597,64 @@ describe("HardwareStage", () => {
     });
   });
 
-  describe("the timer", () => {
-    it("runs only while the section is on screen", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
-      expect(progress()).toHaveAttribute("data-running", "false");
-      act(() => ioCallback?.([{ isIntersecting: true }]));
-      expect(progress()).toHaveAttribute("data-running", "true");
-      act(() => ioCallback?.([{ isIntersecting: false }]));
-      expect(progress()).toHaveAttribute("data-running", "false");
-    });
+  describe("nothing moves on its own", () => {
+    // The timer that advanced the slide every 3s, and the pause button it
+    // needed, were removed (Shivanshu, 2026-12-12): only the visitor changes
+    // the slide.
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
 
-    it("treats an empty entry list as off screen", () => {
+    it("stays on the first slide however long the page is left open", () => {
       render(<HardwareStage items={ITEMS} href="/solutions" />);
-      act(() => ioCallback?.([]));
-      expect(progress()).toHaveAttribute("data-running", "false");
-    });
-
-    it("advances to the next slide when its line finishes, wrapping as next", () => {
-      render(<HardwareStage items={ITEMS} href="/solutions" />);
-      fireEvent.click(tab("Curtains"));
-      fireEvent.animationEnd(progress()!);
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
       expect(selected()).toBe(0);
-      expect(root()).toHaveAttribute("data-direction", "next");
+      expect(panel(0)).toHaveAttribute("data-state", "active");
+      expect(document.querySelector("[data-state='leaving']")).toBeNull();
     });
 
-    it("the pause button stops it, and a second press restarts it", () => {
+    it("stays on the slide the visitor chose", () => {
       render(<HardwareStage items={ITEMS} href="/solutions" />);
-      act(() => ioCallback?.([{ isIntersecting: true }]));
-      const pause = screen.getByRole("button", { name: "Pause automatic advance" });
-      fireEvent.click(pause);
-      expect(pause).toHaveAttribute("aria-pressed", "true");
-      expect(progress()).toHaveAttribute("data-running", "false");
-      fireEvent.click(pause);
-      expect(pause).toHaveAttribute("aria-pressed", "false");
-      expect(progress()).toHaveAttribute("data-running", "true");
+      fireEvent.click(tab("Smart lock"));
+      fireEvent.animationEnd(panel(1));
+      act(() => {
+        jest.advanceTimersByTime(60_000);
+      });
+      expect(selected()).toBe(1);
     });
 
-    it("never exists under reduced motion", () => {
-      reduced = true;
+    it("draws no timer line and offers no pause, with motion allowed", () => {
+      const { container } = render(<HardwareStage items={ITEMS} href="/solutions" />);
+      expect(screen.queryByRole("button", { name: /pause/i })).toBeNull();
+      expect(container.querySelector("[aria-pressed]")).toBeNull();
+      expect(container.querySelector("[data-running]")).toBeNull();
+      // The tab pill holds the tablist and nothing else.
+      expect(screen.getByRole("tablist").parentElement!.children).toHaveLength(1);
+    });
+
+    it("is not advanced by an animation ending in the bar", () => {
+      // The timer was a CSS animation whose end stepped the slide.
       render(<HardwareStage items={ITEMS} href="/solutions" />);
-      expect(progress()).toBeNull();
+      const bar = screen.getByRole("tablist").parentElement!.parentElement!;
+      for (const el of [bar, ...bar.querySelectorAll("*")]) fireEvent.animationEnd(el);
+      expect(selected()).toBe(0);
     });
 
-    it("follows a change to the reduced-motion setting after mount", () => {
+    it("watches nothing: no observer of the screen, no listener on the motion setting", () => {
+      const observer = jest.fn();
+      Object.defineProperty(window, "IntersectionObserver", {
+        configurable: true,
+        value: observer,
+      });
+      const media = jest.fn(() => ({ matches: false, addEventListener: jest.fn() }));
+      Object.defineProperty(window, "matchMedia", { configurable: true, value: media });
       render(<HardwareStage items={ITEMS} href="/solutions" />);
-      expect(progress()).not.toBeNull();
-      reduced = true;
-      act(() => mediaListener?.());
-      expect(progress()).toBeNull();
-      expect(screen.queryByRole("button", { name: "Pause automatic advance" })).toBeNull();
+      expect(observer).not.toHaveBeenCalled();
+      for (const result of media.mock.results) {
+        expect(result.value.addEventListener).not.toHaveBeenCalled();
+      }
     });
-  });
-
-  it("stops observing and listening on unmount", () => {
-    const { unmount } = render(<HardwareStage items={ITEMS} href="/solutions" />);
-    unmount();
-    expect(disconnected).toBe(1);
-    expect(mediaRemoved).toBe(1);
   });
 });
 

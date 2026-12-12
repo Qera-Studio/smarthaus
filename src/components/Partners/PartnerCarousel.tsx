@@ -10,8 +10,8 @@ import styles from "./Partners.module.scss";
 
 /**
  * One card per partner, a tab toggle between them, and a timer that advances
- * on its own. The hardware carousel's patterns (HardwareStage.tsx), in the
- * horizontal: an ARIA tablist with one tab stop and the arrow keys, cards that
+ * on its own. The hardware carousel's patterns (HardwareStage.tsx, whose own
+ * timer was removed on 2026-12-12), in the horizontal: an ARIA tablist with one tab stop and the arrow keys, cards that
  * slide sideways as one strip, and a CSS animation as the timer whose
  * `animationend` advances the card.
  *
