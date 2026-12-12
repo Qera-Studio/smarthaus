@@ -65,13 +65,22 @@ describe("/accessibility", () => {
 
   it("names each known limitation", async () => {
     for (const limitation of [
-      "The “Our process” section on the home page",
+      "Very high zoom.",
       "Screen readers.",
       "Keyboards on iPhone.",
       "Pages marked “Coming soon”",
+      "Where you are on the site",
     ]) {
       expect(text()).toContain(limitation);
     }
+  });
+
+  it("claims no more than the site does (reassessed 2026-12-12)", async () => {
+    // The process section became sheets on 2026-10-04 and no longer moves
+    // sideways; the location is marked for screen readers only (2.4.8).
+    expect(text()).not.toContain("moves sideways as you scroll");
+    expect(text()).not.toContain("your location marked in the navigation");
+    expect(text()).toContain("is met for screen readers only");
   });
 
   it("says what was tested and what was not", async () => {
@@ -82,8 +91,8 @@ describe("/accessibility", () => {
   });
 
   it("is dated, in the header and in the method section", async () => {
-    expect(text()).toContain("Assessed 27 September 2026");
-    expect(text()).toContain("Last assessed 27 September 2026.");
+    expect(text()).toContain("Assessed 12 December 2026");
+    expect(text()).toContain("Last assessed 12 December 2026.");
   });
 
   it("gives three ways to report a problem", async () => {
