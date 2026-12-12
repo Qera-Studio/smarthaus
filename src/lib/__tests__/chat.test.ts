@@ -405,6 +405,36 @@ describe("receive: staff replies", () => {
     await expect(receive(s.chat, staffSays(undefined))).resolves.toBeUndefined();
   });
 
+  it("handles a message Meta sends again after the store failed the first time", async () => {
+    const s = setup();
+    const { id } = await start(s);
+    const store = s.chat.redis;
+    let down = true;
+    s.chat.redis = async (commands) => {
+      if (down && commands.some(([name]) => name === "RPUSH")) {
+        down = false;
+        throw new Error("store down");
+      }
+      return store(commands);
+    };
+    const reply = staffSays("Sorry, here it is");
+    await expect(receive(s.chat, reply)).rejects.toThrow("store down");
+    await receive(s.chat, reply);
+    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Sorry, here it is");
+  });
+
+  it("still reports the first failure when unmarking the message fails too", async () => {
+    const s = setup();
+    await start(s);
+    const store = s.chat.redis;
+    s.chat.redis = async (commands) => {
+      if (commands.some(([name]) => name === "RPUSH")) throw new Error("store down");
+      if (commands.some(([name]) => name === "DEL")) throw new Error("still down");
+      return store(commands);
+    };
+    await expect(receive(s.chat, staffSays("Hello"))).rejects.toThrow("store down");
+  });
+
   it("handles receipts and messages in one call", async () => {
     const s = setup();
     const { id } = await start(s);

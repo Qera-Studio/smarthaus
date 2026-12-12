@@ -236,6 +236,23 @@ describe("memoryRedis", () => {
     });
   });
 
+  describe("DEL", () => {
+    it("answers 1 and forgets a key that exists", async () => {
+      const r = redis();
+      await one(r, "SET", "k", "v", "NX", "EX", 60);
+      expect(await one(r, "DEL", "k")).toBe(1);
+      expect(await one(r, "SET", "k", "again", "NX", "EX", 60)).toBe("OK");
+    });
+
+    it("answers 0 for a key that does not exist, or has expired", async () => {
+      const r = redis();
+      expect(await one(r, "DEL", "ghost")).toBe(0);
+      await one(r, "SET", "k", "v", "EX", 1);
+      t += 1_000;
+      expect(await one(r, "DEL", "k")).toBe(0);
+    });
+  });
+
   describe("EXPIRE", () => {
     it("answers 0 for a key that does not exist, and creates nothing", async () => {
       const r = redis();
@@ -276,7 +293,7 @@ describe("memoryRedis", () => {
   });
 
   it("refuses a command it does not know, rather than pretending it ran", async () => {
-    await expect(redis()([["DEL", "k"]])).rejects.toThrow("memoryRedis does not know DEL");
+    await expect(redis()([["FLUSHALL"]])).rejects.toThrow("memoryRedis does not know FLUSHALL");
   });
 
   it("keeps time by the real clock when none is given", async () => {
