@@ -64,10 +64,7 @@ $glyphs: (
   }
 
   .heading {
-    font-size: max(var(--font-size-xl), calc(var(--type-h2) - 0.25rem));
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
-    letter-spacing: -0.02em;
+    @include heading(section);
     text-wrap: balance;
   }
 
@@ -357,14 +354,8 @@ $glyphs: (
   }
 
   .panelTitle {
-    font-size: var(--font-size-lg);
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
+    @include heading(group);
     text-wrap: balance;
-
-    @include bp-md {
-      font-size: var(--font-size-xl);
-    }
   }
 
   // When, then: one under the other. Side by side they wrapped in the

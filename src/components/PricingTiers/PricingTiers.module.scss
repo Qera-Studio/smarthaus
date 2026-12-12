@@ -149,9 +149,7 @@
   }
 
   .tierName {
-    font-size: var(--font-size-md);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
+    @include heading(card);
     color: inherit;
   }
 

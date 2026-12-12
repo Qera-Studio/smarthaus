@@ -12,25 +12,21 @@
 
   // --- Lead-in --------------------------------------------------------------
 
+  // Start aligned, as every section's title is but a closing band's
+  // (Shivanshu, 2026-12-12); it was centred.
   .lead {
-    margin-inline: auto;
     max-inline-size: 80ch;
-    text-align: center;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
   }
 
   .leadHeading {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }
 
   .leadBody {
     max-inline-size: 62ch;
-    margin-inline: auto;
     margin-block-start: $space-4;
     font-size: var(--type-body-lg);
     line-height: $line-height-snug;
@@ -61,19 +57,9 @@
   }
 
   .title {
-    font-size: var(--type-h3);
-    // Heavier on small screens: at phone widths the title sits directly above
-    // the cards rather than beside them, so weight is the only thing left
-    // separating the two.
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(group);
     color: var(--color-text-primary);
     text-wrap: balance;
-
-    @include bp-lg {
-      font-weight: $font-weight-regular;
-    }
   }
 
   // Two equal panels, identical in both dimensions: equal width from 1fr/1fr,

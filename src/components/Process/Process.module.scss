@@ -171,10 +171,7 @@ $parallax-spare: 22.5%;
   }
 
   .title {
-    font-size: var(--type-h3);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(section);
     color: var(--process-ink);
     text-wrap: balance;
   }
@@ -224,15 +221,14 @@ $parallax-spare: 22.5%;
   // order. Below lg every sheet is the single column above.
 
   @include bp-lg {
-    // No image: the copy is the whole sheet, centred.
+    // No image: the copy is the whole sheet, in the middle of its height
+    // and at the start of its line, as every section's title is but a
+    // closing band's (Shivanshu, 2026-12-12); it was centred.
     .intro {
-      justify-items: center;
       align-content: center;
 
       .content {
         max-inline-size: 80ch;
-        align-items: center;
-        text-align: center;
       }
     }
 

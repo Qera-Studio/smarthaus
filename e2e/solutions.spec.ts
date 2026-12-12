@@ -384,12 +384,13 @@ test.describe("its layout, from lg", () => {
     expect(Math.round(words.y + words.height)).toBe(Math.round(box.y + box.height - 16));
   });
 
-  // Shivanshu, 2026-11-15: 4px under the design's 24 over 20, and its 40px h2.
+  // Shivanshu, 2026-11-15: 4px under the design's 24 over 20. The h2 is a
+  // section title like any other since 2026-12-12; it was 4px under them.
   test("sets a feature 20px over 16px, the dark box's line 20px", async ({ page }) => {
     await expect(page.locator(`${FEATURES} h3`).first()).toHaveCSS("font-size", "20px");
     await expect(page.locator(`${FEATURES} h3 + p`).first()).toHaveCSS("font-size", "16px");
     await expect(page.locator(`${FEATURES} [data-ground=dark] p`)).toHaveCSS("font-size", "20px");
-    await expect(page.locator(`${FEATURES} h2`)).toHaveCSS("font-size", "36px");
+    await expect(page.locator(`${FEATURES} h2`)).toHaveCSS("font-size", "40px");
   });
 
   // Shivanshu, 2026-11-15: the line top left, left aligned; the button bottom right.
@@ -407,14 +408,16 @@ test.describe("its layout, from lg", () => {
     await expect(slab.locator("p")).toHaveCSS("text-align", "start");
   });
 
-  // Shivanshu, 2026-11-16: the heading centred, the cards' words left aligned.
-  test("centres the process's heading and its line on the page", async ({ page }) => {
-    const section = (await page.locator(PROCESS).boundingBox())!;
-    const middle = section.x + section.width / 2;
+  // 2026-12-12: at the start, like every section title but the closing bands;
+  // centred from 2026-11-16.
+  test("sets the process's heading and its line at the start, over the first card", async ({
+    page,
+  }) => {
+    const card = (await page.locator(`${PROCESS} li`).first().boundingBox())!;
     for (const part of ["h2", "h2 + p"]) {
       const box = (await page.locator(`${PROCESS} ${part}`).boundingBox())!;
-      near(box.x + box.width / 2, middle);
-      await expect(page.locator(`${PROCESS} ${part}`)).toHaveCSS("text-align", "center");
+      near(box.x, card.x);
+      await expect(page.locator(`${PROCESS} ${part}`)).toHaveCSS("text-align", "start");
     }
   });
 
@@ -460,13 +463,14 @@ test.describe("its layout, from lg", () => {
     }
   });
 
-  test("sets the words left aligned, 16px in, 24px over 16px", async ({ page }) => {
+  // A card heading since 2026-12-12; it was 24px.
+  test("sets the words left aligned, 16px in, 20px over 16px", async ({ page }) => {
     for (const card of await page.locator(`${PROCESS} li`).all()) {
       const box = (await card.boundingBox())!;
       const title = (await card.locator("h3").boundingBox())!;
       near(title.x, box.x + 16);
       await expect(card.locator("h3")).toHaveCSS("text-align", "start");
-      await expect(card.locator("h3")).toHaveCSS("font-size", "24px");
+      await expect(card.locator("h3")).toHaveCSS("font-size", "20px");
       await expect(card.locator("p")).toHaveCSS("font-size", "16px");
     }
   });

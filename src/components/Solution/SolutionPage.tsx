@@ -114,7 +114,7 @@ export async function SolutionPage({
         </section>
 
         <section className={styles.process} aria-labelledby="solution-process">
-          <div className={`${styles.intro} ${styles.centred}`}>
+          <div className={styles.intro}>
             <h2 className={styles.heading} id="solution-process">
               {process.heading}
             </h2>

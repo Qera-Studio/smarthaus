@@ -20,8 +20,7 @@
 
   .title {
     max-inline-size: 20ch;
-    font-size: var(--type-h2);
-    line-height: $line-height-tight;
+    @include heading(page);
     text-wrap: balance;
   }
 

@@ -250,15 +250,16 @@ test.describe("approach", () => {
     for (const style of styles) expect(style).toEqual(["rgba(216, 199, 172, 0.5)", "1px", "0px"]);
   });
 
-  test("sets each card's text 4px under body size, at 70% of the ink", async ({ page }) => {
-    // 2026-10-07: the titles lead, the detail sits back. 5.97:1 on the tint.
+  test("sets each card's text at body size in the softer ink", async ({ page }) => {
+    // 2026-12-12: it was 12px at 70%, small grey on beige. The titles still
+    // lead, a card heading in the full ink; brown-700 is 7.74:1 on the tint.
     const bodies = await region(page, "Our Approach")
       .locator("li p")
       .evaluateAll((all) =>
         all.map((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).color]),
       );
     expect(bodies).toHaveLength(6);
-    for (const body of bodies) expect(body).toEqual(["12px", "rgba(20, 17, 14, 0.7)"]);
+    for (const body of bodies) expect(body).toEqual(["16px", "rgb(82, 60, 42)"]);
   });
 
   test("loads every icon", async ({ page }) => {
@@ -534,7 +535,9 @@ test.describe("faq", () => {
     await expect(rows(page).nth(0)).toHaveAttribute("open", "");
   });
 
-  test("sets its title at the enquiry's size, not the larger section size", async ({ page }) => {
+  // 2026-12-12: one size for every section title; it was the enquiry's, a
+  // step under the rest.
+  test("sets its title as every section's, Values and the enquiry too", async ({ page }) => {
     const size = (name: string) =>
       region(page, name)
         .getByRole("heading", { level: 2 })
@@ -543,7 +546,7 @@ test.describe("faq", () => {
       .locator('section[aria-labelledby="home-enquiry"] h2')
       .evaluate((el) => getComputedStyle(el).fontSize);
     expect(await size("Frequently Asked Questions")).toBe(enquiry);
-    expect(parseFloat(await size("Values"))).toBeGreaterThan(parseFloat(enquiry));
+    expect(await size("Values")).toBe(enquiry);
   });
 
   test("does not open on hover; the questions are click-only, as on /contact", async ({

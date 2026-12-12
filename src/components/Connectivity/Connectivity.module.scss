@@ -62,9 +62,7 @@ $lead-max: 56.25rem;
 
   // The solution features' heading size: the page's h2 less 4px, 36px at 1440.
   .heading {
-    font-size: max(var(--font-size-xl), calc(var(--type-h2) - 0.25rem));
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
+    @include heading(section);
     color: var(--color-text-inverse);
     text-wrap: balance;
   }

@@ -107,10 +107,8 @@ describe("Connectivity.module.scss", () => {
   });
 
   describe("the copy", () => {
-    it("sets the heading at the solution features' size, the page's h2 less 4px", () => {
-      expect(rule(".heading")).toMatch(
-        /font-size: max\(var\(--font-size-xl\), var\(--type-h2\) - 0\.25rem\)/,
-      );
+    it("sets the heading as every section's", () => {
+      expect(rule(".heading")).toMatch(/font-size: var\(--heading-section\)/);
       expect(rule(".heading")).toMatch(/color: var\(--color-text-inverse\)/);
     });
 

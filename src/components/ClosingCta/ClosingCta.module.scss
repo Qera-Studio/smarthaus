@@ -15,12 +15,9 @@
   }
 
   .heading {
-    // Display scale, but the bottom of it — this is a prompt, not a page
-    // title, so it should not compete with the h1 above it.
-    font-size: var(--type-h2);
-    font-weight: $font-weight-extrabold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.03em;
+    // A section title, and one of the two that stay centred: the closing
+    // band is centred as a whole (Shivanshu, 2026-12-12).
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }

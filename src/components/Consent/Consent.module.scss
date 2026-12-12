@@ -277,10 +277,7 @@
   // --- Copy -----------------------------------------------------------------
 
   .heading {
-    font-size: var(--font-size-lg);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(card);
   }
 
   // Keep the banner's heading clear of the dev dismiss button in the same
@@ -296,9 +293,7 @@
   }
 
   .panelHeading {
-    font-size: var(--font-size-md);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-snug;
+    @include heading(card);
   }
 
   .body {
@@ -539,9 +534,7 @@
   }
 
   .rowLabel {
-    font-size: var(--font-size-base);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
+    @include heading(minor);
   }
 
   .rowText {

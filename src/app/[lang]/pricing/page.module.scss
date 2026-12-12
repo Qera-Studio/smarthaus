@@ -21,10 +21,7 @@
   }
 
   .title {
-    font-size: var(--type-display);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(page);
     color: var(--color-text-primary);
   }
 
@@ -62,16 +59,9 @@
   }
 
   .sectionTitle {
-    font-size: var(--type-h3);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
-
-    @include bp-lg {
-      font-weight: $font-weight-regular;
-    }
   }
 
   .faqs {

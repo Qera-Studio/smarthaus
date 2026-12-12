@@ -194,6 +194,23 @@
   --type-body: #{$font-size-base};
   // Small — captions, metadata
   --type-small: #{$font-size-sm};
+
+  // Heading roles (Shivanshu, 2026-12-12): one weight for every heading and
+  // five sizes, each with its own leading and tracking in the heading() mixin
+  // (_mixins.scss). Every heading takes one of them; the homepage hero's
+  // title (--type-display) and the 404's particle text are the only others.
+  --heading-weight: #{$font-weight-medium};
+  // A page's own title, its h1: 32 to 48px.
+  --heading-page: var(--type-h1);
+  // A section's title: 24 to 40px.
+  --heading-section: var(--type-h2);
+  // A group inside a section, and the headings in long text: 20 to 24px.
+  --heading-group: clamp(#{$font-size-lg}, 0.75vw + 0.875rem, #{$font-size-xl});
+  // A card, a step, a feature or a package: 18 to 20px.
+  --heading-card: clamp(#{$font-size-md}, 0.5vw + 0.875rem, #{$font-size-lg});
+  // The heading under a group heading in long text, and a switch's label:
+  // 16 to 18px.
+  --heading-minor: clamp(#{$font-size-base}, 0.5vw + 0.75rem, #{$font-size-md});
 }
 
 :root {

@@ -64,18 +64,21 @@ describe("Blog.module.scss", () => {
       expect(article).toMatch(/inline-size:\s*100%/);
     });
 
-    test("sets its title at the design's 36px on a desktop, smaller on a phone", () => {
-      expect(rule(".page,\n  .index")).toMatch(
-        /--blog-title-size:\s*clamp\(1\.5rem,\s*5vw,\s*2\.25rem\)/,
-      );
-      expect(rule(".title")).toMatch(/font-size:\s*var\(--blog-title-size\)/);
+    test("sets its title as the page heading, and a card's as a card's", () => {
+      expect(rule(".title")).toMatch(/font-size:\s*var\(--heading-page\)/);
+      expect(rule(".cardTitle")).toMatch(/font-size:\s*var\(--heading-card\)/);
     });
 
-    test("sets every line on the design's 1.4", () => {
+    test("sets the text on the design's 1.4; the headings keep their own leading", () => {
       expect(rule(".page,\n  .index")).toMatch(/--blog-leading:\s*1\.4/);
-      for (const selector of [".title", ".body", ".cardTitle"]) {
+      for (const selector of [".body"]) {
         expect(rule(selector)).toMatch(/line-height:\s*var\(--blog-leading\)/);
       }
+    });
+
+    test("keeps the text to about 70 characters a line, under the wider title", () => {
+      expect(rule(".body")).toMatch(/max-inline-size:\s*68ch/);
+      expect(rule(".body")).not.toMatch(/margin-inline/);
     });
 
     test("sets the text at 16px, which is also the least a phone will not zoom", () => {

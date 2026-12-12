@@ -18,25 +18,21 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
   // --- Lead-in (Care's, same values) -----------------------------------------
 
+  // Start aligned, as every section's title is but a closing band's
+  // (Shivanshu, 2026-12-12); it was centred.
   .lead {
-    margin-inline: auto;
     max-inline-size: 80ch;
-    text-align: center;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
   }
 
   .leadHeading {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }
 
   .leadBody {
     max-inline-size: 62ch;
-    margin-inline: auto;
     margin-block-start: $space-4;
     font-size: var(--type-body-lg);
     line-height: $line-height-snug;
@@ -256,10 +252,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   // Title and body pinned to the foot of the column.
   .title {
     margin-block-start: auto;
-    font-size: var(--type-h2);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--brown-950);
     text-wrap: balance;
   }

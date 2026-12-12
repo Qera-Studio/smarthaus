@@ -137,6 +137,30 @@
   );
 }
 
+// --- Heading roles ----------------------------------------------------------
+// Usage: @include heading(section);
+// The whole of a heading's type, from the roles in _tokens.scss: one weight
+// for every role (Shivanshu, 2026-12-12, medium), tight leading and tracking
+// on the two large roles, snug on the rest. A component sets where a heading
+// sits and its colour, never its size, weight, leading or tracking.
+// e2e/headings.spec.ts holds every page to it.
+$heading-roles: (page, section, group, card, minor);
+
+@mixin heading($role) {
+  @if not index($heading-roles, $role) {
+    @error "heading(#{$role}): the roles are #{$heading-roles}";
+  }
+  font-size: var(--heading-#{$role});
+  font-weight: var(--heading-weight);
+  @if $role == page or $role == section {
+    line-height: $line-height-tight;
+    letter-spacing: -0.02em;
+  } @else {
+    line-height: $line-height-snug;
+    letter-spacing: -0.01em;
+  }
+}
+
 // --- Card gutter ------------------------------------------------------------
 // For a section that lays out a row of filled cards rather than text.
 //

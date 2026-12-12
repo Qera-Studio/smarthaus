@@ -157,12 +157,10 @@ describe("Solution.module.scss", () => {
       expect(rule(".picture")).toMatch(/background-color:\s*var\(--color-bg-muted\)/);
     });
 
-    test("sets the title 48px semibold and its line 24px, on the design's 1.4", () => {
+    test("sets the title as the page heading and its line 24px on the design's 1.4", () => {
       const title = rule(".title");
-      expect(title).toMatch(/font-size:\s*var\(--type-h1\)/);
-      expect(title).toMatch(/font-weight:\s*600/);
-      expect(title).toMatch(/line-height:\s*1\.4/);
-      expect(title).toMatch(/letter-spacing:\s*-0\.02em/);
+      expect(title).toMatch(/font-size:\s*var\(--heading-page\)/);
+      expect(title).toMatch(/font-weight:\s*var\(--heading-weight\)/);
       expect(rule(".lede", outsideMedia())).toMatch(/font-size:\s*var\(--font-size-lg\)/);
       expect(rule(".lede", xl())).toMatch(/font-size:\s*var\(--font-size-xl\)/);
       expect(rule(".lede")).toMatch(/line-height:\s*1\.4/);
@@ -235,10 +233,10 @@ describe("Solution.module.scss", () => {
     });
 
     // 4px under the design's 24 over 20 (Shivanshu, 2026-11-15).
-    test("sets a feature's title 20px medium over a 16px line", () => {
-      expect(rule(".featureTitle")).toMatch(/font-size:\s*var\(--font-size-lg\)/);
+    test("sets a feature's title as a card heading over a 16px line", () => {
+      expect(rule(".featureTitle")).toMatch(/font-size:\s*var\(--heading-card\)/);
       expect(rule(".featureText")).toMatch(/font-size:\s*var\(--font-size-base\)/);
-      expect(rule(".featureTitle")).toMatch(/font-weight:\s*500/);
+      expect(rule(".featureTitle")).toMatch(/font-weight:\s*var\(--heading-weight\)/);
     });
 
     test("keeps those sizes at every width, with no step up on a wide screen", () => {
@@ -253,11 +251,8 @@ describe("Solution.module.scss", () => {
       expect(rule(".slabText")).toMatch(/font-size:\s*var\(--font-size-lg\)/);
     });
 
-    test("sets the section's heading 4px under the page's h2, never under 24px", () => {
-      expect(rule(".heading")).toMatch(
-        // Sass drops the calc() inside max(), where CSS needs none.
-        /font-size:\s*max\(var\(--font-size-xl\), (?:calc\()?var\(--type-h2\) - 0\.25rem\)?\)/,
-      );
+    test("sets the section's heading as every section's", () => {
+      expect(rule(".heading")).toMatch(/font-size:\s*var\(--heading-section\)/);
     });
 
     test("sets the standfirst 16px, so it never sits under the features' lines", () => {
@@ -304,15 +299,10 @@ describe("Solution.module.scss", () => {
       expect(rule(".process")).toMatch(/padding-block-start:\s*96px/);
     });
 
-    test("centres its heading and its line, the block itself too", () => {
-      const centred = rule(".centred");
-      expect(centred).toMatch(/text-align:\s*center/);
-      expect(centred).toMatch(/align-items:\s*center/);
-      expect(centred).toMatch(/margin-inline:\s*auto/);
-    });
-
-    test("comes after .intro, so the centring wins at the same specificity", () => {
-      expect(flat.indexOf(".centred {")).toBeGreaterThan(flat.indexOf(".intro {"));
+    // 2026-12-12: section titles sit at the start; only the closing bands centre.
+    test("keeps its heading and its line at the start", () => {
+      expect(flat).not.toContain(".centred");
+      expect(rule(".intro")).not.toMatch(/text-align:\s*center/);
     });
 
     test("stacks its cards in one column on a phone", () => {
@@ -388,10 +378,10 @@ describe("Solution.module.scss", () => {
       expect(drawing).toMatch(/block-size:\s*auto/);
     });
 
-    test("sets a step's title 24px medium over a 16px line in the softer ink", () => {
+    test("sets a step's title as a card heading over a 16px line in the softer ink", () => {
       const title = rule(".stepTitle");
-      expect(title).toMatch(/font-size:\s*var\(--font-size-xl\)/);
-      expect(title).toMatch(/font-weight:\s*500/);
+      expect(title).toMatch(/font-size:\s*var\(--heading-card\)/);
+      expect(title).toMatch(/font-weight:\s*var\(--heading-weight\)/);
       const text = rule(".stepText");
       expect(text).toMatch(/font-size:\s*var\(--font-size-base\)/);
       expect(text).toMatch(/color:\s*var\(--color-text-secondary\)/);

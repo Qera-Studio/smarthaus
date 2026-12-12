@@ -130,10 +130,7 @@ $mission-travel: 10%;
     position: relative;
     align-self: start;
     padding-block-start: clamp(#{$space-6}, 4vw, #{$space-12});
-    font-size: var(--type-h1);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(page);
     color: $brown-50;
   }
 
@@ -152,10 +149,7 @@ $mission-travel: 10%;
 
   .approachTitle {
     margin-block-end: $space-6;
-    font-size: var(--type-h2);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(section);
   }
 
   // 1fr rows: the tallest card in a row sets the height of the row.
@@ -200,22 +194,18 @@ $mission-travel: 10%;
   }
 
   .approachStep {
-    font-size: var(--type-h4);
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(card);
     text-wrap: balance;
   }
 
-  // 4px under body size and at 70% (Shivanshu, 2026-10-07), so the titles
-  // lead. No token sits at 12px; written against the base size so it still
-  // scales with the visitor's own setting. brown-900 at 70% on the card's
-  // tint is 5.97:1, over AA for text this size.
+  // Body size in the softer ink (2026-12-12; it was 12px at 70%, small grey
+  // on beige). The title still leads, a card heading in the full ink.
+  // brown-700 on the card's tint is 7.74:1.
   .approachBody {
     margin-block-start: $space-2;
-    font-size: calc(#{$font-size-base} - 4px);
+    font-size: var(--font-size-base);
     line-height: $line-height-normal;
-    color: rgba($brown-900, 0.7);
+    color: var(--color-text-secondary);
     text-wrap: pretty;
   }
 
@@ -303,21 +293,14 @@ $mission-travel: 10%;
     }
   }
 
-  .title {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
-    color: inherit;
-  }
-
-  // The FAQ's title, at the size the enquiry above it and the contact page's
-  // sections use: a long title at h2 size dwarfed the form beside it.
+  // Mission, Vision, Values and the FAQ's title: section titles, as every
+  // section's is (2026-12-12). The FAQ's had been a size smaller, so its long
+  // title did not dwarf the answers beside it; one role now, and the column
+  // beside a heading is the layout's question (docs/updates/2.1.0.md, 6).
+  .title,
   .titleSmall {
-    font-size: var(--type-h3);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(section);
+    color: inherit;
   }
 
   .content {

@@ -17,25 +17,21 @@
 
   // --- Intro ------------------------------------------------------------------
 
+  // Start aligned, as every section's title is but a closing band's
+  // (Shivanshu, 2026-12-12); it was centred.
   .intro {
-    margin-inline: auto;
     max-inline-size: 80ch;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
-    text-align: center;
   }
 
   .heading {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }
 
   .standfirst {
     max-inline-size: 62ch;
-    margin-inline: auto;
     margin-block-start: $space-4;
     font-size: var(--type-body-lg);
     line-height: $line-height-snug;

@@ -43,19 +43,9 @@
   }
 
   .heading {
-    font-size: var(--type-h3);
-    // Heavier on small screens: at phone widths the title sits directly above
-    // the form rather than beside it, so weight is the only thing left
-    // separating the two.
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
-
-    @include bp-lg {
-      font-weight: $font-weight-regular;
-    }
   }
 
   .standfirst {
