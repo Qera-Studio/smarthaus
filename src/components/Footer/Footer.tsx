@@ -45,7 +45,8 @@ export async function Footer() {
       <div className={styles.top}>
         <div className={styles.left}>
           <div className={styles.brand}>
-            <Link href="/" aria-label={t.logoHome}>
+            {/* No prefetch, as the nav's logo (Nav.tsx). */}
+            <Link href="/" prefetch={false} aria-label={t.logoHome}>
               {/* BrandArt, not Logo: this branch is off main, where Logo has no
                   `variant` prop yet. Swap for <Logo variant="mark" /> once
                   feature/navbar lands. Sizing lives in the SCSS — the reset's

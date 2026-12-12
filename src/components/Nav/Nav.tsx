@@ -39,14 +39,17 @@ export async function Nav() {
   const menu = solutionLinks((await getSettings()).solutionsMenu);
   const t = ui(await requestLocale());
   return (
+    // The logo does not prefetch: it is on every page, and fetching the
+    // homepage ahead brought its first screen's files, the glass ground among
+    // them, to pages that never show them (e2e/logo-prefetch.spec.ts).
     <NavShell
       brandMark={
-        <Link href="/" className={styles.logo} aria-label={t.logoHome}>
+        <Link href="/" prefetch={false} className={styles.logo} aria-label={t.logoHome}>
           <Logo variant="mark" size={24} className={styles.brandMark} />
         </Link>
       }
       brandFull={
-        <Link href="/" className={styles.logo} aria-label={t.logoHome}>
+        <Link href="/" prefetch={false} className={styles.logo} aria-label={t.logoHome}>
           <Logo size={19.2} className={styles.brandFull} />
         </Link>
       }
