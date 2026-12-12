@@ -37,6 +37,20 @@ describe("FAQ content", () => {
     expect(priced[0]!.answer.join(" ").match(/AED [\d,]+/g)).toEqual(["AED 16,000", "AED 68,000"]);
   });
 
+  // /pricing comes before every other page (Shivanshu, 2026-12-12): care is a
+  // separate annual package chosen after the installation, so no answer may
+  // say a year of it comes with the package.
+  it("says what /pricing says about care: chosen after the installation, never included", () => {
+    const care = allEntries.find((entry) => entry.id === "care-plan-optional")!;
+    expect(care.answer.join(" ")).toMatch(
+      /^No\. Care is a separate annual package, chosen after the installation rather than bundled into it\./,
+    );
+    const includesCare = allEntries.filter((entry) =>
+      /(first|one) year of (Standard|Premium) Care|Care is included/i.test(entry.answer.join(" ")),
+    );
+    expect(includesCare).toEqual([]);
+  });
+
   it("holds no pending note: every answer was confirmed on 2026-11-19", () => {
     expect(allEntries.filter((entry) => entry.pending).map((entry) => entry.id)).toEqual([]);
     expect(FAQ_PAGE.seo.index).toBe(true);

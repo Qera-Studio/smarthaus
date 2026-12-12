@@ -5,9 +5,9 @@
 // Smarthaus); the visit is free; what the price includes is the package
 // deck's; the payment split and the three designer commitments were approved
 // as written. So no pending note is left, and /faq is in search (its FAQPage
-// waits for a set of questions within 4 KB, 2.1.0). The packages' warranty and whether the first year of Standard
-// Care is included are for 2.1.0 (docs/updates/2.1.0.md); the answers that
-// state them are unchanged.
+// waits for a set of questions within 4 KB, 2.1.0). Care is /pricing's: a
+// separate annual package chosen after the installation, never a first year
+// included (Shivanshu, 2026-12-12: /pricing comes before every other page).
 import type { FaqPage } from "../../src/sanity/types";
 
 export const FAQ_PAGE: FaqPage = {
@@ -302,7 +302,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "care-plan-optional",
           question: "Do I have to take a care plan?",
           answer: [
-            "Your first year of Standard Care is included. After that it's your choice, though systems that go unmaintained are the ones that generate the call-outs.",
+            "No. Care is a separate annual package, chosen after the installation rather than bundled into it. It's your choice, though systems that go unmaintained are the ones that generate the call-outs.",
           ],
         },
         {
