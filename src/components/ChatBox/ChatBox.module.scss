@@ -1,0 +1,497 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+@layer components {
+  // The corner the chat box and the WhatsApp link share: one gap above the
+  // back-to-top button, with every clearance that button has
+  // (ScrollToTop.module.scss). It holds its place while back-to-top is hidden
+  // at the top of the page, so nothing moves as the page scrolls.
+  .whatsapp,
+  .launcher {
+    position: fixed;
+    inset-inline-end: $space-6;
+    inset-block-end: calc(
+      var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
+        var(--scroll-top-block-size) + #{$space-2}
+    );
+    z-index: var(--z-sticky);
+
+    @include bp-lg {
+      inset-block-end: calc(#{$space-6} + var(--scroll-top-block-size) + #{$space-2});
+    }
+  }
+
+  @include bp-max($bp-lg) {
+    :global(body):has([data-consent-banner]) .whatsapp,
+    :global(body):has([data-consent-banner]) .launcher {
+      inset-block-end: calc(
+        var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
+          var(--consent-block-size, 22rem) + var(--nav-float-inset) + var(--scroll-top-block-size) +
+          #{$space-2}
+      );
+    }
+  }
+
+  // Out of hours: back-to-top's square and colour, with WhatsApp's mark.
+  .whatsapp {
+    display: grid;
+    place-items: center;
+    inline-size: var(--scroll-top-block-size);
+    block-size: var(--scroll-top-block-size);
+    background-color: #{$brown-600};
+
+    @include focus-ring;
+  }
+
+  // In hours: a person, said before anything is opened.
+  .launcher {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-block-size: $space-12;
+    padding-block: $space-2;
+    padding-inline: $space-2 $space-4;
+    border: 0;
+    border-radius: 0;
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+    box-shadow: var(--shadow-lg);
+    text-align: start;
+
+    @include focus-ring;
+  }
+
+  .launcherText {
+    display: grid;
+    line-height: $line-height-snug;
+    font-size: $font-size-sm;
+  }
+
+  .online {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    font-weight: $font-weight-semibold;
+
+    // The dot that says someone is there now.
+    &::before {
+      content: "";
+      inline-size: $space-2;
+      block-size: $space-2;
+      border-radius: $radius-full;
+      background-color: #{$brown-300};
+      animation-name: chat-pulse;
+      animation-duration: calc(var(--duration-slower) * 4);
+      animation-iteration-count: infinite;
+      animation-timing-function: var(--ease-in-out);
+    }
+  }
+
+  .person {
+    color: #{$brown-200};
+  }
+
+  .unread {
+    position: absolute;
+    inset-block-start: calc(#{$space-1} * -1);
+    inset-inline-end: calc(#{$space-1} * -1);
+    inline-size: $space-3;
+    block-size: $space-3;
+    border-radius: $radius-full;
+    border-style: solid;
+    border-width: 2px;
+    border-color: #{$brown-50};
+    background-color: #{$brown-400};
+  }
+
+  .avatar {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: $space-8;
+    block-size: $space-8;
+    background-color: #{$brown-600};
+    color: #{$brown-50};
+    font-weight: $font-weight-semibold;
+    text-transform: uppercase;
+  }
+
+  // The open box. A sheet over the whole screen on a phone; a panel in the
+  // corner from md up.
+  .panel {
+    // The read ticks: WhatsApp's blue, in this palette the brightest tone on
+    // the visitor's dark bubble. One place to change it.
+    --chat-tick: #{$brown-400};
+    --chat-tick-read: #{$brown-50};
+
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+
+    @include focus-ring;
+
+    @include bp-md {
+      inset-block-start: auto;
+      inset-inline-start: auto;
+      inset-inline-end: $space-6;
+      inset-block-end: $space-6;
+      inline-size: min(calc(#{$space-32} * 3), calc(100vw - #{$space-12}));
+      block-size: min(calc(#{$space-32} * 4.5), calc(100dvh - #{$space-12}));
+      border-style: solid;
+      border-width: 1px;
+      border-color: var(--glass-border);
+      box-shadow: var(--shadow-xl);
+    }
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding-block: $space-3;
+    padding-inline: $space-4 $space-2;
+    padding-block-start: calc(#{$space-3} + env(safe-area-inset-top));
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+
+    @include bp-md {
+      padding-block-start: $space-3;
+    }
+  }
+
+  .heading {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-snug;
+  }
+
+  .status {
+    margin: 0;
+    font-size: $font-size-sm;
+    color: #{$brown-200};
+  }
+
+  .close {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: var(--size-touch-target);
+    block-size: var(--size-touch-target);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: inherit;
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: square;
+    }
+
+    @include focus-ring(#{$brown-50});
+  }
+
+  .carryOn {
+    padding-block: $space-2;
+    padding-inline: $space-4;
+    border: 0;
+    border-block-end: 1px solid var(--color-border);
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    text-align: start;
+    text-decoration: underline;
+
+    @include focus-ring;
+  }
+
+  // The glass the conversation sits on, with its wallpaper.
+  .body {
+    @include glass(0);
+
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+    border-width: 0;
+    box-shadow: none;
+  }
+
+  // "A real person, not AI", over and over, faint and turned, the way a
+  // chat app's wallpaper carries its pattern. Decoration: hidden from the
+  // accessibility tree, since the header and the launcher say it in words.
+  .wallpaper {
+    position: absolute;
+    inset: -50%;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: $space-6 $space-8;
+    rotate: -24deg;
+    color: #{$brown-900};
+    opacity: 0.07;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .log {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    block-size: 100%;
+    padding: $space-4;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .note {
+    align-self: center;
+    max-inline-size: 90%;
+    margin: 0;
+    padding-block: $space-2;
+    padding-inline: $space-3;
+    background-color: color-mix(in srgb, var(--brown-50) 80%, transparent);
+    color: var(--color-text-secondary);
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+
+  .message {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    max-inline-size: 85%;
+
+    &[data-from="user"] {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+  }
+
+  .sender {
+    margin: 0;
+    margin-block: $space-2 $space-1;
+    color: var(--color-text-secondary);
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+  }
+
+  // Square, as every surface on the site is.
+  .bubble {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: $space-1 $space-3;
+    margin: 0;
+    padding-block: $space-2;
+    padding-inline: $space-3;
+    background-color: #{$brown-50};
+    color: var(--color-text-primary);
+
+    [data-from="user"] > & {
+      background-color: #{$brown-900};
+      color: #{$brown-50};
+    }
+  }
+
+  .text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    font-size: $font-size-sm;
+    line-height: 1;
+
+    [data-from="user"] & {
+      color: #{$brown-300};
+    }
+  }
+
+  .tick {
+    fill: none;
+    stroke: var(--chat-tick);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    &[data-tick="read"] {
+      stroke: var(--chat-tick-read);
+    }
+  }
+
+  .problem {
+    margin: 0;
+    padding-block: $space-2;
+    padding-inline: $space-4;
+    border-block-start: 1px solid var(--color-border);
+    background-color: var(--color-bg-surface);
+    font-size: $font-size-sm;
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: underline;
+
+    @include focus-ring;
+  }
+
+  .composer {
+    display: flex;
+    align-items: flex-end;
+    gap: $space-2;
+    padding: $space-3;
+    padding-block-end: calc(#{$space-3} + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--color-border);
+    background-color: var(--color-bg-canvas);
+
+    @include bp-md {
+      padding-block-end: $space-3;
+    }
+  }
+
+  .field,
+  .phone {
+    min-block-size: var(--size-touch-target);
+    padding-block: $space-2;
+    padding-inline: $space-3;
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--color-border-input);
+    border-radius: 0;
+    background-color: #{$brown-50};
+    color: var(--color-text-primary);
+    // 16px, so iOS does not zoom the page on focus.
+    font-size: $font-size-base;
+
+    @include focus-ring;
+  }
+
+  .field {
+    flex: 1;
+    max-block-size: $space-32;
+    resize: none;
+    field-sizing: content;
+
+    &:disabled {
+      background-color: var(--color-bg-surface);
+    }
+  }
+
+  .send {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: var(--size-touch-target);
+    block-size: var(--size-touch-target);
+    padding: 0;
+    border: 0;
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      // The arrow points the way the page reads.
+      scale: var(--inline-sign) 1;
+    }
+
+    &:disabled {
+      background-color: #{$brown-300};
+    }
+
+    @include focus-ring;
+  }
+
+  .handoff {
+    display: grid;
+    gap: $space-2;
+    padding: $space-4;
+    padding-block-end: calc(#{$space-4} + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--color-border);
+    background-color: var(--color-bg-canvas);
+
+    @include bp-md {
+      padding-block-end: $space-4;
+    }
+  }
+
+  .handoffLead {
+    margin: 0;
+  }
+
+  .label {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+  }
+
+  .notice {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: $font-size-sm;
+  }
+
+  .actions {
+    display: flex;
+    gap: $space-2;
+  }
+
+  .primary,
+  .secondary {
+    min-block-size: var(--size-touch-target);
+    padding-inline: $space-4;
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 0;
+    font-weight: $font-weight-semibold;
+
+    @include focus-ring;
+  }
+
+  .primary {
+    border-color: #{$brown-900};
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+
+    &:disabled {
+      border-color: #{$brown-300};
+      background-color: #{$brown-300};
+    }
+  }
+
+  .secondary {
+    border-color: var(--color-border-input);
+    background-color: transparent;
+    color: var(--color-text-primary);
+  }
+}
+
+@keyframes chat-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}

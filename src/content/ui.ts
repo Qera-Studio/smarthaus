@@ -185,6 +185,53 @@ const en = {
   clock: (hour: number, minutes: string, morning: boolean) =>
     `${hour}${minutes}${morning ? "am" : "pm"}`,
   and: " and ",
+
+  // The chat box (2.1.0). It promises a person, so it says so before it is
+  // opened, and none of these lines speaks as the staff member: only they
+  // write their own words. The visitor is "User" (Shivanshu, 2026-12-12).
+  chat: {
+    online: (alias: string) => `${alias} is online`,
+    person: "A real person, not a bot",
+    unread: "New reply",
+    closeChat: "Close the chat",
+    title: (alias: string) => `You’re talking to ${alias}`,
+    here: (until: string) => `A real person at Smarthaus, here until ${until}`,
+    away: "A real person at Smarthaus, away now",
+    wallpaper: "A real person, not AI",
+    intro: (alias: string) =>
+      `Replies here come from ${alias} in person. You don’t need to give a name, number or email to ask.`,
+    messages: "Messages",
+    user: "User",
+    field: "Your message",
+    placeholder: "Type a message",
+    send: "Send",
+    ticks: {
+      pending: "Sending",
+      sent: "Sent",
+      delivered: "Delivered",
+      read: "Read",
+      failed: "Not sent",
+    },
+    failed: "That didn’t send. Try again, or carry on in WhatsApp.",
+    rate: "That’s a lot of messages in a short time. Wait a minute, then try again.",
+    full: "This chat is full. Carry on in WhatsApp and we’ll pick it up there.",
+    closed: "We’re away now. Carry on in WhatsApp and we’ll answer when we’re back.",
+    handoff: {
+      open: "Carry on in WhatsApp",
+      lead: (alias: string) =>
+        `Give us your mobile number and ${alias} will message you on WhatsApp.`,
+      label: "Your mobile number",
+      submit: "Continue",
+      cancel: "Not now",
+      notice: "We’ll message this number on WhatsApp to carry on this chat.",
+      privacy: "Privacy policy",
+      invalid: "Enter a UAE mobile number, like 054 375 5150.",
+      failed: "That didn’t go through. Try again, or use the WhatsApp link.",
+      rate: "Several numbers in a short time. Try again later, or use the WhatsApp link.",
+      sent: (alias: string) =>
+        `${alias} will message you on WhatsApp. You can keep writing here too.`,
+    },
+  },
 };
 
 export type Ui = typeof en;
@@ -350,6 +397,51 @@ const ar: Ui = {
   clock: (hour: number, minutes: string, morning: boolean) =>
     `${hour}${minutes} ${morning ? "صباحًا" : "مساءً"}`,
   and: " و",
+
+  // Worded so that nothing agrees with the alias's gender, which the code
+  // cannot know: "a message from Sara", not "Sara will message you".
+  chat: {
+    online: (alias: string) => `${alias} هنا الآن`,
+    person: "شخص حقيقي، لا روبوت",
+    unread: "رد جديد",
+    closeChat: "إغلاق المحادثة",
+    title: (alias: string) => `أنت تتحدث مع ${alias}`,
+    here: (until: string) => `شخص حقيقي من Smarthaus، متاح حتى ${until}`,
+    away: "شخص حقيقي من Smarthaus، غير متاح الآن",
+    wallpaper: "شخص حقيقي، لا ذكاء اصطناعي",
+    intro: (alias: string) =>
+      `الردود هنا من ${alias} شخصيًا. لا تحتاج إلى ذكر اسم أو رقم أو بريد إلكتروني لتسأل.`,
+    messages: "الرسائل",
+    user: "المستخدم",
+    field: "رسالتك",
+    placeholder: "اكتب رسالة",
+    send: "إرسال",
+    ticks: {
+      pending: "جارٍ الإرسال",
+      sent: "أُرسلت",
+      delivered: "وصلت",
+      read: "قُرئت",
+      failed: "لم تُرسل",
+    },
+    failed: "لم تُرسل الرسالة. حاول مرة أخرى، أو تابع عبر واتساب.",
+    rate: "رسائل كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.",
+    full: "امتلأت هذه المحادثة. تابع عبر واتساب وسنكمل معك هناك.",
+    closed: "نحن خارج أوقات العمل الآن. تابع عبر واتساب وسنرد عليك عند عودتنا.",
+    handoff: {
+      open: "تابع عبر واتساب",
+      lead: (alias: string) => `أعطنا رقم هاتفك المحمول وستصلك رسالة من ${alias} عبر واتساب.`,
+      label: "رقم هاتفك المحمول",
+      submit: "متابعة",
+      cancel: "ليس الآن",
+      notice: "سنراسل هذا الرقم عبر واتساب لمتابعة هذه المحادثة.",
+      privacy: "سياسة الخصوصية",
+      invalid: "أدخل رقم هاتف محمول إماراتيًا، مثل 054 375 5150.",
+      failed: "لم يتم ذلك. حاول مرة أخرى، أو استخدم رابط واتساب.",
+      rate: "أرقام كثيرة في وقت قصير. حاول لاحقًا، أو استخدم رابط واتساب.",
+      sent: (alias: string) =>
+        `ستصلك رسالة من ${alias} عبر واتساب. ويمكنك مواصلة الكتابة هنا أيضًا.`,
+    },
+  },
 };
 
 const TABLE: Readonly<Record<Locale, Ui>> = { en, ar };
