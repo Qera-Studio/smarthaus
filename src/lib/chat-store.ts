@@ -83,6 +83,8 @@ export function memoryRedis(now: () => number = Date.now): Redis {
       }
       case "HGETALL":
         return [...((live(key!)?.value as Map<string, string> | undefined) ?? [])].flat();
+      case "DEL":
+        return live(key!) && keys.delete(key!) ? 1 : 0;
       case "EXPIRE": {
         const entry = live(key!);
         if (!entry) return 0;

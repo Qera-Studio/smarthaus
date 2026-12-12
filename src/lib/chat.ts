@@ -332,6 +332,13 @@ export async function receive(chat: Chat, { messages, statuses }: Inbound): Prom
     // Meta delivers at least once, so a retry is answered and dropped.
     const [fresh] = await chat.redis([["SET", key.seen(m.id), "1", "NX", "EX", TTL]]);
     if (fresh === null) continue;
-    await (m.from === chat.staff ? fromStaff(chat, m) : fromVisitor(chat, m));
+    try {
+      await (m.from === chat.staff ? fromStaff(chat, m) : fromVisitor(chat, m));
+    } catch (error) {
+      // Unmark it, so the retry Meta sends after our 500 is handled, not dropped.
+      // ponytail: a half-handled message may then show twice; twice beats never.
+      await chat.redis([["DEL", key.seen(m.id)]]).catch(() => {});
+      throw error;
+    }
   }
 }
