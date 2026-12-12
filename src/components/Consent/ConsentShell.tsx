@@ -346,7 +346,11 @@ export function ConsentShell({
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
-      root.style.setProperty("--consent-block-size", `${Math.ceil(entry.contentRect.height)}px`);
+      // The border box, edges and all: the content box left out the card's
+      // 1px border, so everything clearing it fell 2px short (found
+      // 2026-12-12, by the footer's links).
+      const height = entry.borderBoxSize[0]!.blockSize;
+      root.style.setProperty("--consent-block-size", `${Math.ceil(height)}px`);
     });
     observer.observe(card);
 

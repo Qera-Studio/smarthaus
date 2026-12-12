@@ -2,7 +2,7 @@
 // renders its own (standalone) copy: two would be two landmarks of one name.
 // That page is built at /en/cookie-preferences and served under /ar too, and
 // both must count as it (found 2026-12-04: axe's landmark-unique on the page).
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { ConsentShell } from "../ConsentShell";
 import { PREFERENCES_ROUTE } from "../../../lib/consent";
 import { CONSENT_COPY } from "../../../../sanity/seed/consent-copy";
@@ -78,5 +78,30 @@ describe("the mark the stylesheets make room by", () => {
     const section = container.querySelector("section");
     expect(section).not.toBeNull();
     expect(section).not.toHaveAttribute("data-consent-banner");
+  });
+});
+
+// Everything that clears the banner reads its height from --consent-block-size,
+// so it is the card's whole box: the content box left out its 1px edges, and
+// the footer's links fell 2px short of clearing it (found 2026-12-12).
+describe("the banner's published height", () => {
+  it("is its border box, rounded up", () => {
+    let report: ResizeObserverCallback = () => {};
+    window.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        report = callback;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    mockPathname = "/";
+    site();
+    const entry = {
+      contentRect: { height: 251.2 },
+      borderBoxSize: [{ blockSize: 253.2, inlineSize: 560 }],
+    } as unknown as ResizeObserverEntry;
+    act(() => report([entry], {} as ResizeObserver));
+    expect(document.documentElement.style.getPropertyValue("--consent-block-size")).toBe("254px");
   });
 });

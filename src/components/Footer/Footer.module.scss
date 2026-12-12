@@ -68,20 +68,21 @@
     padding-inline: var(--space-6);
     color: var(--footer-ink);
 
-    // How far up the screen the consent banner reaches while it shows
-    // (--consent-block-size, published by ConsentShell). The footer is the end
-    // of the page, so with nothing left to scroll its last links would stay
-    // under the banner: measured entirely hidden when tabbed to on a phone
-    // (WCAG 2.4.11). .wordmarkWrap makes the room.
-    --footer-banner-reach: var(--consent-block-size, 0px);
+    // How far up the screen the consent banner reaches while it shows: its
+    // height (--consent-block-size, published by ConsentShell) and the inset
+    // it floats at (--consent-inset, Consent.module.scss). The footer is the
+    // end of the page, so with nothing left to scroll its last links would
+    // stay under the banner: measured entirely hidden when tabbed to on a
+    // phone (WCAG 2.4.11). .wordmarkWrap makes the room.
+    :global(body):has([data-consent-banner]) & {
+      --footer-banner-reach: calc(var(--consent-block-size, 0px) + var(--space-6));
 
-    // Below lg the banner also lifts the back-to-top button above itself
-    // (ScrollToTop.module.scss), which puts the button over this footer's last
-    // row: "Sitemap" was measured entirely hidden behind it. The reach is the
-    // whole stack, bar and banner and button, from the same tokens the button
-    // uses to position itself, so the two cannot drift.
-    @include bp-max($bp-lg) {
-      :global(body):has([data-consent-banner]) & {
+      // Below lg the banner also lifts the back-to-top button above itself
+      // (ScrollToTop.module.scss), which puts the button over this footer's
+      // last row: "Sitemap" was measured entirely hidden behind it. The reach
+      // is the whole stack, bar and banner and button, from the same tokens
+      // the button uses to position itself, so the two cannot drift.
+      @include bp-max($bp-lg) {
         --footer-banner-reach: calc(
           var(--nav-bar-block-size) + var(--nav-float-inset) * 3 + env(safe-area-inset-bottom) +
             var(--consent-block-size, 22rem) + var(--scroll-top-block-size)
@@ -755,13 +756,19 @@
     max-inline-size: var(--content-max);
     margin-inline: auto;
     // The room the banner needs (--footer-banner-reach), made above the
-    // wordmark and less its height: a picture may lie under the banner where
-    // a link may not, so the wordmark keeps its place at the footer's foot and
-    // only the rows above it rise (Shivanshu, 2026-12-12; until then the room
-    // was the footer's padding, and the wordmark rose with the rest). Nothing
-    // without the banner. The last links stay at least the bottom group's gap
-    // and the footer's padding clear of it.
-    margin-block-start: max(0px, var(--footer-banner-reach, 0px) - var(--footer-wordmark-block));
+    // wordmark and less what already lies between the last links and the
+    // screen's foot: the bottom group's gap, the wordmark and the footer's
+    // padding. A picture may lie under the banner where a link may not, so the
+    // wordmark keeps its place at the footer's foot, and the rows above it
+    // rise only by what the banner reaches past it: nothing from about 1600px
+    // wide, where the wordmark is tallest (Shivanshu, 2026-12-12; until then
+    // the room was the footer's padding, and the wordmark rose with the rest).
+    margin-block-start: max(
+      0px,
+      var(--footer-banner-reach, 0px) - var(--space-3) - var(--footer-wordmark-block) - var(
+          --space-6
+        )
+    );
   }
 
   // Holds only the <linearGradient> paint server. Zero-size so it occupies no

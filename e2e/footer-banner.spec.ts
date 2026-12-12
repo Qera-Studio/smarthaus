@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
+import { withConsentDecided } from "./checks";
 
 /**
  * The footer under the cookie banner. While the banner shows, the footer makes
@@ -69,6 +70,37 @@ for (const [width, height] of DESKTOP)
     expect(end.padding).toBe(24);
     expect(Math.abs(end.wordmarkGap - end.padding)).toBeLessThan(1);
     expect(end.under).toEqual([]);
+  });
+
+// Where the wordmark alone keeps the legal row clear of the banner, as it does
+// once the footer reaches its full width and the wordmark its full 249px, the
+// row does not move at all (Shivanshu, 2026-12-12: "the row above the wordmark
+// still lifts around 4px", when a margin was kept that it did not need). At
+// 1440 the wordmark is 241px and the row rises a pixel or two, which it needs.
+for (const [width, height] of [
+  [1680, 1027],
+  [1920, 1080],
+] as const)
+  test(`at ${width}x${height} the legal row stays where it is without the banner`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a desktop window's sizes");
+    await page.setViewportSize({ width, height });
+    const fromFoot = () =>
+      page.evaluate(() => {
+        const footer = document.querySelector("footer")!.getBoundingClientRect();
+        // The legal links, the last of the footer's two navs.
+        const row = [...document.querySelectorAll("footer nav")].at(-1)!.querySelector("ul")!;
+        return footer.bottom - row.getBoundingClientRect().bottom;
+      });
+    await atTheEnd(page, "/about");
+    const withBanner = await fromFoot();
+    await withConsentDecided(page);
+    await page.reload();
+    await expect(page.locator("[data-consent-banner]")).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(Math.abs(withBanner - (await fromFoot()))).toBeLessThan(0.5);
   });
 
 test("on an Arabic page, with the banner at the other edge, the same holds", async ({
