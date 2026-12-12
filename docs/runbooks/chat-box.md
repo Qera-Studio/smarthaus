@@ -72,11 +72,17 @@ remove `CHAT_ALIAS` and redeploy.
 - Each message arrives starting `#3F2A`, the chat's reference. The first
   names the page the visitor was on.
 - **Swipe the message and reply**: the reply goes to that visitor. A reply
-  without a swipe goes to the chat that wrote last.
+  without a swipe goes to the chat that wrote last, but only while no other
+  chat has written in the last 30 minutes. With two chats open, an unswiped
+  reply reaches nobody and you get "Two chats are open, so this reached
+  nobody. Swipe the message you are answering and send it again."
 - Text only. A photo or voice note gets "Only text reaches the website chat."
 - When a visitor gives their number, you get "#3F2A · asked to carry on in
-  WhatsApp, +971…". The chat number writes to them as your alias. Once they
-  answer there, your swipe-replies reach their WhatsApp too.
+  WhatsApp, +971…". The chat number writes to them as your alias. Their
+  answer arrives as a chat of its own, "#7C10 · on WhatsApp, +971…, carrying
+  on #3F2A": swipe that one to reply on their WhatsApp. Replies to `#3F2A`
+  stay in the box on the site. The two are kept apart because the site cannot
+  check that the number typed in belongs to the person in the box.
 - Anyone who writes to the chat number directly arrives the same way, marked
   "on WhatsApp".
 - Out of hours the box is hidden, but a chat you answered in the last 30
