@@ -77,7 +77,7 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 
 **To do**
 
-- [ ] The project is on Hobby (2026-12-12), so the business site breaches §4 and has no DPA: move it to a Pro team (Shivanshu)
+- [ ] The project is on Hobby (2026-12-12), so the business site breaches §4 and has no DPA: move it to a Pro team (Shivanshu; agreed 2026-12-12, by upgrading the team in place)
 - [x] (done 2026-12-12, privacy 1.0.0: "up to 30 days", confirmed by Shivanshu) Privacy policy §6: replace "Per our hosting provider's schedule: confirm period" with the plan's figure (1 hour Hobby, 1 day Pro, 30 days with Observability Plus)
 - [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §3.3 and §4.1: "no identifier that survives your visit" is not what Vercel says; its request hash lasts up to 24 hours
 - [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §4: Vercel may use logs for any business purpose and is a controller of service-generated data, so it does not act only on our instructions
