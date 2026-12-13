@@ -835,11 +835,19 @@ test.describe("keyboard", () => {
     }
   });
 
-  test("every card Tab reaches is brought fully on screen, and the strip never scrolls", async ({
+  test("every card Tab reaches is brought on screen, and the strip never scrolls", async ({
     page,
   }) => {
     // Found 2026-10-28: the browser half-revealed off-screen cards by
     // scrolling the clipped strip and left the offset behind.
+    //
+    // Since the whole card became its link (2026-12-13), a card wider than
+    // a phone's screen (437px on Galaxy S24's 360) cannot be wholly on
+    // screen. It comes in as the reveal's own rule says, its start edge at
+    // the gutter (or the screen's edge, for the first card, at the start of
+    // the pass), and its tag, in its middle under focus, is wholly on
+    // screen. WCAG 2.4.11 (AA, the target) asks that focus not be wholly
+    // hidden; 2.4.12, all of it, is AAA and not adopted (CLAUDE.md).
     test.skip(
       test.info().project.name === "iPhone 17",
       "WebKit emulation does not scroll Tab focus into view (focus-visible.spec.ts)",
@@ -854,8 +862,14 @@ test.describe("keyboard", () => {
         .poll(
           () =>
             page.evaluate((w) => {
-              const b = document.activeElement!.getBoundingClientRect();
-              return b.left >= 0 && b.right <= w ? "on screen" : `${b.left}..${b.right}`;
+              const card = document.activeElement!.getBoundingClientRect();
+              const tag = document.activeElement!.querySelector("[data-tag]")!;
+              const t = tag.getBoundingClientRect();
+              const shown =
+                card.width <= w
+                  ? card.left >= 0 && card.right <= w
+                  : card.left >= 0 && card.left <= 16.5 && t.left >= 0 && t.right <= w;
+              return shown ? "on screen" : `${card.left}..${card.right}, tag ${t.left}..${t.right}`;
             }, width),
           { message: `card ${i}` },
         )
@@ -1140,12 +1154,24 @@ test.describe("every card, with a mouse", () => {
     await page.locator("[data-pause]").click();
     await page.mouse.move(0, 0);
     await showStrip(page);
-    const card = (await cards(page).first().boundingBox())!;
+    // Whatever card the click's scroll left wholly on screen, once its glide
+    // has run out: a click that had to scroll past something over the
+    // button carries the strip on (found on CI, 2026-12-13).
+    await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
+    const index = await cards(page).evaluateAll((all) =>
+      all.findIndex((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+      }),
+    );
+    expect(index).toBeGreaterThanOrEqual(0);
+    const card = (await cards(page).nth(index).boundingBox())!;
     const at = { x: card.x + card.width * 0.5, y: card.y + card.height * 0.5 };
     await page.mouse.move(at.x - 20, at.y);
     await page.mouse.move(at.x, at.y, { steps: 2 });
-    await expect(tagOf(page, 0)).toHaveText("عرض الإضاءة");
-    const tag = await middle(tagOf(page, 0));
+    // Every card's link reads "عرض …", "View …".
+    await expect(tagOf(page, index)).toHaveText(/^عرض /);
+    const tag = await middle(tagOf(page, index));
     expect(Math.abs(tag.x - at.x)).toBeLessThan(1.5);
     expect(Math.abs(tag.y - at.y)).toBeLessThan(1.5);
   });
