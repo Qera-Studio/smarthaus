@@ -44,6 +44,22 @@
     }
   }
 
+  // Standing aside for the hero's pause button (ChatBox.tsx): faded and
+  // nudged down, as back-to-top hides. Only on a page with a hero, since the
+  // server's HTML marks it before anything is known.
+  .whatsapp,
+  .launcher {
+    transition-property: opacity, translate, visibility;
+    transition-duration: var(--duration-normal);
+    transition-timing-function: var(--ease-out);
+  }
+
+  :global(body):has([data-hero]) [data-shy] :is(.whatsapp, .launcher) {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 $space-2;
+  }
+
   // Before the script runs, or while the chat is off: back-to-top's square
   // and colour, with WhatsApp's mark.
   .whatsapp {
