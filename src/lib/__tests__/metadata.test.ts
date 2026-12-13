@@ -2,11 +2,13 @@
  * @jest-environment node
  */
 import { appPages, metadataOf } from "../../__tests__/helpers/app-pages";
+import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 import { LOCALES, localePath } from "../locale";
 import {
   DESCRIPTION_RANGE,
   INDEXABLE_ROBOTS,
   NOINDEX_ROBOTS,
+  OG_IMAGE_ALT,
   OG_IMAGES,
   TITLE_RANGE,
   fullTitle,
@@ -214,5 +216,12 @@ describe("a page's own share card", () => {
     // page keeps the site's own cards.
     expect(shareImage({ ...ours, stock: true })).toEqual({});
     expect(shareImage(undefined)).toEqual({});
+  });
+});
+
+describe("the default share card's alt", () => {
+  it("quotes the footer's tagline, which the card carries in its pixels", () => {
+    expect(OG_IMAGE_ALT).toContain(`"${SITE_SETTINGS.footer.tagline}"`);
+    expect(OG_IMAGE_ALT).not.toContain("Smarter living");
   });
 });
