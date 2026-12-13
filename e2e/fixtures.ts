@@ -165,10 +165,10 @@ export async function takeRevealOff(target: Pick<Page, "addInitScript">) {
  * runs of anything share a bucket. A spec that tests the limit itself pins one
  * address with test.use({ clientAddress: "…" }).
  *
- * Trusting the header is safe only because production runs on Vercel, which
- * overwrites x-forwarded-for with the real client address; the e2e server is
- * `next start` on loopback, which passes it through. See
- * docs/runbooks/vercel-firewall.md for the platform guarantee this relies on.
+ * The header is read only where cf-connecting-ip is missing: production runs
+ * on Cloudflare, which sets that one from the connection, while the e2e server
+ * is `next start` on loopback, with nothing in front. See
+ * docs/runbooks/rate-limit.md for the platform guarantee this relies on.
  */
 export function addressFor(seed: string): string {
   const [a, b, c] = createHash("sha256").update(seed).digest();

@@ -75,3 +75,9 @@ next-env.d.ts
 
 # The seed export (sanity/seed/export.run.ts). Generated, and it names local paths.
 /sanity/seed/out/
+
+# The Cloudflare build (opennextjs-cloudflare) and wrangler's local state and
+# secrets. Generated or private.
+/.open-next/
+/.wrangler/
+/.dev.vars

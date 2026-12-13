@@ -18,6 +18,9 @@
     "test:ratio": "node scripts/test-ratio.mjs",
     "coverage:gate": "node scripts/coverage-gate.mjs",
     "coverage:raise": "node scripts/coverage-gate.mjs --update",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview --var DEPLOY_ENV:local",
+    "cf:deploy": "node scripts/worker-env-guard.mjs && opennextjs-cloudflare deploy",
     "sanity:seed": "jest --rootDir . --testRegex 'sanity/seed/export\\.run\\.ts$' --coverage=false"
   },
   "lint-staged": {
@@ -34,6 +37,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@opennextjs/cloudflare": "^1.20.20",
     "lucide-react": "^1.85.0",
     "next": "16.4.6",
     "next-sanity": "13.5.1",
@@ -66,7 +70,8 @@
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
     "ts-node": "^10.9.2",
-    "typescript": "^6"
+    "typescript": "^6",
+    "wrangler": "^4.173.1"
   },
   "engines": {
     "node": "24.x"

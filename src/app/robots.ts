@@ -18,8 +18,8 @@ export default function robots(): MetadataRoute.Robots {
   // Shivanshu on 2026-09-28 (SEO System §0a makes it a per-client call; a
   // refusal list shipped briefly in Phase 5 and was taken out). Search,
   // answer-engine and user-directed crawlers are how the site is found and
-  // cited. The firewall must not block what this allows
-  // (docs/runbooks/vercel-firewall.md).
+  // cited. The edge must not block what this allows
+  // (docs/runbooks/rate-limit.md).
   return {
     rules: { userAgent: "*", allow: "/" },
     sitemap: "https://smarthaus.ae/sitemap.xml",

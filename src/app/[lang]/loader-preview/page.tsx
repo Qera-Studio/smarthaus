@@ -24,7 +24,7 @@ import styles from "./page.module.scss";
  * typechecks it.
  *
  * noindex is set as well rather than relying on the 404 alone: preview
- * deployments run with NODE_ENV=production, so on a Vercel preview this returns
+ * deployments run with NODE_ENV=production, so on a preview this returns
  * 404 and the robots directive is what covers the development case.
  */
 

@@ -690,6 +690,47 @@ describe("the send rate limit", () => {
     expect(await submitShortEnquiry(initial, form)).toMatchObject({ reason: "rate-limited" });
   });
 
+  // On the Worker, Cloudflare's binding is the ceiling every isolate shares
+  // (src/lib/rate-limit.ts, sharedLimitAllows).
+  describe("with Cloudflare's shared ceiling", () => {
+    const CONTEXT = Symbol.for("__cloudflare-context__");
+    const limit = jest.fn<Promise<{ success: boolean }>, [{ key: string }]>();
+    const world = globalThis as unknown as Record<symbol, unknown>;
+
+    beforeEach(() => {
+      world[CONTEXT] = { env: { FORM_LIMIT: { limit } } };
+    });
+
+    afterEach(() => {
+      delete world[CONTEXT];
+      limit.mockReset();
+    });
+
+    it("refuses a send it refuses, without sending it, and keeps what was typed", async () => {
+      pinnedIp = "203.0.113.60";
+      limit.mockResolvedValue({ success: false });
+      const refused = await submitEnquiry(initial, nth(0));
+      expect(refused).toMatchObject({ status: "failed", reason: "rate-limited" });
+      expect(send).not.toHaveBeenCalled();
+      expect(limit).toHaveBeenCalledWith({ key: "203.0.113.60" });
+      if (refused.status !== "failed") throw new Error("unreachable");
+      expect(refused.values.name).toBe("Nadia Rahman");
+    });
+
+    it("sends what it allows", async () => {
+      limit.mockResolvedValue({ success: true });
+      expect(await submitEnquiry(initial, nth(0))).toMatchObject({ status: "ok" });
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it("is not asked once the in-memory limit has refused", async () => {
+      pinnedIp = "203.0.113.61";
+      limit.mockResolvedValue({ success: true });
+      for (let i = 0; i < 6; i += 1) await submitEnquiry(initial, nth(i));
+      expect(limit).toHaveBeenCalledTimes(5);
+    });
+  });
+
   it("does not count failed validations, so typos never lock a visitor out", async () => {
     pinnedIp = "203.0.113.53";
     for (let i = 0; i < 10; i += 1) await submitEnquiry(initial, validForm({ phone: "nope" }));

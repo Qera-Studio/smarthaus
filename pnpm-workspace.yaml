@@ -1,10 +1,13 @@
 # Security System §12, install-time scripts: pnpm runs none by default. This is
 # the whole allowlist, and each entry is a decision. @parcel/watcher needs its
-# native build; sharp and unrs-resolver ship prebuilt binaries and do not.
+# native build; sharp, unrs-resolver, and esbuild and workerd under wrangler,
+# ship prebuilt binaries and do not.
 allowBuilds:
   '@parcel/watcher': true
+  esbuild: false
   sharp: false
   unrs-resolver: false
+  workerd: false
 
 # Security System §12, version cooldown: never resolve a release younger than
 # three days. Compromised versions have historically been caught and pulled
@@ -39,6 +42,11 @@ minimumReleaseAge: 4320
 # tar 7.x: GHSA-p96f-8xj2-g85p and 17 more, fixed only in 8.
 # ws 8.x: below 8.23, via @module-federation/dts-plugin.
 # minimatch 7 to 10: GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, via @oclif/core.
+#
+# OpenNext's minifier (`@opennextjs/aws` > `@node-minify/terser`) pins terser
+# 5.46.0 exactly, below the fix for its sourcemap leak (moderate), 2026-12-14.
+# A build-time tool, within its major. Drop once `pnpm why terser` shows the
+# minifier resolving 5.51.3 or later itself.
 overrides:
   source-map-js: '^1.2.2'
   sharp: '^0.35.5'
@@ -48,3 +56,4 @@ overrides:
   'tar@<8': '^8.0.4'
   'ws@>=8 <8.23': '^8.23.1'
   'minimatch@>=7 <11.0.8': '^11.0.10'
+  'terser@<5.51.3': '^5.51.4'

@@ -60,7 +60,10 @@ const evidence = (
   env: (n) => vars.includes(n),
 });
 
-const today: Evidence = evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"]);
+const today: Evidence = evidence(
+  ["@opennextjs/cloudflare", "resend", "sanity"],
+  ["src/lib/ga4.ts", "src/lib/clarity.ts"],
+);
 
 describe("the privacy policy as published", () => {
   it("matches what the code does today", () => {
@@ -97,6 +100,24 @@ describe("the rules", () => {
     expect(problems(doc, today)).toEqual([
       'Sanity is in use, but the policy\'s "in use" table does not name it.',
     ]);
+  });
+
+  // 2.1.0 runs on Cloudflare: its adapter is the evidence of the host.
+  it("asks for Cloudflare as the host while the site builds for it", () => {
+    const vercel = JSON.parse(
+      JSON.stringify(published()).replace('"Cloudflare, Inc."', '"Vercel Inc."'),
+    );
+    expect(problems(vercel, today)).toEqual([
+      'Cloudflare, Inc. is in use, but the policy\'s "in use" table does not name it.',
+    ]);
+    expect(
+      problems(vercel, evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"])),
+    ).toEqual([]);
+  });
+
+  it("never takes the planned Cloudflare Turnstile for the host", () => {
+    expect(JSON.stringify(published())).toContain('"Cloudflare Turnstile"');
+    expect(problems(published(), today).join(" ")).not.toContain("planned");
   });
 
   it("asks for Meta and Upstash once the chat's credentials are set, and not before", () => {

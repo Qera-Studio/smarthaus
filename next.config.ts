@@ -24,8 +24,8 @@ const nextConfig: NextConfig = {
     // browser's own Accept header, the server did not answer in 30s, while
     // other runs of the same commit were clean. Not reproducible on macOS.
     // Decided by Shivanshu: WebP until the cause is found. Production images
-    // go through Vercel's optimizer, but this config decides the formats there
-    // too. e2e/infra.spec.ts asserts it, so bringing AVIF back is deliberate.
+    // go through Cloudflare's Images binding (OpenNext), and this config
+    // decides the formats there too. e2e/infra.spec.ts asserts it, so bringing AVIF back is deliberate.
     formats: ["image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     // Pictures from Sanity, fetched by the optimiser on the server and served
