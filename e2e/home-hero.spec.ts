@@ -32,7 +32,10 @@ async function showStrip(page: Page) {
   const moved = await page.evaluate(() => {
     const box = document.querySelector("[data-hero-strip]")!.getBoundingClientRect();
     if (box.bottom <= innerHeight) return false;
-    scrollTo(0, scrollY + box.bottom - innerHeight);
+    // Rounded up: the strip's bottom is fractional and the page scrolls by
+    // whole pixels, rounding down, which left it 0.188px below a 1280x720
+    // screen and no card wholly on it (2026-12-13).
+    scrollTo(0, scrollY + Math.ceil(box.bottom - innerHeight));
     return true;
   });
   if (!moved) return;
@@ -1169,9 +1172,9 @@ test.describe("every card, with a mouse", () => {
     await page.locator("[data-pause]").click();
     await page.mouse.move(0, 0);
     await showStrip(page);
-    // Whatever card the click's scroll left wholly on screen, once its glide
-    // has run out: a click that had to scroll past something over the
-    // button carries the strip on (found on CI, 2026-12-13).
+    // Whatever card is wholly on screen once the glide has run out. The click
+    // scrolls nothing now that the chat stands aside, so showStrip's scroll
+    // is the one that carries the strip on.
     await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
     const index = await cards(page).evaluateAll((all) =>
       all.findIndex((el) => {
