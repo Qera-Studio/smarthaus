@@ -26,6 +26,8 @@ const APPROVED = new Set([
   "/blog/installation-day.jpg",
   "/blog/something-on-the-wall.jpg",
   "/blog/wifi-is-not-enough.jpg",
+  "/blog/room-control-systems.jpg",
+  "/blog/garage-doors-and-gates.jpg",
 ]);
 
 const blocks = (post: Post) => post.body.filter((n): n is ArticleBlock => n._type === "block");

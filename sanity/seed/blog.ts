@@ -301,11 +301,10 @@ const ROOM_CONTROL: Post = {
   excerpt:
     "A room control system puts a room’s lights, cooling, curtains and music behind one control by the door. Here is what it should do.",
   image: {
-    src: "/blog/room-control-systems.png",
+    src: "/blog/room-control-systems.jpg",
     width: 2000,
     height: 1125,
-    alt: "A bedroom at dusk with warm low light, curtains half drawn and a slim keypad beside the door",
-    stock: true,
+    alt: "A living room at dusk with warm light along the ceiling, a curtain half drawn and a four-button keypad by the door",
   },
   body: body([
     p(
@@ -370,11 +369,10 @@ const GARAGE_AND_GATES: Post = {
   excerpt:
     "A gate you can open from your phone is useful. One that closes on a car, or stays open all afternoon, is not. What to check first.",
   image: {
-    src: "/blog/garage-doors-and-gates.png",
+    src: "/blog/garage-doors-and-gates.jpg",
     width: 2000,
     height: 1125,
-    alt: "A villa driveway at dusk with a closed sliding gate and the driveway lights on",
-    stock: true,
+    alt: "A villa driveway at dusk with the sliding gate open, lit bollards along both sides and the garage door closed at the end",
   },
   body: body([
     p(

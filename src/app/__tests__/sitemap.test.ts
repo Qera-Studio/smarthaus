@@ -155,9 +155,11 @@ describe("the sitemap", () => {
     // ones; a picture inside an article is not listed.
     const pictured = (await sitemap()).filter((entry) => entry.images);
     const ours = POSTS.filter((post) => !post.image.stock);
-    expect(ours.map((post) => post.slug)).toEqual([
+    expect(ours.map((post) => post.slug).sort()).toEqual([
+      "garage-doors-and-gates",
       "installation-day",
       "one-home-five-vendors",
+      "room-control-systems",
       "something-on-the-wall",
       "wifi-is-not-enough",
     ]);
