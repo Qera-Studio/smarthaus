@@ -133,12 +133,12 @@ test.describe("the pictures' parallax", () => {
     for (const sheet of [1, 2]) {
       const early = await at(page, sheet, 0.9);
       const later = await at(page, sheet, 1.4);
-      // Visibly, on the last of the rise and while the sheet is pinned. Here
-      // and on a quiet machine it measures 16.55px on iPhone 17 every time
-      // (120 runs, 2026-12-13). Once on CI (run 49100155079) the early
-      // picture read -26.92px, progress 0.286, as if 236px further down,
-      // with the page at the scroll asked for; the later one was right.
-      // Not reproduced, so the message carries both readings.
+      // Visibly, on the last of the rise and while the sheet is pinned:
+      // 18.83px on iPhone 17, 24.43px on Galaxy S24 and 55.97px on Desktop
+      // Chrome for the second sheet (2026-12-13). It read 5.76px on CI when
+      // the early reading came before the banner's 236px arrived in the
+      // scroll padding, which the timeline took for its inset (see the
+      // banner test below); the message carries both readings.
       expect(later.offset - early.offset, JSON.stringify({ sheet, early, later })).toBeGreaterThan(
         15,
       );
@@ -146,6 +146,22 @@ test.describe("the pictures' parallax", () => {
       const rest = await at(page, sheet, 2.05);
       expect(Math.abs(rest.offset)).toBeLessThan(2);
     }
+  });
+
+  // The page's scroll padding carries the consent banner's height, which
+  // arrives after hydration. A view() left at its default inset takes that
+  // padding, so the slide began 236px early in a reading taken before it
+  // arrived (CI, 2026-12-13).
+  test("the consent banner's height does not move a picture", async ({ page }) => {
+    const before = await at(page, 1, 1.2);
+    await page.evaluate(async () => {
+      document.documentElement.style.setProperty("--consent-block-size", "400px");
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    const after = await at(page, 1, 1.2);
+    expect(Math.abs(after.offset - before.offset), JSON.stringify({ before, after })).toBeLessThan(
+      0.5,
+    );
   });
 
   test("no frame ever shows past its picture", async ({ page }) => {

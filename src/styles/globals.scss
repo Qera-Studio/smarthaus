@@ -25,22 +25,26 @@
     // the corner back-to-top and the chat launcher float in, above the banner
     // (from lg, 16px above its bar: room 16px over without one).
     //
-    // Trap: a view timeline's inset defaults to this padding. Every view()
-    // and view-timeline in the codebase states a zero inset for that reason;
-    // a new one must too, or its range shifts by the nav's height.
-    scroll-padding-block-start: $space-4;
-    scroll-padding-block-end: calc(
-      var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size, 0px) +
-        var(--scroll-top-block-size) + var(--chat-launcher-block-size) + #{$space-2} + #{$space-4}
+    // Trap: a view timeline's inset defaults to this padding, and the padding
+    // moves: the banner's height arrives after hydration, and the chat
+    // standing aside below gives room back. Every view() and view-timeline
+    // states its inset, zero or the fixed room (--room-start and --room-end,
+    // the padding without the banner), so its range never moves with either.
+    // A picture's slide began 236px early before the banner's height arrived
+    // (CI, 2026-12-13).
+    --room-start: #{$space-4};
+    --room-end: calc(
+      var(--nav-float-inset) + var(--nav-bar-block-size) + var(--scroll-top-block-size) +
+        var(--chat-launcher-block-size) + #{$space-2} + #{$space-4}
     );
+    scroll-padding-block-start: var(--room-start);
+    scroll-padding-block-end: calc(var(--room-end) + var(--consent-block-size, 0px));
 
     @include bp-lg {
-      scroll-padding-block-start: calc(
-        var(--nav-float-inset) + var(--nav-capsule-block-size) + #{$space-4}
-      );
-      scroll-padding-block-end: calc(
-        var(--consent-block-size, 0px) + var(--scroll-top-block-size) +
-          var(--chat-launcher-block-size) + #{$space-2} + #{$space-4} + #{$space-6}
+      --room-start: calc(var(--nav-float-inset) + var(--nav-capsule-block-size) + #{$space-4});
+      --room-end: calc(
+        var(--scroll-top-block-size) + var(--chat-launcher-block-size) + #{$space-2} + #{$space-4} +
+          #{$space-6}
       );
     }
 
