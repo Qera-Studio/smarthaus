@@ -223,8 +223,15 @@ test("each sheet is one screen tall, and its copy and pictures fit inside it", a
         height: box.height,
         width: box.width,
         overflow: Math.max(...parts.map((part) => part.bottom - floor)),
-        // The smallest picture, so a frame squeezed to nothing fails.
-        frame: Math.min(...parts.slice(1).map((part) => part.height), Infinity),
+        // The smallest picture, so a frame squeezed to nothing fails. Its
+        // frames are the children holding a picture: the intro's index is
+        // a child too, hidden below lg.
+        frame: Math.min(
+          ...[...sheet.children]
+            .filter((child) => child.querySelector("img"))
+            .map((frame) => frame.getBoundingClientRect().height),
+          Infinity,
+        ),
       };
     }),
   );
@@ -331,7 +338,9 @@ test.describe("a short screen", () => {
     const sizes = await sheets(page).evaluateAll((all) =>
       all.map((sheet) => ({
         position: getComputedStyle(sheet).position,
-        frames: [...sheet.children].slice(1).map((frame) => frame.getBoundingClientRect().height),
+        frames: [...sheet.children]
+          .filter((child) => child.querySelector("img"))
+          .map((frame) => frame.getBoundingClientRect().height),
       })),
     );
     for (const sheet of sizes) {
