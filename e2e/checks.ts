@@ -25,8 +25,11 @@ export async function expectAccessible(page: Page, options: { include?: string }
   // colours at one instant, so a label caught half way through its light-to-
   // dark swap is measured as the blend: on 2026-09-27 the back-to-top label
   // failed color-contrast on Galaxy S24 under load and passed at 0, 300 and
-  // 1500ms when probed alone. Only CSS transitions are waited for: scroll-
-  // driven and looping animations never finish and are the resting state.
+  // 1500ms when probed alone. Transitions are waited for, and CSS animations
+  // that end on the clock, as an entrance's fade does: on 2026-12-13 the
+  // chat's title failed at 1.25:1 on iPhone 17, scanned a tenth of the way
+  // into the panel's fade-in (CI run 49111731701). Scroll-driven and looping
+  // animations never finish and are the resting state.
   await expect
     .poll(
       () =>
@@ -34,9 +37,19 @@ export async function expectAccessible(page: Page, options: { include?: string }
           () =>
             document
               .getAnimations()
-              .filter((a) => a instanceof CSSTransition && a.playState === "running").length,
+              .filter(
+                (a) =>
+                  a.playState === "running" &&
+                  (a instanceof CSSTransition ||
+                    (a instanceof CSSAnimation &&
+                      a.timeline instanceof DocumentTimeline &&
+                      Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))),
+              ).length,
         ),
-      { message: "CSS transitions still running before the axe scan", timeout: 5_000 },
+      {
+        message: "CSS transitions or animations still running before the axe scan",
+        timeout: 5_000,
+      },
     )
     .toBe(0);
   let builder = new AxeBuilder({ page });
