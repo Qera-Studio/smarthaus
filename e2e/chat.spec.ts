@@ -167,6 +167,15 @@ test.describe("without JavaScript", () => {
     );
     await expect(page.getByRole("button", { name: en.online(ALIAS) })).toHaveCount(0);
   });
+
+  // The server's HTML already stands aside for the hero's pause button, so
+  // nothing shows over it before hydration and fades away after.
+  test("on the home page, leaves the hero's corner to its pause button", async ({ page }) => {
+    await page.goto("/");
+    const region = page.getByRole("complementary", { name: en.region });
+    await expect(region.getByRole("link")).toBeHidden();
+    await expect(page.locator("[data-hero] [data-pause]")).toBeVisible();
+  });
 });
 
 test.describe("the launcher", () => {
@@ -210,6 +219,62 @@ test.describe("the launcher", () => {
       expect(end(a) < viewport(page).width / 2).toBe(lang === "ar");
     });
   }
+
+  // The hero's pause button (WCAG 2.2.2) sits in the launcher's corner on the
+  // home page's first screen. Walked down from the top until the button has
+  // left the screen: nothing of the chat's is ever over any of it.
+  for (const banner of [false, true]) {
+    test(`never covers the hero's pause button, ${banner ? "with" : "without"} the consent banner`, async ({
+      page,
+    }) => {
+      if (!banner) await withConsentDecided(page);
+      await visit(page, MONDAY_MORNING, "/");
+      await expect(page.getByRole("region", { name: "Cookie preferences" })).toHaveCount(
+        banner ? 1 : 0,
+      );
+      const covered = await page.locator("[data-hero] [data-pause]").evaluate(async (pause) => {
+        const chat = document.querySelector("[data-chat]")!;
+        const frames = () =>
+          new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const end = pause.getBoundingClientRect().bottom + scrollY;
+        const at: number[] = [];
+        for (let y = 0; y <= end; y += 20) {
+          scrollTo({ top: y, behavior: "instant" });
+          await frames();
+          const r = pause.getBoundingClientRect();
+          const points = [
+            [r.left + r.width / 2, r.top + r.height / 2],
+            [r.left + 1, r.top + 1],
+            [r.right - 1, r.top + 1],
+            [r.left + 1, r.bottom - 1],
+            [r.right - 1, r.bottom - 1],
+          ];
+          if (
+            points.some(([x, py]) => {
+              const hit = document.elementFromPoint(x!, py!);
+              return !!hit && chat.contains(hit);
+            })
+          )
+            at.push(y);
+        }
+        return at;
+      });
+      expect(covered, "scroll positions where the chat covers the pause button").toEqual([]);
+    });
+  }
+
+  // The page keeps focus clear of the launcher's corner (globals.scss), and
+  // the pause button sits in that room. Stood aside, the launcher needs none:
+  // focus on the button must not scroll the page, which glides the strip.
+  test("keeps no room for itself while it stands aside, so focus on the pause button scrolls nothing", async ({
+    page,
+  }) => {
+    await withConsentDecided(page);
+    await visit(page, MONDAY_MORNING, "/");
+    await expect(page.getByRole("complementary", { name: en.region })).toHaveAttribute("inert");
+    await page.locator("[data-hero] [data-pause]").focus();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
 
   test("dots a reply the visitor has not seen", async ({ page }) => {
     await fakeChat(page, MONDAY_MORNING, [

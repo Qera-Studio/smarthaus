@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { ui } from "../../../content/ui";
 import { HONEYPOT_FIELD } from "../../../lib/contact-fields";
@@ -132,6 +132,93 @@ describe("ChatBox, where it shows", () => {
     expect(field()).toHaveValue("One last question");
     expect(field()).toBeEnabled();
     expect(within(header()).getByText("Away · back at 9am tomorrow, Dubai time")).toBeVisible();
+  });
+});
+
+describe("ChatBox, beside the hero's pause button", () => {
+  // jsdom has no IntersectionObserver: a stand-in the test drives.
+  let watched: { callback: (entries: { isIntersecting: boolean }[]) => void; target?: Element }[];
+  const real = window.IntersectionObserver;
+  beforeEach(() => {
+    watched = [];
+    window.IntersectionObserver = class {
+      record: (typeof watched)[number];
+      constructor(callback: (typeof watched)[number]["callback"]) {
+        this.record = { callback };
+        watched.push(this.record);
+      }
+      observe(target: Element) {
+        this.record.target = target;
+      }
+      disconnect() {}
+      unobserve() {}
+      takeRecords() {
+        return [];
+      }
+    } as unknown as typeof IntersectionObserver;
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      '<section data-hero><button type="button" data-pause>Pause</button></section>',
+    );
+  });
+  afterEach(() => {
+    window.IntersectionObserver = real;
+    document.querySelector("[data-hero]")?.remove();
+  });
+
+  const region = () => screen.getByRole("complementary", { name: "Talk to our team" });
+  const inView = (on: boolean) =>
+    act(() => watched.at(-1)!.callback([{ isIntersecting: !on }, { isIntersecting: on }]));
+
+  it("stands aside, out of the tab order, while the pause button is on screen", async () => {
+    await mount();
+    expect(watched.at(-1)!.target).toHaveAttribute("data-pause");
+    inView(true);
+    expect(region()).toHaveAttribute("data-shy");
+    expect(region()).toHaveAttribute("inert");
+    inView(false);
+    expect(region()).not.toHaveAttribute("data-shy");
+    expect(region()).not.toHaveAttribute("inert");
+  });
+
+  it("stands aside as the WhatsApp link too, when the chat is off", async () => {
+    await mount({ alias: undefined });
+    inView(true);
+    expect(region()).toContainElement(iconLink());
+    expect(region()).toHaveAttribute("inert");
+  });
+
+  it("is marked to stand aside in the server's HTML, before anything is known", () => {
+    expect(renderToString(box())).toMatch(/<aside[^>]*data-shy/);
+    expect(renderToString(box())).not.toMatch(/<aside[^>]*inert/);
+  });
+
+  it("gets focus back from a box closed over the pause button, and stands aside once it lets go", async () => {
+    await mount();
+    inView(false);
+    await openBox();
+    inView(true);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(launcher()).toHaveFocus();
+    expect(region()).not.toHaveAttribute("inert");
+    fireEvent.blur(launcher());
+    expect(region()).toHaveAttribute("inert");
+  });
+});
+
+describe("ChatBox, with no hero on the page", () => {
+  // jsdom has no IntersectionObserver either: making one here would throw.
+  it("watches nothing and is never out of reach", async () => {
+    await mount();
+    expect(screen.getByRole("complementary", { name: "Talk to our team" })).not.toHaveAttribute(
+      "inert",
+    );
+    await openBox();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    fireEvent.blur(launcher());
+    expect(screen.getByRole("complementary", { name: "Talk to our team" })).not.toHaveAttribute(
+      "inert",
+    );
   });
 });
 

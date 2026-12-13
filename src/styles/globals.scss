@@ -44,6 +44,21 @@
       );
     }
 
+    // While the chat stands aside for the hero's pause button (ChatBox.tsx),
+    // the corner holds nothing to keep focus from, and the button itself sits
+    // in that room: focus on it scrolled the page, which glides the strip
+    // (found 2026-12-13). The room the page kept before the chat came.
+    &:has([data-hero]):has([data-chat][data-shy]) {
+      scroll-padding-block-end: calc(
+        var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size, 0px) +
+          #{$space-4}
+      );
+
+      @include bp-lg {
+        scroll-padding-block-end: calc(var(--consent-block-size, 0px) + #{$space-4});
+      }
+    }
+
     // No rubber-band at the top or bottom of the page.
     //
     // Overscrolling past either end dragged the whole document and exposed

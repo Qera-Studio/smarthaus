@@ -24,6 +24,7 @@ import {
 import { HONEYPOT_FIELD } from "../../lib/contact-fields";
 import { clock, isOpen, reopens, type Hours } from "../../lib/hours";
 import { trackLead } from "../../lib/lead-events";
+import { latestEntry } from "../../lib/observer";
 import { usePage } from "../../lib/use-page";
 import { LocaleLink } from "../LocaleLink";
 import { WhatsAppLink } from "../WhatsAppLink";
@@ -165,6 +166,8 @@ export function ChatBox({
   const [draft, setDraft] = useState("");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [below, setBelow] = useState(false);
+  const [pauseAt, setPauseAt] = useState<{ href: string; shown: boolean } | null>(null);
+  const [held, setHeld] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -221,9 +224,34 @@ export function ChatBox({
     (next: boolean) => {
       store(SEEN, String(replies));
       setOpen(next);
+      // Closing gives the launcher focus, so it shows even over the pause.
+      if (!next) setHeld(true);
     },
     [replies],
   );
+
+  // The hero's pause button (HomeHero) sits in this corner on the home page's
+  // first screen, so the launcher, or the WhatsApp link in its place, stands
+  // aside while that button is on screen: faded, and inert, out of the tab
+  // order (Design, 2026-12-13, after CI found the launcher over it). Until
+  // the observer answers for this page it is unknown, and the box stands
+  // aside only if the page has a hero (the stylesheet), so the server's HTML
+  // shows nothing over the button before hydration. Shown while it holds the
+  // focus closing the box gave it.
+  useEffect(() => {
+    const pause = document.querySelector("[data-hero] [data-pause]");
+    if (!pause) return;
+    const io = new IntersectionObserver((entries) => {
+      setPauseAt({ href, shown: latestEntry(entries)?.isIntersecting ?? false });
+    });
+    io.observe(pause);
+    return () => io.disconnect();
+  }, [href]);
+  const hero = pauseAt?.href === href ? pauseAt.shown : null;
+  const aside = {
+    "data-shy": (hero !== false && !held) || undefined,
+    inert: (hero === true && !held) || undefined,
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -344,7 +372,7 @@ export function ChatBox({
   if (!alias || minute === null) {
     return (
       // Masked in Clarity, as the contact form is: what is typed here names people.
-      <aside aria-label={c.region} data-clarity-mask="true" data-chat>
+      <aside aria-label={c.region} data-clarity-mask="true" data-chat {...aside}>
         <WhatsAppLink number={whatsapp} className={styles.whatsapp} label={t.messageWhatsApp}>
           {/* Named, as every picture on the site is; lazy, so React does not
               preload it in the head of every page. */}
@@ -448,7 +476,7 @@ export function ChatBox({
   // A landmark of its own: it floats over every page, outside main and footer.
   return (
     // Masked in Clarity, as the contact form is: what is typed here names people.
-    <aside aria-label={c.region} data-clarity-mask="true" data-chat>
+    <aside aria-label={c.region} data-clarity-mask="true" data-chat {...aside}>
       {!open && (
         <button
           ref={launcher}
@@ -457,6 +485,7 @@ export function ChatBox({
           aria-expanded={false}
           aria-controls={panelId}
           onClick={() => toggle(true)}
+          onBlur={() => setHeld(false)}
         >
           <span className={styles.avatar} aria-hidden="true">
             {initial}
