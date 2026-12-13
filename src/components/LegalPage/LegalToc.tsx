@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePage } from "@/lib/use-page";
 import type { LegalSection } from "./sections";
 import styles from "./LegalPage.module.scss";
 
@@ -28,6 +29,7 @@ export function LegalToc({ sections, label }: LegalTocProps) {
   // Seeded with the first section so the rail is never rendered with nothing
   // marked while the observer waits for its first callback.
   const [activeId, setActiveId] = useState<string>(sections[0]?.id ?? "");
+  const { t } = usePage();
   // Bumped on resize to rebuild the observers, whose rootMargin is computed
   // from the viewport height. Not rendered — it exists only as an effect key.
   const [viewportEpoch, setViewportEpoch] = useState(0);
@@ -190,12 +192,15 @@ export function LegalToc({ sections, label }: LegalTocProps) {
     if (!active) return;
     // Only when the rail is actually scrollable, so this cannot nudge the page.
     if (list.scrollHeight <= list.clientHeight) return;
-    active.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // An explicit "smooth" beats the reduced-motion reset in _reset.scss, so
+    // the script asks, as every other one does.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    active.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, [activeId]);
 
   return (
     <nav className={styles.toc} aria-label={label}>
-      <p className={styles.tocHeading}>On this page</p>
+      <p className={styles.tocHeading}>{t.onThisPage}</p>
       <ol className={styles.tocList} ref={listRef}>
         {sections.map(({ id, title, short }) => {
           const isActive = id === activeId;

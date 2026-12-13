@@ -32,23 +32,20 @@ const nodes = (html: string): Node[] =>
 
 describe("the homepage", () => {
   it("carries its own WebPage node at the bare host, and one h1", async () => {
-    const { default: Home } = await import("../page");
+    const { default: Home } = await import("../[lang]/page");
     const html = await renderMarkup(<Home />);
     const pages = nodes(html).filter((node) => node["@type"] === "WebPage");
     expect(pages).toEqual([expect.objectContaining({ url: "https://smarthaus.ae" })]);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     // The hero has no poster: the h1 is the LCP element, and it is in the
-    // server HTML. The villa poster's own check is in
-    // src/components/Hero/__tests__/Hero.test.tsx, where the villa hero lives
-    // unmounted.
+    // server HTML.
     expect(html).toMatch(/<h1[^>]*id="hero-title"/);
-    expect(html).not.toContain("/hero/grid/");
   });
 });
 
 describe("the contact page", () => {
   it("leads with what the visitor came to do, and names itself in its schema", async () => {
-    const { default: ContactPage } = await import("../contact/page");
+    const { default: ContactPage } = await import("../[lang]/contact/page");
     const html = await renderMarkup(<ContactPage />);
     expect(html).toMatch(/<h1[^>]*>Book a site visit<\/h1>/);
     const page = nodes(html).find((node) => node["@type"] === "WebPage");
@@ -61,7 +58,7 @@ describe("the contact page", () => {
   // (2026-11-19); now every question the page shows is in its FAQPage, and
   // nothing else is.
   it("carries its questions as one FAQPage, exactly as the page shows them", async () => {
-    const { default: ContactPage } = await import("../contact/page");
+    const { default: ContactPage } = await import("../[lang]/contact/page");
     const { CONTACT_PAGE } = await import("../../../sanity/seed/contact-page");
     const html = await renderMarkup(<ContactPage />);
     const faqs = jsonLd(html).filter((block) => block["@type"] === "FAQPage");
@@ -81,7 +78,7 @@ describe("the contact page", () => {
   });
 
   it("says the visit is free, and never that it is paid", async () => {
-    const { default: ContactPage } = await import("../contact/page");
+    const { default: ContactPage } = await import("../[lang]/contact/page");
     const html = await renderMarkup(<ContactPage />);
     expect(html).toContain("The site visit is free.");
     expect(html).not.toMatch(/paid visit|credited in full/);
@@ -105,11 +102,11 @@ describe("the root layout", () => {
     // different copies of React and every hook sees no dispatcher.
     const { renderToStaticMarkup: render } = await import("react-dom/server");
     const { resolve } = await import("../../__tests__/helpers/resolve");
-    const { default: RootLayout } = await import("../layout");
+    const { default: RootLayout } = await import("../[lang]/layout");
     return render(
       <>
         {await resolve(
-          <RootLayout params={Promise.resolve({})}>
+          <RootLayout params={Promise.resolve({ lang: "en" })}>
             <p>page</p>
           </RootLayout>,
         )}
@@ -161,6 +158,24 @@ describe("the root layout", () => {
     expect(on).toContain('data-vercel="SpeedInsights"');
     const off = await renderLayout("production");
     expect(off).not.toContain("data-vercel");
+  });
+
+  it("is built once for each language, English and Arabic, and for no other", async () => {
+    const { generateStaticParams } = await import("../[lang]/layout");
+    expect(generateStaticParams()).toEqual([{ lang: "en" }, { lang: "ar" }]);
+  });
+
+  it("mounts the Studio's click-to-edit overlay in draft mode, and never for a visitor", async () => {
+    jest.doMock("next-sanity/visual-editing", () => ({
+      VisualEditing: () => <i data-visual-editing />,
+    }));
+    jest.doMock("../../sanity/draft", () => ({ inDraftMode: async () => false }));
+    expect(await renderLayout("production")).not.toContain("data-visual-editing");
+    jest.doMock("../../sanity/draft", () => ({ inDraftMode: async () => true }));
+    expect(await renderLayout("production")).toContain("data-visual-editing");
+    // A doMock outlives the module reset: put both back for the tests after.
+    jest.dontMock("../../sanity/draft");
+    jest.doMock("next-sanity/visual-editing", () => ({ VisualEditing: () => null }));
   });
 
   it("puts the cookie banner in the server HTML, where the boot script can gate it", async () => {

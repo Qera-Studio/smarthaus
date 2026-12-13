@@ -1,9 +1,12 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 // The error screens. Security System §15: nothing from the error reaches the
 // page but its digest, and the visitor always has a way forward.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ErrorPage from "../error";
-import GlobalError from "../global-error";
+import ErrorPage from "../[lang]/error";
+import GlobalError, { GLOBAL_ERROR_CSS } from "../global-error";
+import { NEW_TAB } from "../../lib/contact";
 
 const error = (message: string, digest?: string) =>
   Object.assign(new Error(message), digest ? { digest } : {});
@@ -47,7 +50,7 @@ describe("error.tsx", () => {
       "href",
       "tel:+971543755150",
     );
-    const whatsapp = screen.getByRole("link", { name: "WhatsApp" });
+    const whatsapp = screen.getByRole("link", { name: "WhatsApp" + NEW_TAB });
     expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
     expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByRole("link", { name: "hello@smarthaus.ae" })).toHaveAttribute(
@@ -73,6 +76,27 @@ describe("global-error.tsx", () => {
     expect(html).toMatch(/^<html lang="en" dir="ltr">/);
     expect(html).toContain("<body");
     expect(html).toContain("<title>Something went wrong | Smarthaus</title>");
+  });
+
+  it("styles itself with a <style> of its own, which Next cannot preload on every page", () => {
+    expect(markup(error("boom"))).toContain(`<style>${GLOBAL_ERROR_CSS}</style>`);
+    expect(existsSync(join(__dirname, "../global-error.module.scss"))).toBe(false);
+  });
+
+  it("uses the brand's values, as _variables.scss has them", () => {
+    const scss = readFileSync(join(__dirname, "../../styles/_variables.scss"), "utf8");
+    const token = (name: string) =>
+      scss.match(new RegExp(`^\\$${name}:\\s*([^;]+);`, "m"))![1]!.trim();
+    expect(GLOBAL_ERROR_CSS).toContain(
+      `body{margin:0;background-color:${token("brown-50")};color:${token("brown-900")};`,
+    );
+    expect(GLOBAL_ERROR_CSS).toContain(
+      `background-color:${token("brown-950")};color:${token("brown-100")}`,
+    );
+    expect(GLOBAL_ERROR_CSS).toContain(`gap:${token("space-6")}`);
+    expect(GLOBAL_ERROR_CSS).toContain(`padding-block:${token("space-3")}`);
+    expect(GLOBAL_ERROR_CSS).toContain(`font-size:${token("font-size-2xl")}`);
+    expect(GLOBAL_ERROR_CSS).toContain(`font-size:${token("font-size-sm").replace(/^0/, "")}`);
   });
 
   it("gives the phone and email, and a way to retry", () => {
@@ -120,18 +144,18 @@ describe("the e2e error route", () => {
   it("is a 404 outside Playwright", async () => {
     process.env = { ...env };
     delete process.env.PLAYWRIGHT;
-    const { default: E2EError } = await import("../e2e-error/page");
+    const { default: E2EError } = await import("../[lang]/e2e-error/page");
     expect(() => E2EError()).toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 
   it("throws under Playwright, so the boundary can be tested", async () => {
     process.env = { ...env, PLAYWRIGHT: "1" };
-    const { default: E2EError } = await import("../e2e-error/page");
+    const { default: E2EError } = await import("../[lang]/e2e-error/page");
     expect(() => E2EError()).toThrow("e2e: the error boundary under test");
   });
 
   it("renders per request, never at build", async () => {
-    const { dynamic } = await import("../e2e-error/page");
+    const { dynamic } = await import("../[lang]/e2e-error/page");
     expect(dynamic).toBe("force-dynamic");
   });
 });

@@ -8,7 +8,8 @@
 // and a technical lead for about 90 minutes, and the price after it is fixed
 // and itemised. A line that stops being true comes out before it comes out of
 // the business. Both photographs were chosen as final by Shivanshu; whether
-// they are licensed for commercial use is still open.
+// they are licensed for commercial use is still open. The towers came out on
+// 2026-12-12, when the page began on the vision instead of "About Us".
 import type { AboutPage } from "../../src/sanity/types";
 
 export const ABOUT_PAGE: AboutPage = {
@@ -18,42 +19,40 @@ export const ABOUT_PAGE: AboutPage = {
       "Who Smarthaus is: one team that designs, installs and maintains home automation and security for Dubai villas, and the values behind every job.",
     index: true,
   },
-  title: "About Us",
-  heroImage: {
-    src: "/about/aboutUs_hero.png",
-    width: 1376,
-    height: 510,
-    alt: "",
+  // The page opens on the vision (2026-12-12): its line is the h1.
+  vision: {
+    lead: "A home that asks nothing of you",
+    body: "The lights are already right. The gate is already open. The house is already cool. The best system is the one you stop noticing, and that's what we're building toward in every villa we work in.",
   },
-  approachHeading: "Our Approach",
+  approachHeading: "How we work",
   approach: [
     {
-      title: "We start at the boundary.",
+      title: "We start at the boundary",
       body: "Cameras, gate and entry come first, then the rooms inside. It's the order a house actually needs, and it's where our experience is deepest.",
       icon: "boundary.svg",
     },
     {
-      title: "We visit before we quote.",
+      title: "We visit before we quote",
       body: "A technician and a technical lead spend about 90 minutes in the home, looking at cabling, network and whatever is already installed. The price that follows is fixed and itemised, not an estimate.",
       icon: "visit.svg",
     },
     {
-      title: "We work with what's there.",
+      title: "We work with what's there",
       body: "Most of our jobs are in homes people are already living in. Anything sound stays, anything that needs replacing gets explained before it's touched.",
       icon: "existing.svg",
     },
     {
-      title: "We design for the people, not specs.",
+      title: "We design for people, not specs",
       body: "A system that needs an expert to operate has failed. Everyone in the house, including staff and guests, should be able to use it without being taught twice.",
       icon: "people.svg",
     },
     {
-      title: "We document everything.",
+      title: "We document everything",
       body: "What was installed, where it sits, how it's configured. You own that record, which means you're never locked to us.",
       icon: "document.svg",
     },
     {
-      title: "We stay afterwards.",
+      title: "We stay afterwards",
       body: "Maintenance, updates and one number to call. The install is the beginning of the relationship, not the end of it.",
       icon: "aftercare.svg",
     },
@@ -62,42 +61,37 @@ export const ABOUT_PAGE: AboutPage = {
     src: "/about/mission_Img.png",
     width: 1200,
     height: 900,
-    alt: "",
+    alt: "A meeting room high in a tower, its curved glass wall looking out over a city at dusk",
   },
-  missionHeading: "Mission",
+  missionHeading: "What we're for",
   mission: {
     lead: "To make one company responsible for everything that runs your home.",
     body: "Most villas end up with four installers in them and nobody to call when something stops working. We design, install and maintain the whole system ourselves, so there's one team, one contract, and one number.",
   },
-  visionHeading: "Vision",
-  vision: {
-    lead: "A home that asks nothing of you.",
-    body: "The lights are already right. The gate is already open. The house is already cool. The best system is the one you stop noticing, and that's what we're building toward in every villa we work in.",
-  },
   valuesHeading: "Values",
   values: [
     {
-      title: "We finish what we start.",
+      title: "We finish what we start",
       body: "A system isn't done when it's installed. It's done when the family can use it, the documentation is handed over, and someone answers the phone a year later.",
     },
     {
-      title: "We say what we can't do.",
+      title: "We say what we can't do",
       body: "If something isn't possible in your villa, or isn't worth the money, we'll tell you before you spend it. A smaller honest job beats a bigger one that disappoints.",
     },
     {
-      title: "The work is in the walls.",
+      title: "The work is in the walls",
       body: "Most of what we do is never seen. Cable routes, labelled panels, tested connections. That hidden work is the difference between a system that lasts and one that doesn't.",
     },
     {
-      title: "Your home stays private.",
+      title: "Your home stays private",
       body: "We don't photograph finished homes, publish addresses or share plans. Footage stays on equipment in your house. Discretion isn't a feature, it's the baseline.",
     },
     {
-      title: "We'd rather visit than guess.",
+      title: "We'd rather visit than guess",
       body: "No quote leaves without someone standing in the house first.",
     },
   ],
-  faqHeading: "Frequently Asked Questions",
+  faqHeading: "Frequently asked questions",
   faqs: [
     {
       id: "who-is-behind-smarthaus",

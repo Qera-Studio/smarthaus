@@ -7,10 +7,11 @@ import {
   expectNoEmDash,
   expectNoHorizontalOverflow,
   withConsentDecided,
+  withoutScrollTimelines,
 } from "./checks";
 
 /**
- * The "Our Process" stack: six full-screen sheets, each pinned at the top of
+ * The "How a job runs" stack: six full-screen sheets, each pinned at the top of
  * the screen while the next rises from the bottom edge and covers it.
  *
  * What matters is what only a browser shows: that a sheet really holds still
@@ -55,12 +56,6 @@ async function scrollTo(page: Page, y: number) {
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
-  // And the first sheet's snap has finished: a scroll across its line starts
-  // a 600ms grow or shrink (SheetSnap), and a sheet measured part way through
-  // it was up to 3px off (an iPhone 17, 2026-11-14).
-  await sheets(page)
-    .first()
-    .evaluate((sheet) => Promise.all(sheet.getAnimations().map((a) => a.finished)));
 }
 
 /**
@@ -93,42 +88,60 @@ test("no sheet's shadow reaches the page beside the stack", async ({ page }) => 
   expect(clip).toBe("clip");
 });
 
+/**
+ * A picture's top against its frame's, with its sheet at `rise` of the way
+ * on. Scrolled through scrollTo(), which waits until the page is there: two
+ * frames alone read the picture 1.61px and 3.52px into a move of more than
+ * 15 on the phones' WebKit and Chromium under CI load (PR #72, PR #75).
+ */
+const at = async (page: Page, sheet: number, rise: number) => {
+  const target = await page.evaluate(
+    ({ sheet, rise }) => {
+      const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
+      const list = li.parentElement!;
+      // Sticky boxes report where they are stuck, so measure from the list.
+      const top = list.getBoundingClientRect().top + window.scrollY;
+      return top + sheet * li.offsetHeight - innerHeight + rise * innerHeight;
+    },
+    { sheet, rise },
+  );
+  await scrollTo(page, target);
+  return page.evaluate((sheet) => {
+    const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
+    const image = li.querySelector("img")!;
+    const frame = image.parentElement!;
+    return {
+      offset: image.getBoundingClientRect().top - frame.getBoundingClientRect().top,
+      spare: image.getBoundingClientRect().height - frame.getBoundingClientRect().height,
+      foot: image.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom,
+      // For the failure message alone (see the slide test).
+      scrollY,
+      sinceLoad: performance.now(),
+      progress: image.getAnimations()[0]?.effect?.getComputedTiming().progress,
+    };
+  }, sheet);
+};
+
 test.describe("the pictures' parallax", () => {
   test.beforeEach(async ({ page }) => {
     const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
     test.skip(!supported, "no scroll timelines in this engine: the pictures sit still");
   });
 
-  /** A picture's top against its frame's, with its sheet at `rise` of the way on. */
-  const at = async (page: Page, sheet: number, rise: number) =>
-    page.evaluate(
-      async ({ sheet, rise }) => {
-        const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
-        const list = li.parentElement!;
-        // Sticky boxes report where they are stuck, so measure from the list.
-        const top = list.getBoundingClientRect().top + window.scrollY;
-        const start = top + sheet * li.offsetHeight - innerHeight;
-        window.scrollTo({ top: start + rise * innerHeight, behavior: "instant" });
-        await new Promise(requestAnimationFrame);
-        await new Promise(requestAnimationFrame);
-        const image = li.querySelector("img")!;
-        const frame = image.parentElement!;
-        return {
-          offset: image.getBoundingClientRect().top - frame.getBoundingClientRect().top,
-          spare: image.getBoundingClientRect().height - frame.getBoundingClientRect().height,
-          foot: image.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom,
-        };
-      },
-      { sheet, rise },
-    );
-
   test("each picture slides down through its frame as its sheet rises", async ({ page }) => {
     // Two sheets, one early and one later in the stack, whose timelines differ.
     for (const sheet of [1, 2]) {
       const early = await at(page, sheet, 0.9);
       const later = await at(page, sheet, 1.4);
-      // Visibly, on the last of the rise and while the sheet is pinned.
-      expect(later.offset - early.offset).toBeGreaterThan(15);
+      // Visibly, on the last of the rise and while the sheet is pinned. Here
+      // and on a quiet machine it measures 16.55px on iPhone 17 every time
+      // (120 runs, 2026-12-13). Once on CI (run 49100155079) the early
+      // picture read -26.92px, progress 0.286, as if 236px further down,
+      // with the page at the scroll asked for; the later one was right.
+      // Not reproduced, so the message carries both readings.
+      expect(later.offset - early.offset, JSON.stringify({ sheet, early, later })).toBeGreaterThan(
+        15,
+      );
       // At rest in its place by the time the next sheet has covered it.
       const rest = await at(page, sheet, 2.05);
       expect(Math.abs(rest.offset)).toBeLessThan(2);
@@ -144,11 +157,22 @@ test.describe("the pictures' parallax", () => {
   });
 });
 
+test.describe("the pictures where there are no scroll timelines", () => {
+  test("each sits still in its frame, filling it", async ({ page }) => {
+    await withoutScrollTimelines(page);
+    for (const rise of [0.5, 1, 1.4]) {
+      const { offset, spare } = await at(page, 1, rise);
+      expect(Math.abs(offset)).toBeLessThan(0.5);
+      expect(Math.abs(spare)).toBeLessThan(0.5);
+    }
+  });
+});
+
 test("renders six sheets with their headings in order", async ({ page }) => {
   await expect(sheets(page)).toHaveCount(6);
   await expect(section(page).getByRole("heading", { level: 3 })).toHaveText([
     "Complete home automation cycle",
-    "Site Assessment",
+    "Site assessment",
     "Proposal",
     "Installation",
     "Handover",
@@ -159,7 +183,7 @@ test("renders six sheets with their headings in order", async ({ page }) => {
 test("keeps the homepage to one h1 and titles the section with an h2", async ({ page }) => {
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(
-    section(page).getByRole("heading", { level: 2, name: "Our Process" }),
+    section(page).getByRole("heading", { level: 2, name: "How a job runs" }),
   ).toBeAttached();
 });
 
@@ -174,14 +198,8 @@ test("no em dashes in the copy", async ({ page }) => {
 test("each sheet is one screen tall, and its copy and pictures fit inside it", async ({ page }) => {
   const viewport = page.viewportSize()!;
   const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
-  // The layout, with the first sheet's snap set aside: SheetSnap draws it at
-  // 80% until it has covered four fifths of the screen, a scale over the
-  // layout this pins (2026-11-14). Taken off and put back in one go, so
-  // nothing animates between.
   const sizes = await sheets(page).evaluateAll((all) =>
     all.map((sheet) => {
-      const snap = sheet.getAttribute("data-snap");
-      sheet.removeAttribute("data-snap");
       const box = sheet.getBoundingClientRect();
       const floor = box.bottom - parseFloat(getComputedStyle(sheet).paddingBlockEnd);
       const parts = [...sheet.children].map((child) => child.getBoundingClientRect());
@@ -191,7 +209,6 @@ test("each sheet is one screen tall, and its copy and pictures fit inside it", a
         overflow: Math.max(...parts.map((part) => part.bottom - floor)),
         // The smallest picture, so a frame squeezed to nothing fails.
         frame: Math.min(...parts.slice(1).map((part) => part.height), Infinity),
-        restore: snap === null ? undefined : sheet.setAttribute("data-snap", snap),
       };
     }),
   );
@@ -308,124 +325,41 @@ test.describe("a short screen", () => {
   });
 });
 
-// 2026-11-14: the hardware section, handed to the stack, holds still while the
-// first sheet rises over it; the first sheet rises at 80% and grows to fill
-// the screen once it has covered four fifths of it (SheetSnap).
-test.describe("the hold and the snap", () => {
-  const held = (page: Page) => page.locator("[data-process-held]");
-  const first = (page: Page) => sheets(page).first();
+// The hardware was held still under the first sheet, which rose at 80% and
+// grew to fill the screen (2026-11-14). Both were removed (Shivanshu,
+// 2026-12-12): the hardware scrolls away as any section does, and the first
+// sheet rises and pins whole, as every later one does.
+test.describe("no hold and no snap", () => {
+  const hardware = (page: Page) => page.locator('section[aria-labelledby="hardware"]');
 
   test.beforeEach(async ({ page }) => {
     await withConsentDecided(page);
     await page.goto("/");
     await expectHydrated(page);
-    await expect(page.locator("[data-process-stack]")).toHaveAttribute("style", /--held-block/);
   });
 
-  test("the hardware holds still once its foot reaches the screen's", async ({ page }) => {
+  test("the hardware scrolls away under the first sheet's rise", async ({ page }) => {
     const { height } = page.viewportSize()!;
     const [top] = await naturalTops(page);
-    // The first sheet half way up the screen, then a quarter of a screen on.
+    const foot = () => hardware(page).evaluate((el) => el.getBoundingClientRect().bottom);
     await scrollTo(page, top! - height / 2);
-    const before = await held(page).evaluate((el) => el.getBoundingClientRect().bottom);
+    const before = await foot();
     await scrollTo(page, top! - height / 4);
-    const after = await held(page).evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+    expect(Math.abs(before - (await foot()) - height / 4)).toBeLessThanOrEqual(1);
+    await expect(hardware(page)).toHaveCSS("position", "static");
   });
 
-  test("its foot pins at the screen's foot when nothing is fixed over it", async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) < 1024, "below lg the nav floats over the foot");
-    const { height } = page.viewportSize()!;
+  test("the first sheet rises at its full width, and nothing marks it", async ({ page }) => {
     const [top] = await naturalTops(page);
-    await scrollTo(page, top! - height / 4);
-    const bottom = await held(page).evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(Math.abs(bottom - height)).toBeLessThanOrEqual(1);
-  });
-
-  test("the first sheet paints over the held hardware as it rises", async ({ page }) => {
-    const { width, height } = page.viewportSize()!;
-    const [top] = await naturalTops(page);
-    await scrollTo(page, top! - height / 2);
-    expect(await sheetAt(page, width / 2, (height * 3) / 4)).toBe(0);
-  });
-
-  test("the first sheet rises at 80% of its size", async ({ page }) => {
-    const { width, height } = page.viewportSize()!;
-    const [top] = await naturalTops(page);
-    await scrollTo(page, top! - height / 2);
-    await expect(first(page)).toHaveAttribute("data-snap", "waiting");
-    await expect
-      .poll(() => first(page).evaluate((el) => el.getBoundingClientRect().width))
-      .toBeCloseTo(width * 0.8, 0);
-  });
-
-  test("and fills the screen once it has covered four fifths of it", async ({ page }) => {
-    const { width, height } = page.viewportSize()!;
-    const [top] = await naturalTops(page);
-    await scrollTo(page, top! - height * 0.1);
-    await expect(first(page)).toHaveAttribute("data-snap", "in");
-    await expect
-      .poll(() => first(page).evaluate((el) => el.getBoundingClientRect().width))
-      .toBeCloseTo(width, 0);
-  });
-
-  test("and shrinks again on the way back", async ({ page }) => {
-    const { height } = page.viewportSize()!;
-    const [top] = await naturalTops(page);
-    await scrollTo(page, top!);
-    await expect(first(page)).toHaveAttribute("data-snap", "in");
-    await scrollTo(page, top! - height / 2);
-    await expect(first(page)).toHaveAttribute("data-snap", "waiting");
-  });
-
-  // 2026-11-19: held under the sheets the section is still on screen, so its
-  // own observer kept the slides advancing where nobody could see them.
-  test("holds the hardware's timer while the first sheet covers it", async ({ page }) => {
-    const { height } = page.viewportSize()!;
-    const [top] = await naturalTops(page);
-    const timer = page.locator("[data-process-held] [data-running]");
-    const playState = () => timer.evaluate((el) => getComputedStyle(el).animationPlayState);
-
-    await scrollTo(page, top! - height / 2);
-    await expect(first(page)).toHaveAttribute("data-snap", "waiting");
-    await expect(timer).toHaveAttribute("data-running", "true");
-    await expect.poll(playState).toBe("running");
-
-    await scrollTo(page, top!);
-    await expect(first(page)).toHaveAttribute("data-snap", "in");
-    await expect.poll(playState).toBe("paused");
-
-    await scrollTo(page, top! - height / 2);
-    await expect(first(page)).toHaveAttribute("data-snap", "waiting");
-    await expect.poll(playState).toBe("running");
-  });
-
-  test("leaves the hardware's buttons where a keyboard can see them", async ({ page }) => {
-    // Pinned at the very foot, its CTA sat under the cookie banner where no
-    // scroll could bring it out (WCAG 2.4.11, found 2026-11-14).
-    const { height } = page.viewportSize()!;
-    const [top] = await naturalTops(page);
-    // Held still first, so the card on screen is not caught sliding in; and
-    // first, since reaching the button scrolls the page.
-    await held(page).getByRole("button", { name: "Pause automatic advance" }).click();
-    await scrollTo(page, top! - height / 4);
-    const cta = held(page).getByRole("link").last();
-    await expect
-      .poll(async () => {
-        const box = (await cta.boundingBox())!;
-        return box.y + box.height;
-      })
-      .toBeLessThanOrEqual(height);
-  });
-});
-
-test.describe("the hold and the snap, under reduced motion", () => {
-  test.use({ reducedMotion: "reduce" });
-
-  test("nothing holds and nothing snaps", async ({ page }) => {
-    await page.goto("/");
-    await expectHydrated(page);
-    await expect(page.locator("[data-process-held]")).toHaveCSS("position", "static");
+    const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const at of [0.5, 0.1]) {
+      await scrollTo(page, top! - page.viewportSize()!.height * at);
+      expect(
+        await sheets(page)
+          .first()
+          .evaluate((el) => el.getBoundingClientRect().width),
+      ).toBe(clientWidth);
+    }
     await expect(sheets(page).first()).not.toHaveAttribute("data-snap", /.*/);
   });
 });

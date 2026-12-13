@@ -6,6 +6,10 @@ import { expectAccessible } from "./checks";
  * throws under Playwright and is a 404 everywhere else.
  */
 
+// The page throws on purpose, and React logs the error its boundary caught,
+// under its production code for a Server Component's error.
+test.use({ consoleAllow: [/^Error: Minified React error #441;/] });
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/e2e-error");
 });
@@ -36,10 +40,9 @@ test("offers the phone, WhatsApp and email", async ({ page }) => {
     "href",
     "tel:+971543755150",
   );
-  await expect(screen.getByRole("link", { name: "WhatsApp", exact: true })).toHaveAttribute(
-    "href",
-    /^https:\/\/wa\.me\//,
-  );
+  await expect(
+    screen.getByRole("link", { name: "WhatsApp (opens in a new tab)", exact: true }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
   await expect(screen.getByRole("link", { name: "hello@smarthaus.ae" })).toBeVisible();
 });
 

@@ -9,13 +9,16 @@ import {
 } from "./checks";
 
 /**
- * "By the numbers", under the hardware carousel. What only a browser shows: that
- * the four cards really are one size, that they sit two by two at every
- * width, that the title takes the left half once the columns are side by
- * side, and that the cards' ground is the tint asked for, not the canvas.
+ * "The work so far", under the hardware carousel. What only a browser shows:
+ * the title and its line side by side from lg, the line filling in one
+ * character at a time as it rises up the screen, and under them the four
+ * figures, two by two on a phone and from lg one row from edge to edge, with
+ * nothing round them (Shivanshu, 2026-12-12).
  */
 
-const section = (page: Page) => page.getByRole("region", { name: "By the numbers" });
+const section = (page: Page) => page.getByRole("region", { name: "The work so far" });
+const statement = (page: Page) => page.locator("[data-stats-statement]");
+
 const cards = (page: Page) => section(page).getByRole("listitem");
 
 const boxes = async (page: Page) =>
@@ -25,6 +28,23 @@ const boxes = async (page: Page) =>
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     }),
   );
+
+/**
+ * Scrolls the line to a point of its pass through the screen: 0 as its top
+ * meets the foot of the screen, 0.5 with its middle on the screen's middle.
+ * The fill runs from 0.1 to 0.5 of that pass. Two frames let the scroll
+ * timeline catch up.
+ */
+const place = async (page: Page, progress: number) => {
+  await statement(page).evaluate((el, at) => {
+    const r = el.getBoundingClientRect();
+    const top = innerHeight - at * (innerHeight + r.height);
+    window.scrollBy({ top: r.top - top, behavior: "instant" });
+  }, progress);
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+};
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -113,105 +133,189 @@ test.describe("the figures' roll", () => {
 test("sits directly after the hero, then the standards, then the hardware carousel", async ({
   page,
 }) => {
-  // 2026-11-14, at Shivanshu's call: "By the numbers" above the hardware,
-  // which the Process stack now holds (data-process-stack). 2026-11-16: the
-  // standards section goes between them.
-  const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => ({
-    before: el.previousElementSibling?.getAttribute("aria-labelledby"),
-    next: el.nextElementSibling?.getAttribute("aria-labelledby"),
-    then: el.nextElementSibling?.nextElementSibling?.hasAttribute("data-process-stack"),
-    held: el.nextElementSibling?.nextElementSibling
-      ?.querySelector("[data-process-held] > section")
-      ?.getAttribute("aria-labelledby"),
-  }));
+  // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware.
+  // 2026-11-16: the standards section goes between them. 2026-12-12: the
+  // hardware is a section of its own again, no longer held by the Process
+  // stack, which follows it.
+  const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => {
+    const hardware = el.nextElementSibling?.nextElementSibling;
+    return {
+      before: el.previousElementSibling?.getAttribute("aria-labelledby"),
+      next: el.nextElementSibling?.getAttribute("aria-labelledby"),
+      then: hardware?.getAttribute("aria-labelledby"),
+      after: hardware?.nextElementSibling?.hasAttribute("data-process"),
+    };
+  });
   expect(around).toEqual({
     before: "hero-title",
     next: "connectivity",
-    then: true,
-    held: "hardware",
+    then: "hardware",
+    after: true,
   });
 });
 
 test("shows the four figures, number first", async ({ page }) => {
   await expect(cards(page)).toHaveText([
-    "150+ Residential clients served",
-    "200+ Homes fitted in residential deals",
-    "350+ Systems installed in all segments",
-    "90% Contract renewal rate for annual maintenance packages",
+    "150+ Households we've worked for",
+    "200+ Homes we've fitted",
+    "350+ Systems installed",
+    "90% Care plans renewed for another year",
   ]);
 });
 
-test("draws the cards two by two, every one the same size", async ({ page }) => {
+test("draws the figures two by two below lg and from lg in one row, edge to edge", async ({
+  page,
+}) => {
   const [a, b, c, d] = await boxes(page);
-  // Two rows of two: the first pair shares a top, as does the second, and
-  // the columns line up.
-  expect(b!.y).toBeCloseTo(a!.y, 0);
-  expect(d!.y).toBeCloseTo(c!.y, 0);
-  expect(c!.y).toBeGreaterThan(a!.y + a!.height - 1);
-  expect(c!.x).toBeCloseTo(a!.x, 0);
-  expect(d!.x).toBeCloseTo(b!.x, 0);
-  for (const box of [b, c, d]) {
-    expect(box!.width).toBeCloseTo(a!.width, 0);
-    expect(box!.height).toBeCloseTo(a!.height, 0);
+  const lg = await page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches);
+  if (lg) {
+    const edges = (await section(page).locator("ul").boundingBox())!;
+    for (const box of [b, c, d]) expect(box!.y).toBeCloseTo(a!.y, 0);
+    expect(b!.x).toBeGreaterThan(a!.x + a!.width);
+    expect(c!.x).toBeGreaterThan(b!.x + b!.width);
+    expect(d!.x).toBeGreaterThan(c!.x + c!.width);
+    expect(a!.x).toBeCloseTo(edges.x, 0);
+    expect(d!.x + d!.width).toBeCloseTo(edges.x + edges.width, 0);
+  } else {
+    for (const box of [b, c, d]) expect(box!.width).toBeCloseTo(a!.width, 0);
+    expect(b!.y).toBeCloseTo(a!.y, 0);
+    expect(d!.y).toBeCloseTo(c!.y, 0);
+    expect(c!.y).toBeGreaterThan(a!.y + a!.height - 1);
+    expect(c!.x).toBeCloseTo(a!.x, 0);
+    expect(d!.x).toBeCloseTo(b!.x, 0);
   }
 });
 
-test("keeps every label inside its card", async ({ page }) => {
+test("keeps every label inside its figure", async ({ page }) => {
   const overflowing = await cards(page).evaluateAll((all) =>
     all.filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent),
   );
   expect(overflowing).toEqual([]);
 });
 
-test("puts the title on the left half once the columns sit side by side", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "The title stacks above the grid on a phone.");
-  const heading = await section(page).getByRole("heading", { level: 2 }).boundingBox();
+test("puts the title and its line above the figures, side by side from lg", async ({ page }) => {
+  const heading = (await section(page).getByRole("heading", { level: 2 }).boundingBox())!;
+  const line = (await statement(page).boundingBox())!;
+  const edges = (await section(page).locator("ul").boundingBox())!;
   const [first] = await boxes(page);
-  const middle = await section(page).evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return r.x + r.width / 2;
-  });
-  expect(heading!.x + heading!.width).toBeLessThanOrEqual(middle);
-  expect(first!.x).toBeGreaterThanOrEqual(middle);
-  // Title and first row share a top line, as in the enquiry below.
-  expect(Math.abs(heading!.y - first!.y)).toBeLessThan(heading!.height);
-});
-
-test("grounds each card in brown-200 at half strength over the canvas", async ({ page }) => {
-  const backgrounds = await cards(page).evaluateAll((all) =>
-    all.map((el) => getComputedStyle(el).backgroundColor),
+  expect(first!.y).toBeGreaterThanOrEqual(
+    Math.max(heading.y + heading.height, line.y + line.height),
   );
-  expect(new Set(backgrounds)).toEqual(new Set(["rgba(216, 199, 172, 0.5)"]));
+  expect(first!.x).toBeCloseTo(heading.x, 0);
+  const lg = await page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches);
+  if (lg) {
+    // The title on the left half, the line on the right half.
+    expect(line.y).toBeCloseTo(heading.y, -1);
+    expect(line.x).toBeGreaterThanOrEqual(edges.x + edges.width / 2);
+  } else {
+    expect(line.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+    expect(line.x).toBeCloseTo(heading.x, 0);
+  }
 });
 
-test("draws the cards square and borderless, on their ground alone", async ({ page }) => {
-  // The 1px border came off on 2026-10-07, at Shivanshu's call.
+test("draws each figure on the canvas, with no rule and no box", async ({ page }) => {
   const edges = await cards(page).evaluateAll((all) =>
     all.map((el) => {
       const style = getComputedStyle(el);
-      return [style.borderTopLeftRadius, style.borderTopWidth, style.borderLeftWidth];
+      return [
+        style.backgroundColor,
+        style.borderTopWidth,
+        style.borderBottomWidth,
+        style.borderLeftWidth,
+        style.paddingLeft,
+      ];
     }),
   );
-  edges.forEach((edge) => expect(edge).toEqual(["0px", "0px", "0px"]));
+  edges.forEach((edge) => expect(edge).toEqual(["rgba(0, 0, 0, 0)", "0px", "0px", "0px", "0px"]));
+});
+
+test("sets each figure larger than the section's title", async ({ page }) => {
+  const size = (locator: ReturnType<typeof section>) =>
+    locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const title = await size(section(page).getByRole("heading", { level: 2 }));
+  const figure = await size(section(page).locator("[data-stat-value]").first());
+  expect(figure).toBeGreaterThan(title);
 });
 
 test("is accessible, and fits the screen", async ({ page }) => {
+  // Once the line has filled: at 25% it is faint by design, and every page
+  // scan leaves a character not yet full to this one (STATS_LINE_FILLING).
+  await place(page, 0.6);
+  await expect(statement(page).locator("span").last()).toHaveCSS("opacity", "1");
   await expectAccessible(page, { include: "[data-stats]" });
   await expectNoHorizontalOverflow(page);
   await expectNoEmDash(section(page));
 });
 
-test("the cards are 16px apart, across and down", async ({ page }) => {
-  await page.goto("/");
-  const grid = page.locator("[data-stats] ul");
-  await grid.scrollIntoViewIfNeeded();
-  const [row, column] = await grid.evaluate((el) => [
+test("the figures are 40px apart down and 24px across on a phone, spread out from lg", async ({
+  page,
+}) => {
+  const grid = section(page).locator("ul");
+  const [row, column, justify] = await grid.evaluate((el) => [
     getComputedStyle(el).rowGap,
     getComputedStyle(el).columnGap,
+    getComputedStyle(el).justifyContent,
   ]);
-  expect(row).toBe("16px");
-  expect(column).toBe("16px");
+  const lg = await page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches);
+  if (lg) {
+    expect(justify).toBe("space-between");
+    expect(column).toBe("32px");
+  } else {
+    expect([row, column]).toEqual(["40px", "24px"]);
+  }
+});
+
+test.describe("the line beside the title", () => {
+  const opacities = (page: Page) =>
+    statement(page)
+      .locator("span")
+      .evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).opacity)));
+
+  test("reads as one sentence", async ({ page }) => {
+    await expect(statement(page)).toHaveText(
+      "Since 2019, one licensed team has designed, installed and looked after the systems we put in. These are the numbers it adds up to.",
+    );
+  });
+
+  test("fills in one character at a time as it rises, and stays whole above the middle", async ({
+    page,
+  }) => {
+    const timelines = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
+    test.skip(!timelines, "no scroll timelines in this engine: the line is simply whole");
+    await place(page, 0.05);
+    expect(new Set(await opacities(page))).toEqual(new Set([0.25]));
+
+    // Half way: the start filled, the end still faint, never ahead of itself.
+    await place(page, 0.3);
+    const half = await opacities(page);
+    expect(half[0]).toBe(1);
+    expect(half.at(-1)).toBe(0.25);
+    expect([...half].sort((x, y) => y - x)).toEqual(half);
+
+    await place(page, 0.6);
+    expect(new Set(await opacities(page))).toEqual(new Set([1]));
+    // And back again on the way up.
+    await place(page, 0.05);
+    expect((await opacities(page))[0]).toBe(0.25);
+  });
+
+  test("is accessible in Arabic once filled, a word to a span, which axe measures", async ({
+    page,
+  }) => {
+    // axe passes over a span of one letter, so the English scan above cannot
+    // speak for the filled line's contrast; the Arabic's words it measures.
+    await page.goto("/ar");
+    await place(page, 0.6);
+    await expect(statement(page).locator("span").last()).toHaveCSS("opacity", "1");
+    await expectAccessible(page, { include: "[data-stats]" });
+  });
+
+  test.describe("under reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("is whole wherever it is", async ({ page }) => {
+      await place(page, 0.05);
+      expect(new Set(await opacities(page))).toEqual(new Set([1]));
+    });
+  });
 });

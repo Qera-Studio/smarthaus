@@ -8,7 +8,8 @@ export type { Picture };
 
 export type Link = { label: string; href: string };
 
-export type SocialPlatform = "whatsapp" | "instagram" | "facebook" | "x" | "linkedin";
+export type SocialPlatform =
+  "whatsapp" | "instagram" | "facebook" | "x" | "linkedin" | "tiktok" | "snapchat";
 
 export type SiteSettings = {
   contact: {
@@ -42,12 +43,13 @@ export type SiteSettings = {
     contactTitle: string;
     pagesTitle: string;
     installTitle: string;
+    askTitle: string;
+    askQuestion: string;
     copyright: string;
     credit: string;
     creditHref: string;
   };
   pageLinks: Link[];
-  installLinks: (Link & { section: string })[];
   legalLinks: Link[];
   socials: { id: SocialPlatform; label: string; href: string; pending?: boolean }[];
   seo: { defaultTitle: string; defaultDescription: string; llmsSummary: string };
@@ -91,18 +93,17 @@ export type ContactPage = {
   form: ContactFormCopy;
 };
 
-export type HeroCard = { id: string; title: string; line: string; cta: string; image: Picture };
-
-export type Partner = {
-  /** Stable key, and the tab's id. */
+export type HeroCard = {
   id: string;
-  /** The tab's label and the logo's accessible name. */
-  name: string;
   title: string;
-  body: string;
-  /** The maker's own site. */
-  href: string;
-  logo: Picture;
+  line: string;
+  cta: string;
+  /**
+   * Its solution's page. Without one the card shows no button, as
+   * production's cards have none until the merge (2.1.0).
+   */
+  href?: string;
+  image: Picture;
 };
 
 export type HardwareItem = {
@@ -110,6 +111,8 @@ export type HardwareItem = {
   title: string;
   description: string;
   cta: string;
+  /** Its solution's page; no button without one, as HeroCard. */
+  href?: string;
   /** A file in public/hero/hardware/icons/, picked from a list in the Studio. */
   icon: string;
   image: Picture;
@@ -153,22 +156,21 @@ export type HomePage = {
     /** The proof line under the copy. The first carries the star. */
     proof: string[];
     stripLabel: string;
-    cardsHref: string;
     cards: HeroCard[];
   };
-  partners: { heading: string; visit: string; items: Partner[] };
-  hardware: { heading: string; lead: string; href: string; items: HardwareItem[] };
-  stats: { heading: string; items: Stat[] };
+  hardware: { heading: string; lead: string; items: HardwareItem[] };
+  stats: { heading: string; statement: string; items: Stat[] };
   /** The standards section under the figures; its logos are code's (Connectivity/protocols.ts). */
-  connectivity: { heading: string; lead: string; cta: string };
+  connectivity: { heading: string; lead: string };
   process: { heading: string; stepLabel: string; pages: ProcessPage[] };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
   enquiry: { title: string; standfirst: string };
+  /** Over the three newest articles, under the enquiry form. */
+  articlesHeading: string;
 };
 
 export type SolutionsMenu = {
-  href: string;
   items: { id: string; label: string; image: Picture }[];
 };
 
@@ -183,6 +185,8 @@ export type FaqEntry = {
    * under the answer as a placeholder marker and the page stays out of search.
    */
   pending?: string;
+  /** /faq only: one of the questions its FAQPage data carries. */
+  structured?: boolean;
 };
 
 export type FaqCategory = {
@@ -260,15 +264,13 @@ export type AboutPage = {
   /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
-  title: string;
-  heroImage: Picture;
+  /** The opening: its lead is the page's h1, its body the paragraph under it. */
+  vision: Statement;
   approachHeading: string;
   approach: { title: string; body: string; icon: string }[];
   missionImage: Picture;
   missionHeading: string;
   mission: Statement;
-  visionHeading: string;
-  vision: Statement;
   valuesHeading: string;
   values: { title: string; body: string }[];
   faqHeading: string;

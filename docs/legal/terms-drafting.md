@@ -12,7 +12,7 @@ title: Terms and Conditions
 slug: terms
 version: 0.1.0-draft
 status: DRAFT — NOT FOR PUBLICATION. Requires review by a UAE-admitted lawyer before launch.
-effectiveDate: null # set on counsel sign-off, not on merge
+effectiveDate: null # 1.0.0 is in effect by Shivanshu's confirmation of 2026-12-12, without counsel; production dates it the day it is published
 lastUpdated: 2026-09-13
 governingRegime: UAE Federal law, Emirate of Dubai — ASSUMED, see Drafting Notes
 noindex: false
@@ -65,6 +65,15 @@ CLAIMS CONSTRAINT (CLAUDE.md): no invented heritage, no founding year, no
 experience claims, no unconfirmed partnerships. TIS and Fibaro are explicitly
 UNCONFIRMED and must not appear anywhere. Note that §7 handles third-party
 trademarks generically for this reason — it does not name a single partner brand.
+
+CORRECTED 2026-12-04, for counsel reading this record: both facts above have
+since been confirmed by Shivanshu, and AGENTS.md ("Claims and capability
+audit") is the source. The TIS and Fibaro partnerships were formalised on
+2026-10-06; the site says only that Smarthaus is a partner and installs their
+systems, with no tier. The founding year is 2019 (confirmed 2026-11-19), Maple
+Technologies', with the same team, ownership and operations as Smarthaus; the
+site says "operating since 2019", and "years of experience" is still refused.
+§7.3 stays generic: it is a backstop, not a list of partners.
 
 TONE (CLAUDE.md): precise, warm, unhurried; no exclamation marks. Legal documents
 default to hostile boilerplate, which reads badly to James & Emma — whose stated
@@ -190,8 +199,9 @@ The finished appearance of any installation depends on your property, the produc
 Any third-party product, brand, or manufacturer name appearing on this site remains the property of its owner. We use such names only to describe equipment or systems factually. Their appearance does not imply that we are an authorised dealer, certified partner, or endorsed by that company, unless we say so expressly in writing.
 
 <!-- CLAUDE.md / AGENTS.md claims constraint — this clause is deliberately
-     generic and names no partner. TIS and Fibaro partnerships are UNCONFIRMED:
-     no copy, badge or logo may reference them until formalised. This clause is a
+     generic and names no partner. TIS and Fibaro were UNCONFIRMED when this
+     was drafted, and were confirmed on 2026-10-06 (corrected 2026-12-04; see
+     the note above). This clause is a
      backstop, NOT permission to add brand names to the site. Any partner claim
      is a separate decision requiring evidence of the actual relationship. -->
 
@@ -340,28 +350,31 @@ PLACEHOLDER REGISTER — clear every row before publication
 ================================================================================
 
 IDENTITY (same set as the privacy policy — fill both together)
-  [ ] Registered legal entity name
+  [x] Registered legal entity name — Maple Technologies Security Systems LLC (Shivanshu, 2026-12-12)
   [ ] Licensing authority and jurisdiction  ← ALSO SETTLES §14 FORUM
   [x] Trade licence number — 897839
   [x] SIRA licence number — SSP202210037219
   [x] Registered address — The Iridium, 2nd Floor, Office 225, Umm Suqeim St,
       Al Barsha First, Dubai (confirmed 2026-09-26 against the trade licence)
   [ ] hello@ inbox
-  [ ] Effective date — set on counsel sign-off, not on merge
+  [x] Effective date — 1.0.0 in effect on Shivanshu's confirmation, without
+      counsel (Shivanshu, 2026-12-12); production is dated the day the 2.1.0 merge publishes it
 
 COUNSEL TO ADVISE (do not guess any of these)
   [ ] §8  — disclaimer scope calibrated to UAE law
-  [ ] §10 — liability cap figure and currency, where no consideration is paid
+  [x] §10 — liability cap figure and currency, where no consideration is paid —
+      AED 1,000 (Shivanshu, 2026-12-12)
   [ ] §10 — carve-outs correctly stated for UAE law
   [ ] §11 — indemnity scope and enforceability
-  [ ] §14 — governing law and forum confirmed against actual entity licensing
+  [x] §14 — governing law and forum confirmed against actual entity licensing —
+      the courts of the Emirate of Dubai, for a mainland Dubai licence (Shivanshu, 2026-12-12)
   [ ] §14 — whether to add a dispute-resolution mechanism
 
 CONSISTENCY CHECKS
   [ ] Entity details identical across both documents
   [ ] /privacy route live before these terms link to it
   [ ] No partner or manufacturer brand named anywhere on the site without
-      evidence of the actual relationship (TIS and Fibaro remain UNCONFIRMED)
+      evidence of the actual relationship (TIS and Fibaro confirmed 2026-10-06)
   [ ] Remove all drafting-note comment blocks
 
 TRIGGERS THAT MAKE THIS DOCUMENT INSUFFICIENT — re-engage counsel if any occurs

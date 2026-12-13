@@ -9,17 +9,22 @@ import {
 /**
  * The blog (2026-11-14): the articles page, with its search and tag filter,
  * and one article with the three to read next. Read from the ci dataset,
- * which holds the same four articles as the seed.
+ * which holds the same articles as the seed.
  */
 
 const ARTICLE = "/blog/one-home-five-vendors";
-const ARTICLE_TITLE = "One Home, Five Vendors: The Hidden Cost of a Piecemeal Smart Home";
-const NEWEST = "What Actually Happens on Installation Day";
+const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
+const NEWEST = "Room control systems: how a villa works one room at a time";
+const INSTALLATION = "What actually happens on installation day";
+const WALL = "Why the best smart homes still have something on the wall";
+const WIFI = "Wi-Fi isn’t enough: the network your smart home really runs on";
 const ALL = [
   NEWEST,
+  "Automatic garage doors and gates: what to check before you connect them",
+  INSTALLATION,
   ARTICLE_TITLE,
-  "Why the Best Smart Homes Still Have Something on the Wall",
-  "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On",
+  WALL,
+  WIFI,
 ];
 
 for (const route of ["/blog", ARTICLE, "/blog/installation-day"]) {
@@ -63,7 +68,7 @@ test.describe("the articles page", () => {
     await expectHydrated(page);
     const search = page.getByRole("searchbox", { name: "Search articles by title or tag" });
     await search.fill("network");
-    await expect.poll(() => titles(page)).toEqual([ALL[3]]);
+    await expect.poll(() => titles(page)).toEqual([WIFI]);
     await expect(page.getByRole("status").filter({ hasText: "found" })).toHaveText(
       "1 article found",
     );
@@ -77,7 +82,7 @@ test.describe("the articles page", () => {
     await page.goto("/blog");
     await expectHydrated(page);
     await page.getByRole("combobox", { name: "Filter by tag" }).selectOption("Design");
-    await expect.poll(() => titles(page)).toEqual([ALL[2]]);
+    await expect.poll(() => titles(page)).toEqual([WALL]);
   });
 
   test("offers a way back when nothing matches", async ({ page }) => {
@@ -132,7 +137,7 @@ test.describe("an article", () => {
     const related = page.getByRole("region", { name: "Related articles" });
     await expect(related.getByRole("listitem")).toHaveCount(3);
     await expect(related.getByRole("link", { name: ARTICLE_TITLE })).toHaveCount(0);
-    await related.getByRole("link", { name: NEWEST }).click();
+    await related.getByRole("link", { name: INSTALLATION }).click();
     await expect(page).toHaveURL("/blog/installation-day");
   });
 
@@ -200,7 +205,7 @@ test.describe("the review's fixes", () => {
     // hidden at rest, at the same place.
     const logo = (await page
       .getByRole("banner")
-      .getByRole("link", { name: "Smarthaus — home" })
+      .getByRole("link", { name: "Smarthaus, home" })
       .boundingBox())!;
     const back = (await page.getByRole("link", { name: "Back" }).boundingBox())!;
     expect(Math.abs(back.x - logo.x)).toBeLessThanOrEqual(2);
@@ -278,12 +283,12 @@ test.describe("the review's fixes", () => {
     await expectHydrated(page);
     const search = page.getByRole("searchbox", { name: "Search articles by title or tag" });
     await search.fill("network");
-    await expect.poll(() => page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([ALL[3]]);
+    await expect.poll(() => page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([WIFI]);
     await page.getByRole("search").getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL("/blog");
     await expect(search).not.toBeFocused();
     await expect(search).toHaveValue("network");
-    expect(await page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([ALL[3]]);
+    expect(await page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([WIFI]);
   });
 
   test("Enter in the search does not reload the page", async ({ page }) => {
@@ -342,15 +347,17 @@ test.describe("the review's fixes", () => {
 /**
  * How long each article takes to read (Shivanshu, 2026-11-15): on its card,
  * as a second line under the tag and the date with the arrow at its end, and
- * in the article's details. 238 words a minute, rounded up; the four
+ * in the article's details. 238 words a minute, rounded up; the six
  * articles read in two or three minutes, and none may read longer than five.
  */
 test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
-    [NEWEST]: 2,
+    [NEWEST]: 3,
+    [ALL[1]!]: 3,
+    [INSTALLATION]: 2,
     [ARTICLE_TITLE]: 3,
-    "Why the Best Smart Homes Still Have Something on the Wall": 2,
-    "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On": 2,
+    [WALL]: 2,
+    [WIFI]: 2,
   };
 
   test("every card says it, in whole minutes, five at most", async ({ page }) => {
@@ -388,7 +395,7 @@ test.describe("the reading time", () => {
         };
       }),
     );
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(ALL.length);
     for (const row of rows) {
       expect(row).toEqual({
         dateBesideTag: true,

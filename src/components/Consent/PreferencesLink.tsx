@@ -2,6 +2,8 @@
 
 import type { MouseEvent, ReactNode } from "react";
 import { OPEN_PREFERENCES_EVENT, PREFERENCES_ROUTE } from "../../lib/consent";
+import { localePath } from "../../lib/locale";
+import { usePage } from "../../lib/use-page";
 
 type PreferencesLinkProps = {
   className?: string;
@@ -30,8 +32,17 @@ export function PreferencesLink({ className, children }: PreferencesLinkProps) {
     window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
   };
 
+  // On its own page it is the page being read (WCAG 2.4.8).
+  const { path, locale } = usePage();
+  const here = path === PREFERENCES_ROUTE;
+
   return (
-    <a href={PREFERENCES_ROUTE} className={className} onClick={onClick}>
+    <a
+      href={localePath(PREFERENCES_ROUTE, locale)}
+      className={className}
+      onClick={onClick}
+      aria-current={here ? "page" : undefined}
+    >
       {children}
     </a>
   );

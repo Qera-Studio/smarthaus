@@ -1,67 +1,28 @@
 /**
  * @jest-environment node
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
-import type { Metadata } from "next";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import sitemap from "../sitemap";
+import { LOCALES, localePath, type Locale } from "../../lib/locale";
+import { appPages, metadataOf } from "../../__tests__/helpers/app-pages";
 import { getDoc, getDocs } from "../../sanity/fetch";
 import { ROUTES, routes } from "../../sanity/content";
 import { POSTS } from "../../../sanity/seed/blog";
-import { SOLUTION_PAGES } from "../../../sanity/seed/solutions";
+import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 
-type Params = { slug: string };
+// A dev preview and the e2e error fixture: noindex or 404 in production on
+// their own terms. The Studio is outside [lang] and asserted in e2e.
+const NOT_BROWSED = new Set(["/loader-preview", "/e2e-error"]);
 
-/** The seeded slugs a [slug] route is built for: articles, or solutions. */
-const slugsFor = (route: string) =>
-  route.startsWith("/solutions/") ? Object.keys(SOLUTION_PAGES) : POSTS.map(({ slug }) => slug);
-
-/**
- * Every browsable page under src/app, as [route, file, params]. An article's
- * page is one file for as many routes as there are articles (2026-11-14, the
- * first route built from content): it is listed once per seeded article, with
- * the slug its metadata is asked for. A solution's page likewise, once per
- * seeded solution page (2026-11-15).
- */
-function pages(): [string, string, Params?][] {
-  const app = join(__dirname, "..");
-  const out: [string, string, Params?][] = [];
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const full = join(dir, name);
-      if (statSync(full).isDirectory()) {
-        // studio: next-sanity is ESM that Jest cannot load. Its noindex and its
-        // absence from the sitemap are asserted in e2e/studio.spec.ts instead.
-        if (!["__tests__", "api", "e2e-error", "loader-preview", "studio"].includes(name)) {
-          walk(full);
-        }
-      } else if (name === "page.tsx") {
-        const rel = relative(app, dir).split(sep).join("/");
-        const route = rel ? `/${rel}` : "/";
-        if (route.includes("[slug]")) {
-          for (const slug of slugsFor(route)) {
-            out.push([route.replace("[slug]", slug), full, { slug }]);
-          }
-        } else out.push([route, full]);
-      }
-    }
-  };
-  walk(app);
-  return out;
-}
-
-async function indexableRoutes(): Promise<string[]> {
+/** The indexable pages, in both languages, by what their own metadata says. */
+async function indexableRoutes(locales: readonly Locale[] = LOCALES): Promise<string[]> {
   const found: string[] = [];
-  for (const [route, file, params] of pages()) {
-    const page = (await import(file)) as {
-      metadata?: Metadata;
-      generateMetadata?: (props: { params: Promise<Params | undefined> }) => Promise<Metadata>;
-    };
-    const metadata =
-      page.metadata ?? (await page.generateMetadata!({ params: Promise.resolve(params) }));
-    const robots = metadata.robots as { index?: boolean } | undefined;
-    if (robots?.index === true) found.push(route);
-  }
+  for (const locale of locales)
+    for (const [route, file, slug] of appPages().filter(([r]) => !NOT_BROWSED.has(r))) {
+      const robots = (await metadataOf(file, locale, slug)).robots as { index?: boolean };
+      if (robots?.index === true) found.push(localePath(route, locale));
+    }
   return found.sort();
 }
 
@@ -73,15 +34,30 @@ describe("the sitemap", () => {
     // Each page's "Show in search" in the Studio decides both: the page's
     // robots line and its place here. The seed stands in for the dataset.
     const indexable = await indexableRoutes();
-    expect(indexable.length).toBeGreaterThanOrEqual(3);
+    expect(indexable.length).toBeGreaterThanOrEqual(6);
     expect((await urls()).map(route).sort()).toEqual(indexable);
+  });
+
+  it("lists each page in both languages, each naming the other", async () => {
+    const entries = await sitemap();
+    const contact = ["https://smarthaus.ae/contact", "https://smarthaus.ae/ar/contact"];
+    for (const url of contact) {
+      expect(entries.find((e) => e.url === url)?.alternates).toEqual({
+        languages: { en: contact[0], ar: contact[1] },
+      });
+    }
+    expect(entries.find((e) => e.url === "https://smarthaus.ae/ar")?.alternates).toEqual({
+      languages: { en: "https://smarthaus.ae", ar: "https://smarthaus.ae/ar" },
+    });
+    expect(entries.length).toBe(2 * entries.filter((e) => !e.url.includes("/ar")).length);
   });
 
   it("knows every routed page, so a new route is not silently left out", async () => {
     const routed = (await routes()).map((r) => r.path).sort();
     expect(
-      pages()
+      appPages()
         .map(([path]) => path)
+        .filter((path) => !NOT_BROWSED.has(path))
         .sort(),
     ).toEqual(routed);
   });
@@ -137,6 +113,88 @@ describe("the sitemap", () => {
       edited,
     );
     jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+  });
+
+  it("dates the articles page by the newer of its own edit and its newest article's", async () => {
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDoc: (id: string) => object;
+      seedDocs: (type: string) => { slug: string }[];
+    };
+    const blog = () => sitemap().then((all) => all.find((e) => e.url.endsWith("/blog")));
+    const own = "2026-11-14T08:00:00Z";
+    const article = "2026-11-20T08:00:00Z";
+    jest
+      .mocked(getDoc)
+      .mockImplementation(async (id: string) =>
+        id === "blogPage" ? { ...seed.seedDoc(id), updatedAt: own } : seed.seedDoc(id),
+      );
+    jest
+      .mocked(getDocs)
+      .mockImplementation(async (type: string) =>
+        seed.seedDocs(type).map((doc, i) => (i === 1 ? { ...doc, updatedAt: article } : doc)),
+      );
+    try {
+      expect((await blog())?.lastModified).toBe(article);
+      // An article older than the page leaves the page's own date.
+      jest
+        .mocked(getDocs)
+        .mockImplementation(async (type: string) =>
+          seed.seedDocs(type).map((doc) => ({ ...doc, updatedAt: "2026-11-01T08:00:00Z" })),
+        );
+      expect((await blog())?.lastModified).toBe(own);
+    } finally {
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+      jest.mocked(getDocs).mockImplementation(async (type: string) => seed.seedDocs(type));
+    }
+  });
+
+  it("names a page's own pictures for image search, and never a stock one", async () => {
+    // A stock picture is temporary and would put the wrong picture in Google
+    // Images (2.1.0, section 10). Since 2026-12-13 the solution pages' menu
+    // pictures and every article's main picture are the client's approved
+    // ones; a picture inside an article is not listed.
+    const pictured = (await sitemap()).filter((entry) => entry.images);
+    const ours = POSTS.filter((post) => !post.image.stock);
+    expect(ours.map((post) => post.slug).sort()).toEqual([
+      "garage-doors-and-gates",
+      "installation-day",
+      "one-home-five-vendors",
+      "room-control-systems",
+      "something-on-the-wall",
+      "wifi-is-not-enough",
+    ]);
+    const menu = SITE_SETTINGS.solutionsMenu.items;
+    const own = new Map<string, string>([
+      ...ours.map((post) => [`/blog/${post.slug}`, post.image.src] as const),
+      ...menu.map((item) => [`/solutions/${item.id}`, item.image.src] as const),
+    ]);
+    const expected = [...own.keys()].flatMap((path) => LOCALES.map((l) => localePath(path, l)));
+    expect(pictured.map((entry) => route(entry.url)).sort()).toEqual(expected.sort());
+    for (const entry of pictured) {
+      const english = route(entry.url).replace(/^\/ar(?=\/)/, "");
+      expect(entry.images).toEqual([expect.stringContaining(own.get(english)!)]);
+    }
+  });
+
+  it("gives a solution page its menu picture, and none when its menu item has none", async () => {
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDoc: (id: string) => { solutionsMenu?: { items: { id: string; image?: object }[] } };
+    };
+    const lighting = (await routes()).find((r) => r.path === "/solutions/lighting")!;
+    expect((await lighting.load()).pictures).toHaveLength(1);
+    jest.mocked(getDoc).mockImplementation(async (id: string) => {
+      const doc = seed.seedDoc(id);
+      if (!doc.solutionsMenu) return doc;
+      const items = doc.solutionsMenu.items.map(({ image, ...item }) =>
+        item.id === "lighting" ? item : { ...item, image },
+      );
+      return { ...doc, solutionsMenu: { ...doc.solutionsMenu, items } };
+    });
+    try {
+      expect((await lighting.load()).pictures).toEqual([]);
+    } finally {
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+    }
   });
 
   it("invents no date for a document that has none", async () => {
@@ -218,7 +276,7 @@ describe("the Lighthouse gate", () => {
   });
 
   it("holds every indexable URL to the whole SEO category, and exempts only noindex ones", async () => {
-    const indexable = await indexableRoutes();
+    const indexable = await indexableRoutes(["en"]);
     for (const url of urls) {
       const hasCategory = groupsFor(url).some((group) => "categories:seo" in group.assertions);
       // A noindex page fails is-crawlable by design, so it is held to every

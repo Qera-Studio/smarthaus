@@ -1,14 +1,14 @@
 {
   "seo": {
-    "title": "Privacy Policy",
-    "description": "How Smarthaus collects, uses, and protects your personal information, how long we keep it, and your rights over it.",
-    "index": false
+    "title": "Privacy Policy and Your Data Rights",
+    "description": "How Smarthaus collects, uses and protects your personal information, who else sees it, how long we keep it, and your rights over it.",
+    "index": true
   },
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
-  "status": "draft",
-  "version": "0.6.0-draft",
-  "updatedLabel": "Draft, not yet effective",
+  "status": "effective",
+  "version": "1.1.0",
+  "updatedLabel": "Effective",
   "intro": [
     {
       "_type": "block",
@@ -129,19 +129,19 @@
             {
               "_type": "span",
               "_key": "kg",
-              "text": "Smarthaus is a sub-brand of ",
+              "text": "Smarthaus is a trading name of ",
               "marks": []
             },
             {
               "_type": "span",
               "_key": "kh",
-              "text": "parent company name",
-              "marks": ["placeholder"]
+              "text": "Maple Technologies Security Systems LLC",
+              "marks": []
             },
             {
               "_type": "span",
               "_key": "ki",
-              "text": ". Where information is shared within the group, it is covered by section 4.",
+              "text": ", the company named above. Where information is shared within the group, it is covered by section 4.",
               "marks": []
             }
           ]
@@ -230,8 +230,8 @@
             {
               "_type": "span",
               "_key": "kt",
-              "text": "parent company name",
-              "marks": ["placeholder"]
+              "text": "Maple Technologies Security Systems LLC",
+              "marks": []
             },
             {
               "_type": "span",
@@ -408,6 +408,46 @@
         },
         {
           "_type": "block",
+          "_key": "ch1",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ch2",
+              "text": "If you use the chat box,",
+              "marks": ["strong"]
+            },
+            {
+              "_type": "span",
+              "_key": "ch3",
+              "text": " we receive what you type and the page you sent it from. No name, number or email is asked for. A random identifier for your chat is kept in your browser so you can come back to it. Messages are passed through Meta’s WhatsApp Business Platform to the team member answering, and kept on our chat server for seven days after the last message. If, out of hours, you give a WhatsApp number or an email address for the reply, we use it only to answer that question: the number gets one WhatsApp message from us, and replies to the address are sent by Resend.",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ch4",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ch5",
+              "text": "In the chat box, every message is also read by Claude,",
+              "marks": ["strong"]
+            },
+            {
+              "_type": "span",
+              "_key": "ch6",
+              "text": " an AI model made by Anthropic. When a message is in Arabic, written in Arabic letters or English ones, Claude translates it into English for the team member, who sees your own words above the translation, and translates their reply back into Arabic for you. A reply translated this way is marked as machine-translated. Claude does not answer you and decides nothing about you: a person reads and answers every message.",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
           "_key": "k1i",
           "style": "h3",
           "markDefs": [],
@@ -555,7 +595,13 @@
           "_type": "block",
           "_key": "k22",
           "style": "normal",
-          "markDefs": [],
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "pr7l1",
+              "href": "https://policies.google.com/technologies/partner-sites"
+            }
+          ],
           "children": [
             {
               "_type": "span",
@@ -567,6 +613,24 @@
               "_type": "span",
               "_key": "k21",
               "text": " Google Analytics runs only if you accept analytics. It counts visits and shows which pages are read, and it is not used to advertise to you.",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s1",
+              "text": " How Google uses this information is explained on its page ",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s2",
+              "text": "How Google uses information from sites or apps that use our services",
+              "marks": ["pr7l1"]
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s3",
+              "text": ".",
               "marks": []
             }
           ]
@@ -586,7 +650,7 @@
             {
               "_type": "span",
               "_key": "k24",
-              "text": " Vercel Web Analytics and Speed Insights count page views and record how quickly pages load. They set no cookies, store nothing in your browser, and create no identifier that survives your visit, so there is nothing here for you to switch off. You are counted; you are not followed.",
+              "text": " Vercel Web Analytics and Speed Insights count page views and record how quickly pages load. They set no cookies and store nothing in your browser. So that one visit is not counted twice, Vercel works out a code from each request and discards it after 24 hours. There is nothing here for you to switch off. You are counted; you are not followed.",
               "marks": []
             }
           ]
@@ -595,7 +659,13 @@
           "_type": "block",
           "_key": "k2a",
           "style": "normal",
-          "markDefs": [],
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "pr7l2",
+              "href": "https://privacy.microsoft.com/privacystatement"
+            }
+          ],
           "children": [
             {
               "_type": "span",
@@ -614,6 +684,24 @@
               "_key": "k29",
               "text": "Anything you type into a form is masked and never recorded.",
               "marks": ["strong"]
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s4",
+              "text": " Microsoft also uses what Clarity collects for its own purposes, advertising included, as the ",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s5",
+              "text": "Microsoft Privacy Statement",
+              "marks": ["pr7l2"]
+            },
+            {
+              "_type": "span",
+              "_key": "pr7s6",
+              "text": " explains.",
+              "marks": []
             }
           ]
         },
@@ -626,7 +714,7 @@
             {
               "_type": "span",
               "_key": "k2b",
-              "text": "We do not use advertising or remarketing cookies. There is no Meta Pixel, no ad-network tag, and no third-party chat widget on this site.",
+              "text": "We do not use advertising or remarketing cookies ourselves. There is no Meta Pixel, no ad-network tag, and no third-party chat widget on this site.",
               "marks": []
             }
           ]
@@ -715,7 +803,7 @@
             {
               "_type": "span",
               "_key": "k2n",
-              "text": "We use a small number of service providers who process information on our instructions. Each one is listed below. We would rather name them than describe them vaguely.",
+              "text": "We use a small number of service providers, each listed below. They handle what you send us only on our instructions, with two kinds of exception. Microsoft also uses what Clarity collects for its own purposes. And Vercel, Resend and Sanity each keep records of their own about how their service is used, which they decide about themselves: Vercel its server logs, Resend its delivery records, and Sanity the sign-in details of our own staff. We would rather name them than describe them vaguely.",
               "marks": []
             }
           ]
@@ -746,7 +834,7 @@
               "_key": "k2s",
               "cells": [
                 "Vercel Inc.",
-                "Hosts and serves this website",
+                "Hosts and serves this website, from Washington, D.C., in the United States",
                 "Server log data described in section 3"
               ]
             },
@@ -755,8 +843,8 @@
               "_key": "k2t",
               "cells": [
                 "Resend",
-                "Delivers each enquiry you send to our mailbox",
-                "Everything you submit in an enquiry form"
+                "Delivers each enquiry you send to our mailbox, and a chat reply to an email address you give",
+                "Everything you submit in an enquiry form, and a chat reply with the address it goes to"
               ]
             },
             {
@@ -774,7 +862,7 @@
               "cells": [
                 "Vercel Web Analytics and Speed Insights",
                 "Aggregate page performance and visit counts",
-                "Aggregated, non-identifying usage data. No cookies, and no identifier that survives your visit"
+                "Aggregated usage data. No cookies, and a code worked out from each request that is discarded after 24 hours"
               ]
             },
             {
@@ -792,7 +880,7 @@
               "cells": [
                 "Microsoft (Clarity)",
                 "Heatmaps and session replay",
-                "Scrolling, clicks, pointer movement and the pages viewed. Form input masked"
+                "Scrolling, clicks, pointer movement and the pages viewed. Form input masked. Microsoft also uses it for its own purposes"
               ]
             },
             {
@@ -800,8 +888,35 @@
               "_key": "k2x",
               "cells": [
                 "Sanity",
-                "Stores and manages the website’s content",
+                "Stores and manages the website’s content, with Google Cloud in Belgium and the United States",
                 "Nothing about you. The site’s content, and the sign-in details of our own staff who edit it"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch7",
+              "cells": [
+                "Meta (WhatsApp Business Platform)",
+                "Carries chat box messages between you and the team member answering, and any WhatsApp reply to a number you give",
+                "What you type in the chat box, the page you sent it from, and a WhatsApp number if you give one"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch8",
+              "cells": [
+                "Upstash",
+                "Holds chats in progress",
+                "What you type in the chat box, the page you sent it from, and a number or email address if you give one, for seven days after the last message"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch9",
+              "cells": [
+                "Anthropic (Claude)",
+                "Reads each chat message, and translates Arabic into English and replies back into Arabic",
+                "What you type in the chat box, and the team member’s replies to messages in Arabic"
               ]
             }
           ]
@@ -889,8 +1004,8 @@
             {
               "_type": "span",
               "_key": "k39",
-              "text": "parent company name",
-              "marks": ["placeholder"]
+              "text": "Maple Technologies Security Systems LLC",
+              "marks": []
             },
             {
               "_type": "span",
@@ -1003,7 +1118,7 @@
             {
               "_type": "span",
               "_key": "k3o",
-              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country, for example by our hosting provider, by Resend, which delivers enquiries from Tokyo, Japan, by Google, which hosts our email and runs one of our analytics tools, and by Microsoft, which runs the other.",
+              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country: by Vercel, our hosting provider, which runs this site from Washington, D.C., in the United States; by Resend, which delivers enquiries from Tokyo, Japan, and keeps each one, with its delivery records, in the United States; by Google, which hosts our email and runs one of our analytics tools; by Microsoft, which runs the other; by Meta, which carries chat box messages through its WhatsApp Business Platform; by Upstash, which holds chats in progress; and by Anthropic, a company in the United States, which reads chat messages to translate them.",
               "marks": []
             }
           ]
@@ -1053,7 +1168,7 @@
               "_key": "k3v",
               "cells": [
                 "Enquiries that do not become projects",
-                "{24 months} from last contact",
+                "24 months from last contact",
                 "Enquiries in this sector mature slowly: a villa renovation decision can take a year or more, and we would rather know we have spoken before than start cold"
               ]
             },
@@ -1062,7 +1177,7 @@
               "_key": "k3w",
               "cells": [
                 "Enquiries that become projects",
-                "For the life of the project and {7 years} after completion",
+                "For the life of the project and 7 years after completion",
                 "Warranty, as-built records, and statutory record-keeping"
               ]
             },
@@ -1080,7 +1195,7 @@
               "_key": "k3y",
               "cells": [
                 "Server logs",
-                "Per our hosting provider’s schedule: {confirm period}",
+                "Per our hosting provider’s schedule: up to 30 days",
                 "Security and fault diagnosis"
               ]
             },
@@ -1098,8 +1213,8 @@
               "_key": "k40",
               "cells": [
                 "Analytics data",
-                "Up to 14 months",
-                "Year-on-year comparison, then deletion"
+                "Up to 14 months for detailed data; totals that identify no one are kept longer",
+                "Year-on-year comparison"
               ]
             },
             {
@@ -1107,8 +1222,17 @@
               "_key": "k41",
               "cells": [
                 "Session recordings",
-                "Microsoft’s own retention period: {confirm period}",
+                "30 days; a sample, and recordings we save, up to 9 months",
                 "Diagnosing where pages fail"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "ch10",
+              "cells": [
+                "Chats in the chat box",
+                "7 days after the last message. The copy in the answering team member’s WhatsApp is kept as an enquiry",
+                "Long enough for a conversation to carry on; one that leads somewhere is kept like any other enquiry"
               ]
             },
             {
@@ -1363,7 +1487,7 @@
               "_type": "span",
               "_key": "k4z",
               "text": "30 days",
-              "marks": ["placeholder"]
+              "marks": []
             },
             {
               "_type": "span",
@@ -1664,7 +1788,7 @@
             {
               "_type": "span",
               "_key": "k62",
-              "text": "We do not make decisions about you by automated means. Every enquiry is read and answered by a person. Nothing on this site scores, ranks, or profiles you.",
+              "text": "We do not make decisions about you by automated means. Every enquiry is read and answered by a person. The chat box uses an AI model to translate messages, not to answer them or to decide anything. Nothing on this site scores, ranks, or profiles you.",
               "marks": []
             }
           ]
@@ -1777,6 +1901,21 @@
   ],
   "changelog": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-12",
+      "note": "Adds the chat box. Says what it collects; that Meta’s WhatsApp Business Platform carries its messages, Upstash holds chats for seven days after the last message, and Anthropic’s Claude reads each message to translate Arabic; and that Resend sends a reply to an email address you give."
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-12",
+      "note": "In effect. Names Maple Technologies Security Systems LLC, of which Smarthaus is a trading name. States how long we keep enquiries (24 months), project records (7 years after completion) and server logs (up to 30 days). Says where Vercel, Resend and Sanity keep information, what each of them decides about itself, and that Vercel’s visit code lasts 24 hours."
+    },
+    {
+      "version": "0.7.0-draft",
+      "date": "2026-12-12",
+      "note": "Corrected what this policy says about Google Analytics and Microsoft Clarity: Microsoft also uses what Clarity collects for its own purposes, both companies' own pages are linked, and how long each keeps data is stated."
+    },
+    {
       "version": "0.6.0-draft",
       "date": "2026-11-21",
       "note": "Google Workspace added to section 4.1: it hosts our email, where every enquiry is kept. Section 5 names it."
@@ -1811,5 +1950,6 @@
       "date": "2026-09-26",
       "note": "Corrected three statements the build contradicted: Resend in use, the only cookie is the consent record, and which form fields are required."
     }
-  ]
+  ],
+  "updated": "2026-12-12"
 }

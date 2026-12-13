@@ -1,9 +1,12 @@
 // Turns a Sanity document into the shape the components render: copy as plain
-// English strings, pictures as { src, width, height, alt }, and Sanity's own
-// bookkeeping (_type, _key, _rev) gone. One generic walk instead of a GROQ
-// projection per field, so a new field needs no query change.
+// strings in one language, pictures as { src, width, height, alt }, and
+// Sanity's own bookkeeping (_type, _key, _rev) gone. One generic walk instead
+// of a GROQ projection per field, so a new field needs no query change.
 //
-// English only until V2: when Arabic ships, this takes the locale.
+// Arabic (2.1.0) is required wherever English is, at publish (schema). A field
+// still without it, as every document was before the Arabic was imported,
+// falls back to its English rather than rendering empty.
+import type { Locale } from "../lib/locale";
 import { dataset, projectId } from "./env";
 
 export type Picture = {
@@ -34,35 +37,43 @@ export function pictureFromRef(ref: string): Omit<Picture, "alt" | "stock"> {
 
 type Node = { [key: string]: unknown; _type?: string };
 
-export function localize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(localize);
+/** A field's copy in a language, or its English while the Arabic is missing. */
+function inLocale(node: Node, locale: Locale): unknown {
+  const own = node[locale];
+  const filled = Array.isArray(own) ? own.length > 0 : typeof own === "string" && own !== "";
+  return filled ? own : node.en;
+}
+
+export function localize(value: unknown, locale: Locale = "en"): unknown {
+  if (Array.isArray(value)) return value.map((item) => localize(item, locale));
   if (value === null || typeof value !== "object") return value;
   const node = value as Node;
 
   switch (node._type) {
     case "localeString":
     case "localeText":
-      return node.en ?? "";
+      return inLocale(node, locale) ?? "";
     // Rich text is handed over untouched: its renderer needs _type and _key.
     case "localeBlocks":
-      return node.en ?? [];
+      return inLocale(node, locale) ?? [];
     // An article's text is handed over the same way, with each picture in it
-    // turned into what the page draws.
+    // turned into what the page draws: its description and caption in the
+    // page's language, whichever text it sits in.
     case "localeArticle":
-      return ((node.en as Node[] | undefined) ?? []).map((child) =>
+      return ((inLocale(node, locale) as Node[] | undefined) ?? []).map((child) =>
         child._type === "articleImage"
           ? {
               _type: child._type,
               _key: child._key,
-              image: localize(child.image),
-              ...(child.caption ? { caption: localize(child.caption) } : {}),
+              image: localize(child.image, locale),
+              ...(child.caption ? { caption: localize(child.caption, locale) } : {}),
             }
           : child,
       );
     case "figure": {
       const asset = node.asset as { _ref?: string } | undefined;
       if (!asset?._ref) throw new Error("Sanity: a picture has no image uploaded");
-      const picture = { ...pictureFromRef(asset._ref), alt: localize(node.alt ?? "") };
+      const picture = { ...pictureFromRef(asset._ref), alt: localize(node.alt ?? "", locale) };
       return node.stock ? { ...picture, stock: true } : picture;
     }
   }
@@ -70,7 +81,7 @@ export function localize(value: unknown): unknown {
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(node)) {
     if (key === "_updatedAt") out.updatedAt = child;
-    else if (!key.startsWith("_")) out[key] = localize(child);
+    else if (!key.startsWith("_")) out[key] = localize(child, locale);
   }
   return out;
 }

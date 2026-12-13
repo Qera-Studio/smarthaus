@@ -25,8 +25,11 @@ export async function expectAccessible(page: Page, options: { include?: string }
   // colours at one instant, so a label caught half way through its light-to-
   // dark swap is measured as the blend: on 2026-09-27 the back-to-top label
   // failed color-contrast on Galaxy S24 under load and passed at 0, 300 and
-  // 1500ms when probed alone. Only CSS transitions are waited for: scroll-
-  // driven and looping animations never finish and are the resting state.
+  // 1500ms when probed alone. Transitions are waited for, and CSS animations
+  // that end on the clock, as an entrance's fade does: on 2026-12-13 the
+  // chat's title failed at 1.25:1 on iPhone 17, scanned a tenth of the way
+  // into the panel's fade-in (CI run 49111731701). Scroll-driven and looping
+  // animations never finish and are the resting state.
   await expect
     .poll(
       () =>
@@ -34,14 +37,25 @@ export async function expectAccessible(page: Page, options: { include?: string }
           () =>
             document
               .getAnimations()
-              .filter((a) => a instanceof CSSTransition && a.playState === "running").length,
+              .filter(
+                (a) =>
+                  a.playState === "running" &&
+                  (a instanceof CSSTransition ||
+                    (a instanceof CSSAnimation &&
+                      a.timeline instanceof DocumentTimeline &&
+                      Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))),
+              ).length,
         ),
-      { message: "CSS transitions still running before the axe scan", timeout: 5_000 },
+      {
+        message: "CSS transitions or animations still running before the axe scan",
+        timeout: 5_000,
+      },
     )
     .toBe(0);
   let builder = new AxeBuilder({ page });
   if (options.include) builder = builder.include(options.include);
   const { violations } = await builder.analyze();
+  await leaveMeasuredContrast(page, violations);
   if (violations.length > 0) {
     await test.info().attach("axe violations", {
       body: JSON.stringify(violations, null, 2),
@@ -60,6 +74,57 @@ export async function expectAccessible(page: Page, options: { include?: string }
 }
 
 /**
+ * The nav's links at rest, from lg, on the homepage's dark hero. axe measures
+ * them against the page's light ground, since the hero's glass is drawn
+ * beneath the page where it does not look, and fails them at 1.1:1 though
+ * they read at 4.5:1 or better on the glass. e2e/nav-hero-contrast.spec.ts
+ * measures what is painted under each, so their colour-contrast results, and
+ * only those, are left to it; every other rule still runs on them.
+ */
+export const NAV_OVER_HERO = "[data-site-nav] ul:not([data-menu-panel] *) > li > :is(a, button)";
+
+/**
+ * The figures' line, below the middle of the screen: its characters wait at
+ * 25% (1.7:1) and fill to full as it rises, as Shivanshu asked on 2026-12-12,
+ * knowing the faint state is below contrast. A page scan catches it wherever
+ * the page happens to sit, so the contrast of a character not yet full is
+ * left to e2e/stats.spec.ts, which scans the line filled; a full one is
+ * measured here like any other text.
+ */
+export const STATS_LINE_FILLING = "[data-stats-statement] > span";
+
+async function leaveMeasuredContrast(
+  page: Page,
+  violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"],
+) {
+  const contrast = violations.find((violation) => violation.id === "color-contrast");
+  if (!contrast) return;
+  const measured = await page.evaluate(
+    ({ targets, selector, filling }) => {
+      const nav = document.querySelector("[data-site-nav]");
+      const overHero =
+        matchMedia("(min-width: 1024px)").matches &&
+        document.querySelector("[data-hero]") !== null &&
+        nav !== null &&
+        !nav.hasAttribute("data-stuck");
+      return targets.map((target) => {
+        const element = document.querySelector(target);
+        if (!element) return false;
+        if (element.matches(filling)) return Number(getComputedStyle(element).opacity) < 1;
+        return overHero && Boolean(element.closest(selector));
+      });
+    },
+    {
+      targets: contrast.nodes.map((node) => String(node.target[0])),
+      selector: NAV_OVER_HERO,
+      filling: STATS_LINE_FILLING,
+    },
+  );
+  contrast.nodes = contrast.nodes.filter((_, i) => !measured[i]);
+  if (contrast.nodes.length === 0) violations.splice(violations.indexOf(contrast), 1);
+}
+
+/**
  * The document is no wider than the viewport. `clientWidth`, not
  * `innerWidth`: innerWidth includes a classic scrollbar, so comparing against
  * it hid up to its width of overflow, and some copies added a further pixel.
@@ -75,12 +140,47 @@ export async function expectNoHorizontalOverflow(page: Page) {
 }
 
 /**
+ * Drops every `@supports (animation-timeline: …)` rule from the page's
+ * stylesheets, nested ones included, which is what an engine without scroll
+ * timelines does with them. Chromium and WebKit both have them (2026-12-12),
+ * and neither can turn them off, so without this the still fallback behind
+ * each parallax is never drawn in a test.
+ */
+export async function withoutScrollTimelines(page: Page) {
+  const dropped = await page.evaluate(() => {
+    let count = 0;
+    const walk = (owner: CSSStyleSheet | CSSGroupingRule) => {
+      for (let i = owner.cssRules.length - 1; i >= 0; i -= 1) {
+        const rule = owner.cssRules[i]!;
+        if (rule instanceof CSSSupportsRule && rule.conditionText.includes("animation-timeline")) {
+          owner.deleteRule(i);
+          count += 1;
+        } else if (rule instanceof CSSGroupingRule) {
+          walk(rule);
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet);
+    return count;
+  });
+  expect(dropped, "no scroll-timeline rule found to drop").toBeGreaterThan(0);
+}
+
+/**
  * No em dash anywhere in the scope, the house copy rule. `textContent`, not
  * `innerText`: a closed <details> hides its answer from the rendered text, and
- * that is exactly the copy most likely to be pasted in from elsewhere.
+ * that is exactly the copy most likely to be pasted in from elsewhere. And the
+ * words a screen reader or a hover reads that are not text: `aria-label`,
+ * `alt` and `title` (the logo's label carried one on every page until
+ * 2026-12-04, unseen by a check of text alone).
  */
 export async function expectNoEmDash(scope: Locator) {
-  const text = (await scope.textContent()) ?? "";
+  const text = await scope.evaluate((root) => {
+    const said = [...root.querySelectorAll("[aria-label], [alt], [title]")].flatMap((el) =>
+      ["aria-label", "alt", "title"].map((name) => el.getAttribute(name) ?? ""),
+    );
+    return [root.textContent ?? "", ...said].join(" ");
+  });
   const at = text.indexOf("—");
   expect(
     at,
@@ -107,8 +207,8 @@ export async function expectHydrated(page: Page) {
 
 /**
  * A consent choice already on file, so the banner never mounts. For tests
- * whose subject is the page's own layout: the banner adds its height to the
- * footer's padding while it shows (Footer.module.scss), which is right for a
+ * whose subject is the page's own layout: the footer makes room above its
+ * wordmark while the banner shows (Footer.module.scss), which is right for a
  * visitor and noise for a geometry test. The record comes from the app's own
  * builder, so it cannot drift from what the site writes.
  */

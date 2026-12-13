@@ -119,10 +119,10 @@ test.describe("the connectivity section", () => {
     const order = await page.evaluate(() => {
       const stats = document.querySelector("[data-stats]")!;
       const own = document.querySelector('section[aria-labelledby="connectivity"]')!;
-      const process = document.querySelector("[data-process-stack]")!;
+      const hardware = document.querySelector('section[aria-labelledby="hardware"]')!;
       const follows = (a: Element, b: Element) =>
         Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      return [follows(stats, own), follows(own, process)];
+      return [follows(stats, own), follows(own, hardware)];
     });
     expect(order).toEqual([true, true]);
   });
@@ -142,22 +142,29 @@ test.describe("the connectivity section", () => {
     }
   });
 
-  test("sends its button to the contact page", async ({ page }) => {
+  // One of eight site-visit buttons on the homepage until 2026-12-12.
+  test("carries no button", async ({ page }) => {
     await frame(page);
-    await expect(section(page).getByRole("link", { name: "Book a site visit" })).toHaveAttribute(
-      "href",
-      "/contact",
-    );
+    await expect(section(page).getByRole("link")).toHaveCount(0);
   });
 
-  test("is the frame's 1200 by 594, centred, on a desktop", async ({ page, isMobile }) => {
+  test("is the frame's 1200 wide, centred, on a desktop", async ({ page, isMobile }) => {
     test.skip(isMobile, "the desktop's block");
     await page.setViewportSize({ width: 1440, height: 900 });
     await frame(page);
     const box = (await section(page).boundingBox())!;
     expect(Math.round(box.width)).toBe(1200);
-    expect(Math.round(box.height)).toBe(594);
     expect(Math.round(box.x)).toBe((1440 - 1200) / 2);
+  });
+
+  // The 594px frame held open an empty middle (2026-12-12): the marks now
+  // sit 64px under the line.
+  test("puts the marks 64px under the line", async ({ page }) => {
+    await frame(page);
+    const s = section(page);
+    const line = (await s.locator("p").first().boundingBox())!;
+    const marks = (await s.getByRole("list").boundingBox())!;
+    expect(Math.round(marks.y - (line.y + line.height))).toBe(64);
   });
 
   test("runs edge to edge on a phone", async ({ page, isMobile }) => {

@@ -17,7 +17,7 @@ const input = {
   index: true,
 };
 const post = {
-  title: "One Home, Five Vendors: The Hidden Cost of a Piecemeal Smart Home",
+  title: "One home, five vendors: the hidden cost of a piecemeal smart home",
   author: "Sunil Pareek",
   date: "2026-11-05",
   image: { src: "https://cdn.sanity.io/images/p/d/abc-1000x562.png" },

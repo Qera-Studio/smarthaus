@@ -305,8 +305,7 @@ re-entry nudge. The footer link is the only way back in.
 A real text link with a discernible name. **Not an icon alone.** Sits with the
 other legal links — alongside `Privacy Policy` and `Terms and Conditions`.
 
-Relevant: a `Footer` component appears to be in progress in a sibling working
-directory. These three links belong together there.
+Built: the three links sit together in the footer's legal list (`src/components/Footer/`).
 
 ---
 
@@ -363,15 +362,15 @@ Pin these three above your canvas:
 
 ### Accessibility floor (affects visual decisions)
 
-| Requirement                   | Design consequence                                                                                                                                                                                                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contrast 4.5:1 body           | Body text must clear it on whatever ground you choose                                                                                                                                                                                               |
-| Contrast 3:1 UI               | Button borders, toggle tracks, focus rings                                                                                                                                                                                                          |
-| **Bronze is decorative only** | `--color-accent` is 2.9:1 on canvas. It **cannot** carry button text on light ground. Use `--color-accent-text` where bronze must be readable                                                                                                       |
-| Focus visible                 | Every control needs a visible focus ring — 2px, `--color-border-focus`                                                                                                                                                                              |
-| Real controls                 | Toggles are `<button role="switch">` or a checkbox. Never a styled `<div>`                                                                                                                                                                          |
-| Reduced motion                | No entrance animation under `prefers-reduced-motion`                                                                                                                                                                                                |
-| Target size                   | **24×24 CSS px minimum** (WCAG 2.2 · 2.5.8), 44×44 best practice, **44px floor on coarse pointers** — so the mobile toggles and checkboxes are 44px. Owned by the Accessibility System → Input Modalities; quoted here because it is a layout input |
+| Requirement                   | Design consequence                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text contrast                 | Body text clears the AA floor for normal text (owned-facts register, Text contrast) on whatever ground you choose                                                                                                                                 |
+| UI contrast                   | Button borders, toggle tracks and focus rings clear the register's floor for UI and non-text                                                                                                                                                      |
+| **Bronze is decorative only** | `--color-accent` is 2.9:1 on canvas. It **cannot** carry button text on light ground. Use `--color-accent-text` where bronze must be readable                                                                                                     |
+| Focus visible                 | Every control needs a visible focus ring — 2px, `--color-border-focus`                                                                                                                                                                            |
+| Real controls                 | Toggles are `<button role="switch">` or a checkbox. Never a styled `<div>`                                                                                                                                                                        |
+| Reduced motion                | No entrance animation under `prefers-reduced-motion`                                                                                                                                                                                              |
+| Target size                   | The coarse-pointer floor on the owned-facts register (Tap / touch target size), so the mobile toggles and checkboxes are 44px. Owned by the Accessibility System → Input Modalities; pointed to, not quoted, so a change there reaches this brief |
 
 ### Tokens available
 

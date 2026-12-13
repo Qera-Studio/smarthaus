@@ -1,4 +1,4 @@
-// The blog as it was first published: the articles page and four articles.
+// The blog: the articles page and its articles, the first four as published.
 //
 // "One Home, Five Vendors" is Shivanshu's text (2026-11-14). The other three
 // were drafted the same day for his review, approved as written (2026-11-19)
@@ -7,8 +7,10 @@
 // itemised price, work in homes already lived in, the record left behind.
 // Everything else is general advice and names no figure.
 //
-// Every picture is licensed stock, marked as such; the three card pictures
-// are 384px wide and wait on larger originals.
+// Every picture is the client's approved AI image (2026-12-13), so none is
+// marked as stock; installation day's is cropped to its bottom 16:9. The
+// living room inside "One Home, Five Vendors" was its main picture until the
+// villa replaced it the same day.
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -59,7 +61,7 @@ export const BLOG_PAGE: BlogPage = {
 };
 
 const FIVE_VENDORS: Post = {
-  title: "One Home, Five Vendors: The Hidden Cost of a Piecemeal Smart Home",
+  title: "One home, five vendors: the hidden cost of a piecemeal smart home",
   slug: "one-home-five-vendors",
   author: AUTHOR,
   date: "2026-11-05",
@@ -67,11 +69,10 @@ const FIVE_VENDORS: Post = {
   excerpt:
     "Most smart homes aren’t planned. They pile up one device at a time, and the trouble shows up later.",
   image: {
-    src: "/blog/one-home-five-vendors.png",
-    width: 1000,
-    height: 562,
-    alt: "A living room at dusk with a wall panel and a door sensor lit beside the entrance",
-    stock: true,
+    src: "/blog/one-home-five-vendors.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "A two-storey villa at dusk seen across its lawn, with rooms lit behind glass doors, a pergola and a lit pool",
   },
   body: body([
     p(
@@ -85,11 +86,10 @@ const FIVE_VENDORS: Post = {
       "Then there’s everyday friction. One app for the cameras, another for the lock, a third for the speakers. Each has its own login, its own updates and its own way of doing things. Family members give up and go back to keys and switches. That’s when people decide smart homes are more trouble than they’re worth, when the real problem is how theirs was put together.",
     ),
     image({
-      src: "/blog/one-home-five-vendors-garden.png",
-      width: 1000,
-      height: 419,
-      alt: "A garden of conifers and shrubs beside a lawn",
-      stock: true,
+      src: "/blog/one-home-five-vendors-living-room.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
     }),
     h2("The privacy question nobody asks"),
     p(
@@ -119,7 +119,7 @@ const FIVE_VENDORS: Post = {
 };
 
 const INSTALLATION_DAY: Post = {
-  title: "What Actually Happens on Installation Day",
+  title: "What actually happens on installation day",
   slug: "installation-day",
   author: AUTHOR,
   date: "2026-11-12",
@@ -127,11 +127,10 @@ const INSTALLATION_DAY: Post = {
   excerpt:
     "Most of the hard decisions are made weeks before anyone arrives. The day itself should be quieter than you expect.",
   image: {
-    src: "/blog/installation-day.png",
-    width: 384,
-    height: 216,
-    alt: "A control cabinet with blue terminal blocks and a server module wired in",
-    stock: true,
+    src: "/blog/installation-day.jpg",
+    width: 1817,
+    height: 1022,
+    alt: "A boxed wall keypad, a drill, a spirit level and a coil of cable on a dust sheet beside a tool bag",
   },
   body: body([
     p(
@@ -176,7 +175,7 @@ const INSTALLATION_DAY: Post = {
 };
 
 const ON_THE_WALL: Post = {
-  title: "Why the Best Smart Homes Still Have Something on the Wall",
+  title: "Why the best smart homes still have something on the wall",
   slug: "something-on-the-wall",
   author: AUTHOR,
   date: "2026-10-29",
@@ -184,11 +183,10 @@ const ON_THE_WALL: Post = {
   excerpt:
     "A phone is a poor light switch. The homes that are easy to live in keep a few plain controls where your hand already goes.",
   image: {
-    src: "/blog/something-on-the-wall.png",
-    width: 384,
-    height: 216,
-    alt: "A hand reaching for a wall touch panel above a kitchen counter",
-    stock: true,
+    src: "/blog/something-on-the-wall.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "A bronze-framed touch panel on a wall beside a doorway, showing the temperature and six controls",
   },
   body: body([
     p(
@@ -233,7 +231,7 @@ const ON_THE_WALL: Post = {
 };
 
 const WIFI: Post = {
-  title: "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On",
+  title: "Wi-Fi isn’t enough: the network your smart home really runs on",
   slug: "wifi-is-not-enough",
   author: AUTHOR,
   date: "2026-10-20",
@@ -241,11 +239,10 @@ const WIFI: Post = {
   excerpt:
     "Every camera, lock and speaker leans on the same network. If that network is one router in a cupboard, everything else inherits its limits.",
   image: {
-    src: "/blog/wifi-is-not-enough.png",
-    width: 384,
-    height: 216,
-    alt: "A thermostat with a dial on a pale wall between two doorways",
-    stock: true,
+    src: "/blog/wifi-is-not-enough.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "An open-plan living and dining room with a slatted walnut wall, sheer curtains and glass doors open to a garden",
   },
   body: body([
     p(
@@ -290,5 +287,146 @@ const WIFI: Post = {
   },
 };
 
+// Two more, drafted for Shivanshu's review (2026-12-13) on the topics Search
+// Console shows people already reach the site for: "room control system
+// dubai" and "uae", and "automatic garage doors in dubai" (docs/updates/
+// 2.1.0.md, read 2026-12-12). Held to the same limits as the three above;
+// the pairings they describe are the solution pages' confirmed Works with.
+const ROOM_CONTROL: Post = {
+  title: "Room control systems: how a villa works one room at a time",
+  slug: "room-control-systems",
+  author: AUTHOR,
+  date: "2026-12-13",
+  tags: ["Planning", "Everyday use"],
+  excerpt:
+    "A room control system puts a room’s lights, cooling, curtains and music behind one control by the door. Here is what it should do.",
+  image: {
+    src: "/blog/room-control-systems.jpg",
+    width: 2000,
+    height: 1125,
+    alt: "A living room at dusk with warm light along the ceiling, a curtain half drawn and a four-button keypad by the door",
+  },
+  body: body([
+    p(
+      "In a good hotel, every room has its own controls by the bed and the door: the lights, the cooling, the curtains. Guests use them on their first night without being shown. A room control system brings the same idea into a villa. Each room gets one place where its lights, its air conditioning, its curtains and its music are set, and the room behaves the same way every day.",
+    ),
+    h2("What a room controller actually controls"),
+    p(
+      "A room controller is the panel or keypad by the door. Behind it sits whatever the room has: the lighting circuits, the AC unit or its zone, the curtain motors, the speakers in the ceiling. The controller does not replace any of them. It gives them one face, so settling into a room no longer means reaching for a switch, a remote and a phone.",
+    ),
+    p(
+      "It should show only what is in that room. A guest bedroom panel with buttons for the garden lights and the pool pump is a panel nobody will trust.",
+    ),
+    h2("Scenes, named for what you are doing"),
+    p(
+      "The heart of room control is the scene: one press that sets several things at once. The useful ones are named for what is happening in the room, not for the equipment behind it. A bedroom might have Morning, Reading and Sleep. A living room might have Guests, Film and Off. A majlis might have Welcome and Evening.",
+    ),
+    p(
+      "Each room needs only a few. If a room has more scenes than anyone can remember, the extra ones will never be pressed.",
+    ),
+    quote("A room should be ready after one press, not after five."),
+    h2("No two rooms are set up the same"),
+    p(
+      "Rooms are not used the same way, so they should not behave the same way. A bedroom wants a dim light for the night and curtains that stay closed until you choose. A children’s room wants a few plain buttons within a child’s reach. A guest suite wants everything obvious, because the person using it has never seen it before. A kitchen wants bright light when it is busy and a low path of light late at night.",
+    ),
+    h2("The room and the house"),
+    p(
+      "Room control works best when the rooms also belong to one house. Goodnight, pressed by the bed, can lock the doors, turn off the lights and set the AC to sleep. Leaving home, pressed at the door, can lock the front door and close the gate. Each room keeps its own controls, and the house adds a few that reach everywhere, all in the same app.",
+    ),
+    p(
+      "It should also keep working when the internet does not. The controls in a room talk to the equipment inside the house, so the lights and the cooling still answer when the connection drops. The internet is only needed to reach the house from somewhere else.",
+    ),
+    h2("Planning it room by room"),
+    p(
+      "A room control system is planned the way it is used: room by room. Which rooms are used most, who uses them, where each control should sit and what each room already has. In a home that is already lived in, much of it can often use the wiring that is there, and anything that cannot is decided before a wall is opened.",
+    ),
+    p(
+      "Nor does it have to happen all at once. Many homes start with the rooms used every day, the living room and the main bedroom, and add the rest later on the same system.",
+    ),
+    h2("Questions to ask"),
+    li("What will each room’s control show, and will it show anything from another room?"),
+    li("Which scenes will each room have, and who decides what they do?"),
+    li("What still works in a room when the internet is down?"),
+    li("Can scenes and labels be changed later, and by whom?"),
+    box(
+      "Judge a room control system by the room, not the panel. Walk in, press one button, and the room should be ready.",
+    ),
+  ]),
+  seo: {
+    title: "Room control systems for villas in Dubai",
+    description:
+      "What a room control system does in a villa: one control per room for the lights, AC, curtains and music, scenes for each room, and what to ask first.",
+    index: true,
+  },
+};
+
+const GARAGE_AND_GATES: Post = {
+  title: "Automatic garage doors and gates: what to check before you connect them",
+  slug: "garage-doors-and-gates",
+  author: AUTHOR,
+  date: "2026-12-12",
+  tags: ["Security", "Everyday use"],
+  excerpt:
+    "A gate you can open from your phone is useful. One that closes on a car, or stays open all afternoon, is not. What to check first.",
+  image: {
+    src: "/blog/garage-doors-and-gates.jpg",
+    width: 2000,
+    height: 1125,
+    alt: "A villa driveway at dusk with the sliding gate open, lit bollards along both sides and the garage door closed at the end",
+  },
+  body: body([
+    p(
+      "Connecting a garage door or a driveway gate is one of the most useful things a smart home can do. You open it as you turn into the street, you let a delivery in while you are out, and you stop wondering whether you closed it. It is also the one thing in the house that moves something heavy on its own, so a few checks come first.",
+    ),
+    h2("Start with the door, not the app"),
+    p(
+      "Most motorised doors and gates can be connected. A door that is opened by hand needs a motor first, and some older motors cannot be connected at all. That is worth knowing before anything is bought, and the visit is the time to find out, when someone can look at the motor, the track and the wiring.",
+    ),
+    p(
+      "Dubai is hard on moving parts. Heat, sand and dust wear tracks, rollers and seals, and a door that already sticks or strains will not improve because it now has an app. If it needs servicing, service it first.",
+    ),
+    h2("Safety before convenience"),
+    p(
+      "A door that can be closed from a phone can be closed by someone who cannot see it. It must stop and reverse when something is in the way: a car, a bicycle, a child. That is the job of the safety sensors across the opening, and they should be tested before the door is connected, not after.",
+    ),
+    p(
+      "For the same reason, think before letting it close itself. The door can close on its own after a set time, or your phone can simply remind you that it is still open. Where people and cars move about the opening, the reminder is usually the better choice.",
+    ),
+    h2("When the power goes"),
+    p(
+      "Ask what happens in a power cut. A properly connected door can still be opened by hand, the way it can today, and the system picks up again when the power returns. Make sure everyone at home knows where the manual release is and how to use it.",
+    ),
+    h2("Who can open it, and when"),
+    p(
+      "The real change is in who can open the door. Family can have permanent access. A driver or a delivery can be let in once. Every opening is recorded, so you can see when the gate was used.",
+    ),
+    p(
+      "With a camera at the gate, you see who is there before you open. A car stops, the gate camera opens on your phone, and you open the gate from the same screen, wherever you are.",
+    ),
+    h2("Part of the house, not a gadget"),
+    p(
+      "Connected to the rest of the house, the gate does more than open. After dark, the driveway and entrance lights can come on as it opens. Leaving home can close the gate and lock the front door in one tap. And arriving can start cooling the living areas before you are inside. One app runs all of it.",
+    ),
+    h2("Questions to ask"),
+    li("Can my door or gate be connected as it is, or does it need a new motor?"),
+    li("Do the safety sensors work, and who tests them?"),
+    li("How do we open it in a power cut?"),
+    li("Who can open it, and can I see when it was opened?"),
+  ]),
+  seo: {
+    title: "Automatic garage doors and gates in Dubai",
+    description:
+      "What to check before connecting a garage door or gate: safety sensors, power cuts, who can open it, the camera at the gate and reminders when it is left open.",
+    index: true,
+  },
+};
+
 /** Newest first, as the site lists them. */
-export const POSTS: readonly Post[] = [INSTALLATION_DAY, FIVE_VENDORS, ON_THE_WALL, WIFI];
+export const POSTS: readonly Post[] = [
+  ROOM_CONTROL,
+  GARAGE_AND_GATES,
+  INSTALLATION_DAY,
+  FIVE_VENDORS,
+  ON_THE_WALL,
+  WIFI,
+];

@@ -1,8 +1,10 @@
 "use client";
 
 import Image, { getImageProps } from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { LocaleLink as Link } from "../LocaleLink";
+import { isRtl, localePath } from "../../lib/locale";
+import { usePage } from "../../lib/use-page";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { flushSync, preload } from "react-dom";
 
@@ -29,12 +31,8 @@ export const OPENING = "data-solution-opening";
  */
 export const LEAVING = "data-solution-leaving";
 
-/** A solution in the menu, and where it goes: its own page, or /solutions. */
-export type SolutionLink = SolutionsMenuData["items"][number] & {
-  href: string;
-  /** It has a page of its own, which the picture can grow into. */
-  page: boolean;
-};
+/** A solution in the menu and its page, which the picture can grow into. */
+export type SolutionLink = SolutionsMenuData["items"][number] & { href: string };
 
 /**
  * The page's picture and copy, named for the view transition, once the page
@@ -153,8 +151,8 @@ export type SolutionsMenuClasses = {
  * The picture is a second way to the same link, for a pointer: hidden from
  * AT and out of the tab order, since the text link beside it is the real one.
  *
- * A solution with a page of its own opens it with the opening above; the
- * rest go to /solutions. Reaching a link warms its page's picture.
+ * A solution opens its page with the opening above. Reaching a link warms its
+ * page's picture.
  */
 export function SolutionsMenu({
   menu: { items },
@@ -173,13 +171,15 @@ export function SolutionsMenu({
   const swiped = useRef(false);
   const media = useRef<HTMLAnchorElement>(null);
   const router = useRouter();
-  const pathname = usePathname();
+  // The page's English path: the items' hrefs are English, and the links
+  // and the opening add the /ar (LocaleLink, openSolution's push below).
+  const { path: pathname, locale } = usePage();
 
   // The page's picture at the size the page asks for, so it is in the cache
   // when the opening needs it. React sends each file once.
   const warm = (index: number) => {
     const item = items[index];
-    if (!item?.page) return;
+    if (!item) return;
     const { props } = getImageProps(solutionPictureProps(item.image));
     if (!props.src) return;
     preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes });
@@ -192,13 +192,13 @@ export function SolutionsMenu({
 
   const open = (event: React.MouseEvent, index: number) => {
     const item = items[index];
-    if (!item?.page || item.href === pathname || !plainClick(event) || !canOpen()) return;
+    if (!item || item.href === pathname || !plainClick(event) || !canOpen()) return;
     const picture = media.current?.querySelectorAll("img")[index];
     // A copy of the menu that is not on screen has nothing to grow.
     if (!picture || picture.getClientRects().length === 0) return;
     event.preventDefault();
     flushSync(() => setActive(index));
-    openSolution(picture, item, (href) => router.push(href));
+    openSolution(picture, item, (href) => router.push(localePath(href, locale)));
   };
 
   const step = (by: number) => show((active + by + items.length) % items.length);
@@ -215,7 +215,8 @@ export function SolutionsMenu({
           press.current = null;
           if (Math.abs(dx) < SWIPE_MIN_PX) return;
           swiped.current = true;
-          step(dx < 0 ? 1 : -1);
+          // A finger moving left brings the next; in Arabic, moving right.
+          step(dx < 0 !== isRtl(media.current) ? 1 : -1);
         },
         onPointerCancel: () => {
           press.current = null;
@@ -234,11 +235,7 @@ export function SolutionsMenu({
     <div className={classes.root}>
       <ul className={classes.list}>
         {items.map((item, index) => (
-          <li
-            key={item.id}
-            className={classes.item}
-            style={{ "--link-index": index } as React.CSSProperties}
-          >
+          <li key={item.id} className={classes.item}>
             <Link
               href={item.href}
               className={classes.link}
@@ -250,6 +247,8 @@ export function SolutionsMenu({
               onPointerDown={(event) => event.pointerType === "touch" && warm(index)}
               onFocus={() => show(index)}
               onClick={(event) => open(event, index)}
+              // The solution whose page this is (WCAG 2.4.8).
+              aria-current={item.href === pathname ? "page" : undefined}
             >
               {item.label}
             </Link>
@@ -258,7 +257,7 @@ export function SolutionsMenu({
       </ul>
       <Link
         ref={media}
-        href={items[active]?.href ?? "/solutions"}
+        href={items[active]?.href ?? "/"}
         className={classes.media}
         tabIndex={-1}
         aria-hidden="true"
@@ -269,7 +268,7 @@ export function SolutionsMenu({
           <Image
             key={item.id}
             src={item.image.src}
-            alt=""
+            alt={item.image.alt}
             fill
             sizes={sizes}
             className={classes.image}

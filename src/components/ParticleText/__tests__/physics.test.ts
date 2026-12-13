@@ -2,6 +2,7 @@ import {
   CLEAR_RADIUS,
   MAX_STEPS,
   STEP_MS,
+  falloff,
   fixedSteps,
   ORBIT_MAX,
   RADIUS,
@@ -216,5 +217,17 @@ describe("fixedSteps", () => {
 
   it("steps at 60 Hz, the rate every constant was tuned at", () => {
     expect(STEP_MS).toBeCloseTo(1000 / 60, 10);
+  });
+});
+
+describe("falloff", () => {
+  it("is whole at the pointer, eases to nothing at the rim, and stays nothing beyond it", () => {
+    // ParticleText calls it directly for the cavity's strength, so past the
+    // rim it must be 0, not the curve run backwards.
+    expect(falloff(0)).toBe(1);
+    expect(falloff(RADIUS)).toBe(0);
+    expect(falloff(RADIUS * 3)).toBe(0);
+    const samples = [0.1, 0.3, 0.5, 0.7, 0.9].map((share) => falloff(RADIUS * share));
+    for (let i = 1; i < samples.length; i += 1) expect(samples[i]).toBeLessThan(samples[i - 1]!);
   });
 });

@@ -30,10 +30,7 @@
     // max, not a sum: the clearance is the whole gap where it applies, which
     // keeps the heading close to the table rather than a capsule's height off.
     margin-block-end: max(#{$space-8}, var(--compare-nav-clearance));
-    font-size: var(--type-h2);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }
@@ -199,9 +196,7 @@
   }
 
   .sectionTitle {
-    font-size: var(--type-h4);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
+    @include heading(group);
     color: var(--color-text-primary);
     transition-property: color;
     transition-duration: var(--duration-fast);
@@ -284,13 +279,16 @@
     // wraps keeps the mark beside its first word.
     margin-block-start: 0.15em;
     color: var(--color-text-muted);
+    // Points to the end edge while closed, the left in Arabic.
+    scale: var(--inline-sign) 1;
     transition-property: rotate, color;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
   }
 
   .feature[open] .featureChevron {
-    rotate: 90deg;
+    // Down when open in both: a mirrored chevron turns the other way.
+    rotate: calc(90deg * var(--inline-sign));
     color: var(--color-accent-text);
   }
 

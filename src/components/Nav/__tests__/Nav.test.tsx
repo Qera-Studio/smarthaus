@@ -30,28 +30,37 @@ function slot(name: string) {
   return document.querySelector<HTMLElement>(`[data-slot="${name}"]`)!;
 }
 
-// The bar's own items and links, not the Solutions panel hanging in the first.
+const zone = () => slot("links").querySelector<HTMLElement>("[data-menu-zone]")!;
+
+// The bar's own items and controls, not the Solutions panel hanging in the
+// first: Solutions is a button, the rest links.
 const barItems = () => Array.from(slot("links").querySelectorAll<HTMLElement>(":scope > ul > li"));
-const barLinks = () =>
-  Array.from(slot("links").querySelectorAll<HTMLElement>(":scope > ul > li > a"));
+const barControls = () =>
+  Array.from(slot("links").querySelectorAll<HTMLElement>(":scope > ul > li > :first-child"));
 
 describe("Nav", () => {
-  it("lists every primary link, in the registry's order, at its href", async () => {
+  it("lists every primary item, in the registry's order, Solutions as a button", async () => {
     await renderServer(<Nav />);
-    const links = barLinks();
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(NAV_LINKS.map((l) => l.href));
+    const controls = barControls();
+    expect(controls.map((control) => control.getAttribute("href"))).toEqual(
+      NAV_LINKS.map((l) => (l.href === "/solutions" ? null : l.href)),
+    );
+    expect(controls[0]).toHaveRole("button");
+    expect(controls[0]).toHaveAttribute("type", "button");
     // RollingText splits the label into characters; the accessible name is
     // what a screen reader hears, and it must be the whole word.
-    links.forEach((link, index) => expect(link).toHaveAccessibleName(NAV_LINKS[index]!.label));
+    controls.forEach((control, index) =>
+      expect(control).toHaveAccessibleName(NAV_LINKS[index]!.label),
+    );
   });
 
-  it("gives each item its index for the open stagger", async () => {
+  it("leaves the open stagger's index to the stylesheet, with no style attribute", async () => {
+    // The strict CSP twin reports every style attribute in the server HTML;
+    // each item's place comes from :nth-child (menu-styles.test.ts).
     await renderServer(<Nav />);
     const items = barItems();
     expect(items).toHaveLength(NAV_LINKS.length);
-    items.forEach((item, index) =>
-      expect(item.style.getPropertyValue("--link-index")).toBe(String(index)),
-    );
+    for (const item of items) expect(item).not.toHaveAttribute("style");
   });
 
   it("marks the current page's link, and only that one", async () => {
@@ -64,31 +73,36 @@ describe("Nav", () => {
     expect(marked[0]).toHaveAttribute("href", current.href);
   });
 
+  it("marks Solutions current on a solution's page, though it is a button", async () => {
+    pathname = "/solutions/lighting";
+    await renderServer(<Nav />);
+    const marked = slot("links").querySelectorAll(":scope > ul > li > [aria-current='page']");
+    expect(Array.from(marked)).toEqual([zone().querySelector(":scope > button")]);
+  });
+
   it("marks nothing on a page the nav does not list", async () => {
     pathname = "/privacy";
     await renderServer(<Nav />);
-    expect(barLinks()).toHaveLength(NAV_LINKS.length);
+    expect(barControls()).toHaveLength(NAV_LINKS.length);
     expect(slot("links").querySelector("[aria-current]")).toBeNull();
   });
 
   describe("the Solutions menu", () => {
-    const zone = () => slot("links").querySelector<HTMLElement>("[data-menu-zone]")!;
-
     it("hangs from the Solutions item, and only that one", async () => {
       await renderServer(<Nav />);
       const zones = slot("links").querySelectorAll("[data-menu-zone]");
       expect(zones).toHaveLength(1);
-      expect(zone().querySelector(":scope > a")).toHaveAttribute("href", "/solutions");
+      expect(zone().querySelector(":scope > button")).toHaveAccessibleName("Solutions");
       for (const item of barItems().slice(1)) {
         expect(item).not.toHaveAttribute("data-menu-zone");
         expect(item.querySelector("[data-menu-panel]")).toBeNull();
       }
     });
 
-    it("lists the eight solutions in the panel, after the link, so Tab reaches them next", async () => {
+    it("lists the eight solutions in the panel, after the button, so Tab reaches them next", async () => {
       await renderServer(<Nav />);
       const panel = zone().querySelector<HTMLElement>("[data-menu-panel]")!;
-      expect(panel.previousElementSibling).toBe(zone().querySelector(":scope > a"));
+      expect(panel.previousElementSibling).toBe(zone().querySelector(":scope > button"));
       const labels = within(panel)
         .getAllByRole("link")
         .map((link) => link.textContent);
@@ -118,7 +132,7 @@ describe("Nav", () => {
     for (const name of ["brandMark", "brandFull"]) {
       const link = within(slot(name)).getByRole("link");
       expect(link).toHaveAttribute("href", "/");
-      expect(link).toHaveAccessibleName("Smarthaus — home");
+      expect(link).toHaveAccessibleName("Smarthaus, home");
     }
   });
 
@@ -138,9 +152,10 @@ describe("Nav", () => {
 });
 
 /**
- * Where each solution in the menu goes (2026-11-15): its own page once it has
- * one, /solutions until then. All eight have one since that afternoon. The pages are fixed documents, so the list is
- * code's (SOLUTION_SLUGS); the menu's ids are the editors'.
+ * Where each solution in the menu goes: its own page (2026-11-15), and one
+ * without a page is left out rather than sent to the coming-soon /solutions
+ * (2026-12-12). The pages are fixed documents, so the list is code's
+ * (SOLUTION_SLUGS); the menu's ids are the editors'.
  */
 describe("solutionLinks", () => {
   const menu = SITE_SETTINGS.solutionsMenu;
@@ -153,26 +168,14 @@ describe("solutionLinks", () => {
   // Shivanshu, 2026-11-15: every solution in the menu has a page.
   it("sends every solution to its own page", () => {
     for (const item of linked) {
-      expect(item).toMatchObject({ href: `/solutions/${item.id}`, page: true });
+      expect(item.href).toBe(`/solutions/${item.id}`);
     }
   });
 
-  it("keeps the menu's own address for a solution without a page", () => {
-    const moved = solutionLinks({
-      ...menu,
-      href: "/what-we-do",
-      items: [...menu.items, { ...menu.items[0]!, id: "sauna", label: "Sauna" }],
-    }).items;
-    expect(moved.find((item) => item.id === "sauna")).toMatchObject({
-      href: "/what-we-do",
-      page: false,
-    });
-    expect(moved.find((item) => item.id === "cameras")!.href).toBe("/solutions/cameras");
-  });
-
-  it("gives no page to an id the code has no document for", () => {
-    const [item] = solutionLinks({ ...menu, items: [{ ...menu.items[0]!, id: "sauna" }] }).items;
-    expect(item).toMatchObject({ href: menu.href, page: false });
+  it("leaves out a solution the code has no page for, and keeps the rest", () => {
+    const sauna = { ...menu.items[0]!, id: "sauna", label: "Sauna" };
+    const kept = solutionLinks({ items: [sauna, ...menu.items] }).items;
+    expect(kept.map((item) => item.id)).toEqual(menu.items.map((item) => item.id));
   });
 
   it("hands both copies of the menu the same links", async () => {

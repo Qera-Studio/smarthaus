@@ -34,13 +34,20 @@ const legacy = (blocked: string, page = "https://smarthaus.ae/") => ({
 
 describe("POST /api/csp-report", () => {
   let logged: jest.SpyInstance;
+  let clock: jest.SpyInstance;
 
+  // Each test at one instant: the bucket refills a report every 250ms, and on
+  // a loaded machine a test's 240 reports took longer than that, so the one
+  // after them passed the limit (2026-12-12, under coverage in the whole
+  // suite, twice: the 241st report, then the unreadable body read as 400).
   beforeEach(() => {
     logged = jest.spyOn(console, "info").mockImplementation(() => {});
+    clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
   });
 
   afterEach(() => {
     logged.mockRestore();
+    clock.mockRestore();
   });
 
   it("accepts a legacy report with 204 and logs one structured line", async () => {
@@ -113,6 +120,14 @@ describe("POST /api/csp-report", () => {
 
   it("answers 400 to JSON that is not a CSP report", async () => {
     expect((await POST(report({ hello: "world" }))).status).toBe(400);
+  });
+
+  it("answers 400 to a report that names no content type", async () => {
+    const request = report(legacy("https://evil.example/x.js"));
+    request.headers.delete("content-type");
+    expect(request.headers.get("content-type")).toBeNull();
+    expect((await POST(request)).status).toBe(400);
+    expect(logged).not.toHaveBeenCalled();
   });
 
   it("answers 400 to the wrong content type", async () => {

@@ -11,7 +11,7 @@ import { HeroLead } from "../HeroLead";
  */
 
 const submitHeroLead = jest.fn();
-jest.mock("../../../app/contact/actions", () => ({
+jest.mock("../../../app/[lang]/contact/actions", () => ({
   submitHeroLead: (...args: unknown[]) => submitHeroLead(...args),
 }));
 
@@ -193,5 +193,48 @@ describe("HeroLead, once sent", () => {
     });
     await act(async () => finish({ status: "ok", name: "", phone: "" }));
     expect(submitHeroLead).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("HeroLead, as the analytics hear it", () => {
+  // lib/lead-events.ts says what is sent; this pins that the field says it,
+  // once, only for a send that went, and never with the address.
+  const clarity = jest.fn();
+  const gtag = jest.fn();
+
+  beforeEach(() => {
+    clarity.mockReset();
+    gtag.mockReset();
+    window.clarity = clarity;
+    window.gtag = gtag;
+  });
+
+  afterEach(() => {
+    delete window.clarity;
+    delete window.gtag;
+  });
+
+  it("counts a sent address once, as the hero's", async () => {
+    submitHeroLead.mockResolvedValue({ status: "ok", name: "", phone: "" });
+    mount();
+    await send("nadia@example.com");
+    expect(clarity.mock.calls.filter(([, name]) => name === "lead_sent")).toHaveLength(1);
+    expect(clarity).toHaveBeenCalledWith("set", "lead_source", "hero_email");
+    expect(gtag).toHaveBeenCalledWith("event", "generate_lead", { lead_source: "hero_email" });
+    expect(JSON.stringify([clarity.mock.calls, gtag.mock.calls])).not.toContain("nadia");
+  });
+
+  it("counts nothing for an address that needs correcting, or a send that failed", async () => {
+    submitHeroLead.mockResolvedValue({
+      status: "invalid",
+      fieldErrors: { email: "Enter an email address" },
+      values: { email: "nadia" },
+    });
+    mount();
+    await send("nadia");
+    submitHeroLead.mockResolvedValue({ status: "failed", values: { email: "nadia@example.com" } });
+    await send("nadia@example.com");
+    expect(clarity).not.toHaveBeenCalled();
+    expect(gtag).not.toHaveBeenCalled();
   });
 });

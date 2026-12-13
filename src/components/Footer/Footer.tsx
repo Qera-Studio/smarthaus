@@ -1,12 +1,18 @@
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 
 import { PREFERENCES_ROUTE } from "../../lib/consent";
-import { whatsappLink } from "../../lib/contact";
+import { ui } from "../../content/ui";
 import { formatHours } from "../../lib/hours";
-import type { NavLink } from "../../lib/nav-links";
+import { requestLocale } from "../../lib/request-locale";
+import type { NavLink as NavLinkData } from "../../lib/nav-links";
 import { getSettings } from "../../sanity/content";
 import { PreferencesLink } from "../Consent";
+import { solutionLinks } from "../Nav/Nav";
+import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
+import { LanguageToggle } from "../LanguageToggle";
+import { WhatsAppLink } from "../WhatsAppLink";
+import { ASSISTANTS, MARK_BOX, askHref } from "./ask-ai";
 import { BrandArt } from "./BrandArt";
 import { SOCIAL_ICONS } from "./socials";
 import styles from "./Footer.module.scss";
@@ -27,10 +33,12 @@ export async function Footer() {
     contact,
     footer: text,
     pageLinks,
-    installLinks,
     legalLinks,
     socials,
+    solutionsMenu,
   } = await getSettings();
+  const locale = await requestLocale();
+  const t = ui(locale);
   return (
     // data-ground: the footer paints brown-950, where the default brown-900
     // cursor dot is 1.06:1 and invisible. See globals.scss.
@@ -38,7 +46,8 @@ export async function Footer() {
       <div className={styles.top}>
         <div className={styles.left}>
           <div className={styles.brand}>
-            <Link href="/" aria-label="Smarthaus — home">
+            {/* No prefetch, as the nav's logo (Nav.tsx). */}
+            <Link href="/" prefetch={false} aria-label={t.logoHome}>
               {/* BrandArt, not Logo: this branch is off main, where Logo has no
                   `variant` prop yet. Swap for <Logo variant="mark" /> once
                   feature/navbar lands. Sizing lives in the SCSS — the reset's
@@ -59,6 +68,7 @@ export async function Footer() {
                   a 320px viewport. It is the only footer link long enough to
                   need two lines, and it keeps the colour hover instead. */}
                 {text.parent}
+                <span className="visually-hidden">{t.newTab}</span>
               </a>
             </p>
           </div>
@@ -82,12 +92,14 @@ export async function Footer() {
               {/* A real label, not just the placeholder: the placeholder sits
                   at 2.08:1 on this field, so it cannot be the accessible name. */}
               <label htmlFor="footer-email" className="visually-hidden">
-                Email address
+                {t.emailAddress}
               </label>
               <input
                 id="footer-email"
                 className={styles.input}
                 type="email"
+                // Typed left to right in Arabic too: an address and a number are.
+                dir="ltr"
                 name="email"
                 autoComplete="email"
                 placeholder={text.newsletterPlaceholder}
@@ -107,47 +119,65 @@ export async function Footer() {
             <h2 className={styles.contactTitle}>{text.contactTitle}</h2>
             <ul className={styles.contactList}>
               <li>
-                <a className={styles.contactItem} href={`tel:${contact.phoneE164}`}>
+                {/* dir isolates the number left to right in Arabic too. */}
+                <a className={styles.contactItem} href={`tel:${contact.phoneE164}`} dir="ltr">
                   <RollingText>{contact.phoneDisplay}</RollingText>
                 </a>
               </li>
               <li>
-                <a className={styles.contactItem} href={`mailto:${contact.email}`}>
+                <a className={styles.contactItem} href={`mailto:${contact.email}`} dir="ltr">
                   <RollingText>{contact.email}</RollingText>
                 </a>
               </li>
               <li className={styles.contactItem}>{contact.locality}</li>
-              <li className={styles.contactItem}>{formatHours(contact.hours)}</li>
+              <li className={styles.contactItem}>{formatHours(contact.hours, locale)}</li>
             </ul>
 
             <ul className={styles.socials}>
               {socials.map(({ id, label, href }) => {
                 const icon = SOCIAL_ICONS[id];
+                const glyph =
+                  "src" in icon ? (
+                    // A full-colour logo: drawn as it is, so a file, not a
+                    // currentColor path. next/image would only wrap an SVG.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      className={styles.chipIcon}
+                      src={icon.src}
+                      alt={label}
+                      // --footer-chip-icon-size. Sized, so nothing moves as
+                      // it loads, and lazy, so it is no preload in the head.
+                      width={16}
+                      height={16}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <svg
+                      className={styles.chipIcon}
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={icon.path} />
+                    </svg>
+                  );
                 return (
                   <li key={id}>
-                    <a
-                      className={styles.chip}
-                      href={id === "whatsapp" ? whatsappLink(contact.whatsapp) : href}
-                      aria-label={label}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {"src" in icon ? (
-                        // A full-colour logo: drawn as it is, so a file, not a
-                        // currentColor path. next/image would only wrap an SVG.
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img className={styles.chipIcon} src={icon.src} alt="" />
-                      ) : (
-                        <svg
-                          className={styles.chipIcon}
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d={icon.path} />
-                        </svg>
-                      )}
-                    </a>
+                    {id === "whatsapp" ? (
+                      <WhatsAppLink number={contact.whatsapp} className={styles.chip} label={label}>
+                        {glyph}
+                      </WhatsAppLink>
+                    ) : (
+                      <a
+                        className={styles.chip}
+                        href={href}
+                        aria-label={label + t.newTab}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {glyph}
+                      </a>
+                    )}
                   </li>
                 );
               })}
@@ -157,10 +187,53 @@ export async function Footer() {
 
         {/* One nav landmark with two labelled lists, rather than two sibling
             navs — fewer landmarks in the rotor for the same information. */}
-        <nav className={styles.right} aria-label="Footer">
+        <nav className={styles.right} aria-label={t.footer}>
           <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} />
-          <LinkColumn id="footer-install" title={text.installTitle} links={installLinks} />
+          {/* The nav's solutions, each to its own page. */}
+          <LinkColumn
+            id="footer-install"
+            title={text.installTitle}
+            links={solutionLinks(solutionsMenu).items}
+          />
         </nav>
+
+        {/* Ask your AI (ask-ai.ts): from lg under the link columns, its foot
+            level with the contact block's; below lg, last in the top half. A press is
+            heard by ConsentShell's one listener, by data-ai-ask. Left out
+            while the settings lack its words, as production's do until the
+            merge: an empty heading over links asking "undefined" otherwise. */}
+        {text.askTitle && text.askQuestion && (
+          <div className={styles.ask}>
+            {/* The contact heading's size, as it sits beside it. */}
+            <h2 className={styles.contactTitle} id="footer-ask">
+              {text.askTitle}
+            </h2>
+            <ul className={styles.socials} aria-labelledby="footer-ask">
+              {ASSISTANTS.map((assistant) => (
+                <li key={assistant.id}>
+                  <a
+                    className={`${styles.chip} ${styles.askChip}`}
+                    href={askHref(assistant, text.askQuestion)}
+                    aria-label={assistant.name + t.newTab}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-ai-ask={assistant.id}
+                  >
+                    {/* One colour, the link's own: the mark carries none. */}
+                    <svg
+                      className={styles.chipIcon}
+                      viewBox={MARK_BOX}
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={assistant.path} fillRule={assistant.evenOdd && "evenodd"} />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {/* The flexible gap. Grows to fill a tall viewport, holds at the
@@ -174,7 +247,7 @@ export async function Footer() {
               not rebuilt. */}
           <p className={styles.copyright}>{text.copyright}</p>
 
-          <nav aria-label="Legal">
+          <nav aria-label={t.legal}>
             <ul className={styles.legalLinks}>
               {legalLinks.map(({ href, label }) => (
                 <li key={href}>
@@ -185,25 +258,30 @@ export async function Footer() {
                       <RollingText>{label}</RollingText>
                     </PreferencesLink>
                   ) : (
-                    <Link className={styles.legalLink} href={href}>
+                    <NavLink className={styles.legalLink} href={href}>
                       <RollingText>{label}</RollingText>
-                    </Link>
+                    </NavLink>
                   )}
                 </li>
               ))}
             </ul>
           </nav>
 
-          <p className={styles.credit}>
-            <a
-              className={styles.creditLink}
-              href={text.creditHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <RollingText>{text.credit}</RollingText>
-            </a>
-          </p>
+          <div className={styles.end}>
+            {/* The other language, as in the contact bar (2.1.0). */}
+            <LanguageToggle className={styles.toggle} />
+            <p className={styles.credit}>
+              <a
+                className={styles.creditLink}
+                href={text.creditHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <RollingText>{text.credit}</RollingText>
+                <span className="visually-hidden">{t.newTab}</span>
+              </a>
+            </p>
+          </div>
         </div>
 
         {/* Decorative: the brand name is already the accessible name of the
@@ -231,6 +309,7 @@ export async function Footer() {
   );
 }
 
+/** Each link says when it is the page being read (aria-current, WCAG 2.4.8). */
 function LinkColumn({
   id,
   title,
@@ -238,7 +317,7 @@ function LinkColumn({
 }: {
   id: string;
   title: string;
-  links: readonly NavLink[];
+  links: readonly NavLinkData[];
 }) {
   return (
     <div className={styles.linkCol}>
@@ -248,13 +327,11 @@ function LinkColumn({
         {title}
       </h2>
       <ul className={styles.linkList} aria-labelledby={id}>
-        {/* Keyed by label: the install links share one href until /solutions
-            has its sections (nav-links.ts). */}
         {links.map(({ href, label }) => (
-          <li key={label}>
-            <Link className={styles.link} href={href}>
+          <li key={href}>
+            <NavLink className={styles.link} href={href}>
               <RollingText>{label}</RollingText>
-            </Link>
+            </NavLink>
           </li>
         ))}
       </ul>

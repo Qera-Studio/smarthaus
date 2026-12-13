@@ -1,3 +1,4 @@
+import type { Locale } from "../../lib/locale";
 import type { Post } from "../../sanity/types";
 import { ArticleCard, summary } from "./ArticleCard";
 import styles from "./Blog.module.scss";
@@ -23,10 +24,12 @@ export function RelatedArticles({
   heading,
   posts,
   standalone = false,
+  locale = "en",
 }: {
   heading: string;
   posts: readonly Post[];
   standalone?: boolean;
+  locale?: Locale;
 }) {
   if (posts.length === 0) return null;
   return (
@@ -40,7 +43,7 @@ export function RelatedArticles({
       <ul className={styles.grid}>
         {posts.map((post) => (
           <li key={post.slug}>
-            <ArticleCard post={summary(post)} level="h3" />
+            <ArticleCard post={summary(post, locale)} level="h3" locale={locale} />
           </li>
         ))}
       </ul>

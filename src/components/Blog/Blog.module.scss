@@ -8,10 +8,9 @@
 // L2 component tokens: the two pages', and the related articles' where they
 // stand on a page of their own (a solution page's foot).
 @mixin blog-tokens {
-  // The design's line: 1.4 for every size on these pages.
+  // The design's line: 1.4 for the text on these pages; the headings keep
+  // the heading system's (2026-12-12).
   --blog-leading: 1.4;
-  // An article's title, 36px on a desktop.
-  --blog-title-size: clamp(#{$font-size-xl}, 5vw, 2.25rem);
   // The column an article is read in.
   --blog-column: 62.5rem;
   // Half the space between two cards, where the rule between them stands;
@@ -93,6 +92,9 @@
     mask-position: center;
     mask-size: contain;
     rotate: 90deg;
+    // Back points to the start edge. The flip is along y because it is drawn
+    // before the quarter turn, which makes it a mirror along x on screen.
+    scale: 1 var(--inline-sign);
 
     @media (forced-colors: active) {
       forced-color-adjust: none;
@@ -110,10 +112,7 @@
   }
 
   .title {
-    font-size: var(--blog-title-size);
-    font-weight: $font-weight-medium;
-    line-height: var(--blog-leading);
-    letter-spacing: -0.02em;
+    @include heading(page);
     text-wrap: balance;
   }
 
@@ -182,6 +181,9 @@
   // The text. One blank line between paragraphs, as the design sets it; a
   // heading sits closer to the paragraph it names than to the one before.
   .body {
+    // About 70 characters a line, where 1000px was about 150 (2026-12-12).
+    // At the start of the column the title and the picture span.
+    max-inline-size: 68ch;
     font-size: var(--font-size-base);
     line-height: var(--blog-leading);
     text-wrap: pretty;
@@ -190,19 +192,12 @@
       margin-block-start: 1.4em;
     }
 
-    h2,
-    h3 {
-      font-weight: $font-weight-semibold;
-      line-height: var(--blog-leading);
-      letter-spacing: -0.01em;
-    }
-
     h2 {
-      font-size: var(--font-size-lg);
+      @include heading(group);
     }
 
     h3 {
-      font-size: var(--font-size-md);
+      @include heading(minor);
     }
 
     h2 + *,
@@ -266,6 +261,11 @@
 
   .related {
     margin-block-start: $space-12;
+    // The grid reaches a cell past this box on both sides. Its clip-path hides
+    // that from sight but not from layout, so the overflow is clipped here:
+    // where the box is a 24px gutter from the screen (the homepage), the grid
+    // made the page 24px wider than the screen.
+    overflow-x: clip;
   }
 
   // At a solution page's foot, under the enquiry form's own 96px, and the
@@ -275,12 +275,12 @@
     padding-block-end: $space-24;
   }
 
-  .relatedTitle,
   .indexTitle {
-    font-size: var(--font-size-2xl);
-    font-weight: $font-weight-medium;
-    line-height: var(--blog-leading);
-    letter-spacing: -0.02em;
+    @include heading(page);
+  }
+
+  .relatedTitle {
+    @include heading(section);
   }
 
   .relatedTitle {
@@ -388,10 +388,7 @@
   }
 
   .cardTitle {
-    font-size: var(--font-size-lg);
-    font-weight: $font-weight-regular;
-    line-height: var(--blog-leading);
-    letter-spacing: -0.02em;
+    @include heading(card);
   }
 
   // The link covers the card, so the card is one target named by its title.
@@ -465,12 +462,14 @@
     background-image: url("/blog/arrow-open.svg");
     background-repeat: no-repeat;
     background-size: contain;
+    // Up and towards the end edge, as .backIcon's flip: up and left in Arabic.
+    scale: 1 var(--inline-sign);
     transition-property: translate;
     transition-duration: var(--duration-fast);
   }
 
   .card:hover .open {
-    translate: 2px -2px;
+    translate: calc(2px * var(--inline-sign)) -2px;
   }
 
   // The newest article on the articles page: the picture wide, the words
@@ -494,8 +493,7 @@
       }
 
       .cardTitle {
-        font-size: var(--font-size-2xl);
-        font-weight: $font-weight-medium;
+        @include heading(group);
       }
     }
   }

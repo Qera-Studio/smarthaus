@@ -12,7 +12,7 @@ import { join } from "node:path";
 
 const SOURCE = join(__dirname, "../Connectivity.module.scss");
 const compiled = compile(SOURCE).css;
-// The component's own rules: the tokens Sass emits from _variables come first.
+// The component's own rules: the layer order Sass emits from _variables comes first.
 const flat = compiled.slice(compiled.indexOf("@layer components {")).replace(/\s+/g, " ");
 
 /** The declarations of every rule whose selector is exactly this, joined. */
@@ -64,15 +64,16 @@ describe("Connectivity.module.scss", () => {
       expect(rule(".section", media(MD))).toMatch(/margin-inline: auto/);
     });
 
-    it("is the frame's 594px tall at least, its content 88px in, from lg", () => {
-      expect(rule(".section", media(LG))).toMatch(/min-block-size: 37\.125rem/);
+    it("is as tall as its content, 88px in, from lg", () => {
+      expect(flat).not.toMatch(/min-block-size/);
       expect(rule(".section", media(LG))).toMatch(/padding: 88px/);
     });
 
-    it("puts the copy at the head and the marks at the foot", () => {
+    it("puts the marks 64px under the copy, with no space opened between", () => {
       const block = rule(".section");
       expect(block).toMatch(/flex-direction: column/);
-      expect(block).toMatch(/justify-content: space-between/);
+      expect(block).toMatch(/gap: 64px/);
+      expect(block).not.toMatch(/justify-content/);
     });
 
     it("stands 64px from what is above and below it (Shivanshu, 2026-11-16)", () => {
@@ -107,10 +108,8 @@ describe("Connectivity.module.scss", () => {
   });
 
   describe("the copy", () => {
-    it("sets the heading at the solution features' size, the page's h2 less 4px", () => {
-      expect(rule(".heading")).toMatch(
-        /font-size: max\(var\(--font-size-xl\), var\(--type-h2\) - 0\.25rem\)/,
-      );
+    it("sets the heading as every section's", () => {
+      expect(rule(".heading")).toMatch(/font-size: var\(--heading-section\)/);
       expect(rule(".heading")).toMatch(/color: var\(--color-text-inverse\)/);
     });
 
@@ -121,9 +120,9 @@ describe("Connectivity.module.scss", () => {
       expect(lead).toMatch(/max-inline-size: 56\.25rem/);
     });
 
-    it("leaves 36px from the line to the button: a 12px gap and 24px", () => {
+    it("sets the line 12px under the heading, with nothing under it to clear", () => {
       expect(rule(".copy")).toMatch(/gap: 12px/);
-      expect(rule(".lead")).toMatch(/margin-block-end: 24px/);
+      expect(rule(".lead")).not.toMatch(/margin-block-end/);
     });
   });
 

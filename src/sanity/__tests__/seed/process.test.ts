@@ -5,6 +5,8 @@ import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { IMAGES_PER_LAYOUT } from "../../schema/home-page";
 import { SLOT_SIZES } from "../../../components/Process/ProcessPage";
 
+import ARABIC_HOME from "../../../../sanity/seed/ar/homePage.json";
+
 const PROCESS_PAGES = HOME_PAGE.process.pages;
 
 /**
@@ -80,6 +82,16 @@ describe("process content", () => {
     }
   });
 
+  it("writes each duration plainly, not in the square brackets that read as placeholders", () => {
+    const arabic = Object.entries(ARABIC_HOME)
+      .filter(([key]) => key.endsWith(".duration"))
+      .map(([, value]) => value);
+    expect(arabic).toHaveLength(PROCESS_PAGES.length);
+    for (const duration of [...PROCESS_PAGES.map((page) => page.duration), ...arabic]) {
+      expect(duration).not.toMatch(/[[\]]/);
+    }
+  });
+
   it("has no em dashes in any visible string", () => {
     // The house rule, asserted at the data level so it fails in jest rather
     // than three minutes into a Playwright run.
@@ -94,16 +106,10 @@ describe("process content", () => {
     }
   });
 
-  /**
-   * Every photograph on disk today is placeholder stock that does not meet
-   * AGENTS.md's photography constraint. This test is the reminder, and it is
-   * written to FAIL once they are replaced: clearing the last "Temporary stock image"
-   * should make someone come here and delete this test deliberately, rather
-   * than the markers rotting in place after the real images land.
-   */
-  it("still marks every image as pending replacement", () => {
+  // The client's approved pictures replaced the stock (Shivanshu,
+  // 2026-12-13), so none is marked temporary any more.
+  it("marks no picture as temporary stock", () => {
     const images = PROCESS_PAGES.flatMap((page) => page.images);
-    const pending = images.filter((image) => image.stock);
-    expect(pending).toHaveLength(images.length);
+    expect(images.filter((image) => image.stock)).toEqual([]);
   });
 });

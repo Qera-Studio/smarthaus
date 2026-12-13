@@ -25,7 +25,10 @@ const STEP_OF = new Map(STEPS.flatMap((ids, step) => ids.map((id) => [id, step] 
 
 type LoaderProps = {
   /**
-   * Rendered height of the mark in px. Width follows the mark's own ratio.
+   * Rendered width of the mark in px, for /loader-preview. Omitted, the size
+   * comes from the stylesheet (--loader-size, 64px unless a parent sets it,
+   * as the splash does), and the loader carries no style attribute for the
+   * strict CSP twin to report (2026-12-04).
    */
   size?: number;
   /**
@@ -94,7 +97,7 @@ type LoaderProps = {
  * shown instead — a loading indicator that cannot animate should still say
  * "loading", so the static dome plus the live region does that job.
  */
-export function Loader({ size = 64, cycleSeconds, label = "Loading" }: LoaderProps) {
+export function Loader({ size, cycleSeconds, label = "Loading" }: LoaderProps) {
   // clipPath references are resolved against the whole document, so two loaders
   // on one page with hardcoded ids would both clip against whichever pair of
   // rects rendered last. useId is stable across server and client, so this does
@@ -106,12 +109,14 @@ export function Loader({ size = 64, cycleSeconds, label = "Loading" }: LoaderPro
       className={styles.loader}
       // Not aria-busy on this element: the loader does not CONTAIN the thing
       // being loaded, it stands in for it.
-      style={
-        {
-          "--loader-size": `${size}px`,
-          ...(cycleSeconds ? { "--loader-cycle": `${cycleSeconds}s` } : {}),
-        } as React.CSSProperties
-      }
+      {...(size || cycleSeconds
+        ? {
+            style: {
+              ...(size ? { "--loader-size": `${size}px` } : {}),
+              ...(cycleSeconds ? { "--loader-cycle": `${cycleSeconds}s` } : {}),
+            } as React.CSSProperties,
+          }
+        : {})}
     >
       <svg
         className={styles.mark}
@@ -159,7 +164,8 @@ export function Loader({ size = 64, cycleSeconds, label = "Loading" }: LoaderPro
                 width={149.5}
                 y={MARK_ORIGIN_Y + MARK_TOP}
                 height={MARK_BASE - MARK_TOP}
-                style={{ "--step": STEP_OF.get(strand.id) ?? 0 } as React.CSSProperties}
+                // Its place in the sequence, read as --step by the stylesheet.
+                data-step={STEP_OF.get(strand.id) ?? 0}
               />
             </clipPath>
           ))}

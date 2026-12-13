@@ -9,7 +9,7 @@ const PAGES: [id: string, title: string][] = [
   ["homePage", "Homepage"],
   ["aboutPage", "About"],
   ["contactPage", "Contact"],
-  ["pricingPage", "Pricing"],
+  ["pricingPage", "Packages"],
   ["faqPage", "FAQ"],
 ];
 

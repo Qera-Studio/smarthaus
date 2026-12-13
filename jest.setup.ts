@@ -56,10 +56,14 @@ afterEach(() => {
 jest.mock("./src/sanity/fetch", () => {
   const { seedDoc, seedDocs } = jest.requireActual("./sanity/seed");
   return {
-    getDoc: jest.fn(async (id: string) => seedDoc(id)),
-    getDocs: jest.fn(async (type: string) => seedDocs(type)),
+    getDoc: jest.fn(async (id: string, locale?: string) => seedDoc(id, locale)),
+    getDocs: jest.fn(async (type: string, locale?: string) => seedDocs(type, locale)),
   };
 });
+
+// The page's language, which Next generates from the [lang] route at build:
+// English, unless a test sets jest.mocked(lang).mockResolvedValue("ar").
+jest.mock("next/root-params", () => ({ lang: jest.fn(async () => "en") }), { virtual: true });
 
 // The Studio's click-to-edit overlay, mounted by the root layout in draft
 // mode only. ESM that Jest cannot load; e2e/preview.spec.ts covers the real one.

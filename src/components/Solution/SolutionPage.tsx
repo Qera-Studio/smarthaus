@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { altFor } from "../../lib/picture-alt";
+import { requestLocale } from "../../lib/request-locale";
 import { solutionPictureProps } from "../../lib/solution-picture";
 import { getPosts, getSettings, getSolutionPage } from "../../sanity/content";
 import { byTags, RelatedArticles } from "../Blog";
@@ -12,7 +14,7 @@ import styles from "./Solution.module.scss";
 
 /**
  * The process's drawings, one per step and in its order, in
- * public/solutions/process/. Decoration: each step's title says what it shows.
+ * public/solutions/process/. Their alt text is in src/lib/picture-alt.ts.
  */
 export const PROCESS_DRAWINGS = ["01-inspect.svg", "02-install.svg", "03-maintain.svg"] as const;
 
@@ -35,10 +37,11 @@ export async function SolutionPage({
   /** The solution's id in the Solutions menu, and its address. */
   slug: string;
 }) {
-  const [page, { solutionsMenu }, posts] = await Promise.all([
+  const [page, { solutionsMenu }, posts, locale] = await Promise.all([
     getSolutionPage(slug),
     getSettings(),
     getPosts(),
+    requestLocale(),
   ]);
   const item = solutionsMenu.items.find((entry) => entry.id === slug);
   if (!item) throw new Error(`Solution page "${slug}": no item with that id in the Solutions menu`);
@@ -50,7 +53,7 @@ export async function SolutionPage({
         <div className={styles.picture} data-solution-picture={slug}>
           <Image
             {...solutionPictureProps(picture)}
-            alt=""
+            alt={picture.alt}
             className={styles.pictureImage}
             loading="eager"
             fetchPriority="high"
@@ -111,7 +114,7 @@ export async function SolutionPage({
         </section>
 
         <section className={styles.process} aria-labelledby="solution-process">
-          <div className={`${styles.intro} ${styles.centred}`}>
+          <div className={styles.intro}>
             <h2 className={styles.heading} id="solution-process">
               {process.heading}
             </h2>
@@ -124,7 +127,7 @@ export async function SolutionPage({
                 <img
                   className={styles.drawing}
                   src={`/solutions/process/${PROCESS_DRAWINGS[index]}`}
-                  alt=""
+                  alt={altFor(PROCESS_DRAWINGS[index]!, locale)}
                   width={480}
                   height={440}
                   loading="lazy"
@@ -157,6 +160,7 @@ export async function SolutionPage({
           heading={page.articlesHeading}
           posts={byTags([page.articlesTag], posts)}
           standalone
+          locale={locale}
         />
       </div>
     </div>

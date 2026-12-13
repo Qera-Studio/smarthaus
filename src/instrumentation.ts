@@ -4,7 +4,7 @@ import { checkConfig } from "./lib/runtime-config";
 /**
  * Runs once per server instance, before it takes requests.
  *
- * A production deployment missing its Resend or WhatsApp settings would
+ * A production deployment missing its Resend or Sanity settings would
  * otherwise go unnoticed until a lead's enquiry failed. This says so at
  * start-up, in one structured line naming each variable and never its value.
  *

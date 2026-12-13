@@ -4,6 +4,7 @@ import { formatDate } from "../../lib/date";
 import { seoInput } from "../../lib/metadata";
 import { LegalBody } from "./LegalBody";
 import { LegalPage, LegalSectionBlock } from "./LegalPage";
+import { requestLocale } from "../../lib/request-locale";
 
 // Kept as this module's export: the legal pages' tests read it from here.
 export { formatDate };
@@ -14,9 +15,13 @@ export { formatDate };
  * all this, with their own wording.
  */
 export async function LegalDocumentPage({ name, path }: { name: LegalName; path: string }) {
-  const [doc, { contact }] = await Promise.all([getLegalDocument(name), getSettings()]);
-  const date = doc.updated ? formatDate(doc.updated) : "";
-  const seo = seoInput(path, doc.seo);
+  const [doc, { contact }, locale] = await Promise.all([
+    getLegalDocument(name),
+    getSettings(),
+    requestLocale(),
+  ]);
+  const date = doc.updated ? formatDate(doc.updated, locale) : "";
+  const seo = seoInput(path, doc.seo, locale);
   return (
     <>
       {seo.index ? <JsonLd data={pageGraph(seo, doc.updatedAt)} /> : null}
@@ -27,10 +32,12 @@ export async function LegalDocumentPage({ name, path }: { name: LegalName; path:
         version={doc.version}
         sections={doc.sections}
       >
-        {doc.intro ? <LegalBody blocks={doc.intro} contact={contact} date={date} /> : null}
+        {doc.intro ? (
+          <LegalBody blocks={doc.intro} contact={contact} date={date} locale={locale} />
+        ) : null}
         {doc.sections.map((section) => (
           <LegalSectionBlock key={section.id} section={section}>
-            <LegalBody blocks={section.body} contact={contact} date={date} />
+            <LegalBody blocks={section.body} contact={contact} date={date} locale={locale} />
           </LegalSectionBlock>
         ))}
       </LegalPage>

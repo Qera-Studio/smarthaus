@@ -113,10 +113,21 @@ test("failed validations do not use up the allowance", async ({ page }) => {
   await pin(page, "rate-limit-typos");
   const form = page.locator('section[aria-labelledby="home-enquiry"]');
   await page.goto("/");
+  await expectHydrated(page);
   for (let i = 0; i < 6; i += 1) {
     await form.getByLabel("Name").fill("Typo");
     await form.getByLabel("Phone").fill("12");
+    // Each refusal answered before the next. From the second on, the alert
+    // left by the one before is already on screen, so it alone waited for
+    // nothing: the sixth was still in flight when sendShort left the page,
+    // never reached the limiter, and WebKit logged its cancelled fetch as
+    // "TypeError: Load failed" (2026-12-04).
+    const answered = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && new URL(response.url()).pathname === "/",
+    );
     await form.getByRole("button", { name: "Book a site visit" }).click();
+    await answered;
     await expect(form.getByRole("alert").first()).toBeVisible();
   }
   await sendShort(page, uniqueName("After typos"));

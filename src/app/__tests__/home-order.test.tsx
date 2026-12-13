@@ -1,5 +1,7 @@
-import Home from "../page";
+import Home from "../[lang]/page";
 import { renderServer } from "../../__tests__/helpers/server";
+import { HOME_PAGE } from "../../../sanity/seed/home-page";
+import { getPosts } from "../../sanity/content";
 
 /**
  * The homepage is an ordered list of sections, and the order is the argument:
@@ -7,7 +9,7 @@ import { renderServer } from "../../__tests__/helpers/server";
  * what it costs, then the enquiry. Each
  * section has its own suite; this one only holds the sequence.
  *
- * Every section is stubbed to a marker. The real ones pull in three.js, scroll
+ * Every section is stubbed to a marker. The real ones pull in WebGL, scroll
  * timelines and observers that jsdom cannot run, and none of that is what is
  * under test here.
  */
@@ -23,9 +25,6 @@ function mockSection(name: string) {
 }
 
 jest.mock("../../components/HomeHero", () => ({ HomeHero: mockSection("hero") }));
-jest.mock("../../components/FluidHero", () => ({ FluidHero: mockSection("fluid") }));
-jest.mock("../../components/Maple", () => ({ Maple: mockSection("maple") }));
-jest.mock("../../components/Partners", () => ({ Partners: mockSection("partners") }));
 jest.mock("../../components/Stats", () => ({ Stats: mockSection("stats") }));
 jest.mock("../../components/Connectivity", () => ({
   Connectivity: mockSection("connectivity"),
@@ -49,6 +48,15 @@ jest.mock("../../components/Process", () => ({
 jest.mock("../../components/Pricing", () => ({ Pricing: mockSection("pricing") }));
 jest.mock("../../components/Care", () => ({ Care: mockSection("care") }));
 jest.mock("../../components/HomeEnquiry", () => ({ HomeEnquiry: mockSection("enquiry") }));
+// The stand-in remembers what it is handed: the heading and the articles.
+const mockArticles: { heading: string; posts: { slug: string }[] }[] = [];
+jest.mock("../../components/Blog", () => ({
+  RELATED: 3,
+  RelatedArticles: function RelatedArticles(props: { heading: string; posts: { slug: string }[] }) {
+    mockArticles.push(props);
+    return <div data-section="articles" />;
+  },
+}));
 
 const order = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("[data-section]")).map((el) =>
@@ -76,22 +84,8 @@ describe("Home page", () => {
       "care",
       "pricing",
       "enquiry",
+      "articles",
     ]);
-  });
-
-  it("leaves the fluid hero off the page", async () => {
-    // Unmounted 2026-10-28 when HomeHero replaced it. The component is kept in
-    // src/components/FluidHero; this fails if it comes back by accident.
-    const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("fluid");
-  });
-
-  it("leaves the Maple banner off the page", async () => {
-    // Unmounted 2026-10-02 at Shivanshu's request. The component is kept in
-    // src/components/Maple so it can come back; this fails if it does by
-    // accident rather than by decision.
-    const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("maple");
   });
 
   it("puts the care packages directly above the pricing", async () => {
@@ -112,7 +106,7 @@ describe("Home page", () => {
   });
 
   it("puts the figures directly after the hero, then the standards, then the hardware", async () => {
-    // 2026-11-14, at Shivanshu's call: "By the numbers" above the hardware
+    // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware
     // carousel. From 2026-11-04 the hardware came first. 2026-11-16: the
     // standards section goes between the figures and the hardware.
     const { container } = await renderServer(<Home />);
@@ -132,9 +126,20 @@ describe("Home page", () => {
     expect(sections.indexOf("process")).toBe(sections.indexOf("hardware") + 1);
   });
 
-  it("keeps the enquiry last, directly above the footer", async () => {
+  it("keeps the articles last, directly above the footer, under the enquiry", async () => {
+    // Shivanshu, 2026-11-20: the articles under the enquiry, as on a
+    // solution page. The enquiry was last until then.
     const { container } = await renderServer(<Home />);
-    expect(order(container).at(-1)).toBe("enquiry");
+    expect(order(container).slice(-2)).toEqual(["enquiry", "articles"]);
+  });
+
+  it("hands the articles the three newest, under the homepage's own heading", async () => {
+    mockArticles.length = 0;
+    await renderServer(<Home />);
+    const posts = (await getPosts()).slice(0, 3);
+    expect(mockArticles).toEqual([
+      { heading: HOME_PAGE.articlesHeading, posts, standalone: true, locale: "en" },
+    ]);
   });
 
   it("adds no wrapper of its own around the sections", async () => {

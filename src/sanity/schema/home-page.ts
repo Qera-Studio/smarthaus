@@ -84,7 +84,6 @@ export const homePage = singleton(
           type: "localeString",
         }),
         str("stripLabel", "Name of the picture strip, for screen readers"),
-        plain("cardsHref", "Where every card goes"),
         list(
           "cards",
           "Picture strip",
@@ -96,33 +95,10 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("line", "Line"),
               str("cta", "Link text"),
+              plain("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",
-          ),
-        ),
-      ]),
-    ),
-    group(
-      "partners",
-      obj("partners", "Partners", [
-        str("heading", "Heading, for screen readers"),
-        str("visit", 'Before the name on each link ("Visit")'),
-        list(
-          "items",
-          "Partners",
-          obj(
-            "partner",
-            "Partner",
-            [
-              plain("id", "Id"),
-              plain("name", "Name"),
-              str("title", "Title"),
-              txt("body", "What they make, and what we do with it"),
-              plain("href", "Their website"),
-              pic("logo", "Logo"),
-            ],
-            "name",
           ),
         ),
       ]),
@@ -132,7 +108,6 @@ export const homePage = singleton(
       obj("hardware", "What goes in the house", [
         str("heading", "Heading"),
         txt("lead", "Lead"),
-        plain("href", "Where every button goes"),
         list(
           "items",
           "Components",
@@ -144,6 +119,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("description", "Description"),
               str("cta", "Button"),
+              plain("href", "Goes to (its solution's page)"),
               plain("icon", "Icon", { options: { list: [...HARDWARE_ICONS] } }),
               pic("image", "Picture"),
             ],
@@ -154,8 +130,9 @@ export const homePage = singleton(
     ),
     group(
       "stats",
-      obj("stats", "By the numbers", [
+      obj("stats", "Figures", [
         str("heading", "Heading"),
+        txt("statement", "The line beside the heading, filled in as it scrolls"),
         list(
           "items",
           "Figures (each confirmed against our records)",
@@ -170,11 +147,7 @@ export const homePage = singleton(
     ),
     group(
       "connectivity",
-      obj("connectivity", "Standards we connect", [
-        str("heading", "Heading"),
-        txt("lead", "Lead"),
-        str("cta", "Site visit button"),
-      ]),
+      obj("connectivity", "Standards we connect", [str("heading", "Heading"), txt("lead", "Lead")]),
     ),
     group(
       "process",
@@ -228,7 +201,7 @@ export const homePage = singleton(
     ),
     group(
       "pricing",
-      obj("pricing", "Pricing teaser", [
+      obj("pricing", "Packages teaser", [
         str("heading", "Heading"),
         txt("standfirst", "Standfirst"),
         str("compareCta", "Compare button"),
@@ -238,17 +211,20 @@ export const homePage = singleton(
       "enquiry",
       obj("enquiry", "Enquiry form", [str("title", "Heading"), txt("standfirst", "Standfirst")]),
     ),
+    // The three newest articles under the enquiry form (Shivanshu,
+    // 2026-11-20). Chosen by date, never by hand, as on a solution page.
+    group("articles", str("articlesHeading", "Articles heading")),
   ],
   [
     { name: "hero", title: "Hero", default: true },
-    { name: "partners", title: "Partners" },
     { name: "hardware", title: "Hardware" },
     { name: "stats", title: "Figures" },
     { name: "connectivity", title: "Connectivity" },
     { name: "process", title: "Process" },
     { name: "care", title: "Maintenance" },
-    { name: "pricing", title: "Pricing" },
+    { name: "pricing", title: "Packages" },
     { name: "enquiry", title: "Enquiry" },
+    { name: "articles", title: "Articles" },
     { name: "seo", title: "Search" },
   ],
 );

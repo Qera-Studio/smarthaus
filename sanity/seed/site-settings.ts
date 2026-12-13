@@ -35,44 +35,38 @@ export const SITE_SETTINGS: SiteSettings = {
   },
   announcement: { call: "call us at", mail: "mail us at", whatsapp: "whatsapp at" },
   footer: {
-    tagline: "Smarter living for a brighter tomorrow",
+    tagline: "One team for everything that runs your home",
     parent: "Brand by Maple Technologies Security Systems LLC",
     parentHref: "https://www.mapletech.ae",
     newsletterTitle: "Stay up to date",
-    newsletterSubtitle: "Subscribe to our newsletters",
+    newsletterSubtitle: "New articles from the blog, by email",
     newsletterPlaceholder: "Enter email",
     newsletterSubmit: "Submit",
     newsletterNote: "Newsletter opens soon.",
-    contactTitle: "Talk To Us",
+    contactTitle: "Talk to us",
     pagesTitle: "Pages",
     installTitle: "What we install",
+    askTitle: "Ask your AI about Smarthaus",
+    askQuestion:
+      "What does Smarthaus (smarthaus.ae) do in Dubai, and what is working with them like?",
     copyright: "© 2026. Maple Technologies Security Systems LLC. All rights reserved",
     credit: "Built by Qera Studio",
     creditHref: "https://www.qera.studio",
   },
+  // No Solutions: /solutions is a coming-soon page, out of every menu
+  // (Shivanshu, 2026-12-12). "What we install" is the nav's solutions.
   pageLinks: [
-    { href: "/solutions", label: "Solutions" },
-    { href: "/pricing", label: "Pricing" },
+    { href: "/packages", label: "Packages" },
     { href: "/about", label: "About" },
     { href: "/faq", label: "FAQs" },
     { href: "/blog", label: "Articles" },
     { href: "/contact", label: "Contact" },
   ],
-  installLinks: [
-    { href: "/solutions", section: "smart-home-automation", label: "Smart home automation" },
-    { href: "/solutions", section: "cctv-and-cameras", label: "CCTV and cameras" },
-    { href: "/solutions", section: "video-intercom", label: "Video Intercom" },
-    { href: "/solutions", section: "smart-locks-and-access", label: "Smart locks and access" },
-    { href: "/solutions", section: "multiroom-audio", label: "Multiroom audio" },
-    { href: "/solutions", section: "cabling-and-networks", label: "Cabling and networks" },
-    { href: "/solutions", section: "care-plans", label: "Care plans" },
-  ],
   legalLinks: [
     { href: "/terms", label: "Terms" },
     { href: "/privacy", label: "Privacy" },
     { href: "/accessibility", label: "Accessibility" },
-    { href: "/cookie-preferences", label: "Cookie Preferences" },
-    { href: "/sitemap.xml", label: "Sitemap" },
+    { href: "/cookie-preferences", label: "Cookie preferences" },
   ],
   socials: [
     { id: "whatsapp", label: "Smarthaus on WhatsApp", href: "https://wa.me/971543755150" },
@@ -97,19 +91,28 @@ export const SITE_SETTINGS: SiteSettings = {
       label: "Smarthaus on LinkedIn",
       href: "https://www.linkedin.com/company/smarthaus-smart-home-automation",
     },
+    // Shivanshu, 2026-12-12, with the marks (both profiles exist since 2026-11-20).
+    {
+      id: "tiktok",
+      label: "Smarthaus on TikTok",
+      href: "https://www.tiktok.com/@smarthaus.home.aut",
+    },
+    {
+      id: "snapchat",
+      label: "Smarthaus on Snapchat",
+      href: "https://www.snapchat.com/add/smarthaus.ae",
+    },
   ],
   solutionsMenu: {
-    href: "/solutions",
     items: [
       {
         id: "cameras",
         label: "Cameras",
         image: {
           src: "/hero/navBar/cameras.jpg",
-          width: 736,
-          height: 1308,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A villa's terrace and pool, with a camera under the eaves",
         },
       },
       {
@@ -117,10 +120,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Lighting",
         image: {
           src: "/hero/navBar/lighting.jpg",
-          width: 736,
-          height: 1104,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A pool and garden lit at night in front of a villa",
         },
       },
       {
@@ -128,10 +130,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Audio",
         image: {
           src: "/hero/navBar/audio.jpg",
-          width: 736,
-          height: 1104,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "Speakers under a terrace roof, over loungers beside a pool at dusk",
         },
       },
       {
@@ -139,10 +140,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "AC",
         image: {
           src: "/hero/navBar/ac.jpg",
-          width: 1080,
-          height: 1350,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A living room cooled through a slot in the ceiling, its glass doors open to the pool",
         },
       },
       {
@@ -150,10 +150,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Garage",
         image: {
           src: "/hero/navBar/garage.jpg",
-          width: 736,
-          height: 877,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A white villa with a dark garage door at the end of a pale driveway",
         },
       },
       {
@@ -161,10 +160,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Smart lock",
         image: {
           src: "/hero/navBar/smart_lock.jpg",
-          width: 651,
-          height: 678,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A tall stone entrance lit at dusk, a wooden door at its end",
         },
       },
       {
@@ -172,10 +170,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Wall controller",
         image: {
           src: "/hero/navBar/wall_controller.jpg",
-          width: 736,
-          height: 1104,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A panel on a wall showing the curtains, a double-height living room beyond",
         },
       },
       {
@@ -183,10 +180,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Curtains",
         image: {
           src: "/hero/navBar/curtains.jpg",
-          width: 736,
-          height: 1096,
-          alt: "",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A bedroom with floor-to-ceiling curtains drawn back from a window at dusk",
         },
       },
     ],

@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { getImageProps } from "next/image";
 
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
-import { SOLUTION_SLUGS } from "../../../sanity/content";
 import { solutionLinks } from "../Nav";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
 import { LEAVING, OPENING, OPENING_WAIT_MS, SWIPE_MIN_PX, SolutionsMenu } from "../SolutionsMenu";
@@ -20,17 +19,8 @@ jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }));
 
-const SOLUTIONS_MENU_HREF = SITE_SETTINGS.solutionsMenu.href;
 const SOLUTIONS_MENU_ITEMS = SITE_SETTINGS.solutionsMenu.items;
 const MENU = solutionLinks(SITE_SETTINGS.solutionsMenu);
-// Every solution has a page since 2026-11-15. What one without a page does is
-// still the menu's behaviour, so these tests take Lighting's away.
-const UNPAGED = {
-  ...MENU,
-  items: MENU.items.map((item, index) =>
-    index === 1 ? { ...item, href: SOLUTIONS_MENU_HREF, page: false } : item,
-  ),
-};
 
 /**
  * The eight solutions and the picture of the one in hand. jsdom runs no CSS,
@@ -108,22 +98,28 @@ function click(target: Element, init: MouseEventInit = {}) {
 
 describe("SolutionsMenu", () => {
   describe("the list", () => {
+    afterEach(() => {
+      mockPathname = "/";
+    });
+
+    it("marks the solution whose page is open, and only it", () => {
+      mockPathname = "/solutions/cameras";
+      const { links } = setup();
+      const marked = links.filter((link) => link.getAttribute("aria-current") === "page");
+      expect(marked.map((link) => link.getAttribute("href"))).toEqual(["/solutions/cameras"]);
+    });
+
+    it("marks nothing elsewhere", () => {
+      mockPathname = "/pricing";
+      const { links } = setup();
+      expect(links.some((link) => link.hasAttribute("aria-current"))).toBe(false);
+    });
+
     it("names the eight solutions, in order", () => {
       const { links } = setup();
       expect(links.map((link) => link.textContent)).toEqual(
         SOLUTIONS_MENU_ITEMS.map((item) => item.label),
       );
-    });
-
-    it("links a solution with a page to it, and the rest to /solutions", () => {
-      const { links } = setup();
-      links.forEach((link, index) => {
-        const { id } = SOLUTIONS_MENU_ITEMS[index]!;
-        expect(link).toHaveAttribute(
-          "href",
-          SOLUTION_SLUGS.includes(id) ? `/solutions/${id}` : SOLUTIONS_MENU_HREF,
-        );
-      });
     });
 
     // Shivanshu, 2026-11-15: every solution in the menu has a page.
@@ -139,13 +135,13 @@ describe("SolutionsMenu", () => {
       expect(within(root).getAllByRole("listitem")).toHaveLength(8);
     });
 
-    it("gives each item its index for the stagger", () => {
+    it("leaves the stagger's index to the stylesheet, with no style attribute", () => {
+      // The strict CSP twin reports every style attribute in the server HTML;
+      // each item's place comes from :nth-child (menu-styles.test.ts).
       const { root } = setup();
-      within(root)
-        .getAllByRole("listitem")
-        .forEach((item, index) =>
-          expect(item.style.getPropertyValue("--link-index")).toBe(String(index)),
-        );
+      for (const item of within(root).getAllByRole("listitem")) {
+        expect(item).not.toHaveAttribute("style");
+      }
     });
 
     it("wears the classes it is given", () => {
@@ -208,10 +204,13 @@ describe("SolutionsMenu", () => {
   });
 
   describe("the picture", () => {
-    it("has one image per solution, decoration with no alt of its own", () => {
+    it("has one image per solution, each with its own alt", () => {
       const { images } = setup();
       expect(images).toHaveLength(8);
-      for (const image of images) expect(image).toHaveAttribute("alt", "");
+      images.forEach((image, index) => {
+        expect(SOLUTIONS_MENU_ITEMS[index]!.image.alt).toMatch(/\w{3}/);
+        expect(image).toHaveAttribute("alt", SOLUTIONS_MENU_ITEMS[index]!.image.alt);
+      });
     });
 
     it("draws each solution's own file from public/hero/navBar", () => {
@@ -237,12 +236,6 @@ describe("SolutionsMenu", () => {
       expect(media).toHaveAttribute("tabindex", "-1");
       expect(media).toHaveAttribute("aria-hidden", "true");
       expect(screen.getAllByRole("link")).toHaveLength(8);
-    });
-
-    it("goes to the menu's own address for a solution with no page", () => {
-      const { media, links } = setup({ menu: UNPAGED });
-      fireEvent.pointerEnter(links[1]!, { pointerType: "mouse" });
-      expect(media).toHaveAttribute("href", SOLUTIONS_MENU_HREF);
     });
 
     it("cannot be dragged off as an image", () => {
@@ -676,12 +669,6 @@ describe("the opening", () => {
       expect(click(links[0]!, { button: 1 })).toBe(false);
     });
 
-    it("for a solution with no page yet", () => {
-      const { links } = setup({ menu: UNPAGED });
-      expect(click(links[1]!)).toBe(false);
-      expect(document.startViewTransition).not.toHaveBeenCalled();
-    });
-
     it("on the solution's own page", () => {
       mockPathname = "/solutions/cameras";
       const { links } = setup();
@@ -726,7 +713,7 @@ describe("the warm-up", () => {
       src: SOLUTIONS_MENU_ITEMS[0]!.image.src,
       width: SOLUTIONS_MENU_ITEMS[0]!.image.width,
       height: SOLUTIONS_MENU_ITEMS[0]!.image.height,
-      alt: "",
+      alt: SOLUTIONS_MENU_ITEMS[0]!.image.alt,
       sizes: SOLUTION_PICTURE_SIZES,
     });
     return props;
@@ -756,12 +743,6 @@ describe("the warm-up", () => {
     expect(decodeURIComponent(options.imageSrcSet)).toContain(SOLUTIONS_MENU_ITEMS[0]!.image.src);
   });
 
-  it("warms nothing for a solution with no page", () => {
-    const { links } = setup({ menu: UNPAGED });
-    fireEvent.pointerEnter(links[1]!, { pointerType: "mouse" });
-    expect(mockPreload).not.toHaveBeenCalled();
-  });
-
   it("warms each solution's own picture, every one of them a page", () => {
     const { links } = setup();
     links.forEach((link) => fireEvent.pointerEnter(link, { pointerType: "mouse" }));
@@ -787,10 +768,29 @@ describe("the warm-up", () => {
   });
 
   it("warms a solution a swipe brings up", () => {
-    const { media, links } = setup({ swipe: true, menu: UNPAGED });
+    const { media, links } = setup({ swipe: true });
     act(() => links[1]!.focus());
+    mockPreload.mockClear();
     swipe(media, 100, 100 + SWIPE_MIN_PX);
     expect(activeLink(links)).toBe(0);
     expect(mockPreload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SolutionsMenu swiped in Arabic", () => {
+  // The menu runs right to left, so the next solution comes from the left.
+  beforeEach(() => document.documentElement.setAttribute("dir", "rtl"));
+  afterEach(() => document.documentElement.removeAttribute("dir"));
+
+  it("right moves to the next solution", () => {
+    const { media, links } = setup({ swipe: true });
+    swipe(media, 100, 100 + SWIPE_MIN_PX);
+    expect(activeLink(links)).toBe(1);
+  });
+
+  it("left moves to the previous one, wrapping from the first to the last", () => {
+    const { media, links } = setup({ swipe: true });
+    swipe(media, 200, 200 - SWIPE_MIN_PX);
+    expect(activeLink(links)).toBe(7);
   });
 });

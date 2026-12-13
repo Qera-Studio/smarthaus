@@ -27,7 +27,10 @@ export type LimiterOptions = {
 export function createLimiter({
   capacity,
   windowMs,
-  now = Date.now,
+  // Read on every take, not captured: `now = Date.now` kept the function
+  // that existed when the module loaded, so a test could not hold the clock
+  // (2026-12-12).
+  now = () => Date.now(),
   maxKeys = 10_000,
 }: LimiterOptions) {
   if (!(capacity >= 1) || !(windowMs > 0)) {
@@ -74,9 +77,13 @@ export function createLimiter({
 const SECRET = randomBytes(32);
 
 export function clientKey(headers: Pick<Headers, "get">): string {
+  return createHmac("sha256", SECRET).update(clientIp(headers)).digest("hex");
+}
+
+/** The address itself, for a limit every instance shares, which keys it with a secret of its own. */
+export function clientIp(headers: Pick<Headers, "get">): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || headers.get("x-real-ip")?.trim() || "unknown";
-  return createHmac("sha256", SECRET).update(ip.toLowerCase()).digest("hex");
+  return (forwarded || headers.get("x-real-ip")?.trim() || "unknown").toLowerCase();
 }
 
 /**

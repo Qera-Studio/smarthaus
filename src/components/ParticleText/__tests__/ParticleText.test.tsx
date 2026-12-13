@@ -5,6 +5,8 @@
 // controlled clock and assert the field depends on elapsed time, not on how
 // many frames were drawn in it.
 import { act, render } from "@testing-library/react";
+import { join } from "node:path";
+import { compile } from "sass";
 import { ParticleText } from "../ParticleText";
 import { MAX_STEPS, STEP_MS } from "../physics";
 
@@ -285,5 +287,47 @@ describe("ParticleText frame loop", () => {
     expect(queued).toHaveLength(1);
     unmount();
     expect(queued).toHaveLength(0);
+  });
+});
+
+// The server HTML carries no style attribute, which the strict CSP twin
+// reports (2026-12-04): the fallback's sizing inputs are attributes the
+// stylesheet reads, and the canvas's bleed is set by the script that sizes it.
+describe("ParticleText without style attributes", () => {
+  const scss = compile(join(__dirname, "../ParticleText.module.scss")).css.replace(/\s+/g, " ");
+
+  it("marks the stage with the longest line's length and the line count", () => {
+    const { container, unmount } = render(<ParticleText text="404" label="404" />);
+    const stage = container.firstElementChild!;
+    expect(stage).toHaveAttribute("data-ch", "3");
+    expect(stage).toHaveAttribute("data-lines", "1");
+    unmount();
+    const stacked = render(<ParticleText text={["COMING", "SOON"]} label="Coming soon" />);
+    expect(stacked.container.firstElementChild).toHaveAttribute("data-ch", "6");
+    expect(stacked.container.firstElementChild).toHaveAttribute("data-lines", "2");
+  });
+
+  it("renders no style attribute before the script runs", () => {
+    stubMotion(true);
+    const { container } = render(<ParticleText text={["COMING", "SOON"]} label="Coming soon" />);
+    expect(container.querySelector("[style]")).toBeNull();
+  });
+
+  it("hangs the canvas by the bleed from the script that sizes it", () => {
+    const { canvas } = mount();
+    act(() => runFrame(0));
+    expect(canvas!.style.getPropertyValue("--particle-canvas-bleed")).toMatch(/^\d+px$/);
+    expect(canvas!.style.getPropertyValue("--particle-canvas-bleed-inline")).toMatch(/^\d+px$/);
+  });
+
+  it("turns every length the two pages use into the fallback's inputs", () => {
+    for (let ch = 1; ch <= 16; ch += 1) {
+      expect(scss).toContain(`.stage[data-ch="${ch}"] { --particle-fallback-ch: ${ch}; }`);
+    }
+    for (let lines = 1; lines <= 4; lines += 1) {
+      expect(scss).toContain(
+        `.stage[data-lines="${lines}"] { --particle-fallback-lines: ${lines}; }`,
+      );
+    }
   });
 });

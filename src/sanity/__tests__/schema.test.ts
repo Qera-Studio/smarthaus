@@ -1,7 +1,8 @@
 /**
  * @jest-environment node
  */
-import { faqRule } from "../schema/faq";
+import { faqDataRule, faqRule } from "../schema/faq";
+import { FAQ_DATA_BUDGET } from "../../lib/faq-data";
 import {
   HARDWARE_ICONS,
   HERO_LEDE_WORDS,
@@ -10,10 +11,13 @@ import {
   processRule,
 } from "../schema/home-page";
 import { ANCHOR_ID, anchor, hasPlaceholder, legalRule } from "../schema/legal";
-import { ABOUT_ICONS, pricingPage } from "../schema/pages";
+import { ABOUT_ICONS, faqPage, pricingPage } from "../schema/pages";
 import {
+  figure,
   link,
   list,
+  localeString,
+  maxChars,
   maxWords,
   obj,
   optional,
@@ -26,7 +30,7 @@ import {
 import { seoRule } from "../schema/seo";
 import { schemaTypes } from "../schema";
 import { siteSettings } from "../schema/site-settings";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -143,6 +147,24 @@ describe("maxWords", () => {
     expect(maxWords(3)({})).toBe(true);
   });
 
+  it("holds the Arabic to the same count, and says it is the Arabic", () => {
+    expect(maxWords(3)({ en: "one two three", ar: "واحد اثنان ثلاثة" })).toBe(true);
+    expect(maxWords(3)({ en: "one two", ar: "واحد اثنان ثلاثة أربعة" })).toBe(
+      "The Arabic: At most 3 words: each word has its own timing in the stylesheet.",
+    );
+  });
+});
+
+describe("maxChars", () => {
+  it("holds each language to the box", () => {
+    expect(maxChars(5)({ en: "abcde", ar: "أبجده" })).toBe(true);
+    expect(maxChars(5)("abcdef")).toMatch(/this is 6/);
+    expect(maxChars(5)({ en: "abc", ar: "أبجدهوز" })).toBe(
+      "The Arabic: At most 5 characters, to fit its box: this is 7.",
+    );
+    expect(maxChars(5)(undefined)).toBe(true);
+  });
+
   it("holds the hero to the counts its stylesheet times", () => {
     expect(HERO_TITLE_WORDS).toBe(6);
     expect(HERO_LEDE_WORDS).toBe(24);
@@ -166,6 +188,22 @@ describe("seoRule", () => {
   it("holds a page in search to the description range", () => {
     expect(seoRule({ ...ok, description: { en: "short" } })).toMatch(/description is 5/);
     expect(seoRule({ ...ok, description: undefined })).toMatch(/description is 0/);
+  });
+
+  it("holds the Arabic to the same ranges once it is written", () => {
+    const ar = {
+      title: { ...ok.title, ar: "س".repeat(40) },
+      description: { ...ok.description, ar: "ص".repeat(140) },
+    };
+    expect(seoRule({ ...ok, ...ar })).toBe(true);
+    expect(seoRule({ ...ok, ...ar, title: { ...ar.title, ar: "س".repeat(10) } })).toMatch(
+      /^The Arabic: The title as search shows it/,
+    );
+    expect(seoRule({ ...ok, ...ar, description: { ...ar.description, ar: "قصير" } })).toMatch(
+      /^The Arabic: The description is 4/,
+    );
+    // Not yet written is the Arabic rule's to refuse, not this one's.
+    expect(seoRule(ok)).toBe(true);
   });
 
   it("counts an exact title as written", () => {
@@ -207,6 +245,55 @@ describe("faqRule", () => {
   });
 });
 
+describe("faqDataRule, /faq's FAQPage budget", () => {
+  const stored = (question: string, answer: string, structured?: boolean) => ({
+    question: { en: question },
+    answer: [{ en: answer }],
+    structured,
+  });
+
+  it("accepts no ticked question at all, and an empty page", () => {
+    expect(faqDataRule([{ entries: [stored("Q?", "A.")] }])).toBe(true);
+    expect(faqDataRule(undefined)).toBe(true);
+    expect(faqDataRule([{}])).toBe(true);
+  });
+
+  it("counts only the ticked questions", () => {
+    const long = "x".repeat(FAQ_DATA_BUDGET);
+    expect(faqDataRule([{ entries: [stored("Q?", long), stored("Q?", "A.", true)] }])).toBe(true);
+  });
+
+  it("refuses a ticked set over the budget, saying by how much", () => {
+    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const verdict = faqDataRule([{ entries: [stored("Q?", long, true)] }]);
+    expect(verdict).toMatch(new RegExp(`over the ${FAQ_DATA_BUDGET}`));
+    expect(verdict).toMatch(/come to \d+ characters/);
+  });
+
+  it("adds the ticked questions across categories", () => {
+    const half = "x".repeat(FAQ_DATA_BUDGET / 2);
+    const one = [{ entries: [stored("Q?", half, true)] }];
+    expect(faqDataRule(one)).toBe(true);
+    expect(faqDataRule([...one, ...one])).not.toBe(true);
+  });
+
+  it("reads a question or answer with no English as empty, rather than failing", () => {
+    expect(
+      faqDataRule([{ entries: [{ structured: true }, { answer: [{}], structured: true }] }]),
+    ).toBe(true);
+  });
+
+  it("holds the FAQ page's categories in the Studio, which must have at least one", () => {
+    const categories = field(faqPage, "categories");
+    const long = "x".repeat(FAQ_DATA_BUDGET);
+    expect(validate(categories, [{ entries: [stored("Q?", "A.", true)] }])).toBe(true);
+    expect(validate(categories, [{ entries: [stored("Q?", long, true)] }])).toMatch(
+      new RegExp(`over the ${FAQ_DATA_BUDGET}`),
+    );
+    expect(validate(categories, undefined)).toBe("Required");
+  });
+});
+
 describe("a link target in a legal document", () => {
   it("is required, and held to a plain name after the #", () => {
     const calls: unknown[] = [];
@@ -244,6 +331,20 @@ describe("the legal documents", () => {
     expect(legalRule({ status: "effective", intro: { en: marked }, sections: [] })).toMatch(
       /cannot be effective/,
     );
+  });
+
+  it("finds a placeholder left in the Arabic as well", () => {
+    const body = { en: plainBlocks, ar: marked };
+    expect(legalRule({ status: "effective", sections: [{ body }] })).toMatch(/cannot be effective/);
+    expect(legalRule({ status: "effective", intro: body, sections: [] })).toMatch(
+      /cannot be effective/,
+    );
+    expect(
+      legalRule({
+        status: "effective",
+        sections: [{ body: { en: plainBlocks, ar: plainBlocks } }],
+      }),
+    ).toBe(true);
   });
 
   it("lets a draft keep its placeholders, and a clean document be effective", () => {
@@ -327,5 +428,76 @@ describe("the icon lists", () => {
     ...ABOUT_ICONS.map((f) => ["about/icons", f]),
   ])("offer %s/%s, which exists", (dir, file) => {
     expect(existsSync(join(process.cwd(), "public", dir, file))).toBe(true);
+  });
+
+  // One family with the solution pages' Lucide icons (2026-12-12): each file
+  // is a Lucide drawing at their 1.5 stroke, in the ink they are drawn in.
+  it.each([
+    ...HARDWARE_ICONS.map((f) => ["hero/hardware/icons", f]),
+    ...ABOUT_ICONS.map((f) => ["about/icons", f]),
+  ])("draw %s/%s as a Lucide outline", (dir, file) => {
+    const svg = readFileSync(join(process.cwd(), "public", dir, file), "utf8");
+    expect(svg).toMatch(/^<!-- Lucide "\w+"/);
+    expect(svg).toMatch(/viewBox="0 0 24 24" fill="none" stroke="#14110e" stroke-width="1\.5"/);
+  });
+});
+
+describe("a picture's alt text", () => {
+  // No picture on the site is decoration (Shivanshu, 2026-12-03), so the
+  // Studio will not publish one without its words.
+  const alt = field(figure, "alt");
+  const english = field(localeString, "en");
+
+  it("is required on every picture", () => {
+    expect(alt.type).toBe("localeString");
+    expect(validate(alt, undefined)).toBe("Required");
+  });
+
+  it("needs its English: an empty one is refused", () => {
+    expect(validate(english, "")).toBe("Required");
+    expect(validate(english, undefined)).toBe("Required");
+  });
+
+  it("passes once it says what the picture shows", () => {
+    expect(validate(alt, { en: "A garage door at dusk" })).toBe(true);
+    expect(validate(english, "A garage door at dusk")).toBe(true);
+  });
+
+  it("is held to the claims audit, as all copy is", () => {
+    expect(validate(english, "A world-class camera on a wall")).not.toBe(true);
+    expect(validate(english, "A camera \u2014 on a wall")).not.toBe(true);
+  });
+
+  it("tells the editor why it is asked for", () => {
+    expect(alt.description).toMatch(/none on the site is decoration/);
+  });
+});
+
+describe("the footer's Ask your AI copy", () => {
+  // Shivanshu, 2026-12-12: the heading and the question are content, so an
+  // Arabic page asks in Arabic; the assistants are code (Footer/ask-ai.ts).
+  const footer = field(siteSettings, "footer");
+
+  it.each(["askTitle", "askQuestion"])("holds %s in both languages, and requires it", (name) => {
+    const copy = field(footer, name);
+    expect(copy.type).toBe("localeString");
+    expect(validate(copy, undefined)).toBe("Required");
+  });
+
+  it("holds the question to the claims audit, as all copy is: an editor cannot slip a claim into it", () => {
+    const english = field(localeString, "en");
+    expect(validate(english, "Why is Smarthaus the market-leading installer in Dubai?")).not.toBe(
+      true,
+    );
+    expect(
+      validate(
+        english,
+        "What does Smarthaus (smarthaus.ae) do in Dubai, and what is working with them like?",
+      ),
+    ).toBe(true);
+  });
+
+  it("tells the editor to keep the address in the question, and why", () => {
+    expect(field(footer, "askQuestion").description).toMatch(/smarthaus\.ae.*reads the site/);
   });
 });

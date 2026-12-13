@@ -1,5 +1,8 @@
 import type { SiteSettings } from "../../sanity/types";
+import { SITE_URL } from "../../lib/contact";
 import { fullTitle, SITE_NAME, type PageMetadataInput } from "../../lib/metadata";
+import { DEFAULT_LOCALE, LOCALES, localePath } from "../../lib/locale";
+import { ui } from "../../content/ui";
 
 /**
  * The structured data, as plain objects so it is testable without rendering.
@@ -14,10 +17,12 @@ import { fullTitle, SITE_NAME, type PageMetadataInput } from "../../lib/metadata
  */
 
 /** The canonical host. @id values are built on it so they persist across deploys. */
-export const SITE_URL = "https://smarthaus.ae";
+export { SITE_URL };
 
 const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
+/** Where the business works, and so where each of its services is offered. */
+const AREA_SERVED = { "@type": "City", name: "Dubai" };
 
 /** The street part of the registered address: every line before the city. */
 export function streetAddress(lines: readonly string[]): string {
@@ -25,6 +30,8 @@ export function streetAddress(lines: readonly string[]): string {
 }
 
 const pageUrl = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
+/** A page's address and its home's, in the page's language. */
+const inLanguage = (input: Pick<PageMetadataInput, "locale">) => input.locale ?? DEFAULT_LOCALE;
 
 /**
  * The business and the site, rendered once in the layout. LocalBusiness is an
@@ -57,7 +64,7 @@ export function siteGraph({
           addressRegion: "Dubai",
           addressCountry: "AE",
         },
-        areaServed: { "@type": "City", name: "Dubai" },
+        areaServed: AREA_SERVED,
         // As the footer shows them, from the same field (src/lib/hours.ts).
         openingHoursSpecification: {
           "@type": "OpeningHoursSpecification",
@@ -90,7 +97,7 @@ export function siteGraph({
         "@id": WEBSITE_ID,
         url: SITE_URL,
         name: SITE_NAME,
-        inLanguage: "en",
+        inLanguage: [...LOCALES],
         publisher: { "@id": ORG_ID },
       },
     ],
@@ -99,12 +106,20 @@ export function siteGraph({
 
 /**
  * A page's own node and its breadcrumb. Indexable pages only. `dateModified`
- * is the page document's last edit in Sanity, when known.
+ * is the page document's last edit in Sanity, when known. A page that offers a
+ * service (a solution page) names it as its main entity, in the words its
+ * heading and lede show (SEO System §9).
  */
-export function pageGraph(input: PageMetadataInput, dateModified?: string) {
-  const url = pageUrl(input.path);
+export function pageGraph(
+  input: PageMetadataInput,
+  dateModified?: string,
+  service?: { name: string; description: string },
+) {
+  const locale = inLanguage(input);
+  const url = pageUrl(localePath(input.path, locale));
+  const serviceId = `${url}#service`;
   if (!input.index) throw new Error(`pageGraph: ${input.path} is noindex and gets no page schema`);
-  const crumbs = [{ name: "Home", url: SITE_URL }];
+  const crumbs = [{ name: ui(locale).home, url: pageUrl(localePath("/", locale)) }];
   if (input.path !== "/") crumbs.push({ name: input.title.split(" | ")[0]!, url });
   return {
     "@context": "https://schema.org",
@@ -115,12 +130,25 @@ export function pageGraph(input: PageMetadataInput, dateModified?: string) {
         url,
         name: fullTitle(input),
         description: input.description,
-        inLanguage: "en",
+        inLanguage: locale,
         isPartOf: { "@id": WEBSITE_ID },
         about: { "@id": ORG_ID },
+        ...(service ? { mainEntity: { "@id": serviceId } } : {}),
         ...(dateModified ? { dateModified } : {}),
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },
+      ...(service
+        ? [
+            {
+              "@type": "Service",
+              "@id": serviceId,
+              ...service,
+              url,
+              provider: { "@id": ORG_ID },
+              areaServed: AREA_SERVED,
+            },
+          ]
+        : []),
       {
         "@type": "BreadcrumbList",
         "@id": `${url}#breadcrumb`,
@@ -151,11 +179,12 @@ export function articleGraph(
   },
   blog: { path: string; name: string },
 ) {
-  const url = pageUrl(input.path);
+  const locale = inLanguage(input);
+  const url = pageUrl(localePath(input.path, locale));
   if (!input.index) throw new Error(`articleGraph: ${input.path} is noindex and gets no schema`);
   const crumbs = [
-    { name: "Home", url: SITE_URL },
-    { name: blog.name, url: pageUrl(blog.path) },
+    { name: ui(locale).home, url: pageUrl(localePath("/", locale)) },
+    { name: blog.name, url: pageUrl(localePath(blog.path, locale)) },
     { name: post.title, url },
   ];
   return {
@@ -167,7 +196,7 @@ export function articleGraph(
         url,
         name: fullTitle(input),
         description: input.description,
-        inLanguage: "en",
+        inLanguage: locale,
         isPartOf: { "@id": WEBSITE_ID },
         ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
         breadcrumb: { "@id": `${url}#breadcrumb` },
@@ -183,7 +212,7 @@ export function articleGraph(
         ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
         author: { "@type": "Person", name: post.author },
         publisher: { "@id": ORG_ID },
-        inLanguage: "en",
+        inLanguage: locale,
       },
       {
         "@type": "BreadcrumbList",

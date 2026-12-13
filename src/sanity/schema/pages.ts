@@ -1,5 +1,5 @@
-// /faq, /pricing, /about and the coming-soon pages.
-import { closingCta, faqList } from "./faq";
+// /faq, /packages, /about and the coming-soon pages.
+import { closingCta, faqDataRule, faqList, structuredFaqList } from "./faq";
 import {
   list,
   obj,
@@ -32,10 +32,17 @@ export const faqPage = singleton("faqPage", "FAQ page", [
         plain("id", "Anchor"),
         str("title", "Title"),
         optional(str("short", "Short title, for the contents rail")),
-        faqList("entries", "Questions"),
+        structuredFaqList("entries", "Questions"),
       ],
       "title",
     ),
+    {
+      validation: (rule) =>
+        rule
+          .required()
+          .min(1)
+          .custom((value) => faqDataRule(value as never)),
+    },
   ),
   closingCta,
 ]);
@@ -50,7 +57,7 @@ const cell = obj(
   "note",
 );
 
-export const pricingPage = singleton("pricingPage", "Pricing", [
+export const pricingPage = singleton("pricingPage", "Packages", [
   seoField,
   str("title", "Heading"),
   txt("standfirst", "Standfirst"),
@@ -147,8 +154,8 @@ const statement = (name: string, title: string) =>
 
 export const aboutPage = singleton("aboutPage", "About page", [
   seoField,
-  str("title", "Heading"),
-  pic("heroImage", "Hero picture (decoration)"),
+  // The page opens on the vision: its line is the h1 (2026-12-12).
+  statement("vision", "Opening: the vision, the page's heading and its paragraph"),
   str("approachHeading", "Approach heading"),
   list(
     "approach",
@@ -164,11 +171,9 @@ export const aboutPage = singleton("aboutPage", "About page", [
       "title",
     ),
   ),
-  pic("missionImage", "Mission picture (decoration)"),
+  pic("missionImage", "Mission picture"),
   str("missionHeading", "Mission heading"),
   statement("mission", "Mission"),
-  str("visionHeading", "Vision heading"),
-  statement("vision", "Vision"),
   str("valuesHeading", "Values heading"),
   list(
     "values",

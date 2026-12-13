@@ -13,7 +13,7 @@ export const REVEAL_MARGIN = "0px 0px -10% 0px";
  * Everything is visible in the server HTML, and only what is still below the
  * screen once this runs gets hidden. So nothing on screen waits for JavaScript,
  * the largest paint included; if this never runs, the page simply stands; and
- * what /pricing shares with the homepage does nothing there, since this is
+ * what /packages shares with the homepage does nothing there, since this is
  * mounted here alone. Never under reduced motion.
  */
 export function ScrollReveal() {

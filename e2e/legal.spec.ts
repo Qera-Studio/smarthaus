@@ -156,6 +156,26 @@ for (const { path, heading, sections } of PAGES) {
       await expectNoEmDash(page.locator("main"));
     });
 
+    // The first heading sat straight under the opening paragraphs, as if it
+    // ended them (2026-12-12). Each section after anything stands 64px off it.
+    test("every section heading after other copy stands 64px clear of it", async ({ page }) => {
+      await page.goto(path);
+      const gaps = await page
+        .locator("article section")
+        .evaluateAll((all) =>
+          all
+            .filter((el) => el.previousElementSibling)
+            .map((el) =>
+              Math.round(
+                el.getBoundingClientRect().top -
+                  el.previousElementSibling!.getBoundingClientRect().bottom,
+              ),
+            ),
+        );
+      expect(gaps.length).toBeGreaterThan(0);
+      for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(64);
+    });
+
     test("the ToC stops at the end of the article", async ({ page }) => {
       await page.goto(path);
       if (!(await isDesktop(page))) test.skip();
@@ -267,8 +287,11 @@ for (const path of ["/privacy", "/terms"]) {
       await page.goto(path);
     });
 
-    test("stays out of search while it is a draft", async ({ page }) => {
-      await expect(page.locator('head meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    test("is in search now that it is in effect", async ({ page }) => {
+      await expect(page.locator('head meta[name="robots"]')).not.toHaveAttribute(
+        "content",
+        /noindex/,
+      );
     });
 
     test("states the confirmed registered address, email and phone", async ({ page }) => {
@@ -282,13 +305,9 @@ for (const path of ["/privacy", "/terms"]) {
       await expect(page.locator("main")).not.toContainText("The Iridium. Umm Suqeim");
     });
 
-    test("marks every unconfirmed fact as a visible placeholder", async ({ page }) => {
-      const marks = page.locator("main mark[data-placeholder]");
-      expect(await marks.count()).toBeGreaterThan(0);
-      for (const mark of await marks.all()) {
-        await expect(mark).toBeAttached();
-        expect((await mark.textContent())?.trim()).toBeTruthy();
-      }
+    test("shows no placeholder, every fact confirmed", async ({ page }) => {
+      await expect(page.locator("main h1")).toBeVisible();
+      await expect(page.locator("main mark[data-placeholder]")).toHaveCount(0);
     });
   });
 }
@@ -298,8 +317,30 @@ test.describe("/privacy says what the build does", () => {
     await page.goto("/privacy");
   });
 
-  test("prints version 0.6.0-draft", async ({ page }) => {
-    await expect(page.locator("main")).toContainText("0.6.0-draft");
+  test("prints version 1.1.0", async ({ page }) => {
+    await expect(page.locator("main")).toContainText("1.1.0");
+  });
+
+  test("lists the chat box's Meta, Upstash and Anthropic among the providers in use", async ({
+    page,
+  }) => {
+    const current = page.getByRole("table", { name: /currently processing/i });
+    const planned = page.getByRole("table", { name: /planned but not yet/i });
+    for (const name of ["Meta (WhatsApp Business Platform)", "Upstash", "Anthropic (Claude)"]) {
+      await expect(current.getByRole("rowheader", { name })).toHaveCount(1);
+      await expect(planned.getByRole("rowheader", { name })).toHaveCount(0);
+    }
+  });
+
+  test("says how long chats are kept, and that a person answers every message", async ({
+    page,
+  }) => {
+    const main = page.locator("main");
+    await expect(main).toContainText(
+      "kept on our chat server for seven days after the last message",
+    );
+    await expect(main).toContainText("a person reads and answers every message");
+    await expect(main).toContainText("Chats in the chat box");
   });
 
   test("lists Resend among the providers in use, and not among the planned ones", async ({

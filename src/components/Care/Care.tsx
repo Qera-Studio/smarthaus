@@ -5,12 +5,10 @@ import styles from "./Care.module.scss";
 /**
  * The annual maintenance section, directly below the Process stack.
  *
- * Laid out as the contact page's Location block: a title on the left, two equal
- * panels on the right, the row sizing both so neither can outgrow the other.
- * There the panels are a photograph and a card; here they are two cards.
- *
- * A centred lead-in sits above the rule — the one scene on the homepage that
- * names the failure Premium Care is sold against.
+ * The lead-in on the left, the one scene on the homepage that names the
+ * failure Premium Care is sold against, and the packages on the right under
+ * their own title. The packages' title stood alone in a left column until
+ * 2026-12-12 (the design review: a heading with nothing under it).
  *
  * Heading is h2: sibling of the other homepage sections, not a subsection.
  *
@@ -37,7 +35,7 @@ export async function Care() {
         </p>
       </div>
 
-      <div className={styles.row}>
+      <div className={styles.offer}>
         <h3 className={styles.title} id="care" data-reveal="" data-reveal-words="">
           <Words text={care.packagesHeading} />
         </h3>

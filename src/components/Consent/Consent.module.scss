@@ -34,10 +34,6 @@
     // is achromatic: it reads as the same ink, dimmed.
     --consent-ink-muted: #{rgba($brown-100, 0.7)};
     --consent-border: #{rgba($brown-100, 0.16)};
-    // Desktop width of the BANNER. The brief's guidance is that the body reads
-    // on one or two lines at roughly this measure; widened from 460px so the
-    // three controls fit on a single row (see .actions).
-    --consent-size: 560px;
     // The panel is wider than the banner rather than taller. It carries two
     // category rows whose copy runs to three paragraphs, and at the banner's
     // measure that stacked up into a column tall enough to need scrolling on a
@@ -63,7 +59,6 @@
     // page; it does not own it.
     z-index: var(--z-overlay);
 
-    inline-size: min(var(--consent-size), calc(100vw - var(--consent-inset) * 2));
     // Never taller than the viewport: the Analytics row runs to three
     // paragraphs and on a short landscape phone the panel would otherwise
     // overflow off-screen with no way to reach the buttons.
@@ -184,11 +179,29 @@
     inline-size: min(var(--consent-panel-size), calc(100vw - var(--consent-inset) * 2));
   }
 
+  // From lg the banner is a slim bar across the foot of the screen, the words
+  // on the start side and the three buttons on the end (design review,
+  // 2026-12-12: the 560px card was about 250px tall). Below lg it already
+  // spans the width above the nav bar. The wording and the three choices are
+  // the consent deck's, unchanged.
+  @include bp-lg {
+    .consent:not([data-expanded]):not([data-standalone]) {
+      inset-inline-end: var(--consent-inset);
+    }
+
+    .inner:has(> .banner) {
+      padding-block: $space-4;
+    }
+  }
+
   // The preferences page renders the same component in flow rather than
   // floating: there is nothing to dismiss and nothing to overlap.
   .consent[data-standalone] {
     position: static;
     z-index: auto;
+    // In flow, over nothing, so no shadow: it read as a heavy smudge under
+    // the card (design review, 2026-12-12).
+    box-shadow: none;
     inline-size: 100%;
     max-block-size: none;
     // Unbounded here, so nothing needs clipping and nothing needs to shrink:
@@ -229,6 +242,42 @@
     gap: $space-3;
     // Anchor for the dev dismiss button below.
     position: relative;
+
+    // The bar's one row from lg: words, then the buttons.
+    @include bp-lg {
+      flex-direction: row;
+      align-items: center;
+      gap: $space-8;
+    }
+  }
+
+  // The heading, the sentence and the link as one run of text: three blocks
+  // stacked were most of the old card's height.
+  .bannerText {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-size: var(--font-size-sm);
+    line-height: $line-height-relaxed;
+
+    // Inline, at its own card size and leading: the heading system holds
+    // every heading on the site to a role (e2e/headings.spec.ts).
+    .heading {
+      display: inline;
+      margin-inline-end: $space-2;
+    }
+
+    .body {
+      display: inline;
+    }
+
+    .link {
+      display: inline;
+      margin-inline-start: $space-2;
+    }
+
+    .reAsk {
+      margin-block-end: $space-2;
+    }
   }
 
   // The development-only dismiss control. See ConsentShell for why it exists
@@ -277,10 +326,7 @@
   // --- Copy -----------------------------------------------------------------
 
   .heading {
-    font-size: var(--font-size-lg);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(card);
   }
 
   // Keep the banner's heading clear of the dev dismiss button in the same
@@ -296,9 +342,7 @@
   }
 
   .panelHeading {
-    font-size: var(--font-size-md);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-snug;
+    @include heading(card);
   }
 
   .body {
@@ -319,23 +363,17 @@
 
   // "How we use cookies".
   //
-  // No underline. Normally I would argue the other way — an unstyled link
-  // inside body copy relies on colour alone to signal it is a link, which is a
-  // 1.4.1 problem. It is fine here because this link is not inside a sentence:
-  // it sits on its own line as the last element of the banner, with nothing
-  // around it to be confused with, so its position is the affordance. The
-  // underline returns on hover and the focus ring is unaffected, so neither
-  // pointer nor keyboard users lose the cue.
+  // "How we use cookies". Underlined: since 2026-12-12 it ends the banner's
+  // one run of text, and inside a sentence colour alone does not mark a link
+  // (WCAG 1.4.1, axe's link-in-text-block).
   .link {
-    align-self: flex-start;
     font-size: var(--font-size-sm);
     color: var(--consent-ink-muted);
-    text-decoration-line: none;
+    text-decoration-line: underline;
     text-underline-offset: 3px;
 
     &:hover {
       color: var(--consent-ink);
-      text-decoration-line: underline;
     }
 
     // The default focus ring is brown-600, which is nearly invisible on this
@@ -347,7 +385,7 @@
 
   // All three controls on one row.
   //
-  // `nowrap`, which is why --consent-size went to 560px: the point of putting
+  // `nowrap`: the point of putting
   // "Choose what to share" on the same line as the two decisions is that it
   // cannot wrap to a line of its own, where a control on its own row reads as
   // a heavier, more deliberate step than the two above it.
@@ -357,6 +395,13 @@
     align-items: stretch;
     gap: $space-2;
     margin-block-start: $space-2;
+
+    // In the bar's row: wide enough that Accept and Decline, sharing what
+    // Choose what to share leaves, each hold their label on one line.
+    @include bp-lg {
+      flex: 0 0 32rem;
+      margin-block-start: 0;
+    }
   }
 
   // Accept and Decline. ONE class for both, and that is the point.
@@ -442,23 +487,27 @@
     @include focus-ring(var(--consent-ink));
   }
 
-  // Below the banner's own measure there is not room for three controls side
-  // by side, so they wrap. "Choose what to share" is given the full row rather
-  // than being left to trail after one of the decisions: a half-width third
-  // control next to a full-width one is the visual hierarchy this was trying to
-  // avoid, and on a wrapped layout it would also be the widest target on the
-  // row. Order is preserved, so it still comes last.
-  // $bp-md, not $bp-sm: below lg the card spans the viewport between the nav's
-  // insets, so on a 390px phone the row has about 326px for three controls.
-  // "Accept analytics" alone needs most of a third of that, and measured on the
-  // iPhone project the three-across row broke the labels onto three lines each.
+  // A phone: the three in one row of equal thirds (2026-12-12), each label
+  // on two lines at most, so the banner is not a card with a control on a row
+  // of its own (the wrap this replaced gave "Choose what to share" the full
+  // second row, the heavier step the rule above is there to avoid). Equal
+  // thirds keep Accept and Decline the same size; the third stays quieter by
+  // its fill and ink alone. The inline padding is 8px so "Accept analytics"
+  // and "Choose what to share" break once rather than twice.
   @include bp-max($bp-md) {
     .actions {
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .action,
+    .customise {
+      padding-inline: $space-2;
     }
 
     .customise {
-      flex: 1 0 100%;
+      white-space: normal;
+      text-wrap: balance;
     }
   }
 
@@ -539,9 +588,7 @@
   }
 
   .rowLabel {
-    font-size: var(--font-size-base);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
+    @include heading(minor);
   }
 
   .rowText {
@@ -591,6 +638,11 @@
   //
   // The 2px inner gap is on purpose: the knob reads as a block that slides
   // within a frame rather than a dot floating in a capsule.
+  //
+  // Square kept when the design review (2026-12-12) found these unfinished:
+  // what read unfinished was the grey, a half-strength knob in a half-strength
+  // frame, and the Essential one faded to grey on top. Now the frame is drawn
+  // firm, off is an empty knob and on a filled track.
   .switch {
     appearance: none;
     // 52x30 visual, with a 44px hit area added below on coarse pointers. The
@@ -603,8 +655,8 @@
     border-radius: 0;
     border-style: solid;
     border-width: 1px;
-    border-color: #{rgba($brown-100, 0.45)};
-    background-color: #{rgba($brown-100, 0.08)};
+    border-color: #{rgba($brown-100, 0.7)};
+    background-color: transparent;
     position: relative;
 
     transition-property: background-color, border-color;
@@ -613,13 +665,12 @@
 
     // The knob. Square, inset 3px from the frame on every edge.
     //
-    // Muted when off, full-strength when on. A bright knob in the off position
+    // Empty when off, solid when on. A bright filled knob in the off position
     // reads as an active control — the eye takes the brightest thing in the
     // widget as the "on" signal and the position as secondary, so a light knob
-    // on the left says "on, and something else is off". Position AND value both
-    // have to change, or the state is ambiguous at a glance. This also means
-    // the control is not relying on position alone, which matters for anyone
-    // reading it at low vision or on a small screen.
+    // on the left says "on, and something else is off". Position AND fill both
+    // change, so the state is never read from position alone, which matters
+    // for anyone reading it at low vision or on a small screen.
     &::after {
       content: "";
       position: absolute;
@@ -627,9 +678,13 @@
       inset-inline-start: 3px;
       inline-size: 22px;
       block-size: 22px;
+      box-sizing: border-box;
       border-radius: 0;
-      background-color: #{rgba($brown-100, 0.45)};
-      transition-property: translate, background-color;
+      border-style: solid;
+      border-width: 1px;
+      border-color: #{rgba($brown-100, 0.7)};
+      background-color: transparent;
+      transition-property: translate, background-color, border-color;
       transition-duration: var(--duration-fast);
       transition-timing-function: var(--ease-out);
     }
@@ -639,10 +694,12 @@
       border-color: #{$brown-100};
     }
 
-    // Logical translate, so the knob travels toward the end edge in RTL too.
-    // 52 - 22 - 3 - 3 = 24, less the two 1px borders.
+    // Toward the end edge, which is the left in Arabic (translate has no
+    // logical form, so the sign turns it). 52 - 22 - 3 - 3 = 24, less the two
+    // 1px borders.
     &:checked::after {
-      translate: 22px 0;
+      translate: calc(22px * var(--inline-sign)) 0;
+      border-color: var(--color-bg-inverse-strong);
       background-color: var(--color-bg-inverse-strong);
     }
 
@@ -650,8 +707,10 @@
     // correct HERE, because it truly is not interactive — which is the opposite
     // of a greyed-out Decline, where the same treatment would be a dark
     // pattern.
+    // At 0.55 it went grey and looked broken; at 0.75 it still steps back
+    // from the live switch above it, and "Always on" says why.
     &:disabled {
-      opacity: 0.55;
+      opacity: 0.75;
     }
 
     // WCAG 2.2 · 2.5.8. The visual control is 52x30, so on a touch device the
@@ -678,6 +737,7 @@
     @media (forced-colors: active) {
       &::after {
         forced-color-adjust: none;
+        border-color: GrayText;
         background-color: GrayText;
       }
 
@@ -686,6 +746,7 @@
       }
 
       &:checked::after {
+        border-color: Highlight;
         background-color: Highlight;
       }
     }

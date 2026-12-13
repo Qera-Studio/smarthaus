@@ -1,5 +1,5 @@
+import { faqData } from "../../lib/faq-data";
 import type { FaqCategory } from "../../sanity/types";
-import { plainAnswer } from "./FaqAccordion";
 import { JsonLd } from "../Schema";
 
 /**
@@ -7,8 +7,9 @@ import { JsonLd } from "../Schema";
  * question cannot exist in the schema but not on the page, which is the
  * mismatch Google treats as a spam signal.
  *
- * Rendered by /contact, from its questions. /faq has none yet: its forty
- * questions are about 11.5 KB against SEO System §9's 4 KB (docs/updates/2.1.0.md).
+ * Rendered by /contact, from its questions, and by /faq from the ones ticked
+ * for it in the Studio: all forty come to about 11.5 KB against SEO System
+ * §9's 4 KB (FAQ_DATA_BUDGET in src/lib/faq-data.ts).
  *
  * WHY IT IS GATED (a page renders it only while it is in search):
  *
@@ -23,20 +24,5 @@ import { JsonLd } from "../Schema";
  * answer engine to repeat.
  */
 export function FaqSchema({ categories }: { categories: readonly FaqCategory[] }) {
-  const schema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: categories.flatMap((category) =>
-      category.entries.map((entry) => ({
-        "@type": "Question",
-        name: entry.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: plainAnswer(entry),
-        },
-      })),
-    ),
-  };
-
-  return <JsonLd data={schema} />;
+  return <JsonLd data={faqData(categories.flatMap((category) => category.entries))} />;
 }

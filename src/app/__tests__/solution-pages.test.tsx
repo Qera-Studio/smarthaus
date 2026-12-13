@@ -7,7 +7,10 @@ import { renderMarkup, renderServer } from "../../__tests__/helpers/server";
 import { INDEXABLE_ROBOTS, NOINDEX_ROBOTS } from "../../lib/metadata";
 import { getDoc } from "../../sanity/fetch";
 import { SOLUTION_SLUGS } from "../../sanity/content";
-import SolutionRoute, { generateMetadata, generateStaticParams } from "../solutions/[slug]/page";
+import SolutionRoute, {
+  generateMetadata,
+  generateStaticParams,
+} from "../[lang]/solutions/[slug]/page";
 
 /**
  * /solutions/<id>: one page per solution with a document (2026-11-15), all
@@ -24,7 +27,7 @@ beforeEach(() => {
 
 // The enquiry form imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../contact/actions", () => ({
+jest.mock("../[lang]/contact/actions", () => ({
   submitEnquiry: jest.fn(),
   submitShortEnquiry: jest.fn(),
   submitHeroLead: jest.fn(),
@@ -68,7 +71,7 @@ describe("/solutions/[slug]", () => {
       const meta = await generateMetadata(params(slug));
       expect(meta.title).toBe(page.seo.title);
       expect(meta.description).toBe(page.seo.description);
-      expect(meta.alternates).toEqual({ canonical: `/solutions/${slug}` });
+      expect(meta.alternates).toMatchObject({ canonical: `/solutions/${slug}` });
       expect(meta.robots).toEqual(INDEXABLE_ROBOTS);
     },
   );
@@ -93,7 +96,7 @@ describe("/solutions/[slug]", () => {
 
   it("names itself as canonical and og:url", async () => {
     const meta = await generateMetadata(params("cameras"));
-    expect(meta.alternates).toEqual({ canonical: "/solutions/cameras" });
+    expect(meta.alternates).toMatchObject({ canonical: "/solutions/cameras" });
     expect(meta.openGraph).toMatchObject({ url: "/solutions/cameras" });
   });
 
@@ -161,9 +164,33 @@ describe("/solutions/[slug]", () => {
 
   it("describes a page in search as a page of the site, with a breadcrumb", async () => {
     const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params("cameras"))));
-    expect(graph!["@graph"].map((node) => node["@type"])).toEqual(["WebPage", "BreadcrumbList"]);
+    expect(graph!["@graph"].map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "Service",
+      "BreadcrumbList",
+    ]);
     expect(graph!["@graph"][0]).toMatchObject({
       url: "https://smarthaus.ae/solutions/cameras",
     });
+  });
+
+  it("names the service the page offers in its own heading and lede, from the business, in Dubai", async () => {
+    const html = await renderMarkup(await SolutionRoute(params("cameras")));
+    const [graph] = jsonLd(html);
+    const [page, service] = graph!["@graph"];
+    expect(service).toEqual({
+      "@type": "Service",
+      "@id": "https://smarthaus.ae/solutions/cameras#service",
+      name: CAMERAS.title,
+      description: CAMERAS.lede,
+      url: "https://smarthaus.ae/solutions/cameras",
+      provider: { "@id": "https://smarthaus.ae/#organization" },
+      areaServed: { "@type": "City", name: "Dubai" },
+    });
+    expect(page).toMatchObject({ mainEntity: { "@id": service!["@id"] } });
+    // Schema must match what the page shows (SEO System §9).
+    const text = html.replaceAll("&amp;", "&").replaceAll("&#x27;", "'");
+    expect(text).toContain(`>${CAMERAS.title}</h1>`);
+    expect(text).toContain(CAMERAS.lede);
   });
 });

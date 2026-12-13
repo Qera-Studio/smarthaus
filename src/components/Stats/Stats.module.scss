@@ -1,13 +1,20 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
+// Registered so it animates as a number and rests at 1 (see .char below).
+@property --stats-fill {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 @layer components {
-  // The enquiry's section pattern (HomeEnquiry.module.scss has the reasoning
-  // for each value): a rule across the top with 96px above it, title on the
-  // left half, content on the right half from lg, stacked below it.
+  // A rule across the top with 96px above it, as the enquiry's sections; the
+  // title and its line, then the figures as a block of their own, 96px under
+  // them from lg (Shivanshu, 2026-12-12).
   .stats {
     display: grid;
-    gap: $space-10;
+    gap: $space-16;
     margin-block-start: $space-24;
     padding-block: $space-3 $space-24;
     border-block-start-style: solid;
@@ -15,58 +22,108 @@
     border-block-start-color: var(--color-border);
 
     @include bp-lg {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: $space-12;
+      gap: $space-24;
       padding-block-start: $space-4;
     }
   }
 
-  .heading {
-    font-size: var(--type-h3);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
-    color: var(--color-text-primary);
-    text-wrap: balance;
+  // The title on the left half and its line on the right from lg, the house
+  // pattern (About's); stacked on a phone.
+  .intro {
+    display: grid;
+    gap: $space-6;
 
     @include bp-lg {
-      font-weight: $font-weight-regular;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: $space-8;
     }
   }
 
-  // Two equal columns at every width, and equal rows: 1fr rows make the
-  // tallest card set the height of all four.
+  .heading {
+    @include heading(section);
+    color: var(--color-text-primary);
+    text-wrap: balance;
+  }
+
+  // Large and regular, against the title's medium.
+  .statement {
+    font-size: var(--type-h2);
+    font-weight: $font-weight-regular;
+    line-height: $line-height-snug;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+
+  // The fill (Shivanshu, 2026-12-12): each character at 25% until the line's
+  // progress reaches it, then full over its own step, in reading order.
+  // --stats-fill runs 0 to 1 as the line rises from the foot of the screen
+  // to its middle; sibling-index() and sibling-count() place each character
+  // on that run. Wherever the fill cannot run (no scroll timelines or sibling
+  // counts, reduced motion, forced colours) the line is simply whole.
+  // Registered at the top of the file: @property is not allowed in a layer.
+  // The inset is zeroed, or it takes html's scroll-padding (globals.scss) and
+  // the fill runs late by the nav's height, and on a phone the consent's.
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    @supports (animation-timeline: view()) and (width: calc(sibling-index() * 1px)) {
+      .statement {
+        animation-name: stats-fill;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view(block 0px);
+        animation-range: cover 10% cover 50%;
+      }
+
+      .char {
+        opacity: clamp(
+          0.25,
+          0.25 + 0.75 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
+          1
+        );
+      }
+    }
+  }
+
+  @keyframes stats-fill {
+    from {
+      --stats-fill: 0;
+    }
+
+    to {
+      --stats-fill: 1;
+    }
+  }
+
+  // Large type with nothing round it (Shivanshu, 2026-12-12): two by two on
+  // a phone; from lg one row, the first figure on the start edge and the last
+  // on the end edge, the space between them shared.
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
-    // 16px between cards at every width (2026-10-28; it was 32 from lg).
-    gap: $space-4;
+    gap: $space-10 $space-6;
     margin: 0;
     padding: 0;
     list-style: none;
+
+    @include bp-lg {
+      display: flex;
+      justify-content: space-between;
+      gap: $space-8;
+    }
   }
 
-  // One shade darker than the canvas (brown-100), at half strength. Text
-  // stays brown-900 on this, 13.4:1.
-  //
-  // A minimum height, not an aspect ratio: aspect-ratio sizes each card from
-  // its own width and content, which overrode the equal rows on a phone (one
-  // card 20px taller) and clipped a long label. The rows alone set height.
   .card {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: $space-6;
-    min-block-size: clamp(#{$space-32}, 18vw, #{$space-32 * 2});
-    padding: clamp(#{$space-4}, 2vw, #{$space-6});
-    background-color: rgba($brown-200, 0.5);
+    gap: $space-3;
   }
 
+  // The figure is the section's type: the display size, regular against the
+  // headings' medium, so its size alone carries it.
   .value {
-    font-size: var(--type-h3);
-    font-weight: $font-weight-medium;
-    line-height: $line-height-tight;
+    font-size: var(--type-display);
+    font-weight: $font-weight-regular;
+    line-height: 1;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     color: var(--color-text-primary);
   }
@@ -109,9 +166,10 @@
   }
 
   .label {
-    font-size: var(--type-body-lg);
+    max-inline-size: 22ch;
+    font-size: var(--type-body);
     line-height: $line-height-snug;
-    color: var(--color-text-primary);
+    color: var(--color-text-secondary);
     text-wrap: pretty;
   }
 }

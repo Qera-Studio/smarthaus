@@ -1,23 +1,25 @@
 import { getHomePage } from "../../sanity/content";
-import { Button } from "../Button";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { Words } from "../Words";
-import { PROTOCOLS, PROTOCOLS_LABEL } from "./protocols";
+import { PROTOCOLS } from "./protocols";
 import styles from "./Connectivity.module.scss";
 
 const DIR = "/landing/connectivity";
 
 /**
  * The standards Smarthaus installs, under the figures (Figma 4914:839, built
- * 2026-11-16): a heading, a line and the site-visit button over a brown
- * ground, and the six marks along its foot.
+ * 2026-11-16): a heading and a line over a brown ground, and the six marks
+ * under them. Its site-visit button went on 2026-12-12: the homepage had
+ * eight, and the buyers here dislike pressure (the design review).
  *
  * The ground is Figma's own export (bg.svg), baked to a picture and painted
  * by the stylesheet. The Figma's Dither effect over it was built and dropped
  * the same day, at Shivanshu's call: nothing else on the site is dithered.
  */
 export async function Connectivity() {
-  const { connectivity } = await getHomePage();
-  const { heading, lead, cta } = connectivity;
+  const [{ connectivity }, locale] = await Promise.all([getHomePage(), requestLocale()]);
+  const { heading, lead } = connectivity;
   return (
     <section className={styles.section} aria-labelledby="connectivity" data-ground="dark">
       <div className={styles.copy}>
@@ -27,12 +29,9 @@ export async function Connectivity() {
         <p className={styles.lead} data-reveal="">
           {lead}
         </p>
-        <Button href="/contact" variant="inverse" size="sm">
-          {cta}
-        </Button>
       </div>
 
-      <ul className={styles.marks} aria-label={PROTOCOLS_LABEL}>
+      <ul className={styles.marks} aria-label={ui(locale).protocols}>
         {PROTOCOLS.map((protocol) => (
           <li key={protocol.name} data-reveal="">
             {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG, which next/image would only wrap */}

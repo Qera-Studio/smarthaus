@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { usePage } from "../../lib/use-page";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./Nav.module.scss";
 import { latestEntry } from "@/lib/observer";
@@ -60,6 +61,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   // over the page it opened (found 2026-11-15). Set while rendering, React's
   // way to follow a value, rather than in an effect a frame later.
   const pathname = usePathname();
+  const { t } = usePage();
   const [menuPath, setMenuPath] = useState(pathname);
   if (pathname !== menuPath) {
     setMenuPath(pathname);
@@ -68,8 +70,11 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   // True once the footer covers FOOTER_HIDE_RATIO of the viewport.
   const [atFooter, setAtFooter] = useState(false);
   // From lg up the links are always on show in the bar, so the panel is never
-  // a disclosure and must never be inert. Below lg it starts closed.
-  const [isDesktop, setIsDesktop] = useState(false);
+  // a disclosure and must never be inert. Below lg it starts closed. Unknown
+  // (null) until measured: the server cannot know the width, and a panel
+  // rendered inert there left the desktop's links unreachable without
+  // JavaScript (found 2026-12-04). The stylesheet hides it below lg instead.
+  const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -83,7 +88,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   // Set by a click that moves between the links and the solutions, so focus
   // follows it once the side it lands on is no longer inert.
   const focusAfterSub = useRef(false);
-  // Set while Escape hands focus back to the Solutions link, so that focus
+  // Set while Escape hands focus back to the Solutions button, so that focus
   // does not open the menu it has just closed.
   const returningFocus = useRef(false);
 
@@ -251,8 +256,8 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     };
   }, [isDesktop]);
 
-  // Escape closes the Solutions menu and hands focus back to its link; a tap
-  // outside it closes it too, as it does the phone menu.
+  // Escape closes the Solutions menu and hands focus back to its button; a
+  // tap outside it closes it too, as it does the phone menu.
   useEffect(() => {
     if (!menu) return;
     const zone = headerRef.current?.querySelector<HTMLElement>("[data-menu-zone]");
@@ -261,7 +266,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
       setMenu(false);
       // Focus events are synchronous, so the flag covers exactly this one.
       returningFocus.current = true;
-      zone?.querySelector<HTMLElement>(":scope > a")?.focus();
+      zone?.querySelector<HTMLElement>(":scope > button")?.focus();
       returningFocus.current = false;
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -278,48 +283,47 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
 
   // The panel is out of the tab order and the accessibility tree while it is
   // shut. It is server markup inside the links, so it is reached by selector;
-  // the Solutions link says whether its menu is open, on either side of lg.
+  // the Solutions button says whether its menu is open, on either side of lg.
   useEffect(() => {
     const zone = headerRef.current?.querySelector<HTMLElement>("[data-menu-zone]");
     zone?.querySelector("[data-menu-panel]")?.toggleAttribute("inert", !menu);
     zone
-      ?.querySelector(":scope > a")
+      ?.querySelector(":scope > button")
       ?.setAttribute("aria-expanded", String(isDesktop ? Boolean(menu) : sub));
   }, [menu, sub, isDesktop]);
 
   // Focus follows a move between the links and the solutions on a phone: to
-  // Back on the way in, to the Solutions link on the way out.
+  // Back on the way in, to the Solutions button on the way out.
   useEffect(() => {
     if (!focusAfterSub.current) return;
     focusAfterSub.current = false;
     if (sub) backRef.current?.focus();
-    else headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > a")?.focus();
+    else headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > button")?.focus();
   }, [sub]);
 
-  // The Solutions link itself. On a phone it opens the solutions in place of
-  // the links rather than leaving the page; from lg on a screen with no hover,
-  // the first tap opens the panel and the second follows the link. Without
-  // JavaScript it is a plain link either way. A link in the panel closes it.
-  // One listener on the header for every link click, Enter included.
+  // The Solutions button. It goes nowhere (Shivanshu, 2026-11-30): on a
+  // phone it shows the solutions in place of the links; from lg it opens the
+  // panel if it is shut, for a tap on a screen with no hover, or Enter or
+  // Space after Escape, and does nothing if it is open, so a second tap or a
+  // click under the hover leaves it open. A click with no pointer (detail 0)
+  // is the keyboard's, shown at once. A link in the panel closes it. One
+  // listener on the header for every click.
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
     const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest("a");
-      if (!link) return;
-      if (link.closest("[data-menu-panel]")) {
+      const target = event.target as Element;
+      if (target.closest("[data-menu-panel] a")) {
         setMenu(false);
         return;
       }
-      if (!link.parentElement?.hasAttribute("data-menu-zone")) return;
+      if (!target.closest("[data-menu-zone] > button")) return;
       if (!isDesktop) {
-        event.preventDefault();
         focusAfterSub.current = true;
         setSubUsed(true);
         setSub(true);
-      } else if (!menu && window.matchMedia("(hover: none)").matches) {
-        event.preventDefault();
-        setMenu("hover");
+      } else if (!menu) {
+        setMenu(event.detail === 0 ? "focus" : "hover");
       }
     };
     header.addEventListener("click", onClick);
@@ -375,6 +379,22 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
           e2e/keyboard.spec.ts). Neither band's layout depends on this order:
           both place every piece by grid row and column (Nav.module.scss).
         */}
+        {/*
+          From lg, the capsule's frame and shadow: two halves that slide in
+          with the shrink while the bar's own box stays still, so shrinking
+          shifts nothing in layout (Nav.module.scss, "The shrink, without
+          layout"). Drawing only.
+        */}
+        <span
+          className={`${styles.frame} ${styles.frameStart}`}
+          data-nav-frame="start"
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.frame} ${styles.frameEnd}`}
+          data-nav-frame="end"
+          aria-hidden="true"
+        />
         <span className={styles.brandMark}>{brandMark}</span>
         <span className={styles.brandFull}>{brandFull}</span>
 
@@ -391,7 +411,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
         <div
           id={panelId}
           className={styles.panel}
-          inert={(!isDesktop && !open) || undefined}
+          inert={(isDesktop === false && !open) || undefined}
           // A menu closed on the solutions opens next time on the links. Once
           // it has finished closing, so the swap back is never seen.
           onTransitionEnd={(event) => {
@@ -418,7 +438,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M15 6l-6 6 6 6" />
                   </svg>
-                  Back
+                  {t.back}
                 </button>
                 {subUsed && solutions}
               </div>
@@ -427,7 +447,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
               <nav
                 ref={linksRef}
                 className={styles.panelLinks}
-                aria-label="Primary"
+                aria-label={t.nav.primary}
                 inert={(!isDesktop && sub) || undefined}
               >
                 {links}
@@ -444,7 +464,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
             className={styles.toggle}
             aria-expanded={open}
             aria-controls={panelId}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             onClick={() => setOpen((isOpen) => !isOpen)}
           >
             {/* Three lines that rotate into an X — see Nav.module.scss. */}

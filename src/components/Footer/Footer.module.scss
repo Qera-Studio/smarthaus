@@ -64,28 +64,62 @@
     // Longhands, not the `padding` shorthand: the top is its own value and a
     // shorthand would hide that behind a four-value list.
     padding-block-start: var(--space-12); // 48px
-    // Plus the consent banner while it shows (--consent-block-size, published
-    // by ConsentShell). The footer is the end of the page, so without this
-    // there is nothing left to scroll and its last links stay under the
-    // banner: measured entirely hidden when tabbed to on a phone (WCAG 2.4.11).
-    // Here and not on body, so the added room is the footer's dark ground.
-    padding-block-end: calc(var(--space-6) + var(--consent-block-size, 0px));
+    padding-block-end: var(--space-6);
     padding-inline: var(--space-6);
     color: var(--footer-ink);
 
-    // Below lg the banner also lifts the back-to-top button above itself
-    // (ScrollToTop.module.scss), which puts the button over this footer's last
-    // row: "Sitemap" was measured entirely hidden behind it. Reserve the whole
-    // stack, bar and banner and button, from the same tokens the button uses
-    // to position itself, so the two cannot drift.
-    @include bp-max($bp-lg) {
-      :global(body):has([aria-label="Cookie preferences"]) & {
-        padding-block-end: calc(
-          var(--space-6) + var(--nav-bar-block-size) + var(--nav-float-inset) * 3 +
-            env(safe-area-inset-bottom) + var(--consent-block-size, 22rem) +
-            var(--scroll-top-block-size)
+    // How far up the screen the consent banner reaches while it shows: its
+    // height (--consent-block-size, published by ConsentShell) and the inset
+    // it floats at (--consent-inset, Consent.module.scss). The footer is the
+    // end of the page, so with nothing left to scroll its last links would
+    // stay under the banner: measured entirely hidden when tabbed to on a
+    // phone (WCAG 2.4.11). .wordmarkWrap makes the room.
+    :global(body):has([data-consent-banner]) & {
+      // From lg the banner is a bar across the whole foot (2026-12-12) and the
+      // back-to-top button stands on it, so the reach is the bar, its inset,
+      // and the button with its 16px step.
+      --footer-banner-reach: calc(
+        var(--consent-block-size, 0px) + var(--space-6) + var(--space-4) +
+          var(--scroll-top-block-size)
+      );
+
+      // Below lg the banner also lifts the back-to-top button above itself
+      // (ScrollToTop.module.scss), which puts the button over this footer's
+      // last row: "Sitemap" was measured entirely hidden behind it. The reach
+      // is the whole stack, bar and banner and button, from the same tokens
+      // the button uses to position itself, so the two cannot drift.
+      @include bp-max($bp-lg) {
+        --footer-banner-reach: calc(
+          var(--nav-bar-block-size) + var(--nav-float-inset) * 3 + env(safe-area-inset-bottom) +
+            var(--consent-block-size, 22rem) + var(--scroll-top-block-size)
         );
       }
+    }
+
+    // The chat's corner, the launcher or before the script the WhatsApp
+    // square, floats above back-to-top at every scroll position, banner or
+    // not (ChatBox.module.scss): "Cookie preferences" was measured under the
+    // launcher on a phone. Its top, from the tokens it is placed by; the
+    // wordmark's room is the larger of the two reaches.
+    :global(body):has([data-chat]) & {
+      --footer-chat-reach: calc(
+        var(--space-6) + var(--scroll-top-block-size) + var(--space-2) +
+          var(--chat-launcher-block-size)
+      );
+
+      @include bp-max($bp-lg) {
+        --footer-chat-reach: calc(
+          var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
+            var(--scroll-top-block-size) + var(--space-2) + var(--chat-launcher-block-size)
+        );
+      }
+    }
+
+    // The banner lifts the corner one step above back-to-top, at every width.
+    :global(body):has([data-chat]):has([data-consent-banner]) & {
+      --footer-chat-reach: calc(
+        var(--footer-banner-reach) + var(--space-2) + var(--chat-launcher-block-size)
+      );
     }
 
     // Below lg the footer's own gutter is redundant: body already applies the
@@ -213,6 +247,46 @@
     @media (max-width: #{$bp-lg - 1px}) {
       grid-template-columns: 1fr;
       gap: var(--space-10);
+    }
+
+    // From lg, Ask your AI starts where the link columns start, its foot level
+    // with the contact block's (Shivanshu, 2026-12-12), so the two share a row: .left
+    // hands its three groups to this grid, and the link columns span the two
+    // rows above, which are taller than they are (286px to 249px at 1440).
+    // The gaps are .left's own, so nothing on the left moves.
+    @include bp-lg {
+      grid-template-areas:
+        "brand nav"
+        "newsletter nav"
+        "contact ask";
+
+      > .left {
+        display: contents;
+      }
+
+      .brand {
+        grid-area: brand;
+      }
+
+      .newsletter {
+        grid-area: newsletter;
+      }
+
+      .contact {
+        grid-area: contact;
+      }
+
+      > .right {
+        grid-area: nav;
+      }
+
+      // Its foot on the contact block's, so its marks sit level with the
+      // social chips (Shivanshu, 2026-12-12; its top level with the contact
+      // heading's before that, the same day).
+      > .ask {
+        grid-area: ask;
+        align-self: end;
+      }
     }
   }
 
@@ -559,6 +633,53 @@
     @include focus-ring(var(--footer-focus), 2px);
   }
 
+  // --- Top right: Ask your AI ----------------------------------------------
+
+  // The contact heading over the assistants' marks. Its gap, with the
+  // heading's own margin, is the contact block's from heading to first line.
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+
+    .socials {
+      margin-block-start: 0;
+    }
+  }
+
+  // The social chips' size and tap area, drawn in the headings' ink, mark and
+  // square edge alike (Shivanshu, 2026-12-12, after brown-600 and brown-200
+  // the same day): brown-100, 16.56:1 on this ground, where an icon and a
+  // control's edge need 3:1 (WCAG 1.4.11). Already at full ink, so a pointer
+  // or focus fills the square instead, the social chips' look with the
+  // footer's ground for its mark.
+  .askChip {
+    --footer-ask-edge: 1px;
+
+    background-color: transparent;
+    border-style: solid;
+    border-width: var(--footer-ask-edge);
+    border-color: var(--footer-ink);
+    color: var(--footer-ink);
+    transition-property: color, background-color;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--footer-ink);
+      color: var(--color-bg-inverse-strong);
+    }
+
+    // The tap area is measured from inside the edge, so it reaches out by the
+    // edge as well: without this it was 42px, not 44 (found 2026-12-12).
+    @media (pointer: coarse) {
+      &::before {
+        inset: calc(
+          (var(--footer-chip-size) - var(--size-touch-target)) / 2 - var(--footer-ask-edge)
+        );
+      }
+    }
+  }
+
   // --- Footer bottom -------------------------------------------------------
 
   .bottom {
@@ -612,14 +733,38 @@
     @include focus-ring(var(--footer-focus), 2px);
   }
 
-  .credit {
+  // The row's end: the language toggle, then the credit.
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
     justify-self: end;
-    // The one full-strength element in a row that is otherwise 60%.
-    color: var(--footer-ink);
 
     @media (max-width: #{$bp-lg - 1px}) {
       justify-self: start;
     }
+  }
+
+  // At the legal links' strength, with their hover; no roll, since it is
+  // in the other language's script (RollingText rolls Arabic whole anyway).
+  .toggle {
+    color: inherit;
+    text-decoration: none;
+    transition-property: color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+
+    &:hover {
+      color: var(--footer-ink);
+    }
+
+    @include focus-ring(var(--footer-focus), 2px);
+  }
+
+  .credit {
+    // The one full-strength element in a row that is otherwise 60%.
+    color: var(--footer-ink);
   }
 
   // Already at full strength via .credit, so there is no hover colour change
@@ -634,10 +779,28 @@
   // --- Gradient wordmark ---------------------------------------------------
 
   .wordmarkWrap {
+    // Its own height, from its width: the viewBox is 865.5 x 155. A margin's
+    // percentage is of the footer's width, as the wordmark's is.
+    --footer-wordmark-block: calc(min(100%, var(--content-max)) * 155 / 865.5);
+
     position: relative;
     inline-size: 100%;
     max-inline-size: var(--content-max);
     margin-inline: auto;
+    // The room the banner or the chat needs (the reaches above), made above the
+    // wordmark and less what already lies between the last links and the
+    // screen's foot: the bottom group's gap, the wordmark and the footer's
+    // padding. A picture may lie under the banner where a link may not, so the
+    // wordmark keeps its place at the footer's foot, and the rows above it
+    // rise only by what the banner reaches past it: nothing from about 1600px
+    // wide, where the wordmark is tallest (Shivanshu, 2026-12-12; until then
+    // the room was the footer's padding, and the wordmark rose with the rest).
+    margin-block-start: max(
+      0px,
+      max(var(--footer-banner-reach, 0px), var(--footer-chat-reach, 0px)) - var(--space-3) - var(
+          --footer-wordmark-block
+        ) - var(--space-6)
+    );
   }
 
   // Holds only the <linearGradient> paint server. Zero-size so it occupies no

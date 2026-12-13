@@ -15,8 +15,9 @@
   //
   // Four columns wait for xl (1280px), not lg: at 1024px four cards of this
   // content are too narrow for the feature lines to sit on one line each.
-  // Seven rows, one per child of a card: name, tagline, description, price,
-  // button, list label, list. The cards subgrid onto these, so each of those
+  // Eight rows, one per child of a card: name, tagline, description, price,
+  // button, list label, list, and the count of the lines left to the table
+  // (2026-12-12). The cards subgrid onto these, so each of those
   // parts lands on one line across all four however long a description runs.
   //
   // The last row is `1fr` and takes all the slack, which is what gives the
@@ -52,9 +53,9 @@
   // buttons sat at four different heights, which is the thing that most made
   // the set read as four cards rather than one comparison.
   //
-  // The row count here must match the children in Pricing.tsx. The last row is
-  // the list and takes the slack, so a short list leaves space beneath it
-  // rather than shrinking its card.
+  // The row count here must match the children in PricingTiers.tsx. The last
+  // row is the count under the list and takes the slack, so a short list
+  // leaves space beneath it rather than shrinking its card.
   .tier {
     position: relative;
     // Stacked, below md: a plain column sized by its own content.
@@ -74,12 +75,12 @@
     border-width: 1px;
     border-color: transparent;
 
-    // Side by side: adopt the parent's seven rows so the buttons
+    // Side by side: adopt the parent's eight rows so the buttons
     // line up across every card. The span must match the child count in
-    // Pricing.tsx — too few and the card's last children share one row.
+    // PricingTiers.tsx — too few and the card's last children share one row.
     @include bp-md {
       display: grid;
-      grid-row: span 7;
+      grid-row: span 8;
       grid-template-rows: subgrid;
     }
 
@@ -106,7 +107,10 @@
     // while the pattern still reads through it.
     &[data-tone="image"] {
       background-color: var(--color-bg-surface);
-      background-image: url("/hero/pricing/connectedPricingBg.png");
+      // WebP at quality 78, 2KB where the PNG was 97KB and loaded at once far
+      // down the homepage (2026-12-04). Small enough that deferring it is not
+      // worth a script or an <img>.
+      background-image: url("/hero/pricing/connectedPricingBg.webp");
       background-position: center;
       background-size: cover;
       color: var(--color-text-primary);
@@ -146,9 +150,7 @@
   }
 
   .tierName {
-    font-size: var(--font-size-md);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
+    @include heading(card);
     color: inherit;
   }
 
@@ -254,5 +256,12 @@
         margin-block-start: 0.28em;
       }
     }
+  }
+
+  // The lines left to the comparison table, as quiet as the lines above.
+  .more {
+    font-size: var(--font-size-sm);
+    line-height: $line-height-snug;
+    opacity: 0.8;
   }
 }

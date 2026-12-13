@@ -14,6 +14,11 @@ import { test, expect, type Page } from "./fixtures";
 // the frame's own. It is held to that below, and missing from the page fails.
 const FRAMED = "connectivity";
 
+// The articles close the page under the enquiry (2026-12-04), as at a
+// solution page's foot: the enquiry's own 96px below is the gap between them,
+// so they pad nothing above, then 96px below, before the footer.
+const ARTICLES = "related-articles";
+
 const measure = (page: Page) =>
   page.locator("main > section:not([data-hero])").evaluateAll((all) =>
     all.map((el) => {
@@ -30,11 +35,20 @@ const measure = (page: Page) =>
 
 test("pads every section after the hero by 96px above and below", async ({ page }) => {
   await page.goto("/");
-  const sections = (await measure(page)).filter((section) => section.label !== FRAMED);
+  const all = await measure(page);
+  const sections = all.filter(({ label }) => label !== FRAMED && label !== ARTICLES);
   expect(sections.length).toBeGreaterThanOrEqual(4);
   for (const { label, above, below } of sections) {
     expect({ above, below }, label).toEqual({ above: 96, below: 96 });
   }
+  const articles = all.at(-1)!;
+  expect(articles.label).toBe(ARTICLES);
+  expect({ above: articles.above, below: articles.below, margins: articles.margins }).toEqual({
+    above: 0,
+    below: 96,
+    margins: [0, 0],
+  });
+  expect(all.at(-2)!.below).toBe(96);
 });
 
 test("stands the framed standards section 64px clear of its neighbours", async ({ page }) => {

@@ -1,4 +1,5 @@
 import type { SolutionPage } from "../../src/sanity/types";
+import { perPackage, STARTING_PRICES } from "./pricing-page";
 import { WORKS_WITH } from "./works-with";
 
 type Feature = SolutionPage["features"]["items"][number];
@@ -21,6 +22,42 @@ const PRICED: Faq = {
     "After a site visit, where a technician and a technical lead go through the house with you. The price that follows is fixed and itemised.",
   ],
 };
+
+// The deeper questions (Shivanshu, 2026-12-12, approach A), each answered
+// only from facts already on the site: the package deck's counts and prices
+// (/pricing), each page's "Works with", one app for all of it, starting small
+// (/pricing's FAQ) and the two care packages (the homepage). Pages whose
+// system the deck has say what it costs in place of PRICED; the rest keep it.
+
+/** What it costs, from the deck: `lead` is "Lighting control comes", and so on. */
+function costs(question: string, lead: string, deviceId: string): Faq {
+  return {
+    id: "what-it-costs",
+    question,
+    answer: [
+      `${lead} in all four of our packages: ${perPackage(deviceId)}. The packages start from ${STARTING_PRICES}, each price covering the whole package. The final price is fixed and itemised after a free site visit, where a technician and a technical lead go through the house with you.`,
+    ],
+  };
+}
+/** The page's own "Works with", as one answer. */
+function worksWith(question: string, answer: string): Faq {
+  return { id: "works-with", question, answer: [`${answer} One app runs all of it.`] };
+}
+const START_SMALL: Faq = {
+  id: "start-small",
+  question: "Can we start small and add more later?",
+  answer: [
+    "Yes. Everything we install runs from one app, so what goes in first stays when you add to it. Most people start with part of the house and extend.",
+  ],
+};
+const CARE: Faq = {
+  id: "after-installation",
+  question: "Who looks after it once it is installed?",
+  answer: [
+    "We do. The team that installs it keeps it maintained and updated, with one number to call. Care is a separate annual package, chosen after the installation: Standard Care brings two planned visits a year and a response the next business day, and Premium Care adds a response within 6 hours, seven days a week.",
+  ],
+};
+
 // The process under the features (2026-11-16), drafted for review from the
 // About page's confirmed promises: the visit, the record left at handover,
 // and maintenance with one number to call.
@@ -118,11 +155,10 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         },
       ],
       image: {
-        src: "/solutions/cameras/features.png",
-        width: 528,
-        height: 528,
-        alt: "",
-        stock: true,
+        src: "/solutions/cameras/features.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A camera under the canopy of a villa's side gate, beside an intercom",
       },
       ctaText: "Every home is different. We plan the cameras with you at a site visit.",
       ctaLabel: BUTTON,
@@ -165,6 +201,20 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
           "It depends on the entrances, the boundary walls and where the cars park. A technician and a technical lead count them with you at the site visit, and the price that follows is fixed and itemised.",
         ],
       },
+      costs("What do cameras cost?", "Cameras come", "cctv"),
+      {
+        id: "lived-in",
+        question: "Can cameras go into a home we already live in?",
+        answer: [
+          "Yes. Most of the homes we work in are already lived in. Where each camera goes, and how its cable reaches the recorder, is worked out with you at the site visit, before any price is given.",
+        ],
+      },
+      worksWith(
+        "Do the cameras work with the rest of the house?",
+        "Yes. When someone rings, you see them on your phone and unlock the door in one tap. When a car stops at the gate, its camera opens on your phone. After dark, movement outside turns on the driveway and garden lights.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: {
       title: "Plan your cameras with us",
@@ -232,11 +282,10 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         ONE_TEAM,
       ],
       image: {
-        src: "/solutions/lighting/features.png",
-        width: 720,
-        height: 1280,
-        alt: "",
-        stock: true,
+        src: "/solutions/lighting/features.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "Wall lights either side of a villa's wooden double door at dusk",
       },
       ctaText: "Every home is different. We plan the lighting with you at a site visit.",
       ctaLabel: BUTTON,
@@ -270,7 +319,20 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         question: "Can we change the scenes later?",
         answer: ["Yes. Scenes can be changed after handover, by the team that installed them."],
       },
-      PRICED,
+      costs("What does lighting control cost?", "Lighting control comes", "lighting-keypads"),
+      {
+        id: "colour",
+        question: "Can the lights change colour?",
+        answer: [
+          `Yes, on lighting strips. A colour lighting controller is a smart RGBW module that sets a strip's colour and brightness, and they come in three of our four packages: ${perPackage("colour-lighting")}.`,
+        ],
+      },
+      worksWith(
+        "Does the lighting work with the rest of the house?",
+        "Yes. On weekday mornings the curtains can open as the lights fade off. “Dinner” on a wall panel dims the dining room and turns the rest off. After dark, movement outside turns on the garden and driveway lights.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: { title: "Plan your lighting with us", standfirst: ENQUIRY },
     articlesHeading: ARTICLES,
@@ -328,10 +390,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ],
       image: {
         src: "/solutions/audio/features.jpg",
-        width: 1176,
-        height: 1380,
-        alt: "",
-        stock: true,
+        width: 1817,
+        height: 2272,
+        alt: "A small speaker on a marble kitchen island by the window",
       },
       ctaText: "Every home is different. We plan the audio with you at a site visit.",
       ctaLabel: BUTTON,
@@ -368,6 +429,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         ],
       },
       PRICED,
+      worksWith(
+        "Does the music work with the rest of the house?",
+        "Yes. “Dinner” dims the lights and starts soft music. “Movie” closes the curtains and switches the sound to the TV. And a room’s wall panel plays music there, with the volume on the panel.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: { title: "Plan your audio with us", standfirst: ENQUIRY },
     articlesHeading: ARTICLES,
@@ -425,10 +492,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ],
       image: {
         src: "/solutions/ac/features.jpg",
-        width: 736,
-        height: 1308,
-        alt: "",
-        stock: true,
+        width: 1817,
+        height: 2272,
+        alt: "A bedroom with a split air conditioner on the wall beside the window to the garden",
       },
       ctaText: "Every home is different. We plan the AC control with you at a site visit.",
       ctaLabel: BUTTON,
@@ -464,7 +530,13 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
           "It can, by not cooling rooms that no one is in. How much depends on the house and how it is lived in, so we do not promise a figure.",
         ],
       },
-      PRICED,
+      costs("What does AC control cost?", "AC control comes", "ac-thermostats"),
+      worksWith(
+        "Does AC control work with the rest of the house?",
+        "Yes. When your gate opens, the living areas start cooling. When the afternoon sun reaches the west windows, the curtains close before the AC works harder. And “Goodnight” on a wall panel sets the bedrooms to sleep and the rest of the house to eco.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: { title: "Plan your AC control with us", standfirst: ENQUIRY },
     articlesHeading: ARTICLES,
@@ -526,10 +598,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ],
       image: {
         src: "/solutions/garage/features.jpg",
-        width: 832,
-        height: 1248,
-        alt: "",
-        stock: true,
+        width: 1817,
+        height: 2272,
+        alt: "A keypad on a stone pillar beside a closed garage door, lights set in the drive",
       },
       ctaText: "Every home is different. We plan the garage with you at a site visit.",
       ctaLabel: BUTTON,
@@ -566,6 +637,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         ],
       },
       PRICED,
+      worksWith(
+        "Does the garage door work with the rest of the house?",
+        "Yes. When a car stops at the gate, its camera opens on your phone, so you see who is there before you open. After dark, the driveway and entrance lights come on as the gate opens. And “Leaving home” closes the gate and locks the front door in one tap.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: { title: "Plan your garage with us", standfirst: ENQUIRY },
     articlesHeading: ARTICLES,
@@ -627,10 +704,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ],
       image: {
         src: "/solutions/smart-lock/features.jpg",
-        width: 736,
-        height: 1180,
-        alt: "",
-        stock: true,
+        width: 1817,
+        height: 2272,
+        alt: "A keypad lock on a dark side door under a concrete canopy",
       },
       ctaText: "Every home is different. We choose the locks with you at a site visit.",
       ctaLabel: BUTTON,
@@ -666,7 +742,13 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
           "No. Codes and fingerprints work at the door without it. The internet is needed only to open or check the lock from away.",
         ],
       },
-      PRICED,
+      costs("What does a smart lock cost?", "A smart lock comes", "smart-lock"),
+      worksWith(
+        "Does the lock work with the rest of the house?",
+        "Yes. Each time the door is unlocked, a camera clip is saved with the time. “Leaving home” locks the door and closes the gate in one tap. And “Goodnight” on a wall panel locks every door in the house.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: { title: "Plan your locks with us", standfirst: ENQUIRY },
     articlesHeading: ARTICLES,
@@ -724,10 +806,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ],
       image: {
         src: "/solutions/wall-controller/features.jpg",
-        width: 1000,
-        height: 1000,
-        alt: "",
-        stock: true,
+        width: 1817,
+        height: 2272,
+        alt: "A bronze keypad on a marble wall beside a tall door handle",
       },
       ctaText: "Every home is different. We plan the controls with you at a site visit.",
       ctaLabel: BUTTON,
@@ -764,6 +845,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         ],
       },
       PRICED,
+      worksWith(
+        "Do the panels work with the rest of the house?",
+        "Yes, that is what they are for. “Goodnight” locks the doors, turns off the lights and sets the AC to sleep. “Relax” softens the living room’s lights and dims the rest of the floor. And each room’s temperature is on its own panel, without changing the others.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: { title: "Plan your controls with us", standfirst: ENQUIRY },
     articlesHeading: ARTICLES,
@@ -817,10 +904,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ],
       image: {
         src: "/solutions/curtains/features.jpg",
-        width: 683,
-        height: 1024,
-        alt: "",
-        stock: true,
+        width: 1817,
+        height: 2272,
+        alt: "A majlis with full-height curtains along one wall under a chandelier",
       },
       ctaText: "Every home is different. We plan the curtains with you at a site visit.",
       ctaLabel: BUTTON,
@@ -856,7 +942,13 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
           "Each motor needs power near the top of the window. Where there is none, the way to bring it there is worked out at the site visit.",
         ],
       },
-      PRICED,
+      costs("What do motorised curtains cost?", "Motorised curtains come", "curtains"),
+      worksWith(
+        "Do the curtains work with the rest of the house?",
+        "Yes. When the afternoon sun reaches the west windows, the curtains close so the AC works less. “Movie” closes them and dims the lights to low. And “Close all” on the hallway panel closes every curtain in the house.",
+      ),
+      START_SMALL,
+      CARE,
     ],
     enquiry: { title: "Plan your curtains with us", standfirst: ENQUIRY },
     articlesHeading: ARTICLES,

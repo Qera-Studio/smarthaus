@@ -1,8 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 
+import { ui } from "../../content/ui";
 import { formatDate } from "../../lib/date";
 import { readMinutes } from "../../lib/reading-time";
+import { requestLocale } from "../../lib/request-locale";
 import type { Post } from "../../sanity/types";
 import { ArticleBody } from "./ArticleBody";
 import styles from "./Blog.module.scss";
@@ -30,12 +32,14 @@ export function related(post: Post, posts: readonly Post[]): Post[] {
  * The h1 is the title. The main picture is the page's largest paint, so it
  * alone is fetched at high priority.
  */
-export function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[] }) {
+export async function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[] }) {
+  const locale = await requestLocale();
+  const t = ui(locale);
   return (
     <div className={styles.page} data-blog-article="">
       <Link className={styles.back} href="/blog">
         <span className={styles.backIcon} aria-hidden="true" />
-        Back
+        {t.back}
       </Link>
 
       <article className={styles.article}>
@@ -43,28 +47,28 @@ export function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[
 
         <dl className={styles.meta}>
           <div>
-            <dt>by:</dt>
+            <dt>{t.blog.by}</dt>
             <dd>{post.author}</dd>
           </div>
           <div>
-            <dt>tags:</dt>
+            <dt>{t.blog.tagsLabel}</dt>
             <dd>
               <ul className={styles.tags}>
                 {post.tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
+                  <li key={tag}>{t.tags[tag] ?? tag}</li>
                 ))}
               </ul>
             </dd>
           </div>
           <div>
-            <dt>date:</dt>
+            <dt>{t.blog.dateLabel}</dt>
             <dd>
-              <time dateTime={post.date}>{formatDate(post.date)}</time>
+              <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
             </dd>
           </div>
           <div>
-            <dt>read:</dt>
-            <dd>{readMinutes(post.body)} min</dd>
+            <dt>{t.blog.read}</dt>
+            <dd>{t.blog.minutes(readMinutes(post.body, locale))}</dd>
           </div>
         </dl>
 
@@ -83,7 +87,7 @@ export function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[
         <ArticleBody nodes={post.body} />
       </article>
 
-      <RelatedArticles heading="Related articles" posts={related(post, posts)} />
+      <RelatedArticles heading={t.blog.related} posts={related(post, posts)} locale={locale} />
     </div>
   );
 }

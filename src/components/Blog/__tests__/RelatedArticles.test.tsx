@@ -43,10 +43,11 @@ describe("byTags", () => {
   });
 
   it("fills up with the newest others when too few carry it", () => {
-    const picked = byTags(["Security"], newest);
+    // Design: one article carries it, so two places are left to fill.
+    const picked = byTags(["Design"], newest);
     expect(picked).toHaveLength(RELATED);
-    expect(picked[0]!.tags).toContain("Security");
-    expect(picked.slice(1)).toEqual(newest.filter((p) => !p.tags.includes("Security")).slice(0, 2));
+    expect(picked[0]!.tags).toContain("Design");
+    expect(picked.slice(1)).toEqual(newest.filter((p) => !p.tags.includes("Design")).slice(0, 2));
   });
 
   it("keeps the order it is given within each group", () => {

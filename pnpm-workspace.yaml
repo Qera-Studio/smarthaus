@@ -29,9 +29,22 @@ minimumReleaseAge: 4320
 # js-yaml 3.x: GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh.
 # smol-toml: GHSA-7w5x-hrqm-74c2 and two moderates, fixed by 1.9.0.
 # undici 7.x: GHSA-xjj6-f33q-929c, GHSA-4w7w-5xrc-9h26 and the TLS advisories.
+#
+# Four more, all under the same CLI, failed the audit from 2026-12-01
+# (docs/updates/2.1.0.md, "Before anything else"). sanity 6.25.0 fixed
+# dompurify; these it does not, and @sanity/cli 8.38.1, the first to take tar
+# 8 itself, passes the three-day wait on 2026-12-06. tar and minimatch cross a
+# major here, checked by running the CLI (`sanity dataset export` of `ci`)
+# with them. Drop each once `pnpm why` shows the CLI resolving it.
+# tar 7.x: GHSA-p96f-8xj2-g85p and 17 more, fixed only in 8.
+# ws 8.x: below 8.23, via @module-federation/dts-plugin.
+# minimatch 7 to 10: GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, via @oclif/core.
 overrides:
   source-map-js: '^1.2.2'
   sharp: '^0.35.5'
   'js-yaml@^3': '^3.15.2'
   'smol-toml@^1': '^1.9.0'
   'undici@^7': '^7.30.2'
+  'tar@<8': '^8.0.4'
+  'ws@>=8 <8.23': '^8.23.1'
+  'minimatch@>=7 <11.0.8': '^11.0.10'

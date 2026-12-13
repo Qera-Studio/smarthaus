@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { PRICING_PAGE } from "../sanity/seed/pricing-page";
 import {
   expectAccessible,
   expectHydrated,
@@ -8,7 +9,7 @@ import {
 } from "./checks";
 
 /**
- * The /pricing page: four cards, then the comparison.
+ * The /packages page (/pricing until 2026-12-12): four cards, then the comparison.
  *
  * What the unit suite cannot see is here: that the sticky feature column and
  * the sideways scroll only exist in a real layout, that the page itself never
@@ -27,11 +28,33 @@ const comparison = (page: import("@playwright/test").Page) =>
 // in the run). These tests are about the page; the banner has its own suite.
 test.beforeEach(async ({ page }) => {
   await withConsentDecided(page);
-  await page.goto("/pricing");
+  await page.goto("/packages");
+});
+
+// Pricing became Packages (Shivanshu, 2026-12-12); the old address still lands.
+for (const [from, to] of [
+  ["/pricing", "/packages"],
+  ["/ar/pricing", "/ar/packages"],
+] as const) {
+  test(`sends ${from} on to ${to}, permanently`, async ({ page }) => {
+    const response = await page.request.get(from, { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers()["location"]).toBe(to);
+  });
+}
+
+// Shivanshu, 2026-12-12: a summary and the top five or six, the rest in the table.
+test("shows each card's first six lines and counts the rest", async ({ page }) => {
+  for (const tier of PRICING_PAGE.tiers) {
+    const name = page.getByRole("heading", { level: 2, name: tier.name, exact: true });
+    const card = page.locator("li").filter({ has: name });
+    await expect(card.locator("ul > li")).toHaveText(tier.includes.slice(0, 6));
+    await expect(card).toContainText(`and ${tier.includes.length - 6} more in the comparison`);
+  }
 });
 
 test("responds 200, with one h1 and the comparison under an h2", async ({ page }) => {
-  const response = await page.goto("/pricing");
+  const response = await page.goto("/packages");
   expect(response?.status()).toBe(200);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: "Smart home packages" })).toBeVisible();
@@ -48,6 +71,57 @@ test("shows the four packages, each reaching the enquiry form", async ({ page })
   for (const cta of await ctas.all()) await expect(cta).toHaveAttribute("href", "/contact");
 });
 
+// Moved from the homepage's spec on 2026-12-12, when the homepage's cards
+// lost their buttons: only this page's cards carry them now.
+/**
+ * The subgrid is what makes the set read as one comparison rather than four
+ * cards: without it each card stacks independently and the buttons land at
+ * four different heights.
+ */
+test("lines the four buttons up on one row", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const ctas = page.locator("[data-tone]").getByRole("link", { name: "Book a site visit" });
+  await ctas.first().scrollIntoViewIfNeeded();
+
+  const tops = await ctas.evaluateAll((els) =>
+    els.map((e) => Math.round(e.getBoundingClientRect().top)),
+  );
+
+  expect(tops).toHaveLength(4);
+  expect(new Set(tops).size).toBe(1);
+});
+
+/**
+ * The Elevate card's CTA is the solid band. Its hover swipes: the band
+ * empties and the ground runs back in from the start edge in 300ms
+ * (Shivanshu, 2026-11-04), ending as it began.
+ */
+test("swipes the Elevate card's CTA on hover, ending as it began", async ({ page, isMobile }) => {
+  test.skip(isMobile, "hover is a mouse concern");
+  const cta = page.locator('[data-tone="image"]').getByRole("link", { name: "Book a site visit" });
+  await cta.scrollIntoViewIfNeeded();
+  const BROWN_950 = "rgb(10, 8, 7)";
+  expect(await cta.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(BROWN_950);
+  const ink = await cta.evaluate((el) => getComputedStyle(el).color);
+
+  await cta.hover();
+  const swipe = await cta.evaluate((el) => {
+    const [animation] = el.getAnimations();
+    animation!.pause();
+    const name = (animation as CSSAnimation).animationName;
+    const duration = animation!.effect!.getComputedTiming().duration;
+    animation!.currentTime = 0;
+    const from = getComputedStyle(el).backgroundSize;
+    animation!.finish();
+    return { name, duration, from };
+  });
+  expect(swipe.name).toMatch(/button-swipe$/);
+  expect(swipe.duration).toBe(300);
+  expect(swipe.from).toBe("0% 100%");
+
+  await expect.poll(() => cta.evaluate((el) => getComputedStyle(el).color)).toBe(ink);
+  await expectAccessible(page);
+});
 test("opens every section on load", async ({ page }) => {
   const sections = comparison(page).locator("details:not(details details)");
   const count = await sections.count();
@@ -56,6 +130,9 @@ test("opens every section on load", async ({ page }) => {
 });
 
 test("reveals a row's description on click and hides it again", async ({ page }) => {
+  // Hydrated first, as the section's test below is: on iPhone 17 a click
+  // before it was lost once (main's 2.0.0 run, 44893252381).
+  await expectHydrated(page);
   const row = comparison(page).locator("details details").first();
   const description = row.locator("p");
 
@@ -171,7 +248,7 @@ test("carries no placeholder marks and no em dashes", async ({ page }) => {
 test("answers a handful of pricing questions in the FAQ accordion", async ({ page }) => {
   const faqs = page.locator('section[aria-labelledby="pricing-faqs"]');
   await expect(
-    faqs.getByRole("heading", { level: 2, name: "Frequently Asked Questions" }),
+    faqs.getByRole("heading", { level: 2, name: "Frequently asked questions" }),
   ).toBeVisible();
 
   const entries = faqs.locator("details");
@@ -179,6 +256,9 @@ test("answers a handful of pricing questions in the FAQ accordion", async ({ pag
 
   const first = entries.first();
   await expect(first).not.toHaveAttribute("open", "");
+  // Hydrated first: on iPhone 17 the first question stayed closed 7s after a
+  // click made before it (PR #72).
+  await expectHydrated(page);
   await first.locator("summary").click();
   await expect(first).toHaveAttribute("open", "");
 });
@@ -202,6 +282,6 @@ test("the homepage's comparison button now lands here", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Compare the packages" })).toHaveAttribute(
     "href",
-    "/pricing",
+    "/packages",
   );
 });

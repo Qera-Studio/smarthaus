@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 import type { ReactNode } from "react";
 
 import type { ArticleBlock, ArticleNode, PtSpan } from "../../sanity/types";

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   CONSENT_COOKIE,
   CONSENT_VERSION,
@@ -6,7 +5,7 @@ import {
   readConsentCookie,
   readConsentState,
 } from "../consent";
-import { CONSENT_BOOT_HASH, CONSENT_BOOT_SCRIPT } from "../consent-boot";
+import { CONSENT_BOOT_SCRIPT } from "../consent-boot";
 
 /**
  * The boot script restates readConsentState() and hasOptOutSignal() in ES5,
@@ -135,10 +134,5 @@ describe("the consent boot script", () => {
   it("interpolates the live constants, so bumping the version changes the script", () => {
     expect(CONSENT_BOOT_SCRIPT).toContain(JSON.stringify(CONSENT_VERSION));
     expect(CONSENT_BOOT_SCRIPT).toContain(JSON.stringify(CONSENT_COOKIE));
-  });
-
-  it("publishes the hash of exactly this script, for the CSP", () => {
-    const digest = createHash("sha256").update(CONSENT_BOOT_SCRIPT).digest("base64");
-    expect(CONSENT_BOOT_HASH).toBe(`'sha256-${digest}'`);
   });
 });

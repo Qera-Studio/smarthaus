@@ -5,19 +5,19 @@
 // Smarthaus); the visit is free; what the price includes is the package
 // deck's; the payment split and the three designer commitments were approved
 // as written. So no pending note is left, and /faq is in search (its FAQPage
-// waits for a set of questions within 4 KB, 2.1.0). The packages' warranty and whether the first year of Standard
-// Care is included are for 2.1.0 (docs/updates/2.1.0.md); the answers that
-// state them are unchanged.
+// waits for a set of questions within 4 KB, 2.1.0). Care is /pricing's: a
+// separate annual package chosen after the installation, never a first year
+// included (Shivanshu, 2026-12-12: /pricing comes before every other page).
 import type { FaqPage } from "../../src/sanity/types";
 
 export const FAQ_PAGE: FaqPage = {
   seo: {
-    title: "Frequently Asked Questions",
+    title: "Frequently asked questions",
     description:
       "What a Smarthaus system costs, how the site assessment works, what happens at handover, and who we are, answered plainly.",
     index: true,
   },
-  title: "Frequently Asked Questions",
+  title: "Frequently asked questions",
   standfirst: "Everything below is what people actually ask us before they commit.",
   intro: {
     before: "If your question isn’t here,",
@@ -53,6 +53,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "licensed",
+          structured: true,
           question: "Are you licensed?",
           answer: [
             "Yes. Maple Technologies holds an active SIRA licence, which is required in Dubai for security installation, and our technicians carry SIRA cards.",
@@ -60,6 +61,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "where-you-work",
+          structured: true,
           question: "Where do you work?",
           answer: ["Across Dubai."],
         },
@@ -85,6 +87,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "free-visit",
+          structured: true,
           question: "Is the visit free?",
           answer: [
             "Yes. You get a real technical survey of your home rather than a salesperson's guess, and it costs you nothing, whether or not you go ahead.",
@@ -121,6 +124,7 @@ export const FAQ_PAGE: FaqPage = {
       entries: [
         {
           id: "system-cost",
+          structured: true,
           question: "What does a system cost?",
           answer: [
             "Our packages start from AED 16,000 for one living room and one bedroom, and from AED 68,000 for four bedrooms. After a site visit you get a fixed, itemised price for your home.",
@@ -135,6 +139,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "fixed-price",
+          structured: true,
           question: "Is the price fixed?",
           answer: [
             "Yes. Your proposal is itemised line by line: every device, every hour of work. If something changes mid-job, we agree it with you in writing before we do it.",
@@ -170,6 +175,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "brand-lock-in",
+          structured: true,
           question: "Will I be locked into one brand?",
           answer: [
             "No. We plan systems so devices can be added or replaced later without starting again.",
@@ -296,7 +302,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "care-plan-optional",
           question: "Do I have to take a care plan?",
           answer: [
-            "Your first year of Standard Care is included. After that it's your choice, though systems that go unmaintained are the ones that generate the call-outs.",
+            "No. Care is a separate annual package, chosen after the installation rather than bundled into it. It's your choice, though systems that go unmaintained are the ones that generate the call-outs.",
           ],
         },
         {
@@ -368,6 +374,6 @@ export const FAQ_PAGE: FaqPage = {
   closing: {
     heading: "Still have doubts?",
     body: "Every home is different, and the questions above will not cover yours. Tell us what you are planning and we will answer it properly.",
-    cta: "Contact Us",
+    cta: "Contact us",
   },
 };

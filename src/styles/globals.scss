@@ -3,6 +3,7 @@
 // cannot live in this file alone.
 @use "variables" as *;
 @use "mixins" as *;
+@use "tokens";
 @use "reset";
 
 // ============================================================================
@@ -20,7 +21,9 @@
     // into view, the browser keeps it this far from each edge. Below lg the nav
     // is a bar floating at the bottom, so the bottom is reserved; from lg up it
     // is at the top. The consent banner publishes its height while it shows
-    // (--consent-block-size, ConsentShell) and is reserved on both.
+    // (--consent-block-size, ConsentShell) and is reserved on both, and so is
+    // the corner back-to-top and the chat launcher float in, above the banner
+    // (from lg, 16px above its bar: room 16px over without one).
     //
     // Trap: a view timeline's inset defaults to this padding. Every view()
     // and view-timeline in the codebase states a zero inset for that reason;
@@ -28,14 +31,32 @@
     scroll-padding-block-start: $space-4;
     scroll-padding-block-end: calc(
       var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size, 0px) +
-        #{$space-4}
+        var(--scroll-top-block-size) + var(--chat-launcher-block-size) + #{$space-2} + #{$space-4}
     );
 
     @include bp-lg {
       scroll-padding-block-start: calc(
         var(--nav-float-inset) + var(--nav-capsule-block-size) + #{$space-4}
       );
-      scroll-padding-block-end: calc(var(--consent-block-size, 0px) + #{$space-4});
+      scroll-padding-block-end: calc(
+        var(--consent-block-size, 0px) + var(--scroll-top-block-size) +
+          var(--chat-launcher-block-size) + #{$space-2} + #{$space-4} + #{$space-6}
+      );
+    }
+
+    // While the chat stands aside for the hero's pause button (ChatBox.tsx),
+    // the corner holds nothing to keep focus from, and the button itself sits
+    // in that room: focus on it scrolled the page, which glides the strip
+    // (found 2026-12-13). The room the page kept before the chat came.
+    &:has([data-hero]):has([data-chat][data-shy]) {
+      scroll-padding-block-end: calc(
+        var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size, 0px) +
+          #{$space-4}
+      );
+
+      @include bp-lg {
+        scroll-padding-block-end: calc(var(--consent-block-size, 0px) + #{$space-4});
+      }
     }
 
     // No rubber-band at the top or bottom of the page.
@@ -110,6 +131,14 @@
   // :target matches before the scroll is performed.
   html:has([data-legal-page]):has(:target) {
     scroll-behavior: smooth;
+  }
+
+  // Arabic pages (2.1.0): the Arabic in Readex Pro, and the Latin inside it
+  // in Manrope, since Readex Pro is loaded for its Arabic alone. Body only,
+  // not every :lang(ar): an English page's toggle says العربية in the
+  // system's Arabic rather than fetch 23KB of font for one word.
+  body:lang(ar) {
+    font-family: var(--font-arabic), var(--font-sans), sans-serif;
   }
 
   body {
@@ -296,8 +325,15 @@ $reveal-word-wait: 400ms;
 }
 
 @layer utilities {
+  // Pinned to its containing block's corner. Left at its static position, a
+  // hidden span inside a sideways scroller whose containing block is outside
+  // it (the contact bar's "opens in a new tab", 2026-12-04) escapes the
+  // scroller's clip where it would have stood, off screen, and widens the page.
   .visually-hidden {
     @include visually-hidden;
+
+    inset-block-start: 0;
+    inset-inline-start: 0;
   }
 
   .skip-link {
@@ -442,5 +478,62 @@ $reveal-word-wait: 400ms;
       opacity: 0;
       translate: 0 var(--space-4);
     }
+  }
+}
+
+// The 404 pages (app/[lang]/not-found.tsx, and app/global-not-found.tsx for an
+// address no page answers). Here rather than in a module of their own: Next
+// preloads the not-found page's stylesheet on every page, and every visitor's
+// browser warned that it went unused (2026-12-04).
+@layer blocks {
+  [data-not-found="page"] {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    // Fills the viewport minus the space the layout already reserves for the
+    // bottom nav below lg, so the block is optically centred rather than
+    // centred in a box that extends behind the nav.
+    min-block-size: calc(100svh - var(--nav-bar-block-size));
+    padding-inline: var(--content-gutter);
+    padding-block: $space-16;
+    text-align: center;
+
+    @include bp-lg {
+      min-block-size: 100svh;
+    }
+  }
+
+  [data-not-found="stage"] {
+    inline-size: 100%;
+    // The stage box is deliberately taller than the glyphs: the particles need
+    // room to swing outside the letterforms without being clipped at the canvas
+    // edge. That headroom reads as dead space below the numerals, so pull the
+    // copy back up into it rather than shrinking the box and cropping the warp.
+    margin-block-end: clamp(-#{$space-16}, -6vw, -#{$space-8});
+  }
+
+  [data-not-found="body"] {
+    max-inline-size: 42ch;
+    margin-block-start: $space-6;
+    font-size: var(--type-body-lg);
+    line-height: $line-height-relaxed;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+
+  // The 404 for an address no page answers says it in Arabic too, on an
+  // English page: the line wears the Arabic face, as an Arabic page's body does.
+  [data-not-found="body"]:lang(ar) {
+    font-family: var(--font-arabic), var(--font-sans), sans-serif;
+  }
+
+  // The band is the Button component; this only places it, and the two ways
+  // home side by side on that 404.
+  [data-not-found="cta"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: $space-3;
+    margin-block-start: $space-6;
   }
 }

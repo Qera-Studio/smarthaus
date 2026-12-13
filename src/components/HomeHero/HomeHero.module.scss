@@ -28,15 +28,11 @@ $hero-lede-words: 24;
     // Then 4px and 2px under that (Shivanshu, 2026-11-14).
     --hero-title-size: clamp(#{$font-size-3xl}, calc(6.6vw - 4px), 6.25rem);
     --hero-lede-size: clamp(#{$font-size-md}, calc(1.7vw - 2px), 1.375rem);
-    // The makers' marks: one pass of the rail, and how faint they sit. One run
-    // of the two marks is about 297px, so 8.4s keeps the 35px a second the
-    // rail ran at with ten makers (48s for about 1,700px).
-    --hero-brands-duration: 8.4s;
+    // The makers' marks: one pass of the rail, when it runs, and how faint
+    // they sit. One run of the three marks is about 490px, so 14s keeps the
+    // 35px a second the rail ran at with ten makers (48s for about 1,700px).
+    --hero-brands-duration: 14s;
     --hero-brands-ink: 0.6;
-    // The hover shade, pure black at the foot of the card (Shivanshu's spec),
-    // and the blur behind it, both rising linearly from nothing at the top.
-    --hero-card-shade: rgb(0 0 0 / 30%);
-    --hero-card-blur: 12px;
     // What sits above the hero and, below lg, the nav floating over its foot:
     // the screen's height less these is what the hero has to itself.
     --hero-above: var(--announce-block-size);
@@ -348,28 +344,32 @@ $hero-lede-words: 24;
 
   // --- The makers' marks -----------------------------------------------------
 
-  // Edge to edge at the glass's foot, as the strip is. The list is laid end to
-  // end ten times (brands.ts, BRAND_RUNS); moving the track left by a tenth of
-  // its width puts the second where the first began, so the loop has no seam
-  // (hero-marks).
+  // Edge to edge at the glass's foot, as the strip is. The marks stand still
+  // in the middle, wrapping on a narrow screen (Shivanshu, 2026-12-12); the
+  // drift below runs only once brands.ts lays the list out more than once.
   .brands {
     flex: none;
     inline-size: 100vw;
     margin-inline: calc(50% - 50vw);
     padding-block: $space-4;
     overflow: hidden;
+    // Left to right in Arabic too, as the strip below.
+    direction: ltr;
   }
 
   .brandTrack {
     display: flex;
-    inline-size: max-content;
+    justify-content: center;
   }
 
   .brandList {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: $space-20;
-    padding-inline-end: $space-20;
+    row-gap: $space-4;
+    padding-inline: $space-4;
     list-style: none;
   }
 
@@ -399,9 +399,10 @@ $hero-lede-words: 24;
     justify-content: flex-end;
   }
 
-  // The hardware carousel's pause button (Hardware.module.scss .pause), at
-  // 32px rather than 48 (2026-10-28): glass, the glyph at 45% until hover or
-  // pressed, the ground stepping a shade on hover. The tap area stays 44px
+  // The hardware carousel's arrows' glass (Hardware.module.scss .arrow), at
+  // 32px rather than 48 (2026-10-28; it matched that carousel's pause button
+  // until the button went, 2026-12-12): glass, the glyph at 45% until hover
+  // or pressed, the ground stepping a shade on hover. The tap area stays 44px
   // through an invisible ::after; glass has the ::before.
   .control {
     position: relative;
@@ -460,6 +461,11 @@ $hero-lede-words: 24;
     overflow: hidden;
     // So a card can size from the height this comes to (.card).
     container-type: size;
+    // Left to right in Arabic too (2.1.0). The loop moves two copies left by
+    // half, which laid right to left would open a gap; and pictures have no
+    // reading order. Each card's words read right to left again (.card), and
+    // StripControls' scrollLeft and drag stay in this one direction.
+    direction: ltr;
   }
 
   // Two copies of the list side by side. Moving the pair left by half its
@@ -496,14 +502,25 @@ $hero-lede-words: 24;
       animation-iteration-count: infinite;
     }
 
-    // The marks run as the strip does, and stop with the strip's pause
-    // button, the stop WCAG 2.2.2 asks for. Under a pointer they slow to a
-    // crawl instead (StripControls, BRANDS_HOVER_RATE).
-    .brandTrack {
+    // The drift, kept for when there are makers enough to run (brands.ts,
+    // BRAND_RUNS), and only while the track holds the list's copies: laid end
+    // to end, each run ending in its gap, the track moves left by one run, so
+    // the second lands where the first began and the loop has no seam. It runs
+    // as the strip does, and stops with the strip's pause button, the stop
+    // WCAG 2.2.2 asks for. Under a pointer it slows to a crawl instead
+    // (StripControls, BRANDS_HOVER_RATE).
+    .brandTrack:has([data-copy]) {
+      inline-size: max-content;
+      justify-content: flex-start;
       animation-name: hero-marks;
       animation-duration: var(--hero-brands-duration);
       animation-timing-function: linear;
       animation-iteration-count: infinite;
+
+      .brandList {
+        flex-wrap: nowrap;
+        padding-inline: 0 $space-20;
+      }
     }
 
     // In :where(), so it adds nothing to .brandTrack's own 0,1,0.
@@ -511,21 +528,14 @@ $hero-lede-words: 24;
       animation-play-state: paused;
     }
 
-    // Hover stops it (Shivanshu's spec), and so does focus on a card, so one
-    // a keyboard user has reached does not slide away under them. On the
-    // track, not the strip, so focus on a control never holds it. Two values:
-    // the second is the opening's, which nothing here may stop halfway.
-    .track:hover,
+    // Focus on a card stops it, so one a keyboard user has reached does not
+    // slide away under them. On the track, not the strip, so focus on a
+    // control never holds it. Hover only slows it, through the animation's
+    // own rate (StripControls, 2026-12-13). Two values: the second is the
+    // opening's, which nothing here may stop halfway.
     .track:focus-within,
     .strip[data-paused] .track {
       animation-play-state: paused, running;
-    }
-
-    // A scroll runs it even while hover, focus or the pause button holds the
-    // drift: the scroll is the visitor's own hand (StripControls). Before
-    // the rule below, so a drag still wins.
-    .strip[data-gliding] .track {
-      animation-play-state: running;
     }
 
     // Held still under a dragging hand, mouse or finger (StripControls).
@@ -552,7 +562,9 @@ $hero-lede-words: 24;
     // Fill backwards, never forwards: the start state holds through each
     // delay, and once an animation ends it lets go of opacity and translate.
     // Paused while the splash covers the page, so it begins as the splash
-    // fades rather than finishing unseen beneath it.
+    // fades rather than finishing unseen beneath it, and while a seen tab's
+    // HTML is still coming in (`parsing`, splash-boot.ts), so pieces styled in
+    // different passes still start as one.
     :where(:root[data-intro]) {
       --intro-duration: 2133ms;
       --intro-shift: #{$space-6};
@@ -623,7 +635,7 @@ $hero-lede-words: 24;
       }
     }
 
-    :where(:root[data-intro][data-splash="show"]) {
+    :where(:root[data-intro]:is([data-splash="show"], [data-splash="parsing"])) {
       .word,
       .leadForm,
       .leadDone,
@@ -676,10 +688,10 @@ $hero-lede-words: 24;
     }
   }
 
-  // One run of the makers' marks: a tenth of their track (brands.ts, BRAND_RUNS).
+  // One run of the makers' marks: a seventh of their track (brands.ts, DRIFT_RUNS).
   @keyframes hero-marks {
     to {
-      translate: -10% 0;
+      translate: calc(-100% / 7) 0;
     }
   }
 
@@ -688,29 +700,25 @@ $hero-lede-words: 24;
   // strip shrank from its basis, WebKit sized each list for the height before
   // the shrink and left a blank gap of hundreds of pixels at the loop's seam
   // (744px on an iPhone 17's height, found 2026-11-04).
+  //
+  // Never wider than 80% of the strip, which is the screen (Shivanshu,
+  // 2026-12-13): on a phone 4:3 came to more than the screen (437px on a
+  // 360px Galaxy S24), so one card filled it and a focused one ran off its
+  // edge. There a card is 80% of the screen and the next one shows beside
+  // it, as a carousel does; the photograph is cropped at its sides to fill
+  // it. From a tablet up 4:3 fits, and nothing changes.
   .card {
     position: relative;
     flex: none;
     block-size: 100%;
-    inline-size: calc(100cqb * 4 / 3);
+    inline-size: min(calc(100cqb * 4 / 3), 80cqi);
     overflow: hidden;
     isolation: isolate;
 
-    // The blur, behind the shade: one full blur, masked from nothing at the
-    // top to all of it at the foot. On the card, not inside .overlay: an
-    // ancestor at opacity below 1 cuts backdrop-filter off from the image, so
-    // inside the fading overlay the blur would only appear once the fade
-    // ended. It animates its own radius instead.
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      backdrop-filter: blur(0);
-      mask-image: linear-gradient(to bottom, transparent, black);
-      transition-property: backdrop-filter;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
+    // The page's own direction for the words, out of the strip's ltr:
+    // :dir() reads the dir attribute, which the strip's CSS does not change.
+    &:dir(rtl) {
+      direction: rtl;
     }
   }
 
@@ -739,67 +747,80 @@ $hero-lede-words: 24;
     }
   }
 
-  // Shown on hover and on focus; always shown where there is no hover, since
-  // a touch screen would otherwise never see it.
-  .overlay {
+  // The whole card is its link (HomeHero, 2026-12-13): the photograph clean,
+  // no shade, no blur, no title or line.
+  .link {
     position: absolute;
     inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-end;
-    gap: $space-1;
-    padding: $space-4;
-    text-align: start;
-    color: var(--color-text-inverse);
-    background-image: linear-gradient(to bottom, transparent, var(--hero-card-shade));
+    z-index: 1;
+    @include focus-ring($color: var(--color-text-inverse), $offset: -4px);
+  }
+
+  // The tag, the link's words: it follows the pointer over the card in the
+  // pointer's place (StripControls moves it by translate, from wherever this
+  // rests it), shows still at the card's foot on a touch screen, and centred
+  // under keyboard focus.
+  //
+  // The site's glass, square, as its buttons are, but at 55% rather than 25%:
+  // the ink on it is dark and the photograph behind it can be black, where
+  // 25% gives 2.7:1 and 55% 4.8:1 (_variables.scss, the glass's table). Then
+  // it reads on any picture, the ones to come included. Less blur, so it
+  // stays light on the photograph.
+  .tag {
+    position: absolute;
+    inset-block-end: $space-4;
+    inset-inline-start: $space-4;
+    @include glass(0);
+    --glass-blur: 6px;
+    padding-block: $space-2;
+    padding-inline: $space-3;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-medium;
+    line-height: $line-height-tight;
+    white-space: nowrap;
+    pointer-events: none;
     opacity: 0;
     transition-property: opacity;
-    transition-duration: var(--duration-normal);
+    transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
 
-    // The Button sets no outer spacing; the gap above it does.
-    > :last-child {
-      margin-block-start: $space-4;
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      background-color: rgb(var(--glass-tint) / 0.55);
     }
   }
 
   // :hover only until StripControls sets data-hand: after that the card it
   // marks data-hover is the one under the pointer, which :hover stops being
-  // once a swipe moves the cards under a still pointer.
-  :where(.strip:not([data-hand])) .card:hover .overlay,
-  .card[data-hover] .overlay,
-  .card:focus-within .overlay {
+  // once a swipe or the drift moves the cards under a still pointer.
+  :where(.strip:not([data-hand])) .card:hover .tag,
+  .card[data-hover] .tag,
+  .link:focus-visible .tag {
     opacity: 1;
   }
 
-  :where(.strip:not([data-hand])) .card:hover::before,
-  .card[data-hover]::before,
-  .card:focus-within::before {
-    backdrop-filter: blur(var(--hero-card-blur));
+  // Centred, by auto margins on a box no bigger than its words, which holds
+  // in either direction.
+  .link:focus-visible .tag {
+    inset-block: 0;
+    inset-inline: 0;
+    margin: auto;
+    inline-size: fit-content;
+    block-size: fit-content;
   }
 
+  // The tag stands in for the pointer, so the pointer goes, over the cards
+  // alone, and only where a mouse can hover and StripControls moves the tag.
+  @media (hover: hover) {
+    .strip[data-hand] .link {
+      cursor: none;
+    }
+  }
+
+  // No hover to bring it: shown, still, at the foot.
   @media (hover: none) {
-    .overlay {
+    .tag {
       opacity: 1;
     }
-
-    .card::before {
-      backdrop-filter: blur(var(--hero-card-blur));
-    }
-  }
-
-  .cardTitle {
-    font-size: var(--font-size-xl);
-    font-weight: $font-weight-medium;
-    line-height: $line-height-tight;
-  }
-
-  .cardLine {
-    max-inline-size: 28rem;
-    font-size: var(--font-size-sm);
-    line-height: $line-height-normal;
   }
 
   // After .card and .control, so these win at equal specificity.
@@ -826,19 +847,6 @@ $hero-lede-words: 24;
     .brandList[data-copy],
     .control[data-pause] {
       display: none;
-    }
-
-    // The marks stand still, wrapped and centred.
-    .brandTrack {
-      inline-size: auto;
-      justify-content: center;
-    }
-
-    .brandList {
-      flex-wrap: wrap;
-      justify-content: center;
-      row-gap: $space-4;
-      padding-inline: $space-4;
     }
   }
 }

@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 
 import { Pricing } from "../Pricing";
-import { formatPrice } from "../../PricingTiers/PricingTiers";
+import { CARD_LINES, formatPrice } from "../../PricingTiers/PricingTiers";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { renderServer } from "../../../__tests__/helpers/server";
 
@@ -59,7 +59,7 @@ describe("Pricing", () => {
     expect(formatPrice(68000.4)).toMatch(/^AED\s68,000$/);
   });
 
-  it("gives every tier a non-empty feature list and a route to the form", async () => {
+  it("gives every tier a non-empty feature list, and no button of its own", async () => {
     await renderServer(<Pricing />);
 
     const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
@@ -69,13 +69,39 @@ describe("Pricing", () => {
       expect(features.length).toBeGreaterThan(0);
       expect(features.every((f) => (f.textContent ?? "").trim().length > 0)).toBe(true);
 
-      // The enquiry is the only conversion event on the site, so a tier that
-      // does not reach it is a dead end rather than a styling problem.
-      expect(within(card).getByRole("link", { name: "Book a site visit" })).toHaveAttribute(
-        "href",
-        "/contact",
-      );
+      // The homepage had eight site-visit buttons (2026-12-12). /packages
+      // keeps each card's; here the section's one button goes there.
+      expect(within(card).queryByRole("link")).toBeNull();
     }
+    expect(screen.getByRole("link", { name: "Compare the packages" })).toHaveAttribute(
+      "href",
+      "/packages",
+    );
+  });
+
+  // Shivanshu, 2026-12-12: a summary and the top five or six, the rest left
+  // to the table. Luxe listed 17, and every card on its row grew to match.
+  it("shows each card's first six lines and counts the rest", async () => {
+    await renderServer(<Pricing />);
+    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
+    cards.forEach((card, i) => {
+      const { includes } = PRICING_PAGE.tiers[i]!;
+      const lines = within(card)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent);
+      expect(lines).toEqual(includes.slice(0, CARD_LINES));
+      expect(
+        within(card).getByText(`and ${includes.length - CARD_LINES} more in the comparison`),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("sends the comparison button to /packages, the page's address since 2026-12-12", async () => {
+    await renderServer(<Pricing />);
+    expect(screen.getByRole("link", { name: "Compare the packages" })).toHaveAttribute(
+      "href",
+      "/packages",
+    );
   });
 
   /**

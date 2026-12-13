@@ -265,10 +265,50 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
 
 const DEVICES = SYSTEMS.flatMap((system) => system.devices);
 
+/** "a, b, c and d" */
+const and = (parts: string[]) => `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+
+/**
+ * For a solution page to say what comes in each package, from the deck:
+ * "3 lighting keypads in Starter, 6 in Aura, 13 in Elevate and 20 in Luxe",
+ * or "one in each" where every package has one (the lock).
+ */
+export function perPackage(deviceId: string): string {
+  const device = DEVICES.find((d) => d.id === deviceId);
+  if (!device) throw new Error(`perPackage: the deck has no device "${deviceId}"`);
+  const [first] = device.counts;
+  if (device.counts.every((n) => n === first)) {
+    return `${first === 1 ? "one" : cardLine(device, first)} in each`;
+  }
+  // A package without the device is left out: "2 colour lighting controllers in Aura, ...".
+  return and(
+    PACKAGES.filter(({ index }) => device.counts[index]! > 0).map(
+      ({ index, name }, i) =>
+        `${i === 0 ? cardLine(device, device.counts[index]!) : device.counts[index]} in ${name}`,
+    ),
+  );
+}
+
+/** "AED 16,000 for Starter, AED 25,000 for Aura, AED 42,000 for Elevate and AED 68,000 for Luxe" */
+export const STARTING_PRICES = and(
+  PACKAGES.map(({ name, price }) => `AED ${price.toLocaleString("en-US")} for ${name}`),
+);
+
+/**
+ * A card shows its first six lines (PricingTiers, Shivanshu, 2026-12-12), so
+ * these lead, as what a buyer looks for first; the rest follow in the table's
+ * order. The Arabic (ar/pricingPage.json) is keyed by line, in this order.
+ */
+export const CARD_FIRST = ["lighting-keypads", "ac-thermostats", "curtains", "smart-lock", "cctv"];
+const CARD_ORDER = [
+  ...CARD_FIRST.map((id) => DEVICES.find((d) => d.id === id)!),
+  ...DEVICES.filter((d) => !CARD_FIRST.includes(d.id)),
+];
+
 const TIERS: PricingTier[] = PACKAGES.map(({ index, ...tier }) => ({
   ...tier,
   includes: [
-    ...DEVICES.filter((d) => d.counts[index]! > 0).map((d) => cardLine(d, d.counts[index]!)),
+    ...CARD_ORDER.filter((d) => d.counts[index]! > 0).map((d) => cardLine(d, d.counts[index]!)),
     INSTALLATION.feature,
   ],
 }));
@@ -320,7 +360,7 @@ export const PRICING_PAGE: PricingPage = {
     "Curtain prices and installation depend on the curtains' sizes, the tracks and the site.",
     "Civil works, electrical changes, authority approvals and anything not listed may be quoted separately.",
   ],
-  faqHeading: "Frequently Asked Questions",
+  faqHeading: "Frequently asked questions",
   faqs: [
     {
       id: "what-moves-the-price",

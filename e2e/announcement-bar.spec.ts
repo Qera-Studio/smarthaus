@@ -257,7 +257,7 @@ test.describe("on a wide screen", () => {
 
 // Every page, since the bar lives in the root layout: above the nav, never
 // inside main, so the skip link still lands past it.
-for (const route of ["/about", "/pricing", "/faq", "/privacy", "/terms", "/solutions"]) {
+for (const route of ["/about", "/packages", "/faq", "/privacy", "/terms", "/solutions"]) {
   test(`${route}: the bar is the first thing on the page, outside main`, async ({ page }) => {
     await page.goto(route);
     await expect(bar(page)).toBeVisible();
@@ -283,12 +283,30 @@ test.describe("on the narrowest phone", () => {
     }
   });
 
-  test("the arrows sit at the two ends of the bar", async ({ page }) => {
+  test("the arrows sit at the two ends of the row, the other language at the bar's end", async ({
+    page,
+  }) => {
     test.skip(isWide(page), "wide screens hide the arrows");
     const barBox = (await bar(page).boundingBox())!;
     const left = (await prev(page).boundingBox())!;
     const right = (await next(page).boundingBox())!;
+    // The toggle (2.1.0) closes the bar on every screen, after the row.
+    const toggle = (await bar(page).getByRole("link", { name: "العربية" }).boundingBox())!;
     expect(Math.round(left.x)).toBe(Math.round(barBox.x));
-    expect(Math.round(right.x + right.width)).toBe(Math.round(barBox.x + barBox.width));
+    expect(Math.round(right.x + right.width)).toBeLessThanOrEqual(Math.round(toggle.x));
+    expect(Math.round(toggle.x + toggle.width)).toBe(Math.round(barBox.x + barBox.width));
   });
+});
+
+test("WhatsApp opens in a new tab with the page it was sent from, and follows the page", async ({
+  page,
+}) => {
+  const whatsapp = bar(page).getByRole("link", { name: /^whatsapp at .* \(opens in a new tab\)$/ });
+  await expect(whatsapp).toHaveAttribute("target", "_blank");
+  await expect(whatsapp).toHaveAttribute("href", /\?text=.*smarthaus\.ae$/);
+  // A soft navigation: the bar is in the layout and is not rendered again.
+  await expectHydrated(page);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Packages" }).first().click();
+  await expect(page).toHaveURL(/\/packages$/);
+  await expect(whatsapp).toHaveAttribute("href", /smarthaus\.ae%2Fpackages$/);
 });

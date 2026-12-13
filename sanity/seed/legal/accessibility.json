@@ -8,7 +8,7 @@
   "standfirst": "We want everyone to be able to use this site. This page says honestly how close it is, what we know still gets in the way, and how to reach us if something does.",
   "status": "draft",
   "updatedLabel": "Assessed",
-  "updated": "2026-09-27",
+  "updated": "2026-12-12",
   "sections": [
     {
       "id": "commitment",
@@ -23,7 +23,7 @@
             {
               "_type": "span",
               "_key": "k0",
-              "text": "We aim for the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA. Where the design already meets a stricter Level AAA criterion at little cost, we hold ourselves to that too: text that stays readable when you change its spacing, headings that describe what follows, your location marked in the navigation, and no time limits.",
+              "text": "We aim for the Web Content Accessibility Guidelines (WCAG) 2.2 at Level AA. Where the design already meets a stricter Level AAA criterion at little cost, we hold ourselves to that too: text that stays readable when you change its spacing, headings that describe what follows, and no time limits.",
               "marks": []
             }
           ]
@@ -62,28 +62,6 @@
       "title": "What we know does not work yet",
       "short": "Does not work yet",
       "body": [
-        {
-          "_type": "block",
-          "_key": "k7",
-          "style": "normal",
-          "listItem": "bullet",
-          "level": 1,
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "k5",
-              "text": "The “Our process” section on the home page",
-              "marks": ["strong"]
-            },
-            {
-              "_type": "span",
-              "_key": "k6",
-              "text": " moves sideways as you scroll. At very high zoom (400%, or a screen 320 pixels wide) reading it means scrolling in two directions, which WCAG 1.4.10 asks us to avoid. Its six steps are headings in an ordered list, so a screen reader reads them in order without any sideways movement, and if your device is set to reduce motion the section becomes a plain list you scroll through.",
-              "marks": []
-            }
-          ]
-        },
         {
           "_type": "block",
           "_key": "ka",
@@ -146,6 +124,28 @@
               "_type": "span",
               "_key": "kf",
               "text": " are placeholders and will be checked in full when they are written.",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "kloc",
+          "style": "normal",
+          "listItem": "bullet",
+          "level": 1,
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "kloc0",
+              "text": "Where you are on the site",
+              "marks": ["strong"]
+            },
+            {
+              "_type": "span",
+              "_key": "kloc1",
+              "text": " is announced to screen readers on every page: the navigation, the footer and the Solutions menu mark the page you are on. It is not shown on screen, so WCAG 2.4.8, a Level AAA criterion, is met for screen readers only.",
               "marks": []
             }
           ]
@@ -213,7 +213,7 @@
             {
               "_type": "span",
               "_key": "kn",
-              "text": "Windows high-contrast mode, and the page at 200% zoom",
+              "text": "Windows high-contrast mode, the page at 200% zoom, and every page in both languages 320 pixels wide, which is 400% zoom on a 1280-pixel screen",
               "marks": []
             }
           ]
@@ -353,6 +353,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2026-12-12",
+      "date": "2026-12-12",
+      "note": "Reassessed. The process section no longer moves sideways. Every page is now checked at 400% zoom, in both languages. Added that your place on the site is announced but not shown."
+    },
     {
       "version": "2026-09-27",
       "date": "2026-09-27",

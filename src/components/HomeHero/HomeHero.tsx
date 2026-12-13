@@ -1,18 +1,20 @@
 import Image from "next/image";
 import { preload } from "react-dom";
 
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { getHomePage } from "../../sanity/content";
 import type { HeroCard } from "../../sanity/types";
-import { Button } from "../Button";
+import { LocaleLink as Link } from "../LocaleLink";
 import { Words } from "../Words";
-import { BRAND_RUNS, BRANDS, BRANDS_LABEL } from "./brands";
+import { BRAND_RUNS, BRANDS } from "./brands";
 import { GlassCanvas } from "./GlassCanvas";
 import { HeroLead } from "./HeroLead";
 import { StripControls } from "./StripControls";
 import styles from "./HomeHero.module.scss";
 
 // The copy, the proof line and the cards are the homepage document in Sanity.
-// The proof line states claims (the rating, "180+ Dubai projects"): each was
+// The proof line states claims (the rating, "182+ Dubai projects"): each was
 // confirmed before it was published, and a new one is asked first
 // (AGENTS.md, claims audit). The title and lede word limits are the schema's,
 // matched to the counts this stylesheet times.
@@ -41,17 +43,7 @@ export const LEAD_CARDS = 2;
  */
 type Load = "first" | "eager" | "late";
 
-function Card({
-  item,
-  href,
-  load,
-  copy,
-}: {
-  item: HeroCard;
-  href: string;
-  load: Load;
-  copy?: boolean;
-}) {
+function Card({ item, load, copy }: { item: HeroCard; load: Load; copy?: boolean }) {
   return (
     <li className={styles.card}>
       <Image
@@ -61,30 +53,35 @@ function Card({
         height={item.image.height}
         alt={item.image.alt}
         // From lg a card is at most 30vw wide; below it a card is as tall as the
-        // space under the copy, at 4:3, about 300px wide on a phone.
+        // space under the copy, at 4:3, and on a phone 80% of the screen,
+        // about 300px.
         sizes="(min-width: 64rem) 30vw, 20rem"
         loading="eager"
         fetchPriority={load === "first" ? "high" : load === "late" ? "low" : undefined}
       />
-      <div className={styles.overlay}>
-        <p className={styles.cardTitle}>{item.title}</p>
-        <p className={styles.cardLine}>{item.line}</p>
-        <Button href={href} variant="inverse" size="sm" tabIndex={copy ? -1 : undefined}>
-          {item.cta}
-        </Button>
-      </div>
+      {/* The whole card is the link, and the tag is its words: the tag that
+          follows the pointer over the card (StripControls), still at the
+          card's foot on a touch screen, centred under keyboard focus. The
+          title and the line are no longer shown (Shivanshu, 2026-12-13). */}
+      {item.href && (
+        <Link className={styles.link} href={item.href} tabIndex={copy ? -1 : undefined}>
+          <span className={styles.tag} data-tag="">
+            {item.cta}
+          </span>
+        </Link>
+      )}
     </li>
   );
 }
 
 /** One mark: a small SVG or PNG, which next/image would only wrap in a loader it cannot use. */
-function Mark({ brand, named }: { brand: (typeof BRANDS)[number]; named: boolean }) {
+function Mark({ brand }: { brand: (typeof BRANDS)[number] }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className={styles.brand}
       src={`/hero/brands/${brand.logo}`}
-      alt={named ? brand.name : ""}
+      alt={brand.name}
       width={brand.width}
       height={brand.height}
     />
@@ -92,23 +89,24 @@ function Mark({ brand, named }: { brand: (typeof BRANDS)[number]; named: boolean
 }
 
 /**
- * The makers' marks: one named list, read once, then the loop's copies, bare
- * images hidden from AT.
+ * The makers' marks: one list, read once, then the drift's copies, named as
+ * well but hidden from AT, so a screen reader hears each maker once. None
+ * while the rail stands still (brands.ts, BRAND_RUNS).
  */
-function Brands() {
+function Brands({ label }: { label: string }) {
   return (
     <>
-      <ul className={styles.brandList} aria-label={BRANDS_LABEL}>
+      <ul className={styles.brandList} aria-label={label}>
         {BRANDS.map((brand) => (
           <li key={brand.name}>
-            <Mark brand={brand} named />
+            <Mark brand={brand} />
           </li>
         ))}
       </ul>
       {Array.from({ length: BRAND_RUNS - 1 }, (_, run) => (
         <div key={run} className={styles.brandList} aria-hidden="true" data-copy="">
           {BRANDS.map((brand) => (
-            <Mark key={brand.name} brand={brand} named={false} />
+            <Mark key={brand.name} brand={brand} />
           ))}
         </div>
       ))}
@@ -128,14 +126,15 @@ function Brands() {
  * list; the second copy is hidden from AT and out of the tab order, so each
  * card is read and focused once, and takes the pointer as the first does. The
  * lead cards off the start of the track are inert, since only the opening ever
- * brings them on screen. Hover or focus inside the strip stops it (the stylesheet), and
- * StripControls holds the pause button WCAG 2.2.2 asks for, and lets a mouse
- * drag or a trackpad swipe move the strip. The rail of marks runs the same
- * way and stops with the same button.
- * Under reduced motion the strip does not move and scrolls sideways instead,
- * and the marks stand in a row.
+ * brings them on screen. Focus inside the strip stops it (the stylesheet); a
+ * pointer over it slows it to a crawl, and the card under the pointer shows
+ * its tag there in the pointer's place (StripControls, 2026-12-13).
+ * StripControls also holds the pause button WCAG 2.2.2 asks for, and lets a
+ * mouse drag or a trackpad swipe move the strip. The rail of marks stands still in
+ * the middle (2026-12-12); its drift is kept, off, for more makers.
+ * Under reduced motion the strip does not move and scrolls sideways instead.
  *
- * Replaced FluidHero on 2026-10-28; src/components/FluidHero stays, unmounted.
+ * Replaced the fluid hero on 2026-10-28.
  * The h1 is the page's only one. The largest paint is usually the section
  * itself: the ground picture, painted as its background, which is 3KB and
  * preloaded at high priority so it lands with the first paint (measured
@@ -144,7 +143,8 @@ function Brands() {
  * default, and the rest at low (see Load).
  */
 export async function HomeHero() {
-  const { hero } = await getHomePage();
+  const [{ hero }, locale] = await Promise.all([getHomePage(), requestLocale()]);
+  const t = ui(locale);
   const cards = hero.cards;
   // The stylesheet asks for it too, but only once it has loaded and parsed.
   preload(GROUND, { as: "image", fetchPriority: "high" });
@@ -171,7 +171,7 @@ export async function HomeHero() {
 
       <div className={styles.brands} data-hero-brands>
         <div className={styles.brandTrack}>
-          <Brands />
+          <Brands label={t.brands} />
         </div>
       </div>
 
@@ -184,7 +184,6 @@ export async function HomeHero() {
               <Card
                 key={item.id}
                 item={item}
-                href={hero.cardsHref}
                 load={index === 0 ? "first" : index < 4 ? "eager" : "late"}
               />
             ))}
@@ -194,7 +193,7 @@ export async function HomeHero() {
               (found 2026-11-04). Hidden from AT, and out of the tab order. */}
           <ul className={styles.list} aria-hidden="true" data-copy>
             {cards.map((item) => (
-              <Card key={item.id} item={item} href={hero.cardsHref} load="late" copy />
+              <Card key={item.id} item={item} load="late" copy />
             ))}
           </ul>
           <ul
@@ -205,7 +204,7 @@ export async function HomeHero() {
             data-lead
           >
             {cards.slice(-LEAD_CARDS).map((item) => (
-              <Card key={item.id} item={item} href={hero.cardsHref} load="late" />
+              <Card key={item.id} item={item} load="late" />
             ))}
           </ul>
         </div>

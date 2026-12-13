@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { MENU_CLOSE_DELAY_MS, NavShell } from "../NavShell";
 
@@ -70,7 +71,6 @@ class FakeRO {
 }
 
 let wide = true;
-let noHover = false;
 const breakpointListeners: Array<() => void> = [];
 
 const originals = {
@@ -87,7 +87,6 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockPathname = "/";
   wide = true;
-  noHover = false;
   breakpointListeners.length = 0;
   FakeIO.all = [];
   window.IntersectionObserver = FakeIO as unknown as typeof IntersectionObserver;
@@ -95,7 +94,7 @@ beforeEach(() => {
   window.ResizeObserver = FakeRO as unknown as typeof ResizeObserver;
   window.matchMedia = ((query: string) => ({
     get matches() {
-      return query.includes("hover: none") ? noHover : wide;
+      return wide;
     },
     media: query,
     addEventListener: (_: string, listener: () => void) => breakpointListeners.push(listener),
@@ -122,7 +121,7 @@ function renderNav() {
         links={
           <ul>
             <li data-menu-zone>
-              <a href="#solutions">Solutions</a>
+              <button type="button">Solutions</button>
               <div data-menu-panel>
                 <div>
                   <div data-testid="menu-body">
@@ -146,7 +145,7 @@ function renderNav() {
   );
   const header = document.querySelector("header")!;
   const zone = header.querySelector<HTMLElement>("[data-menu-zone]")!;
-  const trigger = zone.querySelector<HTMLAnchorElement>(":scope > a")!;
+  const trigger = zone.querySelector<HTMLButtonElement>(":scope > button")!;
   const panel = zone.querySelector<HTMLElement>("[data-menu-panel]")!;
   return { ...utils, header, zone, trigger, panel, footer };
 }
@@ -154,14 +153,51 @@ function renderNav() {
 const isOpen = (header: HTMLElement) => header.hasAttribute("data-menu");
 const onSub = (header: HTMLElement) => header.hasAttribute("data-sub");
 
-/** A click that a handler may cancel, and whether one did. */
-function click(target: Element) {
-  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+/**
+ * A click that a handler may cancel, and whether one did. `detail` counts the
+ * presses of a pointer: 0 is a click with none, Enter or Space on a button.
+ */
+function click(target: Element, detail = 1) {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail });
   act(() => {
     target.dispatchEvent(event);
   });
   return event.defaultPrevented;
 }
+
+describe("NavShell: the server's HTML", () => {
+  // It cannot know the width. Rendered inert, the panel took the desktop's
+  // links with it, unreachable without JavaScript (found 2026-12-04); below
+  // lg the stylesheet hides it instead, under (scripting: none).
+  it("never renders the panel inert", () => {
+    const html = renderToStaticMarkup(
+      <NavShell
+        brandMark={<span>mark</span>}
+        brandFull={<span>full</span>}
+        links={<a href="/pricing">Pricing</a>}
+        solutions={<a href="#solutions">Garage</a>}
+        cta={<a href="/contact">Book</a>}
+        footer={<span>foot</span>}
+      />,
+    );
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    const links = page.querySelector("nav")!;
+    expect(links).toHaveTextContent("Pricing");
+    expect(links.closest("[inert]")).toBeNull();
+  });
+
+  it("makes it inert below lg once it has measured", () => {
+    wide = false;
+    const { header } = renderNav();
+    expect(header.querySelector("nav")!.closest("[id]")).toHaveAttribute("inert");
+  });
+
+  it("and never from lg, where it holds the links", () => {
+    const { header } = renderNav();
+    expect(header.querySelector("nav")!.closest("[id]")).not.toHaveAttribute("inert");
+  });
+});
 
 describe("NavShell: the solution opening's hook", () => {
   // globals.scss names the bar through it: a module's name would be renamed.
@@ -221,10 +257,19 @@ describe("NavShell: the Solutions menu, from lg", () => {
       expect(isOpen(header)).toBe(true);
     });
 
-    it("lets a click on the Solutions link through to /solutions", () => {
-      const { zone, trigger } = renderNav();
+    it("a click on Solutions under the hover leaves it open, and goes nowhere", () => {
+      const { header, zone, trigger } = renderNav();
       fireEvent.pointerEnter(zone, { pointerType: "mouse" });
-      expect(click(trigger)).toBe(false);
+      click(trigger);
+      expect(header).toHaveAttribute("data-menu", "hover");
+      click(trigger);
+      expect(isOpen(header)).toBe(true);
+    });
+
+    it("a click on Solutions while it is shut opens it", () => {
+      const { header, trigger } = renderNav();
+      click(trigger);
+      expect(header).toHaveAttribute("data-menu", "hover");
     });
 
     it("closes when one of its solutions is chosen", () => {
@@ -257,7 +302,7 @@ describe("NavShell: the Solutions menu, from lg", () => {
   });
 
   describe("by keyboard", () => {
-    it("opens when focus reaches the Solutions link", () => {
+    it("opens when focus reaches the Solutions button", () => {
       const { header, trigger } = renderNav();
       act(() => trigger.focus());
       expect(isOpen(header)).toBe(true);
@@ -306,7 +351,7 @@ describe("NavShell: the Solutions menu, from lg", () => {
       expect(isOpen(header)).toBe(true);
     });
 
-    it("Escape closes it and puts focus back on the Solutions link", () => {
+    it("Escape closes it and puts focus back on the Solutions button", () => {
       const { header, trigger, panel } = renderNav();
       act(() => trigger.focus());
       act(() => panel.querySelector("a")!.focus());
@@ -315,7 +360,7 @@ describe("NavShell: the Solutions menu, from lg", () => {
       expect(trigger).toHaveFocus();
     });
 
-    it("Escape on the Solutions link itself keeps it shut, not reopened by the focus", () => {
+    it("Escape on the Solutions button itself keeps it shut, not reopened by the focus", () => {
       const { header, trigger } = renderNav();
       act(() => trigger.focus());
       fireEvent.keyDown(document, { key: "Escape" });
@@ -329,6 +374,15 @@ describe("NavShell: the Solutions menu, from lg", () => {
       fireEvent.keyDown(document, { key: "Escape" });
       act(() => panel.querySelector("a")!.focus());
       expect(isOpen(header)).toBe(true);
+    });
+
+    it("Enter or Space on Solutions after Escape opens it again, at once", () => {
+      const { header, trigger } = renderNav();
+      act(() => trigger.focus());
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(isOpen(header)).toBe(false);
+      click(trigger, 0);
+      expect(header).toHaveAttribute("data-menu", "focus");
     });
 
     it("ignores other keys", () => {
@@ -349,22 +403,19 @@ describe("NavShell: the Solutions menu, from lg", () => {
     });
   });
 
-  describe("on a screen with no hover", () => {
-    beforeEach(() => {
-      noHover = true;
-    });
-
-    it("the first tap on Solutions opens the menu instead of leaving the page", () => {
+  describe("by a tap, on a screen with no hover to open it", () => {
+    it("the first tap on Solutions opens the menu", () => {
       const { header, trigger } = renderNav();
-      expect(click(trigger)).toBe(true);
+      click(trigger);
       expect(isOpen(header)).toBe(true);
       expect(header).toHaveAttribute("data-menu", "hover");
     });
 
-    it("the second follows the link", () => {
-      const { trigger } = renderNav();
+    it("the second leaves it open", () => {
+      const { header, trigger } = renderNav();
       click(trigger);
-      expect(click(trigger)).toBe(false);
+      click(trigger);
+      expect(isOpen(header)).toBe(true);
     });
   });
 
@@ -376,7 +427,7 @@ describe("NavShell: the Solutions menu, from lg", () => {
       expect(panel).not.toHaveAttribute("inert");
     });
 
-    it("the Solutions link says whether it is open", () => {
+    it("the Solutions button says whether it is open", () => {
       const { zone, trigger } = renderNav();
       expect(trigger).toHaveAttribute("aria-expanded", "false");
       fireEvent.pointerEnter(zone, { pointerType: "mouse" });
@@ -476,9 +527,9 @@ describe("NavShell: the solutions in the phone menu", () => {
     expect(linksNav(header)).not.toHaveAttribute("inert");
   });
 
-  it("a tap on Solutions shows the solutions instead of leaving the page", () => {
+  it("a tap on Solutions shows the solutions in place of the links", () => {
     const { header, trigger } = openMenu();
-    expect(click(trigger)).toBe(true);
+    click(trigger);
     expect(onSub(header)).toBe(true);
   });
 
@@ -510,7 +561,7 @@ describe("NavShell: the solutions in the phone menu", () => {
     expect(linksNav(header)).not.toHaveAttribute("inert");
   });
 
-  it("the Solutions link says whether its solutions are showing", () => {
+  it("the Solutions button says whether its solutions are showing", () => {
     const { trigger } = openMenu();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     click(trigger);

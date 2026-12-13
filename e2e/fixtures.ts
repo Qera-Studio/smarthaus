@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { test as base, type Page } from "@playwright/test";
 
 import { SPLASH_SEEN_KEY } from "../src/lib/splash-boot";
+import { expected, ownPreloads, said } from "./console";
 
 export { expect, devices, type Locator, type Page } from "@playwright/test";
 
@@ -9,38 +10,33 @@ export { expect, devices, type Locator, type Page } from "@playwright/test";
  * Every spec imports `test` from here, never from @playwright/test. ESLint
  * enforces it (eslint.config.mjs) and so does scripts/__tests__/e2e-fixtures.test.ts.
  *
- * ## The villa is off unless a spec asks for it
+ * ## The hero's canvas is off unless a spec asks for it
  *
- * The hero's three.js villa renders every animation frame while the hero is on
- * screen. In a headless browser the GPU is software-emulated, so each frame of
- * the model is expensive, and under parallel load it blocked the main thread
- * for up to 3s: the back-to-top button's smooth scroll stalled at 687px and
- * failed its test (measured 2026-09-26: 1.0s to the top with the model
- * blocked, 1.5s with it, multi-second stalls under contention).
+ * The homepage hero's glass (src/components/HomeHero/GlassCanvas.tsx) draws
+ * in WebGL2, and a headless browser emulates the GPU in software. The villa
+ * hero before it, drawn every frame, blocked the main thread for up to 3s
+ * under parallel load, and the back-to-top button's smooth scroll stalled at
+ * 687px and failed its test (measured 2026-09-26).
  *
- * Decided 2026-09-26: switch the villa off in e2e rather than change how the
- * hero renders. It is switched off through the product's own gate, not a test
- * hook: every page reports Save-Data, which VillaCanvas already honours by
- * keeping the poster and loading no three.js. Nothing else on the site reads
- * Save-Data (checked). A spec that tests the villa opts back in with
- *   test.use({ villa: true });
+ * So e2e switches the hero's canvas off through the product's own gate, not a
+ * test hook: every page reports Save-Data, which GlassCanvas honours by loading
+ * nothing. Nothing else on the site reads Save-Data (checked 2026-12-12). A
+ * spec that tests the canvas opts back in with
+ *   test.use({ heroCanvas: true });
+ * and infra.spec.ts pins both halves.
  *
- * The recorded cost: e2e no longer measures what the villa does to scrolling
+ * The recorded cost: e2e does not measure what the canvas does to scrolling
  * and input on a slow machine. That is a known gap, not a fixed one.
  *
  * Contexts a test creates itself (browser.newContext) do not get this; none of
  * them load the homepage today.
  *
- * 2026-09-28: the homepage now mounts the fluid hero (FluidHero/FluidCanvas),
- * which honours the same Save-Data gate, so this fixture keeps it off in the
- * same way and `villa: true` opts back in to whichever hero canvas is mounted.
- * The option keeps its name: renaming it touches every spec for no behaviour.
- *
- * 2026-10-28: HomeHero replaced the fluid hero and has no canvas, so the
- * option currently changes nothing on the homepage. infra.spec.ts pins that.
+ * (The option was `villa` until 2.1.0, when the villa and the fluid hero
+ * were deleted.)
  */
 type Options = {
-  villa: boolean;
+  consoleAllow: readonly RegExp[];
+  heroCanvas: boolean;
   cardBlur: boolean;
   intro: boolean;
   reveal: boolean;
@@ -150,8 +146,8 @@ export async function takeRevealOff(target: Pick<Page, "addInitScript">) {
 /*
  * ## The splash is seen unless a spec asks for it
  *
- * The first full load in a tab shows the loading splash over the page for up
- * to 2.5s (src/lib/splash-boot.ts). Every test is a first load, so every test
+ * The first full load in a tab covers the page with the loading splash until
+ * the page is ready, for up to 5s (src/lib/splash-boot.ts). Every test is a first load, so every test
  * would wait behind it, and any test that reads what is on screen by point or
  * by pixel would read the splash. Each page therefore starts with the splash
  * marked as seen in sessionStorage, through the same key the product reads.
@@ -182,7 +178,8 @@ export function addressFor(seed: string): string {
 
 export const test = base.extend<
   Options & {
-    villaGate: void;
+    heroCanvasGate: void;
+    consoleGate: void;
     cardBlurGate: void;
     introGate: void;
     revealGate: void;
@@ -190,6 +187,49 @@ export const test = base.extend<
     splashGate: void;
   }
 >({
+  consoleAllow: [[], { option: true }],
+  consoleGate: [
+    async ({ page, consoleAllow }, use) => {
+      const heard: string[] = [];
+      // A document that answered an error status logs its own load failure.
+      // The test that went there asserts the status itself.
+      const documents = new Set<string>();
+      // What the page's own server HTML preloads, replaced on each full load.
+      let own = new Set<string>();
+      page.on("response", (response) => {
+        if (response.request().isNavigationRequest() && response.status() >= 400) {
+          documents.add(response.url());
+        }
+        if (
+          response.request().isNavigationRequest() &&
+          response.frame() === page.mainFrame() &&
+          // A redirect has no body; the document it leads to answers next.
+          !(response.status() >= 300 && response.status() < 400)
+        ) {
+          response.text().then(
+            (html) => (own = ownPreloads(html)),
+            () => (own = new Set()),
+          );
+        }
+      });
+      page.on("console", (message) => {
+        const line = { text: message.text(), url: message.location().url };
+        if (!expected(line, documents, consoleAllow, own)) {
+          heard.push(`${message.type()}: ${said(line)}`);
+        }
+      });
+      page.on("pageerror", (error) => {
+        if (!expected({ text: error.message, url: "" }, documents, consoleAllow, own)) {
+          heard.push(`pageerror: ${error.message}`);
+        }
+      });
+      await use();
+      if (heard.length > 0) {
+        throw new Error(`the console was not clean:\n${heard.join("\n")}`);
+      }
+    },
+    { auto: true },
+  ],
   cardBlur: [false, { option: true }],
   cardBlurGate: [
     async ({ page, browserName, cardBlur }, use) => {
@@ -241,10 +281,10 @@ export const test = base.extend<
     },
     { auto: true },
   ],
-  villa: [false, { option: true }],
-  villaGate: [
-    async ({ page, villa }, use) => {
-      if (!villa) {
+  heroCanvas: [false, { option: true }],
+  heroCanvasGate: [
+    async ({ page, heroCanvas }, use) => {
+      if (!heroCanvas) {
         await page.addInitScript(() => {
           const connection = (navigator as Navigator & { connection?: object }).connection ?? {};
           Object.defineProperty(navigator, "connection", {

@@ -1,43 +1,198 @@
-// The 404. The particle canvas is decorative and has its own suite
+// The 404s. The particle canvas is decorative and has its own suite
 // (ParticleText.test.tsx); here it is stubbed to the real heading it renders,
 // which is what a crawler and a screen reader receive.
 import type { ElementType } from "react";
-import { render, screen } from "@testing-library/react";
-import NotFound, { metadata } from "../not-found";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { screen } from "@testing-library/react";
+import { lang } from "next/root-params";
+import { renderServer } from "../../__tests__/helpers/server";
+import { renderToStaticMarkup } from "react-dom/server";
+import NotFound, { generateMetadata } from "../[lang]/not-found";
+import GlobalNotFound, {
+  metadata as globalMetadata,
+  viewport as globalViewport,
+} from "../global-not-found";
+import { SITE_VIEWPORT } from "../../lib/metadata";
+
+// The address the visitor sees, which the page's links keep the language of.
+let mockPath = "/nothing";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
+
+// ESM, which Jest cannot load; what matters here is only whether they mount.
+jest.mock("@vercel/analytics/next", () => ({ Analytics: () => <i data-vercel="analytics" /> }));
+jest.mock("@vercel/speed-insights/next", () => ({
+  SpeedInsights: () => <i data-vercel="speed-insights" />,
+}));
 
 jest.mock("../../components/ParticleText", () => ({
   ParticleText: ({ label, as: Tag }: { label: string; as: ElementType }) => <Tag>{label}</Tag>,
 }));
 
+afterEach(() => {
+  jest.mocked(lang).mockResolvedValue("en");
+  mockPath = "/nothing";
+});
+
 describe("not-found", () => {
-  it("has one h1, the real text under the decorative canvas", () => {
-    render(<NotFound />);
+  it("has one h1, the real text under the decorative canvas", async () => {
+    await renderServer(<NotFound />);
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent("404");
   });
 
-  it("says what happened in one plain line", () => {
-    render(<NotFound />);
+  it("says what happened in one plain line", async () => {
+    await renderServer(<NotFound />);
     expect(screen.getByText("Oops, looks like this page does not exist.")).toBeInTheDocument();
   });
 
-  it("always offers a way home, as the page's only link", () => {
-    render(<NotFound />);
+  it("always offers a way home, as the page's only link", async () => {
+    await renderServer(<NotFound />);
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveTextContent("Back to home");
     expect(links[0]).toHaveAttribute("href", "/");
   });
 
-  it("titles the page and leaves the robots line to the framework", () => {
+  it("titles the page and leaves the robots line to the framework", async () => {
+    const metadata = await generateMetadata();
     expect(metadata.title).toBe("Page not found");
     // Next emits noindex for not-found itself; a second tag was a real bug.
     expect(metadata).not.toHaveProperty("robots");
   });
 
-  it("contains no em dash", () => {
-    const { container } = render(<NotFound />);
+  it("speaks Arabic under /ar, and its way home stays in Arabic", async () => {
+    jest.mocked(lang).mockResolvedValue("ar");
+    mockPath = "/ar/nothing";
+    expect((await generateMetadata()).title).toBe("الصفحة غير موجودة");
+    await renderServer(<NotFound />);
+    expect(screen.getByText("يبدو أن هذه الصفحة غير موجودة.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "العودة إلى الرئيسية" })).toHaveAttribute(
+      "href",
+      "/ar",
+    );
+  });
+
+  it("contains no em dash", async () => {
+    const { container } = await renderServer(<NotFound />);
     expect(container.textContent).not.toContain("—");
+  });
+});
+
+describe("what lets the 404 render at all", () => {
+  // A notFound() thrown under [lang] while a page is rendered on request
+  // escapes server rendering in Next 16: an empty error shell, blank without
+  // JavaScript (2026-12-04). So an address no page answers must match no
+  // route, and reach global-not-found.tsx, which Next serves before any layout.
+  const APP = join(__dirname, "..");
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) return name === "__tests__" ? [] : files(full);
+      return /^(layout|page)\.tsx$/.test(name) ? [full] : [];
+    });
+
+  it("is no segment on an article's path refusing params it was not built with", () => {
+    // An article published after a deploy is rendered on request, and Next
+    // applies dynamicParams = false to every segment below the one that sets
+    // it, so neither the layout above articles nor their own route may.
+    const read = [join(APP, "[lang]", "layout.tsx"), ...files(join(APP, "[lang]", "blog"))];
+    expect(read).toContain(join(APP, "[lang]", "blog", "[slug]", "page.tsx"));
+    for (const file of read) {
+      expect([file, readFileSync(file, "utf8")]).not.toEqual([
+        file,
+        expect.stringMatching(/export const dynamicParams\s*=\s*false/),
+      ]);
+    }
+  });
+
+  it("is an unknown solution matching no route, since its slugs are in the code", () => {
+    const route = join(APP, "[lang]", "solutions", "[slug]", "page.tsx");
+    expect(readFileSync(route, "utf8")).toMatch(/export const dynamicParams\s*=\s*false/);
+  });
+
+  it("is no catch-all under [lang], which would take the address from the global 404", () => {
+    const catchAll = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const full = join(dir, name);
+        if (!statSync(full).isDirectory() || name === "__tests__") return [];
+        return name.startsWith("[...") || name.startsWith("[[...") ? [full] : catchAll(full);
+      });
+    expect(catchAll(join(APP, "[lang]"))).toEqual([]);
+  });
+
+  it("is switched on in next.config.ts, and the page is there", () => {
+    const config = readFileSync(join(APP, "../../next.config.ts"), "utf8");
+    expect(config).toMatch(/experimental:\s*\{\s*globalNotFound:\s*true\s*\}/);
+    expect(statSync(join(APP, "global-not-found.tsx")).isFile()).toBe(true);
+  });
+});
+
+describe("the 404 for an address no page answers", () => {
+  const markup = () => renderToStaticMarkup(<GlobalNotFound />);
+  /** The page as a browser would parse it. */
+  const doc = () => new DOMParser().parseFromString(markup(), "text/html");
+
+  it("is a whole document, in English, left to right, in the site's faces", () => {
+    expect(markup()).toMatch(/^<html lang="en" dir="ltr" class="[^"]+">/);
+    expect(doc().querySelector("body > main")).not.toBeNull();
+  });
+
+  it("has one h1, the real text under the decorative canvas", () => {
+    // Plain DOM reads: a parsed document has no window, so jest-dom's
+    // matchers do not take its elements.
+    const headings = Array.from(doc().querySelectorAll("h1"));
+    expect(headings.map((h) => h.textContent)).toEqual(["404"]);
+  });
+
+  it("says what happened in both languages, the Arabic marked as Arabic", () => {
+    const lines = Array.from(doc().querySelectorAll('[data-not-found="body"]'));
+    expect(lines.map((line) => [line.textContent, line.getAttribute("lang")])).toEqual([
+      ["Oops, looks like this page does not exist.", null],
+      ["يبدو أن هذه الصفحة غير موجودة.", "ar"],
+    ]);
+    expect(lines[1]!.getAttribute("dir")).toBe("rtl");
+  });
+
+  it.each(["/ar/nothing", "/nothing"])(
+    "on %s, sends each language home in its own language, as its only links",
+    (path) => {
+      mockPath = path;
+      const links = Array.from(doc().querySelectorAll("a"));
+      expect(
+        links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("lang")]),
+      ).toEqual([
+        ["Back to home", "/", null],
+        ["العودة إلى الرئيسية", "/ar", "ar"],
+      ]);
+    },
+  );
+
+  it("titles the page and leaves the robots line to the framework", () => {
+    expect(globalMetadata.title).toBe("Page not found | Smarthaus");
+    expect(globalMetadata).not.toHaveProperty("robots");
+  });
+
+  it("paints the browser's chrome as every other page does", () => {
+    expect(globalViewport).toBe(SITE_VIEWPORT);
+  });
+
+  it("mounts Vercel's analytics only on Vercel, as the layout does", () => {
+    expect(doc().querySelectorAll("[data-vercel]")).toHaveLength(0);
+    process.env.VERCEL = "1";
+    try {
+      const mounted = Array.from(doc().querySelectorAll("[data-vercel]"));
+      expect(mounted.map((el) => el.getAttribute("data-vercel"))).toEqual([
+        "analytics",
+        "speed-insights",
+      ]);
+    } finally {
+      delete process.env.VERCEL;
+    }
+  });
+
+  it("contains no em dash", () => {
+    expect(doc().body.textContent).not.toContain("—");
   });
 });

@@ -2,7 +2,7 @@ import { compile } from "sass";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { BRAND_RUNS } from "../brands";
+import { DRIFT_RUNS } from "../brands";
 
 /**
  * The hero stylesheet's contract, on the compiled CSS. jsdom applies no CSS
@@ -15,7 +15,8 @@ import { BRAND_RUNS } from "../brands";
  * - the reduced-motion block came before .pause, which then won and showed
  *   the button with nothing to pause;
  * - the blur inside the fading overlay would only appear once the fade
- *   ended, because an ancestor below opacity 1 cuts backdrop-filter off.
+ *   ended, because an ancestor below opacity 1 cuts backdrop-filter off
+ *   (the overlay went on 2026-12-13, for the tag).
  *
  * Plus the project's SCSS rules: blocks layer, logical properties, longhands,
  * no !important, no ID selectors.
@@ -87,18 +88,20 @@ describe("HomeHero.module.scss", () => {
       expect(end).toBe(gap);
     });
 
-    test("stops on hover, on focus inside the track, and on the pause button", () => {
+    test("stops on focus inside the track and on the pause button", () => {
       const motion = media("(prefers-reduced-motion: no-preference)");
       // The second value is the opening's: see "holds neither" below.
       const paused = motion.match(
         /([^{}]+)\{\s*animation-play-state:\s*paused, running;?\s*\}/,
       )?.[1];
       const selectors = paused?.split(",").map((s) => s.trim());
-      expect(selectors).toEqual([
-        ".track:hover",
-        ".track:focus-within",
-        ".strip[data-paused] .track",
-      ]);
+      expect(selectors).toEqual([".track:focus-within", ".strip[data-paused] .track"]);
+    });
+
+    // Shivanshu, 2026-12-13: hover slows it, through the animation's own rate
+    // (StripControls), and the stylesheet has no stop for it.
+    test("does not stop on hover", () => {
+      expect(css).not.toMatch(/\.track:hover/);
     });
 
     test("no hold on the drift stops the opening's own run, which comes second", () => {
@@ -145,13 +148,6 @@ describe("HomeHero.module.scss", () => {
       expect(reduce()).not.toMatch(/\.control\s*\{/);
     });
 
-    test("stands the makers' marks still, wrapped and centred", () => {
-      expect(rule(".brandTrack", reduce())).toMatch(/justify-content:\s*center/);
-      const list = rule(".brandList", reduce());
-      expect(list).toMatch(/flex-wrap:\s*wrap/);
-      expect(list).toMatch(/justify-content:\s*center/);
-    });
-
     test("comes after .card and .control, so it wins at equal specificity", () => {
       const at = css.indexOf("@media (prefers-reduced-motion: reduce)");
       const after = at + reduce().length;
@@ -162,11 +158,30 @@ describe("HomeHero.module.scss", () => {
     });
   });
 
-  describe("the card overlay", () => {
-    test("is hidden until hover or focus", () => {
-      expect(rule(".overlay")).toMatch(/opacity:\s*0/);
+  // Shivanshu, 2026-12-13: in place of the overlay, the link's words in a
+  // tag of glass that takes the pointer's place over the card.
+  describe("the card's tag", () => {
+    /** Every plain .tag rule's declarations: the glass mixin's, then its own. */
+    const tag = () =>
+      (css.match(/(?:^|[}\s])\.tag\s*\{[^}]*\}/gm) ?? [])
+        .filter((body) => !body.includes("background-color: rgb(var(--glass-tint)"))
+        .join("\n");
+
+    test("the link covers the card, over the photograph", () => {
+      const link = rule(".link");
+      expect(link).toMatch(/position:\s*absolute/);
+      expect(link).toMatch(/inset:\s*0/);
+      expect(link).toMatch(/z-index:\s*1/);
+    });
+
+    test("the photograph has no shade, blur or overlay over it any more", () => {
+      expect(css).not.toMatch(/\.overlay|--hero-card-shade|--hero-card-blur|\.card::before/);
+    });
+
+    test("is hidden until hover or keyboard focus", () => {
+      expect(tag()).toMatch(/opacity:\s*0/);
       expect(css).toMatch(
-        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.overlay,\s*\.card\[data-hover\] \.overlay,\s*\.card:focus-within \.overlay\s*\{\s*opacity:\s*1/,
+        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.tag,\s*\.card\[data-hover\] \.tag,\s*\.link:focus-visible \.tag\s*\{\s*opacity:\s*1/,
       );
     });
 
@@ -174,54 +189,74 @@ describe("HomeHero.module.scss", () => {
       expect(css).not.toMatch(/(^|[,}]\s*)\.card:hover/m);
     });
 
-    test("always shows where there is no hover to reveal it", () => {
-      const touch = media("(hover: none)");
-      expect(rule(".overlay", touch)).toMatch(/opacity:\s*1/);
-      expect(rule(".card::before", touch)).toMatch(
-        /backdrop-filter:\s*blur\(var\(--hero-card-blur\)\)/,
-      );
+    test("always shows where there is no hover to bring it, still, at the foot", () => {
+      expect(rule(".tag", media("(hover: none)"))).toMatch(/opacity:\s*1/);
+      expect(tag()).toMatch(/inset-block-end:\s*16px/);
+      expect(tag()).toMatch(/inset-inline-start:\s*16px/);
     });
 
-    test("shades pure black from nothing at the top to 30% at the foot", () => {
-      expect(rule(".hero")).toMatch(/--hero-card-shade:\s*rgb\(0 0 0 \/ 30%\)/);
-      expect(rule(".overlay")).toMatch(
-        /background-image:\s*linear-gradient\(to bottom, transparent, var\(--hero-card-shade\)\)/,
+    test("under keyboard focus sits in the middle, in either direction", () => {
+      const focused = css.match(/\.link:focus-visible \.tag\s*\{([^}]*)\}/g)?.at(-1) ?? "";
+      expect(focused).toMatch(/inset-block:\s*0/);
+      expect(focused).toMatch(/inset-inline:\s*0/);
+      expect(focused).toMatch(/margin:\s*auto/);
+      expect(focused).toMatch(/inline-size:\s*fit-content/);
+      expect(focused).toMatch(/block-size:\s*fit-content/);
+    });
+
+    test("never takes the pointer, which goes to the link under it", () => {
+      expect(tag()).toMatch(/pointer-events:\s*none/);
+    });
+
+    test("hides the pointer over the cards only where a mouse hovers and the tag follows", () => {
+      expect(rule(".strip[data-hand] .link", media("(hover: hover)"))).toMatch(/cursor:\s*none/);
+      expect(css.match(/cursor:\s*none/g)).toHaveLength(1);
+    });
+
+    test("is the site's glass, square, as its buttons are", () => {
+      expect(tag()).toMatch(/border-radius:\s*0/);
+      expect(tag()).toMatch(/color:\s*var\(--glass-text\)/);
+      expect(css).toMatch(/\.tag::before\s*\{[^}]*background-image:\s*var\(--glass-noise\)/);
+    });
+
+    // The ink is the glass's own, brown-900, and the tint brown-300 (the
+    // tokens). Over a black photograph the tint alone lifts the ground, so
+    // its alpha is the floor: composited in linear light, as _variables.scss
+    // sums it.
+    test("is tinted enough that its words pass 4.5:1 over a black photograph", () => {
+      const alpha = Number(
+        css.match(
+          /\.tag\s*\{\s*background-color:\s*rgb\(var\(--glass-tint\)\s*\/\s*([\d.]+)\)/,
+        )?.[1],
       );
+      expect(alpha).toBe(0.55);
+      const linear = (c: number) => {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = ([r, g, b]: number[]) =>
+        0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
+      const ground = alpha * luminance([196, 163, 125]);
+      const ratio = (ground + 0.05) / (luminance([20, 17, 14]) + 0.05);
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test("blurs less than the site's glass, to stay light on the photograph", () => {
+      expect(css).toMatch(/\.tag\s*\{[^}]*--glass-blur:\s*6px/);
     });
 
     test("fades on the duration and easing tokens, as longhands", () => {
-      const overlay = rule(".overlay");
-      expect(overlay).toMatch(/transition-property:\s*opacity/);
-      expect(overlay).toMatch(/transition-duration:\s*var\(--duration-normal\)/);
-      expect(overlay).toMatch(/transition-timing-function:\s*var\(--ease-out\)/);
-      expect(overlay).not.toMatch(/\btransition:/);
+      expect(tag()).toMatch(/transition-property:\s*opacity/);
+      expect(tag()).toMatch(/transition-duration:\s*var\(--duration-fast\)/);
+      expect(tag()).toMatch(/transition-timing-function:\s*var\(--ease-out\)/);
+      expect(tag()).not.toMatch(/\btransition:/);
     });
 
-    test("sits above the blur, so the text is never blurred", () => {
-      expect(rule(".overlay")).toMatch(/z-index:\s*2/);
-      expect(rule(".card::before")).toMatch(/z-index:\s*1/);
-      expect(rule(".card")).toMatch(/isolation:\s*isolate/);
-    });
-  });
-
-  describe("the progressive blur", () => {
-    test("is on the card, not inside the fading overlay", () => {
-      expect(css).not.toMatch(/\.overlay::before/);
-      expect(rule(".card::before")).toMatch(/backdrop-filter:\s*blur\(0\)/);
-    });
-
-    test("rises linearly from none at the top to 12px at the foot", () => {
-      expect(rule(".hero")).toMatch(/--hero-card-blur:\s*12px/);
-      expect(rule(".card::before")).toMatch(
-        /mask-image:\s*linear-gradient\(to bottom, transparent, black\)/,
-      );
-    });
-
-    test("blurs fully on hover and on focus, animating its own radius", () => {
+    test("the link's focus ring is drawn inside the card, which clips", () => {
       expect(css).toMatch(
-        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover::before,\s*\.card\[data-hover\]::before,\s*\.card:focus-within::before\s*\{\s*backdrop-filter:\s*blur\(var\(--hero-card-blur\)\)/,
+        /\.link:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
       );
-      expect(rule(".card::before")).toMatch(/transition-property:\s*backdrop-filter/);
+      expect(rule(".card")).toMatch(/overflow:\s*hidden/);
     });
   });
 
@@ -313,12 +348,14 @@ describe("HomeHero.module.scss", () => {
       expect(strip).toMatch(/user-select:\s*none/);
     });
 
-    test("cards are as tall as the strip, at 4:3", () => {
+    test("cards are as tall as the strip, at 4:3, and never wider than 80% of it", () => {
       for (const selector of [".track", ".list", ".card"]) {
         expect(rule(selector)).toMatch(/block-size:\s*100%/);
       }
-      // In the strip's height, not aspect-ratio, which left a gap in WebKit.
-      expect(rule(".card")).toMatch(/inline-size:\s*133\.3333333333cqb/);
+      // In the strip's height, not aspect-ratio, which left a gap in WebKit;
+      // at most 80% of its width, so a phone shows the next card beside it
+      // (Shivanshu, 2026-12-13).
+      expect(rule(".card")).toMatch(/inline-size:\s*min\(133\.3333333333cqb, 80cqi\)/);
       expect(rule(".strip")).toMatch(/container-type:\s*size/);
     });
 
@@ -425,7 +462,7 @@ describe("HomeHero.module.scss", () => {
     // Selector lists on one line, so a list can be matched whole.
     const motion = () => media("(prefers-reduced-motion: no-preference)").replace(/,\s+/g, ", ");
     const gate = ":where(:root[data-intro])";
-    const held = ":where(:root[data-intro][data-splash=show])";
+    const held = ":where(:root[data-intro]:is([data-splash=show], [data-splash=parsing]))";
 
     test("plays only for a visitor who has not asked for less motion", () => {
       expect(css.match(/animation-name:\s*hero-in\b/g)).toHaveLength(1);
@@ -567,14 +604,17 @@ describe("HomeHero.module.scss", () => {
       expect(rule(`${gate} .track`, motion())).toMatch(/animation-composition:\s*replace, add/);
     });
 
-    test("a scroll runs the strip through hover and the pause button, but not a drag", () => {
+    // The scroll's glide is an animation of its own over the drift
+    // (StripControls), which hover and the pause button do not hold, so the
+    // stylesheet has nothing to run through them.
+    test("no rule runs the drift through hover for a glide", () => {
+      expect(motion()).not.toContain("data-gliding");
+    });
+
+    test("a drag holds the drift after hover and pause do", () => {
       const m = motion();
-      expect(rule(".strip[data-gliding] .track", m)).toMatch(/animation-play-state:\s*running/);
-      expect(m.indexOf(".strip[data-gliding] .track")).toBeGreaterThan(
-        m.indexOf(".strip[data-paused] .track"),
-      );
       expect(m.indexOf(".strip[data-dragging] .track")).toBeGreaterThan(
-        m.indexOf(".strip[data-gliding] .track"),
+        m.indexOf(".strip[data-paused] .track"),
       );
     });
 
@@ -595,7 +635,7 @@ describe("HomeHero.module.scss", () => {
       );
     });
 
-    test("waits while the splash covers the page", () => {
+    test("waits while the splash covers the page, or a seen tab's HTML is still coming in", () => {
       const waiting = rule(
         `${held} .word, ${held} .leadForm, ${held} .leadDone, ${held} .proof, ${held} .brands, ${held} .controls, ${held} .track`,
         motion(),
@@ -782,18 +822,33 @@ describe("HomeHero.module.scss", () => {
   });
 
   describe("the makers' marks", () => {
-    test("loop by one run of ten, steadily, and never under reduced motion", () => {
+    test("stand still in the middle, wrapping on a narrow screen (Shivanshu, 2026-12-12)", () => {
+      const track = rule(".brandTrack");
+      expect(track).toMatch(/justify-content:\s*center/);
+      expect(track).not.toMatch(/animation|inline-size/);
+      const list = rule(".brandList");
+      expect(list).toMatch(/flex-wrap:\s*wrap/);
+      expect(list).toMatch(/justify-content:\s*center/);
+      expect(list).toMatch(/padding-inline:\s*16px/);
+    });
+
+    test("drift only while the track holds copies, by one run, and never under reduced motion", () => {
       const motion = media("(prefers-reduced-motion: no-preference)");
-      const track = rule(".brandTrack", motion);
+      const drift = ".brandTrack:has([data-copy])";
+      const track = rule(drift, motion);
       expect(track).toMatch(/animation-name:\s*hero-marks/);
-      // One run of BRAND_RUNS: a tenth of the track.
-      expect(BRAND_RUNS).toBe(10);
-      expect(css).toMatch(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*-10% 0/);
+      expect(track).toMatch(/inline-size:\s*max-content/);
       expect(css.match(/animation-name:\s*hero-marks/g)).toHaveLength(1);
       expect(track).toMatch(/animation-duration:\s*var\(--hero-brands-duration\)/);
       expect(track).toMatch(/animation-iteration-count:\s*infinite/);
-      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*8\.4s/);
-      expect(rule(".brandTrack")).not.toMatch(/animation/);
+      expect(rule(`${drift} .brandList`, motion)).toMatch(/flex-wrap:\s*nowrap/);
+      // One run of DRIFT_RUNS: a seventh of the track.
+      const by = Number(
+        css.match(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*(-[\d.]+)% 0/)?.[1],
+      );
+      expect(by).toBeCloseTo(-100 / DRIFT_RUNS, 6);
+      // 35px a second over one run of about 490px.
+      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*14s/);
     });
 
     test("stop with the strip's pause button, the stop WCAG 2.2.2 asks for", () => {
@@ -818,13 +873,36 @@ describe("HomeHero.module.scss", () => {
       expect(css).toMatch(/@media \(forced-colors: active\)\s*\{\s*\.brand\s*\{\s*filter:\s*none/);
     });
 
-    test("run edge to edge, 80px apart, each run ending in its gap", () => {
+    test("sit 80px apart on a rail edge to edge, each drifting run ending in its gap", () => {
       const rail = rule(".brands");
       expect(rail).toMatch(/inline-size:\s*100vw/);
       expect(rail).toMatch(/overflow:\s*hidden/);
-      const list = rule(".brandList");
-      expect(list).toMatch(/gap:\s*80px/);
-      expect(list).toMatch(/padding-inline-end:\s*80px/);
+      expect(rule(".brandList")).toMatch(/gap:\s*80px/);
+      const motion = media("(prefers-reduced-motion: no-preference)");
+      expect(rule(".brandTrack:has([data-copy]) .brandList", motion)).toMatch(
+        /padding-inline:\s*0 80px/,
+      );
     });
+  });
+});
+
+describe("the strip and the marks in Arabic", () => {
+  // Two copies moved left by half: laid right to left, the second copy would
+  // sit to the left of the first and the loop would open on empty track.
+  test("the strip runs left to right whatever the page's direction", () => {
+    expect(rule(".strip")).toMatch(/direction:\s*ltr/);
+  });
+
+  test("the makers' marks too", () => {
+    expect(rule(".brands")).toMatch(/direction:\s*ltr/);
+  });
+
+  test("a card's words read in the page's direction again, by its dir attribute", () => {
+    expect(rule(".card:dir(rtl)")).toMatch(/direction:\s*rtl/);
+  });
+
+  test("nothing above the strip is pinned: the copy and the field follow the page", () => {
+    const pinned = [...css.matchAll(/([^{}]+)\{[^}]*direction:\s*ltr/g)].map((m) => m[1]!.trim());
+    expect(pinned.sort()).toEqual([".brands", ".strip"]);
   });
 });

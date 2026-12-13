@@ -31,7 +31,15 @@ export function socialRule(
   return true;
 }
 
-export const SOCIAL_PLATFORMS = ["whatsapp", "instagram", "facebook", "x", "linkedin"] as const;
+export const SOCIAL_PLATFORMS = [
+  "whatsapp",
+  "instagram",
+  "facebook",
+  "x",
+  "linkedin",
+  "tiktok",
+  "snapchat",
+] as const;
 
 export const siteSettings = singleton("siteSettings", "Site settings", [
   obj("contact", "How to reach us", [
@@ -100,20 +108,16 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     str("contactTitle", "Contact heading"),
     str("pagesTitle", "Pages heading"),
     str("installTitle", "What we install heading"),
+    str("askTitle", "Ask your AI: heading"),
+    str("askQuestion", "Ask your AI: the question", {
+      description:
+        "Typed into the assistant the visitor picks. Keep the address, smarthaus.ae, in it, so the assistant reads the site rather than answering from memory.",
+    }),
     str("copyright", "Copyright line"),
     str("credit", "Credit"),
     plain("creditHref", "Credit link"),
   ]),
   list("pageLinks", "Footer: pages", link),
-  list(
-    "installLinks",
-    "Footer: what we install",
-    obj("installLink", "Service", [
-      str("label", "Label"),
-      plain("href", "Goes to"),
-      plain("section", "Section id on /solutions"),
-    ]),
-  ),
   list("legalLinks", "Footer: legal", link),
   list(
     "socials",
@@ -140,7 +144,6 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     },
   ),
   obj("solutionsMenu", "Nav: Solutions menu", [
-    plain("href", "Where every item goes"),
     list(
       "items",
       "Solutions",
@@ -150,7 +153,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
         [
           plain("id", "Id"),
           str("label", "Label"),
-          pic("image", "Picture (decoration: the label says it)", {
+          pic("image", "Picture", {
             validation: undefined,
           }),
         ],

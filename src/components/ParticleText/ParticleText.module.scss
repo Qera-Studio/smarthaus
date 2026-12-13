@@ -77,8 +77,13 @@
     inset-block-start: calc(-1 * var(--particle-canvas-bleed, 0px));
     inset-inline-start: calc(-1 * var(--particle-canvas-bleed-inline, 0px));
     // Sized in JS to match the device pixel ratio; those inline styles are the
-    // CSS-px box (stage + 2 * bleed in each axis), so no width or height is
-    // declared here — a percentage would fight the JS value.
+    // CSS-px box (stage + 2 * bleed in each axis), and they win over these.
+    // Until they are set it takes no room: a canvas nothing sizes is 300 by
+    // 150, and with the cap below lifted it hung 300px wide from the stage's
+    // start, past a 320px viewport, until the component measured the stage
+    // (CI's reflow test, 1 load in 20, 2026-12-12).
+    inline-size: 0;
+    block-size: 0;
     //
     // The reset's `max-inline-size: 100%` has to be lifted, though. It caps
     // this element at the stage's width, which silently clamped the horizontal
@@ -97,6 +102,21 @@
   // The static lockup. Always rendered: it is the accessible name, the
   // crawlable text, and the whole experience under reduced motion and with no
   // JS. The canvas is layered on top of it, never instead of it.
+  // The fallback's sizing inputs, from the stage's data-ch and data-lines
+  // (ParticleText.tsx). Up to 16 characters a line and 4 lines; past them the
+  // fallbacks below apply, the 404's three characters and one line.
+  @for $i from 1 through 16 {
+    .stage[data-ch="#{$i}"] {
+      --particle-fallback-ch: #{$i};
+    }
+  }
+
+  @for $i from 1 through 4 {
+    .stage[data-lines="#{$i}"] {
+      --particle-fallback-lines: #{$i};
+    }
+  }
+
   .fallback {
     // Scaled by the LONGEST LINE, not a fixed vw ramp. One ramp tuned for the
     // three glyphs of "404" made "Coming soon" overflow on a phone and collide

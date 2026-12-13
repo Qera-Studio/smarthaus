@@ -13,7 +13,7 @@ test.describe("/faq", () => {
     expect(response?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Frequently Asked Questions" }),
+      page.getByRole("heading", { level: 1, name: "Frequently asked questions" }),
     ).toBeAttached();
   });
 
@@ -112,11 +112,11 @@ test.describe("/faq", () => {
     await expect(page.locator("[data-stuck]")).toHaveCount(0);
   });
 
-  test("the ToC follows the section being read", async ({ page }) => {
+  test("the ToC follows the section being read", async ({ page, isMobile }) => {
+    // Below lg the rail is not rendered at all; from lg it must be there.
+    test.skip(isMobile, "the phones are below lg, where there is no rail");
     await page.goto("/faq");
-    // Below lg the rail is not rendered at all.
-    const rail = page.locator("nav", { hasText: "On this page" });
-    if ((await rail.count()) === 0) test.skip();
+    await expect(page.locator("nav", { hasText: "On this page" })).toBeVisible();
 
     const activeLabel = () =>
       page
@@ -143,10 +143,13 @@ test.describe("/faq", () => {
     }
   });
 
-  test("the ToC marks the last section once the page is fully scrolled", async ({ page }) => {
+  test("the ToC marks the last section once the page is fully scrolled", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the phones are below lg, where there is no rail");
     await page.goto("/faq");
-    const rail = page.locator("nav", { hasText: "On this page" });
-    if ((await rail.count()) === 0) test.skip();
+    await expect(page.locator("nav", { hasText: "On this page" })).toBeVisible();
 
     // The final sections are short, so their headings never climb to the
     // reading line — the document runs out of scroll first. Without the
@@ -184,14 +187,29 @@ test.describe("/faq", () => {
       /noindex/,
     );
     // The two flip together (isFaqPublishable in src/sanity/content.ts). They
-    // inverted on 2026-11-19, when the last pending answer was confirmed. No
-    // FAQPage yet: all forty questions are about 11.5 KB against SEO System
-    // §9's 4 KB, and which ones it carries is in docs/updates/2.1.0.md.
+    // inverted on 2026-11-19, when the last pending answer was confirmed. Its
+    // FAQPage carries the six questions ticked for it (2026-12-04): all forty
+    // are about 11.5 KB against SEO System §9's 4 KB, which metadata.spec.ts
+    // holds the page to.
     const blocks = await page
       .locator('script[type="application/ld+json"]')
       .evaluateAll((els) => els.map((el) => el.textContent ?? ""));
     expect(blocks.join("")).toContain('"WebPage"');
-    expect(blocks.join("")).not.toContain('"FAQPage"');
+    const faq = JSON.parse(blocks.find((block) => block.includes('"FAQPage"'))!) as {
+      mainEntity: { name: string }[];
+    };
+    expect(faq.mainEntity.map((question) => question.name)).toEqual([
+      "Are you licensed?",
+      "Where do you work?",
+      "Is the visit free?",
+      "What does a system cost?",
+      "Is the price fixed?",
+      "Will I be locked into one brand?",
+    ]);
+    // Every question it hands over is on the page.
+    for (const { name } of faq.mainEntity) {
+      await expect(page.getByText(name, { exact: true })).toHaveCount(1);
+    }
     await expect(page.locator("[data-placeholder]")).toHaveCount(0);
   });
 });

@@ -1,4 +1,6 @@
 import { Button } from "../Button";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { getPricingPage } from "../../sanity/content";
 import styles from "./PricingTiers.module.scss";
 
@@ -11,10 +13,18 @@ export const formatPrice = (aed: number) =>
   }).format(aed);
 
 /**
+ * Lines a card shows; the rest are counted, and the comparison table lists
+ * them all (Shivanshu, 2026-12-12: a summary and the top five or six). Luxe
+ * listed 17, and the cards share their rows, so every card was Luxe's height.
+ * The top are the first in the document's order, which an editor sets.
+ */
+export const CARD_LINES = 6;
+
+/**
  * The four package cards, as one row.
  *
  * Rendered in two places: under the homepage pricing section's h2, and under
- * the /pricing page's h1. The package name's heading level is therefore a prop,
+ * the /packages page's h1. The package name's heading level is therefore a prop,
  * so that neither surface skips a level in its outline. Two values only; a
  * free string would let a caller do exactly that.
  *
@@ -23,8 +33,19 @@ export const formatPrice = (aed: number) =>
  * 2026-11-19). Prices are shown from that date; until then the site disclosed
  * none (2026-11-04).
  */
-export async function PricingTiers({ headingLevel }: { headingLevel: "h2" | "h3" }) {
-  const { tiers, tierCta, includes, priceLabel } = await getPricingPage();
+export async function PricingTiers({
+  headingLevel,
+  buttons = true,
+}: {
+  headingLevel: "h2" | "h3";
+  /** Off on the homepage, which had eight site-visit buttons (2026-12-12). */
+  buttons?: boolean;
+}) {
+  const [{ tiers, tierCta, includes, priceLabel }, locale] = await Promise.all([
+    getPricingPage(),
+    requestLocale(),
+  ]);
+  const t = ui(locale);
   const Heading = headingLevel;
 
   return (
@@ -36,7 +57,7 @@ export async function PricingTiers({ headingLevel }: { headingLevel: "h2" | "h3"
         <li
           key={tier.id}
           className={styles.tier}
-          // Does nothing on /pricing: only the homepage mounts ScrollReveal.
+          // Does nothing on /packages: only the homepage mounts ScrollReveal.
           data-reveal=""
           data-tone={tier.tone}
           {...(tier.tone === "dark" ? { "data-ground": "dark" } : {})}
@@ -49,22 +70,27 @@ export async function PricingTiers({ headingLevel }: { headingLevel: "h2" | "h3"
             <span className={styles.priceAmount}>{formatPrice(tier.price)}</span>
           </p>
 
-          <div className={styles.tierCta}>
-            {/* Every package goes to the same form: the enquiry is the only
-                conversion event on the site, and a package is not a checkout. */}
-            <Button href="/contact" variant={tier.ctaVariant}>
-              {tierCta}
-            </Button>
-          </div>
+          {buttons && (
+            <div className={styles.tierCta}>
+              {/* Every package goes to the same form: the enquiry is the only
+                  conversion event on the site, and a package is not a checkout. */}
+              <Button href="/contact" variant={tier.ctaVariant}>
+                {tierCta}
+              </Button>
+            </div>
+          )}
 
           <p className={styles.includesLabel}>
             {tier.name} {includes}
           </p>
           <ul className={styles.includes}>
-            {tier.includes.map((item) => (
+            {tier.includes.slice(0, CARD_LINES).map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
+          {tier.includes.length > CARD_LINES && (
+            <p className={styles.more}>{t.moreIncludes(tier.includes.length - CARD_LINES)}</p>
+          )}
         </li>
       ))}
     </ul>

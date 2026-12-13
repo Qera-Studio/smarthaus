@@ -164,6 +164,17 @@ describe("numbers the project docs state", () => {
     expect(read("CLAUDE.md")).toContain(`TBT < ${ms}ms`);
   });
 
+  it("enforce the register's CSS budget in the build's own check", async () => {
+    // scripts/css-budget.mjs carries the figure, since the static job that
+    // runs it has no submodule; this job does, so it holds the two together.
+    const row = read("qera-system/charter/owned-facts-register.md")
+      .split("\n")
+      .find((line) => line.startsWith("| **CSS budget**"))!;
+    const [, kb] = row.match(/\*\*<\s*(\d+)KB gzipped\*\* site-wide/)!;
+    const { BUDGET_GZIP_BYTES } = await import("../../scripts/css-budget.mjs");
+    expect(BUDGET_GZIP_BYTES).toBe(Number(kb) * 1024);
+  });
+
   it("state the Playwright worker counts the config sets", () => {
     const [, ci, local] = read("playwright.config.ts").match(/workers: CI \? (\d+) : (\d+)/)!;
     const words = ["zero", "one", "two", "three", "four", "five"];

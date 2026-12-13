@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import { pixelSize } from "../../../__tests__/helpers/pixel-size";
 import { BLOG_PAGE, POSTS } from "../../../../sanity/seed/blog";
 import { DESCRIPTION_RANGE, fullTitle, TITLE_RANGE } from "../../../lib/metadata";
 import { claimProblem } from "../../claims";
@@ -16,14 +17,18 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
  */
 
 const PUBLIC = join(process.cwd(), "public");
-const TODAY = "2026-11-14";
+const TODAY = "2026-12-13";
 
-/** A PNG's pixel size, from its IHDR. */
-function pngSize(path: string): { width: number; height: number } {
-  const bytes = readFileSync(path);
-  expect(bytes.readUInt32BE(0)).toBe(0x89504e47);
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-}
+/** The client's approved AI images (2026-12-13); approved-pictures.test.ts holds them. */
+const APPROVED = new Set([
+  "/blog/one-home-five-vendors.jpg",
+  "/blog/one-home-five-vendors-living-room.jpg",
+  "/blog/installation-day.jpg",
+  "/blog/something-on-the-wall.jpg",
+  "/blog/wifi-is-not-enough.jpg",
+  "/blog/room-control-systems.jpg",
+  "/blog/garage-doors-and-gates.jpg",
+]);
 
 const blocks = (post: Post) => post.body.filter((n): n is ArticleBlock => n._type === "block");
 const text = (post: Post) =>
@@ -59,10 +64,12 @@ describe("the articles page's document", () => {
 });
 
 describe("the articles", () => {
-  it("are four, as the blog launched", () => {
+  it("are the four the blog launched with and the two drafted on 2026-12-13", () => {
     expect(POSTS.map((p) => p.slug).sort()).toEqual([
+      "garage-doors-and-gates",
       "installation-day",
       "one-home-five-vendors",
+      "room-control-systems",
       "something-on-the-wall",
       "wifi-is-not-enough",
     ]);
@@ -79,8 +86,9 @@ describe("the articles", () => {
     expect(new Set(POSTS.map((p) => p.title)).size).toBe(POSTS.length);
   });
 
-  it("lead with the one the design features", () => {
-    expect(POSTS[0]!.title).toBe("What Actually Happens on Installation Day");
+  it("lead with the newest, which the articles page features", () => {
+    // Installation day led until the two drafted on 2026-12-13.
+    expect(POSTS[0]!.slug).toBe("room-control-systems");
   });
 
   it("use every tag at least once between them, or leave it out of the filter", () => {
@@ -142,12 +150,13 @@ describe.each(each)("%s", (_slug, post) => {
     for (const picture of pictures(post)) {
       const file = join(PUBLIC, picture.src);
       expect(existsSync(file)).toBe(true);
-      expect(pngSize(file)).toEqual({ width: picture.width, height: picture.height });
+      expect(pixelSize(file)).toEqual({ width: picture.width, height: picture.height });
     }
   });
 
   it("keeps its pictures in the blog's own folder, named for the article", () => {
-    for (const picture of pictures(post)) expect(picture.src).toMatch(/^\/blog\/[a-z-]+\.png$/);
+    for (const picture of pictures(post))
+      expect(picture.src).toMatch(/^\/blog\/[a-z-]+\.(png|jpg)$/);
   });
 
   it("describes every picture as it is on screen", () => {
@@ -160,10 +169,21 @@ describe.each(each)("%s", (_slug, post) => {
     }
   });
 
-  it("still marks every picture as pending replacement", () => {
+  it("crops an approved picture to the 16:9 the article and its card show", () => {
+    // Both frames are 16:9 (Blog.module.scss) and the share card wider, so an
+    // approved picture is cropped to what they show; left as the 4:5 it came
+    // as, the centre crop was mostly bare wall (2026-12-13).
+    for (const picture of pictures(post).filter(({ src }) => APPROVED.has(src))) {
+      expect(picture.width / picture.height).toBeCloseTo(16 / 9, 2);
+    }
+  });
+
+  it("still marks every picture but an approved one as pending replacement", () => {
     // Licensed stock, standing in (AGENTS.md, photography). This fails once
-    // the last mark is cleared, so replacing them is a deliberate act.
-    for (const picture of pictures(post)) expect(picture.stock).toBe(true);
+    // a mark is cleared without its picture being replaced and listed above.
+    for (const picture of pictures(post)) {
+      expect(picture.stock).toBe(APPROVED.has(picture.src) ? undefined : true);
+    }
   });
 
   it("is long enough to be worth reading and short enough to be read", () => {
@@ -275,5 +295,12 @@ describe("what the drafted articles say about Smarthaus itself", () => {
     expect(all).not.toMatch(
       /\b(hundreds|thousands|dozens) of\b|\byears\b.*\b(experience|business)\b/i,
     );
+  });
+});
+
+describe("the approved list", () => {
+  it("names only pictures an article uses, so a renamed file cannot leave it stale", () => {
+    const used = new Set(POSTS.flatMap((post) => pictures(post).map(({ src }) => src)));
+    for (const src of APPROVED) expect(used).toContain(src);
   });
 });

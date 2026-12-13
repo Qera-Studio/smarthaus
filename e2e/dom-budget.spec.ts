@@ -32,7 +32,7 @@ import { test, expect } from "./fixtures";
 const BUDGETS = [
   { path: "/", page: 1500, footer: 540 },
   { path: "/contact", page: 830, footer: 540 },
-  { path: "/pricing", page: 2000, footer: 540 },
+  { path: "/packages", page: 2000, footer: 540 },
 ];
 
 test.beforeEach(({}, info) => {

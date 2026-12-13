@@ -1,4 +1,4 @@
-import { ContactForm } from "../../app/contact/ContactForm";
+import { ContactForm } from "../../app/[lang]/contact/ContactForm";
 import { getConsentCopy, getContactPage, getSettings } from "../../sanity/content";
 import { Words } from "../Words";
 import styles from "./HomeEnquiry.module.scss";

@@ -41,10 +41,17 @@
     place-items: center;
 
     // Opaque, and the same ground the page uses, so the splash lifting does not
-    // read as a colour change. Set as a flat colour rather than inherited: this
-    // paints before the page's own background is necessarily resolved.
-    background-color: var(--color-bg-canvas);
-    color: var(--color-text-primary);
+    // read as a colour change: on a fast load, which never shows the loader,
+    // this ground is all there is, and it gives way to the page as any page
+    // arrives. Set as a flat colour rather than inherited: this paints before
+    // the page's own background is necessarily resolved.
+    --splash-ground: var(--color-bg-canvas);
+    --splash-ink: var(--color-text-primary);
+    --splash-rule: var(--color-border);
+    --splash-soft: var(--color-text-secondary);
+
+    background-color: var(--splash-ground);
+    color: var(--splash-ink);
 
     // Cannot be interacted with or scrolled behind.
     overflow: hidden;
@@ -71,9 +78,48 @@
     pointer-events: none;
   }
 
+  // The homepage opens on its dark hero, so the ground there is the hero's
+  // and the loader is drawn in the light ink, or a fast load would flash.
+  // The boot script marks it from the address (SPLASH_DARK_PATHS), since the
+  // hero itself arrives too far into the HTML to decide the first paint.
+  :global(html[data-splash-ground="dark"]) .splash {
+    --splash-ground: var(--brown-950);
+    --splash-ink: var(--color-text-inverse);
+    --splash-rule: color-mix(in srgb, var(--color-text-inverse) 20%, transparent);
+    --splash-soft: color-mix(in srgb, var(--color-text-inverse) 75%, var(--brown-950));
+  }
+
+  // The loader itself, unseen until the page has taken longer than its grace
+  // (src/lib/splash-boot.ts sets data-splash-busy), so a fast load shows only
+  // the ground. Then it comes in quickly, and stays at least its hold.
+  .centre,
+  .track,
+  .readout {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  :global(html[data-splash-busy]) {
+    .centre,
+    .track,
+    .readout {
+      opacity: 1;
+    }
+  }
+
   .centre {
+    // The mark's width on the splash, which the loader reads (Loader.tsx).
+    --loader-size: #{$space-24};
+
     display: grid;
     place-items: center;
+
+    // The mark sets its own ink; on the dark ground it takes the splash's.
+    > * {
+      color: var(--splash-ink);
+    }
   }
 
   // --- The progress bar -----------------------------------------------------
@@ -90,7 +136,7 @@
     block-size: var(--splash-bar-size);
     // The unfilled part of the line. Faint: the filled portion is the signal,
     // and a strong track would read as two competing rules.
-    background-color: var(--color-border);
+    background-color: var(--splash-rule);
   }
 
   // The boot script writes the page's real progress to --splash-progress on
@@ -99,9 +145,10 @@
   .fill {
     block-size: 100%;
     inline-size: 100%;
-    background-color: var(--color-text-primary);
-    // No logical equivalent of transform-origin yet; the RTL follow-up for V2.
-    transform-origin: left center;
+    background-color: var(--splash-ink);
+    // No logical transform-origin, so the sign picks the start edge: the
+    // right in Arabic.
+    transform-origin: calc(50% - 50% * var(--inline-sign)) center;
     scale: var(--splash-progress, 0) 1;
   }
 
@@ -132,7 +179,7 @@
     justify-content: flex-end;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-regular;
-    color: var(--color-text-secondary);
+    color: var(--splash-soft);
     white-space: nowrap;
   }
 

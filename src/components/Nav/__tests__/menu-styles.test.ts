@@ -42,6 +42,32 @@ const desktop = () => media("(min-width: 1024px)");
 const phone = () => media("(max-width: 1023px)");
 const reduce = () => media("(prefers-reduced-motion: reduce)");
 
+describe("Nav.module.scss: each item's place in its list", () => {
+  it("is its index from nought, for the bar's links, the menu and the phone's sub-menu", () => {
+    for (let place = 1; place <= 12; place += 1) {
+      expect(rule(`:is(.item, .menuItem, .subItem):nth-child(${place})`)).toContain(
+        `--link-index: ${place - 1};`,
+      );
+    }
+  });
+
+  it("sizes the bar's two lockups from its own tokens, as their size attributes do", () => {
+    // Logo sets no style attribute (2026-12-04), so the height each lockup
+    // is drawn at comes from here; Nav.tsx's size props are the no-CSS size.
+    expect(rule(".brandMark")).toContain("--logo-size: var(--nav-mark-size);");
+    expect(rule(".brandFull")).toContain("--logo-size: var(--nav-lockup-size);");
+    expect(css).toContain("--nav-mark-size: 24px;");
+    expect(css).toContain("--nav-lockup-size: 19.2px;");
+  });
+
+  it("covers every solution the menu can hold and every link in the bar", () => {
+    // Twelve places; past them an item would fall back to the stagger's
+    // default and arrive with the one before it.
+    expect(css).not.toContain(":nth-child(13)");
+    expect(css).toContain(":is(.item, .menuItem, .subItem):nth-child(12)");
+  });
+});
+
 describe("Nav.module.scss: the Solutions menu", () => {
   describe("tokens", () => {
     test("the panel floats 8px under the tall bar", () => {
@@ -73,11 +99,13 @@ describe("Nav.module.scss: the Solutions menu", () => {
       expect(menu).toMatch(/position:\s*absolute/);
       expect(menu).toMatch(/inline-size:\s*var\(--nav-stuck-size\)/);
       expect(menu).toMatch(/inset-inline-start:\s*50%/);
-      expect(menu).toMatch(/translate:\s*-50% var\(--nav-menu-gap\)/);
-      // The capsule's own width is the same token.
-      expect(rule(".nav[data-stuck]", desktop())).toMatch(
-        /max-inline-size:\s*var\(--nav-stuck-size\)/,
+      // Back by half along the inline axis: rightwards in Arabic (--inline-sign).
+      expect(menu).toMatch(
+        /translate:\s*calc\(-50% \* var\(--inline-sign\)\) var\(--nav-menu-gap\)/,
       );
+      // The capsule's own width is the same token: the bar draws itself in
+      // to it by --nav-shift, its box keeping its place (shrink-styles.test.ts).
+      expect(rule(".nav", desktop())).toMatch(/min\(var\(--nav-stuck-size\), 100cqi \+ 2px\)/);
     });
 
     test("hangs just below the bar's 1px frame", () => {
@@ -133,9 +161,10 @@ describe("Nav.module.scss: the Solutions menu", () => {
 
     test("closes its gap and drops the frame between it and the shrunk bar", () => {
       const stuck = rule(".nav[data-stuck] .menu", desktop());
-      expect(stuck).toMatch(/translate:\s*-50% 0/);
+      expect(stuck).toMatch(/translate:\s*calc\(-50% \* var\(--inline-sign\)\) 0/);
       expect(stuck).toMatch(/border-block-start-color:\s*transparent/);
-      expect(rule(".nav[data-stuck][data-menu]", desktop())).toMatch(
+      // The bar's frame is its two halves (shrink-styles.test.ts).
+      expect(rule(".nav[data-menu] .frame", desktop())).toMatch(
         /border-block-end-color:\s*transparent/,
       );
     });
@@ -281,7 +310,7 @@ describe("Nav.module.scss: the Solutions menu", () => {
           /--nav-reach-end:\s*min\(100%, calc\(50% \+ var\(--nav-stuck-size\) \/ 2 - 1px\)\)/,
         );
         expect(layer).toMatch(
-          /clip-path:\s*polygon\(0 0, 100% 0, 100% var\(--nav-reach-foot\), var\(--nav-reach-end\) var\(--nav-reach-foot\), var\(--nav-reach-end\) 100%, var\(--nav-reach-start\) 100%, var\(--nav-reach-start\) var\(--nav-reach-foot\), 0 var\(--nav-reach-foot\)\)/,
+          /clip-path:\s*polygon\(var\(--nav-shift\) 0, calc\(100% - var\(--nav-shift\)\) 0, calc\(100% - var\(--nav-shift\)\) var\(--nav-reach-foot\), var\(--nav-reach-end\) var\(--nav-reach-foot\), var\(--nav-reach-end\) 100%, var\(--nav-reach-start\) 100%, var\(--nav-reach-start\) var\(--nav-reach-foot\), var\(--nav-shift\) var\(--nav-reach-foot\)\)/,
         );
       });
 
@@ -317,7 +346,7 @@ describe("Nav.module.scss: the Solutions menu", () => {
     });
 
     test("joined, no shadow crosses the seam", () => {
-      expect(rule(".nav[data-stuck][data-menu]", desktop())).toMatch(/box-shadow:\s*none/);
+      expect(rule(".nav[data-menu] .frame", desktop())).toMatch(/box-shadow:\s*none/);
       expect(rule(".nav[data-stuck] .menu", desktop())).toMatch(
         /clip-path:\s*inset\(0 -48px -48px\)/,
       );
@@ -414,13 +443,16 @@ describe("Nav.module.scss: the Solutions menu", () => {
 
     test("the links leave to the left at once", () => {
       const away = rule(".nav[data-sub] .panelLinks", phone());
-      expect(away).toMatch(/translate:\s*-100% 0/);
+      // Towards the start edge: the right in Arabic.
+      expect(away).toMatch(/translate:\s*calc\(-100% \* var\(--inline-sign\)\) 0/);
       expect(away).toMatch(/opacity:\s*0/);
       expect(away).toMatch(/transition-delay:\s*0s/);
     });
 
     test("the solutions arrive from the right once the height has nearly settled", () => {
-      expect(rule(".subInner", phone())).toMatch(/translate:\s*100% 0/);
+      expect(rule(".subInner", phone())).toMatch(
+        /translate:\s*calc\(100% \* var\(--inline-sign\)\) 0/,
+      );
       const arrive = rule(".nav[data-sub] .subInner", phone());
       expect(arrive).toMatch(/translate:\s*0 0/);
       expect(arrive).toMatch(/opacity:\s*1/);

@@ -18,7 +18,7 @@ describe("Care packages", () => {
     // was meant to settle.
     await renderServer(<Care />);
     const heading = screen.getByRole("heading", { level: 2 });
-    expect(heading).toHaveTextContent("Looked after, long after installation.");
+    expect(heading).toHaveTextContent("Looked after, long after installation");
     expect(heading.textContent).not.toMatch(/won.t|broken|fail|\d+:\d+/i);
   });
 

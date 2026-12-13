@@ -1,0 +1,37 @@
+# A nightly copy of production Sanity, kept 30 days as an artifact (the launch
+# gate's ops floor: backups on a schedule). The dataset is public, so its
+# export needs no token and holds nothing a visitor cannot read: published
+# documents only, never drafts, and every asset's file from the CDN.
+# Restoring: docs/runbooks/deploy-and-rollback.md. Before a production write,
+# take a full one by hand as well (scripts/backup-sanity.sh, drafts included).
+# Schedules run from the default branch only, so this starts once it is on main.
+name: backup
+
+on:
+  schedule:
+    - cron: "30 23 * * *" # 03:30 in Dubai
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sanity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Export production's published documents and asset files
+        run: |
+          set -euo pipefail
+          mkdir -p backup/files
+          curl -fsS "https://nqc5m5ls.api.sanity.io/v2025-02-19/data/export/production" -o backup/data.ndjson
+          if grep -q '"_id":"drafts\.' backup/data.ndjson; then echo "a draft in the export"; exit 1; fi
+          jq -r 'select(._type == "sanity.imageAsset" or ._type == "sanity.fileAsset") | .url' backup/data.ndjson |
+            while read -r url; do curl -fsS "$url" -o "backup/files/${url##*/}"; done
+          echo "$(wc -l < backup/data.ndjson) documents, $(ls backup/files | wc -l) files"
+          tar -czf "sanity-production-$(date -u +%F).tar.gz" -C backup .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sanity-production
+          path: sanity-production-*.tar.gz
+          retention-days: 30

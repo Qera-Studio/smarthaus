@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import type { HardwareItem } from "../../sanity/types";
 import { Button } from "../Button";
 import styles from "./Hardware.module.scss";
-import { latestEntry } from "@/lib/observer";
+import { isRtl } from "@/lib/locale";
+import { altFor } from "@/lib/picture-alt";
+import { usePage } from "@/lib/use-page";
 
 type Props = {
   items: readonly HardwareItem[];
-  /** Where each slide's CTA goes, as the hero strip's cards do. */
-  href: string;
 };
 
 /**
@@ -44,7 +44,7 @@ export const WHEEL_QUIET_MS = 200;
 export const WHEEL_RISE_PX = 8;
 
 /**
- * A vertical carousel: the icon bar is an ARIA tablist, the slides stack in
+ * A vertical carousel: the bar of icons and names is an ARIA tablist, the slides stack in
  * one grid cell, and a switch pushes one slide out while the next comes in:
  * next rises from below as the outgoing one leaves upward, previous is the
  * reverse. Both move on one curve, so the travel reads as one deliberate
@@ -67,21 +67,13 @@ export const WHEEL_RISE_PX = 8;
  * page still scrolls over it. iOS Safari's edge swipe is the browser's own
  * and no page can cancel it.
  *
- * ## The timer is a CSS animation
+ * ## Nothing moves on its own
  *
- * The bronze line along the bar's bottom edge is the timer. It animates from
- * empty to full over `--hardware-interval`, and its `animationend` advances
- * the carousel. No setInterval: pausing is `animation-play-state: paused`,
- * set by focus-within in the stylesheet and by the pause button or an
- * off-screen section here. The line is keyed on the active index so each
- * slide gets a fresh run.
- *
- * ## prefers-reduced-motion is gated in JS, not only in CSS
- *
- * _reset.scss collapses every animation to 0.01ms, which would make the
- * progress line end instantly and advance forever. So autoplay starts only
- * after mount, and only when the query is not set. The tabs still work under
- * reduced motion; the slides simply switch without travelling.
+ * The slide changes only when the visitor asks: a tab, an arrow, a key, a
+ * swipe. The timer that advanced it every 3s, and the pause button it needed
+ * (WCAG 2.2.2), were removed (Shivanshu, 2026-12-12), so there is no timer,
+ * no observer and nothing to pause. Under reduced motion the slides switch
+ * without travelling, by _reset.scss.
  *
  * ## Roving tabindex, automatic activation
  *
@@ -89,13 +81,15 @@ export const WHEEL_RISE_PX = 8;
  * imported (that file lives in the Hero's chunk). Unlike the Hero, arrowing
  * switches the slide immediately: switching is cheap here.
  */
-export function HardwareStage({ items, href }: Props) {
+export function HardwareStage({ items }: Props) {
   const [active, setActive] = useState(0);
+  const { locale, t } = usePage();
   const [leaving, setLeaving] = useState<number | null>(null);
-  const [direction, setDirection] = useState<"next" | "prev">("next");
-  const [autoplay, setAutoplay] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [inView, setInView] = useState(false);
+  // No direction until the visitor changes slide, so the first slide is
+  // simply there on load. It used to rise from below once on every load,
+  // unseen below the fold, and a jump down the page while it rose let
+  // WebKit's scroll anchoring follow it and move the page (2026-12-12).
+  const [direction, setDirection] = useState<"next" | "prev" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
@@ -105,8 +99,8 @@ export function HardwareStage({ items, href }: Props) {
 
   // Keep the selected tab in view inside the strip, which scrolls sideways on
   // a phone once the arrows take their share of the bar. Only the strip's own
-  // scrollLeft moves: scrollIntoView would also scroll the page, and would do
-  // it while the timer advances with the section half off screen.
+  // scrollLeft moves: scrollIntoView would also scroll the page under the
+  // visitor, who asked only for the next slide.
   useEffect(() => {
     const strip = tabs.current;
     const tab = strip?.querySelectorAll<HTMLElement>('[role="tab"]')[active];
@@ -118,26 +112,6 @@ export function HardwareStage({ items, href }: Props) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     strip.scrollTo({ left, behavior: still ? "auto" : "smooth" });
   }, [active]);
-
-  useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setAutoplay(!reduced.matches);
-    sync();
-    reduced.addEventListener("change", sync);
-
-    const io = new IntersectionObserver(
-      (entries) => setInView(latestEntry(entries)?.isIntersecting ?? false),
-      {
-        threshold: 0.4,
-      },
-    );
-    if (root.current) io.observe(root.current);
-
-    return () => {
-      reduced.removeEventListener("change", sync);
-      io.disconnect();
-    };
-  }, []);
 
   // A native listener, not onWheel: React attaches wheel listeners as
   // passive, and a passive listener cannot cancel the browser's navigation.
@@ -178,8 +152,9 @@ export function HardwareStage({ items, href }: Props) {
       if (Math.abs(travel) < WHEEL_STEP_PX) return;
       spent = true;
       peak = low = size;
-      // Fingers moving left scroll content right: positive deltaX is next.
-      stepRef.current(travel > 0 ? 1 : -1);
+      // Fingers moving left scroll content right: positive deltaX is next,
+      // and previous in Arabic, where the tabs run leftwards.
+      stepRef.current(travel > 0 !== isRtl(el) ? 1 : -1);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
@@ -215,8 +190,9 @@ export function HardwareStage({ items, href }: Props) {
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) <= Math.abs(dy)) return;
-    // Finger moving left pulls the next slide in, as on any phone.
-    step(dx < 0 ? 1 : -1);
+    // Finger moving left pulls the next slide in, as on any phone; in
+    // Arabic the next is to the left, so a finger moving right brings it.
+    step(dx < 0 !== isRtl(root.current) ? 1 : -1);
   };
 
   const onKeyDown = (event: React.KeyboardEvent, index: number) => {
@@ -224,13 +200,18 @@ export function HardwareStage({ items, href }: Props) {
       const tabs = bar.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
       tabs?.[i]?.focus();
     };
+    // Left and right swap in Arabic, where the next tab is to the left
+    // (WAI-ARIA's tabs pattern); up and down do not.
+    const rtl = isRtl(bar.current);
+    const nextKey = rtl ? "ArrowLeft" : "ArrowRight";
+    const previousKey = rtl ? "ArrowRight" : "ArrowLeft";
     let target: number | null = null;
     switch (event.key) {
-      case "ArrowRight":
+      case nextKey:
       case "ArrowDown":
         target = (index + 1) % items.length;
         break;
-      case "ArrowLeft":
+      case previousKey:
       case "ArrowUp":
         target = (index - 1 + items.length) % items.length;
         break;
@@ -248,10 +229,8 @@ export function HardwareStage({ items, href }: Props) {
     select(target);
   };
 
-  const running = autoplay && inView && !paused;
-
   return (
-    <div ref={root} className={styles.stageRoot} data-direction={direction}>
+    <div ref={root} className={styles.stageRoot} data-direction={direction ?? undefined}>
       <div ref={bar} className={styles.bar}>
         {/* Outside the tablist: these are plain buttons that step, not tabs,
             so they sit in the tab order on their own rather than in the
@@ -260,7 +239,7 @@ export function HardwareStage({ items, href }: Props) {
           type="button"
           className={styles.arrow}
           data-edge="start"
-          aria-label="Previous component"
+          aria-label={t.hardware.previous}
           onClick={() => step(-1)}
         >
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
@@ -268,10 +247,10 @@ export function HardwareStage({ items, href }: Props) {
           </svg>
         </button>
 
-        {/* The tab pill: the strip, which scrolls on a phone, and the timer
-            line along its foot, which must not scroll with it. */}
+        {/* The tab pill: the glass round the strip, which scrolls on a
+            phone. */}
         <div className={styles.tabPill}>
-          <div ref={tabs} role="tablist" aria-label="Components" className={styles.tabs}>
+          <div ref={tabs} role="tablist" aria-label={t.hardware.tabs} className={styles.tabs}>
             {items.map((item, i) => (
               <button
                 key={item.id}
@@ -286,63 +265,28 @@ export function HardwareStage({ items, href }: Props) {
                 onClick={() => select(i)}
                 onKeyDown={(event) => onKeyDown(event, i)}
               >
-                {/* A 24px SVG: next/image would only wrap it in a loader it cannot use. */}
+                {/* A 24px SVG: next/image would only wrap it in a loader it cannot use.
+                    Lazy, as every picture here is: React preloads an eager
+                    <img> in the head, and this section is far down the page. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/hero/hardware/icons/${item.icon}`} alt="" width={24} height={24} />
+                <img
+                  src={`/hero/hardware/icons/${item.icon}`}
+                  alt={altFor(item.icon, locale)}
+                  width={24}
+                  height={24}
+                  loading="lazy"
+                />
+                <span>{item.title}</span>
               </button>
             ))}
           </div>
-          {autoplay ? (
-            <span
-              key={active}
-              className={styles.progress}
-              data-running={running}
-              aria-hidden="true"
-              onAnimationEnd={() => select(active + 1, "next")}
-            />
-          ) : null}
         </div>
-
-        {autoplay ? (
-          <button
-            type="button"
-            className={styles.pause}
-            aria-label="Pause automatic advance"
-            aria-pressed={paused}
-            onClick={() => setPaused((p) => !p)}
-          >
-            {/* Both glyphs ship; the stylesheet shows the one that names the
-                current state, which includes a focus pause the component
-                never hears about. aria-pressed stays the reader's own
-                toggle. */}
-            <svg
-              className={styles.glyphPause}
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              aria-hidden="true"
-              fill="currentColor"
-            >
-              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-            </svg>
-            <svg
-              className={styles.glyphPlay}
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              aria-hidden="true"
-              fill="currentColor"
-            >
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </button>
-        ) : null}
 
         <button
           type="button"
           className={styles.arrow}
           data-edge="end"
-          aria-label="Next component"
+          aria-label={t.hardware.next}
           onClick={() => step(1)}
         >
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor">
@@ -382,20 +326,23 @@ export function HardwareStage({ items, href }: Props) {
               <img
                 className={styles.icon}
                 src={`/hero/hardware/icons/${item.icon}`}
-                alt=""
+                alt={altFor(item.icon, locale)}
                 width={40}
                 height={40}
+                loading="lazy"
               />
               <h3 className={styles.title}>{item.title}</h3>
               <p className={styles.body}>{item.description}</p>
               {/* Under the description, at the foot of the column with it. A
                   hidden slide is visibility: hidden, so its link is out of
                   the tab order with the rest of it. */}
-              <div className={styles.cta}>
-                <Button href={href} size="sm">
-                  {item.cta}
-                </Button>
-              </div>
+              {item.href && (
+                <div className={styles.cta}>
+                  <Button href={item.href} size="sm">
+                    {item.cta}
+                  </Button>
+                </div>
+              )}
             </div>
             <div className={styles.frame}>
               <Image
@@ -405,9 +352,11 @@ export function HardwareStage({ items, href }: Props) {
                 height={item.image.height}
                 sizes="(min-width: 1440px) 720px, (min-width: 1024px) 50vw, 100vw"
                 className={styles.image}
-                // The first slide is visible on arrival; the rest load when
-                // the section is near. Never priority: the Hero owns LCP.
-                loading={i === 0 ? "eager" : "lazy"}
+                // Every slide loads as the section nears. The first was eager,
+                // which put it in the homepage's head as a preload competing
+                // with the hero's (2026-12-04); the browser's lazy margin
+                // still has it before the section is on screen.
+                loading="lazy"
               />
             </div>
           </div>

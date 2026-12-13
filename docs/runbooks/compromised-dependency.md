@@ -12,16 +12,20 @@ Security System §12 asks for this decision to be made before it is needed: this
 
 ## When a compromise is announced
 
-1. **Is it in the tree?** `pnpm why <package>` locally, and search `pnpm-lock.yaml` for the package name. Check the exact compromised versions against the lockfile, not against `package.json` ranges.
+1. **Is it in the tree?** `pnpm why <package>` locally, and check each exact compromised version against the lockfile, not against `package.json` ranges: `grep -cE "^  '?<package>@<version>'?:" pnpm-lock.yaml` counts 0 when that version is absent. Run it once with a version the lockfile does hold, to see the pattern match.
 2. **If it is not, stop.** Note the check and the date in the catch log.
 3. **If it is:**
-   - Pin a known-good version with `pnpm.overrides` in `package.json`, reinstall, and open a PR. CI proves the build.
+   - Pin a known-good version under `overrides:` in `pnpm-workspace.yaml`, where the patched transitive dependencies already are, with a comment naming the advisory. Reinstall, and open a PR. CI proves the build.
    - Assume every credential on any machine that installed the bad version is exposed: rotate the Resend API key (Resend dashboard, then the GitHub secret and the Vercel environment variable), GitHub tokens, and anything else on that machine.
    - If the bad version ran in CI, rotate the repository secrets and review the Actions logs for the affected runs.
 4. **Tell the client** if any credential that touches their data or their inbox was exposed. Legal System's breach clocks apply if personal data was reachable.
 
-## Known advisories in the dev-only tree (2026-11-21)
+## Known advisories (2026-12-12)
 
-`pnpm audit` reports 20. Eighteen come through `@lhci/cli` 0.15.1 (Lighthouse CI), which runs only in CI's `lighthouse` job and never ships to a visitor: one critical (`proxy-addr`, inside the Express server it starts only for a static directory, which this project does not use: `startServerCommand` in `lighthouserc.json`), seven high (`tmp`, `extract-zip` twice, `basic-ftp`, `compression`, `zod`, `body-parser`), nine moderate and one low. The other two are moderate: `glob` under Jest, and `minimatch` under Sanity, the one `pnpm audit --prod` reports, below CI's `--audit-level high`. The Lighthouse job holds no secrets, which bounds what a compromised tool there could reach.
+`pnpm audit` reports six, all moderate; nothing high or critical, so CI's `--audit-level high` passes. Three are `glob` below 14.0.6, under Jest and Lighthouse CI, which run only in CI and never ship. Three are `css-what` below 8.1.0, under `sanity` and `next-sanity`: the ones `pnpm audit --prod` reports, reached only by the Studio's own bundle. Lighthouse CI is on 0.16.1 since 2.1.0, which cleared the 18 that came through 0.15.1.
 
-Decided 2026-11-21 (Shivanshu): wait for Lighthouse CI rather than override them. Its 0.16.1 (published 2026-11-11) drops `tmp` and lifts Express, `compression`, `uuid` and `proxy-agent`, but brings Lighthouse 13 in place of 12.6, which moves what the gate measures, so it is a 2.1.0 upgrade with a re-baseline (`docs/updates/2.1.0.md`).
+GitHub's dependency graph is on since 2026-12-12, so Dependabot reads `main`. That day it listed 46 open alerts, two critical (`proxy-addr`, `cross-spawn`), all against 2.0.0's lockfile: 2.1.0's versions and the overrides in `pnpm-workspace.yaml` clear all but the six above, so once 2.1.0 merges Dependabot should list those six and no more. More than six after the merge is a new advisory: start at step 1.
+
+## Drills
+
+Drilled on 2026-12-12, locally, against the September 2025 npm compromise (chalk 5.6.1, debug 4.4.2 and 17 more of the same maintainer's packages, each at its bad version). None was in the lockfile; it holds the clean releases that followed (chalk 5.6.2, debug 4.4.3, ansi-styles 6.2.3). The drill corrected two steps: the lockfile check now gives the exact command, and pins go in `pnpm-workspace.yaml`, not `package.json`.

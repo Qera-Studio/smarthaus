@@ -57,10 +57,13 @@ for (const path of ["/", "/this-page-does-not-exist", "/loader-preview"]) {
     // brown-100 on the dark button, except from lg over the homepage's dark
     // hero, where the button is light and its ink brown-900 (2026-11-14):
     // there an inverted order would show the bar's light ink instead.
+    // The 404 for an unrouted address has no header (2.1.0: it is both
+    // languages, and a nav would be one), so its own solid button stands in.
     const overDarkHero = path === "/" && (page.viewportSize()?.width ?? 0) >= 1024;
-    await expect(page.locator('header a[href="/contact"]')).toHaveCSS(
-      "color",
-      overDarkHero ? "rgb(20, 17, 14)" : "rgb(240, 233, 221)",
-    );
+    const cta =
+      path === "/this-page-does-not-exist"
+        ? page.locator("[data-not-found='cta'] a").first()
+        : page.locator('header a[href="/contact"]');
+    await expect(cta).toHaveCSS("color", overDarkHero ? "rgb(20, 17, 14)" : "rgb(240, 233, 221)");
   });
 }

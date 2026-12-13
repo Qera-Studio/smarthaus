@@ -169,10 +169,10 @@ describe("an article's text", () => {
   };
   const block = en!.of![0] as Block;
 
-  it("is written per language, English required and Arabic waiting", () => {
+  it("is written per language, English required and its Arabic held to it", () => {
     expect([en!.name, ar!.name]).toEqual(["en", "ar"]);
     expect(rules(en!)).toEqual(["required", "custom"]);
-    expect(ar!.validation).toBeUndefined();
+    expect(rules(ar!)).toEqual(["custom"]);
     expect(ar!.of).toBe(en!.of);
   });
 
@@ -281,11 +281,21 @@ describe("the five-minute limit", () => {
   });
 
   it("states the limit from the constants, so they cannot drift apart", () => {
-    const message = readTimeRule([ofWords(MAX_READ_MINUTES * WORDS_PER_MINUTE + 1)]);
+    const message = readTimeRule([ofWords(MAX_READ_MINUTES * WORDS_PER_MINUTE.en + 1)]);
     expect(message).toEqual(expect.stringContaining(`${MAX_READ_MINUTES} minutes or less`));
     expect(message).toEqual(
-      expect.stringContaining(`about ${MAX_READ_MINUTES * WORDS_PER_MINUTE} words`),
+      expect.stringContaining(`about ${MAX_READ_MINUTES * WORDS_PER_MINUTE.en} words`),
     );
+  });
+
+  it("holds the Arabic to five minutes at its own rate", () => {
+    const most = MAX_READ_MINUTES * WORDS_PER_MINUTE.ar;
+    expect(readTimeRule([ofWords(most)], "ar")).toBe(true);
+    expect(readTimeRule([ofWords(most + 1)], "ar")).toEqual(
+      expect.stringContaining(`about ${most} words of Arabic`),
+    );
+    // What passes in English can read too long in Arabic, which is slower.
+    expect(readTimeRule([ofWords(most + 1)])).toBe(true);
   });
 });
 
@@ -322,7 +332,46 @@ describe("every check on an article's text", () => {
       },
     );
     en!.validation?.(rule as never);
-    expect(passed).toEqual([articleTextRule]);
+    expect(passed).toHaveLength(1);
+    const check = passed[0] as (value: unknown) => unknown;
+    const long = [ofWords(MAX_READ_MINUTES * WORDS_PER_MINUTE.en + 1)];
+    expect(check(long)).toBe(articleTextRule(long));
+    expect(check([ofWords(10)])).toBe(true);
+  });
+
+  it("checks the Arabic text the same way, at the Arabic rate, once it is there", async () => {
+    const [, ar] = localeArticle.fields!;
+    const passed: unknown[] = [];
+    const rule: unknown = new Proxy(
+      {},
+      {
+        get: (_t, prop: string) => (arg?: unknown) => {
+          if (prop === "custom") passed.push(arg);
+          return rule;
+        },
+      },
+    );
+    ar!.validation?.(rule as never);
+    const check = passed[0] as (value: unknown, context: unknown) => Promise<unknown>;
+    const english = [ofWords(10)];
+    const context = (id: string) => ({
+      parent: { en: english },
+      path: ["body", "ar"],
+      document: { _id: `drafts.${id}` },
+      getClient: () => ({ fetch: async () => undefined }),
+    });
+    expect(await check(undefined, context("a1"))).toEqual(
+      expect.stringContaining("Add the Arabic"),
+    );
+    expect(await check([ofWords(10)], context("a2"))).toBe(true);
+    const tooLong = [ofWords(MAX_READ_MINUTES * WORDS_PER_MINUTE.ar + 1)];
+    expect(await check(tooLong, context("a3"))).toEqual(expect.stringContaining("of Arabic"));
+    expect(
+      await check(
+        [{ ...ofWords(3), children: [{ _type: "span", text: "شريك ذهبي" }] }],
+        context("a4"),
+      ),
+    ).toEqual(expect.stringContaining("partner tier"));
   });
 });
 

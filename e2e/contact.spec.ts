@@ -94,6 +94,11 @@ test("a valid submission confirms with the name and number given", async ({ page
       .evaluate((el) => el.getBoundingClientRect().top),
   ]);
   expect(Math.round(buttonTop - bodyBottom)).toBe(32);
+  // The homepage's hardware, not the coming-soon /solutions (2026-12-12).
+  await expect(status.getByRole("link", { name: "See what we install" })).toHaveAttribute(
+    "href",
+    "/#hardware",
+  );
   await expect(status.getByRole("link", { name: "See what we install" })).toHaveCSS(
     "margin-top",
     "24px",
@@ -188,7 +193,7 @@ test("carries its questions as FAQPage structured data, now the free visit is co
 });
 
 test("the page quotes no price", async ({ page }) => {
-  // The prices are on /pricing, the one place they change.
+  // The prices are on /packages, the one place they change.
   await expect(page.locator("main")).not.toContainText(/AED|\d,\d{3}/);
   const answers = (await page.locator("details p").allTextContents()).join(" ");
   expect(answers).not.toMatch(/AED|\d,\d{3}/);
@@ -202,6 +207,41 @@ test("the FAQ states the confirmed founding year and the free visit", async ({ p
   expect(copy).toContain("SIRA-licensed Dubai company operating since 2019");
   expect(copy).toContain("The site visit is free.");
   expect(copy).not.toContain("[YEAR]");
+});
+
+// No heading stands alone in its column (2026-12-12): the hours under Get in
+// touch, the address and the way there under Location, a link to every
+// question under the FAQs.
+test.describe("what each heading carries under it", () => {
+  const head = (page: import("@playwright/test").Page, id: string) =>
+    page.locator(`section[aria-labelledby='${id}'] h2 + *`);
+
+  test("the opening hours, under Get in touch", async ({ page }) => {
+    await expect(head(page, "get-in-touch")).toHaveText(/\d(am|pm) to \d/);
+  });
+
+  test("the address and the directions under Location, the photo beside or below", async ({
+    page,
+    isMobile,
+  }) => {
+    const section = page.locator("section[aria-labelledby='location']");
+    await expect(head(page, "location")).toHaveText(/Dubai/);
+    const directions = (await section.getByRole("link", { name: "Get directions" }).boundingBox())!;
+    const photo = (await section.locator("img").boundingBox())!;
+    if (isMobile) expect(photo.y).toBeGreaterThan(directions.y + directions.height);
+    else expect(photo.x).toBeGreaterThan(directions.x + directions.width);
+  });
+
+  test("no dark card behind the address", async ({ page }) => {
+    await expect(page.locator("section[aria-labelledby='location'] [data-ground]")).toHaveCount(0);
+  });
+
+  test("a link to every question, under the FAQs", async ({ page }) => {
+    const link = head(page, "faqs");
+    await expect(link).toHaveText("All questions");
+    await link.click();
+    await expect(page).toHaveURL(/\/faq$/);
+  });
 });
 
 test("the directions link opens safely off-site", async ({ page }) => {
@@ -249,7 +289,7 @@ test("puts the contact channels in the right column, three across, label over va
     }),
   );
   const column = await page
-    .locator("section[aria-labelledby='location'] > div")
+    .locator("section[aria-labelledby='location'] > div:last-child")
     .evaluate((el) => Math.round(el.getBoundingClientRect().x));
 
   expect(rows).toHaveLength(3);

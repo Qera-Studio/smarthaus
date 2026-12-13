@@ -1,4 +1,6 @@
 import { getPricingPage } from "../../sanity/content";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import type { Cell as CellValue } from "../../sanity/types";
 import styles from "./PricingComparison.module.scss";
 
@@ -28,7 +30,11 @@ import styles from "./PricingComparison.module.scss";
  * emits no structured data, and the unit suite asserts the absence.
  */
 export async function PricingComparison() {
-  const { tiers, comparison, compareHeading } = await getPricingPage();
+  const [{ tiers, comparison, compareHeading }, locale] = await Promise.all([
+    getPricingPage(),
+    requestLocale(),
+  ]);
+  const t = ui(locale);
   return (
     // data-pricing-comparison is the stable hook for e2e: the module's class
     // names are hashed at build time.
@@ -42,12 +48,12 @@ export async function PricingComparison() {
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- required by axe scrollable-region-focusable; same as LegalTable
         tabIndex={0}
         role="group"
-        aria-label="Feature comparison (scrollable)"
+        aria-label={t.pricingTable}
       >
         {/* Visual only. Each cell names its own column for AT, so announcing
             this row as well would read the four names twice. */}
         <div className={styles.head} aria-hidden="true">
-          <div className={styles.headFeature}>Feature</div>
+          <div className={styles.headFeature}>{t.feature}</div>
           {tiers.map((tier) => (
             <div key={tier.id} className={styles.headTier}>
               {tier.name}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 import { getConsentCopy } from "../../sanity/content";
 import { ConsentShell } from "./ConsentShell";
 import styles from "./Consent.module.scss";

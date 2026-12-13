@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ConsentCopy } from "../../sanity/types";
 import {
@@ -13,8 +12,10 @@ import {
   serialiseConsentCookie,
   type ConsentState,
 } from "../../lib/consent";
+import { usePage } from "../../lib/use-page";
 import { applyClarity } from "../../lib/clarity";
 import { applyGa4 } from "../../lib/ga4";
+import { aiAskPress, isWhatsAppPress, trackAiAsk, trackWhatsApp } from "../../lib/lead-events";
 import { Switch } from "./Switch";
 import styles from "./Consent.module.scss";
 
@@ -173,7 +174,9 @@ export function ConsentShell({
   // on page load. Comparing against the last stage is true however many
   // times the effect runs.
   const lastStage = useRef(expanded);
-  const pathname = usePathname();
+  // The English path, so /ar/cookie-preferences and a prerendered
+  // /en/cookie-preferences are both the preferences page (usePage).
+  const { locale, path: pathname } = usePage();
 
   // Resolve the stored choice after mount, and keep it resolved.
   //
@@ -244,6 +247,28 @@ export function ConsentShell({
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, []);
+
+  /**
+   * What the analytics hear besides page views (lib/lead-events.ts), after
+   * the effect above has applied the visitor's choice: the page's language as
+   * a Clarity tag, so a funnel can split English from Arabic, and a press on
+   * any WhatsApp link, wherever it sits (the contact bar, the footer, the
+   * contact page, a confirmation, an error page), heard once on the document,
+   * and a press on one of the footer's Ask your AI links.
+   * The banner's instance only: with the panel's on /cookie-preferences as
+   * well, every press there would count twice.
+   */
+  useEffect(() => {
+    if (standalone) return;
+    window.clarity?.("set", "lang", locale);
+    const onClick = (event: MouseEvent) => {
+      if (isWhatsAppPress(event.target)) trackWhatsApp();
+      const assistant = aiAskPress(event.target);
+      if (assistant) trackAiAsk(assistant);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [standalone, locale]);
 
   const commit = useCallback(
     (allow: boolean) => {
@@ -321,7 +346,11 @@ export function ConsentShell({
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
-      root.style.setProperty("--consent-block-size", `${Math.ceil(entry.contentRect.height)}px`);
+      // The border box, edges and all: the content box left out the card's
+      // 1px border, so everything clearing it fell 2px short (found
+      // 2026-12-12, by the footer's links).
+      const height = entry.borderBoxSize[0]!.blockSize;
+      root.style.setProperty("--consent-block-size", `${Math.ceil(height)}px`);
     });
     observer.observe(card);
 
@@ -421,7 +450,7 @@ export function ConsentShell({
   // second is that it is redundant — the controls are already on screen, and a
   // banner asking the same question above them is noise.
   //
-  // usePathname, not window.location: reading location during render is a
+  // usePage, not window.location: reading location during render is a
   // hydration mismatch waiting to happen, and the hook is the supported way to
   // get the route in a client component without forcing the layout dynamic.
   if (!standalone && pathname === PREFERENCES_ROUTE) return null;
@@ -442,6 +471,11 @@ export function ConsentShell({
       data-ground="dark"
       data-standalone={standalone || undefined}
       data-expanded={expanded || undefined}
+      // The floating card, for the stylesheets that make room for it (the
+      // footer's, the back-to-top button's) to find in either language: its
+      // name below is the page's, so a rule keyed to the English one missed
+      // every Arabic page (found 2026-12-12).
+      data-consent-banner={standalone ? undefined : ""}
       // A region, not a dialog. The label is what a screen reader announces
       // when it reaches this landmark.
       aria-label={copy.prefs.heading}
@@ -493,8 +527,12 @@ export function ConsentShell({
                 <span aria-hidden="true">✕</span>
               </button>
             )}
-            {reAsk && <p className={styles.reAsk}>{reAsk}</p>}
-            {intro}
+            {/* One flow of text: the heading runs into the sentence, so the
+                banner is a slim bar rather than a card (2026-12-12). */}
+            <div className={styles.bannerText}>
+              {reAsk && <p className={styles.reAsk}>{reAsk}</p>}
+              {intro}
+            </div>
 
             <div className={styles.actions}>
               {/*

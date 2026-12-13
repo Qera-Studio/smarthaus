@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ui } from "../../content/ui";
+import type { Locale } from "../../lib/locale";
 import styles from "./LegalPage.module.scss";
 
 /**
@@ -21,14 +23,23 @@ import styles from "./LegalPage.module.scss";
  * (AGENTS.md), so axe wins. If these tables ever stop overflowing at every
  * breakpoint, remove the tabIndex and the disable together.
  */
-export function LegalTable({ children, caption }: { children: ReactNode; caption?: string }) {
+export function LegalTable({
+  children,
+  caption,
+  locale = "en",
+}: {
+  children: ReactNode;
+  caption?: string;
+  locale?: Locale;
+}) {
+  const t = ui(locale);
   return (
     <div
       className={styles.tableWrap}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- required by axe scrollable-region-focusable; see the note above
       tabIndex={0}
       role="group"
-      aria-label={caption ? `${caption} (scrollable)` : "Scrollable table"}
+      aria-label={caption ? t.scrollableNamed(caption) : t.scrollableTable}
     >
       <table className={styles.table}>
         {/* Names the table for screen-reader users, who meet it out of the

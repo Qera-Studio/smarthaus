@@ -10,16 +10,17 @@ import { line, mailFor, sentMail } from "./mail";
 
 /**
  * The homepage hero in a browser, on all three devices: the strip drifts,
- * stops under the pointer, under focus and on the pause button, shows each
- * card's overlay on hover (always on a touch screen), and never moves under
- * reduced motion. The unit suite pins the markup; this pins the CSS.
+ * slows to a crawl under the pointer, stops under focus and on the pause
+ * button, shows each card's tag in the pointer's place on hover (still at
+ * the card's foot on a touch screen), and never moves under reduced motion.
+ * The unit suite pins the markup; this pins the CSS.
  */
 
 const hero = (page: Page) => page.locator("section[data-hero]");
 const strip = (page: Page) => page.locator("[data-hero-strip]");
 const track = (page: Page) => strip(page).locator("> div").first();
 const cards = (page: Page) => strip(page).locator("ul:not([data-copy]) > li");
-const overlayOf = (page: Page, index: number) => cards(page).nth(index).locator("> div");
+const tagOf = (page: Page, index: number) => cards(page).nth(index).locator("[data-tag]");
 const pause = (page: Page) => page.getByRole("button", { name: "Pause the images" });
 
 /**
@@ -31,7 +32,10 @@ async function showStrip(page: Page) {
   const moved = await page.evaluate(() => {
     const box = document.querySelector("[data-hero-strip]")!.getBoundingClientRect();
     if (box.bottom <= innerHeight) return false;
-    scrollTo(0, scrollY + box.bottom - innerHeight);
+    // Rounded up: the strip's bottom is fractional and the page scrolls by
+    // whole pixels, rounding down, which left it 0.188px below a 1280x720
+    // screen and no card wholly on it (2026-12-13).
+    scrollTo(0, scrollY + Math.ceil(box.bottom - innerHeight));
     return true;
   });
   if (!moved) return;
@@ -75,6 +79,17 @@ async function pressPause(page: Page) {
   await pause(page).click();
 }
 
+/** The drift's own rate: under a pointer it eases to a crawl (StripControls, HOVER_RATE). */
+const rate = (page: Page) =>
+  track(page).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? null);
+const CRAWL = 0.08;
+
+/** The middle of an element's box. */
+async function middle(locator: import("@playwright/test").Locator) {
+  const box = (await locator.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 /** The track's offset now and a little later: equal means it is not moving. */
 async function drift(page: Page): Promise<[string, string]> {
   const read = () => track(page).evaluate((el) => getComputedStyle(el).translate);
@@ -94,7 +109,7 @@ test("passes axe, does not overflow, and has no em dash", async ({ page }) => {
 });
 
 test("the h1 is the first thing in the hero, above the strip", async ({ page }) => {
-  const title = page.getByRole("heading", { level: 1, name: "Home at your fingertips" });
+  const title = page.getByRole("heading", { level: 1, name: "Your whole villa in one app" });
   await expect(title).toBeVisible();
   const titleBox = await title.boundingBox();
   const stripBox = await strip(page).boundingBox();
@@ -135,23 +150,30 @@ test("the pause button stops it, and a second press starts it again", async ({ p
   expect(c).not.toBe(d);
 });
 
-test("keyboard focus on a card stops the strip and shows its overlay", async ({ page }) => {
+test("keyboard focus on a card stops the strip and shows its tag in the middle", async ({
+  page,
+}) => {
   // Hydrated first: StripControls takes the strip's animation over when it
   // mounts, and a focus before that read a strip reset to its start as a
   // drift (iPhone 17 in CI, 2026-11-02).
   await expectHydrated(page);
   const link = cards(page).first().getByRole("link");
+  await page.keyboard.press("Shift");
   await link.focus();
-  await expect(overlayOf(page, 0)).toHaveCSS("opacity", "1");
+  await expect(tagOf(page, 0)).toHaveCSS("opacity", "1");
   const [a, b] = await drift(page);
   expect(a).toBe(b);
+  const tag = await middle(tagOf(page, 0));
+  const card = await middle(cards(page).first());
+  expect(Math.abs(tag.x - card.x)).toBeLessThan(1.5);
+  expect(Math.abs(tag.y - card.y)).toBeLessThan(1.5);
 });
 
-test("each card's CTA leads to the solutions page", async ({ page }) => {
+test("each card's CTA leads to its own solution page", async ({ page }) => {
   const link = cards(page).nth(2).getByRole("link", { name: "View cameras" });
   await link.focus();
   await link.press("Enter");
-  await expect(page).toHaveURL(/\/solutions$/);
+  await expect(page).toHaveURL(/\/solutions\/cameras$/);
 });
 
 test("the title, email field, proofs, marks, pause button and strip read top to bottom", async ({
@@ -208,7 +230,7 @@ test("only the rating carries a mark, and every other line is its words alone", 
   );
   await expect(proofs(page)).toHaveText([
     "4.8 on Google reviews",
-    "180+ Dubai projects",
+    "182+ Dubai projects",
     "SIRA Licence",
     "by Maple Technologies",
   ]);
@@ -321,45 +343,27 @@ test.describe("the email field", () => {
 });
 
 test.describe("the makers' marks", () => {
-  const marks = (page: Page) => hero(page).locator("[data-hero-brands] > div");
-
-  test("stop with the strip's pause button", async ({ page }) => {
-    test.skip(
-      await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches),
-      "nothing moves under reduced motion",
-    );
-    await expectHydrated(page);
-    await pressPause(page);
-    await expect(marks(page)).toHaveCSS("animation-play-state", "paused");
-    await pressPause(page);
-    await expect(marks(page)).toHaveCSS("animation-play-state", "running");
-  });
-
-  test("slow to a crawl under a mouse, and pick up as it leaves", async ({ page, hasTouch }) => {
-    test.skip(hasTouch, "a pointer behaviour");
-    // The cookie banner would sit over the marks' left end.
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
-    const rate = () =>
-      marks(page).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? Number.NaN);
-    const box = (await marks(page).boundingBox())!;
-    await page.mouse.move(box.x + 200, box.y + box.height / 2);
-    await expect.poll(rate).toBeLessThan(0.2);
-    await page.mouse.move(box.x + 200, 5);
-    await expect.poll(rate).toBe(1);
-  });
-
-  test("stand still and wrapped under reduced motion", async ({ browser }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce" });
-    const page = await context.newPage();
-    await page.goto("/");
-    await expect(hero(page).locator("[data-hero-brands] > div")).toHaveCSS(
-      "animation-name",
-      "none",
-    );
-    await expect(hero(page).locator("[data-hero-brands] [data-copy]").first()).toBeHidden();
-    await context.close();
+  // Still and centred (Shivanshu, 2026-12-12); the drift is kept, off, in brands.ts.
+  test("stand still in the middle of the screen, one mark for each maker", async ({ page }) => {
+    const rail = hero(page).locator("[data-hero-brands]");
+    await expect(rail.locator("> div")).toHaveCSS("animation-name", "none");
+    await expect(rail.locator("[data-copy]")).toHaveCount(0);
+    const marks = rail.getByRole("img");
+    await expect(marks).toHaveCount(3);
+    const first = (await marks.first().boundingBox())!;
+    const last = (await marks.last().boundingBox())!;
+    const box = (await rail.boundingBox())!;
+    // On one line, their middle is the rail's, which spans the screen; a
+    // phone may wrap them.
+    if (Math.abs(first.y - last.y) < 1)
+      expect(Math.abs((first.x + last.x + last.width) / 2 - (box.x + box.width / 2))).toBeLessThan(
+        2,
+      );
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const mark of [first, last]) {
+      expect(mark.x).toBeGreaterThanOrEqual(0);
+      expect(mark.x + mark.width).toBeLessThanOrEqual(width);
+    }
   });
 });
 
@@ -394,11 +398,35 @@ test("the strip's top edge sits at 95% of the screen, so the page asks to be scr
   }
 });
 
-test("the cards are as tall as the strip, at 4:3", async ({ page }) => {
+/**
+ * A card's width: 4:3 at the strip's height, or 80% of the strip where that
+ * is less, as on a phone (Shivanshu, 2026-12-13).
+ */
+const cardWidth = (stripBox: { width: number; height: number }) =>
+  Math.min((stripBox.height * 4) / 3, stripBox.width * 0.8);
+
+test("the cards are as tall as the strip, at 4:3, and never wider than 80% of it", async ({
+  page,
+}) => {
   const stripBox = (await strip(page).boundingBox())!;
   const card = (await cards(page).first().boundingBox())!;
   expect(Math.abs(card.height - stripBox.height)).toBeLessThanOrEqual(1);
-  expect(Math.abs(card.width / card.height - 4 / 3)).toBeLessThan(0.01);
+  expect(Math.abs(card.width - cardWidth(stripBox))).toBeLessThan(1);
+});
+
+test("on a phone a card is 80% of the screen, and the next one shows beside it", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "from a tablet up 4:3 fits");
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  const [first, second] = await cards(page).evaluateAll((all) =>
+    all.slice(0, 2).map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(Math.abs(first!.width - width * 0.8)).toBeLessThan(1);
+  // One gap between them, and 80% and a gap leave the rest of the screen to
+  // the next card.
+  expect(second!.left - first!.right).toBeLessThan(10);
+  expect(first!.width + 10).toBeLessThan(width);
 });
 
 test.describe("the hand on the strip", () => {
@@ -460,9 +488,9 @@ test.describe("the hand on the strip", () => {
   });
 
   // Found 2026-10-28: the browser recomputes :hover only when the pointer
-  // moves, so a swipe under a still pointer left the overlay on the card it
-  // began on and none on the card it ended on.
-  test("a swipe under a still pointer moves the overlay to the card now under it", async ({
+  // moves, so a swipe under a still pointer left the overlay (now the tag) on
+  // the card it began on and none on the card it ended on.
+  test("a swipe under a still pointer moves the tag to the card now under it", async ({
     page,
     hasTouch,
   }) => {
@@ -471,7 +499,7 @@ test.describe("the hand on the strip", () => {
     const x = first.x + first.width / 2;
     const y = first.y + first.height / 2;
     await page.mouse.move(x, y);
-    await expect(overlayOf(page, 1)).toHaveCSS("opacity", "1");
+    await expect(tagOf(page, 1)).toHaveCSS("opacity", "1");
     // One card and a bit: the next card ends up under the pointer.
     for (let i = 0; i < 10; i++) await page.mouse.wheel(first.width / 8, 0);
     const under = await page.evaluate(
@@ -482,14 +510,14 @@ test.describe("the hand on the strip", () => {
       [x, y],
     );
     expect(under).not.toBe(1);
-    await expect(overlayOf(page, under)).toHaveCSS("opacity", "1");
-    await expect(overlayOf(page, 1)).toHaveCSS("opacity", "0");
+    await expect(tagOf(page, under)).toHaveCSS("opacity", "1");
+    await expect(tagOf(page, 1)).toHaveCSS("opacity", "0");
+    // And under the pointer still, not where the card it began on left it.
+    const tag = await middle(tagOf(page, under));
+    expect(Math.abs(tag.y - y)).toBeLessThan(1.5);
   });
 
-  test("a mouse drag leaves the overlay on the card the hand ends on", async ({
-    page,
-    hasTouch,
-  }) => {
+  test("a mouse drag leaves the tag on the card the hand ends on", async ({ page, hasTouch }) => {
     test.skip(hasTouch, "a mouse drag");
     const start = (await cards(page).nth(1).boundingBox())!;
     const y = start.y + start.height / 2;
@@ -504,9 +532,9 @@ test.describe("the hand on the strip", () => {
       },
       [start.x + 20, y],
     );
-    await expect(overlayOf(page, under)).toHaveCSS("opacity", "1");
+    await expect(tagOf(page, under)).toHaveCSS("opacity", "1");
     for (const other of [0, 1, 2, 3].filter((i) => i !== under)) {
-      await expect(overlayOf(page, other)).toHaveCSS("opacity", "0");
+      await expect(tagOf(page, other)).toHaveCSS("opacity", "0");
     }
   });
 
@@ -525,14 +553,14 @@ test.describe("the hand on the strip", () => {
 });
 
 test("the pause button is the hardware carousel's glass, at 32px", async ({ page }) => {
-  const hardwarePause = page.getByRole("button", { name: "Pause automatic advance" });
+  const hardwareArrow = page.getByRole("button", { name: "Next component" });
   const props = ["border-top-style", "background-color", "box-shadow"];
   const read = (locator: import("@playwright/test").Locator) =>
     locator.evaluate(
       (el, names) => names.map((n) => getComputedStyle(el).getPropertyValue(n)),
       props,
     );
-  expect(await read(pause(page))).toEqual(await read(hardwarePause));
+  expect(await read(pause(page))).toEqual(await read(hardwareArrow));
   const box = (await pause(page).boundingBox())!;
   expect(Math.round(box.width)).toBe(32);
   expect(Math.round(box.height)).toBe(32);
@@ -556,6 +584,13 @@ test.describe("with a mouse", () => {
       await withConsentDecided(page);
       await page.reload();
       await expectHydrated(page);
+      // Wholly on screen, as for a visitor about to hover it. Left at the
+      // fold, a click's own scroll glides the strip sideways from under the
+      // pointer (StripControls), and the click lands where the link was.
+      await strip(page).scrollIntoViewIfNeeded();
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
     });
 
     const seek = (page: Page, fraction: number) =>
@@ -572,7 +607,7 @@ test.describe("with a mouse", () => {
       await page.mouse.move(x, box.y + 20, { steps: 3 });
       await expect.poll(() => markedCards(page).count()).toBe(1);
       const marked = markedCards(page).first();
-      await expect(marked.locator("> div")).toHaveCSS("opacity", "1");
+      await expect(marked.locator("[data-tag]")).toHaveCSS("opacity", "1");
       return marked;
     };
     const markedCards = (page: Page) => strip(page).locator("li[data-hover]");
@@ -594,15 +629,15 @@ test.describe("with a mouse", () => {
     // the same picture.
     const NEAR_THE_END = 0.9;
 
-    test("Lighting shows its overlay when it comes round again", async ({ page }) => {
+    test("Lighting shows its tag when it comes round again", async ({ page }) => {
       await seek(page, NEAR_THE_END);
       const [x] = await copyOnScreen(page);
       const card = await hoverAt(page, x!);
-      await expect(card.locator("p").first()).toHaveText("Lighting");
+      await expect(card.locator("[data-tag]")).toHaveText("View lighting");
       await expect(card.locator("xpath=..")).toHaveAttribute("data-copy");
     });
 
-    test("every card of the second copy on screen shows its overlay", async ({ page }) => {
+    test("every card of the second copy on screen shows its tag", async ({ page }) => {
       await seek(page, NEAR_THE_END);
       const count = (await copyOnScreen(page)).length;
       expect(count).toBeGreaterThan(1);
@@ -610,18 +645,19 @@ test.describe("with a mouse", () => {
         await page.mouse.move(1, 1);
         await seek(page, NEAR_THE_END);
         const card = await hoverAt(page, (await copyOnScreen(page))[index]!);
-        await expect(card.locator("p").first()).toHaveText(
-          (await cards(page).nth(index).locator("p").first().textContent())!,
+        await expect(card.locator("[data-tag]")).toHaveText(
+          (await tagOf(page, index).textContent())!,
         );
         await expect(card.locator("xpath=..")).toHaveAttribute("data-copy");
       }
     });
 
-    test("a hover holds the drift there, as it does on the first copy", async ({ page }) => {
+    test("a hover slows the drift there to a crawl, as it does on the first copy", async ({
+      page,
+    }) => {
       await seek(page, NEAR_THE_END);
       await hoverAt(page, (await copyOnScreen(page))[1]!);
-      const [a, b] = await drift(page);
-      expect(a).toBe(b);
+      await expect.poll(() => rate(page)).toBe(CRAWL);
     });
 
     test("after a drag that lands on it, the next hover still works", async ({ page }) => {
@@ -645,7 +681,7 @@ test.describe("with a mouse", () => {
       await hoverAt(page, width * 0.5);
       await page.mouse.wheel(600, 0);
       await expect.poll(() => markedCards(page).count()).toBe(1);
-      await expect(markedCards(page).first().locator("> div")).toHaveCSS("opacity", "1");
+      await expect(markedCards(page).first().locator("[data-tag]")).toHaveCSS("opacity", "1");
     });
 
     test("its link opens, and Tab still never lands on it", async ({ page }) => {
@@ -654,40 +690,46 @@ test.describe("with a mouse", () => {
       const card = await hoverAt(page, x!);
       const link = card.getByRole("link", { includeHidden: true });
       await expect(link).toHaveAttribute("tabindex", "-1");
+      await expect(link).toBeInViewport();
       await link.click({ force: true });
-      await expect(page).toHaveURL(/\/solutions$/);
+      await expect(page).toHaveURL(/\/solutions\/[a-z-]+$/);
     });
   });
 
-  test("hides each overlay until the card is hovered", async ({ page }) => {
+  test("hides each tag until the card is hovered", async ({ page }) => {
     await page.mouse.move(0, 0);
-    await expect(overlayOf(page, 2)).toHaveCSS("opacity", "0");
+    await expect(tagOf(page, 2)).toHaveCSS("opacity", "0");
   });
 
-  test("hovering a card stops the strip, shows its overlay and blurs its foot", async ({
+  // Shivanshu, 2026-12-13: a crawl, not the stop it was.
+  test("hovering a card slows the strip to a crawl, still moving, and shows its tag", async ({
     page,
   }) => {
     await hoverCard(page, 2);
-    await expect(overlayOf(page, 2)).toHaveCSS("opacity", "1");
-    await expect
-      .poll(() =>
-        cards(page)
-          .nth(2)
-          .evaluate((el) => getComputedStyle(el, "::before").backdropFilter),
-      )
-      .toBe("blur(12px)");
-    const [a, b] = await drift(page);
-    expect(a).toBe(b);
+    await expect(tagOf(page, 2)).toHaveCSS("opacity", "1");
+    await expect.poll(() => rate(page)).toBe(CRAWL);
+    const clock = () => track(page).evaluate((el) => Number(el.getAnimations()[0]!.currentTime));
+    const before = await clock();
+    await page.waitForTimeout(1000);
+    const ran = (await clock()) - before;
+    // A second of the page is 80ms of the drift's clock: moving, slowly.
+    expect(ran).toBeGreaterThan(20);
+    expect(ran).toBeLessThan(400);
   });
 
-  test("the overlay's shade is black, 0% at the top to 30% at the foot", async ({ page }) => {
-    const shade = await overlayOf(page, 0).evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(shade).toMatch(/linear-gradient\(rgba\(0, 0, 0, 0\), rgba\(0, 0, 0, 0\.3\)\)/);
+  test("the photograph has no shade, blur or words over it", async ({ page }) => {
+    await hoverCard(page, 0);
+    const card = cards(page).first();
+    expect(await card.evaluate((el) => getComputedStyle(el, "::before").content)).toBe("none");
+    await expect(card.locator("p")).toHaveCount(0);
   });
 
-  test("leaving the card starts the strip again", async ({ page }) => {
+  test("leaving the card brings the strip back to its own pace", async ({ page }) => {
     await hoverCard(page, 2);
+    await expect.poll(() => rate(page)).toBe(CRAWL);
     await page.mouse.move(0, 0);
+    await expect.poll(() => rate(page)).toBe(1);
+    await expect(tagOf(page, 2)).toHaveCSS("opacity", "0");
     const [a, b] = await drift(page);
     expect(a).not.toBe(b);
   });
@@ -698,10 +740,19 @@ test.describe("on a touch screen", () => {
     test.skip(!hasTouch, "no hover to stand in for");
   });
 
-  test("every overlay shows without a hover", async ({ page }) => {
+  test("every tag shows without a hover, still, at its card's foot", async ({ page }) => {
     for (const index of [0, 3, 7]) {
-      await expect(overlayOf(page, index)).toHaveCSS("opacity", "1");
+      await expect(tagOf(page, index)).toHaveCSS("opacity", "1");
     }
+    // Both in one frame: the strip drifts between two separate reads.
+    const { card, tag } = await cards(page)
+      .first()
+      .evaluate((el) => ({
+        card: el.getBoundingClientRect().toJSON() as DOMRect,
+        tag: el.querySelector("[data-tag]")!.getBoundingClientRect().toJSON() as DOMRect,
+      }));
+    expect(Math.abs(tag.x - (card.x + 16))).toBeLessThan(0.5);
+    expect(Math.abs(tag.bottom - (card.bottom - 16))).toBeLessThan(0.5);
   });
 });
 
@@ -816,6 +867,10 @@ test.describe("keyboard", () => {
   }) => {
     // Found 2026-10-28: the browser half-revealed off-screen cards by
     // scrolling the clipped strip and left the offset behind.
+    //
+    // The whole card is the focused link (2026-12-13), so every card has to
+    // fit the screen: on a phone it is 80% of it, where 4:3 came to more
+    // (437px on Galaxy S24's 360, which failed this on CI).
     test.skip(
       test.info().project.name === "iPhone 17",
       "WebKit emulation does not scroll Tab focus into view (focus-visible.spec.ts)",
@@ -845,7 +900,7 @@ test.describe("keyboard", () => {
   }) => {
     // Found 2026-11-21 on CI (focus-visible.spec.ts): the reveal clamped to
     // the first pass, so once currentTime had run past it, as a minute on the
-    // page or a glide back leaves it, the strip went to that pass's end and
+    // page leaves it (a glide back did too, until 2026-12-04), the strip went to that pass's end and
     // the focused card a whole copy's width off screen. A focus, not a Tab,
     // so every engine runs it: the reveal is in the focus event.
     await expectHydrated(page);
@@ -913,9 +968,9 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("the hero, the strip and the proof are all in the server HTML", async ({ page }) => {
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home at your fingertips");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your whole villa in one app");
     await expect(cards(page)).toHaveCount(8);
-    await expect(page.getByText("180+ Dubai projects")).toBeVisible();
+    await expect(page.getByText("182+ Dubai projects")).toBeVisible();
   });
 
   test("the strip still drifts, since it is CSS", async ({ page, hasTouch }) => {
@@ -926,10 +981,8 @@ test.describe("without JavaScript", () => {
   });
 
   test("a card's link is a plain link", async ({ page }) => {
-    await page.goto("/solutions");
-    await page.goBack();
     const href = await cards(page).first().getByRole("link").getAttribute("href");
-    expect(href).toBe("/solutions");
+    expect(href).toBe("/solutions/lighting");
   });
 });
 
@@ -960,13 +1013,16 @@ test.describe("200% zoom @zoom", () => {
 
 // Runs only in the forced-colors project.
 test.describe("forced colours @forced-colors", () => {
-  test("a focused card still shows its title, line and a bordered CTA", async ({ page }) => {
+  test("a focused card still shows its tag, bordered", async ({ page }) => {
     await page.goto("/");
     const link = cards(page).first().getByRole("link");
+    await page.keyboard.press("Shift");
     await link.focus();
-    await expect(overlayOf(page, 0)).toHaveCSS("opacity", "1");
-    await expect(cards(page).first().getByText("Lighting", { exact: true })).toBeVisible();
-    expect(await link.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("solid");
+    await expect(tagOf(page, 0)).toHaveCSS("opacity", "1");
+    await expect(tagOf(page, 0)).toBeVisible();
+    expect(await tagOf(page, 0).evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe(
+      "solid",
+    );
   });
 
   test("the pause button stays visible against the page", async ({ page }) => {
@@ -1013,9 +1069,10 @@ test.describe("the loop", () => {
     expect(Math.abs(gap - 8)).toBeLessThan(1);
   });
 
-  test("a card is 4:3, as the strip's height comes to", async ({ page }) => {
+  test("a card is 4:3, as the strip's height comes to, or 80% of the strip", async ({ page }) => {
     const box = (await cards(page).first().boundingBox())!;
-    expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.01);
+    const stripBox = (await strip(page).boundingBox())!;
+    expect(Math.abs(box.width - cardWidth(stripBox))).toBeLessThan(1);
   });
 
   test("the two copies are exactly one copy's width apart", async ({ page }) => {
@@ -1054,31 +1111,109 @@ test.describe("every card, with a mouse", () => {
     await page.mouse.move(0, 0);
   });
 
-  test("shows its own title and CTA on hover, and only its own", async ({ page }) => {
-    const titles = [
-      ["Lighting", "View lighting"],
-      ["Curtains", "View curtains"],
-      ["Cameras", "View cameras"],
-    ] as const;
-    for (const [index, [title, cta]] of titles.entries()) {
+  test("shows its own tag on hover, and only its own", async ({ page }) => {
+    const tags = ["View lighting", "View curtains", "View cameras"];
+    for (const [index, words] of tags.entries()) {
       await hoverCard(page, index);
-      await expect(overlayOf(page, index)).toHaveCSS("opacity", "1");
-      await expect(overlayOf(page, index).getByText(title, { exact: true })).toBeVisible();
-      await expect(overlayOf(page, index).getByRole("link", { name: cta })).toBeVisible();
-      const other = (index + 1) % titles.length;
-      await expect(overlayOf(page, other)).toHaveCSS("opacity", "0");
+      await expect(tagOf(page, index)).toHaveCSS("opacity", "1");
+      await expect(tagOf(page, index)).toHaveText(words);
+      const other = (index + 1) % tags.length;
+      await expect(tagOf(page, other)).toHaveCSS("opacity", "0");
     }
   });
 
-  test("the CTA is brown-900 on brown-100, at full opacity", async ({ page }) => {
-    // The inverse button fills with the surface, brown-100: the page's ground
-    // went to brown-50 on 2026-11-14 and the button stayed (Shivanshu).
-    await hoverCard(page, 0);
-    const link = overlayOf(page, 0).getByRole("link");
-    await expect(link).toHaveCSS("background-color", "rgb(240, 233, 221)");
-    await expect(link).toHaveCSS("color", "rgb(20, 17, 14)");
-    await expect(link).toHaveCSS("opacity", "1");
+  test("the tag takes the pointer's place: centred on it, the pointer hidden", async ({ page }) => {
+    await showStrip(page);
+    const card = (await cards(page).nth(1).boundingBox())!;
+    const at = { x: card.x + card.width * 0.4, y: card.y + card.height * 0.5 };
+    await page.mouse.move(at.x - 20, at.y - 20);
+    await page.mouse.move(at.x, at.y, { steps: 2 });
+    await expect(tagOf(page, 1)).toHaveCSS("opacity", "1");
+    const tag = await middle(tagOf(page, 1));
+    expect(Math.abs(tag.x - at.x)).toBeLessThan(1.5);
+    expect(Math.abs(tag.y - at.y)).toBeLessThan(1.5);
+    await expect(cards(page).nth(1).getByRole("link")).toHaveCSS("cursor", "none");
+    // It follows the pointer as it moves on.
+    await page.mouse.move(at.x + 60, at.y + 30, { steps: 3 });
+    const moved = await middle(tagOf(page, 1));
+    expect(Math.abs(moved.x - (at.x + 60))).toBeLessThan(1.5);
+    expect(Math.abs(moved.y - (at.y + 30))).toBeLessThan(1.5);
   });
+
+  test("the tag stays inside its card, a little in from the edge", async ({ page }) => {
+    await showStrip(page);
+    const card = (await cards(page).nth(1).boundingBox())!;
+    for (const [x, y] of [
+      [card.x + 2, card.y + 2],
+      [card.x + 2, card.y + card.height - 2],
+    ] as const) {
+      await page.mouse.move(x + 10, y);
+      await page.mouse.move(x, y, { steps: 2 });
+      const tag = (await tagOf(page, 1).boundingBox())!;
+      expect(tag.x).toBeGreaterThanOrEqual(card.x + 11.5);
+      expect(tag.y).toBeGreaterThanOrEqual(card.y + 11.5);
+      expect(tag.y + tag.height).toBeLessThanOrEqual(card.y + card.height - 11.5);
+    }
+  });
+
+  test("the tag is the site's glass, square, at 55%, with the dark ink", async ({ page }) => {
+    await hoverCard(page, 0);
+    const tag = tagOf(page, 0);
+    await expect(tag).toHaveCSS("color", "rgb(20, 17, 14)");
+    await expect(tag).toHaveCSS("background-color", "rgba(196, 163, 125, 0.55)");
+    await expect(tag).toHaveCSS("border-top-left-radius", "0px");
+    await expect(tag).toHaveCSS("pointer-events", "none");
+    expect(await tag.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/blur\(6px\)/);
+  });
+
+  test("on /ar the tag reads in Arabic and still sits on the pointer", async ({ page }) => {
+    await page.goto("/ar");
+    // Its name is Arabic here; the same button.
+    await page.locator("[data-pause]").click();
+    await page.mouse.move(0, 0);
+    await showStrip(page);
+    // Whatever card is wholly on screen once the glide has run out. The click
+    // scrolls nothing now that the chat stands aside, so showStrip's scroll
+    // is the one that carries the strip on.
+    await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
+    const index = await cards(page).evaluateAll((all) =>
+      all.findIndex((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+      }),
+    );
+    expect(index).toBeGreaterThanOrEqual(0);
+    const card = (await cards(page).nth(index).boundingBox())!;
+    const at = { x: card.x + card.width * 0.5, y: card.y + card.height * 0.5 };
+    await page.mouse.move(at.x - 20, at.y);
+    await page.mouse.move(at.x, at.y, { steps: 2 });
+    // Every card's link reads "عرض …", "View …".
+    await expect(tagOf(page, index)).toHaveText(/^عرض /);
+    const tag = await middle(tagOf(page, index));
+    expect(Math.abs(tag.x - at.x)).toBeLessThan(1.5);
+    expect(Math.abs(tag.y - at.y)).toBeLessThan(1.5);
+  });
+});
+
+// React turns every eager <img> into a preload in the head, so a picture far
+// down the page competed with the hero's ground for the first screen: the
+// eight hardware icons, the hardware's first slide and the footer's WhatsApp
+// logo, until 2026-12-04. Each is lazy now, and the head asks for none.
+test("the head preloads no picture from far down the page", async ({ page }) => {
+  await page.goto("/");
+  const preloads = await page
+    .locator('head link[rel="preload"][as="image"]')
+    .evaluateAll((links) =>
+      links.map((link) => [link.getAttribute("href"), link.getAttribute("imagesrcset")].join(" ")),
+    );
+  expect(preloads.length).toBeGreaterThan(0);
+  for (const far of ["/hero/hardware/", "/whatsapp.svg", "hardware"]) {
+    expect(preloads.filter((preload) => preload.includes(far))).toEqual([]);
+  }
+  // The hero's ground is still among them, at high priority.
+  await expect(
+    page.locator('head link[rel="preload"][href="/hero/glass/ground.webp"]'),
+  ).toHaveAttribute("fetchpriority", "high");
 });
 
 // Since the glass (2026-11-14) the largest paint is usually the hero section
@@ -1145,16 +1280,20 @@ test("the largest paint is the hero's copy or an eager strip image, never a lazy
   }
 });
 
-test("every card's overlay content stays inside its card", async ({ page }) => {
+test("every card's link covers it, and its tag stays inside it", async ({ page }) => {
   await pressPause(page);
   for (const index of [0, 2, 7]) {
     await cards(page).nth(index).getByRole("link").focus();
     const card = (await cards(page).nth(index).boundingBox())!;
     const link = (await cards(page).nth(index).getByRole("link").boundingBox())!;
-    expect(link.x).toBeGreaterThanOrEqual(card.x);
-    expect(link.y).toBeGreaterThanOrEqual(card.y);
-    expect(link.x + link.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
-    expect(link.y + link.height).toBeLessThanOrEqual(card.y + card.height + 0.5);
+    expect(Math.abs(link.x - card.x)).toBeLessThan(0.5);
+    expect(Math.abs(link.width - card.width)).toBeLessThan(0.5);
+    expect(Math.abs(link.height - card.height)).toBeLessThan(0.5);
+    const tag = (await tagOf(page, index).boundingBox())!;
+    expect(tag.x).toBeGreaterThanOrEqual(card.x);
+    expect(tag.y).toBeGreaterThanOrEqual(card.y);
+    expect(tag.x + tag.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
+    expect(tag.y + tag.height).toBeLessThanOrEqual(card.y + card.height + 0.5);
   }
 });
 
@@ -1165,12 +1304,13 @@ test("no faces are left on the page", async ({ page }) => {
 test.describe("under reduced motion, with a mouse", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("hovering a card still shows its overlay", async ({ page, hasTouch }) => {
+  test("hovering a card still shows its tag, on the pointer", async ({ page, hasTouch }) => {
     test.skip(hasTouch, "hover is a pointer behaviour");
     await withConsentDecided(page);
     await page.goto("/");
     await hoverCard(page, 1);
-    await expect(overlayOf(page, 1)).toHaveCSS("opacity", "1");
+    await expect(tagOf(page, 1)).toHaveCSS("opacity", "1");
+    expect(await tagOf(page, 1).evaluate((el) => el.style.translate)).not.toBe("");
   });
 });
 

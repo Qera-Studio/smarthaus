@@ -17,7 +17,8 @@
     // under 300ms per strand. Still short enough that a loader stays an apology
     // for a wait rather than a title sequence.
     --loader-cycle: 2s;
-    --loader-size: 64px;
+    // --loader-size is not declared here, so a parent can set it (the splash
+    // does); 64px when nothing does.
 
     // --- The 90% chain -------------------------------------------------------
     //
@@ -57,11 +58,11 @@
 
     display: grid;
     place-items: center;
-    inline-size: var(--loader-size);
+    inline-size: var(--loader-size, 64px);
     // The mark is very slightly taller than wide (149.5 x 155 viewBox), and
     // --loader-size names the WIDTH, so the block size follows the ratio rather
     // than being set to the same number.
-    block-size: calc(var(--loader-size) * 155 / 149.5);
+    block-size: calc(var(--loader-size, 64px) * 155 / 149.5);
     color: var(--color-text-primary);
   }
 
@@ -114,6 +115,16 @@
     animation-timing-function: linear;
     animation-iteration-count: infinite;
     animation-delay: calc(var(--loader-cycle) * var(--loader-stagger) * var(--step, 0));
+
+    // A strand's place in the sequence, from its data-step: 0 is the centre,
+    // the default. An attribute, not a style, for the strict CSP twin.
+    &[data-step="1"] {
+      --step: 1;
+    }
+
+    &[data-step="2"] {
+      --step: 2;
+    }
     // `both`: `backwards` holds the flat start during the stagger delay, so a
     // later strand stays invisible rather than flashing its finished state, and
     // `forwards` holds the last frame between iterations.

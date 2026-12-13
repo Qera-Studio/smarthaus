@@ -8,14 +8,16 @@ import { test, expect } from "./fixtures";
  * Desktop Chrome only: the head is the same markup on every device.
  */
 const SITE = "https://smarthaus.ae";
-// An article's own head (one og:image, its picture) is in e2e/blog.spec.ts.
+// An article's own head (one og:image, its picture) is in e2e/blog.spec.ts. A
+// solution page has one too, its menu picture, since that stopped being stock
+// (2026-12-13); every other page has the site's two cards.
 const INDEXABLE = [
   "/",
   "/contact",
   "/about",
   "/accessibility",
   "/blog",
-  "/pricing",
+  "/packages",
   "/faq",
   // Reviewed and approved as written; in search since 2026-11-20.
   "/solutions/cameras",
@@ -26,15 +28,11 @@ const INDEXABLE = [
   "/solutions/smart-lock",
   "/solutions/wall-controller",
   "/solutions/curtains",
-];
-const NOINDEX = [
+  // In effect at 1.0.0 since Shivanshu's confirmation of 2026-12-12.
   "/privacy",
   "/terms",
-  "/cookie-preferences",
-  "/solutions",
-  "/designers",
-  "/developers",
 ];
+const NOINDEX = ["/cookie-preferences", "/solutions", "/designers", "/developers"];
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "Desktop Chrome", "the head is identical on every device");
@@ -50,7 +48,13 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     expect(canonical?.replace(/\/$/, "")).toBe(url);
     const ogUrl = await head.locator('meta[property="og:url"]').getAttribute("content");
     expect(ogUrl?.replace(/\/$/, "")).toBe(url);
-    await expect(head.locator('meta[property="og:image"]')).toHaveCount(2);
+    const images = head.locator('meta[property="og:image"]');
+    if (/^\/solutions\/./.test(route)) {
+      await expect(images).toHaveCount(1);
+      expect(await images.getAttribute("content")).toMatch(
+        /^https:\/\/cdn\.sanity\.io\/images\/.+-1817x2272\.jpg\?w=1200&h=630&fit=crop&auto=format$/,
+      );
+    } else await expect(images).toHaveCount(2);
     await expect(head.locator('meta[property="og:site_name"]')).toHaveAttribute(
       "content",
       "Smarthaus",
@@ -80,7 +84,10 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     expect(blocks.length).toBeLessThanOrEqual(4);
     expect(blocks.join("").length).toBeLessThan(4096);
     const parsed = blocks.map(
-      (block) => JSON.parse(block) as { "@graph"?: { "@type": string; url?: string }[] },
+      (block) =>
+        JSON.parse(block) as {
+          "@graph"?: { "@type": string; url?: string; name?: string; provider?: object }[];
+        },
     );
     const graph = parsed.flatMap((block) => block["@graph"] ?? []);
     expect(graph.filter((node) => node["@type"] === "LocalBusiness")).toHaveLength(1);
@@ -92,6 +99,16 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     } else {
       // No page schema on a page that refuses indexing.
       expect(pages).toHaveLength(0);
+    }
+
+    // A solution page names the service it offers as its heading shows it.
+    const services = graph.filter((node) => node["@type"] === "Service");
+    if (route.startsWith("/solutions/")) {
+      expect(services).toHaveLength(1);
+      expect(services[0]!.name).toBe((await page.locator("h1").textContent())?.trim());
+      expect(services[0]!.provider).toEqual({ "@id": `${SITE}/#organization` });
+    } else {
+      expect(services).toHaveLength(0);
     }
   });
 }

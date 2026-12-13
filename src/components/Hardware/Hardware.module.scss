@@ -10,35 +10,29 @@ $slide-duration: $duration-slow * 2;
 $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
 @layer components {
+  // No timer: a slide changes only when the visitor asks (Shivanshu,
+  // 2026-12-12), so there is no interval, progress line or pause button here.
   .hardware {
-    // How long each slide shows before the next. 3s (Shivanshu, 2026-10-28:
-    // 2s faster than the 5s it was). The pause button and the focus pause
-    // are what make that pace safe for a slow reader (WCAG 2.2.2).
-    --hardware-interval: 3s;
     padding-block: $space-24;
   }
 
   // --- Lead-in (Care's, same values) -----------------------------------------
 
+  // Start aligned, as every section's title is but a closing band's
+  // (Shivanshu, 2026-12-12); it was centred.
   .lead {
-    margin-inline: auto;
     max-inline-size: 80ch;
-    text-align: center;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
   }
 
   .leadHeading {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }
 
   .leadBody {
     max-inline-size: 62ch;
-    margin-inline: auto;
     margin-block-start: $space-4;
     font-size: var(--type-body-lg);
     line-height: $line-height-snug;
@@ -53,9 +47,9 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     gap: clamp(#{$space-10}, 6vw, #{$space-20});
   }
 
-  // The row of controls: no ground of its own. Each of the four groups,
-  // previous arrow, tabs, pause, next arrow, is its own glass pill with clear
-  // canvas between them (2026-10-04: a gap inside one bar read as no gap).
+  // The row of controls: no ground of its own. Each of the three groups,
+  // previous arrow, tabs, next arrow, is its own glass pill with clear canvas
+  // between them (2026-10-04: a gap inside one bar read as no gap).
   .bar {
     display: flex;
     align-items: center;
@@ -75,8 +69,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   }
 
   // Shrinks on a phone so the strip inside it scrolls, and clips the strip.
-  // Glass needs a containing block for its grain; `relative` also positions
-  // the timer line along the pill's foot.
+  // Glass needs a containing block for its grain.
   .tabPill {
     position: relative;
     flex-shrink: 1;
@@ -93,12 +86,10 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   }
 
   .tab,
-  .pause,
   .arrow {
     display: grid;
     place-items: center;
-    // 48px tall, the client's number. Wider than tall so eight tabs still
-    // read as a row rather than a strip of squares.
+    // 48px tall, the client's number.
     inline-size: $space-16;
     block-size: $space-12;
     flex-shrink: 0;
@@ -113,17 +104,15 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     @include focus-ring($offset: -4px);
 
     &:hover,
-    &[aria-selected="true"],
-    &[aria-pressed="true"] {
+    &[aria-selected="true"] {
       opacity: 1;
     }
   }
 
-  // The arrows and pause are pills of their own. Declared after the shared
-  // rule above, whose `background: none` and `border: 0` would otherwise
-  // strip the glass. They stay at full strength: the 0.45 fade is for an
+  // The arrows are pills of their own. Declared after the shared rule
+  // above, whose `background: none` and `border: 0` would otherwise strip
+  // the glass. They stay at full strength: the 0.45 fade is for an
   // unselected tab, and on a pill it faded the glass with the glyph.
-  .pause,
   .arrow {
     position: relative;
     @include glass(0);
@@ -136,8 +125,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
       transition-duration: var(--duration-fast);
     }
 
-    &:hover svg,
-    &[aria-pressed="true"] svg {
+    &:hover svg {
       opacity: 1;
     }
 
@@ -152,7 +140,17 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   // A tab sits inside the tab pill's glass, so its hover is the same tint
   // laid over it rather than a pill of its own. Not on the selected tab,
   // which is already at full strength.
+  // The icon and its name (2026-12-12): eight icons alone were a row to
+  // guess at. As wide as the name needs, so the strip scrolls on a phone and
+  // below 1280px rather than squeezing a name onto two lines.
   .tab {
+    display: flex;
+    gap: $space-2;
+    inline-size: auto;
+    padding-inline: $space-4;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-medium;
+    white-space: nowrap;
     transition-property: opacity, background-color;
 
     &:hover:not([aria-selected="true"]) {
@@ -162,74 +160,13 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
   // Square rather than the tabs' 64 by 48: on a phone the two arrows come out
   // of the tab strip's width, and the strip is the thing that scrolls.
-  // The pause button too: as its own pill it read as a stray wide tab.
-  .arrow,
-  .pause {
+  .arrow {
     inline-size: $space-12;
   }
 
-  // The glyph names the state the carousel is actually in, not only the
-  // button's own toggle. Focus-within pauses it in .progress below, and
-  // without this the pause glyph sat there while nothing advanced and gave
-  // the reader no reason why. Same two conditions as the timer.
-  .glyphPlay,
-  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .glyphPause,
-  .pause[aria-pressed="true"] .glyphPause {
-    display: none;
-  }
-
-  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .glyphPlay,
-  .pause[aria-pressed="true"] .glyphPlay {
-    display: block;
-  }
-
-  // The timer. Bronze is decorative here (2.9:1 on canvas), which is fine:
-  // the pause button and the selected tab carry the state.
-  .progress {
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline-start: 0;
-    block-size: 2px;
-    inline-size: 100%;
-    background-color: var(--color-accent);
-    transform-origin: left center;
-    animation-name: hardware-progress;
-    animation-duration: var(--hardware-interval);
-    animation-timing-function: linear;
-    animation-fill-mode: forwards;
-    animation-play-state: paused;
-
-    &[data-running="true"] {
-      animation-play-state: running;
-    }
-  }
-
-  // Keyboard focus on a tab pauses without a render, so a reader arrowing
-  // through the tabs is not raced by the timer.
-  //
-  // And keyboard focus on a slide's CTA (2026-10-28): without it the 3s timer
-  // moved the slide on, and the focused link with it, off the stage
-  // (e2e/focus-visible.spec.ts caught it on a phone).
-  //
-  // :focus-visible inside .tabs and .stage, not :focus-within on the section. A click
-  // leaves focus on the button it hit, and the wider rule kept the carousel
-  // held after that click until the reader clicked somewhere else: the pause
-  // button's second press looked as if it did nothing. A mouse click does
-  // not set :focus-visible, so this fires only for the keyboard, and only
-  // for the tabs and slides, so the pause button is never in its own way.
-  //
-  // No hover pause: it was here and was removed at the client's request.
-  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .progress {
-    animation-play-state: paused;
-  }
-
-  // And once the Process stack's first sheet has snapped over the section
-  // (2026-11-19). Held there, the section is still inside the viewport, so
-  // its own observer never pauses it, and the slides kept advancing under the
-  // sheets. SheetSnap sets data-snap; without it (reduced motion, a short
-  // screen, no JavaScript) nothing covers the section and nothing pauses.
-  [data-process-stack]:has([data-snap="in"]) .progress {
-    animation-play-state: paused;
+  // Each arrow points the way it steps, which turns over in Arabic.
+  .arrow svg {
+    scale: var(--inline-sign) 1;
   }
 
   // --- Slides ---------------------------------------------------------------
@@ -304,6 +241,8 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   }
 
   // Image first on small screens, so the picture is what a reader lands on.
+  // Centred on the photo from lg, so no empty middle opens between the
+  // icon and the title (2026-12-12: the title was pinned to the foot).
   .copy {
     display: flex;
     flex-direction: column;
@@ -312,22 +251,18 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
     @include bp-lg {
       order: 0;
+      justify-content: center;
     }
   }
 
   .icon {
     inline-size: $space-10;
     block-size: $space-10;
-    margin-block-end: $space-8;
+    margin-block-end: $space-6;
   }
 
-  // Title and body pinned to the foot of the column.
   .title {
-    margin-block-start: auto;
-    font-size: var(--type-h2);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--brown-950);
     text-wrap: balance;
   }
@@ -359,15 +294,6 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
-  }
-
-  @keyframes hardware-progress {
-    from {
-      scale: 0 1;
-    }
-    to {
-      scale: 1 1;
-    }
   }
 
   @keyframes hardware-from-below {
@@ -409,5 +335,5 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   // No reduced-motion block here on purpose. _reset.scss collapses the slide
   // animation to 0.01ms, which is a swap, and it still fires animationend,
   // which is what releases the outgoing slide. `animation-name: none` would
-  // leave it painted underneath forever. The timer is withheld in JS.
+  // leave it painted underneath forever.
 }

@@ -14,7 +14,7 @@ import styles from "./Pricing.module.scss";
  * Care's two maintenance figures.
  *
  * Each card carries its package's devices. The device table lives on
- * /pricing, which is where the button under the cards goes. The cards
+ * /packages, which is where the button under the cards goes. The cards
  * themselves are PricingTiers, shared with that page; their content is the
  * pricing document in Sanity, from the package deck (2026-11-19).
  *
@@ -51,10 +51,10 @@ export async function Pricing() {
         </p>
       </div>
 
-      <PricingTiers headingLevel="h3" />
+      <PricingTiers headingLevel="h3" buttons={false} />
 
       <div className={styles.compare} data-reveal="">
-        <Button href="/pricing">{pricing.compareCta}</Button>
+        <Button href="/packages">{pricing.compareCta}</Button>
       </div>
     </section>
   );

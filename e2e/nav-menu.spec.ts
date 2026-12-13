@@ -14,7 +14,7 @@ import { expect, test, type Page } from "./fixtures";
 
 const header = (page: Page) => page.locator("header");
 const zone = (page: Page) => header(page).locator("[data-menu-zone]");
-const trigger = (page: Page) => zone(page).locator("> a");
+const trigger = (page: Page) => zone(page).locator("> button");
 const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 const panelLinks = (page: Page) => panel(page).locator("ul a");
 const activeIndex = (links: ReturnType<typeof panelLinks>) =>
@@ -34,6 +34,20 @@ async function box(page: Page, selector: string) {
       const r = el.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, bottom: r.bottom };
     });
+}
+
+/**
+ * The bar as drawn from lg: from its frame's start half to its end half. The
+ * header's own box keeps its rest width while the capsule shrinks inside it
+ * (Nav.module.scss, "The shrink, without layout"), so the capsule is what the
+ * halves draw, not the header's box.
+ */
+async function drawnBar(page: Page) {
+  return header(page).evaluate((el) => {
+    const start = el.querySelector('[data-nav-frame="start"]')!.getBoundingClientRect();
+    const end = el.querySelector('[data-nav-frame="end"]')!.getBoundingClientRect();
+    return { x: start.left, y: start.top, width: end.right - start.left, bottom: start.bottom };
+  });
 }
 
 test.describe("from lg", () => {
@@ -136,6 +150,16 @@ test.describe("from lg", () => {
     for (const frame of folding) expect(Math.abs(frame.glass - frame.panel)).toBeLessThan(1.5);
   });
 
+  // A button lays out as an inline block, which set "Solutions" a pixel
+  // above "Packages" and "About" (found 2026-12-04).
+  test("Solutions, a button, sits level with the links beside it", async ({ page }) => {
+    const tops = await header(page)
+      .locator("nav > ul > li > :first-child > span")
+      .evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().top));
+    expect(tops).toHaveLength(3);
+    for (const top of tops) expect(top).toBeCloseTo(tops[1]!, 1);
+  });
+
   test("hovering Solutions opens the eight solutions under the bar", async ({ page }) => {
     await expect(panel(page)).toBeHidden();
     await trigger(page).hover();
@@ -159,7 +183,7 @@ test.describe("from lg", () => {
     await trigger(page).hover();
     await expectOpen(page);
     const menu = await box(page, "[data-menu-panel]");
-    const bar = await box(page, "header");
+    const bar = await drawnBar(page);
     const capsule = await header(page).evaluate(
       (el) =>
         parseFloat(getComputedStyle(el).getPropertyValue("--nav-stuck-size")) ||
@@ -189,7 +213,7 @@ test.describe("from lg", () => {
     await expect(header(page)).toHaveAttribute("data-stuck", "true");
     await expect
       .poll(async () => {
-        const [menu, bar] = [await box(page, "[data-menu-panel]"), await box(page, "header")];
+        const [menu, bar] = [await box(page, "[data-menu-panel]"), await drawnBar(page)];
         return Math.round(menu.y - bar.bottom) + " " + Math.round(bar.width - menu.width);
       })
       .toBe("0 0");
@@ -197,12 +221,15 @@ test.describe("from lg", () => {
     expect(Math.abs(after.width - before.width)).toBeLessThan(1);
     expect(Math.abs(after.x - before.x)).toBeLessThan(1);
     await expect(header(page)).toHaveAttribute("data-menu", /^(hover|focus)$/);
-    // No frame between the two: both edges are transparent.
-    await expect(header(page)).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+    // No frame between the two: both edges are transparent. The bar's frame
+    // is its two halves.
+    for (const half of await header(page).locator("[data-nav-frame]").all()) {
+      await expect(half).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+      // And no shadow across the seam: the bar's own would show through the
+      // panel's glass as a band.
+      await expect(half).toHaveCSS("box-shadow", "none");
+    }
     await expect(panel(page)).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
-    // And no shadow across the seam: the bar's own would show through the
-    // panel's glass as a band.
-    await expect(header(page)).toHaveCSS("box-shadow", "none");
     // One glass for both: the capsule's layer reaches down over the panel,
     // which has none of its own, and ends just inside the panel's frame.
     await expect(header(page)).toHaveCSS("backdrop-filter", "none");
@@ -228,7 +255,7 @@ test.describe("from lg", () => {
     await page.waitForTimeout(600);
     await trigger(page).hover();
     await expectOpen(page);
-    const [menu, bar] = [await box(page, "[data-menu-panel]"), await box(page, "header")];
+    const [menu, bar] = [await box(page, "[data-menu-panel]"), await drawnBar(page)];
     expect(Math.abs(menu.y - bar.bottom)).toBeLessThan(1);
     expect(Math.abs(menu.x - bar.x)).toBeLessThan(1);
     expect(Math.abs(menu.width - bar.width)).toBeLessThan(1);
@@ -263,6 +290,26 @@ test.describe("from lg", () => {
     await trigger(page).hover();
     await expect(header(page)).toHaveAttribute("data-menu", "hover");
     await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "0");
+  });
+
+  // Shivanshu, 2026-11-30: Solutions opens its menu and goes nowhere.
+  test("a click on Solutions stays on the page, and a second leaves the menu open", async ({
+    page,
+  }) => {
+    await trigger(page).click();
+    await expectOpen(page);
+    await trigger(page).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expectOpen(page);
+  });
+
+  test("Enter on Solutions after Escape opens it again", async ({ page }) => {
+    await trigger(page).focus();
+    await page.keyboard.press("Escape");
+    await expect(header(page)).not.toHaveAttribute("data-menu");
+    await page.keyboard.press("Enter");
+    await expect(header(page)).toHaveAttribute("data-menu", "focus");
+    await expect(trigger(page)).toHaveAttribute("aria-expanded", "true");
   });
 
   test("leaving it closes it", async ({ page }) => {
@@ -306,7 +353,7 @@ test.describe("from lg", () => {
     await trigger(page).focus();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Pricing" }).first()).toBeFocused();
+    await expect(page.getByRole("link", { name: "Packages" }).first()).toBeFocused();
   });
 
   test("under reduced motion it opens at once", async ({ page }) => {
@@ -316,6 +363,46 @@ test.describe("from lg", () => {
     await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "1");
     const height = (await panel(page).boundingBox())!.height;
     expect(height).toBeGreaterThan(300);
+  });
+});
+
+test.describe("from lg on a touch screen", () => {
+  test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
+  test.use({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+
+  test("a tap opens it, and a second tap leaves it open on the same page", async ({ page }) => {
+    await withConsentDecided(page);
+    await page.goto("/");
+    await expectHydrated(page);
+    await trigger(page).tap();
+    await expectOpen(page);
+    await trigger(page).tap();
+    await expect(page).toHaveURL(/\/$/);
+    await expectOpen(page);
+  });
+});
+
+test.describe("from lg without JavaScript", () => {
+  test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
+  test.use({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+
+  test("the panel opens by CSS under the pointer and under focus", async ({ page }) => {
+    await page.goto("/");
+    await expect(panel(page)).toBeHidden();
+    // The mouse moved by hand, not hover(): with JavaScript off an idle page
+    // paints no frames, and hover() waits on frames to judge the target still
+    // (about.spec.ts, "without JavaScript").
+    const button = (await trigger(page).boundingBox())!;
+    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "1");
+    await page.mouse.move(100, 800);
+    await expect(panel(page)).toBeHidden();
+    await trigger(page).focus();
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(panelLinks(page).first()).toBeFocused();
+    await expect(page).toHaveURL(/\/$/);
   });
 });
 

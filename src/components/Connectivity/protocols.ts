@@ -1,3 +1,5 @@
+import { ui } from "../../content/ui";
+
 /**
  * The standards under the connectivity section, in the order they are drawn
  * (Figma 4914:856). Each is confirmed as installed in clients' homes
@@ -28,5 +30,5 @@ export const PROTOCOLS: readonly Protocol[] = [
   { name: "Bluetooth", logo: "bluetooth.svg", width: 130, height: 32 },
 ];
 
-/** What a screen reader calls the row of marks. */
-export const PROTOCOLS_LABEL = "Standards we install";
+/** What a screen reader calls the row of marks, in English; the page reads its own language's (ui.protocols). */
+export const PROTOCOLS_LABEL = ui("en").protocols;

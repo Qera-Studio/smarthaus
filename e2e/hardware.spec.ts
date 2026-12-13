@@ -6,8 +6,8 @@ import { expectAccessible } from "./checks";
  * The hardware carousel on the homepage.
  *
  * What matters: one slide visible at a time, the tablist drives it from the
- * pointer and the keyboard, the timer can be stopped, and under
- * prefers-reduced-motion it never runs at all.
+ * pointer and the keyboard, and nothing else moves it: the timer and its
+ * pause button were removed (Shivanshu, 2026-12-12).
  */
 
 // Panels are asserted by name, never by the bare role: for one frame after a
@@ -49,39 +49,14 @@ test("arrow keys, Home and End move the selection", async ({ page }) => {
   await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
 });
 
-test("the pause button stops the timer, and a second click restarts it", async ({ page }) => {
+test("nothing moves the slide but the visitor, so nothing offers a pause", async ({ page }) => {
   const s = section(page);
-  const pause = s.getByRole("button", { name: "Pause automatic advance" });
-  await pause.click();
-  await expect(pause).toHaveAttribute("aria-pressed", "true");
-  await page.waitForTimeout(6000);
+  await expect(s.getByRole("button", { name: /pause/i })).toHaveCount(0);
+  await expect(s.locator("[data-running]")).toHaveCount(0);
+  // Longer than the 3s a slide the timer gave each.
+  await page.waitForTimeout(5_000);
   await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
-  // Focus is still on the button after the click. That must not hold it.
-  await pause.click();
-  await expect(pause).toHaveAttribute("aria-pressed", "false");
-  await expect(pause.locator("svg").nth(0)).toBeVisible();
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible({ timeout: 8000 });
-});
-
-test("the timer runs under a resting pointer and advances on its own", async ({ page }) => {
-  const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).hover();
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible({ timeout: 8000 });
-});
-
-test("focus inside the bar pauses it and shows the play glyph", async ({ page }) => {
-  const s = section(page);
-  const pause = s.getByRole("button", { name: "Pause automatic advance" });
-  // Keyboard focus, so :focus-visible is set; locator.focus() alone is not
-  // enough for Chromium to treat it as keyboard-originated.
-  await page.keyboard.press("Tab");
-  await s.getByRole("tab", { name: "Smart lock" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowLeft");
-  await expect(pause.locator("svg").nth(0)).toBeHidden();
-  await expect(pause.locator("svg").nth(1)).toBeVisible();
-  await page.waitForTimeout(6000);
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
+  await expect(s.getByRole("tab", { name: "Smart lock" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("passes axe", async ({ page }) => {
@@ -90,7 +65,7 @@ test("passes axe", async ({ page }) => {
 
 // --- Arrows, swipe and the push -------------------------------------------
 
-/** The four groups in the bar, in DOM order: previous, the tab pill, pause, next. */
+/** The three groups in the bar, in DOM order: previous, the tab pill, next. */
 function groups(page: import("@playwright/test").Page) {
   return section(page).evaluate((el) => {
     const bar = el.querySelector('[role="tablist"]')!.parentElement!.parentElement!;
@@ -111,25 +86,20 @@ function groups(page: import("@playwright/test").Page) {
   });
 }
 
-test("the bar reads previous, tabs, pause, next, left to right", async ({ page }) => {
+test("the bar reads previous, tabs, next, left to right", async ({ page }) => {
   const order = await groups(page);
-  expect(order.map((o) => o.name)).toEqual([
-    "Previous component",
-    "Components",
-    "Pause automatic advance",
-    "Next component",
-  ]);
+  expect(order.map((o) => o.name)).toEqual(["Previous component", "Components", "Next component"]);
   const lefts = order.map((o) => o.left);
   expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
 });
 
-// Four separate pills with clear canvas between them, so the controls do not
+// Three separate pills with clear canvas between them, so the controls do not
 // read as three more icons in the strip (2026-10-04: a gap inside one shared
 // glass bar read as no gap at all).
 test("floats each control group as its own pill, with canvas between", async ({ page }) => {
   const order = await groups(page);
   const gaps = order.slice(1).map((g, i) => Math.round(g.left - order[i]!.right));
-  expect(gaps).toHaveLength(3);
+  expect(gaps).toHaveLength(2);
   for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8);
   expect(new Set(gaps).size).toBe(1);
   // Each pill has a ground; the row behind them has none, so the gap is page.
@@ -137,14 +107,12 @@ test("floats each control group as its own pill, with canvas between", async ({ 
   expect(order[0]!.barGround).toBe("rgba(0, 0, 0, 0)");
 });
 
-// Square pills for the three plain buttons (2026-10-04: the pause button was
-// as wide as a tab and read as one), and a ground that steps one shade along
+// Square pills for the two arrows, and a ground that steps one shade along
 // the ramp on hover, now the only hover feedback with the drawn cursor gone.
-test("draws the arrows and pause as squares that darken on hover", async ({ page, isMobile }) => {
+test("draws the arrows as squares that darken on hover", async ({ page, isMobile }) => {
   const s = section(page);
   const controls = [
     s.getByRole("button", { name: "Previous component" }),
-    s.getByRole("button", { name: "Pause automatic advance" }),
     s.getByRole("button", { name: "Next component" }),
   ];
   for (const control of controls) {
@@ -177,53 +145,70 @@ test("the arrows step through the slides and wrap at both ends", async ({ page }
 });
 
 /**
- * Both slides' offsets from the stage, taken once the push is under way.
+ * Both slides' offsets from the stage, held in the middle of the push.
  *
  * A fixed 270ms sleep after the click was the flaky part: on a loaded CI
  * runner the leaving slide was still at 0 when sampled (2026-09-28, twice on
- * iPhone 17), because the click's frame had not landed yet. The push takes
- * 800ms, so this polls until both slides have left their start and returns
- * that sample, which is mid-flight by construction.
+ * iPhone 17), because the click's frame had not landed yet. So this polls
+ * until both slides have left their start.
+ *
+ * Then, in the same call, it pauses both, moves both on by the same amount
+ * to the middle of the 800ms push, reads them and lets them go. Paused,
+ * because WebKit places a running slide by the clock at each read, not the
+ * frame's: read 10ms apart, the two measured 8 to 31px out of step, the sign
+ * following the order of the reads, and 0.11px when both were paused first
+ * (2026-12-12; a loaded CI runner gave 16px). The middle, because the curve
+ * is fastest there: a slide started a frame late measured under 1px where the
+ * poll first finds the two moving, and shows in the middle as tens of pixels.
+ * Moving both by one amount keeps whatever lies between them.
  */
 async function midFlight(s: Locator) {
   type Offset = { dx: number; dy: number; h: number };
-  const sample = () =>
-    s.evaluate((el) =>
-      ["active", "leaving"].map((state) => {
-        const slide = el.querySelector(`[data-state="${state}"]`);
-        if (!slide) return null;
-        const stage = slide.parentElement!.getBoundingClientRect();
-        const r = slide.getBoundingClientRect();
-        return { dx: r.left - stage.left, dy: r.top - stage.top, h: stage.height };
-      }),
-    );
-  let last: (Offset | null)[] = [];
+  let held: [Offset, Offset] | null = null;
   await expect
     .poll(
       async () => {
-        last = await sample();
-        const [incoming, outgoing] = last;
-        return Boolean(incoming && outgoing && incoming.dy !== 0 && outgoing.dy !== 0);
+        held = await s.evaluate((el) => {
+          const slides = ["active", "leaving"].map((state) =>
+            el.querySelector(`[data-state="${state}"]`),
+          );
+          const offset = (slide: Element) => {
+            const stage = slide.parentElement!.getBoundingClientRect();
+            const r = slide.getBoundingClientRect();
+            return { dx: r.left - stage.left, dy: r.top - stage.top, h: stage.height };
+          };
+          const [incoming, outgoing] = slides;
+          if (!incoming || !outgoing) return null;
+          if (offset(incoming).dy === 0 || offset(outgoing).dy === 0) return null;
+          const animations = [incoming, outgoing].map((slide) => slide.getAnimations()[0]!);
+          animations.forEach((animation) => animation.pause());
+          const shift = 400 - Number(animations[0]!.currentTime);
+          animations.forEach((animation) => {
+            animation.currentTime = Number(animation.currentTime) + shift;
+          });
+          const offsets: [Offset, Offset] = [offset(incoming), offset(outgoing)];
+          animations.forEach((animation) => animation.play());
+          return offsets;
+        });
+        return held !== null;
       },
       { timeout: 700, intervals: [20] },
     )
     .toBe(true);
-  return last as [Offset, Offset];
+  return held!;
 }
 
 test("a switch moves both slides vertically, in opposite halves of the stage", async ({ page }) => {
   const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
   await s.getByRole("button", { name: "Next component" }).click();
   const [incoming, outgoing] = await midFlight(s);
   // Next: the incoming slide rises from below, the outgoing one leaves upward.
   expect(incoming!.dy).toBeGreaterThan(0);
   expect(outgoing!.dy).toBeLessThan(0);
-  // Together, as one strip: the gap between them is one stage height. Within
-  // 2px, not 0.5: WebKit snaps each transformed layer on its own and was
-  // measured 1.2px apart mid-flight on iPhone 17. A real desync (a different
+  // Together, as one strip: the gap between them is one stage height, to
+  // within layout rounding (0.11px on iPhone 17). A real desync (a different
   // curve, or one slide starting a frame late) is tens of pixels here.
-  expect(Math.abs(incoming!.dy - outgoing!.dy - incoming!.h)).toBeLessThan(2);
+  expect(Math.abs(incoming!.dy - outgoing!.dy - incoming!.h)).toBeLessThan(0.5);
   // Vertical only, whatever the arrow's direction.
   expect(incoming!.dx).toBe(0);
   expect(outgoing!.dx).toBe(0);
@@ -233,7 +218,6 @@ test("a switch moves both slides vertically, in opposite halves of the stage", a
 
 test("previous runs the push the other way", async ({ page }) => {
   const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
   await s.getByRole("button", { name: "Previous component" }).click();
   const [incoming, outgoing] = await midFlight(s);
   expect(incoming.dy).toBeLessThan(0);
@@ -264,7 +248,6 @@ test("a sideways swipe on a phone steps the carousel", async ({ page, isMobile }
 test("a sideways trackpad swipe steps the slide and keeps the page", async ({ page, isMobile }) => {
   test.skip(isMobile, "a trackpad gesture is a desktop input");
   const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
   const box = (await s.locator('[role="tabpanel"]').first().locator("..").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const before = await page.evaluate(() => window.scrollY);
@@ -287,7 +270,6 @@ test("the stage leaves vertical scrolling to the page", async ({ page }) => {
 test("keeps the selected tab inside the strip's view on a phone", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the strip only scrolls when the bar is narrower than the tabs");
   const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
   await s.getByRole("tab", { name: "Cameras" }).evaluate((el) => el.scrollIntoView());
   await s.getByRole("tab", { name: "Cameras" }).click();
   await section(page).scrollIntoViewIfNeeded();
@@ -307,11 +289,8 @@ test("keeps the selected tab inside the strip's view on a phone", async ({ page,
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("never autoplays, and the tabs still switch", async ({ page }) => {
+  test("the tabs still switch", async ({ page }) => {
     const s = section(page);
-    await expect(s.getByRole("button", { name: "Pause automatic advance" })).toHaveCount(0);
-    await page.waitForTimeout(6000);
-    await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
     await s.getByRole("tab", { name: "Curtains" }).click();
     await expect(s.getByRole("tabpanel", { name: "Curtains" })).toBeVisible();
   });
@@ -325,11 +304,10 @@ test.describe("reduced motion", () => {
 });
 
 test.describe("each slide's CTA", () => {
-  test("sits under the description, at the foot of the copy, and opens solutions", async ({
+  test("sits under the description, at the foot of the copy, and opens its page", async ({
     page,
   }) => {
     const s = section(page);
-    await s.getByRole("button", { name: "Pause automatic advance" }).click();
     const slide = s.getByRole("tabpanel", { name: "Smart lock" });
     const body = slide.getByText(/^No keys to cut or lose/);
     const cta = slide.getByRole("link", { name: "View smart locks" });
@@ -346,7 +324,7 @@ test.describe("each slide's CTA", () => {
     );
     expect(ctaTop).toBeGreaterThan(bodyBottom);
     await cta.click();
-    await expect(page).toHaveURL(/\/solutions$/);
+    await expect(page).toHaveURL(/\/solutions\/smart-lock$/);
   });
 
   test("only the showing slide's CTA can be reached", async ({ page }) => {
@@ -355,16 +333,9 @@ test.describe("each slide's CTA", () => {
   });
 });
 
-test("the timer runs 3s a slide", async ({ page }) => {
-  const s = section(page);
-  const interval = await s.evaluate((el) =>
-    getComputedStyle(el).getPropertyValue("--hardware-interval").trim(),
-  );
-  expect(interval).toBe("3s");
-});
-
-test("keyboard focus on a slide's CTA holds the slide still", async ({ page }) => {
-  // The 3s timer used to move the slide on under the focused link.
+test("keyboard focus on a slide's CTA stays on a slide that stays", async ({ page }) => {
+  // The 3s timer once moved the slide on under the focused link; there is no
+  // timer now (2026-12-12), and this keeps it that way for a keyboard.
   const s = section(page);
   const cta = s.getByRole("link", { name: "View smart locks" });
   await s.getByRole("tab", { name: "Smart lock" }).focus();

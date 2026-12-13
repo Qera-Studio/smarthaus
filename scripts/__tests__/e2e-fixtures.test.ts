@@ -2,9 +2,9 @@
  * @jest-environment node
  */
 // Every e2e spec takes `test` from e2e/fixtures.ts, which carries the suite's
-// defaults (today: the hero's villa off unless a spec opts in). A spec that
-// imported it from @playwright/test would silently run with the villa on and
-// bring back the main-thread stalls it was switched off for. ESLint catches
+// defaults (among them: the hero's canvas off unless a spec opts in). A spec
+// that imported it from @playwright/test would silently run with the canvas on
+// and bring back the main-thread stalls it was switched off for. ESLint catches
 // this too; this test does not depend on the linter being run.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -33,15 +33,15 @@ describe("e2e specs", () => {
 });
 
 describe("the fixture", () => {
-  it("defaults the villa to off", () => {
-    expect(fixtures).toContain("villa: [false, { option: true }]");
+  it("defaults the hero's canvas to off", () => {
+    expect(fixtures).toContain("heroCanvas: [false, { option: true }]");
   });
 
   it("switches it off through Save-Data, the product's own gate", () => {
     expect(fixtures).toContain("saveData: true");
     expect(
       readFileSync(
-        path.resolve(__dirname, "..", "..", "src/components/Hero/VillaCanvas.tsx"),
+        path.resolve(__dirname, "..", "..", "src/components/HomeHero/GlassCanvas.tsx"),
         "utf8",
       ),
     ).toContain("connection?.saveData");
@@ -96,8 +96,9 @@ describe("the shared checks", () => {
   });
 
   it("read text with textContent, which includes a closed <details>", () => {
-    expect(checks).toContain(".textContent()");
-    expect(checks).not.toContain(".innerText()");
+    // Read inside one evaluate, with the attributes a screen reader speaks.
+    expect(checks).toContain("root.textContent");
+    expect(checks).not.toContain(".innerText");
   });
 
   it("measure overflow against clientWidth with no slack", () => {

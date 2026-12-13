@@ -91,7 +91,7 @@ test("an FAQ answer, open", async ({ page }) => {
 
 test("a pricing comparison row, open", async ({ page }) => {
   await withConsentDecided(page);
-  await page.goto("/pricing");
+  await page.goto("/packages");
   await expectHydrated(page);
   const row = page.locator("[data-pricing-comparison] details details").first();
   await row.locator("summary").click();

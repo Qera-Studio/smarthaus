@@ -60,12 +60,33 @@ test.describe("404", () => {
     // display:none or visibility:hidden here would pass a screenshot test and
     // fail a screen reader, which is why this asserts the accessible name.
     const canvas = page.locator("canvas");
-    if ((await canvas.count()) === 0) test.skip();
+    // Drawn on every device unless motion is reduced (ParticleText.tsx).
+    await expect(canvas).toHaveCount(1);
 
     await expect(page.locator("h1")).toHaveCSS("opacity", "0");
     // toBeVisible() is false at opacity 0, so assert the a11y tree directly.
     await expect(page.getByRole("heading", { level: 1, name: "404" })).toBeAttached();
   });
+});
+
+// A canvas no stylesheet sizes is 300 by 150. The particle canvas lifts the
+// reset's max-inline-size to bleed past its stage, so until the component had
+// measured the stage it hung 300px wide from the stage's start, and at 320px
+// the page scrolled sideways (CI's reflow test on the coming-soon pages, which
+// drew it too until 2026-12-12, 1 load in 20).
+test("the particle canvas takes no room until the component sizes it", async ({ page }) => {
+  await page.goto(MISSING);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveCount(1);
+  const unsized = await canvas.evaluate((live) => {
+    const fresh = document.createElement("canvas");
+    fresh.className = live.className;
+    live.parentElement!.append(fresh);
+    const { width, height } = fresh.getBoundingClientRect();
+    fresh.remove();
+    return { width, height };
+  });
+  expect(unsized).toEqual({ width: 0, height: 0 });
 });
 
 test.describe("404 particle physics", () => {
@@ -79,6 +100,11 @@ test.describe("404 particle physics", () => {
   // measurement started failing on iPhone 14 at a viewport it was never tuned
   // for. The intent was always "desktop"; this states it.
   test.use({ viewport: { width: 1440, height: 900 } });
+  // These tests read the canvas back to count particles, and Chromium tells
+  // them a canvas made for reading would be faster. The page never reads it.
+  test.use({
+    consoleAllow: [/Multiple readback operations using getImageData are faster with/],
+  });
 
   test.beforeEach(({ isMobile }) => {
     if (isMobile) test.skip();
@@ -98,7 +124,7 @@ test.describe("404 particle physics", () => {
   test("the field keeps drifting when nothing is touching it", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(2000);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
     // Cursor never enters. The field must still be moving: every particle
     // wanders slowly around its origin so the "404" reads as alive rather than
@@ -126,7 +152,7 @@ test.describe("404 particle physics", () => {
   test("momentum decays after the cursor stops", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(2000);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
     /** Vertical spread of painted pixels — grows as particles leave the glyph. */
     const spread = () =>
@@ -164,7 +190,7 @@ test.describe("404 particle physics", () => {
   test("no particle enters the exclusion zone around the cursor", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(1200);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
     // Park inside a solid stroke, NOT the hollow middle of the "0" — parking in
     // a counter measures the distance to the stroke edge rather than to a
@@ -220,6 +246,10 @@ test.describe("404 particle physics", () => {
 // `defaultBrowserType`, which Playwright refuses inside a describe group, and
 // gating on `isMobile` covers both engines instead of just WebKit.
 test.describe("404 particle physics on touch", () => {
+  // These read the canvas back too, and Chromium says the same of it.
+  test.use({
+    consoleAllow: [/Multiple readback operations using getImageData are faster with/],
+  });
   /** Centre of mass of the painted pixels — moves when the field deforms. */
   const centroid = (page: import("@playwright/test").Page) =>
     page.evaluate(() => {
@@ -517,5 +547,58 @@ test.describe("404 motion gates", () => {
     // The CTA is the only way out of a 404 for a no-JS visitor.
     await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
     await context.close();
+  });
+});
+
+test.describe("404 for an address no page answers, in both languages", () => {
+  // One page for both (src/app/global-not-found.tsx): built once, before any
+  // layout, so nothing tells it which language was asked for. Read here with
+  // JavaScript off, because a notFound() thrown under [lang] left an empty
+  // error shell (2026-12-04), and an experimental Next flag now prevents it.
+  for (const path of [
+    MISSING,
+    "/ar/this-page-does-not-exist",
+    "/solutions/a/b",
+    // An unknown solution is one too since 2.1.0: its route takes no slug it
+    // was not built with (dynamicParams), so nothing under [lang] throws.
+    "/solutions/no-such-solution",
+    "/ar/solutions/no-such-solution",
+  ]) {
+    test(`${path} answers 404 with the whole page in its HTML`, async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      const page = await context.newPage();
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.locator("h1")).toHaveText("404");
+      await expect(page.locator('[data-not-found="body"]')).toHaveText([
+        "Oops, looks like this page does not exist.",
+        "يبدو أن هذه الصفحة غير موجودة.",
+      ]);
+      await expect(page.locator('[data-not-found="body"][lang="ar"]')).toHaveAttribute(
+        "dir",
+        "rtl",
+      );
+      await expect(page.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+      await expect(page.getByRole("link", { name: "العودة إلى الرئيسية" })).toHaveAttribute(
+        "href",
+        "/ar",
+      );
+      await context.close();
+    });
+  }
+
+  test("sets its Arabic line in the Arabic face", async ({ page }) => {
+    await page.goto("/ar/this-page-does-not-exist");
+    await expect(page.locator('[data-not-found="body"][lang="ar"]')).toHaveCSS(
+      "font-family",
+      /Readex/,
+    );
+  });
+
+  test("passes axe accessibility checks on an Arabic address", async ({ page }) => {
+    await page.goto("/ar/this-page-does-not-exist");
+    await expectAccessible(page);
   });
 });

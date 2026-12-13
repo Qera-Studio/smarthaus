@@ -27,7 +27,6 @@
     // same way.
     --legal-toc-heading-size: 12px;
     --legal-body-size: 13px;
-    --legal-subheading-size: 16px;
 
     padding-block: $space-16 $space-24;
     // No inline padding below md: body already supplies the site gutter
@@ -71,10 +70,7 @@
   }
 
   .title {
-    font-size: var(--type-h1);
-    font-weight: $font-weight-extrabold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(page);
     color: var(--color-text-primary);
   }
 
@@ -391,19 +387,16 @@
     counter-reset: legal-body;
   }
 
-  .section {
-    & + & {
-      margin-block-start: var(--legal-section-gap);
-    }
+  // Every section after anything, the opening paragraphs included: the first
+  // heading sat straight under them until 2026-12-12, as if it ended them.
+  .section:not(:first-child) {
+    margin-block-start: var(--legal-section-gap);
   }
 
   .sectionTitle {
     // Clears the fixed nav when a #hash anchor or a ToC link lands here.
     scroll-margin-block-start: var(--legal-anchor-offset);
-    font-size: var(--type-h3);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(group);
     color: var(--color-text-primary);
     text-wrap: balance;
     counter-increment: legal-body;
@@ -413,7 +406,6 @@
     &::before {
       content: counter(legal-body) ".";
       margin-inline-end: $space-3;
-      font-weight: $font-weight-semibold;
       color: var(--color-accent-text);
     }
   }
@@ -473,12 +465,9 @@
       // 32px, not 40: a smaller heading that still sits 40px from the previous
       // paragraph reads as detached from the text it introduces.
       margin-block-start: $space-8;
-      // Fixed 17px rather than --type-h4, which reaches 24px at desktop — too
-      // close to .sectionTitle's 20-32px against a 15px body, so the two
-      // heading levels stopped reading as different levels.
-      font-size: var(--legal-subheading-size);
-      font-weight: $font-weight-semibold;
-      line-height: $line-height-snug;
+      // The minor role, 16 to 18px, under the group role's 20 to 24px: two
+      // levels that still read as two against a 15px body.
+      @include heading(minor);
       color: var(--color-text-primary);
       scroll-margin-block-start: var(--legal-anchor-offset);
     }
