@@ -261,8 +261,8 @@ test("an Ask your AI square fills with the ink under the pointer and under keybo
 
 test("the Ask your AI marks are drawn the social icons' size", async ({ page }) => {
   // Shivanshu, 2026-12-12: the same size as the social links' icons. Both draw
-  // on 20 in 24 of a 16px box, so 13.3px across their longer side. A drawn
-  // icon's own box, not its 16px frame: WhatsApp's picture is left out.
+  // on 20 in 24 of a 16px box, so 13.3px across their longer side: a drawn
+  // icon's own box, not its 16px frame, WhatsApp's glyph among them.
   await page.goto("/about");
   const footer = page.getByRole("contentinfo");
   const longest = (paths: Locator) =>

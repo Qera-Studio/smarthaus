@@ -72,13 +72,16 @@ describe("footer socials", () => {
     expect(whatsapp.path).toBe(`${paths[1]} ${paths[2]}`);
   });
 
-  it("draws WhatsApp's 128 grid 20 in 24, as the other marks are drawn", () => {
+  it("draws WhatsApp's glyph 20 in 24, as the other marks are drawn", () => {
+    // The glyph's extent, measured in Chrome (getBBox): its tail dips under
+    // the 128 grid, so the longer side is the height.
+    const glyph = { width: 128, height: 128.574 };
     const [x, y, w, h] = SOCIAL_ICONS.whatsapp.viewBox!.split(" ").map(Number);
-    expect(w).toBeCloseTo((128 * 24) / 20, 5);
+    expect(w).toBeCloseTo((glyph.height * 24) / 20, 3);
     expect(h).toBe(w);
-    // Centred: as much margin before the logo as after it.
-    expect(x).toBeCloseTo(-(w! - 128) / 2, 5);
-    expect(y).toBeCloseTo(-(w! - 128) / 2, 5);
+    // Centred: as much margin before the glyph as after it, both ways.
+    expect(x).toBeCloseTo(-(w! - glyph.width) / 2, 3);
+    expect(y).toBeCloseTo(-(w! - glyph.height) / 2, 3);
     for (const social of SOCIALS.filter((s) => s.id !== "whatsapp"))
       expect(SOCIAL_ICONS[social.id].viewBox).toBeUndefined();
   });
