@@ -102,7 +102,10 @@ export default async function PricingPage() {
         body={page.closing.body}
         href="/contact"
         label={page.closing.cta}
-        secondary={{ href: "/faq", label: page.closing.secondary ?? "" }}
+        // Optional in the Studio: left empty, there is no second link, not an empty pill.
+        secondary={
+          page.closing.secondary ? { href: "/faq", label: page.closing.secondary } : undefined
+        }
       />
     </div>
   );

@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import { PricingComparison } from "../PricingComparison";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { renderServer } from "../../../__tests__/helpers/server";
+import { getDoc } from "../../../sanity/fetch";
 
 const COMPARISON = PRICING_PAGE.comparison;
 const PRICING_TIERS = PRICING_PAGE.tiers;
@@ -86,5 +87,31 @@ describe("PricingComparison", () => {
   it("emits no structured data for the packages", async () => {
     const { container } = await renderServer(<PricingComparison />);
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
+  });
+
+  // The Studio refuses to publish a row with a cell more than the packages,
+  // but a draft holds one, and the preview renders drafts. A key clash would
+  // fail the test on jest.setup.ts's console guard.
+  it("draws every cell of a draft row longer than the packages, without a key clash", async () => {
+    const seed = jest.requireActual("../../../../sanity/seed") as {
+      seedDoc: (id: string) => typeof PRICING_PAGE;
+    };
+    const [section, ...sections] = COMPARISON;
+    const [row, ...rows] = section!.rows;
+    const long = { ...row!, values: [...row!.values, { included: true }] };
+    jest
+      .mocked(getDoc)
+      .mockImplementation(async (id: string) =>
+        id === "pricingPage"
+          ? { ...PRICING_PAGE, comparison: [{ ...section!, rows: [long, ...rows] }, ...sections] }
+          : seed.seedDoc(id),
+      );
+    try {
+      const { container } = await renderServer(<PricingComparison />);
+      const first = container.querySelector(`.row`)!;
+      expect(first.querySelectorAll(".cell")).toHaveLength(PRICING_TIERS.length + 1);
+    } finally {
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+    }
   });
 });

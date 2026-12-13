@@ -193,6 +193,19 @@ describe("ValuesHover", () => {
       expect(one.open).toBe(false);
     });
 
+    it("closes the row on the mouse's first real move after the slide, from the row it rests on", () => {
+      // The slide carried One out from under the mouse, onto Two. Leaving the
+      // list from there without crossing into another row used to leave One
+      // open with the mouse long gone, against the 2026-10-07 rule.
+      const { one, two } = setup();
+      over(screen.getByText("One"), 10, 20);
+      out(screen.getByText("One"), two, 10, 20);
+      over(screen.getByText("Two"), 10, 20);
+      out(screen.getByText("Two"), screen.getByTestId("outside"), 10, 60);
+      expect(one.open).toBe(false);
+      expect(two.open).toBe(false);
+    });
+
     it("still opens the next row when the mouse really moves onto it", () => {
       const { two } = setup();
       over(screen.getByText("One"), 10, 20);

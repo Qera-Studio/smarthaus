@@ -111,6 +111,41 @@ describe("errors on the optional fields", () => {
   });
 });
 
+describe("errors on the email and the interest", () => {
+  // An interest outside the list only comes from a request our form did not
+  // make; the server still refuses it, and the select still says so.
+  it.each([
+    ["email", "Email", "Check the email address."],
+    ["interest", CONTACT_PAGE.form.interest.label, "Choose one of the options."],
+  ])("shows a %s error beside its field, tied to it", async (field, label, message) => {
+    await submitWith({ status: "invalid", fieldErrors: { [field]: message }, values: {} });
+    const control = screen.getByLabelText(label);
+    expect(control).toHaveAttribute("aria-invalid", "true");
+    expect(control).toHaveAccessibleDescription(message);
+  });
+});
+
+describe("a second press while the enquiry is sending", () => {
+  it("sends nothing more: the enquiry goes once", async () => {
+    submitEnquiry.mockReset();
+    let finish!: (state: unknown) => void;
+    submitEnquiry.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    render(<ContactForm {...FORM} />);
+    const form = document.querySelector("form")!;
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(screen.getByRole("button", { name: CONTACT_PAGE.form.sending })).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    await act(async () => {
+      finish({ status: "invalid", fieldErrors: { name: "Add your name." }, values: {} });
+    });
+    expect(submitEnquiry).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
   // 2026-10-06, at Shivanshu's call: no hint line sits under a field until
   // its value is wrong. The phone format moved into the label, where 3.3.2

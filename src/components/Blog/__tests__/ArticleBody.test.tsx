@@ -185,6 +185,14 @@ describe("ArticleBody, marks and links", () => {
     expect(root.querySelector("strong > em")).toHaveTextContent("both");
   });
 
+  it("treats a span with no marks as plain text", () => {
+    const { marks: _marks, ...plain } = span("Nothing marked.");
+    void _marks;
+    const root = body([block("", { children: [plain] })]);
+    expect(root.querySelector("p")).toHaveTextContent("Nothing marked.");
+    expect(root.querySelector("p strong, p em, p a")).toBeNull();
+  });
+
   it("opens a link to this site in place", () => {
     body([
       block("", {

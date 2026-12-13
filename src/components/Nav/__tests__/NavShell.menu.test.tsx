@@ -617,6 +617,51 @@ describe("NavShell: the solutions in the phone menu", () => {
 });
 
 /**
+ * The phone menu itself, below lg: Escape and a press anywhere outside the
+ * nav close it, as every other disclosure on a phone does.
+ */
+describe("NavShell: the phone menu", () => {
+  beforeEach(() => {
+    wide = false;
+  });
+
+  function openMenu() {
+    const nav = renderNav();
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(nav.header).toHaveAttribute("data-open");
+    return nav;
+  }
+
+  it("Escape closes it and puts focus back on the toggle", () => {
+    const { header } = openMenu();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(header).not.toHaveAttribute("data-open");
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveFocus();
+  });
+
+  it("stays open on any other key", () => {
+    const { header } = openMenu();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(header).toHaveAttribute("data-open");
+  });
+
+  it("closes on a press outside the nav, leaving focus to the press", () => {
+    const { header } = openMenu();
+    const elsewhere = screen.getByRole("button", { name: "elsewhere on the page" });
+    fireEvent.pointerDown(elsewhere);
+    expect(header).not.toHaveAttribute("data-open");
+    expect(screen.getByRole("button", { name: "Open menu" })).not.toHaveFocus();
+  });
+
+  it("stays open on a press inside the nav, the bar included", () => {
+    const { header } = openMenu();
+    fireEvent.pointerDown(screen.getByRole("link", { name: "Pricing" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Close menu" }));
+    expect(header).toHaveAttribute("data-open");
+  });
+});
+
+/**
  * A new page closes the phone menu (found 2026-11-15): following one of its
  * links used to leave it open over the page it opened. The address is what
  * says a page changed, so a link, a solution's opening and the browser's own

@@ -194,6 +194,10 @@ describe("fromElsewhere: calls only the site's own pages make", () => {
   it("refuses a type that merely starts like JSON", () => {
     expect(call({ "content-type": "application/jsonp" })?.status).toBe(415);
   });
+
+  it("refuses a call that names no type at all", () => {
+    expect(call({})?.status).toBe(415);
+  });
 });
 
 describe("isChatId", () => {

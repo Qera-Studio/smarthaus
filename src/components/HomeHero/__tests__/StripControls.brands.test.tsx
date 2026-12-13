@@ -74,6 +74,19 @@ describe("StripControls, on the makers' marks", () => {
     expect(() => fireEvent.pointerEnter(rail)).not.toThrow();
   });
 
+  it("does nothing on a rail whose marks have not rendered", () => {
+    const { getByTestId } = render(
+      <section data-hero>
+        <div data-hero-brands data-testid="empty-rail" />
+        <StripControls />
+        <div data-hero-strip>
+          <div />
+        </div>
+      </section>,
+    );
+    expect(() => fireEvent.pointerEnter(getByTestId("empty-rail"))).not.toThrow();
+  });
+
   it("stops listening when the hero goes", () => {
     const { rail, running, unmount } = setup();
     unmount();

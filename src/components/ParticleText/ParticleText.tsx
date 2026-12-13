@@ -198,7 +198,12 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    // A browser can refuse the context (canvas blocked, too many live). The
+    // text is hidden while the canvas stands in for it, so give the text back.
+    if (!ctx) {
+      setAnimated(false);
+      return;
+    }
 
     let particles: Particle[] = [];
     let frame = 0;

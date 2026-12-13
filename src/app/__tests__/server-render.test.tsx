@@ -12,7 +12,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { FAQ_PAGE } from "../../../sanity/seed/faq-page";
 import { renderMarkup } from "../../__tests__/helpers/server";
 
+// The real notFound, so a 404 is the error Next turns into the 404 page.
 jest.mock("next/navigation", () => ({
+  notFound: jest.requireActual("next/navigation").notFound,
   usePathname: () => "/",
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -85,6 +87,35 @@ describe("the contact page", () => {
   });
 });
 
+// Before the root layout's suite, whose module resets would give each page a
+// React of its own, apart from renderMarkup's.
+describe("a page with 'Show in search' off", () => {
+  afterEach(async () => {
+    const { getDoc } = await import("../../sanity/fetch");
+    const { seedDoc } = jest.requireActual("../../../sanity/seed");
+    jest.mocked(getDoc).mockImplementation(async (id, locale) => seedDoc(id, locale));
+  });
+
+  it.each([
+    ["the homepage", "homePage", () => import("../[lang]/page")],
+    ["/about", "aboutPage", () => import("../[lang]/about/page")],
+    ["/blog", "blogPage", () => import("../[lang]/blog/page")],
+    ["/contact", "contactPage", () => import("../[lang]/contact/page")],
+    ["/packages", "pricingPage", () => import("../[lang]/packages/page")],
+  ])("gives %s no structured data to be quoted from", async (_page, id, load) => {
+    const { getDoc } = await import("../../sanity/fetch");
+    const { seedDoc } = jest.requireActual("../../../sanity/seed");
+    jest.mocked(getDoc).mockImplementation(async (wanted, locale) => {
+      const doc = seedDoc(wanted, locale);
+      return wanted === id ? { ...doc, seo: { ...doc.seo, index: false } } : doc;
+    });
+    const { default: Page } = await load();
+    const html = await renderMarkup(<Page />);
+    expect(jsonLd(html)).toEqual([]);
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+  });
+});
+
 describe("the root layout", () => {
   const env = process.env;
   afterEach(() => {
@@ -92,9 +123,13 @@ describe("the root layout", () => {
     jest.resetModules();
   });
 
-  async function renderLayout(nodeEnv: "development" | "production") {
+  async function renderLayout(
+    nodeEnv: "development" | "production",
+    extra: Record<string, string> = {},
+    lang = "en",
+  ) {
     jest.resetModules();
-    process.env = { ...env, NODE_ENV: nodeEnv };
+    process.env = { ...env, NODE_ENV: nodeEnv, ...extra };
     // The renderer from the same fresh registry as the layout, or the two hold
     // different copies of React and every hook sees no dispatcher.
     const { renderToStaticMarkup: render } = await import("react-dom/server");
@@ -103,7 +138,7 @@ describe("the root layout", () => {
     return render(
       <>
         {await resolve(
-          <RootLayout params={Promise.resolve({ lang: "en" })}>
+          <RootLayout params={Promise.resolve({ lang })}>
             <p>page</p>
           </RootLayout>,
         )}
@@ -147,6 +182,34 @@ describe("the root layout", () => {
   it("is built once for each language, English and Arabic, and for no other", async () => {
     const { generateStaticParams } = await import("../[lang]/layout");
     expect(generateStaticParams()).toEqual([{ lang: "en" }, { lang: "ar" }]);
+  });
+
+  // The rewrite leaves /api/ alone, so /api/about reaches [lang]/about as "api".
+  it("answers any other language with a 404, its metadata as well as its page", async () => {
+    const { default: RootLayout, generateMetadata } = await import("../[lang]/layout");
+    const props = { params: Promise.resolve({ lang: "api" }), children: null };
+    const notFound = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
+    await expect(RootLayout(props)).rejects.toMatchObject(notFound);
+    await expect(generateMetadata(props)).rejects.toMatchObject(notFound);
+  });
+
+  it("hands the chat box the on-duty name in the page's language, and none while it is off", async () => {
+    jest.doMock("../../components/ChatBox", () => ({
+      ChatBox: ({ alias }: { alias?: string }) => <i data-alias={alias ?? "none"} />,
+    }));
+    const chat = {
+      WHATSAPP_TOKEN: "token",
+      WHATSAPP_PHONE_NUMBER_ID: "1",
+      WHATSAPP_APP_SECRET: "secret",
+      CHAT_STAFF_NUMBER: "971500000000",
+      CHAT_ALIAS: "Sara",
+      CHAT_ALIAS_AR: "سارة",
+      DEPLOY_ENV: "",
+    };
+    expect(await renderLayout("production", chat, "ar")).toContain('data-alias="سارة"');
+    expect(await renderLayout("production", chat, "en")).toContain('data-alias="Sara"');
+    expect(await renderLayout("production")).toContain('data-alias="none"');
+    jest.dontMock("../../components/ChatBox");
   });
 
   it("mounts the Studio's click-to-edit overlay in draft mode, and never for a visitor", async () => {

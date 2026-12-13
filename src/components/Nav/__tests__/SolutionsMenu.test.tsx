@@ -794,3 +794,20 @@ describe("SolutionsMenu swiped in Arabic", () => {
     expect(activeLink(links)).toBe(7);
   });
 });
+
+// solutionLinks drops every solution the code has no page for, so the menu it
+// hands over can be empty.
+describe("SolutionsMenu with no solution to show", () => {
+  beforeEach(() => mockPreload.mockReset());
+
+  it("links its picture home, and a swipe across it changes and warms nothing", () => {
+    const { container } = render(
+      <SolutionsMenu menu={{ items: [] }} classes={CLASSES} sizes="21rem" swipe />,
+    );
+    const media = container.querySelector<HTMLElement>("[data-solutions-media]")!;
+    expect(media).toHaveAttribute("href", "/");
+    swipe(media, 300, 100);
+    expect(media).toHaveAttribute("href", "/");
+    expect(mockPreload).not.toHaveBeenCalled();
+  });
+});
