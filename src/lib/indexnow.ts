@@ -42,7 +42,7 @@ export function changedSince(
  * leaves the page to the crawl, as before IndexNow, and says so in the log.
  */
 export async function notifyIndexNow(urls: readonly string[]): Promise<void> {
-  if (urls.length === 0 || process.env.VERCEL_ENV !== "production") return;
+  if (urls.length === 0 || process.env.DEPLOY_ENV !== "production") return;
   try {
     const response = await fetch(INDEXNOW_ENDPOINT, {
       method: "POST",

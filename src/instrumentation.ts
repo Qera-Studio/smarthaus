@@ -11,11 +11,11 @@ import { checkConfig } from "./lib/runtime-config";
  * It logs rather than throws, deliberately. Throwing here fails every server
  * route, the CSP report endpoint included, while the enquiry form already
  * fails safe on its own: it shows the WhatsApp fallback and logs the send
- * failure (Security System §18). Only Vercel production is checked: previews
- * and local builds legitimately run without the keys.
+ * failure (Security System §18). Only production is checked, where the
+ * Worker's settings set DEPLOY_ENV: local and CI builds run without the keys.
  */
 export function register() {
-  if (process.env.VERCEL_ENV !== "production") return;
+  if (process.env.DEPLOY_ENV !== "production") return;
   const problems = checkConfig(process.env);
   if (problems.length > 0) {
     console.error(JSON.stringify({ event: "config-invalid", problems }));

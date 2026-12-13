@@ -63,7 +63,8 @@ beforeEach(() => {
     RESEND_API_KEY: "re_test",
     LEAD_FROM_EMAIL: "hello@send.smarthaus.ae",
   };
-  for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "VERCEL"]) delete process.env[name];
+  for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "DEPLOY_ENV"])
+    delete process.env[name];
   delete (globalThis as { chatMemory?: unknown }).chatMemory;
   sent = [];
   refuse = false;

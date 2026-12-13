@@ -92,12 +92,9 @@ describe("the root layout", () => {
     jest.resetModules();
   });
 
-  async function renderLayout(
-    nodeEnv: "development" | "production",
-    extra: { VERCEL?: string } = {},
-  ) {
+  async function renderLayout(nodeEnv: "development" | "production") {
     jest.resetModules();
-    process.env = { ...env, ...extra, NODE_ENV: nodeEnv };
+    process.env = { ...env, NODE_ENV: nodeEnv };
     // The renderer from the same fresh registry as the layout, or the two hold
     // different copies of React and every hook sees no dispatcher.
     const { renderToStaticMarkup: render } = await import("react-dom/server");
@@ -145,19 +142,6 @@ describe("the root layout", () => {
     expect(body).toMatch(/^<body[^>]*><div id="splash"[^>]*aria-hidden="true"/);
     // The script string lives in <head> only; the splash renders none of its own.
     expect(body.slice(0, body.indexOf("Skip to main content"))).not.toContain("<script");
-  });
-
-  it("mounts Vercel's analytics only on a Vercel build", async () => {
-    // Both render nothing on the server, so each is stood in for by a marker.
-    // A mock factory outlives the module reset inside renderLayout.
-    const stub = (name: string) => () => ({ [name]: () => <i data-vercel={name} /> });
-    jest.doMock("@vercel/analytics/next", stub("Analytics"));
-    jest.doMock("@vercel/speed-insights/next", stub("SpeedInsights"));
-    const on = await renderLayout("production", { VERCEL: "1" });
-    expect(on).toContain('data-vercel="Analytics"');
-    expect(on).toContain('data-vercel="SpeedInsights"');
-    const off = await renderLayout("production");
-    expect(off).not.toContain("data-vercel");
   });
 
   it("is built once for each language, English and Arabic, and for no other", async () => {

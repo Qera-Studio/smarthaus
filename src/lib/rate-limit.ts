@@ -65,8 +65,11 @@ export function createLimiter({
 }
 
 /**
- * The client's IP, as a keyed hash. The first hop of x-forwarded-for, which is
- * what Vercel sets to the connecting client, then x-real-ip, then "unknown".
+ * The client's IP, as a keyed hash. cf-connecting-ip first: Cloudflare sets it
+ * to the connecting client and overwrites any a visitor sends, while it only
+ * appends to x-forwarded-for, whose first hop a visitor can then write. Then
+ * that first hop (what Vercel set, and what a local server sees), then
+ * x-real-ip, then "unknown".
  *
  * Keyed with a random per-process secret, not a plain hash: an IPv4 address
  * has only 2^32 values, so a plain SHA-256 is reversible by brute force. The
@@ -83,7 +86,12 @@ export function clientKey(headers: Pick<Headers, "get">): string {
 /** The address itself, for a limit every instance shares, which keys it with a secret of its own. */
 export function clientIp(headers: Pick<Headers, "get">): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (forwarded || headers.get("x-real-ip")?.trim() || "unknown").toLowerCase();
+  return (
+    headers.get("cf-connecting-ip")?.trim() ||
+    forwarded ||
+    headers.get("x-real-ip")?.trim() ||
+    "unknown"
+  ).toLowerCase();
 }
 
 /**

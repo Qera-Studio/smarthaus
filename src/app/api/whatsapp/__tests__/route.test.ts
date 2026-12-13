@@ -98,7 +98,8 @@ beforeEach(() => {
     CHAT_STAFF_NUMBER: STAFF,
     CHAT_ALIAS: "Sara",
   };
-  for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "VERCEL"]) delete process.env[name];
+  for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "DEPLOY_ENV"])
+    delete process.env[name];
   delete (globalThis as { chatMemory?: unknown }).chatMemory;
   sent = [];
   jest.spyOn(global, "fetch").mockImplementation(async (url, init) => {

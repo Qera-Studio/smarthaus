@@ -164,6 +164,27 @@ describe("createLimiter's default clock", () => {
 describe("clientKey", () => {
   const key = (init: Record<string, string>) => clientKey(new Headers(init));
 
+  it("keys on cf-connecting-ip, which Cloudflare sets, over any x-forwarded-for", () => {
+    // Cloudflare appends to x-forwarded-for, so its first hop is whatever the
+    // visitor wrote there: keyed on it, each forged value would be a new bucket.
+    const real = key({ "cf-connecting-ip": "203.0.113.7" });
+    expect(key({ "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.1" })).toBe(
+      real,
+    );
+    expect(key({ "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.2" })).toBe(
+      real,
+    );
+    expect(key({ "cf-connecting-ip": " 2001:DB8::1 " })).toBe(
+      key({ "x-forwarded-for": "2001:db8::1" }),
+    );
+  });
+
+  it("falls back to x-forwarded-for when cf-connecting-ip is empty", () => {
+    expect(key({ "cf-connecting-ip": " ", "x-forwarded-for": "203.0.113.7" })).toBe(
+      key({ "x-forwarded-for": "203.0.113.7" }),
+    );
+  });
+
   it("keys on the first hop of x-forwarded-for", () => {
     expect(key({ "x-forwarded-for": "203.0.113.7, 10.0.0.1, 10.0.0.2" })).toBe(
       key({ "x-forwarded-for": "203.0.113.7" }),

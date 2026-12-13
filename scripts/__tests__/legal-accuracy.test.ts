@@ -60,10 +60,7 @@ const evidence = (
   env: (n) => vars.includes(n),
 });
 
-const today: Evidence = evidence(
-  ["resend", "@vercel/analytics", "@vercel/speed-insights", "sanity"],
-  ["src/lib/ga4.ts", "src/lib/clarity.ts"],
-);
+const today: Evidence = evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"]);
 
 describe("the privacy policy as published", () => {
   it("matches what the code does today", () => {
@@ -103,12 +100,10 @@ describe("the rules", () => {
   });
 
   it("asks for Meta and Upstash once the chat's credentials are set, and not before", () => {
-    const on = evidence(
-      ["resend", "@vercel/analytics", "@vercel/speed-insights", "sanity"],
-      ["src/lib/ga4.ts", "src/lib/clarity.ts"],
-      "",
-      ["WHATSAPP_TOKEN", "KV_REST_API_URL"],
-    );
+    const on = evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"], "", [
+      "WHATSAPP_TOKEN",
+      "KV_REST_API_URL",
+    ]);
     expect(problems(published(), on)).toEqual([]);
     const unnamed = JSON.parse(
       JSON.stringify(published())
@@ -124,12 +119,9 @@ describe("the rules", () => {
 
   it("asks for Anthropic once the chat's translation key is set, and not before", () => {
     const missing = 'Anthropic is in use, but the policy\'s "in use" table does not name it.';
-    const keyed = evidence(
-      ["resend", "@vercel/analytics", "@vercel/speed-insights", "sanity"],
-      ["src/lib/ga4.ts", "src/lib/clarity.ts"],
-      "",
-      ["ANTHROPIC_API_KEY"],
-    );
+    const keyed = evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"], "", [
+      "ANTHROPIC_API_KEY",
+    ]);
     expect(problems(published(), keyed)).toEqual([]);
     const unnamed = JSON.parse(
       JSON.stringify(published()).replace('"Anthropic (Claude)"', '"Someone"'),
@@ -140,7 +132,7 @@ describe("the rules", () => {
 
   it("fails when an installed processor is still listed as planned", () => {
     const withTurnstile = evidence(
-      ["resend", "@vercel/analytics", "sanity"],
+      ["resend", "sanity"],
       ["src/lib/ga4.ts", "src/lib/clarity.ts"],
       "frame-src https://challenges.cloudflare.com",
     );
@@ -164,7 +156,7 @@ describe("the rules", () => {
         .split("Google Analytics runs only if you accept analytics.")
         .join(""),
     );
-    const withoutGa = evidence(["resend", "@vercel/analytics", "sanity"], ["src/lib/clarity.ts"]);
+    const withoutGa = evidence(["resend", "sanity"], ["src/lib/clarity.ts"]);
     expect(problems(doc, withoutGa)).toEqual([]);
   });
 });
@@ -177,10 +169,10 @@ describe("the rules, in the Arabic", () => {
 
   it("fail when the Arabic table leaves out a processor the English names", () => {
     const doc = editArabic(bilingual(), (json) =>
-      json.replace('"Vercel Web Analytics وSpeed Insights"', '"شخص آخر"'),
+      json.replace('"Microsoft (Clarity)"', '"شخص آخر"'),
     );
     expect(problems(doc, today)).toEqual([
-      'In the Arabic: Vercel Web Analytics and Speed Insights is in use, but the policy\'s "in use" table does not name it.',
+      'In the Arabic: Microsoft (Clarity) is in use, but the policy\'s "in use" table does not name it.',
     ]);
   });
 
@@ -196,7 +188,7 @@ describe("the rules, in the Arabic", () => {
 
   it("fail in both languages when a planned processor is installed", () => {
     const withTurnstile = evidence(
-      ["resend", "@vercel/analytics", "sanity"],
+      ["resend", "sanity"],
       ["src/lib/ga4.ts", "src/lib/clarity.ts"],
       "frame-src https://challenges.cloudflare.com",
     );
@@ -209,7 +201,7 @@ describe("the rules, in the Arabic", () => {
   });
 
   it("read the Arabic's own text and tables", () => {
-    expect(plainText(bilingual(), "ar")).toContain("Vercel Web Analytics وSpeed Insights");
+    expect(plainText(bilingual(), "ar")).toContain("سجلات الخادم");
     expect(plainText(bilingual(), "ar")).not.toContain("Anything you type");
   });
 });

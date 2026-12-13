@@ -15,7 +15,7 @@ const env = process.env;
 const fetchMock = jest.fn();
 
 beforeEach(() => {
-  process.env = { ...env, VERCEL_ENV: "production" };
+  process.env = { ...env, DEPLOY_ENV: "production" };
   fetchMock.mockReset().mockResolvedValue({ ok: true, status: 200 });
   global.fetch = fetchMock as unknown as typeof fetch;
 });
@@ -78,9 +78,11 @@ describe("notifyIndexNow", () => {
   });
 
   it("sends nothing outside production", async () => {
-    process.env.VERCEL_ENV = "preview";
+    process.env.DEPLOY_ENV = "preview";
     await notifyIndexNow(urls);
-    delete process.env.VERCEL_ENV;
+    delete process.env.DEPLOY_ENV;
+    // Vercel's own signal no longer counts (2.1.0 runs on Cloudflare).
+    process.env.VERCEL_ENV = "production";
     await notifyIndexNow(urls);
     expect(fetchMock).not.toHaveBeenCalled();
   });

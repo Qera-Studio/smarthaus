@@ -70,7 +70,7 @@ beforeEach(() => {
     CHAT_STAFF_NUMBER: STAFF,
     CHAT_ALIAS: "Sara",
   };
-  for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "VERCEL", "CHAT_ALIAS_AR"]) {
+  for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "DEPLOY_ENV", "CHAT_ALIAS_AR"]) {
     delete process.env[name];
   }
   delete (globalThis as { chatMemory?: unknown }).chatMemory;

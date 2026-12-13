@@ -1,8 +1,6 @@
 import { OG_IMAGES, SITE_NAME, SITE_VIEWPORT } from "../../lib/metadata";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 // First, so the reset and base styles are in the first chunk. The cascade
 // layer ORDER no longer depends on this: every module's chunk opens with the
 // order statement via _variables.scss, because on a notFound() route the
@@ -45,36 +43,13 @@ async function localeOf(params: Promise<{ lang: string }>): Promise<Locale> {
 }
 
 /**
- * The origin every relative metadata URL is resolved against.
- *
- * smarthaus.ae in production, because that is the canonical host and what must
- * appear in og:url and the canonical link once the domain is live.
- *
- * Anywhere else, the deployment's own host. Hardcoding the production domain
- * made og:image absolute to smarthaus.ae on EVERY deployment, including preview
- * builds and the vercel.app URL — so a shared link carried an image URL that
- * does not resolve while the domain is unconfigured, and WhatsApp, Slack and
- * iMessage all rendered a text-only card. The tags were correct; the image
- * behind them 404'd.
- *
- * VERCEL_ENV is "production" only for production deploys, so previews resolve
- * to themselves and their cards work too. VERCEL_PROJECT_PRODUCTION_URL is the
- * production domain as Vercel knows it, which is the vercel.app host until a
- * custom domain is attached and the real domain afterwards.
+ * The origin every relative metadata URL is resolved against: og:image, og:url
+ * and the canonical link. NEXT_PUBLIC_SITE_URL when a build sets one, else
+ * smarthaus.ae, the canonical host. Since 2.1.0 the site runs on Cloudflare,
+ * with no preview deployments at hosts of their own to resolve to instead.
  */
 function metadataOrigin(): URL {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (site) return new URL(site);
-
-  if (process.env.VERCEL_ENV !== "production") {
-    const preview = process.env.VERCEL_URL;
-    if (preview) return new URL(`https://${preview}`);
-  }
-
-  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  if (production) return new URL(`https://${production}`);
-
-  return new URL("https://smarthaus.ae");
+  return new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://smarthaus.ae");
 }
 
 // The site-wide fallback. Every page sets its own through pageMetadata()
@@ -203,49 +178,6 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           (it loads no analytics).
         */}
         <Consent />
-        {/*
-          Vercel Web Analytics and Speed Insights.
-
-          NOT consent-gated, and that is a decision rather than an oversight.
-          The consent banner above exists for GA4 and Microsoft Clarity, which
-          set cookies and build a cross-session profile. These two do neither:
-          Vercel's own privacy documentation states there are no cookies of any
-          kind, no cross-site identifier, and that a visitor is a hash of the
-          incoming request which is discarded after 24 hours. There is nothing
-          for a visitor to consent to or withdraw, and a banner entry offering
-          to turn off something that stores nothing would be noise.
-
-          If that ever changes — a cookie, a persistent id, anything that
-          survives the session — they move behind the banner with the other two
-          and the privacy policy is rewritten in the same change.
-
-          Last in the body, after Consent, so nothing analytics-related stands
-          between a keyboard visitor and the page.
-
-          ON VERCEL ONLY. Both scripts load from /_vercel/insights/script.js and
-          /_vercel/speed-insights/script.js — first-party paths served by the
-          PLATFORM, not by this app, which is why no CSP change was needed:
-          `default-src 'self'` already covers them.
-
-          Off-platform those paths do not exist. `next start` falls through to
-          the 404 handler and returns text/plain, the browser refuses to execute
-          it, and Lighthouse's errors-in-console audit fails: best-practices
-          dropped 0.96 to 0.93 and failed the >= 0.95 gate on a build that would
-          have been perfectly healthy in production. A gate that is red locally
-          and green in production is the failure mode CLAUDE.md already
-          describes for the JS budget — a real regression would look identical
-          to the standing noise.
-
-          So they mount only where they work. VERCEL is set on every Vercel
-          build and on no other, which also keeps two dead script tags out of
-          local and CI HTML.
-        */}
-        {process.env.VERCEL ? (
-          <>
-            <Analytics />
-            <SpeedInsights />
-          </>
-        ) : null}
         {/* The business and the site, once per page (SEO System §9). Last, so the
             skip link stays the first child of <body>. */}
         <JsonLd data={siteGraph(settings)} />
