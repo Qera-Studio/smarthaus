@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
-import { withConsentDecided } from "./checks";
+import { expectHydrated, withConsentDecided } from "./checks";
 
 /**
  * The footer under the cookie banner. While the banner shows, the footer makes
@@ -140,20 +140,25 @@ for (const path of ["/about", "/ar/about"])
 
 // The chat's corner floats over the footer with the banner gone too, so the
 // footer keeps room for it then: on a phone the launcher was measured over
-// "Cookie preferences", the only way back to the choice once it is made.
+// "Cookie preferences", the only way back to the choice once it is made. With
+// the chat off (the chat-off projects, playwright.config.ts) the corner holds
+// the WhatsApp square, as it does in production.
 for (const path of ["/about", "/ar/about"])
   test(`on a phone, with a choice on file, no footer link lies under the chat or the back-to-top button, on ${path}`, async ({
     page,
     isMobile,
-  }) => {
+  }, testInfo) => {
     test.skip(!isMobile, "the phone's own layout, where the chat floats over the footer");
     await withConsentDecided(page);
     await page.goto(path);
-    await expect(
-      page
-        .getByRole("complementary", { name: /Talk to our team|تحدث مع فريقنا/ })
-        .getByRole("button"),
-    ).toBeVisible();
+    const corner = page.getByRole("complementary", { name: /Talk to our team|تحدث مع فريقنا/ });
+    if (testInfo.project.name.startsWith("chat-off")) {
+      await expectHydrated(page);
+      await expect(corner.getByRole("link", { name: /WhatsApp|واتساب/ })).toBeVisible();
+      await expect(corner.getByRole("button")).toHaveCount(0);
+    } else {
+      await expect(corner.getByRole("button")).toBeVisible();
+    }
     const end = await measureTheEnd(page);
     expect(end.padding).toBe(24);
     expect(Math.abs(end.wordmarkGap - end.padding)).toBeLessThan(1);
