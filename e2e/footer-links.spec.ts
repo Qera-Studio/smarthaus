@@ -71,12 +71,11 @@ test.describe("social links", () => {
       /^https:\/\/wa\.me\/\d+\?text=Hi%2C%20I%20have%20a%20question%20about%20https%3A%2F%2Fsmarthaus\.ae$/,
     );
     await expect(whatsapp).toHaveAttribute("target", "_blank");
-    // The full-colour logo actually loaded, not a broken image box. Lazy since
-    // 2026-12-04, so it loads as the footer comes near the screen.
-    await whatsapp.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => whatsapp.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
-      .toBeGreaterThan(0);
+    // Its one-colour glyph, drawn in the chip's ink like every other mark
+    // (2026-12-13), and painted: a box the size of the chip's icon.
+    const glyph = whatsapp.locator("svg");
+    await expect(glyph).toHaveCSS("fill", "rgb(240, 233, 221)");
+    expect((await glyph.boundingBox())!.width).toBeGreaterThan(0);
   });
 
   // Live since 2026-11-20 (Shivanshu).

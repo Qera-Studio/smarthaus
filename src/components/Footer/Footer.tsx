@@ -136,31 +136,16 @@ export async function Footer() {
             <ul className={styles.socials}>
               {socials.map(({ id, label, href }) => {
                 const icon = SOCIAL_ICONS[id];
-                const glyph =
-                  "src" in icon ? (
-                    // A full-colour logo: drawn as it is, so a file, not a
-                    // currentColor path. next/image would only wrap an SVG.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      className={styles.chipIcon}
-                      src={icon.src}
-                      alt={label}
-                      // --footer-chip-icon-size. Sized, so nothing moves as
-                      // it loads, and lazy, so it is no preload in the head.
-                      width={16}
-                      height={16}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <svg
-                      className={styles.chipIcon}
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path d={icon.path} />
-                    </svg>
-                  );
+                const glyph = (
+                  <svg
+                    className={styles.chipIcon}
+                    viewBox={icon.viewBox ?? "0 0 24 24"}
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d={icon.path} />
+                  </svg>
+                );
                 return (
                   <li key={id}>
                     {id === "whatsapp" ? (
@@ -212,7 +197,7 @@ export async function Footer() {
               {ASSISTANTS.map((assistant) => (
                 <li key={assistant.id}>
                   <a
-                    className={`${styles.chip} ${styles.askChip}`}
+                    className={styles.chip}
                     href={askHref(assistant, text.askQuestion)}
                     aria-label={assistant.name + t.newTab}
                     target="_blank"

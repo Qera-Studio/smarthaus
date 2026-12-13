@@ -151,17 +151,18 @@ describe("the light glass, dark ink over a photograph (4.5:1)", () => {
   });
 });
 
-describe("the footer's Ask your AI marks (3:1, WCAG 1.4.11)", () => {
+describe("the footer's chips, socials and assistants alike (3:1, WCAG 1.4.11)", () => {
   // One ink for each mark and its square edge, the headings' (Shivanshu,
-  // 2026-12-12, after brown-600 and brown-200 the same day): the mark is all
-  // that says which assistant a link opens, and the edge all that shows where
-  // to press, so both are held to 3:1 on the footer's ground, and the mark to
-  // 3:1 on the filled square a pointer or focus gives it.
+  // 2026-12-12, after brown-600 and brown-200 the same day; the socials too
+  // since 2026-12-13): the mark is all that says where a link goes, and the
+  // edge all that shows where to press, so both are held to 3:1 on the
+  // footer's ground, and the mark to 3:1 on the filled square a pointer or
+  // focus gives it.
   const footer = readFileSync(
     join(process.cwd(), "src/components/Footer/Footer.module.scss"),
     "utf8",
   );
-  const chip = footer.slice(footer.indexOf(".askChip {"));
+  const chip = footer.slice(footer.indexOf("  .chip {"));
   const rest = chip.slice(0, chip.indexOf("&:hover"));
   const lit = chip.slice(chip.indexOf("&:hover"), chip.indexOf("}", chip.indexOf("&:hover")));
   const ink = token("--footer-ink", footer);
