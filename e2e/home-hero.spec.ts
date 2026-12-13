@@ -26,7 +26,13 @@ const pause = (page: Page) => page.getByRole("button", { name: "Pause the images
 /**
  * Bring the whole strip on screen. Since 2026-11-14 only its top shows above
  * the fold, so a test that hovers or drags a card scrolls to it first. A
- * scroll glides the strip (StripControls), so this waits for that to settle.
+ * scroll glides the strip (StripControls), and the glide's end sets the
+ * drift's place, so this waits for the glide itself to end before putting the
+ * drift back. A fixed 700ms wait did not: the glide runs about 540ms from the
+ * scroll's frame, and when a loaded runner was late with that frame the glide
+ * ended after the reset and undid it, leaving the second card at the screen's
+ * left edge, never hovered (CI, Desktop Chrome, three times on 2026-12-12 and
+ * 13; a 400ms wait failed the same way 4 times in 4).
  */
 async function showStrip(page: Page) {
   const moved = await page.evaluate(() => {
@@ -39,7 +45,11 @@ async function showStrip(page: Page) {
     return true;
   });
   if (!moved) return;
-  await page.waitForTimeout(700);
+  // The scroll event comes with the next frame, before its callbacks.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
   // The scroll carried the strip on by as much again (SCROLL_SPEED): put its
   // drift back to the start, where the cards are as a test expects them.
   await track(page).evaluate((el) => {
@@ -1172,10 +1182,7 @@ test.describe("every card, with a mouse", () => {
     await page.locator("[data-pause]").click();
     await page.mouse.move(0, 0);
     await showStrip(page);
-    // Whatever card is wholly on screen once the glide has run out. The click
-    // scrolls nothing now that the chat stands aside, so showStrip's scroll
-    // is the one that carries the strip on.
-    await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
+    // Whatever card is wholly on screen, with the drift back at its start.
     const index = await cards(page).evaluateAll((all) =>
       all.findIndex((el) => {
         const r = el.getBoundingClientRect();

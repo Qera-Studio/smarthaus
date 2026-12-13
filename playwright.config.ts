@@ -40,6 +40,11 @@ const CHAT_ENV = [
   "CHAT_ALIAS_AR=سارة",
 ].join(" ");
 
+// Production keeps the chat off (docs/runbooks/chat-box.md), so visitors get
+// the WhatsApp square in its corner. E2E_CHAT=off builds without CHAT_ENV for
+// the chat-off projects below, which run the footer's checks on that square.
+const CHAT_OFF = process.env.E2E_CHAT === "off";
+
 export default defineConfig({
   testDir: "./e2e",
   // A space and a number before a dot or a slash is macOS Finder's duplicate
@@ -120,6 +125,16 @@ export default defineConfig({
           },
         ]
       : []),
+    // The footer under the banner, with the chat off: the WhatsApp square in
+    // the chat's corner, on a desktop and a phone (Chromium, as e2e-extra
+    // installs). Only on a chat-off build, so a plain run never includes them.
+    ...(CHAT_OFF
+      ? ["Desktop Chrome", "Galaxy S24"].map((device) => ({
+          name: `chat-off ${device}`,
+          use: { ...devices[device] },
+          testMatch: /footer-banner\.spec\.ts/,
+        }))
+      : []),
     // 200% browser zoom on a 1440px laptop: a 720 CSS px layout viewport at
     // twice the pixel density. Architecture spec §8.3.
     {
@@ -139,7 +154,7 @@ export default defineConfig({
     // that renders but never hydrates.
     // NEXT_PUBLIC_SANITY_DATASET=ci: the suite pins wording, so it reads the
     // seeded ci dataset, never production, which editors change.
-    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=ci ${CHAT_ENV} && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
+    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=ci ${CHAT_OFF ? "" : CHAT_ENV} && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
     port: PORT,
     reuseExistingServer: false,
     // A cold `next build` takes well over Playwright's 60s default.

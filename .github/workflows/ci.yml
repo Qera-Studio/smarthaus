@@ -206,6 +206,12 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Forced colours and 200% zoom
         run: pnpm exec playwright test --project forced-colors --project zoom-200
+      # A second build, without the chat, as production has it: the footer's
+      # checks on the WhatsApp square that holds the chat's corner then.
+      - name: The footer with the chat off
+        run: pnpm exec playwright test --project "chat-off Desktop Chrome" --project "chat-off Galaxy S24"
+        env:
+          E2E_CHAT: "off"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

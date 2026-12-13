@@ -179,6 +179,45 @@ describe("e2e", () => {
     expect(job("e2e-extra")).toContain("--project forced-colors --project zoom-200");
   });
 
+  // Production keeps the chat off, so the footer's checks also run on the
+  // WhatsApp square that holds the chat's corner then (2.1.0 item 23).
+  describe("with the chat off", () => {
+    const step = () => {
+      const extra = job("e2e-extra");
+      return extra.slice(extra.indexOf("- name: The footer with the chat off"));
+    };
+
+    it("runs both chat-off projects in e2e-extra, on a build without the chat", () => {
+      expect(step()).toContain(
+        'playwright test --project "chat-off Desktop Chrome" --project "chat-off Galaxy S24"',
+      );
+      expect(step()).toMatch(/env:\n\s+E2E_CHAT: "off"/);
+    });
+
+    it("runs them after the extra projects, whose chat tests need the chat on", () => {
+      const extra = job("e2e-extra");
+      expect(extra.indexOf("--project forced-colors")).toBeLessThan(
+        extra.indexOf("The footer with the chat off"),
+      );
+    });
+
+    it("builds without the chat's settings only when asked", () => {
+      expect(playwright).toContain('const CHAT_OFF = process.env.E2E_CHAT === "off";');
+      expect(playwright).toContain('${CHAT_OFF ? "" : CHAT_ENV}');
+    });
+
+    it("has the chat-off projects only on a chat-off build, running the footer's checks alone", () => {
+      expect(playwright).toMatch(
+        /\.\.\.\(CHAT_OFF\s*\?\s*\["Desktop Chrome", "Galaxy S24"\]\.map\(\(device\) => \(\{\s*name: `chat-off \$\{device\}`/,
+      );
+      expect(playwright).toContain("testMatch: /footer-banner\\.spec\\.ts/,");
+    });
+
+    it("installs only Chromium, which both chat-off devices run", () => {
+      expect(job("e2e-extra")).toContain("playwright install --with-deps chromium");
+    });
+  });
+
   it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])(
     "does not hand the device jobs the %s secret: their emails go to the sink",
     (name) => {
