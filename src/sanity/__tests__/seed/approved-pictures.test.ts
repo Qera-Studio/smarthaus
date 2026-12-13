@@ -10,7 +10,7 @@ import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
  * The client's approved AI images (Shivanshu, 2026-12-13; AGENTS.md,
  * Photography constraint): the hero strip, the hardware carousel, the
  * Solutions menu, the solution features and the Process sheets, and the
- * four articles' main pictures. They arrived
+ * articles' pictures, inside them too. They arrived
  * as 6 to 9MB PNGs and were converted once to JPEG; this holds a later
  * replacement to the same budget, so a raw export cannot slip back in.
  */
@@ -20,7 +20,10 @@ const APPROVED = [
   ...SITE_SETTINGS.solutionsMenu.items.map((item) => item.image),
   ...Object.values(SOLUTION_PAGES).map((page) => page.features.image),
   ...HOME_PAGE.process.pages.flatMap((page) => page.images),
-  ...POSTS.filter((post) => !post.image.stock).map((post) => post.image),
+  ...POSTS.flatMap((post) => [
+    post.image,
+    ...post.body.flatMap((node) => (node._type === "articleImage" ? [node.image] : [])),
+  ]).filter((picture) => !picture.stock),
 ];
 
 const file = (src: string) => join(process.cwd(), "public", src);
@@ -31,8 +34,8 @@ const MAX_BYTES = 700_000;
 const MAX_EDGE = 2560;
 
 describe("the approved pictures", () => {
-  it("are the forty-four placed on 2026-12-13", () => {
-    expect(APPROVED).toHaveLength(44);
+  it("are the forty-five placed on 2026-12-13", () => {
+    expect(APPROVED).toHaveLength(45);
   });
 
   it("use no file twice", () => {

@@ -152,7 +152,7 @@ describe("the sitemap", () => {
     // A stock picture is temporary and would put the wrong picture in Google
     // Images (2.1.0, section 10). Since 2026-12-13 the solution pages' menu
     // pictures and every article's main picture are the client's approved
-    // ones; the garden inside an article is still stock, and not listed.
+    // ones; a picture inside an article is not listed.
     const pictured = (await sitemap()).filter((entry) => entry.images);
     const ours = POSTS.filter((post) => !post.image.stock);
     expect(ours.map((post) => post.slug)).toEqual([

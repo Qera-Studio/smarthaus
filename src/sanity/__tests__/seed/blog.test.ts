@@ -22,6 +22,7 @@ const TODAY = "2026-11-14";
 /** The client's approved AI images (2026-12-13); approved-pictures.test.ts holds them. */
 const APPROVED = new Set([
   "/blog/one-home-five-vendors.jpg",
+  "/blog/one-home-five-vendors-living-room.jpg",
   "/blog/installation-day.jpg",
   "/blog/something-on-the-wall.jpg",
   "/blog/wifi-is-not-enough.jpg",

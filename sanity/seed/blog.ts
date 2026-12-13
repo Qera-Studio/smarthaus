@@ -7,10 +7,10 @@
 // itemised price, work in homes already lived in, the record left behind.
 // Everything else is general advice and names no figure.
 //
-// Every article's main picture is the client's approved AI image
-// (2026-12-13); installation day's is cropped to its bottom 16:9. The one
-// stock picture left, marked as such, is the garden inside "One Home, Five
-// Vendors".
+// Every picture is the client's approved AI image (2026-12-13), so none is
+// marked as stock; installation day's is cropped to its bottom 16:9. The
+// living room inside "One Home, Five Vendors" was its main picture until the
+// villa replaced it the same day.
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -72,7 +72,7 @@ const FIVE_VENDORS: Post = {
     src: "/blog/one-home-five-vendors.jpg",
     width: 2560,
     height: 1440,
-    alt: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
+    alt: "A two-storey villa at dusk seen across its lawn, with rooms lit behind glass doors, a pergola and a lit pool",
   },
   body: body([
     p(
@@ -86,11 +86,10 @@ const FIVE_VENDORS: Post = {
       "Then there’s everyday friction. One app for the cameras, another for the lock, a third for the speakers. Each has its own login, its own updates and its own way of doing things. Family members give up and go back to keys and switches. That’s when people decide smart homes are more trouble than they’re worth, when the real problem is how theirs was put together.",
     ),
     image({
-      src: "/blog/one-home-five-vendors-garden.png",
-      width: 1000,
-      height: 419,
-      alt: "A garden of conifers and shrubs beside a lawn",
-      stock: true,
+      src: "/blog/one-home-five-vendors-living-room.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
     }),
     h2("The privacy question nobody asks"),
     p(

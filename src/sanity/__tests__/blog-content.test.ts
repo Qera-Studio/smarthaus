@@ -147,9 +147,11 @@ describe("an article's text, to Sanity and back", () => {
     expect(picture._key).toEqual(expect.any(String));
     expect(picture.image).toEqual({
       _type: "figure",
-      _sanityAsset: expect.stringMatching(/^image@file:\/\/.*\/public\/blog\/[a-z-]+\.png$/),
-      alt: { _type: "localeString", en: "A garden of conifers and shrubs beside a lawn" },
-      stock: true,
+      _sanityAsset: expect.stringMatching(/^image@file:\/\/.*\/public\/blog\/[a-z-]+\.jpg$/),
+      alt: {
+        _type: "localeString",
+        en: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
+      },
     });
   });
 
@@ -162,12 +164,13 @@ describe("an article's text, to Sanity and back", () => {
       if (original._type === "block") expect(node).toEqual(original);
       else {
         expect(node).toMatchObject({ _type: "articleImage", _key: original._key });
-        expect((node as { image: { alt: string; stock?: true } }).image).toMatchObject({
-          alt: "A garden of conifers and shrubs beside a lawn",
-          stock: true,
+        const { image } = node as { image: { alt: string; stock?: true } };
+        expect(image).toMatchObject({
+          alt: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
           width: 640,
           height: 360,
         });
+        expect(image).not.toHaveProperty("stock");
       }
     });
   });
