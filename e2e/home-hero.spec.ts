@@ -1156,11 +1156,11 @@ test.describe("every card, with a mouse", () => {
     }
   });
 
-  test("the tag is the site's glass, square, at 55%, with the dark ink", async ({ page }) => {
+  test("the tag is the light glass, square, linen at 65%, with the dark ink", async ({ page }) => {
     await hoverCard(page, 0);
     const tag = tagOf(page, 0);
     await expect(tag).toHaveCSS("color", "rgb(20, 17, 14)");
-    await expect(tag).toHaveCSS("background-color", "rgba(196, 163, 125, 0.55)");
+    await expect(tag).toHaveCSS("background-color", "rgba(240, 233, 221, 0.65)");
     await expect(tag).toHaveCSS("border-top-left-radius", "0px");
     await expect(tag).toHaveCSS("pointer-events", "none");
     expect(await tag.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/blur\(6px\)/);

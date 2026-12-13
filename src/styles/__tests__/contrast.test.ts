@@ -125,6 +125,32 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
   });
 });
 
+describe("the light glass, dark ink over a photograph (4.5:1)", () => {
+  // The hero cards' tag and, on a solution page, the plate under the nav's
+  // links. Its worst backdrop is black, where the tint alone is the ground.
+  // Browsers blend in sRGB, channel by channel, not in linear light.
+  const [, step, alpha] = scss.match(/--glass-light: #\{rgba\(\$brown-(\d+), ([\d.]+)\)\};/) ?? [];
+  const overBlack = (hex: string, a: number) =>
+    `#${[1, 3, 5]
+      .map((i) => Math.round(a * parseInt(hex.slice(i, i + 2), 16)))
+      .map((c) => c.toString(16).padStart(2, "0"))
+      .join("")}`;
+
+  it("is linen, brown-100, at 65%", () => {
+    expect([step, Number(alpha)]).toEqual(["100", 0.65]);
+  });
+
+  it("holds brown-900 at 6.5:1 over black", () => {
+    const ratioOverBlack = ratio(token("--color-text-primary"), overBlack(brown["100"]!, 0.65));
+    expect(ratioOverBlack).toBeGreaterThanOrEqual(4.5);
+    expect(ratioOverBlack).toBeCloseTo(6.49, 1);
+  });
+
+  it("replaced the brown glass at 55%, 2.9:1 there", () => {
+    expect(ratio(token("--color-text-primary"), overBlack(brown["300"]!, 0.55))).toBeLessThan(3);
+  });
+});
+
 describe("the footer's Ask your AI marks (3:1, WCAG 1.4.11)", () => {
   // One ink for each mark and its square edge, the headings' (Shivanshu,
   // 2026-12-12, after brown-600 and brown-200 the same day): the mark is all

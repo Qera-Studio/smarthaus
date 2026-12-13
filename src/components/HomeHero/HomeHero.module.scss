@@ -761,11 +761,11 @@ $hero-lede-words: 24;
   // rests it), shows still at the card's foot on a touch screen, and centred
   // under keyboard focus.
   //
-  // The site's glass, square, as its buttons are, but at 55% rather than 25%:
-  // the ink on it is dark and the photograph behind it can be black, where
-  // 25% gives 2.7:1 and 55% 4.8:1 (_variables.scss, the glass's table). Then
-  // it reads on any picture, the ones to come included. Less blur, so it
-  // stays light on the photograph.
+  // The site's glass, square, as its buttons are, in its light tint: the ink
+  // on it is dark and the photograph behind it can be black, where the brown
+  // glass at 55% gave 2.9:1 as browsers blend; the light glass gives 6.5:1
+  // (_tokens.scss, 2026-12-13). Then it reads on any picture, the ones to
+  // come included. Less blur, so it stays light on the photograph.
   .tag {
     position: absolute;
     inset-block-end: $space-4;
@@ -785,7 +785,7 @@ $hero-lede-words: 24;
     transition-timing-function: var(--ease-out);
 
     @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-      background-color: rgb(var(--glass-tint) / 0.55);
+      background-color: var(--glass-light);
     }
   }
 
