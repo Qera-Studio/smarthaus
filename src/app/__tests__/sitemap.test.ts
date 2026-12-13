@@ -150,37 +150,22 @@ describe("the sitemap", () => {
 
   it("names a page's own pictures for image search, and never a stock one", async () => {
     // A stock picture is temporary and would put the wrong picture in Google
-    // Images (2.1.0, section 10). The articles' are still stock, so one is
-    // made ours here; the solution pages' menu pictures are the client's
-    // approved ones since 2026-12-13, so every solution page names its own.
-    const ours = POSTS[0]!;
-    const seed = jest.requireActual("../../../sanity/seed") as {
-      seedDocs: (type: string) => { slug: string; image: object }[];
-    };
-    jest
-      .mocked(getDocs)
-      .mockImplementation(async (type: string) =>
-        seed
-          .seedDocs(type)
-          .map((doc) =>
-            doc.slug === ours.slug ? { ...doc, image: { ...doc.image, stock: undefined } } : doc,
-          ),
-      );
-    try {
-      const pictured = (await sitemap()).filter((entry) => entry.images);
-      const menu = SITE_SETTINGS.solutionsMenu.items;
-      const own = new Map<string, string>([
-        [`/blog/${ours.slug}`, ours.image.src],
-        ...menu.map((item) => [`/solutions/${item.id}`, item.image.src] as const),
-      ]);
-      const expected = [...own.keys()].flatMap((path) => LOCALES.map((l) => localePath(path, l)));
-      expect(pictured.map((entry) => route(entry.url)).sort()).toEqual(expected.sort());
-      for (const entry of pictured) {
-        const english = route(entry.url).replace(/^\/ar(?=\/)/, "");
-        expect(entry.images).toEqual([expect.stringContaining(own.get(english)!)]);
-      }
-    } finally {
-      jest.mocked(getDocs).mockImplementation(async (type: string) => seed.seedDocs(type));
+    // Images (2.1.0, section 10). Since 2026-12-13 the solution pages' menu
+    // pictures and installation day's main picture are the client's approved
+    // ones; the other articles' are still stock.
+    const pictured = (await sitemap()).filter((entry) => entry.images);
+    const ours = POSTS.filter((post) => !post.image.stock);
+    expect(ours.map((post) => post.slug)).toEqual(["installation-day"]);
+    const menu = SITE_SETTINGS.solutionsMenu.items;
+    const own = new Map<string, string>([
+      ...ours.map((post) => [`/blog/${post.slug}`, post.image.src] as const),
+      ...menu.map((item) => [`/solutions/${item.id}`, item.image.src] as const),
+    ]);
+    const expected = [...own.keys()].flatMap((path) => LOCALES.map((l) => localePath(path, l)));
+    expect(pictured.map((entry) => route(entry.url)).sort()).toEqual(expected.sort());
+    for (const entry of pictured) {
+      const english = route(entry.url).replace(/^\/ar(?=\/)/, "");
+      expect(entry.images).toEqual([expect.stringContaining(own.get(english)!)]);
     }
   });
 

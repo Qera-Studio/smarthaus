@@ -7,8 +7,9 @@
 // itemised price, work in homes already lived in, the record left behind.
 // Everything else is general advice and names no figure.
 //
-// Every picture is licensed stock, marked as such; the three card pictures
-// are 384px wide and wait on larger originals.
+// Every picture is licensed stock, marked as such, but installation day's,
+// the client's approved AI image (2026-12-13), cropped to its bottom 16:9.
+// The other two card pictures are 384px wide and wait on larger originals.
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -127,11 +128,10 @@ const INSTALLATION_DAY: Post = {
   excerpt:
     "Most of the hard decisions are made weeks before anyone arrives. The day itself should be quieter than you expect.",
   image: {
-    src: "/blog/installation-day.png",
-    width: 384,
-    height: 216,
-    alt: "A control cabinet with blue terminal blocks and a server module wired in",
-    stock: true,
+    src: "/blog/installation-day.jpg",
+    width: 1817,
+    height: 1022,
+    alt: "A boxed wall keypad, a drill, a spirit level and a coil of cable on a dust sheet beside a tool bag",
   },
   body: body([
     p(
