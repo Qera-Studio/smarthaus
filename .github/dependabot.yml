@@ -22,7 +22,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     # @types/node follows the Node the site runs on (24, pinned by `engines`
-    # in package.json, in CI and on Vercel), not the newest Node: types for a
+    # in package.json, and in CI, which builds the Worker), not the newest Node: types for a
     # newer runtime let code compile that then fails in production. Move this
     # cap with the runtime.
     ignore:

@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "effective",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -637,26 +637,6 @@
         },
         {
           "_type": "block",
-          "_key": "k25",
-          "style": "normal",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "k23",
-              "text": "We do measure how the site performs, without cookies.",
-              "marks": ["strong"]
-            },
-            {
-              "_type": "span",
-              "_key": "k24",
-              "text": " Vercel Web Analytics and Speed Insights count page views and record how quickly pages load. They set no cookies and store nothing in your browser. So that one visit is not counted twice, Vercel works out a code from each request and discards it after 24 hours. There is nothing here for you to switch off. You are counted; you are not followed.",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "block",
           "_key": "k2a",
           "style": "normal",
           "markDefs": [
@@ -803,7 +783,7 @@
             {
               "_type": "span",
               "_key": "k2n",
-              "text": "We use a small number of service providers, each listed below. They handle what you send us only on our instructions, with two kinds of exception. Microsoft also uses what Clarity collects for its own purposes. And Vercel, Resend and Sanity each keep records of their own about how their service is used, which they decide about themselves: Vercel its server logs, Resend its delivery records, and Sanity the sign-in details of our own staff. We would rather name them than describe them vaguely.",
+              "text": "We use a small number of service providers, each listed below. They handle what you send us only on our instructions, with two kinds of exception. Microsoft also uses what Clarity collects for its own purposes. And Cloudflare, Resend and Sanity each keep records of their own about how their service is used, which they decide about themselves: Cloudflare what it learns from traffic to keep its network secure, Resend its delivery records, and Sanity the sign-in details of our own staff. We would rather name them than describe them vaguely.",
               "marks": []
             }
           ]
@@ -833,8 +813,8 @@
               "_type": "row",
               "_key": "k2s",
               "cells": [
-                "Vercel Inc.",
-                "Hosts and serves this website, from Washington, D.C., in the United States",
+                "Cloudflare, Inc.",
+                "Hosts and serves this website, from the data centre in its network nearest you",
                 "Server log data described in section 3"
               ]
             },
@@ -854,15 +834,6 @@
                 "Google Workspace",
                 "Hosts our email, where each enquiry you send is kept",
                 "Everything you submit in an enquiry form, and any email you send us"
-              ]
-            },
-            {
-              "_type": "row",
-              "_key": "k2u",
-              "cells": [
-                "Vercel Web Analytics and Speed Insights",
-                "Aggregate page performance and visit counts",
-                "Aggregated usage data. No cookies, and a code worked out from each request that is discarded after 24 hours"
               ]
             },
             {
@@ -1118,7 +1089,7 @@
             {
               "_type": "span",
               "_key": "k3o",
-              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country: by Vercel, our hosting provider, which runs this site from Washington, D.C., in the United States; by Resend, which delivers enquiries from Tokyo, Japan, and keeps each one, with its delivery records, in the United States; by Google, which hosts our email and runs one of our analytics tools; by Microsoft, which runs the other; by Meta, which carries chat box messages through its WhatsApp Business Platform; by Upstash, which holds chats in progress; and by Anthropic, a company in the United States, which reads chat messages to translate them.",
+              "text": "Smarthaus operates in the UAE. Some of our service providers are established outside the UAE, which means your information may be processed outside the country: by Cloudflare, our hosting provider, a company in the United States, which answers each visit from its data centre nearest you and keeps its server logs in its main data centres outside the UAE; by Resend, which delivers enquiries from Tokyo, Japan, and keeps each one, with its delivery records, in the United States; by Google, which hosts our email and runs one of our analytics tools; by Microsoft, which runs the other; by Meta, which carries chat box messages through its WhatsApp Business Platform; by Upstash, which holds chats in progress; and by Anthropic, a company in the United States, which reads chat messages to translate them.",
               "marks": []
             }
           ]
@@ -1901,6 +1872,11 @@
   ],
   "changelog": [
     {
+      "version": "1.2.0",
+      "date": "2026-12-14",
+      "note": "Cloudflare replaces Vercel as our hosting provider. Says where it answers visits and keeps its server logs, and what it keeps for itself. Vercel Web Analytics and Speed Insights are gone, and with them Vercel's visit code."
+    },
+    {
       "version": "1.1.0",
       "date": "2026-12-12",
       "note": "Adds the chat box. Says what it collects; that Meta’s WhatsApp Business Platform carries its messages, Upstash holds chats for seven days after the last message, and Anthropic’s Claude reads each message to translate Arabic; and that Resend sends a reply to an email address you give."
@@ -1951,5 +1927,5 @@
       "note": "Corrected three statements the build contradicted: Resend in use, the only cookie is the consent record, and which form fields are required."
     }
   ],
-  "updated": "2026-12-12"
+  "updated": "2026-12-14"
 }

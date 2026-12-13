@@ -43,9 +43,9 @@ A marketing site, not an app: no accounts, no dashboard, no shop. It exists to m
  │  content     Sanity, every page; the Studio at /studio               │
  │  motion      CSS + IntersectionObserver + Web Animations API         │
  │  leads       Server Action → Zod → honeypot → rate limit → Resend    │
- │  analytics   Vercel's two (cookieless), GA4 after an accept, Clarity │
- │  runtime     12 production dependencies                              │
- │  host        Vercel: production from main, a preview per PR          │
+ │  analytics   Clarity (cookieless to a choice), GA4 after an accept   │
+ │  runtime     11 production dependencies                              │
+ │  host        Cloudflare Workers: production from main, by CI         │
  └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -55,7 +55,7 @@ Read [`CLAUDE.md`](CLAUDE.md) next for who the site is for and why it looks the 
 
 ## ⚡ Run it
 
-> **Node 24** (pinned in `engines`, as in CI and on Vercel) and **pnpm 12** (pinned in `packageManager`). An older Node installs, then fails in odd places.
+> **Node 24** (pinned in `engines`, as in CI) and **pnpm 12** (pinned in `packageManager`). An older Node installs, then fails in odd places.
 
 ```bash
 git clone --recurse-submodules https://github.com/Qera-Studio/smarthaus.git
@@ -84,7 +84,7 @@ Cloned without submodules? `git submodule update --init` pulls in `qera-system/`
 | `NEXT_PUBLIC_CLARITY_ID`        | public | Microsoft Clarity. Set in Production; unset, it never loads. Read AGENTS.md first |
 | `NEXT_PUBLIC_GA_ID`             | public | Google Analytics 4, after an accept only. Set in Production; unset, never loads   |
 
-For local work, point `NEXT_PUBLIC_SANITY_DATASET` at `ci` unless you mean to read production. `VERCEL`, `VERCEL_ENV` and `VERCEL_URL` come from the platform: Vercel Analytics and Speed Insights mount only when `VERCEL` is set, because Vercel serves their scripts, not this app.
+For local work, point `NEXT_PUBLIC_SANITY_DATASET` at `ci` unless you mean to read production. `DEPLOY_ENV` is `production` only on the Worker, set by `wrangler.jsonc`; leave it unset here. `pnpm cf:preview` runs a Worker build locally as `local`.
 
 </details>
 
@@ -99,11 +99,11 @@ flowchart LR
         I["Client islands<br/><sub>glass · strip · nav · forms · consent</sub>"]
     end
 
-    subgraph Vercel["Vercel"]
+    subgraph Cloudflare["Cloudflare Workers (OpenNext)"]
         RSC["Next.js 16<br/>Server Components"]
         SA["Server Actions<br/><sub>Zod · honeypot · rate limit</sub>"]
         RV["/api/revalidate<br/><sub>signed webhook</sub>"]
-        IMG["Image optimiser<br/><sub>our domain only</sub>"]
+        IMG["Image optimiser<br/><sub>Images binding, our domain only</sub>"]
     end
 
     subgraph Sanity["Sanity (nqc5m5ls)"]
@@ -124,7 +124,7 @@ flowchart LR
 - **No database.** A lead is an email. When a CRM exists, that changes. Not before.
 - **The browser never talks to Sanity.** Pictures go through Next's image optimiser on our own domain.
 - **CSP is `default-src 'self'`**, plus the Clarity and Google hosts while their ids are set, and one widening, `'unsafe-inline'`, an accepted risk reasoned in [`next.config.ts`](next.config.ts). Trusted Types runs beside it, report-only; both report to `/api/csp-report`. `/studio` and draft preview have a policy of their own.
-- **Analytics.** Vercel Web Analytics and Speed Insights set no cookies and are not behind the banner. GA4 loads only after an accept; Clarity runs without cookies before a choice and not at all after a decline. Both have been live since 2026-11-21, ahead of counsel's review: AGENTS.md, "Analytics", says what is still open.
+- **Analytics.** GA4 loads only after an accept; Clarity runs without cookies before a choice and not at all after a decline. Both have been live since 2026-11-21, ahead of counsel's review: AGENTS.md, "Analytics", says what is still open.
 - **The homepage hero** is reeded glass drawn in raw WebGL2 over a picture the stylesheet paints first (`src/components/HomeHero/`). The three.js villa and the fluid hero came before it, and were deleted in 2.1.0; both are at the git tag `archive/dormant-heroes`.
 
 ---
@@ -242,7 +242,7 @@ When two rules disagree, the lower number wins. Before writing any threshold int
 ## 🌿 Branches and runbooks
 
 ```text
- version/<x>  ──PR──▶  latest  ──PR──▶  main  ──▶  Vercel production
+ version/<x>  ──PR──▶  latest  ──PR──▶  main  ──▶  Cloudflare production
                           ▲               ▲
                   all CI checks    all CI checks
 ```
@@ -258,7 +258,7 @@ When something needs doing by hand, or has gone wrong:
 | The Resend key may be exposed, or is due   | [Rotate the Resend key](docs/runbooks/rotate-resend-key.md)       |
 | The banner asks for something new          | [Bump the consent version](docs/runbooks/consent-version-bump.md) |
 | A new page                                 | [Add a route](docs/runbooks/adding-a-route.md)                    |
-| The shared rate limit in Vercel            | [Vercel Firewall](docs/runbooks/vercel-firewall.md)               |
+| The shared rate limit, and the edge        | [Rate limit](docs/runbooks/rate-limit.md)                         |
 | A dependency is compromised                | [Compromised dependency](docs/runbooks/compromised-dependency.md) |
 | The chat box: turning it on, staff, faults | [Chat box](docs/runbooks/chat-box.md)                             |
 

@@ -3,7 +3,15 @@
  */
 
 // The enquiry rate limit: a token bucket per client (Security System §11).
-import { clientKey, createLimiter, enquiryLimiter } from "../rate-limit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  CLOUDFLARE_CONTEXT,
+  clientKey,
+  createLimiter,
+  enquiryLimiter,
+  sharedLimitAllows,
+} from "../rate-limit";
 
 function clock(start = 1_000_000) {
   let t = start;
@@ -244,5 +252,58 @@ describe("enquiryLimiter", () => {
       expect(verdict.retryAfterMs).toBeGreaterThan(110_000);
       expect(verdict.retryAfterMs).toBeLessThanOrEqual(120_000);
     }
+  });
+});
+
+describe("sharedLimitAllows, Cloudflare's ceiling for every isolate", () => {
+  const world = globalThis as unknown as Record<symbol, unknown>;
+  const visitor = new Headers({ "cf-connecting-ip": "203.0.113.7" });
+  const binding = (limit: (o: { key: string }) => Promise<{ success: boolean }>) => {
+    world[CLOUDFLARE_CONTEXT] = { env: { FORM_LIMIT: { limit } } };
+  };
+
+  afterEach(() => {
+    delete world[CLOUDFLARE_CONTEXT];
+    jest.restoreAllMocks();
+  });
+
+  it("allows every send off the Worker, where the in-memory limit stands alone", async () => {
+    expect(await sharedLimitAllows(visitor)).toBe(true);
+  });
+
+  it("allows every send on a Worker deployed without the binding", async () => {
+    world[CLOUDFLARE_CONTEXT] = { env: {} };
+    expect(await sharedLimitAllows(visitor)).toBe(true);
+  });
+
+  it("answers as the binding answers, keyed on the visitor's address", async () => {
+    const limit = jest.fn(async () => ({ success: false }));
+    binding(limit);
+    expect(await sharedLimitAllows(visitor)).toBe(false);
+    expect(limit).toHaveBeenCalledWith({ key: "203.0.113.7" });
+    limit.mockResolvedValueOnce({ success: true });
+    expect(await sharedLimitAllows(visitor)).toBe(true);
+  });
+
+  it("lets a send through to the in-memory limit when the binding errors, and says so", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    binding(async () => {
+      throw new Error("counter unavailable");
+    });
+    expect(await sharedLimitAllows(visitor)).toBe(true);
+    expect(JSON.parse(warn.mock.calls[0]![0] as string)).toEqual({
+      event: "rate-limit-binding",
+      error: "Error: counter unavailable",
+    });
+    expect(warn.mock.calls[0]![0]).not.toContain("203.0.113.7");
+  });
+
+  // The symbol is OpenNext's, not ours: an upgrade that renames it would leave
+  // the binding unread, and every send to the in-memory limit alone.
+  it("reads the context where the installed OpenNext puts it", () => {
+    const dist = path.join(process.cwd(), "node_modules/@opennextjs/cloudflare/dist");
+    const declared = `Symbol.for("${CLOUDFLARE_CONTEXT.description}")`;
+    expect(readFileSync(path.join(dist, "api/cloudflare-context.js"), "utf8")).toContain(declared);
+    expect(readFileSync(path.join(dist, "cli/templates/init.js"), "utf8")).toContain(declared);
   });
 });

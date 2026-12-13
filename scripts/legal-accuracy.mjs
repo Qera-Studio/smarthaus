@@ -22,7 +22,9 @@ import path from "node:path";
 
 /** What the site sends data to, and the evidence in the code that it does. */
 export const PROCESSORS = [
-  { name: "Vercel Inc.", evidence: () => true },
+  // Hosts the site (2.1.0). "Cloudflare, Inc.", not "Cloudflare": the planned
+  // table's "Cloudflare Turnstile" must not count as naming the host.
+  { name: "Cloudflare, Inc.", evidence: ({ dep }) => dep("@opennextjs/cloudflare") },
   { name: "Resend", evidence: ({ dep }) => dep("resend") },
   // Hosts the smarthaus.ae mailboxes, where every enquiry lands (the MX record
   // is smtp.google.com). Nothing in the code installs it, so it is always on.
@@ -36,7 +38,7 @@ export const PROCESSORS = [
   },
   // The chat box (src/lib/chat.ts) is always mounted, but sends nothing to
   // either until its credentials are set, so they are the evidence: setting
-  // them in Vercel before the policy names both fails that deploy.
+  // them for the deploy before the policy names both fails that deploy.
   { name: "Meta (WhatsApp Business Platform)", evidence: ({ env }) => env("WHATSAPP_TOKEN") },
   { name: "Upstash", evidence: ({ env }) => env("KV_REST_API_URL") },
   // Its translator (src/lib/translate.ts) sends every chat message to Claude

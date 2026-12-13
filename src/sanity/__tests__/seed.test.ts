@@ -159,11 +159,20 @@ describe("the seed's Arabic (sanity/seed/ar/)", () => {
         ...["897839", "SSP202210037219", "Maple Technologies Security Systems LLC"],
         ...["Smarthaus", "Starter", "Aura", "Elevate", "Luxe", "Standard Care", "Premium Care"],
         ...["Fibaro Home Center 3"],
-        ...["Sanity", "Vercel Inc.", "Resend", "Cloudflare Turnstile", "Google Workspace"],
+        ...["Sanity", "Cloudflare, Inc.", "Resend", "Cloudflare Turnstile", "Google Workspace"],
         ...["Google (Analytics 4)", "Microsoft (Clarity)"],
         ...["Meta (WhatsApp Business Platform)", "Upstash", "Anthropic (Claude)"],
       ].sort(),
     );
+  });
+
+  // The site left Vercel for Cloudflare in 2.1.0 (privacy policy 1.2.0). A key
+  // missed in the move would still name the old host on /ar/privacy.
+  it("names Vercel in the privacy policy's history alone", () => {
+    const named = Object.entries(arabicFile("legal-privacy"))
+      .filter(([key, text]) => text.includes("Vercel") && !key.startsWith("changelog["))
+      .map(([key]) => key);
+    expect(named).toEqual([]);
   });
 
   it("refuses a file that lacks a string or has one the English does not", () => {

@@ -77,7 +77,7 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("1.1.0");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.2.0");
   });
 
   it("states the registered address from the one shared source", async () => {
@@ -164,6 +164,22 @@ describe("/privacy", () => {
     expect(valuesFor("Enquiries that become projects")[0]).toContain("7 years after completion");
     expect(valuesFor("Server logs")[0]).toContain("up to 30 days");
     expect(document.body).toHaveTextContent("respond within 30 days of receiving it");
+  });
+
+  // 2.1.0 moves the site to Cloudflare (Shivanshu, 2026-12-13): policy 1.2.0.
+  it("names Cloudflare as the host, where it answers and where it keeps its logs", async () => {
+    expect(valuesFor("Cloudflare, Inc.")[0]).toContain(
+      "Hosts and serves this website, from the data centre in its network nearest you",
+    );
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain(
+      "by Cloudflare, our hosting provider, a company in the United States, which answers each visit from its data centre nearest you and keeps its server logs in its main data centres outside the UAE;",
+    );
+    expect(text).toContain("Cloudflare what it learns from traffic to keep its network secure");
+  });
+
+  it("names Vercel nowhere, nor its analytics, which left with it", async () => {
+    expect(document.body).not.toHaveTextContent(/Vercel|Speed Insights/);
   });
 });
 

@@ -65,7 +65,7 @@ describe("triggers", () => {
 });
 
 describe("the required checks exist under the names branch protection uses", () => {
-  it("has exactly the five required jobs, plus the delivery job", () => {
+  it("has exactly the five required jobs, plus delivery and workers", () => {
     expect([...JOBS.keys()].sort()).toEqual([
       "delivery",
       "e2e",
@@ -73,6 +73,7 @@ describe("the required checks exist under the names branch protection uses", () 
       "lighthouse",
       "static",
       "unit",
+      "workers",
     ]);
   });
 
@@ -337,6 +338,38 @@ describe("the delivery job", () => {
   });
 });
 
+describe("the workers job (2.1.0 runs on Cloudflare)", () => {
+  it("builds the Worker the way the deploy does", () => {
+    expect(job("workers")).toContain("run: pnpm cf:build");
+  });
+
+  it("runs the deploy's env guard on that build", () => {
+    expect(job("workers")).toContain("run: node scripts/worker-env-guard.mjs");
+  });
+
+  it("serves the build as a local preview, never as production", () => {
+    expect(job("workers")).toContain("pnpm cf:preview --port 8787");
+    expect(job("workers")).not.toMatch(/cf:deploy|wrangler deploy|CLOUDFLARE_API_TOKEN/);
+  });
+
+  it("checks pages, the redirect, a 404, the webhook and the CSP", () => {
+    for (const line of ["check / 200", "check /pricing 308", "check /nothing-here 404"]) {
+      expect(job("workers")).toContain(line);
+    }
+    expect(job("workers")).toContain("-X POST http://localhost:8787/api/revalidate");
+    expect(job("workers")).toContain("content-security-policy:");
+  });
+
+  it("fails after reporting every check, not at the first", () => {
+    expect(job("workers")).toContain("exit $fail");
+  });
+
+  it("is named workers and is not a required check until the cutover", () => {
+    expect(job("workers")).toContain("name: workers\n");
+    expect(REQUIRED_CHECKS).not.toContain("workers");
+  });
+});
+
 describe("the qera-system checkout", () => {
   it("fetches the submodule in the unit job, which the docs-consistency test reads", () => {
     expect(job("unit")).toContain("submodules: true");
@@ -390,12 +423,17 @@ describe("supply chain (Security System §12)", () => {
     expect(workspace).toMatch(/^minimumReleaseAge: 4320$/m);
   });
 
-  it("keeps the install-script allowlist to the three reviewed entries", () => {
+  // esbuild and workerd came with wrangler (2026-12-14): both ship their
+  // binaries as platform packages, and the Worker builds and runs without
+  // their scripts.
+  it("keeps the install-script allowlist to the five reviewed entries", () => {
     const entries = workspace.match(/^ {2}'?[@\w/.-]+'?: (true|false)$/gm) ?? [];
     expect(entries.map((e) => e.trim())).toEqual([
       "'@parcel/watcher': true",
+      "esbuild: false",
       "sharp: false",
       "unrs-resolver: false",
+      "workerd: false",
     ]);
   });
 

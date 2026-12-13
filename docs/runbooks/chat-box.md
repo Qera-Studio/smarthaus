@@ -144,11 +144,12 @@ remove `CHAT_ALIAS` and redeploy.
    names Anthropic: the build's accuracy gate fails without the row. A second
    key, `smarthaus-chat-local`, is for checks on a laptop, in `.env.local`.
 
-10. **Firewall rule for polls**, in Vercel, Firewall, as in
-    `docs/runbooks/vercel-firewall.md`: name `Throttle chat polls`, if
-    `Method` equals `GET` and `Request Path` equals `/api/chat`, then
-    `Rate Limit`, fixed window, 60 seconds, 60 requests, keyed on IP Address,
-    `Deny`. And in Upstash, the database's monthly **budget**, so a flood
+10. **A shared limit for polls**, not built while the chat is off (2.1.0): a
+    second rate-limit binding beside `FORM_LIMIT` in `wrangler.jsonc`, 60
+    requests a minute per address, read in `src/app/api/chat/route.ts` the
+    way `sharedLimitAllows` reads `FORM_LIMIT` (`docs/runbooks/rate-limit.md`
+    says why it is a binding: the Free plan's one edge rule cannot match a
+    method). And in Upstash, the database's monthly **budget**, so a flood
     costs a known amount at most.
 
 ## For the staff member
@@ -246,8 +247,8 @@ front.
 - **WhatsApp:** 30 messages an hour from one number reach staff; the rest are
   dropped. A chat of 60 messages starts another.
 - **Polls** (`GET /api/chat`, every few seconds while the box is open) are
-  limited per instance only, 40 a minute: a Vercel Firewall rule caps them
-  everywhere (step 10).
+  limited per instance only, 40 a minute: the shared limit in step 10 caps
+  them everywhere.
 
 ## When something goes wrong
 

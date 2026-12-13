@@ -240,3 +240,61 @@ jobs:
           # told not to: the reports were never uploaded before this line.
           include-hidden-files: true
           retention-days: 14
+
+  # The site as Cloudflare runs it (2.1.0; open-next.config.ts, wrangler.jsonc):
+  # the Worker's build, the guard the deploy runs, then the built Worker
+  # answering on this runner. Not a required check until the cutover
+  # (docs/runbooks/deploy-and-rollback.md).
+  workers:
+    name: workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Worker
+        run: pnpm cf:build
+      - name: Only public values in the bundle
+        run: node scripts/worker-env-guard.mjs
+      - name: The built Worker answers
+        run: |
+          pnpm cf:preview --port 8787 > preview.log 2>&1 &
+          for _ in $(seq 90); do
+            curl -s -o /dev/null http://localhost:8787/robots.txt && break
+            sleep 2
+          done
+          fail=0
+          check() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8787$1")
+            echo "$1 $code (want $2)"
+            [ "$code" = "$2" ] || fail=1
+          }
+          check / 200
+          check /ar 200
+          check /packages 200
+          check /blog 200
+          check /solutions/cameras 200
+          check /contact 200
+          check /studio 200
+          check /sitemap.xml 200
+          check /pricing 308
+          check /nothing-here 404
+          # The webhook runs: with no secret on this runner it answers 503.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8787/api/revalidate)
+          echo "POST /api/revalidate $code (want 503)"
+          [ "$code" = 503 ] || fail=1
+          curl -s -D - -o /dev/null http://localhost:8787/ | grep -i '^content-security-policy:' > /dev/null || { echo "no CSP on /"; fail=1; }
+          exit $fail
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: workers-preview
+          path: preview.log
+          retention-days: 14

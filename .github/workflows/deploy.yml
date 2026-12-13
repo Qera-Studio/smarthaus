@@ -1,0 +1,61 @@
+# The production deploy: 2.1.0 runs on Cloudflare Workers
+# (docs/runbooks/deploy-and-rollback.md). It runs on every push to main, which
+# only a PR with every required check green can make, and by hand from main.
+#
+# It builds here and never on a laptop: OpenNext copies every .env file into
+# the Worker, and CI has none. `pnpm cf:deploy` runs
+# scripts/worker-env-guard.mjs first, which fails a build that carries any
+# server value. The Worker's secrets are set once with `wrangler secret put`
+# and never pass through this file.
+#
+# Off until the Cloudflare account exists: the job runs only once the
+# repository variable CLOUDFLARE_ACCOUNT_ID is set.
+
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and never one cancelled halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cloudflare:
+    name: cloudflare
+    if: vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SANITY_PROJECT_ID: nqc5m5ls
+      NEXT_PUBLIC_SANITY_DATASET: production
+      NEXT_PUBLIC_SITE_URL: https://smarthaus.ae
+      # The analytics switches (AGENTS.md "Analytics"): unset, nothing loads.
+      NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+      NEXT_PUBLIC_CLARITY_ID: ${{ vars.NEXT_PUBLIC_CLARITY_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      # Pinned to a commit: a third-party action, in the job that holds the
+      # deploy token. Dependabot moves the pin.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Worker
+        run: pnpm cf:build
+      # The token is this step's alone: no install script and no part of the
+      # build can read it.
+      - name: Deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm cf:deploy

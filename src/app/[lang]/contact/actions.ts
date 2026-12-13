@@ -12,7 +12,7 @@ import { schemasFor, HONEYPOT_FIELD } from "../../../lib/contact-schema";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "../../../lib/locale";
 import { getLegalDocument } from "../../../sanity/content";
 import { enquiryDedupe, enquiryKey } from "../../../lib/dedupe";
-import { clientKey, enquiryLimiter } from "../../../lib/rate-limit";
+import { clientKey, enquiryLimiter, sharedLimitAllows } from "../../../lib/rate-limit";
 import { submittedValues } from "./state";
 import type { ContactState, FieldErrors } from "./state";
 
@@ -161,8 +161,9 @@ async function handle(
   // re-posts the confirmation must not count against the visitor.
   const key = enquiryKey(parsed.data);
   if (!enquiryDedupe.has(key)) {
-    const verdict = enquiryLimiter.take(clientKey(await headers()));
-    if (!verdict.ok) {
+    const requestHeaders = await headers();
+    const verdict = enquiryLimiter.take(clientKey(requestHeaders));
+    if (!verdict.ok || !(await sharedLimitAllows(requestHeaders))) {
       return { status: "failed", reason: "rate-limited", values };
     }
   }

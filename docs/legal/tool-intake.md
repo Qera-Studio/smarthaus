@@ -66,6 +66,8 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 
 ## Vercel
 
+Superseded by Cloudflare (below): 2.1.0 moves the site there (Shivanshu, 2026-12-13, for cost), so the Pro upgrade is not needed. The project is deleted after a clean week on Cloudflare (`docs/updates/2.1.0.md`, checklist 51).
+
 | Gate question                  | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Personal or confidential data? | Yes: request logs (IP address, user agent, path) for every visit; each enquiry passes through the server functions on its way to Resend; Web Analytics and Speed Insights record the page, referrer, country, device and browser, without cookies [29][31]. Named in the privacy policy's §3.2, §3.3 and §4.1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -77,11 +79,11 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 
 **To do**
 
-- [ ] The project is on Hobby (2026-12-12), so the business site breaches §4 and has no DPA: move it to a Pro team (Shivanshu; agreed 2026-12-12, by upgrading the team in place)
+- [x] (superseded 2026-12-13: the site leaves Vercel in 2.1.0) The project is on Hobby (2026-12-12), so the business site breaches §4 and has no DPA: move it to a Pro team
 - [x] (done 2026-12-12, privacy 1.0.0: "up to 30 days", confirmed by Shivanshu) Privacy policy §6: replace "Per our hosting provider's schedule: confirm period" with the plan's figure (1 hour Hobby, 1 day Pro, 30 days with Observability Plus)
 - [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §3.3 and §4.1: "no identifier that survives your visit" is not what Vercel says; its request hash lasts up to 24 hours
 - [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §4: Vercel may use logs for any business purpose and is a controller of service-generated data, so it does not act only on our instructions
-- [ ] Once on Pro, email privacy@vercel.com to subscribe to subprocessor notices
+- [x] (superseded 2026-12-13) Once on Pro, email privacy@vercel.com to subscribe to subprocessor notices
 
 ## Resend
 
@@ -117,6 +119,32 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 - [x] (done 2026-12-12, privacy 1.0.0) Privacy policy §4.1: the Sanity row lists staff sign-in details among providers acting on our instructions; Sanity is a controller of them
 - [ ] Subscribe to Sanity's subprocessor notices
 
+---
+
+The new-tool intake gate (Legal System §16), run on 2026-12-14 for Cloudflare, the host from 2.1.0. Every answer comes from a Cloudflare page opened on 2026-12-13 or 2026-12-14, cited below. What Cloudflare does not publish is marked as such, not filled in.
+
+**What it found.** Cloudflare is a processor of the visitor logs and content under its DPA, which the self-serve agreement incorporates on every plan, and a controller of the rest, the security data it gathers among it. The Worker's logs are kept 7 days and may sit in Cloudflare's core data centres anywhere; the cache and tag store have no Middle East location. Two zone defaults would add what the policy does not name: Web Analytics' beacon, on for Free zones, and the cookies bot protection and challenges set. Privacy policy 1.2.0 names Cloudflare in place of Vercel.
+
+## Cloudflare
+
+| Gate question                  | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personal or confidential data? | Yes: every request reaches Cloudflare with the visitor's IP address, user agent and path, and the Worker's logs keep each request's headers, `cf-connecting-ip` among them [46]. Each enquiry passes through the Worker on its way to Resend. The cache (R2), the tag store (D1) and the Images binding hold rendered pages, cache times and our own pictures, nothing about a visitor. Named in the privacy policy's §3, §4 and §5 (1.2.0)                                                                                                               |
+| Where does it go?              | Requests are answered in Cloudflare's network; Dubai is its one UAE city [45]. Workers Logs "may be stored in Cloudflare's core data centers globally" unless a metadata boundary (EU or US, part of the Data Localization Suite) is set [46][47]. R2 and D1 offer no Middle East location [48][49]                                                                                                                                                                                                                                                       |
+| Do the terms permit this use?  | Yes: a business site under the Self-Serve Subscription Agreement [43]. No Cloudflare-specific disclosure is required                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Data use and retention         | The DPA (version 6.4, effective 2026-04-03) is incorporated by reference into the Self-Serve Subscription Agreement, so nothing is signed [43, §6.1][44][52]. Cloudflare is a processor of Customer Logs, IP addresses included, and of content [44, §2.3, Annex 1][50, §6]; it is a controller of the rest, including the Network Data it uses to find and block attacks [50, §6][43, §2.5.5]. Workers Logs are kept 7 days on Workers Paid [46][51]. Data Cloudflare controls is kept "consistent with the business purposes", with no period [50, §11] |
+| Cookies                        | None with the zone set as checklist 10 says: `__cf_bm` comes only with Bot Management or Bot Fight Mode, `cf_clearance` only with a challenge or JavaScript detection, `_cfuvid` only with a rate-limiting rule that asks for it [53]. The shared limit is a Worker binding, which sets nothing (`docs/runbooks/rate-limit.md`)                                                                                                                                                                                                                           |
+| Analytics                      | Web Analytics is on by default for Free zones, EEA, UK and Swiss traffic excluded, and injects its beacon into proxied pages; once turned off it is not turned on again [54][55]. It stores nothing in the browser [54], but neither the CSP nor the policy allows it: off (checklist 10)                                                                                                                                                                                                                                                                 |
+| Transfers                      | The DPA offers EU standard contractual clauses with UK and Swiss terms, the EU-U.S. Data Privacy Framework, and Global CBPR and PRP certification; for other countries, a transfer only "in full compliance with Applicable Data Protection Laws" [44, §3.2, §6.2, §6.4, §7]. Nothing names the UAE                                                                                                                                                                                                                                                       |
+| Where does liability land?     | Not read on 2026-12-14: the agreement's liability, indemnity and governing-law clauses [43] go to counsel with the rest (checklist 52)                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Register and offboarding       | One account on a Smarthaus address, Workers Paid with a $7 spending limit set to Block; the zone smarthaus.ae on Free; the Worker `smarthaus`, the R2 bucket `smarthaus-cache` and the D1 database `smarthaus-tags` (checklist 8 to 11). Offboarding: delete the Worker, the bucket and the database, remove the zone, and remove each member                                                                                                                                                                                                             |
+
+**To do**
+
+- [x] (done 2026-12-14, privacy 1.2.0) Privacy policy: Cloudflare in the "in use" table in place of Vercel, where it answers and keeps its logs (§5), what it keeps for itself (§4); Vercel's analytics paragraph and row removed. The build's gate requires the row (`scripts/legal-accuracy.mjs`)
+- [ ] Zone settings (checklist 10, Shivanshu): Bot Fight Mode off, no challenge, Web Analytics off, AI Crawl Control's blocking and managed robots.txt off. Then read the live page source for `static.cloudflareinsights.com` and `/cdn-cgi/rum`: Cloudflare does not say whether its injection reaches a Worker's HTML
+- [ ] After the first deploy, read the bucket's and the database's locations in the dashboard and record them here
+
 ## Not published by the vendors
 
 - Which national version of the Google Analytics terms binds a UAE account (the UAE path does not exist; the US version was read)
@@ -128,6 +156,7 @@ The new-tool intake gate (Legal System §16), run on 2026-12-12 for the four too
 - Google: where Workspace data is stored without a data region; a Middle East region; which Google entity is controller of Service Data for a UAE customer (the notice names Google Cloud EMEA only where EU, UK or Swiss law applies)
 - Vercel: whether a visitor's request log is Customer Data (processor) or Service-Generated Data (controller); how long it keeps logs for its own purposes, Web Analytics data past the reporting window, and Speed Insights data; which region serves UAE visitors; a deletion period after termination
 - Resend: whether the reply-to and subject count as Company Usage Data, and how long that data is kept; the AWS regions behind "the United States"
+- Cloudflare: a retention period for the data it controls; which core data centres hold Workers Logs; whether the UAE recognises Global CBPR or PRP; whether Web Analytics' injection reaches HTML from a Worker on a custom domain; whether Bot Fight Mode starts on in a new Free zone
 - Sanity: which region a given project is in, and how "specific by customer" is set; which terms bind a Free-plan project; the Google Cloud region by name; a deletion period after termination beyond "as soon as possible"
 
 ## Sources
@@ -177,3 +206,17 @@ Opened on 2026-11-21.
 40. Sanity third-party subprocessors (dated 2026-01-19): https://www.sanity.io/legal/third-party-sub-processors. Opened on 2026-12-12
 41. Sanity Security and compliance: https://www.sanity.io/security. Opened on 2026-12-12
 42. Sanity pricing, history retention: https://www.sanity.io/pricing. Opened on 2026-12-12
+43. Cloudflare Self-Serve Subscription Agreement (last updated 2025-09-12), §2.5.5, §6.1: https://www.cloudflare.com/terms/. Opened on 2026-12-13
+44. Cloudflare Customer Data Processing Addendum, version 6.4 (effective 2026-04-03), §2.3, §3.2, §6.2, §6.4, §7, Annex 1: https://www.cloudflare.com/cloudflare-customer-dpa/. Opened on 2026-12-13
+45. Cloudflare global network: https://www.cloudflare.com/network/. Opened on 2026-12-13
+46. Workers Logs, retention and data location: https://developers.cloudflare.com/workers/observability/logs/workers-logs/. Opened on 2026-12-13
+47. Customer Metadata Boundary: https://developers.cloudflare.com/data-localization/metadata-boundary/. Opened on 2026-12-13
+48. R2 data location: https://developers.cloudflare.com/r2/reference/data-location/. Opened on 2026-12-13
+49. D1 data location: https://developers.cloudflare.com/d1/configuration/data-location/. Opened on 2026-12-13
+50. Cloudflare Privacy Policy (effective 2025-11-04), §6, §7, §11: https://www.cloudflare.com/privacypolicy/. Opened on 2026-12-13
+51. Workers observability pricing: https://developers.cloudflare.com/observability/pricing/. Opened on 2026-12-13
+52. Cloudflare Trust Hub, GDPR: https://www.cloudflare.com/trust-hub/gdpr/. Opened on 2026-12-13
+53. Cloudflare cookies: https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/. Opened on 2026-12-13
+54. Real User Monitoring beacon: https://developers.cloudflare.com/speed/observatory/rum-beacon/. Opened on 2026-12-13
+55. The RUM Diaries: enabling Web Analytics by default (2025-09-17): https://blog.cloudflare.com/the-rum-diaries-enabling-web-analytics-by-default. Opened on 2026-12-13
+56. Rate limiting rules, availability by plan: https://developers.cloudflare.com/waf/rate-limiting-rules/. Opened on 2026-12-14
