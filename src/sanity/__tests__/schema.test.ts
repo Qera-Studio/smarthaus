@@ -58,6 +58,24 @@ function validate(field: SchemaField, value: unknown, document?: unknown): true 
   return problem;
 }
 
+/**
+ * A field's custom check alone, on an empty field. The Studio runs it there
+ * too, beside `required` (@sanity/validation, Rule.validate), which validate()
+ * above leaves out.
+ */
+function customOnEmpty(field: SchemaField, document?: unknown): unknown {
+  let result: unknown;
+  const rule = {
+    required: () => rule,
+    custom: (fn: (v: unknown, ctx: { document: unknown }) => unknown) => {
+      result = fn(undefined, { document });
+      return rule;
+    },
+  };
+  field.validation?.(rule as never);
+  return result;
+}
+
 const field = (parent: SchemaField, name: string) => parent.fields!.find((f) => f.name === name)!;
 
 describe("every type, as the Studio's own validator reads it", () => {
@@ -405,6 +423,17 @@ describe("the site settings", () => {
     );
     expect(validate(socials, [{ label: label("Smarthaus on X") }])).toBe(true);
   });
+
+  it("leaves an empty profile list to the required rule, without failing on it", () => {
+    expect(customOnEmpty(field(siteSettings, "socials"))).toBe(true);
+  });
+
+  // Every page's nav draws each menu item's picture (SolutionsMenu reads
+  // item.image.src), so one published without a picture would break them all.
+  it("refuses a Solutions menu item without its picture", () => {
+    const item = field(field(siteSettings, "solutionsMenu"), "items").of![0] as SchemaField;
+    expect(validate(field(item, "image"), undefined)).toBe("Required");
+  });
 });
 
 describe("the pricing comparison", () => {
@@ -419,6 +448,10 @@ describe("the pricing comparison", () => {
     );
     expect(validate(comparison, [{}], doc)).toBe(true);
     expect(validate(comparison, [{ rows: [{}] }], {})).toBe(true);
+  });
+
+  it("leaves an empty comparison to the required rule, without failing on it", () => {
+    expect(customOnEmpty(comparison, doc)).toBe(true);
   });
 });
 

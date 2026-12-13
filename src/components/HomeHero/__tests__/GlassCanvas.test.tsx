@@ -224,6 +224,12 @@ describe("GlassCanvas", () => {
       expect(draw.mock.calls[0]![0]).toMatchObject({ reed: 1440 / 24 });
     });
 
+    it("draws at 1x where the browser reports no density", async () => {
+      environment({ dpr: 0 });
+      const { canvas } = await mount();
+      expect([canvas.width, canvas.height]).toEqual([1440, 900]);
+    });
+
     it("shows itself only once that frame is drawn", async () => {
       const { section } = await mount();
       expect(section).toHaveAttribute("data-ready", "");

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { screen, within } from "@testing-library/react";
 import PricingPage, { generateMetadata } from "../[lang]/packages/page";
 import { PRICING_PAGE } from "../../../sanity/seed/pricing-page";
+import { getDoc } from "../../sanity/fetch";
 import { renderServer } from "../../__tests__/helpers/server";
 
 // The page's metadata is built from its document in Sanity; the seed stands in.
@@ -83,6 +84,35 @@ describe("the pricing page", () => {
       ["Book a site visit", "/contact"],
       ["Read the full FAQ", "/faq"],
     ]);
+  });
+
+  // "Second link" is optional in the Studio. Left empty, the old page drew an
+  // outline pill with no name: a link a screen reader announces as nothing.
+  it("closes on the site visit alone when the second link is left empty", async () => {
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDoc: (id: string, locale?: string) => object;
+    };
+    jest
+      .mocked(getDoc)
+      .mockImplementation(async (id: string, locale?: string) =>
+        id === "pricingPage"
+          ? { ...PRICING_PAGE, closing: { ...PRICING_PAGE.closing, secondary: undefined } }
+          : seed.seedDoc(id, locale),
+      );
+    try {
+      await renderServer(<PricingPage />);
+      const closing = screen.getByRole("heading", { level: 2, name: "Not sure which package?" });
+      const section = closing.closest("section");
+      if (!section) throw new Error("the closing prompt is not in a section");
+      const links = within(section).getAllByRole("link");
+      expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+        ["Book a site visit", "/contact"],
+      ]);
+    } finally {
+      jest
+        .mocked(getDoc)
+        .mockImplementation(async (id: string, locale?: string) => seed.seedDoc(id, locale));
+    }
   });
 
   // Out of search until the package deck confirmed every figure (2026-11-19).

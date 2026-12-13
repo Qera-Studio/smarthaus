@@ -105,6 +105,19 @@ describe("ArticleCard", () => {
     expect(root).not.toHaveTextContent(POST.tags[1]!);
   });
 
+  // Sanity keeps a stored tag the list no longer offers.
+  it("shows a tag the interface has no word for by its stored name", () => {
+    const meta = card({ post: { ...post, tags: ["Lighting"] } }).querySelector(".cardMeta")!;
+    expect(meta.firstElementChild).toHaveTextContent(/^Lighting$/);
+  });
+
+  // A draft in the Studio's preview can have every tag taken off.
+  it("shows no tag for an article filed under none, and still its date", () => {
+    const meta = card({ post: { ...post, tags: [] } }).querySelector(".cardMeta")!;
+    expect(meta.firstElementChild).toBeEmptyDOMElement();
+    expect(meta.querySelector("time")).toHaveTextContent("5 November 2026");
+  });
+
   it("prints the date for people and states it for machines", () => {
     const time = card().querySelector("time")!;
     expect(time).toHaveAttribute("datetime", "2026-11-05");

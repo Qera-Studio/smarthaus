@@ -148,6 +148,17 @@ function setup({ animated = true, at = 0 }: { animated?: boolean; at?: number } 
   };
 }
 
+/** A strip with no track inside it yet, so nothing to animate. */
+function bare() {
+  render(
+    <section data-hero>
+      <StripControls />
+      <div data-hero-strip data-testid="bare" />
+    </section>,
+  );
+  return screen.getByTestId("bare");
+}
+
 /** A press at x, dragged to each of the later xs, then released. */
 function drag(target: Element, xs: number[], init: PointerEventInit = {}) {
   const [first, ...rest] = xs;
@@ -288,6 +299,24 @@ describe("StripControls", () => {
       fireEvent.pointerMove(strip, { pointerId: 2, clientX: 300 });
       expect(animation.currentTime).toBe(10_000);
     });
+
+    it("keeps dragging when a second pointer lifts", () => {
+      const { strip, animation } = setup({ at: 10_000 });
+      fireEvent.pointerDown(strip, { pointerId: 1, button: 0, clientX: 500 });
+      fireEvent.pointerMove(strip, { pointerId: 1, clientX: 450 });
+      fireEvent.pointerUp(strip, { pointerId: 2, clientX: 300 });
+      expect(strip).toHaveAttribute("data-dragging");
+      fireEvent.pointerMove(strip, { pointerId: 1, clientX: 400 });
+      expect(animation.currentTime).toBeCloseTo(10_000 + 100 * MS_PER_PX);
+      fireEvent.pointerUp(strip, { pointerId: 1, clientX: 400 });
+    });
+
+    it("counts from the pass's start on a drift that has no time yet", () => {
+      const { strip, animation } = setup();
+      Object.assign(animation, { currentTime: null });
+      drag(strip, [500, 450]);
+      expect(animation.currentTime).toBeCloseTo(50 * MS_PER_PX);
+    });
   });
 
   describe("a card's link", () => {
@@ -355,6 +384,13 @@ describe("StripControls", () => {
         new WheelEvent("wheel", { deltaX: 50, deltaY: 0, bubbles: true, cancelable: true }),
       );
       expect(strip.scrollLeft).toBe(250);
+    });
+
+    it("as does a drag on a strip with no track yet", () => {
+      const strip = bare();
+      strip.scrollLeft = 200;
+      drag(strip, [500, 440]);
+      expect(strip.scrollLeft).toBe(260);
     });
   });
 
@@ -631,6 +667,16 @@ describe("StripControls", () => {
       const { strip, unmount } = hovering();
       fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
       unmount();
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("runs on a strip with no track yet, and winds down once the pointer goes", () => {
+      const strip = bare();
+      document.elementFromPoint = () => strip;
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      fireEvent.pointerLeave(strip);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 10));
       expect(jest.getTimerCount()).toBe(0);
     });
   });
@@ -1016,6 +1062,47 @@ describe("StripControls", () => {
       arrive.playState = "finished";
       scrollTo(200);
       expect(runs).toHaveLength(1);
+    });
+
+    test("does not take its own glide for the opening's entrance", () => {
+      // In a browser the running glide is one of the track's animations too.
+      const { animation, runs } = setup({ at: 10_000 });
+      screen.getByTestId("track").getAnimations = () =>
+        [
+          animation,
+          ...runs.map((run) => Object.assign(run, { playState: "running" })),
+        ] as unknown as Animation[];
+      onScreen(true);
+      scrollTo(100);
+      scrollTo(200);
+      expect(runs).toHaveLength(2);
+      expect(runs[0]!.cancel).toHaveBeenCalled();
+    });
+
+    test("starts a glide from the pass's start on a drift that has no time yet", () => {
+      const { animation, runs } = setup();
+      Object.assign(animation, { currentTime: null });
+      onScreen(true);
+      scrollTo(100);
+      expect(placeOf(runs[0]!.keyframes[0])).toBeCloseTo(0, 6);
+    });
+
+    test("a glide stopped before it has a time leaves the strip where it began", () => {
+      const { animation, pause, runs } = setup({ at: 1000 });
+      onScreen(true);
+      scrollTo(100);
+      Object.assign(runs[0]!, { currentTime: null });
+      fireEvent.click(pause);
+      expect(animation.currentTime).toBeCloseTo(1000, 6);
+    });
+
+    test("another scroll before the glide has a time starts the next from where it began", () => {
+      const { runs } = setup({ at: 10_000 });
+      onScreen(true);
+      scrollTo(100);
+      Object.assign(runs[0]!, { currentTime: null });
+      scrollTo(200);
+      expect(placeOf(runs[1]!.keyframes[0])).toBeCloseTo(10_000, 6);
     });
 
     test("leaves the strip alone under reduced motion, where it does not drift", () => {

@@ -63,7 +63,9 @@ export function ValuesHover({ className, children }: { className?: string; child
     if (event.pointerType !== "mouse" || !row || stillPointer(event)) return;
     // pointerout also fires moving between children of the same row.
     if (row.contains(event.relatedTarget as Node | null)) return;
-    if (!row.contains(event.target as Node)) return;
+    // Not only a move off the row itself: when the slide above carried the
+    // row out from under the mouse, the mouse's first real move, from wherever
+    // it rests, is its leaving the row.
     row.open = false;
     hoverOpened.current = null;
     openedAt.current = null;

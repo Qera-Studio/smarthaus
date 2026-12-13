@@ -382,6 +382,11 @@ describe("ArticleBrowser on an Arabic page", () => {
     expect(option).toHaveAttribute("value", "Networking");
   });
 
+  it("names a tag the Arabic has no word for by its stored name, rather than leaving it blank", () => {
+    render(<ArticleBrowser heading="Articles" posts={posts} tags={["Lighting"]} />);
+    expect(screen.getByRole("option", { name: "Lighting" })).toHaveAttribute("value", "Lighting");
+  });
+
   it("counts what it found in Arabic", () => {
     mount();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "network" } });

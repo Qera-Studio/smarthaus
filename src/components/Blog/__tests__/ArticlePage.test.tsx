@@ -150,6 +150,14 @@ describe("ArticlePage", () => {
     expect(Array.from(tags, (li) => li.textContent)).toEqual(POST.tags);
   });
 
+  // Sanity keeps a stored tag the list no longer offers.
+  it("lists a tag the interface has no word for by its stored name", async () => {
+    const tags = (await page(made("lit", POST.date, ["Security", "Lighting"]))).querySelectorAll(
+      "dl ul li",
+    );
+    expect(Array.from(tags, (li) => li.textContent)).toEqual(["Security", "Lighting"]);
+  });
+
   it("states the date for machines as well as people", async () => {
     const time = (await page()).querySelector("dl time")!;
     expect(time).toHaveAttribute("datetime", POST.date);

@@ -607,6 +607,12 @@ describe("HardwareStage", () => {
       fireEvent.click(screen.getByRole("button", { name: "Next component" }));
       expect(scrollTo.mock.calls[0][0]).toMatchObject({ behavior: "auto" });
     });
+
+    it("has no tab to bring into view, and scrolls nothing, when there are no slides", () => {
+      render(<HardwareStage items={[]} />);
+      expect(screen.queryAllByRole("tab")).toHaveLength(0);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 
   describe("nothing moves on its own", () => {

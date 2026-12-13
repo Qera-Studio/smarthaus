@@ -133,6 +133,35 @@ describe("/faq", () => {
     }
   });
 
+  it("emits no schema at all while an answer holds a pending note, ticked ones included", async () => {
+    const seed = jest.requireActual("../../../../../sanity/seed") as {
+      seedDoc: (id: string) => object;
+    };
+    const [first, ...rest] = FAQ_CATEGORIES;
+    jest.mocked(getDoc).mockImplementation(async (id: string) =>
+      id === "faqPage"
+        ? {
+            ...FAQ_PAGE,
+            categories: [
+              {
+                ...first!,
+                entries: [{ ...first!.entries[0]!, structured: true, pending: "to confirm" }],
+              },
+              ...rest,
+            ],
+          }
+        : seed.seedDoc(id),
+    );
+    try {
+      const { container } = await renderServer(<FaqPage />);
+      expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
+      expect(mockSchema).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    } finally {
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+    }
+  });
+
   it("fails the build when the ticked questions outgrow the budget", async () => {
     const seed = jest.requireActual("../../../../../sanity/seed") as {
       seedDoc: (id: string) => object;

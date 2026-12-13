@@ -150,13 +150,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
       obj(
         "solution",
         "Solution",
-        [
-          plain("id", "Id"),
-          str("label", "Label"),
-          pic("image", "Picture", {
-            validation: undefined,
-          }),
-        ],
+        [plain("id", "Id"), str("label", "Label"), pic("image", "Picture")],
         "label",
       ),
     ),
