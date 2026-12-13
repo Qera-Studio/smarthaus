@@ -1,4 +1,5 @@
 import { FAQ_PAGE } from "../../../../sanity/seed/faq-page";
+import ARABIC from "../../../../sanity/seed/ar/faqPage.json";
 import { plainAnswer } from "../../../components/Faq/FaqAccordion";
 import { FAQ_DATA_BUDGET, faqDataSize } from "../../../lib/faq-data";
 
@@ -67,6 +68,15 @@ describe("FAQ content", () => {
     );
     expect(said.map((entry) => entry.id)).toEqual(["warranty"]);
     expect(said[0]!.answer.join(" ")).not.toMatch(/\d/);
+  });
+
+  it("says the same in Arabic, with no warranty length in either kind of digit", () => {
+    // Found by id, not position, so a reorder cannot point it at another answer.
+    const c = FAQ_CATEGORIES.findIndex((cat) => cat.entries.some((e) => e.id === "warranty"));
+    const e = FAQ_CATEGORIES[c]!.entries.findIndex((entry) => entry.id === "warranty");
+    const answer = (ARABIC as Record<string, unknown>)[`categories[${c}].entries[${e}].answer[0]`];
+    expect(answer).toBe("يأتي كل منتج بضمان الشركة المصنّعة له. ولا تضيف Smarthaus ضمانًا خاصًا بها.");
+    expect(answer).not.toMatch(/[\d٠-٩]/);
   });
 
   it("holds no pending note: every answer was confirmed on 2026-11-19", () => {
