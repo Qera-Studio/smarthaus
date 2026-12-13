@@ -54,8 +54,10 @@
     color: var(--color-text-primary);
   }
 
-  // The fill (Shivanshu, 2026-12-12): each character at 25% until the line's
+  // The fill (Shivanshu, 2026-12-12): each character faint until the line's
   // progress reaches it, then full over its own step, in reading order.
+  // Faint is 50%, 3.5:1 on the canvas, the large text minimum (3:1); his 25%
+  // was 1.7:1, and he chose whatever passes (2026-12-13).
   // --stats-fill runs 0 to 1 as the line rises from the foot of the screen
   // to its middle; sibling-index() and sibling-count() place each character
   // on that run. Wherever the fill cannot run (no scroll timelines or sibling
@@ -75,8 +77,8 @@
 
       .char {
         opacity: clamp(
-          0.25,
-          0.25 + 0.75 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
+          0.5,
+          0.5 + 0.5 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
           1
         );
       }
