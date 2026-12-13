@@ -74,7 +74,7 @@
     // the ground or the ink, or leaving would fade through the emptied band.
     // Under reduced motion the reset ends it at once, so nothing moves.
     //
-    // Two bands swipe, each naming its ground and ink. Solid only ever sits on
+    // Three bands swipe, each naming its ground and ink. Solid only ever sits on
     // a light ground, where the emptied brown-950 ink holds. Inverse, brown-100
     // (Shivanshu, 2026-11-15, so the hero's email button swipes as the nav's
     // light button beside it does), only on a dark ground or the strip's dark
@@ -90,12 +90,24 @@
       --button-ink: var(--color-text-primary);
     }
 
+    // Outline swipes too (Shivanshu, 2026-11-20: Starter's and Aura's buttons
+    // did nothing on hover but change colour). Empty at rest in the ink of the
+    // ground it sits on, every one a light ground, it fills with solid's pair.
+    &[data-variant="outline"] {
+      --button-ground: var(--color-bg-inverse-strong);
+      --button-ink: var(--color-text-inverse);
+    }
+
     &[data-variant="solid"],
     &[data-variant="inverse"] {
       background-color: var(--button-ground);
       color: var(--button-ink);
       transition-property: opacity;
+    }
 
+    &[data-variant="solid"],
+    &[data-variant="inverse"],
+    &[data-variant="outline"] {
       &:hover:not(:disabled) {
         background-color: transparent;
         background-image: linear-gradient(var(--button-ground), var(--button-ground));
@@ -120,18 +132,17 @@
       }
     }
 
-    // Inherits the card's ink for both border and text, so one rule works on
-    // any ground. Hover fills with the same ink and flips the text to the
-    // surface colour, which is the only pair guaranteed to contrast with it.
+    // At rest it takes the ink of what it sits on for its border and text.
+    // Its swipe is the rule above; its ink is set here, since at rest it has
+    // another, or the swipe would end in it.
     &[data-variant="outline"] {
       background-color: transparent;
       border-color: currentcolor;
       color: inherit;
+      transition-property: opacity;
 
       &:hover:not(:disabled) {
-        background-color: var(--color-bg-inverse-strong);
-        border-color: var(--color-bg-inverse-strong);
-        color: var(--color-text-inverse);
+        color: var(--button-ink);
       }
     }
   }

@@ -73,20 +73,48 @@ describe("the swipe", () => {
     expect(solid).toMatch(/--button-ink:\s*var\(--color-text-inverse\)/);
   });
 
-  test("one rule, and only the two bands in it", () => {
+  test("one rule, and only the three bands in it", () => {
     expect(css.match(/animation-name:/g)).toHaveLength(1);
     const swiping = RULES.find((r) => /animation-name:/.test(r.body))!;
     expect(swiping.selectors).toEqual(
-      SWIPING.map((v) => `.button[data-variant=${v}]:hover:not(:disabled)`),
+      [...SWIPING, "outline"].map((v) => `.button[data-variant=${v}]:hover:not(:disabled)`),
     );
   });
 
-  test("soft and outline keep a plain fill on hover", () => {
-    for (const variant of ["soft", "outline"]) {
-      const hover = rules(`.button[data-variant=${variant}]:hover:not(:disabled)`);
-      expect(hover).not.toMatch(/animation|--button-/);
-      expect(hover).toMatch(/background-color:/);
-    }
+  test("soft keeps a plain fill on hover", () => {
+    const hover = rules(".button[data-variant=soft]:hover:not(:disabled)");
+    expect(hover).not.toMatch(/animation|--button-/);
+    expect(hover).toMatch(/background-color:/);
+  });
+});
+
+// Starter's and Aura's buttons only changed colour (Shivanshu, 2026-11-20).
+describe("the outline band's hover", () => {
+  const hover = () => rules(".button[data-variant=outline]:hover:not(:disabled)");
+  const rest = () => rules(".button[data-variant=outline]");
+
+  test("swipes as the others do", () => {
+    expect(hover()).toMatch(/animation-name:\s*button-swipe/);
+    expect(hover()).toMatch(
+      /background-image:\s*linear-gradient\(var\(--button-ground\),\s*var\(--button-ground\)\)/,
+    );
+    expect(hover()).toMatch(/border-color:\s*var\(--button-ground\)/);
+  });
+
+  test("fills with solid's pair, brown-950 under brown-100 ink", () => {
+    expect(rest()).toMatch(/--button-ground:\s*var\(--color-bg-inverse-strong\)/);
+    expect(rest()).toMatch(/--button-ink:\s*var\(--color-text-inverse\)/);
+  });
+
+  test("keeps that ink once the swipe ends, since its own at rest is the ground's", () => {
+    expect(hover()).toMatch(/(^|[;\s])color:\s*var\(--button-ink\)/);
+  });
+
+  test("is empty at rest, in the ink of what it sits on, with nothing to fade through", () => {
+    expect(rest()).toMatch(/background-color:\s*transparent/);
+    expect(rest()).toMatch(/border-color:\s*currentcolor/);
+    expect(rest()).toMatch(/(^|[;\s])color:\s*inherit/);
+    expect(rest()).toMatch(/transition-property:\s*opacity/);
   });
 
   test("the nav's CTA, the same band by hand, swipes alike", () => {
