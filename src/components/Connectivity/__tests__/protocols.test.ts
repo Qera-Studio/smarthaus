@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { PROTOCOLS, PROTOCOLS_LABEL } from "../protocols";
@@ -42,6 +42,12 @@ describe("PROTOCOLS", () => {
     for (const { logo } of PROTOCOLS) {
       const fills = new Set(readFileSync(join(DIR, logo), "utf8").match(/fill="#[0-9A-Fa-f]{6}"/g));
       expect(fills).toEqual(new Set(['fill="#F8F5F0"']));
+    }
+  });
+
+  it("stay light, each under 30KB: the traced originals ran 35 to 65KB", () => {
+    for (const { logo } of PROTOCOLS) {
+      expect(statSync(join(DIR, logo)).size).toBeLessThan(30_000);
     }
   });
 
