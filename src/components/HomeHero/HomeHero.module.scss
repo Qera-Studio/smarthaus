@@ -700,11 +700,18 @@ $hero-lede-words: 24;
   // strip shrank from its basis, WebKit sized each list for the height before
   // the shrink and left a blank gap of hundreds of pixels at the loop's seam
   // (744px on an iPhone 17's height, found 2026-11-04).
+  //
+  // Never wider than 80% of the strip, which is the screen (Shivanshu,
+  // 2026-12-13): on a phone 4:3 came to more than the screen (437px on a
+  // 360px Galaxy S24), so one card filled it and a focused one ran off its
+  // edge. There a card is 80% of the screen and the next one shows beside
+  // it, as a carousel does; the photograph is cropped at its sides to fill
+  // it. From a tablet up 4:3 fits, and nothing changes.
   .card {
     position: relative;
     flex: none;
     block-size: 100%;
-    inline-size: calc(100cqb * 4 / 3);
+    inline-size: min(calc(100cqb * 4 / 3), 80cqi);
     overflow: hidden;
     isolation: isolate;
 

@@ -348,12 +348,14 @@ describe("HomeHero.module.scss", () => {
       expect(strip).toMatch(/user-select:\s*none/);
     });
 
-    test("cards are as tall as the strip, at 4:3", () => {
+    test("cards are as tall as the strip, at 4:3, and never wider than 80% of it", () => {
       for (const selector of [".track", ".list", ".card"]) {
         expect(rule(selector)).toMatch(/block-size:\s*100%/);
       }
-      // In the strip's height, not aspect-ratio, which left a gap in WebKit.
-      expect(rule(".card")).toMatch(/inline-size:\s*133\.3333333333cqb/);
+      // In the strip's height, not aspect-ratio, which left a gap in WebKit;
+      // at most 80% of its width, so a phone shows the next card beside it
+      // (Shivanshu, 2026-12-13).
+      expect(rule(".card")).toMatch(/inline-size:\s*min\(133\.3333333333cqb, 80cqi\)/);
       expect(rule(".strip")).toMatch(/container-type:\s*size/);
     });
 

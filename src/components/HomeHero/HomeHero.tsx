@@ -53,7 +53,8 @@ function Card({ item, load, copy }: { item: HeroCard; load: Load; copy?: boolean
         height={item.image.height}
         alt={item.image.alt}
         // From lg a card is at most 30vw wide; below it a card is as tall as the
-        // space under the copy, at 4:3, about 300px wide on a phone.
+        // space under the copy, at 4:3, and on a phone 80% of the screen,
+        // about 300px.
         sizes="(min-width: 64rem) 30vw, 20rem"
         loading="eager"
         fetchPriority={load === "first" ? "high" : load === "late" ? "low" : undefined}

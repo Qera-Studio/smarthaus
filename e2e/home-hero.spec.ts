@@ -395,11 +395,35 @@ test("the strip's top edge sits at 95% of the screen, so the page asks to be scr
   }
 });
 
-test("the cards are as tall as the strip, at 4:3", async ({ page }) => {
+/**
+ * A card's width: 4:3 at the strip's height, or 80% of the strip where that
+ * is less, as on a phone (Shivanshu, 2026-12-13).
+ */
+const cardWidth = (stripBox: { width: number; height: number }) =>
+  Math.min((stripBox.height * 4) / 3, stripBox.width * 0.8);
+
+test("the cards are as tall as the strip, at 4:3, and never wider than 80% of it", async ({
+  page,
+}) => {
   const stripBox = (await strip(page).boundingBox())!;
   const card = (await cards(page).first().boundingBox())!;
   expect(Math.abs(card.height - stripBox.height)).toBeLessThanOrEqual(1);
-  expect(Math.abs(card.width / card.height - 4 / 3)).toBeLessThan(0.01);
+  expect(Math.abs(card.width - cardWidth(stripBox))).toBeLessThan(1);
+});
+
+test("on a phone a card is 80% of the screen, and the next one shows beside it", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "from a tablet up 4:3 fits");
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  const [first, second] = await cards(page).evaluateAll((all) =>
+    all.slice(0, 2).map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(Math.abs(first!.width - width * 0.8)).toBeLessThan(1);
+  // One gap between them, and 80% and a gap leave the rest of the screen to
+  // the next card.
+  expect(second!.left - first!.right).toBeLessThan(10);
+  expect(first!.width + 10).toBeLessThan(width);
 });
 
 test.describe("the hand on the strip", () => {
@@ -835,19 +859,15 @@ test.describe("keyboard", () => {
     }
   });
 
-  test("every card Tab reaches is brought on screen, and the strip never scrolls", async ({
+  test("every card Tab reaches is brought fully on screen, and the strip never scrolls", async ({
     page,
   }) => {
     // Found 2026-10-28: the browser half-revealed off-screen cards by
     // scrolling the clipped strip and left the offset behind.
     //
-    // Since the whole card became its link (2026-12-13), a card wider than
-    // a phone's screen (437px on Galaxy S24's 360) cannot be wholly on
-    // screen. It comes in as the reveal's own rule says, its start edge at
-    // the gutter (or the screen's edge, for the first card, at the start of
-    // the pass), and its tag, in its middle under focus, is wholly on
-    // screen. WCAG 2.4.11 (AA, the target) asks that focus not be wholly
-    // hidden; 2.4.12, all of it, is AAA and not adopted (CLAUDE.md).
+    // The whole card is the focused link (2026-12-13), so every card has to
+    // fit the screen: on a phone it is 80% of it, where 4:3 came to more
+    // (437px on Galaxy S24's 360, which failed this on CI).
     test.skip(
       test.info().project.name === "iPhone 17",
       "WebKit emulation does not scroll Tab focus into view (focus-visible.spec.ts)",
@@ -862,14 +882,8 @@ test.describe("keyboard", () => {
         .poll(
           () =>
             page.evaluate((w) => {
-              const card = document.activeElement!.getBoundingClientRect();
-              const tag = document.activeElement!.querySelector("[data-tag]")!;
-              const t = tag.getBoundingClientRect();
-              const shown =
-                card.width <= w
-                  ? card.left >= 0 && card.right <= w
-                  : card.left >= 0 && card.left <= 16.5 && t.left >= 0 && t.right <= w;
-              return shown ? "on screen" : `${card.left}..${card.right}, tag ${t.left}..${t.right}`;
+              const b = document.activeElement!.getBoundingClientRect();
+              return b.left >= 0 && b.right <= w ? "on screen" : `${b.left}..${b.right}`;
             }, width),
           { message: `card ${i}` },
         )
@@ -1052,9 +1066,10 @@ test.describe("the loop", () => {
     expect(Math.abs(gap - 8)).toBeLessThan(1);
   });
 
-  test("a card is 4:3, as the strip's height comes to", async ({ page }) => {
+  test("a card is 4:3, as the strip's height comes to, or 80% of the strip", async ({ page }) => {
     const box = (await cards(page).first().boundingBox())!;
-    expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.01);
+    const stripBox = (await strip(page).boundingBox())!;
+    expect(Math.abs(box.width - cardWidth(stripBox))).toBeLessThan(1);
   });
 
   test("the two copies are exactly one copy's width apart", async ({ page }) => {
