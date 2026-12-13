@@ -276,6 +276,38 @@ test.describe("the launcher", () => {
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
+  // The box lives in the layout, so a soft navigation keeps it: it must find
+  // the hero's pause button on the page it arrives at, and let it go again on
+  // the way out, or it would stay out of reach on one page or the other.
+  test("finds the pause button after a soft navigation home, and lets it go on the way out", async ({
+    page,
+  }) => {
+    await withConsentDecided(page);
+    await visit(page, MONDAY_MORNING, "/about");
+    const region = page.getByRole("complementary", { name: en.region });
+    const button = launcher(page, en.online(ALIAS));
+    await expect(button).toBeVisible();
+    await page.evaluate(() => Object.assign(window, { __sameDocument: true }));
+
+    await page.locator("footer").getByRole("link", { name: "Smarthaus, home" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(region).toHaveAttribute("inert");
+    await expect(button).toBeHidden();
+    await page.locator("[data-hero] [data-pause]").evaluate((pause) => {
+      scrollTo({ top: pause.getBoundingClientRect().bottom + scrollY + 1, behavior: "instant" });
+    });
+    await expect(button).toBeVisible();
+    await expect(region).not.toHaveAttribute("inert");
+
+    await page.locator("footer").getByRole("link", { name: "About", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/about$/);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(button).toBeVisible();
+    await expect(region).not.toHaveAttribute("inert");
+    // Still the same document, so both were soft navigations, not loads.
+    expect(await page.evaluate(() => "__sameDocument" in window)).toBe(true);
+  });
+
   test("dots a reply the visitor has not seen", async ({ page }) => {
     await fakeChat(page, MONDAY_MORNING, [
       user("u1", "Hello", MONDAY_MORNING.getTime() - 2 * MINUTE),
