@@ -97,6 +97,9 @@ test("no element on the homepage uses any cursor but a dot, but the cards' tags"
 });
 
 test("over the hero's cards there is no cursor, and nowhere else", async ({ page }) => {
+  // StripControls sets data-hand once hydrated; before that nothing moves
+  // the tag, so the dot rightly stays. Read only after it is set.
+  await expect(page.locator("[data-hero-strip]")).toHaveAttribute("data-hand", "");
   const cursors = await page
     .locator(TAG_LINKS)
     .evaluateAll((links) => links.map((link) => getComputedStyle(link).cursor));
