@@ -87,7 +87,7 @@ describe("the console lines a test may hear", () => {
   it("let through another page's files, fetched ahead, with or without an address", () => {
     for (const file of [
       "/hero/glass/ground.webp",
-      "/hero/brands/tis.png",
+      "/hero/brands/tis.svg",
       "/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2",
       "/_next/static/chunks/3-_9vkpn9gian.css",
       "/_next/image?url=%2Fa.png&w=1080&q=75",

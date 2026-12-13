@@ -27,11 +27,10 @@ export const SITE_VIEWPORT: Viewport = {
 
 /**
  * What the card shows, as a picture: the mark and wordmark, the ground, and
- * the lines written on it. The tagline is on the card, so it stays here until
- * the card is drawn again without it (2.1.0, the design review).
+ * the lines written on it. Redraw the card and this changes with it.
  */
 export const OG_IMAGE_ALT =
-  'The Smarthaus wordmark under its dome mark on dark bronze curves, with the lines "Smarter living for a brighter tomorrow" and "Home Automation by Maple Technologies Security Systems LLC", www.smarthaus.ae and Dubai, U.A.E.';
+  'The Smarthaus wordmark under its dome mark on dark bronze curves, with the lines "One team for everything that runs your home" and "Home Automation by Maple Technologies Security Systems LLC", www.smarthaus.ae and Dubai, U.A.E.';
 
 /**
  * Both cards, landscape first. Declared here rather than by the

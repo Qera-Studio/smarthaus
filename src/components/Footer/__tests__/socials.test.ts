@@ -12,7 +12,7 @@ import { SOCIAL_ICONS } from "../socials";
 // here, as the footer joins them. The seed is what the ci dataset holds.
 const SOCIALS = SITE_SETTINGS.socials.map((social) => ({
   ...social,
-  ...(SOCIAL_ICONS[social.id] as { path?: string; src?: string }),
+  ...SOCIAL_ICONS[social.id],
 }));
 
 const SUFFIX = " (profile coming soon)";
@@ -51,11 +51,8 @@ describe("footer socials", () => {
     for (const social of SOCIALS) expect(new URL(social.href).protocol).toBe("https:");
   });
 
-  it("gives every icon a non-empty path or a logo file", () => {
-    for (const social of SOCIALS) {
-      if (social.src) expect(social.src).toMatch(/^\/[\w-]+\.svg$/);
-      else expect(social.path?.trim()).toMatch(/^M/);
-    }
+  it("gives every icon a non-empty path, drawn in the chip's ink", () => {
+    for (const social of SOCIALS) expect(social.path.trim()).toMatch(/^M/);
   });
 
   it("keeps WhatsApp live: it is the one real channel", () => {
@@ -65,19 +62,28 @@ describe("footer socials", () => {
     expect(whatsapp.label).toBe("Smarthaus on WhatsApp");
   });
 
-  it("draws WhatsApp with the official logo file, which exists", () => {
+  it("draws WhatsApp as its official one-colour glyph: the ring and handset of its logo file", () => {
+    // The file's three paths are the green bubble, its ring and the handset;
+    // the glyph is the last two, so it is WhatsApp's shape, not a stand-in.
     const whatsapp = SOCIALS.find((social) => social.id === "whatsapp")!;
-    expect(whatsapp.src).toBe("/whatsapp.svg");
     const svg = readFileSync(join(process.cwd(), "public", "whatsapp.svg"), "utf8");
-    // The green bubble, not a stand-in shape.
-    expect(svg).toMatch(/<svg[\s>]/);
-    expect(svg).toContain("#1FAF38");
+    const paths = [...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
+    expect(paths).toHaveLength(3);
+    expect(whatsapp.path).toBe(`${paths[1]} ${paths[2]}`);
   });
 
-  it("gives a logo file only to a real profile, never a placeholder", () => {
-    // A real brand mark on a link to a platform's home page would pass it off
-    // as the Smarthaus profile.
-    for (const social of pending) expect(social.src).toBeUndefined();
+  it("draws WhatsApp's glyph 20 in 24, as the other marks are drawn", () => {
+    // The glyph's extent, measured in Chrome (getBBox): its tail dips under
+    // the 128 grid, so the longer side is the height.
+    const glyph = { width: 128, height: 128.574 };
+    const [x, y, w, h] = SOCIAL_ICONS.whatsapp.viewBox!.split(" ").map(Number);
+    expect(w).toBeCloseTo((glyph.height * 24) / 20, 3);
+    expect(h).toBe(w);
+    // Centred: as much margin before the glyph as after it, both ways.
+    expect(x).toBeCloseTo(-(w! - glyph.width) / 2, 3);
+    expect(y).toBeCloseTo(-(w! - glyph.height) / 2, 3);
+    for (const social of SOCIALS.filter((s) => s.id !== "whatsapp"))
+      expect(SOCIAL_ICONS[social.id].viewBox).toBeUndefined();
   });
 
   it("still has one placeholder profile, X; this fails when it lands", () => {

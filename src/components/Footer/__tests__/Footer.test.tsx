@@ -14,7 +14,7 @@ jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
 // here, as the footer joins them. The seed is what the ci dataset holds.
 const SOCIALS = SITE_SETTINGS.socials.map((social) => ({
   ...social,
-  ...(SOCIAL_ICONS[social.id] as { path?: string; src?: string }),
+  ...SOCIAL_ICONS[social.id],
 }));
 
 beforeEach(async () => {
@@ -82,41 +82,14 @@ describe("Footer", () => {
     expect(screen.getByText("Monday to Saturday, 9am to 6pm")).toBeInTheDocument();
   });
 
-  it("draws WhatsApp as its full-colour logo and the rest in the chip's ink", async () => {
-    // The official logo file (2026-10-03): its colours are the mark. The
-    // placeholders stay currentColor paths until their real marks land.
-    const icon = (label: string) =>
-      screen.getByRole("link", { name: label + NEW_TAB }).querySelector("img, svg")!;
-    expect(icon("Smarthaus on WhatsApp")).toHaveAttribute("src", "/whatsapp.svg");
-    for (const social of SOCIALS.filter((s) => s.id !== "whatsapp")) {
-      expect(icon(social.label).tagName.toLowerCase()).toBe("svg");
-      expect(icon(social.label).querySelector("path")).toHaveAttribute("d", social.path);
-    }
-  });
-
-  it("sizes the logo file at the chip's 16px and loads it lazily", async () => {
-    // Unsized, Lighthouse flagged it; eager, React preloaded it in the head
-    // of every page, from the footer (2026-12-04).
-    const logo = screen
-      .getByRole("link", { name: "Smarthaus on WhatsApp" + NEW_TAB })
-      .querySelector("img")!;
-    expect(logo).toHaveAttribute("width", "16");
-    expect(logo).toHaveAttribute("height", "16");
-    expect(logo).toHaveAttribute("loading", "lazy");
-  });
-
-  it("names the logo file, and hides the drawn paths, under the link's own label", async () => {
-    // The logo file is a picture, so it says what it is (no picture is
-    // decoration, 2026-12-03); the paths are drawn glyphs. The link's label
-    // names the platform either way.
+  it("draws every mark in the chip's ink, WhatsApp's too, hidden under the link's own label", async () => {
+    // WhatsApp's full-colour logo went for its one-colour glyph (2026-12-13).
     for (const social of SOCIALS) {
       const link = screen.getByRole("link", { name: social.label + NEW_TAB });
-      const img = link.querySelector("img");
-      if (img) {
-        expect(img).toHaveAttribute("alt", social.label);
-        continue;
-      }
-      const svg = link.querySelector("svg");
+      expect(link.querySelector("img")).toBeNull();
+      const svg = link.querySelector("svg")!;
+      expect(svg.querySelector("path")).toHaveAttribute("d", social.path);
+      expect(svg).toHaveAttribute("viewBox", social.viewBox ?? "0 0 24 24");
       expect(svg).toHaveAttribute("aria-hidden", "true");
       expect(svg).toHaveAttribute("focusable", "false");
     }

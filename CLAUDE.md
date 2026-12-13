@@ -78,7 +78,7 @@ Name the actual thing: "as-built drawings and two handover sessions", not "we go
 
 **Typography:** Manrope (Google Fonts, variable, 200–800 weight). Geometric sans — confident and precise. Medium (500) for every heading, set by `heading($role)` (Shivanshu, 2026-12-12), regular (400) for body. Reference zone: premium property developers and architecture practices — generous spacing, confident hierarchy.
 
-**Photography:** No client photography exists yet. The site launches with the pre-rendered Blender hero and stock/AI-generated lifestyle imagery. All imagery must feel residential Dubai — not Scandinavian, not American suburban. Warm light, natural materials, architectural scale.
+**Photography:** No client photography exists and none will be sourced. Every picture is an AI image generated for Smarthaus and approved by the client, the only option (Shivanshu, 2026-12-13): no stock, licensed or not, and no other source. All imagery must feel residential Dubai — not Scandinavian, not American suburban. Warm light, natural materials, architectural scale.
 
 **Elements feel embedded and architectural, not floating or decorative.** The logo is a dome-and-converging-strands mark — a Middle Eastern home, merged wiring, unified automation.
 

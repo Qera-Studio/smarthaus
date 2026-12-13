@@ -43,8 +43,9 @@ $mission-travel: 10%;
         animation-name: about-mission-parallax;
         animation-timing-function: linear;
         animation-fill-mode: both;
-        // The page's fixed room, not its scroll padding: see globals.scss.
-        animation-timeline: view(block var(--room-start) var(--room-end));
+        // Zero inset, the screen's own edges: the default is the scroll padding,
+        // which moves (globals.scss), and the fixed room shifted it by the nav.
+        animation-timeline: view(block 0px);
         animation-range: cover;
       }
     }

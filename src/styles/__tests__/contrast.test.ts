@@ -67,6 +67,36 @@ describe("text on the canvas (4.5:1)", () => {
   });
 });
 
+describe("the figures' line while it fills (3:1, large text)", () => {
+  // Each character waits faint and fills to full as the line rises
+  // (Stats.module.scss). Faint is held to the large text minimum, which its
+  // smallest size, the h2's 24px floor, qualifies for (Shivanshu, 2026-12-13).
+  const stats = readFileSync(join(process.cwd(), "src/components/Stats/Stats.module.scss"), "utf8");
+  const faint = Number(stats.match(/opacity: clamp\(\s*([\d.]+),/)?.[1]);
+  const over = (alpha: number) => {
+    const [ink, ground] = [token("--color-text-primary"), token("--color-bg-canvas")];
+    const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+    const mixed = [1, 3, 5].map((i) =>
+      Math.round(alpha * channel(ink, i) + (1 - alpha) * channel(ground, i)),
+    );
+    return ratio(`#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`, ground);
+  };
+
+  it("is large text at its smallest: the h2's floor is 24px", () => {
+    expect(scss).toMatch(/--type-h2: clamp\(#\{\$font-size-xl\},/);
+    expect(scss).toMatch(/^\$font-size-xl: 1\.5rem;/m);
+  });
+
+  it("clears 3:1 at its faintest, at 3.5:1", () => {
+    expect(faint).toBe(0.5);
+    expect(over(faint)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("failed at the 25% first asked for, 1.7:1", () => {
+    expect(over(0.25)).toBeLessThan(3);
+  });
+});
+
 describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
   const canvas = token("--color-bg-canvas");
 
@@ -95,17 +125,44 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
   });
 });
 
-describe("the footer's Ask your AI marks (3:1, WCAG 1.4.11)", () => {
+describe("the light glass, dark ink over a photograph (4.5:1)", () => {
+  // The hero cards' tag and, on a solution page, the plate under the nav's
+  // links. Its worst backdrop is black, where the tint alone is the ground.
+  // Browsers blend in sRGB, channel by channel, not in linear light.
+  const [, step, alpha] = scss.match(/--glass-light: #\{rgba\(\$brown-(\d+), ([\d.]+)\)\};/) ?? [];
+  const overBlack = (hex: string, a: number) =>
+    `#${[1, 3, 5]
+      .map((i) => Math.round(a * parseInt(hex.slice(i, i + 2), 16)))
+      .map((c) => c.toString(16).padStart(2, "0"))
+      .join("")}`;
+
+  it("is linen, brown-100, at 65%", () => {
+    expect([step, Number(alpha)]).toEqual(["100", 0.65]);
+  });
+
+  it("holds brown-900 at 6.5:1 over black", () => {
+    const ratioOverBlack = ratio(token("--color-text-primary"), overBlack(brown["100"]!, 0.65));
+    expect(ratioOverBlack).toBeGreaterThanOrEqual(4.5);
+    expect(ratioOverBlack).toBeCloseTo(6.49, 1);
+  });
+
+  it("replaced the brown glass at 55%, 2.9:1 there", () => {
+    expect(ratio(token("--color-text-primary"), overBlack(brown["300"]!, 0.55))).toBeLessThan(3);
+  });
+});
+
+describe("the footer's chips, socials and assistants alike (3:1, WCAG 1.4.11)", () => {
   // One ink for each mark and its square edge, the headings' (Shivanshu,
-  // 2026-12-12, after brown-600 and brown-200 the same day): the mark is all
-  // that says which assistant a link opens, and the edge all that shows where
-  // to press, so both are held to 3:1 on the footer's ground, and the mark to
-  // 3:1 on the filled square a pointer or focus gives it.
+  // 2026-12-12, after brown-600 and brown-200 the same day; the socials too
+  // since 2026-12-13): the mark is all that says where a link goes, and the
+  // edge all that shows where to press, so both are held to 3:1 on the
+  // footer's ground, and the mark to 3:1 on the filled square a pointer or
+  // focus gives it.
   const footer = readFileSync(
     join(process.cwd(), "src/components/Footer/Footer.module.scss"),
     "utf8",
   );
-  const chip = footer.slice(footer.indexOf(".askChip {"));
+  const chip = footer.slice(footer.indexOf("  .chip {"));
   const rest = chip.slice(0, chip.indexOf("&:hover"));
   const lit = chip.slice(chip.indexOf("&:hover"), chip.indexOf("}", chip.indexOf("&:hover")));
   const ink = token("--footer-ink", footer);

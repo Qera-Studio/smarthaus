@@ -1758,6 +1758,19 @@
       --nav-ink: var(--color-text-inverse);
     }
 
+    // The links keep the dark ink, and Solutions and Packages lie on the
+    // picture, where they read at 1.0 to 3.8:1 (2026-12-13). So the row
+    // stands on a plate of the light glass, which holds the ink at 6.5:1 over
+    // black and all but vanishes on the page's own ground (Shivanshu,
+    // 2026-12-13). A tint and a ring of it, not padding, so the row measures
+    // as it always does (measure.ts), and no backdrop-filter: that would make
+    // the list the Solutions panel's containing block, which hangs from the
+    // header. It goes with the picture's reach, once the bar is glass.
+    :where(:root:has([data-solution-picture])) .nav:not([data-stuck]) .list {
+      background-color: var(--glass-light);
+      box-shadow: 0 0 0 $space-3 var(--glass-light);
+    }
+
     :global(html[data-solution-opening]) .logo {
       transition-property: color;
       transition-duration: calc(var(--solution-open) * 0.4);

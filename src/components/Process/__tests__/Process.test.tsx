@@ -10,8 +10,10 @@ const PROCESS_PAGES = HOME_PAGE.process.pages;
 
 const dir = join(__dirname, "..");
 
+/** The sheets: the section's own list's items, not the intro's index. */
 function sheets() {
-  return within(screen.getByRole("list")).getAllByRole("listitem");
+  const list = screen.getByRole("heading", { level: 2 }).closest("section")!.querySelector("ol")!;
+  return Array.from(list.children) as HTMLElement[];
 }
 
 describe("Process", () => {
@@ -38,6 +40,37 @@ describe("Process", () => {
     steps.forEach((sheet, index) => {
       expect(within(sheet).queryByRole("heading", { level: 2 })).toBeNull();
       expect(within(sheet).getByText(`Step ${PROCESS_PAGES[index + 1]!.step}`)).toBeInTheDocument();
+    });
+  });
+
+  describe("the intro's index of the steps (design review, 2026-11-17)", () => {
+    const index = () => within(sheets()[0]!).getByRole("list");
+
+    it("lists the five steps the intro introduces, in order", async () => {
+      await renderServer(<Process />);
+      const steps = PROCESS_PAGES.slice(1);
+      expect(steps).toHaveLength(5);
+      const rows = within(index()).getAllByRole("listitem");
+      expect(rows.map((row) => row.textContent)).toEqual(
+        steps.map((step) => `${step.step}${step.title}${step.duration}`),
+      );
+    });
+
+    it("is on the intro alone, and adds no heading to the outline", async () => {
+      await renderServer(<Process />);
+      sheets()
+        .slice(1)
+        .forEach((sheet) => expect(within(sheet).queryByRole("list")).toBeNull());
+      expect(within(index()).queryAllByRole("heading")).toHaveLength(0);
+    });
+
+    const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
+
+    it("is drawn from lg only, beside the copy, so a phone's sheet still fits one screen", () => {
+      expect(scss).toMatch(
+        /\.index \{\s*display: none;[\s\S]*?@include bp-lg \{\s*display: block;/,
+      );
+      expect(scss).toMatch(/\.intro \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
     });
   });
 
@@ -111,7 +144,8 @@ describe("the stack's mechanism", () => {
     });
 
     it("runs on each frame's own way onto the screen", async () => {
-      expect(stack()).toMatch(/animation-timeline:\s*view\(\)/);
+      // On the screen's own edges, never the scroll padding (globals.scss).
+      expect(stack()).toMatch(/animation-timeline:\s*view\(block 0px\);/);
       expect(stack()).toMatch(/animation-range:\s*entry 0% entry 100svh/);
       expect(stack()).toMatch(/animation-timing-function:\s*linear/);
     });

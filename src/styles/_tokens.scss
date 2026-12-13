@@ -137,6 +137,11 @@
   // it was on the denser panel and read as speckle sitting over the content
   // rather than as the pane's own finish.
   --glass-noise-opacity: 0.3;
+  // The light glass, for dark ink over a photograph: linen at 65%. Browsers
+  // blend in sRGB, so over black, its worst backdrop, brown-900 ink reads at
+  // 6.5:1 (src/styles/__tests__/contrast.test.ts); the brown glass above
+  // needs 80% for 4.5:1 and reads as a tan block (2026-12-13).
+  --glass-light: #{rgba($brown-100, 0.65)};
   --glass-noise: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="140" height="140" filter="url(%23n)"/></svg>');
   // Text on glass. Dark, and the same semantics the canvas uses — the tint is
   // light enough that there is no separate inverse scale to keep in step.

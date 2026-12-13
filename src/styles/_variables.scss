@@ -84,13 +84,19 @@ $shadow-xl: 0 16px 48px rgba(20, 17, 14, 0.16);
 //
 // WHY 0.25, AND THE TRIPWIRE THAT COMES WITH IT
 //
-// brown-900 ink on brown-300 glass, composited in LINEAR light:
+// brown-900 ink on brown-300 glass, blended as browsers blend, channel by
+// channel in sRGB (mid-tone is #777; corrected 2026-12-13, when the table's
+// linear-light sums had put 0.55 at 4.78 over black):
 //
 //   alpha   canvas    white   mid-tone   black
-//   0.55    11.39    12.84      6.05     4.78   safe everywhere
-//   0.35    12.92    15.01      5.88     3.37
-//   0.25    13.68    16.10      5.56     2.66   <- here
-//   0.20    14.06    16.64      5.40     2.31
+//   0.55    11.56    12.06      6.02     2.85
+//   0.35    13.46    14.32      5.29     1.68
+//   0.25    14.45    15.50      4.97     1.31   <- here
+//   0.20    15.09    16.18      4.81     1.18
+//
+// So no alpha of this tint that still reads as glass clears 4.5:1 over black
+// (0.8 does, as a tan block). Dark ink over a photograph stands on the light
+// glass instead, linen at 65% (--glass-light, _tokens.scss).
 //
 // Counter-intuitively a LOWER alpha reads better on the light canvas: less
 // tint means less is interposed between dark ink and a light ground. The cost
@@ -105,8 +111,8 @@ $shadow-xl: 0 16px 48px rgba(20, 17, 14, 0.16);
 // if it fails give the hero section its own --glass-alpha rather than raising
 // this one — the light pages do not need it.
 //
-// Re-run the maths before touching this: composite luminance is
-// alpha * tint + (1 - alpha) * backdrop, in LINEAR light. The worst case is
+// Re-run the maths before touching this: each composite channel is
+// alpha * tint + (1 - alpha) * backdrop, in sRGB values. The worst case is
 // the DARKEST backdrop, because the tint is light — the inverse of the
 // old dark-tint rule, which is exactly the sort of thing that gets missed.
 

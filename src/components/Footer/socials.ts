@@ -5,16 +5,15 @@
  *
  * Icon geometry is inline rather than in public/ so it inherits currentColor,
  * the same reasoning as the Logo component. All paths are authored on a 24x24
- * viewBox. PLACEHOLDER GEOMETRY, except WhatsApp, which is the official
- * full-colour logo as a file: its green bubble and white handset are the
- * mark, so it is not recoloured to the chip's ink. Replace each `path` with
- * the real brand glyph before launch. TikTok and Snapchat are the real glyphs,
- * from Shivanshu's files (2026-12-12), drawn in the chip's ink like the rest
- * and scaled to the 20 in 24 the others draw on (his files fill all 24).
- *
- * WhatsApp's green is under 3:1 on the bone chip, 1.4.11's floor, which its
- * exception for logos allows: a brand mark recoloured to pass is no longer the
- * brand mark (Shivanshu's file, 2026-10-03).
+ * viewBox, but WhatsApp's. PLACEHOLDER GEOMETRY, except three: TikTok and
+ * Snapchat are the real glyphs, from Shivanshu's files (2026-12-12), scaled to
+ * the 20 in 24 the others draw on (his files fill all 24); and WhatsApp is its
+ * official one-colour glyph, the bubble's ring and the handset from its logo
+ * file (public/whatsapp.svg), drawn 20 in 24 and centred on the glyph itself,
+ * 128 by 128.574 (the bubble's tail dips under the logo's 128 grid). Its
+ * full-colour logo in a light chip read as a template beside the rest (design
+ * review, 2026-11-17), so since 2026-12-13 every mark is in the chip's ink.
+ * Replace each placeholder `path` with the real brand glyph.
  *
  * A profile not live yet is marked pending in the Studio, and its accessible
  * name must say "(profile coming soon)" while it is: the link lands on the
@@ -24,10 +23,17 @@
  */
 import type { SocialPlatform } from "../../sanity/types";
 
-export type SocialIcon = { readonly path: string } | { readonly src: string };
+export type SocialIcon = {
+  readonly path: string;
+  /** Where the path is not on the 24 grid: WhatsApp's 128, 20 in 24. */
+  readonly viewBox?: string;
+};
 
 export const SOCIAL_ICONS: Readonly<Record<SocialPlatform, SocialIcon>> = {
-  whatsapp: { src: "/whatsapp.svg" },
+  whatsapp: {
+    viewBox: "-13.1444 -12.8574 154.2888 154.2888",
+    path: "M0.535 63.708C0.5315 74.9365 3.465 85.898 9.042 95.56L0 128.574L33.7855 119.715C43.0945 124.79 53.5755 127.466 64.2405 127.47H64.268C99.392 127.47 127.985 98.8865 128 63.759C128.006 46.735 121.382 30.7265 109.35 18.684C97.3165 6.643 81.3165 0.007 64.268 0C29.138 0 0.549 28.58 0.535 63.708ZM20.6555 93.896L19.394 91.8935C14.091 83.4615 11.292 73.7175 11.296 63.712C11.307 34.5145 35.069 10.76 64.288 10.76C78.438 10.766 91.736 16.282 101.738 26.29C111.739 36.299 117.243 49.604 117.24 63.755C117.227 92.9525 93.464 116.71 64.268 116.71H64.247C54.7405 116.705 45.417 114.152 37.286 109.327L35.351 108.18L15.302 113.437L20.6555 93.896Z M48.3378 37.074C47.1448 34.4225 45.8893 34.369 44.7548 34.3225C43.8258 34.2825 42.7638 34.2855 41.7028 34.2855C40.6408 34.2855 38.9153 34.685 37.4568 36.2775C35.9968 37.8715 31.8828 41.7235 31.8828 49.558C31.8828 57.3925 37.5893 64.9645 38.3848 66.028C39.1813 67.0895 49.4013 83.6814 65.5873 90.0644C79.0393 95.3689 81.7768 94.3139 84.6963 94.0479C87.6163 93.7829 94.1183 90.197 95.4448 86.4785C96.7723 82.7605 96.7723 79.5735 96.3743 78.9075C95.9763 78.244 94.9143 77.8454 93.3218 77.0494C91.7293 76.2534 83.8998 72.4005 82.4403 71.869C80.9803 71.338 79.9188 71.073 78.8568 72.6675C77.7948 74.2595 74.7453 77.8455 73.8158 78.9075C72.8873 79.972 71.9578 80.1044 70.3658 79.3079C68.7723 78.5089 63.6438 76.8294 57.5593 71.4049C52.8253 67.1839 49.6293 61.9715 48.7003 60.377C47.7713 58.785 48.6008 57.922 49.3993 57.1285C50.1148 56.415 50.9923 55.269 51.7893 54.3395C52.5833 53.4095 52.8483 52.746 53.3793 51.684C53.9108 50.621 53.6448 49.691 53.2473 48.8945C52.8483 48.098 49.7538 40.2225 48.3378 37.074Z",
+  },
   instagram: {
     path: "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm5 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm5.5-3a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z",
   },

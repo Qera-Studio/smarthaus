@@ -238,8 +238,7 @@ test("sets each figure larger than the section's title", async ({ page }) => {
 });
 
 test("is accessible, and fits the screen", async ({ page }) => {
-  // Once the line has filled: at 25% it is faint by design, and every page
-  // scan leaves a character not yet full to this one (STATS_LINE_FILLING).
+  // Once the line has filled, so the scan reads it at its own ink.
   await place(page, 0.6);
   await expect(statement(page).locator("span").last()).toHaveCSS("opacity", "1");
   await expectAccessible(page, { include: "[data-stats]" });
@@ -283,20 +282,20 @@ test.describe("the line beside the title", () => {
     const timelines = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
     test.skip(!timelines, "no scroll timelines in this engine: the line is simply whole");
     await place(page, 0.05);
-    expect(new Set(await opacities(page))).toEqual(new Set([0.25]));
+    expect(new Set(await opacities(page))).toEqual(new Set([0.5]));
 
     // Half way: the start filled, the end still faint, never ahead of itself.
     await place(page, 0.3);
     const half = await opacities(page);
     expect(half[0]).toBe(1);
-    expect(half.at(-1)).toBe(0.25);
+    expect(half.at(-1)).toBe(0.5);
     expect([...half].sort((x, y) => y - x)).toEqual(half);
 
     await place(page, 0.6);
     expect(new Set(await opacities(page))).toEqual(new Set([1]));
     // And back again on the way up.
     await place(page, 0.05);
-    expect((await opacities(page))[0]).toBe(0.25);
+    expect((await opacities(page))[0]).toBe(0.5);
   });
 
   test("is accessible in Arabic once filled, a word to a span, which axe measures", async ({

@@ -46,6 +46,9 @@ export async function Process() {
                 </h2>
               ) : undefined
             }
+            // The intro lists the five steps it introduces, from lg, beside
+            // its copy: the half it left empty (design review, 2026-11-17).
+            steps={index === 0 ? process.pages.slice(1) : undefined}
           />
         ))}
       </ol>

@@ -219,26 +219,12 @@ describe("HomeHero.module.scss", () => {
       expect(css).toMatch(/\.tag::before\s*\{[^}]*background-image:\s*var\(--glass-noise\)/);
     });
 
-    // The ink is the glass's own, brown-900, and the tint brown-300 (the
-    // tokens). Over a black photograph the tint alone lifts the ground, so
-    // its alpha is the floor: composited in linear light, as _variables.scss
-    // sums it.
-    test("is tinted enough that its words pass 4.5:1 over a black photograph", () => {
-      const alpha = Number(
-        css.match(
-          /\.tag\s*\{\s*background-color:\s*rgb\(var\(--glass-tint\)\s*\/\s*([\d.]+)\)/,
-        )?.[1],
-      );
-      expect(alpha).toBe(0.55);
-      const linear = (c: number) => {
-        const v = c / 255;
-        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-      };
-      const luminance = ([r, g, b]: number[]) =>
-        0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
-      const ground = alpha * luminance([196, 163, 125]);
-      const ratio = (ground + 0.05) / (luminance([20, 17, 14]) + 0.05);
-      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    // The ink is the glass's own, brown-900. Over a black photograph the tint
+    // alone lifts the ground, so the tint is the light glass, which
+    // contrast.test.ts holds to 4.5:1 there as browsers blend (in sRGB).
+    test("is the light glass, so its words pass 4.5:1 over a black photograph", () => {
+      expect(css).toMatch(/\.tag\s*\{\s*background-color:\s*var\(--glass-light\)/);
+      expect(css).not.toMatch(/\.tag\s*\{\s*background-color:\s*rgb\(var\(--glass-tint\)/);
     });
 
     test("blurs less than the site's glass, to stay light on the photograph", () => {

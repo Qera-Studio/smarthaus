@@ -86,16 +86,21 @@ test("puts all four tiers on one row at desktop width", async ({ page }) => {
   expect(new Set(tops).size).toBe(1);
 });
 
-// The Elevate card's swirl, as WebP: 2KB where the PNG it replaced was 97KB,
-// fetched at once from far down the homepage (2026-12-04).
-test("paints the Elevate card's swirl from a 2KB WebP", async ({ page }) => {
+// The Elevate card's ground is plain linen with a hairline edge (2026-12-13):
+// its blurred swirl read as a stray light patch, so it went, file and all.
+test("draws the Elevate card on plain linen, with nothing painted behind its words", async ({
+  page,
+}) => {
   const card = pricing(page).locator('[data-tone="image"]');
-  const ground = await card.evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(ground).toMatch(/\/hero\/pricing\/connectedPricingBg\.webp"\)$/);
-  const file = await page.request.get("/hero/pricing/connectedPricingBg.webp");
-  expect(file.status()).toBe(200);
-  expect(file.headers()["content-type"]).toBe("image/webp");
-  expect((await file.body()).length).toBeLessThan(4_000);
+  const [image, ground, before] = await card.evaluate((el) => [
+    getComputedStyle(el).backgroundImage,
+    getComputedStyle(el).backgroundColor,
+    getComputedStyle(el, "::before").content,
+  ]);
+  expect(image).toBe("none");
+  expect(ground).toBe("rgb(240, 233, 221)");
+  expect(before).toBe("none");
+  expect((await page.request.get("/hero/pricing/connectedPricingBg.webp")).status()).toBe(404);
 });
 
 /**
@@ -109,10 +114,9 @@ test("does not introduce a horizontal scrollbar", async ({ page }) => {
 });
 
 /**
- * The gate that matters. The Elevate card puts brown-900 text over a rendered
- * swirl behind a bone scrim, and 4.5:1 body contrast is an Accessibility System
- * [Floor]. axe reads the composited pixels, so this catches a scrim that is too
- * light in a way reading the stylesheet cannot.
+ * The gate that matters: 4.5:1 body contrast is an Accessibility System
+ * [Floor], on each of the four cards' grounds. axe reads the composited
+ * pixels, which reading the stylesheet cannot.
  */
 test("passes axe with no violations", async ({ page }) => {
   await pricing(page).scrollIntoViewIfNeeded();

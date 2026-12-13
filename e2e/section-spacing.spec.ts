@@ -61,7 +61,7 @@ test("stands the framed standards section 64px clear of its neighbours", async (
 test("draws the process sheets square, as every surface on the site is", async ({ page }) => {
   await page.goto("/");
   const radii = await page
-    .locator("[data-process] ol > li")
+    .locator("[data-process] > ol > li")
     .evaluateAll((all) =>
       all.map((el) => [
         getComputedStyle(el).borderTopLeftRadius,

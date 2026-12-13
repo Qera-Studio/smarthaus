@@ -41,11 +41,14 @@ export function ProcessPage({
   page,
   label,
   stepLabel,
+  steps,
 }: {
   page: ProcessPageData;
   label?: ReactNode;
   /** The word before the step number: "Step". */
   stepLabel: string;
+  /** On the intro: the steps that follow, listed by number, name and time. */
+  steps?: readonly ProcessPageData[];
 }) {
   return (
     <li
@@ -70,6 +73,18 @@ export function ProcessPage({
         ))}
         <p className={styles.duration}>{page.duration}</p>
       </div>
+
+      {steps && (
+        <ol className={styles.index}>
+          {steps.map((step) => (
+            <li key={step.id} className={styles.indexStep}>
+              <span className={styles.indexNumber}>{step.step}</span>
+              <span className={styles.indexTitle}>{step.title}</span>
+              <span className={styles.indexDuration}>{step.duration}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       {page.images.map((image, index) => (
         <div
