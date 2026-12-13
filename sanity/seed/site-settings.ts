@@ -73,18 +73,12 @@ export const SITE_SETTINGS: SiteSettings = {
     {
       id: "instagram",
       label: "Smarthaus on Instagram",
-      href: "https://www.instagram.com/smarthaus.dxb/",
+      href: "https://www.instagram.com/smarthaus_dxb/",
     },
     {
       id: "facebook",
       label: "Smarthaus on Facebook",
       href: "https://www.facebook.com/profile.php?id=61596663210810",
-    },
-    {
-      id: "x",
-      label: "Smarthaus on X (profile coming soon)",
-      href: "https://x.com/",
-      pending: true,
     },
     {
       id: "linkedin",

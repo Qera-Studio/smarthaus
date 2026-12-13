@@ -50,7 +50,7 @@ test("each footer social chip is a 44px target that does not overlap its neighbo
 }) => {
   await page.goto("/contact");
   const chips = page.locator("footer").getByRole("link", { name: /^Smarthaus on / });
-  await expect(chips).toHaveCount(7);
+  await expect(chips).toHaveCount(6);
   for (const chip of await chips.all()) {
     const label = await chip.getAttribute("aria-label");
     expect(await tapArea(chip), label!).toEqual([true, true, true, true]);

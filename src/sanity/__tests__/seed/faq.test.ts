@@ -1,4 +1,5 @@
 import { FAQ_PAGE } from "../../../../sanity/seed/faq-page";
+import ARABIC from "../../../../sanity/seed/ar/faqPage.json";
 import { plainAnswer } from "../../../components/Faq/FaqAccordion";
 import { FAQ_DATA_BUDGET, faqDataSize } from "../../../lib/faq-data";
 
@@ -49,6 +50,33 @@ describe("FAQ content", () => {
       /(first|one) year of (Standard|Premium) Care|Care is included/i.test(entry.answer.join(" ")),
     );
     expect(includesCare).toEqual([]);
+  });
+
+  // Shivanshu, 2026-12-13: no warranty from Smarthaus, only what each maker
+  // gives. Before, the answer promised 12 months on hardware.
+  it("gives each maker's warranty and none of Smarthaus's own", () => {
+    const warranty = allEntries.find((entry) => entry.id === "warranty")!;
+    expect(warranty.question).toBe("What's the warranty?");
+    expect(warranty.answer).toEqual([
+      "Each product carries its manufacturer's warranty. Smarthaus doesn't add a warranty of its own.",
+    ]);
+  });
+
+  it("gives no warranty length, and speaks of a warranty in that one answer only", () => {
+    const said = allEntries.filter((entry) =>
+      /warrant/i.test(`${entry.question} ${entry.answer.join(" ")}`),
+    );
+    expect(said.map((entry) => entry.id)).toEqual(["warranty"]);
+    expect(said[0]!.answer.join(" ")).not.toMatch(/\d/);
+  });
+
+  it("says the same in Arabic, with no warranty length in either kind of digit", () => {
+    // Found by id, not position, so a reorder cannot point it at another answer.
+    const c = FAQ_CATEGORIES.findIndex((cat) => cat.entries.some((e) => e.id === "warranty"));
+    const e = FAQ_CATEGORIES[c]!.entries.findIndex((entry) => entry.id === "warranty");
+    const answer = (ARABIC as Record<string, unknown>)[`categories[${c}].entries[${e}].answer[0]`];
+    expect(answer).toBe("يأتي كل منتج بضمان الشركة المصنّعة له. ولا تضيف Smarthaus ضمانًا خاصًا بها.");
+    expect(answer).not.toMatch(/[\d٠-٩]/);
   });
 
   it("holds no pending note: every answer was confirmed on 2026-11-19", () => {

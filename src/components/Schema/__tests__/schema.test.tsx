@@ -76,10 +76,10 @@ describe("siteGraph", () => {
   });
 
   it("lists only the live profiles as sameAs, never WhatsApp or a placeholder", () => {
-    // Instagram, Facebook and LinkedIn are live (2026-11-20); X is still a
-    // placeholder, and WhatsApp is a chat link, not a profile.
+    // WhatsApp is a chat link, not a profile. A placeholder would be left out
+    // too; none is seeded since X came out (2026-12-13).
     expect(business).toHaveProperty("sameAs", [
-      "https://www.instagram.com/smarthaus.dxb/",
+      "https://www.instagram.com/smarthaus_dxb/",
       "https://www.facebook.com/profile.php?id=61596663210810",
       "https://www.linkedin.com/company/smarthaus-smart-home-automation",
       "https://www.tiktok.com/@smarthaus.home.aut",
