@@ -138,9 +138,11 @@ function Brands({ label }: { label: string }) {
  * The h1 is the page's only one. The largest paint is usually the section
  * itself: the ground picture, painted as its background, which is 3KB and
  * preloaded at high priority so it lands with the first paint (measured
- * 2026-11-14, e2e/home-hero.spec.ts). The strip's first card is now mostly
- * below the fold; it is still fetched at high priority, the next three at the
- * default, and the rest at low (see Load).
+ * 2026-11-14, e2e/home-hero.spec.ts). The strip's first card is fetched at
+ * high priority, the next three at the default, and the rest at low (see
+ * Load). On a phone that card is on the first screen, and it does not hold
+ * the ground back: at the default the ground came no sooner and the LCP was
+ * the same (Lighthouse, five runs each way, 2026-12-14).
  */
 export async function HomeHero() {
   const [{ hero }, locale] = await Promise.all([getHomePage(), requestLocale()]);
