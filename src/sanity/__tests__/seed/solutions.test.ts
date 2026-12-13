@@ -206,10 +206,8 @@ describe("the seeded solution pages", () => {
       expect(page.features.image.alt.split(" ").length).toBeGreaterThanOrEqual(6);
     });
 
-    it("marks it temporary stock until its replacement is uploaded", () => {
-      // Licensed stock, standing in (AGENTS.md, photography). This fails once
-      // the mark is cleared, so replacing it is a deliberate act.
-      expect(page.features.image.stock).toBe(true);
+    it("is the client's approved picture, not temporary stock", () => {
+      expect(page.features.image.stock).toBeFalsy();
     });
 
     it("sends its dark box to a site visit", () => {

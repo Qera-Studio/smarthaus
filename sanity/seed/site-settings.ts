@@ -110,10 +110,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Cameras",
         image: {
           src: "/hero/navBar/cameras.jpg",
-          width: 736,
-          height: 1308,
-          alt: "A small white security camera on a pale wall among palm leaves",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A villa's terrace and pool, with a camera under the eaves",
         },
       },
       {
@@ -121,10 +120,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Lighting",
         image: {
           src: "/hero/navBar/lighting.jpg",
-          width: 736,
-          height: 1104,
-          alt: "A glowing bedside lamp on a side table beside a sofa, in warm evening light",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A pool and garden lit at night in front of a villa",
         },
       },
       {
@@ -132,10 +130,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Audio",
         image: {
           src: "/hero/navBar/audio.jpg",
-          width: 736,
-          height: 1104,
-          alt: "A round smart speaker on a wooden sideboard in a living room",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "Speakers under a terrace roof, over loungers beside a pool at dusk",
         },
       },
       {
@@ -143,10 +140,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "AC",
         image: {
           src: "/hero/navBar/ac.jpg",
-          width: 1080,
-          height: 1350,
-          alt: "A wall-mounted air conditioner above a dark wooden sideboard",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A living room cooled through a slot in the ceiling, its glass doors open to the pool",
         },
       },
       {
@@ -154,10 +150,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Garage",
         image: {
           src: "/hero/navBar/garage.jpg",
-          width: 736,
-          height: 877,
-          alt: "A villa's wooden garage door at dusk, lit by wall lights along the drive",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A white villa with a dark garage door at the end of a pale driveway",
         },
       },
       {
@@ -165,10 +160,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Smart lock",
         image: {
           src: "/hero/navBar/smart_lock.jpg",
-          width: 651,
-          height: 678,
-          alt: "A hand on the handle of a black smart lock set in a wooden door",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A tall stone entrance lit at dusk, a wooden door at its end",
         },
       },
       {
@@ -176,10 +170,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Wall controller",
         image: {
           src: "/hero/navBar/wall_controller.jpg",
-          width: 736,
-          height: 1104,
-          alt: "A wall-mounted climate controller reading 23 degrees, beside a living room",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A panel on a wall showing the curtains, a double-height living room beyond",
         },
       },
       {
@@ -187,10 +180,9 @@ export const SITE_SETTINGS: SiteSettings = {
         label: "Curtains",
         image: {
           src: "/hero/navBar/curtains.jpg",
-          width: 736,
-          height: 1096,
-          alt: "Sheer curtains along a tall window at sunset, with a control panel on the wall beside them",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A bedroom with floor-to-ceiling curtains drawn back from a window at dusk",
         },
       },
     ],

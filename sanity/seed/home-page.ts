@@ -6,8 +6,8 @@
 // Claims, as confirmed (AGENTS.md, claims audit): the rating and "182+ Dubai
 // projects" (Shivanshu, 2026-10-28 and 2026-11-04; 182 from Sunil's records,
 // 2026-12-12); the four figures are Smarthaus's own record (2026-10-07);
-// Premium Care's six-hour window (2026-09-28). Every hero, process and menu
-// picture is licensed stock standing in for our own work, marked stock.
+// Premium Care's six-hour window (2026-09-28). The hero, hardware and
+// process pictures are the client's approved AI images (2026-12-13).
 import type { HomePage } from "../../src/sanity/types";
 
 export const HOME_PAGE: HomePage = {
@@ -39,11 +39,10 @@ export const HOME_PAGE: HomePage = {
         cta: "View lighting",
         href: "/solutions/lighting",
         image: {
-          src: "/hero/hero_carousel/lighting_hero.png",
-          width: 800,
-          height: 533,
-          alt: "Someone at a wall panel in a room lit warm amber, blinds half drawn",
-          stock: true,
+          src: "/hero/hero_carousel/lighting_hero.jpg",
+          width: 1817,
+          height: 2272,
+          alt: "A dining room lit by a cove in the ceiling, a crystal chandelier and warm downlights",
         },
       },
       {
@@ -53,11 +52,10 @@ export const HOME_PAGE: HomePage = {
         cta: "View curtains",
         href: "/solutions/curtains",
         image: {
-          src: "/hero/hero_carousel/curtains_hero.png",
-          width: 400,
-          height: 300,
-          alt: "Floor-length curtains beside tall windows in a pale sitting room",
-          stock: true,
+          src: "/hero/hero_carousel/curtains_hero.jpg",
+          width: 1817,
+          height: 2272,
+          alt: "Sheer curtains drawn across a double-height window in a bright living room",
         },
       },
       {
@@ -68,10 +66,9 @@ export const HOME_PAGE: HomePage = {
         href: "/solutions/cameras",
         image: {
           src: "/hero/hero_carousel/cctv_hero.jpg",
-          width: 949,
-          height: 427,
-          alt: "A camera on an outside wall, looking over a garden",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A small camera on the wall above a wooden front door",
         },
       },
       {
@@ -82,10 +79,9 @@ export const HOME_PAGE: HomePage = {
         href: "/solutions/wall-controller",
         image: {
           src: "/hero/hero_carousel/controller_hero.jpg",
-          width: 1200,
-          height: 900,
-          alt: "A touch panel mounted on a pale wall",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A touch panel on a wall beside a kitchen with an island and bar stools",
         },
       },
       {
@@ -96,10 +92,9 @@ export const HOME_PAGE: HomePage = {
         href: "/solutions/smart-lock",
         image: {
           src: "/hero/hero_carousel/smartLock_hero.jpg",
-          width: 736,
-          height: 414,
-          alt: "A keypad lock on a wooden door",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A keypad lock set into a walnut front door",
         },
       },
       {
@@ -110,10 +105,9 @@ export const HOME_PAGE: HomePage = {
         href: "/solutions/garage",
         image: {
           src: "/hero/hero_carousel/garageDoor_hero.jpg",
-          width: 736,
-          height: 738,
-          alt: "A wide garage door at the front of a villa",
-          stock: true,
+          width: 2560,
+          height: 1440,
+          alt: "A dark garage door under a lit canopy at dusk, lines of light set into the driveway",
         },
       },
       {
@@ -124,10 +118,9 @@ export const HOME_PAGE: HomePage = {
         href: "/solutions/ac",
         image: {
           src: "/hero/hero_carousel/ac_hero.jpg",
-          width: 736,
-          height: 618,
-          alt: "A wall air conditioner above a calm sitting room",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A split air conditioner high on a living room wall, above a television",
         },
       },
       {
@@ -138,10 +131,9 @@ export const HOME_PAGE: HomePage = {
         href: "/solutions/audio",
         image: {
           src: "/hero/hero_carousel/audio_hero.jpg",
-          width: 1199,
-          height: 403,
-          alt: "A speaker on a wooden sideboard in warm light",
-          stock: true,
+          width: 1817,
+          height: 2272,
+          alt: "A television on a marble wall between two floor-standing speakers",
         },
       },
     ],
@@ -160,9 +152,9 @@ export const HOME_PAGE: HomePage = {
         icon: "smartLock.svg",
         image: {
           src: "/hero/hardware/smartLock.jpg",
-          width: 2560,
-          height: 1440,
-          alt: "A keypad smart lock set into a dark front door",
+          width: 1817,
+          height: 2272,
+          alt: "A keypad lock on a walnut front door, seen from the hall inside",
         },
       },
       {
@@ -175,9 +167,9 @@ export const HOME_PAGE: HomePage = {
         icon: "smartScreen.svg",
         image: {
           src: "/hero/hardware/wallController.jpg",
-          width: 1707,
-          height: 2560,
-          alt: "A wall-mounted touch controller beside a doorway",
+          width: 1817,
+          height: 2272,
+          alt: "A wall panel showing the room's temperature beside a softly lit living room",
         },
       },
       {
@@ -190,9 +182,9 @@ export const HOME_PAGE: HomePage = {
         icon: "lighting.svg",
         image: {
           src: "/hero/hardware/lighting.jpg",
-          width: 2560,
-          height: 1707,
-          alt: "Recessed lights washing a textured wall at dusk",
+          width: 1817,
+          height: 2272,
+          alt: "A stone staircase lit by small lights set into the wall beside each step",
         },
       },
       {
@@ -205,9 +197,9 @@ export const HOME_PAGE: HomePage = {
         icon: "garageDoor.svg",
         image: {
           src: "/hero/hardware/garageDoor.jpg",
-          width: 2560,
-          height: 1707,
-          alt: "A sectional garage door on a villa at golden hour",
+          width: 1817,
+          height: 2272,
+          alt: "A villa's garage door half open and lit from inside at dusk",
         },
       },
       {
@@ -220,9 +212,9 @@ export const HOME_PAGE: HomePage = {
         icon: "curtains.svg",
         image: {
           src: "/hero/hardware/curtains.jpg",
-          width: 2560,
-          height: 1870,
-          alt: "Floor-length curtains drawn across a tall window",
+          width: 1817,
+          height: 2272,
+          alt: "A roller blind half lowered over a study's floor-to-ceiling window",
         },
       },
       {
@@ -235,9 +227,9 @@ export const HOME_PAGE: HomePage = {
         icon: "ac.svg",
         image: {
           src: "/hero/hardware/ac.jpg",
-          width: 2560,
-          height: 1707,
-          alt: "A ceiling-mounted air conditioning unit in a white room",
+          width: 1817,
+          height: 2272,
+          alt: "A bronze thermostat beside a window, its screen showing the temperature",
         },
       },
       {
@@ -250,9 +242,9 @@ export const HOME_PAGE: HomePage = {
         icon: "tv.svg",
         image: {
           src: "/hero/hardware/tv.jpg",
-          width: 2496,
-          height: 1400,
-          alt: "A wall-mounted television in a dim living room",
+          width: 1817,
+          height: 2272,
+          alt: "A living room with a television on a marble wall and speakers set into the ceiling",
         },
       },
       {
@@ -265,9 +257,9 @@ export const HOME_PAGE: HomePage = {
         icon: "cctv.svg",
         image: {
           src: "/hero/hardware/cctv.jpg",
-          width: 2560,
-          height: 1422,
-          alt: "A bullet camera mounted on a plain wall in low afternoon light",
+          width: 1817,
+          height: 2272,
+          alt: "A camera on the corner of a villa, watching a driveway and a parked car",
         },
       },
     ],
@@ -331,17 +323,15 @@ export const HOME_PAGE: HomePage = {
         images: [
           {
             src: "/hero/process/1.1.jpg",
-            width: 1708,
-            height: 2560,
-            alt: "A surveyor kneeling on a bare floor, writing up findings on a clipboard",
-            stock: true,
+            width: 1817,
+            height: 2272,
+            alt: "A technician checking a door frame with a meter while a colleague takes notes on a tablet",
           },
           {
             src: "/hero/process/1.2.jpg",
-            width: 2560,
-            height: 1710,
-            alt: "Engineers measuring a wall together, checking what is behind it before any work starts",
-            stock: true,
+            width: 1817,
+            height: 2272,
+            alt: "A technician at a villa's gate with a plan on a tablet, showing the owner where things will go",
           },
         ],
       },
@@ -357,10 +347,9 @@ export const HOME_PAGE: HomePage = {
         images: [
           {
             src: "/hero/process/2.1.jpg",
-            width: 2560,
-            height: 1707,
-            alt: "A room sketched out on squared paper by hand, one element at a time",
-            stock: true,
+            width: 2048,
+            height: 2048,
+            alt: "A hand drawing a room's plan on a tablet with a stylus",
           },
         ],
       },
@@ -376,17 +365,15 @@ export const HOME_PAGE: HomePage = {
         images: [
           {
             src: "/hero/process/3.1.jpg",
-            width: 2560,
-            height: 1396,
-            alt: "An installer fitting an access control panel to a wall beside a glazed door",
-            stock: true,
+            width: 1817,
+            height: 2272,
+            alt: "An installer fitting a bronze switch plate into a wall",
           },
           {
             src: "/hero/process/3.2.jpg",
-            width: 2560,
-            height: 1706,
-            alt: "A technician working on a roof, harnessed and fixing equipment into place",
-            stock: true,
+            width: 1817,
+            height: 2272,
+            alt: "An installer in a hard hat fitting a speaker into a ceiling",
           },
         ],
       },
@@ -403,9 +390,8 @@ export const HOME_PAGE: HomePage = {
           {
             src: "/hero/process/4.1.jpg",
             width: 2560,
-            height: 1708,
-            alt: "Two people over a printed plan, one walking the other through it point by point",
-            stock: true,
+            height: 1440,
+            alt: "A technician going over a floor plan with the owner at a table",
           },
         ],
       },
@@ -419,17 +405,15 @@ export const HOME_PAGE: HomePage = {
         images: [
           {
             src: "/hero/process/5.1.jpg",
-            width: 2560,
-            height: 1707,
-            alt: "A technician on a ladder opening a ceiling hatch to reach the equipment above it",
-            stock: true,
+            width: 1817,
+            height: 2272,
+            alt: "A technician cleaning a camera under a villa's eaves",
           },
           {
             src: "/hero/process/5.2.jpg",
-            width: 2560,
-            height: 1707,
-            alt: "An engineer reaching up to check a fixing overhead during a routine inspection",
-            stock: true,
+            width: 1817,
+            height: 2272,
+            alt: "A technician testing a distribution board with a meter",
           },
         ],
       },

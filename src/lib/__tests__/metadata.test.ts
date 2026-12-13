@@ -150,9 +150,10 @@ describe("every page's metadata", () => {
           canonical: own,
           languages: { en: route, ar: localePath(route, "ar"), "x-default": route },
         });
-        // Every page shares the site's two cards, except an article, which is
-        // shared with its own picture (2026-11-14).
-        const images = route.startsWith("/blog/")
+        // Every page shares the site's two cards, except an article (since
+        // 2026-11-14) and a solution page (since its menu picture stopped
+        // being stock, 2026-12-13), each shared with its own picture.
+        const images = /^\/(blog|solutions)\//.test(route)
           ? [expect.objectContaining({ width: 1200, height: 630 })]
           : OG_IMAGES;
         expect(metadata.openGraph).toMatchObject({ url: own, images });

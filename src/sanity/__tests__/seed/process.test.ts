@@ -106,16 +106,10 @@ describe("process content", () => {
     }
   });
 
-  /**
-   * Every photograph on disk today is placeholder stock that does not meet
-   * AGENTS.md's photography constraint. This test is the reminder, and it is
-   * written to FAIL once they are replaced: clearing the last "Temporary stock image"
-   * should make someone come here and delete this test deliberately, rather
-   * than the markers rotting in place after the real images land.
-   */
-  it("still marks every image as pending replacement", () => {
+  // The client's approved pictures replaced the stock (Shivanshu,
+  // 2026-12-13), so none is marked temporary any more.
+  it("marks no picture as temporary stock", () => {
     const images = PROCESS_PAGES.flatMap((page) => page.images);
-    const pending = images.filter((image) => image.stock);
-    expect(pending).toHaveLength(images.length);
+    expect(images.filter((image) => image.stock)).toEqual([]);
   });
 });

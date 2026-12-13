@@ -116,13 +116,9 @@ describe("hero carousel content", () => {
     expect(new Set(files).size).toBe(files.length);
   });
 
-  /**
-   * The images are licensed stock standing in until they are replaced
-   * (AGENTS.md, photography constraint). This fails once the last marker is
-   * cleared, so replacing them is a deliberate act.
-   */
-  it("still marks every image as pending replacement", () => {
-    const pending = HERO_CAROUSEL_ITEMS.filter((item) => item.image.stock);
-    expect(pending).toHaveLength(HERO_CAROUSEL_ITEMS.length);
+  // The client's approved pictures replaced the stock (Shivanshu,
+  // 2026-12-13), so none is marked temporary any more.
+  it("marks no picture as temporary stock", () => {
+    expect(HERO_CAROUSEL_ITEMS.filter((item) => item.image.stock)).toEqual([]);
   });
 });

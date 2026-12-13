@@ -9,6 +9,7 @@ import { appPages, metadataOf } from "../../__tests__/helpers/app-pages";
 import { getDoc, getDocs } from "../../sanity/fetch";
 import { ROUTES, routes } from "../../sanity/content";
 import { POSTS } from "../../../sanity/seed/blog";
+import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 
 // A dev preview and the e2e error fixture: noindex or 404 in production on
 // their own terms. The Studio is outside [lang] and asserted in e2e.
@@ -148,9 +149,10 @@ describe("the sitemap", () => {
   });
 
   it("names a page's own pictures for image search, and never a stock one", async () => {
-    // Every seeded picture is licensed stock, which is temporary and would put
-    // the wrong picture in Google Images (2.1.0, section 10). One article's is
-    // made ours here, so neither half of the rule is vacuous.
+    // A stock picture is temporary and would put the wrong picture in Google
+    // Images (2.1.0, section 10). The articles' are still stock, so one is
+    // made ours here; the solution pages' menu pictures are the client's
+    // approved ones since 2026-12-13, so every solution page names its own.
     const ours = POSTS[0]!;
     const seed = jest.requireActual("../../../sanity/seed") as {
       seedDocs: (type: string) => { slug: string; image: object }[];
@@ -166,12 +168,16 @@ describe("the sitemap", () => {
       );
     try {
       const pictured = (await sitemap()).filter((entry) => entry.images);
-      expect(pictured.map((entry) => route(entry.url)).sort()).toEqual([
-        `/ar/blog/${ours.slug}`,
-        `/blog/${ours.slug}`,
+      const menu = SITE_SETTINGS.solutionsMenu.items;
+      const own = new Map<string, string>([
+        [`/blog/${ours.slug}`, ours.image.src],
+        ...menu.map((item) => [`/solutions/${item.id}`, item.image.src] as const),
       ]);
+      const expected = [...own.keys()].flatMap((path) => LOCALES.map((l) => localePath(path, l)));
+      expect(pictured.map((entry) => route(entry.url)).sort()).toEqual(expected.sort());
       for (const entry of pictured) {
-        expect(entry.images).toEqual([expect.stringContaining(ours.image.src)]);
+        const english = route(entry.url).replace(/^\/ar(?=\/)/, "");
+        expect(entry.images).toEqual([expect.stringContaining(own.get(english)!)]);
       }
     } finally {
       jest.mocked(getDocs).mockImplementation(async (type: string) => seed.seedDocs(type));

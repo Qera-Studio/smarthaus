@@ -61,11 +61,10 @@ describe("solutions menu content", () => {
     }
   });
 
-  // The pictures are licensed stock, a stand-in the client agreed to
-  // (Shivanshu, 2026-10-28). This fails once the last marker is cleared, so
-  // publishing final pictures is a deliberate act: update this test with it.
-  it("marks every picture as pending", () => {
-    for (const item of SOLUTIONS_MENU_ITEMS) expect(item.image.stock).toBe(true);
+  // The client's approved pictures replaced the stock (Shivanshu,
+  // 2026-12-13), so each is also its solution page's share picture.
+  it("marks no picture as temporary stock", () => {
+    for (const item of SOLUTIONS_MENU_ITEMS) expect(item.image.stock).toBeFalsy();
   });
 
   it("slips in no em dash", () => {

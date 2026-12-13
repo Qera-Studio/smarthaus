@@ -1,0 +1,50 @@
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+import { HOME_PAGE } from "../../../../sanity/seed/home-page";
+import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
+import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
+
+/**
+ * The client's approved AI images (Shivanshu, 2026-12-13; AGENTS.md,
+ * Photography constraint): the hero strip, the hardware carousel, the
+ * Solutions menu, the solution features and the Process sheets. They arrived
+ * as 6 to 9MB PNGs and were converted once to JPEG; this holds a later
+ * replacement to the same budget, so a raw export cannot slip back in.
+ */
+const APPROVED = [
+  ...HOME_PAGE.hero.cards.map((card) => card.image),
+  ...HOME_PAGE.hardware.items.map((item) => item.image),
+  ...SITE_SETTINGS.solutionsMenu.items.map((item) => item.image),
+  ...Object.values(SOLUTION_PAGES).map((page) => page.features.image),
+  ...HOME_PAGE.process.pages.flatMap((page) => page.images),
+];
+
+const file = (src: string) => join(process.cwd(), "public", src);
+
+/** Well past the largest placed (586KB), well short of a raw export. */
+const MAX_BYTES = 700_000;
+/** The long edge the earlier optimise scripts used; deviceSizes stop at 2048. */
+const MAX_EDGE = 2560;
+
+describe("the approved pictures", () => {
+  it("are the forty placed on 2026-12-13", () => {
+    expect(APPROVED).toHaveLength(40);
+  });
+
+  it("use no file twice", () => {
+    const srcs = APPROVED.map((picture) => picture.src);
+    expect(new Set(srcs).size).toBe(srcs.length);
+  });
+
+  it.each(APPROVED.map((picture) => [picture.src, picture] as const))(
+    "%s is a JPEG within budget, not marked stock",
+    (src, picture) => {
+      expect(src).toMatch(/\.jpg$/);
+      expect([...readFileSync(file(src)).subarray(0, 2)]).toEqual([0xff, 0xd8]);
+      expect(statSync(file(src)).size).toBeLessThan(MAX_BYTES);
+      expect(Math.max(picture.width, picture.height)).toBeLessThanOrEqual(MAX_EDGE);
+      expect(picture.stock).toBeFalsy();
+    },
+  );
+});
