@@ -7,7 +7,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * The version is Meta's; each lasts about two years. Check it when the number
  * is set up.
  */
-const GRAPH = "https://graph.facebook.com/v24.0";
+const GRAPH = "http://127.0.0.1:3299/v24.0"; // DEMO ONLY: the local stand-in for Meta
 
 export type Outgoing =
   /** Free text: only inside the 24 hours after the recipient last wrote to us. */
