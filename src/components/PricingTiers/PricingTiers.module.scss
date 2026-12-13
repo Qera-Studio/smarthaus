@@ -97,46 +97,16 @@
       color: var(--color-text-primary);
     }
 
-    // The rendered swirl. A CSS background rather than next/image: it carries
-    // no information, so it needs no alt and must not be in the a11y tree, and
-    // an <img> here would need absolute positioning under the content anyway.
-    //
-    // The scrim is not optional. The PNG is light but it varies across the
-    // card, and body text at 4.5:1 is an Accessibility System [Floor]. A flat
-    // bone wash at 62% holds the ink legible over the darkest part of the swirl
-    // while the pattern still reads through it.
+    // Linen, the light buttons' ground, with a hairline to close its shape
+    // between the two sand cards and the dark one. Still "image" in the
+    // Studio: it carried a blurred swirl until 2026-12-13, which the design
+    // review found a stray light patch, so the card is plain now.
     &[data-tone="image"] {
       background-color: var(--color-bg-surface);
-      // WebP at quality 78, 2KB where the PNG was 97KB and loaded at once far
-      // down the homepage (2026-12-04). Small enough that deferring it is not
-      // worth a script or an <img>.
-      background-image: url("/hero/pricing/connectedPricingBg.webp");
-      background-position: center;
-      background-size: cover;
       color: var(--color-text-primary);
-
-      // The card is nearly the page's own colour at its lightest corners, so
-      // without an edge it dissolves into the canvas between the two sand cards
-      // and the black one. brown-200 at 60% is a hairline: enough to close the
-      // shape, not enough to read as a framed box.
       border-style: solid;
       border-width: 1px;
       border-color: color-mix(in srgb, #{$brown-200} 60%, transparent);
-
-      &::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        background-color: color-mix(in srgb, #{$brown-50} 62%, transparent);
-      }
-
-      // Lifts the content over the scrim. The scrim is inside the card, so
-      // without this the text paints under it.
-      > * {
-        position: relative;
-        z-index: 1;
-      }
     }
 
     // The only dark box in the section now that the ground is light, so it
