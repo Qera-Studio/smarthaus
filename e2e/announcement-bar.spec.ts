@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
+import { ui } from "../src/content/ui";
 import { expectAccessible, expectHydrated, expectNoHorizontalOverflow } from "./checks";
 
 /**
@@ -71,6 +72,49 @@ test.describe("from md up", () => {
     await expect(prev(page)).toBeHidden();
     await expect(next(page)).toBeHidden();
   });
+});
+
+test.describe("at every width, in both languages", () => {
+  // Arabic's three lines are too long for one row until lg, where English's
+  // fit from md (the responsiveness sweep, 2026-12-13): at 768 the Arabic
+  // phone item ran off the screen and WhatsApp under the "English" link.
+  for (const width of [768, 900, 1023, 1024, 1280])
+    for (const path of ["/", "/ar"])
+      test(`${path} at ${width}: every item it shows is on the screen, clear of the language link`, async ({
+        page,
+      }, info) => {
+        test.skip(info.project.name !== "Desktop Chrome", "sized by hand on the desktop");
+        await page.setViewportSize({ width, height: 600 });
+        await page.goto(path);
+        const t = ui(path === "/" ? "en" : "ar");
+        const aside = page.getByRole("complementary", { name: t.contactBar });
+        const { items, toggle, screen } = await aside.evaluate((aside) => {
+          const box = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return { left: r.left, right: r.right };
+          };
+          const list = aside.querySelector("ul, ol")!;
+          const shown = box(list.parentElement!);
+          return {
+            // The items in the scroller's view: one below the row, three in it.
+            items: [...list.querySelectorAll("li")]
+              .map(box)
+              .filter((r) => r.right > shown.left + 1 && r.left < shown.right - 1),
+            toggle: box(aside.querySelector(":scope > a")!),
+            screen: document.documentElement.clientWidth,
+          };
+        });
+        const row = path === "/" || width >= 1024;
+        expect(items).toHaveLength(row ? 3 : 1);
+        await expect(page.getByRole("button", { name: t.previousContact })).toBeVisible({
+          visible: !row,
+        });
+        for (const item of items) {
+          expect(item.left).toBeGreaterThanOrEqual(0);
+          expect(item.right).toBeLessThanOrEqual(screen);
+          expect(item.right <= toggle.left || item.left >= toggle.right).toBe(true);
+        }
+      });
 });
 
 test.describe("below md", () => {

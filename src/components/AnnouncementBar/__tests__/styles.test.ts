@@ -17,11 +17,14 @@ function rule(selector: string, within = css) {
   return match[1];
 }
 
-const wide = () => {
-  const start = css.indexOf("@media (min-width: 768px)");
-  if (start === -1) throw new Error("no md block");
-  return css.slice(start);
+const block = (query: string) => {
+  const start = css.indexOf(`@media (${query})`);
+  if (start === -1) throw new Error(`no ${query} block`);
+  const end = css.indexOf("@media", start + 1);
+  return css.slice(start, end === -1 ? undefined : end);
 };
+const wide = () => block("min-width: 768px");
+const widest = () => block("min-width: 1024px");
 
 describe("AnnouncementBar.module.scss", () => {
   test("everything is in the components layer", () => {
@@ -82,6 +85,22 @@ describe("AnnouncementBar.module.scss", () => {
 
     test("splits the items by a rule that AT does not read", () => {
       expect(rule(".item + .item::before", wide())).toMatch(/content:\s*"\|"\s*\/\s*""/);
+    });
+
+    test("in English only: Arabic's lines are too long for the row until lg", () => {
+      const selectors = [...wide().matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim());
+      expect(selectors.length).toBeGreaterThanOrEqual(8);
+      for (const selector of selectors)
+        expect(selector.startsWith(":where(:root:not(:lang(ar))) ")).toBe(true);
+    });
+  });
+
+  describe("from lg", () => {
+    test("is the same row in both languages", () => {
+      const strip = (css: string) =>
+        css.replace(/^@media[^{]*\{/, "").replaceAll(":where(:root:not(:lang(ar))) ", "");
+      expect(strip(widest())).toBe(strip(wide()));
+      expect(widest()).not.toMatch(/:lang/);
     });
   });
 
