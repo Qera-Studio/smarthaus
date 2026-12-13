@@ -131,7 +131,8 @@ const shared = globalThis as { chatMemory?: Redis };
 /**
  * The chat from the environment, or null while any of it is missing: the
  * layout then shows the WhatsApp button at every hour. Upstash is required on
- * a deployment, where the in-process store would split chats across instances.
+ * a deployment (DEPLOY_ENV set), where the in-process store would split chats
+ * across instances.
  */
 export function chatFromEnv(env: NodeJS.ProcessEnv = process.env): Chat | null {
   const token = env.WHATSAPP_TOKEN;
@@ -142,7 +143,7 @@ export function chatFromEnv(env: NodeJS.ProcessEnv = process.env): Chat | null {
   if (!token || !phoneNumberId || !appSecret || !staff || !alias) return null;
   const url = env.KV_REST_API_URL;
   const kvToken = env.KV_REST_API_TOKEN;
-  if (!(url && kvToken) && env.VERCEL) return null;
+  if (!(url && kvToken) && env.DEPLOY_ENV) return null;
   const translator = translatorFromEnv(env);
   return {
     redis: url && kvToken ? upstash(url, kvToken) : (shared.chatMemory ??= memoryRedis()),

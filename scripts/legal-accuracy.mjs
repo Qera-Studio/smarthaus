@@ -27,11 +27,6 @@ export const PROCESSORS = [
   // Hosts the smarthaus.ae mailboxes, where every enquiry lands (the MX record
   // is smtp.google.com). Nothing in the code installs it, so it is always on.
   { name: "Google Workspace", evidence: () => true },
-  {
-    name: "Vercel Web Analytics and Speed Insights",
-    ar: "Vercel Web Analytics وSpeed Insights",
-    evidence: ({ dep }) => dep("@vercel/analytics") || dep("@vercel/speed-insights"),
-  },
   { name: "Google (Analytics 4)", evidence: ({ file }) => file("src/lib/ga4.ts") },
   { name: "Microsoft (Clarity)", evidence: ({ file }) => file("src/lib/clarity.ts") },
   { name: "Sanity", evidence: ({ dep }) => dep("sanity") },

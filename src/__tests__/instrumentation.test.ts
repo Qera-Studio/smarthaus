@@ -7,7 +7,7 @@ const env = process.env;
 
 beforeEach(() => {
   process.env = { ...env };
-  delete process.env.VERCEL_ENV;
+  delete process.env.DEPLOY_ENV;
   for (const name of [
     "RESEND_API_KEY",
     "LEAD_EMAIL",
@@ -26,8 +26,8 @@ afterAll(() => {
 });
 
 describe("register", () => {
-  it("reports every missing variable at start-up in Vercel production", () => {
-    process.env.VERCEL_ENV = "production";
+  it("reports every missing variable at start-up in production", () => {
+    process.env.DEPLOY_ENV = "production";
     const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     register();
     expect(logged).toHaveBeenCalledTimes(1);
@@ -46,7 +46,7 @@ describe("register", () => {
 
   it("says nothing when production is fully configured", () => {
     Object.assign(process.env, {
-      VERCEL_ENV: "production",
+      DEPLOY_ENV: "production",
       RESEND_API_KEY: "re_AbC123_xyz7890",
       LEAD_EMAIL: "contact@mapletech.ae",
       LEAD_FROM_EMAIL: "leads@smarthaus.ae",
@@ -61,9 +61,9 @@ describe("register", () => {
   });
 
   it.each([undefined, "preview", "development"])(
-    "stays quiet outside production (VERCEL_ENV=%s), where the keys may be absent",
+    "stays quiet outside production (DEPLOY_ENV=%s), where the keys may be absent",
     (value) => {
-      if (value) process.env.VERCEL_ENV = value;
+      if (value) process.env.DEPLOY_ENV = value;
       const logged = jest.spyOn(console, "error").mockImplementation(() => {});
       register();
       expect(logged).not.toHaveBeenCalled();
@@ -71,13 +71,13 @@ describe("register", () => {
   );
 
   it("never throws, so a misconfiguration cannot take down every route", () => {
-    process.env.VERCEL_ENV = "production";
+    process.env.DEPLOY_ENV = "production";
     jest.spyOn(console, "error").mockImplementation(() => {});
     expect(() => register()).not.toThrow();
   });
 
   it("never logs a value it found wanting", () => {
-    process.env.VERCEL_ENV = "production";
+    process.env.DEPLOY_ENV = "production";
     process.env.RESEND_API_KEY = "sk_live_TOPSECRET999";
     const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     register();

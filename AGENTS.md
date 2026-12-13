@@ -388,10 +388,6 @@ nothing else compiles wasm or builds a worker (the Studio included). Bringing
 the villa back puts both back in the same change, with the reasoning kept
 under the three.js section below.
 
-**Vercel Analytics and Speed Insights needed no CSP change, and the rows that said otherwise are gone.** They listed `vitals.vercel-insights.com` and `va.vercel-scripts.com`, which were the v1 external domains. Version 2 of both packages serves from first-party paths — `/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js` — which `default-src 'self'` already allows. Verified by loading the page with the CSP live and watching for violations: none.
-
-The corollary is that those paths are served by the **platform**, not by this app, so they 404 anywhere but a Vercel deployment. See the note in `src/app/[lang]/layout.tsx` for why both components are mounted behind `process.env.VERCEL`.
-
 **Each addition must be checked against:**
 
 1. Security System §8 (headers) — new origins expand the attack surface
@@ -489,11 +485,7 @@ Privacy, terms and the accessibility statement are `legalPage` documents (`legal
 
 ## Analytics
 
-**Four tools, all live:** Vercel Web Analytics and Speed Insights, Microsoft Clarity and Google Analytics 4 (the last two since 2026-11-21, at Shivanshu's instruction).
-
-Vercel's two are mounted in `src/app/[lang]/layout.tsx` (and the global 404) behind `process.env.VERCEL`, and both are **deliberately not consent-gated**. The banner exists for GA4 and Clarity, which set cookies and build a cross-session profile. These set no cookies at all: Vercel's privacy documentation states there is no cross-site identifier and that a visitor is a hash of the incoming request, discarded after 24 hours. There is nothing to consent to or withdraw. If that ever changes they move behind the banner and the privacy policy is rewritten in the same change.
-
-Their privacy-policy row moved from §4.2 to §4.1 in the same commit that added the dependency, per the accuracy gate, now `scripts/legal-accuracy.mjs`, which every build runs against the published policy in Sanity.
+**Two tools, both live:** Microsoft Clarity and Google Analytics 4 (since 2026-11-21, at Shivanshu's instruction). Vercel Web Analytics and Speed Insights came out on 2026-12-14 with the move to Cloudflare (Shivanshu, 2026-12-13): their scripts are served only by Vercel's platform, and Clarity already reports Web Vitals. Their privacy-policy row comes out with the policy's Cloudflare rewrite (`docs/updates/2.1.0.md`, checklist 7); the accuracy gate no longer asks for it.
 
 No Meta Pixel. No ad-network tag. No chat widget SDK. No third-party tracking script on initial load, Clarity's idle load the one exception (below) — these are the largest sources of JS bloat and CLS on marketing sites.
 

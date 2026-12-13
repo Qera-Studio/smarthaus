@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 // First, as in the layout: the reset and base styles, and the 404's own rules.
 import "../styles/globals.scss";
 import { Button } from "../components/Button";
@@ -60,13 +58,6 @@ export default function GlobalNotFound() {
             </div>
           </section>
         </main>
-        {/* As in the layout: on Vercel only, where their scripts are served. */}
-        {process.env.VERCEL ? (
-          <>
-            <Analytics />
-            <SpeedInsights />
-          </>
-        ) : null}
       </body>
     </html>
   );

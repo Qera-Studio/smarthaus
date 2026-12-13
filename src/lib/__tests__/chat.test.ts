@@ -1789,12 +1789,12 @@ describe("chatFromEnv", () => {
   });
 
   it("is off on a deployment without Upstash, where chats would split across instances", () => {
-    expect(chatFromEnv({ ...complete, VERCEL: "1" })).toBeNull();
+    expect(chatFromEnv({ ...complete, DEPLOY_ENV: "production" })).toBeNull();
   });
 
   it("is off on a deployment with Upstash's address but not its token", () => {
     expect(
-      chatFromEnv({ ...complete, VERCEL: "1", KV_REST_API_URL: "https://kv.example" }),
+      chatFromEnv({ ...complete, DEPLOY_ENV: "production", KV_REST_API_URL: "https://kv.example" }),
     ).toBeNull();
   });
 
@@ -1811,7 +1811,7 @@ describe("chatFromEnv", () => {
       .mockResolvedValue(Response.json([{ result: "OK" }]));
     const chat = chatFromEnv({
       ...complete,
-      VERCEL: "1",
+      DEPLOY_ENV: "production",
       KV_REST_API_URL: "https://kv.example",
       KV_REST_API_TOKEN: "kv-token",
     })!;

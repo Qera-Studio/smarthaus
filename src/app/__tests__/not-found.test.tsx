@@ -19,12 +19,6 @@ import { SITE_VIEWPORT } from "../../lib/metadata";
 let mockPath = "/nothing";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
 
-// ESM, which Jest cannot load; what matters here is only whether they mount.
-jest.mock("@vercel/analytics/next", () => ({ Analytics: () => <i data-vercel="analytics" /> }));
-jest.mock("@vercel/speed-insights/next", () => ({
-  SpeedInsights: () => <i data-vercel="speed-insights" />,
-}));
-
 jest.mock("../../components/ParticleText", () => ({
   ParticleText: ({ label, as: Tag }: { label: string; as: ElementType }) => <Tag>{label}</Tag>,
 }));
@@ -176,20 +170,6 @@ describe("the 404 for an address no page answers", () => {
 
   it("paints the browser's chrome as every other page does", () => {
     expect(globalViewport).toBe(SITE_VIEWPORT);
-  });
-
-  it("mounts Vercel's analytics only on Vercel, as the layout does", () => {
-    expect(doc().querySelectorAll("[data-vercel]")).toHaveLength(0);
-    process.env.VERCEL = "1";
-    try {
-      const mounted = Array.from(doc().querySelectorAll("[data-vercel]"));
-      expect(mounted.map((el) => el.getAttribute("data-vercel"))).toEqual([
-        "analytics",
-        "speed-insights",
-      ]);
-    } finally {
-      delete process.env.VERCEL;
-    }
   });
 
   it("contains no em dash", () => {
