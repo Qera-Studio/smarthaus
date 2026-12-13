@@ -114,6 +114,10 @@ const at = async (page: Page, sheet: number, rise: number) => {
       offset: image.getBoundingClientRect().top - frame.getBoundingClientRect().top,
       spare: image.getBoundingClientRect().height - frame.getBoundingClientRect().height,
       foot: image.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom,
+      // For the failure message alone (see the slide test).
+      scrollY,
+      sinceLoad: performance.now(),
+      progress: image.getAnimations()[0]?.effect?.getComputedTiming().progress,
     };
   }, sheet);
 };
@@ -129,8 +133,15 @@ test.describe("the pictures' parallax", () => {
     for (const sheet of [1, 2]) {
       const early = await at(page, sheet, 0.9);
       const later = await at(page, sheet, 1.4);
-      // Visibly, on the last of the rise and while the sheet is pinned.
-      expect(later.offset - early.offset).toBeGreaterThan(15);
+      // Visibly, on the last of the rise and while the sheet is pinned. Here
+      // and on a quiet machine it measures 16.55px on iPhone 17 every time
+      // (120 runs, 2026-12-13). Once on CI (run 49100155079) the early
+      // picture read -26.92px, progress 0.286, as if 236px further down,
+      // with the page at the scroll asked for; the later one was right.
+      // Not reproduced, so the message carries both readings.
+      expect(later.offset - early.offset, JSON.stringify({ sheet, early, later })).toBeGreaterThan(
+        15,
+      );
       // At rest in its place by the time the next sheet has covered it.
       const rest = await at(page, sheet, 2.05);
       expect(Math.abs(rest.offset)).toBeLessThan(2);
