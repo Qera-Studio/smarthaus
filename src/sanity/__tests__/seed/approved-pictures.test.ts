@@ -9,8 +9,8 @@ import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 /**
  * The client's approved AI images (Shivanshu, 2026-12-13; AGENTS.md,
  * Photography constraint): the hero strip, the hardware carousel, the
- * Solutions menu, the solution features and the Process sheets, and three
- * articles' main pictures. They arrived
+ * Solutions menu, the solution features and the Process sheets, and the
+ * four articles' main pictures. They arrived
  * as 6 to 9MB PNGs and were converted once to JPEG; this holds a later
  * replacement to the same budget, so a raw export cannot slip back in.
  */
@@ -31,8 +31,8 @@ const MAX_BYTES = 700_000;
 const MAX_EDGE = 2560;
 
 describe("the approved pictures", () => {
-  it("are the forty-three placed on 2026-12-13", () => {
-    expect(APPROVED).toHaveLength(43);
+  it("are the forty-four placed on 2026-12-13", () => {
+    expect(APPROVED).toHaveLength(44);
   });
 
   it("use no file twice", () => {

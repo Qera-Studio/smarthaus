@@ -151,14 +151,15 @@ describe("the sitemap", () => {
   it("names a page's own pictures for image search, and never a stock one", async () => {
     // A stock picture is temporary and would put the wrong picture in Google
     // Images (2.1.0, section 10). Since 2026-12-13 the solution pages' menu
-    // pictures and three articles' main pictures are the client's approved
-    // ones; Wi-Fi's is still stock.
+    // pictures and every article's main picture are the client's approved
+    // ones; the garden inside an article is still stock, and not listed.
     const pictured = (await sitemap()).filter((entry) => entry.images);
     const ours = POSTS.filter((post) => !post.image.stock);
     expect(ours.map((post) => post.slug)).toEqual([
       "installation-day",
       "one-home-five-vendors",
       "something-on-the-wall",
+      "wifi-is-not-enough",
     ]);
     const menu = SITE_SETTINGS.solutionsMenu.items;
     const own = new Map<string, string>([

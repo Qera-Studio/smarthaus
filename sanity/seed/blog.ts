@@ -7,11 +7,10 @@
 // itemised price, work in homes already lived in, the record left behind.
 // Everything else is general advice and names no figure.
 //
-// Every picture is licensed stock, marked as such, but three main pictures,
-// the client's approved AI images (2026-12-13): "One Home, Five Vendors"
-// (its garden inside is still stock), installation day, cropped to its
-// bottom 16:9, and "Something on the wall". Wi-Fi's is 384px wide and waits
-// on a larger original.
+// Every article's main picture is the client's approved AI image
+// (2026-12-13); installation day's is cropped to its bottom 16:9. The one
+// stock picture left, marked as such, is the garden inside "One Home, Five
+// Vendors".
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -241,11 +240,10 @@ const WIFI: Post = {
   excerpt:
     "Every camera, lock and speaker leans on the same network. If that network is one router in a cupboard, everything else inherits its limits.",
   image: {
-    src: "/blog/wifi-is-not-enough.png",
-    width: 384,
-    height: 216,
-    alt: "A thermostat with a dial on a pale wall between two doorways",
-    stock: true,
+    src: "/blog/wifi-is-not-enough.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "An open-plan living and dining room with a slatted walnut wall, sheer curtains and glass doors open to a garden",
   },
   body: body([
     p(
