@@ -59,11 +59,24 @@ describe("the makers' marks", () => {
     },
   );
 
-  it("draws every SVG mark 2px under its own height (Shivanshu, 2026-11-14)", () => {
-    // LifeSmart; TIS and Fibaro are PNGs until their makers' SVGs arrive.
-    expect(BRANDS.filter((b) => b.logo.endsWith(".svg")).length).toBeGreaterThan(0);
-    for (const brand of BRANDS.filter((b) => b.logo.endsWith(".svg")))
-      expect(brand.height).toBe(shape(brand.logo).height - 2);
+  it("draws every mark 2px under its own height (Shivanshu, 2026-11-14)", () => {
+    for (const brand of BRANDS) expect(brand.height).toBe(shape(brand.logo).height - 2);
+  });
+
+  it("are all SVGs, sharp on any screen, since TIS's and Fibaro's came (2026-12-13)", () => {
+    for (const brand of BRANDS) expect(brand.logo).toMatch(/\.svg$/);
+  });
+
+  it("show only shapes the rail's one white can draw: no picture inside, and a cut-out for Fibaro's holes", () => {
+    for (const brand of BRANDS) {
+      const svg = readFileSync(join(DIR, brand.logo), "utf8");
+      expect(svg).not.toMatch(/<image|data:image/);
+    }
+    // Its trace draws the holes in A, B, R and O as white shapes on black
+    // letters, which brightness(0) invert(1) would fill in: a mask cuts them.
+    expect(readFileSync(join(DIR, "fibaro.svg"), "utf8")).toMatch(
+      /<mask id="fibaro"[\s\S]*mask="url\(#fibaro\)"/,
+    );
   });
 
   it("keeps every mark under 28px tall, so the rail reads as one line", () => {
@@ -82,8 +95,10 @@ describe("the makers' marks", () => {
   });
 
   it("keeps it to no more runs than that needs, for the page's element budget", () => {
+    // The check above, failed by one run fewer: not wider than the screen.
+    // Equal fails it too, as it does now: 5 runs of 512px are 2560px exactly.
     const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
-    expect(run * (DRIFT_RUNS - 2)).toBeLessThan(2560);
+    expect(run * (DRIFT_RUNS - 2)).toBeLessThanOrEqual(2560);
   });
 
   it("states nothing about any maker beyond its name", () => {

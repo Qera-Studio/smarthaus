@@ -21,10 +21,12 @@ export interface Brand {
 }
 
 export const BRANDS: readonly Brand[] = [
-  // ponytail: the two PNGs are 1152px wide (15KB and 44KB) for a 70px mark;
-  // swap for SVGs when the makers' vector files are to hand.
-  { name: "TIS", logo: "tis.png", width: 67, height: 26 },
-  { name: "Fibaro", logo: "fibaro.png", width: 70, height: 22 },
+  // TIS and Fibaro are SVGs Shivanshu supplied (2026-12-13), traced from the
+  // marks: TIS's red letters without its strapline, as the PNG it replaced
+  // was; Fibaro's shades made a cut-out, so its letters' holes stay open
+  // under the rail's one white.
+  { name: "TIS", logo: "tis.svg", width: 71, height: 26 },
+  { name: "Fibaro", logo: "fibaro.svg", width: 88, height: 22 },
   { name: "LifeSmart", logo: "lifesmart.svg", width: 113, height: 22 },
 ];
 

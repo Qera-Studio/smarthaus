@@ -107,8 +107,8 @@ describe("the makers' marks", () => {
   test("name TIS, Fibaro and LifeSmart in the hero's rail, once each for a screen reader", async () => {
     const markup = await html();
     for (const [name, file] of [
-      ["TIS", "tis.png"],
-      ["Fibaro", "fibaro.png"],
+      ["TIS", "tis.svg"],
+      ["Fibaro", "fibaro.svg"],
       ["LifeSmart", "lifesmart.svg"],
     ] as const) {
       // Every copy in the loop names its mark; only the first is outside

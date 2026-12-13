@@ -56,7 +56,7 @@ describe("localePath", () => {
       "mailto:a@b.c",
       "#faq",
       "/llms.txt",
-      "/hero/brands/tis.png",
+      "/hero/brands/tis.svg",
       "/og-image.png?v=2",
     ]) {
       expect(localePath(path, "ar")).toBe(path);
