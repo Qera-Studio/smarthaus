@@ -7,11 +7,11 @@
 // itemised price, work in homes already lived in, the record left behind.
 // Everything else is general advice and names no figure.
 //
-// Every picture is licensed stock, marked as such, but two main pictures,
+// Every picture is licensed stock, marked as such, but three main pictures,
 // the client's approved AI images (2026-12-13): "One Home, Five Vendors"
-// (its garden inside is still stock) and installation day, cropped to its
-// bottom 16:9. The other two card pictures are 384px wide and wait on
-// larger originals.
+// (its garden inside is still stock), installation day, cropped to its
+// bottom 16:9, and "Something on the wall". Wi-Fi's is 384px wide and waits
+// on a larger original.
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -185,11 +185,10 @@ const ON_THE_WALL: Post = {
   excerpt:
     "A phone is a poor light switch. The homes that are easy to live in keep a few plain controls where your hand already goes.",
   image: {
-    src: "/blog/something-on-the-wall.png",
-    width: 384,
-    height: 216,
-    alt: "A hand reaching for a wall touch panel above a kitchen counter",
-    stock: true,
+    src: "/blog/something-on-the-wall.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "A bronze-framed touch panel on a wall beside a doorway, showing the temperature and six controls",
   },
   body: body([
     p(

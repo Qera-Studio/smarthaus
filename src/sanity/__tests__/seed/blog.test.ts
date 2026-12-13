@@ -20,7 +20,11 @@ const PUBLIC = join(process.cwd(), "public");
 const TODAY = "2026-11-14";
 
 /** The client's approved AI images (2026-12-13); approved-pictures.test.ts holds them. */
-const APPROVED = new Set(["/blog/one-home-five-vendors.jpg", "/blog/installation-day.jpg"]);
+const APPROVED = new Set([
+  "/blog/one-home-five-vendors.jpg",
+  "/blog/installation-day.jpg",
+  "/blog/something-on-the-wall.jpg",
+]);
 
 const blocks = (post: Post) => post.body.filter((n): n is ArticleBlock => n._type === "block");
 const text = (post: Post) =>
