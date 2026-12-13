@@ -7,6 +7,10 @@ import { withConsentDecided } from "./checks";
  * elsewhere; both are gone on the client's call. Asserted in a real browser
  * with a fine pointer: the computed cursor over each kind of control is the
  * same dot html carries, or the light dot on a dark ground.
+ *
+ * One exception, on the client's call (Shivanshu, 2026-12-13): over the hero
+ * strip's cards there is no cursor, and the card's tag, which follows the
+ * pointer, takes its place (StripControls).
  */
 
 test.skip(({ isMobile }) => isMobile, "the cursor is a mouse concern");
@@ -17,6 +21,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const DARK_DOT = "%2314110E";
+/** The hero strip's card links, over which the tag stands in for the cursor. */
+const TAG_LINKS = "[data-hero-strip] li > a";
 const LIGHT_DOT = "%23F8F5F0";
 
 async function cursorOf(control: Locator) {
@@ -72,11 +78,36 @@ test("form fields and their labels show the dot on the contact page", async ({ p
   expect(await cursorOf(label)).toContain("data:image/svg+xml");
 });
 
-test("no element on the homepage uses any cursor but a dot", async ({ page }) => {
-  const others = await page.evaluate(() =>
-    Array.from(document.querySelectorAll("body *"))
-      .map((el) => ({ el: el.outerHTML.slice(0, 80), cursor: getComputedStyle(el).cursor }))
-      .filter(({ cursor }) => !cursor.includes("data:image/svg+xml")),
+test("no element on the homepage uses any cursor but a dot, but the cards' tags", async ({
+  page,
+}) => {
+  const others = await page.evaluate(
+    (tagLinks) =>
+      Array.from(document.querySelectorAll("body *"))
+        .map((el) => ({
+          el: el.outerHTML.slice(0, 80),
+          cursor: getComputedStyle(el).cursor,
+          tag: Boolean(el.closest(tagLinks)),
+        }))
+        .filter(({ cursor }) => !cursor.includes("data:image/svg+xml"))
+        .filter(({ cursor, tag }) => !(tag && cursor === "none")),
+    TAG_LINKS,
   );
   expect(others).toEqual([]);
+});
+
+test("over the hero's cards there is no cursor, and nowhere else", async ({ page }) => {
+  const cursors = await page
+    .locator(TAG_LINKS)
+    .evaluateAll((links) => links.map((link) => getComputedStyle(link).cursor));
+  expect(cursors.length).toBeGreaterThan(0);
+  expect(new Set(cursors)).toEqual(new Set(["none"]));
+  const none = await page.evaluate(
+    (tagLinks) =>
+      Array.from(document.querySelectorAll("body *")).filter(
+        (el) => getComputedStyle(el).cursor === "none" && !el.closest(tagLinks),
+      ).length,
+    TAG_LINKS,
+  );
+  expect(none).toBe(0);
 });

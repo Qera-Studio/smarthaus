@@ -19,10 +19,16 @@ import { join, relative } from "node:path";
  * A component stylesheet setting its own cursor would silently win over that,
  * because components sit in a later cascade layer than the base rule. So the
  * check is on source: any cursor declaration outside globals.scss fails.
+ *
+ * One exception, on the client's call (Shivanshu, 2026-12-13): over the hero
+ * strip's cards the pointer is hidden, and the card's tag, which follows it,
+ * takes its place. HomeHero.module.scss declares that one `cursor: none`,
+ * and nothing else.
  */
 
 const SRC = join(process.cwd(), "src");
 const GLOBALS = join(SRC, "styles", "globals.scss");
+const HERO = join(SRC, "components", "HomeHero", "HomeHero.module.scss");
 
 function walk(dir: string, match: RegExp): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -36,11 +42,19 @@ function walk(dir: string, match: RegExp): string[] {
 const DECLARATION = /^\s*cursor\s*:/m;
 
 describe("the cursor is the dot everywhere", () => {
-  it("no stylesheet but globals.scss declares a cursor", () => {
+  it("no stylesheet but globals.scss declares a cursor, but the hero's for its tag", () => {
     const offenders = walk(SRC, /\.s?css$/)
-      .filter((file) => file !== GLOBALS && DECLARATION.test(readFileSync(file, "utf8")))
+      .filter((file) => file !== GLOBALS && file !== HERO)
+      .filter((file) => DECLARATION.test(readFileSync(file, "utf8")))
       .map((file) => relative(process.cwd(), file));
     expect(offenders).toEqual([]);
+  });
+
+  it("the hero's one cursor hides the pointer over its cards' links, for the tag", () => {
+    const hero = readFileSync(HERO, "utf8");
+    const values = [...hero.matchAll(/^\s*cursor\s*:\s*([^;]+);/gm)].map((m) => m[1]!.trim());
+    expect(values).toEqual(["none"]);
+    expect(hero).toMatch(/\.strip\[data-hand\] \.link\s*\{\s*cursor:\s*none;/);
   });
 
   it("globals.scss declares only the two dots and inherit", () => {

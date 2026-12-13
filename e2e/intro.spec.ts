@@ -333,7 +333,9 @@ test.describe("the page's scroll", () => {
 
   /** What the scroll added, in ms of the drift's clock, within half a pass. */
   const added = (before: Drift, after: Drift) => {
-    const clock = before.paused ? 0 : after.now - before.now;
+    // The drift's own run in the time, at its own rate: a crawl under the
+    // pointer (StripControls, HOVER_RATE).
+    const clock = before.paused ? 0 : (after.now - before.now) * before.rate;
     const raw = after.at - before.at - clock;
     const d = after.duration;
     return ((((raw + d / 2) % d) + d) % d) - d / 2;
@@ -428,21 +430,21 @@ test.describe("the page's scroll", () => {
     expect(added(before, after), JSON.stringify({ sliver, before, after })).toBeLessThan(-500);
   });
 
-  test("still runs while the pointer rests on the strip and its drift is held", async ({
-    page,
-  }) => {
+  test("still runs while the pointer rests on the strip and its drift crawls", async ({ page }) => {
     test.skip(await page.evaluate(() => matchMedia("(hover: none)").matches), "no hover");
     await fromLg(page);
     // By coordinates: hover() waits for the card to stop moving, and it drifts.
     // Near its top: only the top 5% of the screen shows it (2026-11-14).
     const box = (await page.locator("[data-hero-strip]").boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + 10);
-    await expect.poll(async () => (await drift(page)).paused).toBe(true);
+    // A crawl, not the stop it was (Shivanshu, 2026-12-13).
+    await expect.poll(async () => (await drift(page)).rate).toBe(0.08);
     const before = await drift(page);
     await scrollAndSettle(page, 100);
     const after = await drift(page);
     expect(added(before, after)).toBeGreaterThan(500);
-    expect(after.paused).toBe(true);
+    expect(after.paused).toBe(false);
+    expect(after.rate).toBe(0.08);
   });
 
   test("the photographs slide down through their cards, slower than the page", async ({ page }) => {

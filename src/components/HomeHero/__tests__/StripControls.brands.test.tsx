@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react";
 
-import { BRANDS_HOVER_RATE, StripControls } from "../StripControls";
+import { HOVER_RATE, StripControls } from "../StripControls";
 
 /**
  * The makers' marks slow to a crawl under a pointer and pick up as it leaves
@@ -44,14 +44,14 @@ function setup(animations = 1) {
 
 describe("StripControls, on the makers' marks", () => {
   it("slows them to a crawl, not a stop", () => {
-    expect(BRANDS_HOVER_RATE).toBeGreaterThan(0);
-    expect(BRANDS_HOVER_RATE).toBeLessThanOrEqual(0.1);
+    expect(HOVER_RATE).toBeGreaterThan(0);
+    expect(HOVER_RATE).toBeLessThanOrEqual(0.1);
   });
 
   it("slows the marks' own animation as a pointer arrives", () => {
     const { rail, running } = setup();
     fireEvent.pointerEnter(rail);
-    expect(running[0]!.updatePlaybackRate).toHaveBeenCalledWith(BRANDS_HOVER_RATE);
+    expect(running[0]!.updatePlaybackRate).toHaveBeenCalledWith(HOVER_RATE);
   });
 
   it("brings them back to their own pace as it leaves", () => {
@@ -65,7 +65,7 @@ describe("StripControls, on the makers' marks", () => {
     const { rail, running } = setup(2);
     fireEvent.pointerEnter(rail);
     for (const animation of running) {
-      expect(animation.updatePlaybackRate).toHaveBeenCalledWith(BRANDS_HOVER_RATE);
+      expect(animation.updatePlaybackRate).toHaveBeenCalledWith(HOVER_RATE);
     }
   });
 

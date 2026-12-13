@@ -24,10 +24,21 @@ export const REVEAL_GUTTER_PX = 16;
 const WIDE = "(min-width: 1024px)";
 
 /**
- * How fast the makers' marks run while a pointer is over them, as a share of
- * their own speed: a crawl, not a stop (Shivanshu, 2026-11-14).
+ * How fast the makers' marks and the strip run while a pointer is over them,
+ * as a share of their own speed: a crawl, not a stop (Shivanshu, 2026-11-14
+ * for the marks, 2026-12-13 for the strip).
  */
-export const BRANDS_HOVER_RATE = 0.08;
+export const HOVER_RATE = 0.08;
+
+/**
+ * The strip's pace eases to HOVER_RATE and back rather than braking: what is
+ * left of the change falls e-fold each this long, nineteen twentieths of it
+ * within 450ms.
+ */
+export const HOVER_EASE_MS = 150;
+
+/** How near a card's edge the tag that follows the pointer may come. */
+export const TAG_INSET_PX = 12;
 
 /**
  * The strip's pause button, above it, and the hand on the strip itself.
@@ -56,9 +67,9 @@ export const BRANDS_HOVER_RATE = 0.08;
  * animation over the drift's, which takes over where it ends (2026-12-04,
  * after a timer that eased it fired late on slow phones and flung the strip).
  * Going up, the drift stands aside and comes back from nothing once the
- * scroll has run out. Hover and the pause button hold only the drift, not
- * this, since the scroll is the visitor's own hand; pressing pause mid-glide
- * stops it. Not under keyboard focus in the strip, where the browser's scroll
+ * scroll has run out. Hover's crawl and the pause button touch only the
+ * drift, not this, since the scroll is the visitor's own hand; pressing pause
+ * mid-glide stops it. Not under keyboard focus in the strip, where the browser's scroll
  * to a focused card would carry it away, not under a drag, not while the
  * opening's entrance runs, and not under reduced motion.
  *
@@ -69,11 +80,19 @@ export const BRANDS_HOVER_RATE = 0.08;
  * unmounts and mounts again at once, and that took it off before anything
  * but the title had started (found 2026-11-02).
  *
- * Hover (2026-10-28): the browser works out :hover only when the pointer
- * moves, so a swipe or a drag that carried the cards under a still pointer
- * left the overlay on the card the gesture began on, and none on the card
- * now under it. This marks that card data-hover after every move instead,
- * and the stylesheet shows the overlay by it once data-hand is set.
+ * Hover (Shivanshu, 2026-12-13, in place of a stop and an overlay): a mouse
+ * over the strip slows its drift to HOVER_RATE, easing there and back,
+ * through the drift's own rate, so there is still one source of motion. Over
+ * a card the pointer is hidden (the stylesheet) and the card's tag, its link's
+ * words, takes its place, kept a little inside the card's edges.
+ *
+ * The browser works out :hover only when the pointer moves, so a swipe, a
+ * drag or the drift that carried the cards under a still pointer left the
+ * mark on the card it began on (2026-10-28). So a frame loop runs while the
+ * pointer is over the strip, or the pace is still easing: each frame it hit
+ * tests the card under the pointer, marks it data-hover (the stylesheet shows
+ * its tag by that once data-hand is set), moves the tag to the pointer and
+ * steps the pace.
  */
 export function StripControls({
   className,
@@ -103,20 +122,80 @@ export function StripControls({
     if (!el) return;
     el.setAttribute("data-hand", "");
 
-    // The card under the pointer, by hit test rather than :hover.
+    // The card under the pointer, by hit test rather than :hover, and
+    // whether the pointer is over the strip at all.
     let pointer: { x: number; y: number } | null = null;
     let hovered: Element | null = null;
+    let over = false;
+    // Where the hovered card's tag sits untranslated, from the card's corner,
+    // and its size: measured as the card is marked, so the stylesheet alone
+    // says where the tag rests, in either direction.
+    let rest: { x: number; y: number; width: number; height: number } | null = null;
+    const tagOf = (card: Element | null) => card?.querySelector<HTMLElement>("[data-tag]") ?? null;
+
     const mark = () => {
-      const card = pointer ? document.elementFromPoint(pointer.x, pointer.y)?.closest("li") : null;
+      const hit = pointer ? document.elementFromPoint(pointer.x, pointer.y) : null;
+      over = Boolean(hit && el.contains(hit));
+      const card = over ? hit!.closest("li") : null;
       const next = card && el.contains(card) ? card : null;
       if (next === hovered) return;
       hovered?.removeAttribute("data-hover");
+      tagOf(hovered)?.style.removeProperty("translate");
       next?.setAttribute("data-hover", "");
       hovered = next;
+      const tag = tagOf(next);
+      if (!next || !tag) {
+        rest = null;
+        return;
+      }
+      const from = next.getBoundingClientRect();
+      const box = tag.getBoundingClientRect();
+      rest = {
+        x: box.left - from.left,
+        y: box.top - from.top,
+        width: box.width,
+        height: box.height,
+      };
     };
+
+    // The hovered card's tag, centred on the pointer and kept TAG_INSET_PX
+    // inside the card. A translate, which no CSP restricts from a script.
+    const follow = () => {
+      const tag = tagOf(hovered);
+      if (!tag || !rest || !pointer || !hovered) return;
+      const card = hovered.getBoundingClientRect();
+      const clamp = (at: number, room: number) =>
+        Math.min(Math.max(at, TAG_INSET_PX), room - TAG_INSET_PX);
+      const x = clamp(pointer.x - card.left - rest.width / 2, card.width - rest.width);
+      const y = clamp(pointer.y - card.top - rest.height / 2, card.height - rest.height);
+      tag.style.translate = `${x - rest.x}px ${y - rest.y}px`;
+    };
+
+    // The frame loop, and the pace it eases the drift to.
+    let frame = 0;
+    let rate = 1;
+    let last: number | null = null;
+    const tick = (now: number) => {
+      frame = 0;
+      mark();
+      follow();
+      const target = over ? HOVER_RATE : 1;
+      if (last !== null) rate = target + (rate - target) * Math.exp(-(now - last) / HOVER_EASE_MS);
+      if (Math.abs(rate - target) < 0.005) rate = target;
+      const [drift] = el.firstElementChild?.getAnimations() ?? [];
+      if (drift && drift.playbackRate !== rate) drift.updatePlaybackRate(rate);
+      last = pointer || rate !== target ? now : null;
+      if (last !== null) frame = requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+
     const point = (event: MouseEvent) => {
       pointer = { x: event.clientX, y: event.clientY };
       mark();
+      follow();
+      wake();
     };
     const onHover = (event: PointerEvent) => {
       if (event.pointerType !== "touch") point(event);
@@ -124,6 +203,7 @@ export function StripControls({
     const onLeave = () => {
       pointer = null;
       mark();
+      wake();
     };
 
     /**
@@ -140,6 +220,7 @@ export function StripControls({
       if (!animation || !track) {
         el.scrollLeft -= dx;
         mark();
+        follow();
         return;
       }
       const duration = Number(animation.effect?.getComputedTiming().duration);
@@ -154,6 +235,7 @@ export function StripControls({
         ? ((next % duration) + duration) % duration
         : pass + Math.min(Math.max(next - pass, 0), duration - 1);
       mark();
+      follow();
     };
 
     let press: { id: number; x: number; last: number } | null = null;
@@ -245,8 +327,9 @@ export function StripControls({
         glide = null;
       } else {
         const msPerPx = pass / (track.getBoundingClientRect().width / 2);
-        // Held by hover or the pause button, there is no drift to add to.
-        const held = drift.playState === "paused" ? 0 : 1;
+        // Held by focus or the pause button, there is no drift to add to;
+        // under a pointer, only its crawl.
+        const held = drift.playState === "paused" ? 0 : drift.playbackRate;
         start = { at: Number(drift.currentTime ?? 0), base: held, extra: 0, drift: held };
         // The speed one pixel adds, which, spent as the glide eases, runs the
         // strip msPerPx * SCROLL_SPEED in all.
@@ -283,7 +366,7 @@ export function StripControls({
       for (const animation of marks?.firstElementChild?.getAnimations() ?? [])
         animation.updatePlaybackRate(rate);
     };
-    const slowMarks = pace(BRANDS_HOVER_RATE);
+    const slowMarks = pace(HOVER_RATE);
     const freeMarks = pace(1);
     marks?.addEventListener("pointerenter", slowMarks);
     marks?.addEventListener("pointerleave", freeMarks);
@@ -361,6 +444,7 @@ export function StripControls({
     row?.addEventListener("animationend", onOpened);
     return () => {
       visible.disconnect();
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       endGlide();
       row?.removeEventListener("animationend", onOpened);
@@ -372,6 +456,7 @@ export function StripControls({
       el.removeEventListener("pointerleave", onLeave);
       el.removeAttribute("data-hand");
       hovered?.removeAttribute("data-hover");
+      tagOf(hovered)?.style.removeProperty("translate");
       el.removeEventListener("focusin", onFocusIn);
       el.removeEventListener("scroll", settle);
       stopFollowing();

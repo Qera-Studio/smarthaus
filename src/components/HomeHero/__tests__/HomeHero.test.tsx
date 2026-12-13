@@ -19,8 +19,8 @@ const RATING = HOME_PAGE.hero.proof[0]!.split(" ")[0];
 const PROJECTS = HOME_PAGE.hero.proof[1];
 
 /**
- * The homepage hero's markup. The strip's movement, hover pause and overlay
- * are CSS, which jsdom does not apply; e2e/home-hero.spec.ts covers them in a
+ * The homepage hero's markup. The strip's movement and its cards' tags are
+ * CSS and StripControls, which jsdom does not lay out; e2e/home-hero.spec.ts covers them in a
  * browser. This pins what the server sends and what AT reads.
  */
 
@@ -200,19 +200,38 @@ describe("HomeHero", () => {
       expect(within(list).getAllByRole("listitem")).toHaveLength(HERO_CAROUSEL_ITEMS.length);
     });
 
-    it("reads each card once: its image, title, line and link", async () => {
+    it("reads each card once: its image, then its link, named by its tag", async () => {
       await renderServer(<HomeHero />);
-      const list = screen.getByRole("list", { name: "What we install" });
       for (const item of HERO_CAROUSEL_ITEMS) {
         expect(screen.getAllByRole("img", { name: item.image.alt })).toHaveLength(1);
-        expect(within(list).getAllByText(item.title, { selector: "p" })).toHaveLength(1);
-        expect(within(list).getAllByText(item.line)).toHaveLength(1);
         const link = screen.getByRole("link", { name: item.cta });
         expect(link).toHaveAttribute("href", item.href);
+        // The image is the card's, beside the link, not inside it.
+        expect(link.closest("li")!.querySelector(":scope > img")).toHaveAttribute(
+          "alt",
+          item.image.alt,
+        );
       }
     });
 
-    it("shows no button on a card without a page, as production's until the merge", async () => {
+    it("gives each link nothing but its tag, so the tag's words are its name", async () => {
+      await renderServer(<HomeHero />);
+      const [first] = lists();
+      for (const [index, link] of Array.from(first!.querySelectorAll("a")).entries()) {
+        expect(link.children).toHaveLength(1);
+        expect(link.firstElementChild).toHaveAttribute("data-tag");
+        expect(link).toHaveTextContent(HERO_CAROUSEL_ITEMS[index]!.cta);
+      }
+    });
+
+    it("no longer shows a card's title or line (Shivanshu, 2026-12-13)", async () => {
+      await renderServer(<HomeHero />);
+      const text = strip().textContent ?? "";
+      for (const item of HERO_CAROUSEL_ITEMS) expect(text).not.toContain(item.line);
+      expect(strip().querySelectorAll("p")).toHaveLength(0);
+    });
+
+    it("shows no link or tag on a card without a page, as production's until the merge", async () => {
       const seed = jest.mocked(getDoc).getMockImplementation()!;
       jest.mocked(getDoc).mockImplementation(async (id, locale) => {
         const doc = (await seed(id, locale)) as HomePage;
@@ -224,6 +243,7 @@ describe("HomeHero", () => {
         await renderServer(<HomeHero />);
         const list = screen.getByRole("list", { name: "What we install" });
         expect(within(list).queryAllByRole("link")).toHaveLength(0);
+        expect(strip().querySelectorAll("[data-tag]")).toHaveLength(0);
       } finally {
         jest.mocked(getDoc).mockImplementation(seed);
       }
@@ -232,10 +252,10 @@ describe("HomeHero", () => {
     it("keeps the cards in content order", async () => {
       await renderServer(<HomeHero />);
       const list = screen.getByRole("list", { name: "What we install" });
-      const titles = within(list)
+      const tags = within(list)
         .getAllByRole("listitem")
-        .map((li) => li.querySelector("p")?.textContent);
-      expect(titles).toEqual(HERO_CAROUSEL_ITEMS.map((item) => item.title));
+        .map((li) => li.querySelector("[data-tag]")?.textContent);
+      expect(tags).toEqual(HERO_CAROUSEL_ITEMS.map((item) => item.cta));
     });
 
     it("exposes each card link once to AT, though the DOM holds two copies", async () => {
@@ -248,10 +268,10 @@ describe("HomeHero", () => {
     describe("the lead cards, which the rail runs past on its way in", () => {
       it("are the last cards of the list, the ones that come before the first in the loop", async () => {
         await renderServer(<HomeHero />);
-        const titles = Array.from(lead().querySelectorAll("li")).map(
-          (li) => li.querySelector("p")?.textContent,
+        const tags = Array.from(lead().querySelectorAll("li")).map(
+          (li) => li.querySelector("[data-tag]")?.textContent,
         );
-        expect(titles).toEqual(HERO_CAROUSEL_ITEMS.slice(-LEAD_CARDS).map((item) => item.title));
+        expect(tags).toEqual(HERO_CAROUSEL_ITEMS.slice(-LEAD_CARDS).map((item) => item.cta));
       });
 
       it("are hidden from AT and the tab order, and go when the second copy does", async () => {

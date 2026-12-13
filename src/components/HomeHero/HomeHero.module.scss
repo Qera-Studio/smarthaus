@@ -33,10 +33,6 @@ $hero-lede-words: 24;
     // 35px a second the rail ran at with ten makers (48s for about 1,700px).
     --hero-brands-duration: 14s;
     --hero-brands-ink: 0.6;
-    // The hover shade, pure black at the foot of the card (Shivanshu's spec),
-    // and the blur behind it, both rising linearly from nothing at the top.
-    --hero-card-shade: rgb(0 0 0 / 30%);
-    --hero-card-blur: 12px;
     // What sits above the hero and, below lg, the nav floating over its foot:
     // the screen's height less these is what the hero has to itself.
     --hero-above: var(--announce-block-size);
@@ -532,11 +528,11 @@ $hero-lede-words: 24;
       animation-play-state: paused;
     }
 
-    // Hover stops it (Shivanshu's spec), and so does focus on a card, so one
-    // a keyboard user has reached does not slide away under them. On the
-    // track, not the strip, so focus on a control never holds it. Two values:
-    // the second is the opening's, which nothing here may stop halfway.
-    .track:hover,
+    // Focus on a card stops it, so one a keyboard user has reached does not
+    // slide away under them. On the track, not the strip, so focus on a
+    // control never holds it. Hover only slows it, through the animation's
+    // own rate (StripControls, 2026-12-13). Two values: the second is the
+    // opening's, which nothing here may stop halfway.
     .track:focus-within,
     .strip[data-paused] .track {
       animation-play-state: paused, running;
@@ -717,23 +713,6 @@ $hero-lede-words: 24;
     &:dir(rtl) {
       direction: rtl;
     }
-
-    // The blur, behind the shade: one full blur, masked from nothing at the
-    // top to all of it at the foot. On the card, not inside .overlay: an
-    // ancestor at opacity below 1 cuts backdrop-filter off from the image, so
-    // inside the fading overlay the blur would only appear once the fade
-    // ended. It animates its own radius instead.
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      backdrop-filter: blur(0);
-      mask-image: linear-gradient(to bottom, transparent, black);
-      transition-property: backdrop-filter;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
-    }
   }
 
   .image {
@@ -761,67 +740,80 @@ $hero-lede-words: 24;
     }
   }
 
-  // Shown on hover and on focus; always shown where there is no hover, since
-  // a touch screen would otherwise never see it.
-  .overlay {
+  // The whole card is its link (HomeHero, 2026-12-13): the photograph clean,
+  // no shade, no blur, no title or line.
+  .link {
     position: absolute;
     inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-end;
-    gap: $space-1;
-    padding: $space-4;
-    text-align: start;
-    color: var(--color-text-inverse);
-    background-image: linear-gradient(to bottom, transparent, var(--hero-card-shade));
+    z-index: 1;
+    @include focus-ring($color: var(--color-text-inverse), $offset: -4px);
+  }
+
+  // The tag, the link's words: it follows the pointer over the card in the
+  // pointer's place (StripControls moves it by translate, from wherever this
+  // rests it), shows still at the card's foot on a touch screen, and centred
+  // under keyboard focus.
+  //
+  // The site's glass, square, as its buttons are, but at 55% rather than 25%:
+  // the ink on it is dark and the photograph behind it can be black, where
+  // 25% gives 2.7:1 and 55% 4.8:1 (_variables.scss, the glass's table). Then
+  // it reads on any picture, the ones to come included. Less blur, so it
+  // stays light on the photograph.
+  .tag {
+    position: absolute;
+    inset-block-end: $space-4;
+    inset-inline-start: $space-4;
+    @include glass(0);
+    --glass-blur: 6px;
+    padding-block: $space-2;
+    padding-inline: $space-3;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-medium;
+    line-height: $line-height-tight;
+    white-space: nowrap;
+    pointer-events: none;
     opacity: 0;
     transition-property: opacity;
-    transition-duration: var(--duration-normal);
+    transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
 
-    // The Button sets no outer spacing; the gap above it does.
-    > :last-child {
-      margin-block-start: $space-4;
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      background-color: rgb(var(--glass-tint) / 0.55);
     }
   }
 
   // :hover only until StripControls sets data-hand: after that the card it
   // marks data-hover is the one under the pointer, which :hover stops being
-  // once a swipe moves the cards under a still pointer.
-  :where(.strip:not([data-hand])) .card:hover .overlay,
-  .card[data-hover] .overlay,
-  .card:focus-within .overlay {
+  // once a swipe or the drift moves the cards under a still pointer.
+  :where(.strip:not([data-hand])) .card:hover .tag,
+  .card[data-hover] .tag,
+  .link:focus-visible .tag {
     opacity: 1;
   }
 
-  :where(.strip:not([data-hand])) .card:hover::before,
-  .card[data-hover]::before,
-  .card:focus-within::before {
-    backdrop-filter: blur(var(--hero-card-blur));
+  // Centred, by auto margins on a box no bigger than its words, which holds
+  // in either direction.
+  .link:focus-visible .tag {
+    inset-block: 0;
+    inset-inline: 0;
+    margin: auto;
+    inline-size: fit-content;
+    block-size: fit-content;
   }
 
+  // The tag stands in for the pointer, so the pointer goes, over the cards
+  // alone, and only where a mouse can hover and StripControls moves the tag.
+  @media (hover: hover) {
+    .strip[data-hand] .link {
+      cursor: none;
+    }
+  }
+
+  // No hover to bring it: shown, still, at the foot.
   @media (hover: none) {
-    .overlay {
+    .tag {
       opacity: 1;
     }
-
-    .card::before {
-      backdrop-filter: blur(var(--hero-card-blur));
-    }
-  }
-
-  .cardTitle {
-    font-size: var(--font-size-xl);
-    font-weight: $font-weight-medium;
-    line-height: $line-height-tight;
-  }
-
-  .cardLine {
-    max-inline-size: 28rem;
-    font-size: var(--font-size-sm);
-    line-height: $line-height-normal;
   }
 
   // After .card and .control, so these win at equal specificity.

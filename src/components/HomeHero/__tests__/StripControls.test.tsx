@@ -3,7 +3,14 @@ import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { DRIFT_RETURN_MS, GLIDE_END, GLIDE_TAU_MS, SCROLL_SPEED, planGlide } from "../glide";
-import { DRAG_MIN_PX, REVEAL_GUTTER_PX, StripControls } from "../StripControls";
+import {
+  DRAG_MIN_PX,
+  HOVER_EASE_MS,
+  HOVER_RATE,
+  REVEAL_GUTTER_PX,
+  StripControls,
+  TAG_INSET_PX,
+} from "../StripControls";
 
 /**
  * The strip's pause button, and the hand on the strip: a mouse or finger
@@ -108,7 +115,10 @@ function setup({ animated = true, at = 0 }: { animated?: boolean; at?: number } 
   const animation = {
     currentTime: at,
     playState: "running",
-    updatePlaybackRate: jest.fn(),
+    playbackRate: 1,
+    updatePlaybackRate: jest.fn((rate: number) => {
+      animation.playbackRate = rate;
+    }),
     effect: { getComputedTiming: () => ({ duration: DURATION }) },
   };
   track.getAnimations = () => (animated ? [animation as unknown as Animation] : []);
@@ -546,6 +556,174 @@ describe("StripControls", () => {
     });
   });
 
+  // Shivanshu, 2026-12-13: a crawl under the pointer, in place of the stop.
+  describe("the pace under a pointer", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    /** The strip with the pointer over its one card, or over what `under` says. */
+    function hovering(under?: (strip: HTMLElement) => Element) {
+      const view = setup();
+      const card = view.strip.querySelector("li")!;
+      document.elementFromPoint = () => under?.(view.strip) ?? card;
+      return view;
+    }
+    const rates = (animation: { updatePlaybackRate: jest.Mock }) =>
+      animation.updatePlaybackRate.mock.calls.map(([rate]) => rate as number);
+
+    it("eases the drift down to HOVER_RATE, through its own rate, rather than braking", () => {
+      const { strip, animation } = hovering();
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS));
+      const [first] = rates(animation);
+      expect(first).toBeLessThan(1);
+      expect(first).toBeGreaterThan(HOVER_RATE);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(HOVER_RATE);
+      // Falling all the way, never below.
+      const seen = rates(animation);
+      expect(seen).toEqual([...seen].sort((a, b) => b - a));
+      expect(Math.min(...seen)).toBe(HOVER_RATE);
+    });
+
+    it("slows it over the gap between the cards as well, not only over a card", () => {
+      const { strip, animation } = hovering((el) => el);
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(HOVER_RATE);
+    });
+
+    it("eases it back to its own pace once the pointer leaves", () => {
+      const { strip, animation } = hovering();
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      fireEvent.pointerLeave(strip);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS));
+      expect(animation.playbackRate).toBeGreaterThan(HOVER_RATE);
+      expect(animation.playbackRate).toBeLessThan(1);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(1);
+    });
+
+    it("runs no frames once the pointer has gone and the pace is back", () => {
+      const { strip } = hovering();
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      fireEvent.pointerLeave(strip);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 10));
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("leaves it alone for a finger, which has no hover", () => {
+      const { strip, animation } = hovering();
+      fireEvent.pointerMove(strip, { pointerType: "touch", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(1);
+    });
+
+    it("leaves it alone where what is under the pointer is not the strip's", () => {
+      const { strip, animation } = hovering(() => document.body);
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(1);
+    });
+
+    it("stops its frames when the hero goes", () => {
+      const { strip, unmount } = hovering();
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      unmount();
+      expect(jest.getTimerCount()).toBe(0);
+    });
+  });
+
+  describe("the tag that takes the pointer's place", () => {
+    /**
+     * One card, 400 by 300 at (100, 50), whose tag, 120 by 30, rests at its
+     * foot 16px in, as the stylesheet puts it. `carry` moves the card as the
+     * strip would.
+     */
+    function tagged() {
+      const view = setup();
+      const card = view.strip.querySelector("li")!;
+      const tag = document.createElement("span");
+      tag.setAttribute("data-tag", "");
+      card.querySelector("a")!.append(tag);
+      let box = { left: 100, top: 50, width: 400, height: 300 };
+      card.getBoundingClientRect = () => box as DOMRect;
+      tag.getBoundingClientRect = () =>
+        ({ left: box.left + 16, top: box.top + 254, width: 120, height: 30 }) as DOMRect;
+      document.elementFromPoint = () => card;
+      const carry = (left: number) => (box = { ...box, left });
+      const hover = (x: number, y: number) =>
+        fireEvent.pointerMove(view.strip, { pointerType: "mouse", clientX: x, clientY: y });
+      return { ...view, card, tag, carry, hover };
+    }
+
+    it("centres the tag on the pointer, moved from where it rests", () => {
+      const { tag, hover } = tagged();
+      hover(300, 200);
+      // Its corner at (300 - 60, 200 - 15) on the screen: (140, 135) in the
+      // card, from (16, 254) at rest.
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("keeps it TAG_INSET_PX inside the card's edges", () => {
+      const { tag, hover } = tagged();
+      hover(101, 349);
+      const x = TAG_INSET_PX - 16;
+      const y = 300 - 30 - TAG_INSET_PX - 254;
+      expect(tag.style.translate).toBe(`${x}px ${y}px`);
+      hover(499, 51);
+      expect(tag.style.translate).toBe(
+        `${400 - 120 - TAG_INSET_PX - 16}px ${TAG_INSET_PX - 254}px`,
+      );
+    });
+
+    it("keeps it under a still pointer while the strip carries the card", () => {
+      jest.useFakeTimers();
+      try {
+        const { tag, hover, carry } = tagged();
+        hover(300, 200);
+        carry(60);
+        act(() => jest.advanceTimersByTime(16));
+        expect(tag.style.translate).toBe("164px -119px");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("sends it back to rest when the pointer leaves", () => {
+      const { strip, tag, card, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      expect(tag.style.translate).toBe("");
+      expect(card).not.toHaveAttribute("data-hover");
+    });
+
+    it("moves no tag for a finger", () => {
+      const { strip, tag } = tagged();
+      fireEvent.pointerMove(strip, { pointerType: "touch", clientX: 300, clientY: 200 });
+      expect(tag.style.translate).toBe("");
+    });
+
+    it("has nothing to move on a card with no link", () => {
+      const { strip } = setup();
+      const card = strip.querySelector("li")!;
+      card.querySelector("a")!.remove();
+      document.elementFromPoint = () => card;
+      expect(() =>
+        fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 300, clientY: 200 }),
+      ).not.toThrow();
+      expect(card).toHaveAttribute("data-hover");
+    });
+
+    it("sends it back to rest when the hero goes", () => {
+      const { tag, hover, unmount } = tagged();
+      hover(300, 200);
+      unmount();
+      expect(tag.style.translate).toBe("");
+    });
+  });
+
   it("stops the browser's own image drag from taking the gesture", () => {
     const { strip } = setup();
     const event = new Event("dragstart", { bubbles: true, cancelable: true });
@@ -751,7 +929,18 @@ describe("StripControls", () => {
       expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
     });
 
-    test("runs a strip that hover or the pause button holds, with no drift to add to", () => {
+    test("runs a crawling strip on from its crawl, the drift's part what hover left it", () => {
+      const { animation, runs } = setup({ at: 1000 });
+      animation.playbackRate = HOVER_RATE;
+      onScreen(true);
+      scrollTo(50);
+      const perPx = (MS_PER_PX * SCROLL_SPEED) / GLIDE_TAU_MS;
+      const plan = planGlide({ at: 1000, base: HOVER_RATE, extra: 50 * perPx, drift: HOVER_RATE });
+      expect(runs[0]!.options.duration).toBeCloseTo(plan.ms, 6);
+      expect(finish(runs[0]!)).toBeCloseTo(wrap(plan.state(plan.ms).at), 6);
+    });
+
+    test("runs a strip that focus or the pause button holds, with no drift to add to", () => {
       const { strip, animation, runs } = setup({ at: 1000 });
       animation.playState = "paused";
       onScreen(true);

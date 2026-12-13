@@ -5,7 +5,7 @@ import { ui } from "../../content/ui";
 import { requestLocale } from "../../lib/request-locale";
 import { getHomePage } from "../../sanity/content";
 import type { HeroCard } from "../../sanity/types";
-import { Button } from "../Button";
+import { LocaleLink as Link } from "../LocaleLink";
 import { Words } from "../Words";
 import { BRAND_RUNS, BRANDS } from "./brands";
 import { GlassCanvas } from "./GlassCanvas";
@@ -58,15 +58,17 @@ function Card({ item, load, copy }: { item: HeroCard; load: Load; copy?: boolean
         loading="eager"
         fetchPriority={load === "first" ? "high" : load === "late" ? "low" : undefined}
       />
-      <div className={styles.overlay}>
-        <p className={styles.cardTitle}>{item.title}</p>
-        <p className={styles.cardLine}>{item.line}</p>
-        {item.href && (
-          <Button href={item.href} variant="inverse" size="sm" tabIndex={copy ? -1 : undefined}>
+      {/* The whole card is the link, and the tag is its words: the tag that
+          follows the pointer over the card (StripControls), still at the
+          card's foot on a touch screen, centred under keyboard focus. The
+          title and the line are no longer shown (Shivanshu, 2026-12-13). */}
+      {item.href && (
+        <Link className={styles.link} href={item.href} tabIndex={copy ? -1 : undefined}>
+          <span className={styles.tag} data-tag="">
             {item.cta}
-          </Button>
-        )}
-      </div>
+          </span>
+        </Link>
+      )}
     </li>
   );
 }
@@ -123,9 +125,11 @@ function Brands({ label }: { label: string }) {
  * list; the second copy is hidden from AT and out of the tab order, so each
  * card is read and focused once, and takes the pointer as the first does. The
  * lead cards off the start of the track are inert, since only the opening ever
- * brings them on screen. Hover or focus inside the strip stops it (the stylesheet), and
- * StripControls holds the pause button WCAG 2.2.2 asks for, and lets a mouse
- * drag or a trackpad swipe move the strip. The rail of marks stands still in
+ * brings them on screen. Focus inside the strip stops it (the stylesheet); a
+ * pointer over it slows it to a crawl, and the card under the pointer shows
+ * its tag there in the pointer's place (StripControls, 2026-12-13).
+ * StripControls also holds the pause button WCAG 2.2.2 asks for, and lets a
+ * mouse drag or a trackpad swipe move the strip. The rail of marks stands still in
  * the middle (2026-12-12); its drift is kept, off, for more makers.
  * Under reduced motion the strip does not move and scrolls sideways instead.
  *

@@ -15,7 +15,8 @@ import { DRIFT_RUNS } from "../brands";
  * - the reduced-motion block came before .pause, which then won and showed
  *   the button with nothing to pause;
  * - the blur inside the fading overlay would only appear once the fade
- *   ended, because an ancestor below opacity 1 cuts backdrop-filter off.
+ *   ended, because an ancestor below opacity 1 cuts backdrop-filter off
+ *   (the overlay went on 2026-12-13, for the tag).
  *
  * Plus the project's SCSS rules: blocks layer, logical properties, longhands,
  * no !important, no ID selectors.
@@ -87,18 +88,20 @@ describe("HomeHero.module.scss", () => {
       expect(end).toBe(gap);
     });
 
-    test("stops on hover, on focus inside the track, and on the pause button", () => {
+    test("stops on focus inside the track and on the pause button", () => {
       const motion = media("(prefers-reduced-motion: no-preference)");
       // The second value is the opening's: see "holds neither" below.
       const paused = motion.match(
         /([^{}]+)\{\s*animation-play-state:\s*paused, running;?\s*\}/,
       )?.[1];
       const selectors = paused?.split(",").map((s) => s.trim());
-      expect(selectors).toEqual([
-        ".track:hover",
-        ".track:focus-within",
-        ".strip[data-paused] .track",
-      ]);
+      expect(selectors).toEqual([".track:focus-within", ".strip[data-paused] .track"]);
+    });
+
+    // Shivanshu, 2026-12-13: hover slows it, through the animation's own rate
+    // (StripControls), and the stylesheet has no stop for it.
+    test("does not stop on hover", () => {
+      expect(css).not.toMatch(/\.track:hover/);
     });
 
     test("no hold on the drift stops the opening's own run, which comes second", () => {
@@ -155,11 +158,30 @@ describe("HomeHero.module.scss", () => {
     });
   });
 
-  describe("the card overlay", () => {
-    test("is hidden until hover or focus", () => {
-      expect(rule(".overlay")).toMatch(/opacity:\s*0/);
+  // Shivanshu, 2026-12-13: in place of the overlay, the link's words in a
+  // tag of glass that takes the pointer's place over the card.
+  describe("the card's tag", () => {
+    /** Every plain .tag rule's declarations: the glass mixin's, then its own. */
+    const tag = () =>
+      (css.match(/(?:^|[}\s])\.tag\s*\{[^}]*\}/gm) ?? [])
+        .filter((body) => !body.includes("background-color: rgb(var(--glass-tint)"))
+        .join("\n");
+
+    test("the link covers the card, over the photograph", () => {
+      const link = rule(".link");
+      expect(link).toMatch(/position:\s*absolute/);
+      expect(link).toMatch(/inset:\s*0/);
+      expect(link).toMatch(/z-index:\s*1/);
+    });
+
+    test("the photograph has no shade, blur or overlay over it any more", () => {
+      expect(css).not.toMatch(/\.overlay|--hero-card-shade|--hero-card-blur|\.card::before/);
+    });
+
+    test("is hidden until hover or keyboard focus", () => {
+      expect(tag()).toMatch(/opacity:\s*0/);
       expect(css).toMatch(
-        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.overlay,\s*\.card\[data-hover\] \.overlay,\s*\.card:focus-within \.overlay\s*\{\s*opacity:\s*1/,
+        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.tag,\s*\.card\[data-hover\] \.tag,\s*\.link:focus-visible \.tag\s*\{\s*opacity:\s*1/,
       );
     });
 
@@ -167,54 +189,74 @@ describe("HomeHero.module.scss", () => {
       expect(css).not.toMatch(/(^|[,}]\s*)\.card:hover/m);
     });
 
-    test("always shows where there is no hover to reveal it", () => {
-      const touch = media("(hover: none)");
-      expect(rule(".overlay", touch)).toMatch(/opacity:\s*1/);
-      expect(rule(".card::before", touch)).toMatch(
-        /backdrop-filter:\s*blur\(var\(--hero-card-blur\)\)/,
-      );
+    test("always shows where there is no hover to bring it, still, at the foot", () => {
+      expect(rule(".tag", media("(hover: none)"))).toMatch(/opacity:\s*1/);
+      expect(tag()).toMatch(/inset-block-end:\s*16px/);
+      expect(tag()).toMatch(/inset-inline-start:\s*16px/);
     });
 
-    test("shades pure black from nothing at the top to 30% at the foot", () => {
-      expect(rule(".hero")).toMatch(/--hero-card-shade:\s*rgb\(0 0 0 \/ 30%\)/);
-      expect(rule(".overlay")).toMatch(
-        /background-image:\s*linear-gradient\(to bottom, transparent, var\(--hero-card-shade\)\)/,
+    test("under keyboard focus sits in the middle, in either direction", () => {
+      const focused = css.match(/\.link:focus-visible \.tag\s*\{([^}]*)\}/g)?.at(-1) ?? "";
+      expect(focused).toMatch(/inset-block:\s*0/);
+      expect(focused).toMatch(/inset-inline:\s*0/);
+      expect(focused).toMatch(/margin:\s*auto/);
+      expect(focused).toMatch(/inline-size:\s*fit-content/);
+      expect(focused).toMatch(/block-size:\s*fit-content/);
+    });
+
+    test("never takes the pointer, which goes to the link under it", () => {
+      expect(tag()).toMatch(/pointer-events:\s*none/);
+    });
+
+    test("hides the pointer over the cards only where a mouse hovers and the tag follows", () => {
+      expect(rule(".strip[data-hand] .link", media("(hover: hover)"))).toMatch(/cursor:\s*none/);
+      expect(css.match(/cursor:\s*none/g)).toHaveLength(1);
+    });
+
+    test("is the site's glass, square, as its buttons are", () => {
+      expect(tag()).toMatch(/border-radius:\s*0/);
+      expect(tag()).toMatch(/color:\s*var\(--glass-text\)/);
+      expect(css).toMatch(/\.tag::before\s*\{[^}]*background-image:\s*var\(--glass-noise\)/);
+    });
+
+    // The ink is the glass's own, brown-900, and the tint brown-300 (the
+    // tokens). Over a black photograph the tint alone lifts the ground, so
+    // its alpha is the floor: composited in linear light, as _variables.scss
+    // sums it.
+    test("is tinted enough that its words pass 4.5:1 over a black photograph", () => {
+      const alpha = Number(
+        css.match(
+          /\.tag\s*\{\s*background-color:\s*rgb\(var\(--glass-tint\)\s*\/\s*([\d.]+)\)/,
+        )?.[1],
       );
+      expect(alpha).toBe(0.55);
+      const linear = (c: number) => {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = ([r, g, b]: number[]) =>
+        0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
+      const ground = alpha * luminance([196, 163, 125]);
+      const ratio = (ground + 0.05) / (luminance([20, 17, 14]) + 0.05);
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test("blurs less than the site's glass, to stay light on the photograph", () => {
+      expect(css).toMatch(/\.tag\s*\{[^}]*--glass-blur:\s*6px/);
     });
 
     test("fades on the duration and easing tokens, as longhands", () => {
-      const overlay = rule(".overlay");
-      expect(overlay).toMatch(/transition-property:\s*opacity/);
-      expect(overlay).toMatch(/transition-duration:\s*var\(--duration-normal\)/);
-      expect(overlay).toMatch(/transition-timing-function:\s*var\(--ease-out\)/);
-      expect(overlay).not.toMatch(/\btransition:/);
+      expect(tag()).toMatch(/transition-property:\s*opacity/);
+      expect(tag()).toMatch(/transition-duration:\s*var\(--duration-fast\)/);
+      expect(tag()).toMatch(/transition-timing-function:\s*var\(--ease-out\)/);
+      expect(tag()).not.toMatch(/\btransition:/);
     });
 
-    test("sits above the blur, so the text is never blurred", () => {
-      expect(rule(".overlay")).toMatch(/z-index:\s*2/);
-      expect(rule(".card::before")).toMatch(/z-index:\s*1/);
-      expect(rule(".card")).toMatch(/isolation:\s*isolate/);
-    });
-  });
-
-  describe("the progressive blur", () => {
-    test("is on the card, not inside the fading overlay", () => {
-      expect(css).not.toMatch(/\.overlay::before/);
-      expect(rule(".card::before")).toMatch(/backdrop-filter:\s*blur\(0\)/);
-    });
-
-    test("rises linearly from none at the top to 12px at the foot", () => {
-      expect(rule(".hero")).toMatch(/--hero-card-blur:\s*12px/);
-      expect(rule(".card::before")).toMatch(
-        /mask-image:\s*linear-gradient\(to bottom, transparent, black\)/,
-      );
-    });
-
-    test("blurs fully on hover and on focus, animating its own radius", () => {
+    test("the link's focus ring is drawn inside the card, which clips", () => {
       expect(css).toMatch(
-        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover::before,\s*\.card\[data-hover\]::before,\s*\.card:focus-within::before\s*\{\s*backdrop-filter:\s*blur\(var\(--hero-card-blur\)\)/,
+        /\.link:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
       );
-      expect(rule(".card::before")).toMatch(/transition-property:\s*backdrop-filter/);
+      expect(rule(".card")).toMatch(/overflow:\s*hidden/);
     });
   });
 
