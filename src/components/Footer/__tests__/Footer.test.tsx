@@ -1,8 +1,11 @@
 // The footer as rendered: the newsletter that must not accept an address, the
 // published contact channels, and the social links' honest names.
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { Footer } from "../Footer";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
+import { seedDoc } from "../../../../sanity/seed";
+import { getDoc } from "../../../sanity/fetch";
+import type { SiteSettings } from "../../../sanity/types";
 import { SOCIAL_ICONS } from "../socials";
 import { NEW_TAB, pageMessage } from "../../../lib/contact";
 import { renderServer } from "../../../__tests__/helpers/server";
@@ -71,6 +74,25 @@ describe("Footer", () => {
 
   it("names no profile as coming soon: X came out (Shivanshu, 2026-12-13)", async () => {
     expect(screen.queryAllByRole("link", { name: /\(profile coming soon\)/ })).toEqual([]);
+  });
+
+  it("draws a profile an editor adds before it is live, named as coming soon", async () => {
+    // None is seeded now, but the Studio takes one, and X keeps its glyph.
+    cleanup();
+    const settings = seedDoc("siteSettings", "en") as SiteSettings;
+    const soon = {
+      id: "x",
+      label: "Smarthaus on X (profile coming soon)",
+      href: "https://x.com/",
+      pending: true,
+    } as const;
+    jest
+      .mocked(getDoc)
+      .mockResolvedValueOnce({ ...settings, socials: [...settings.socials, soon] } as never);
+    await renderServer(<Footer />);
+    const link = screen.getByRole("link", { name: soon.label + NEW_TAB });
+    expect(link).toHaveAttribute("href", soon.href);
+    expect(link.querySelector("svg path")?.getAttribute("d")).toBe(SOCIAL_ICONS.x.path);
   });
 
   it("shows the opening hours under the city, from the contact details", async () => {

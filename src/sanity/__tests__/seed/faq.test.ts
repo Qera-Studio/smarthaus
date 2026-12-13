@@ -51,6 +51,24 @@ describe("FAQ content", () => {
     expect(includesCare).toEqual([]);
   });
 
+  // Shivanshu, 2026-12-13: no warranty from Smarthaus, only what each maker
+  // gives. Before, the answer promised 12 months on hardware.
+  it("gives each maker's warranty and none of Smarthaus's own", () => {
+    const warranty = allEntries.find((entry) => entry.id === "warranty")!;
+    expect(warranty.question).toBe("What's the warranty?");
+    expect(warranty.answer).toEqual([
+      "Each product carries its manufacturer's warranty. Smarthaus doesn't add a warranty of its own.",
+    ]);
+  });
+
+  it("gives no warranty length, and speaks of a warranty in that one answer only", () => {
+    const said = allEntries.filter((entry) =>
+      /warrant/i.test(`${entry.question} ${entry.answer.join(" ")}`),
+    );
+    expect(said.map((entry) => entry.id)).toEqual(["warranty"]);
+    expect(said[0]!.answer.join(" ")).not.toMatch(/\d/);
+  });
+
   it("holds no pending note: every answer was confirmed on 2026-11-19", () => {
     expect(allEntries.filter((entry) => entry.pending).map((entry) => entry.id)).toEqual([]);
     expect(FAQ_PAGE.seo.index).toBe(true);

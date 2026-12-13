@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { socialRule } from "../../../../src/sanity/schema/site-settings";
 import { SOCIAL_ICONS } from "../socials";
+import { arabicFile } from "../../../../sanity/seed/ar";
 
 // The profiles are content (siteSettings.socials); the glyphs are code. Joined
 // here, as the footer joins them. The seed is what the ci dataset holds.
@@ -83,6 +84,20 @@ describe("footer socials", () => {
     expect(y).toBeCloseTo(-(w! - glyph.height) / 2, 3);
     for (const social of SOCIALS.filter((s) => s.id !== "whatsapp"))
       expect(SOCIAL_ICONS[social.id].viewBox).toBeUndefined();
+  });
+
+  it("pairs each Arabic label with its English one's platform", () => {
+    // The Arabic is kept by position (socials[3].label), so a row taken out
+    // moves every later one up: when X came out (2026-12-13), LinkedIn's
+    // Arabic would otherwise have named X, and Snapchat's would have gone.
+    const arabic = arabicFile("siteSettings");
+    SITE_SETTINGS.socials.forEach((social, i) => {
+      const platform = social.label.replace(/^Smarthaus on /, "").replace(SUFFIX, "");
+      expect(arabic[`socials[${i}].label`]).toMatch(new RegExp(`^Smarthaus على ${platform}( |$)`));
+    });
+    expect(Object.keys(arabic).filter((key) => key.startsWith("socials["))).toHaveLength(
+      SITE_SETTINGS.socials.length,
+    );
   });
 
   it("has no placeholder profile: X, the last, came out (Shivanshu, 2026-12-13)", () => {
