@@ -69,11 +69,8 @@ describe("Footer", () => {
     }
   });
 
-  it("names the one placeholder profile, X, as coming soon", async () => {
-    const soon = screen.getAllByRole("link", { name: /\(profile coming soon\)/ });
-    expect(soon.map((link) => link.getAttribute("aria-label"))).toEqual([
-      "Smarthaus on X (profile coming soon)" + NEW_TAB,
-    ]);
+  it("names no profile as coming soon: X came out (Shivanshu, 2026-12-13)", async () => {
+    expect(screen.queryAllByRole("link", { name: /\(profile coming soon\)/ })).toEqual([]);
   });
 
   it("shows the opening hours under the city, from the contact details", async () => {

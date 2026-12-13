@@ -295,7 +295,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "warranty",
           question: "What's the warranty?",
           answer: [
-            "12 months on hardware. Manufacturer warranties on some equipment run longer and we pass those through.",
+            "Each product carries its manufacturer's warranty. Smarthaus doesn't add a warranty of its own.",
           ],
         },
         {

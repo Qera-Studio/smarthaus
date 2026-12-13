@@ -44,8 +44,8 @@ test("the email link opens a message to the published address", async ({ page })
 test.describe("social links", () => {
   const socials = (page: Page) => footer(page).locator("ul a[aria-label^='Smarthaus on']");
 
-  test("there are seven, each with an accessible name and a hidden icon", async ({ page }) => {
-    await expect(socials(page)).toHaveCount(7);
+  test("there are six, each with an accessible name and a hidden icon", async ({ page }) => {
+    await expect(socials(page)).toHaveCount(6);
     // WhatsApp is the official logo as an image, named as its link is; the
     // rest are hidden paths. Either way the link's label is its name.
     for (const link of await socials(page).all()) {
@@ -80,7 +80,7 @@ test.describe("social links", () => {
 
   // Live since 2026-11-20 (Shivanshu).
   for (const [platform, href] of [
-    ["Instagram", "https://www.instagram.com/smarthaus.dxb/"],
+    ["Instagram", "https://www.instagram.com/smarthaus_dxb/"],
     ["Facebook", "https://www.facebook.com/profile.php?id=61596663210810"],
     ["LinkedIn", "https://www.linkedin.com/company/smarthaus-smart-home-automation"],
     // Live with their marks since 2026-12-12 (Shivanshu).
@@ -99,20 +99,6 @@ test.describe("social links", () => {
   test("shows the opening hours with the contact details", async ({ page }) => {
     await expect(footer(page).getByText("Monday to Saturday, 9am to 6pm")).toBeVisible();
   });
-
-  for (const platform of ["X"]) {
-    test(`${platform} tells a screen reader the profile is coming soon`, async ({ page }) => {
-      // Until the real profile exists the link lands on the platform's home
-      // page, so its accessible name must not promise the Smarthaus profile.
-      const link = footer(page).getByRole("link", {
-        name: `Smarthaus on ${platform} (profile coming soon) (opens in a new tab)`,
-        exact: true,
-      });
-      await expect(link).toHaveCount(1);
-      const href = new URL((await link.getAttribute("href"))!);
-      expect(href.pathname).toBe("/");
-    });
-  }
 });
 
 test.describe("the newsletter field", () => {

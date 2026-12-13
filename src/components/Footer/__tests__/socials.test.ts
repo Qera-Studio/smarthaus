@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The footer's social links. X points at the platform's home page until a
-// real profile exists. These keep the label honest about that, and
-// make going live a deliberate change rather than a silent one.
+// The footer's social links. A profile not live yet points at the platform's
+// home page and says so in its label; none is seeded since X came out of the
+// footer (Shivanshu, 2026-12-13), and the Studio's rule still holds one.
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { socialRule } from "../../../../src/sanity/schema/site-settings";
 import { SOCIAL_ICONS } from "../socials";
@@ -27,12 +27,11 @@ const pending = SOCIALS.filter((social) => social.pending);
 const live = SOCIALS.filter((social) => !social.pending);
 
 describe("footer socials", () => {
-  it("lists the seven platforms in the designed order", () => {
+  it("lists the six platforms in the designed order", () => {
     expect(SOCIALS.map((social) => social.id)).toEqual([
       "whatsapp",
       "instagram",
       "facebook",
-      "x",
       "linkedin",
       "tiktok",
       "snapchat",
@@ -86,47 +85,26 @@ describe("footer socials", () => {
       expect(SOCIAL_ICONS[social.id].viewBox).toBeUndefined();
   });
 
-  it("still has one placeholder profile, X; this fails when it lands", () => {
-    // Replacing a placeholder is meant to fail here, so the change that brings
-    // a real profile URL also updates this list and clears `pending`.
-    // Instagram, Facebook and LinkedIn went live on 2026-11-20 (Shivanshu).
-    expect(pending.map((social) => social.id)).toEqual(["x"]);
+  it("has no placeholder profile: X, the last, came out (Shivanshu, 2026-12-13)", () => {
+    expect(pending).toEqual([]);
   });
 
   it.each([
-    ["instagram", "https://www.instagram.com/smarthaus.dxb/", "Instagram"],
+    ["instagram", "https://www.instagram.com/smarthaus_dxb/", "Instagram"],
     ["facebook", "https://www.facebook.com/profile.php?id=61596663210810", "Facebook"],
     ["linkedin", "https://www.linkedin.com/company/smarthaus-smart-home-automation", "LinkedIn"],
     // Live with their marks since 2026-12-12 (Shivanshu).
     ["tiktok", "https://www.tiktok.com/@smarthaus.home.aut", "TikTok"],
     ["snapchat", "https://www.snapchat.com/add/smarthaus.ae", "Snapchat"],
   ])("links %s to the Smarthaus profile, named without the pending suffix", (id, href, name) => {
-    // Instagram was smarthaus_dxb on 2026-11-19, an empty account: the brand's
-    // own is smarthaus.dxb ("Smarthaus Home Automation"), checked 2026-11-20.
+    // Instagram is smarthaus_dxb (Shivanshu, 2026-12-13); smarthaus.dxb showed
+    // a logged-out visitor "Profile isn't available" on 2026-12-04.
     const social = live.find((s) => s.id === id)!;
     expect(social.href).toBe(href);
     expect(isBareHomePage(social.href)).toBe(false);
     expect(social.label).toBe(`Smarthaus on ${name}`);
     expect(socialRule({ label: { en: social.label }, pending: social.pending })).toBe(true);
   });
-
-  describe.each(pending.map((social) => [social.id, social] as const))(
-    "pending %s",
-    (_id, social) => {
-      it("points at the platform's bare home page, never at a real profile", () => {
-        // A real URL left marked pending would still announce "coming soon".
-        expect(isBareHomePage(social.href)).toBe(true);
-      });
-
-      it("says the profile is coming soon in its accessible name", () => {
-        expect(social.label.endsWith(SUFFIX)).toBe(true);
-      });
-
-      it("says it once", () => {
-        expect(social.label.split(SUFFIX)).toHaveLength(2);
-      });
-    },
-  );
 
   describe.each(live.map((social) => [social.id, social] as const))("live %s", (_id, social) => {
     it("points at a specific profile, not a platform's home page", () => {
