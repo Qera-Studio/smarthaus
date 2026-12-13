@@ -22,12 +22,12 @@ import {
  */
 
 const section = (page: Page) => page.locator("[data-process]");
-const sheets = (page: Page) => section(page).locator("ol > li");
+const sheets = (page: Page) => section(page).locator(":scope > ol > li");
 
 /** Where each sheet sits in the document before sticky moves it. */
 async function naturalTops(page: Page) {
   return section(page)
-    .locator("ol")
+    .locator(":scope > ol")
     .evaluate((list) => {
       let top = list.getBoundingClientRect().top + window.scrollY;
       return [...list.children].map((sheet) => {
@@ -69,7 +69,7 @@ function sheetAt(page: Page, x: number, y: number) {
       const floating = (el: Element | null): boolean =>
         !!el && (getComputedStyle(el).position === "fixed" || floating(el.parentElement));
       const hit = document.elementsFromPoint(px!, py!).find((el) => !floating(el));
-      const sheet = hit?.closest("[data-process] ol > li");
+      const sheet = hit?.closest("[data-process] > ol > li");
       return sheet ? [...sheet.parentElement!.children].indexOf(sheet) : -1;
     },
     [x, y],
@@ -83,7 +83,7 @@ test.beforeEach(async ({ page }) => {
 test("no sheet's shadow reaches the page beside the stack", async ({ page }) => {
   await page.goto("/");
   const clip = await page
-    .locator("[data-process] ol")
+    .locator("[data-process] > ol")
     .evaluate((el) => getComputedStyle(el).overflowX);
   expect(clip).toBe("clip");
 });
@@ -97,7 +97,7 @@ test("no sheet's shadow reaches the page beside the stack", async ({ page }) => 
 const at = async (page: Page, sheet: number, rise: number) => {
   const target = await page.evaluate(
     ({ sheet, rise }) => {
-      const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
+      const li = document.querySelectorAll("[data-process] > ol > li")[sheet] as HTMLElement;
       const list = li.parentElement!;
       // Sticky boxes report where they are stuck, so measure from the list.
       const top = list.getBoundingClientRect().top + window.scrollY;
@@ -107,7 +107,7 @@ const at = async (page: Page, sheet: number, rise: number) => {
   );
   await scrollTo(page, target);
   return page.evaluate((sheet) => {
-    const li = document.querySelectorAll("[data-process] ol > li")[sheet] as HTMLElement;
+    const li = document.querySelectorAll("[data-process] > ol > li")[sheet] as HTMLElement;
     const image = li.querySelector("img")!;
     const frame = image.parentElement!;
     return {

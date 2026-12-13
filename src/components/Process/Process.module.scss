@@ -192,6 +192,44 @@ $parallax-spare: 22.5%;
     color: var(--process-ink-dim);
   }
 
+  // The intro's index of the five steps, from lg in the half its copy leaves
+  // (design review, 2026-11-17: the first sheet was mostly empty black). On
+  // hairlines, as the figures are: number, name, time. Below lg the sheet is
+  // one column, its copy already a screen's worth, so the index is left out.
+  .index {
+    display: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block-end: 1px solid var(--process-edge);
+
+    @include bp-lg {
+      display: block;
+    }
+  }
+
+  .indexStep {
+    display: grid;
+    grid-template-columns: #{$space-12} minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: $space-4;
+    padding-block: $space-5;
+    border-block-start: 1px solid var(--process-edge);
+  }
+
+  .indexNumber,
+  .indexDuration {
+    font-size: var(--font-size-sm);
+    color: var(--process-ink-dim);
+  }
+
+  .indexTitle {
+    font-size: var(--type-h3);
+    font-weight: $font-weight-medium;
+    line-height: $line-height-snug;
+    color: var(--process-ink);
+  }
+
   // --- Image frames -----------------------------------------------------------
 
   // Outside the stack the frame takes the picture's usual 4:3. In the stack
@@ -227,11 +265,10 @@ $parallax-spare: 22.5%;
     // and at the start of its line, as every section's title is but a
     // closing band's (Shivanshu, 2026-12-12); it was centred.
     .intro {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       align-content: center;
-
-      .content {
-        max-inline-size: 80ch;
-      }
+      align-items: center;
+      column-gap: $space-16;
     }
 
     // Step 1: the portrait across both rows, text over an image beside it.
