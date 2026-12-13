@@ -130,8 +130,9 @@ $parallax-spare: 22.5%;
           animation-name: process-parallax;
           animation-timing-function: linear;
           animation-fill-mode: both;
-          // The page's fixed room, not its scroll padding: see globals.scss.
-          animation-timeline: view(block var(--room-start) var(--room-end));
+          // Zero inset, the screen's own edges: the default is the scroll padding,
+          // which moves (globals.scss), and the fixed room shifted it by the nav.
+          animation-timeline: view(block 0px);
           // One screen of scroll, by length: a pinned box's timeline stretches
           // over all the time it stays pinned, and a plain `entry` left the
           // picture all but still. Browsers start it part of the way up the

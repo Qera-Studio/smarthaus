@@ -111,7 +111,8 @@ describe("the stack's mechanism", () => {
     });
 
     it("runs on each frame's own way onto the screen", async () => {
-      expect(stack()).toMatch(/animation-timeline:\s*view\(\)/);
+      // On the screen's own edges, never the scroll padding (globals.scss).
+      expect(stack()).toMatch(/animation-timeline:\s*view\(block 0px\);/);
       expect(stack()).toMatch(/animation-range:\s*entry 0% entry 100svh/);
       expect(stack()).toMatch(/animation-timing-function:\s*linear/);
     });

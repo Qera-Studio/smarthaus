@@ -28,8 +28,8 @@
     // Trap: a view timeline's inset defaults to this padding, and the padding
     // moves: the banner's height arrives after hydration, and the chat
     // standing aside below gives room back. Every view() and view-timeline
-    // states its inset, zero or the fixed room (--room-start and --room-end,
-    // the padding without the banner), so its range never moves with either.
+    // states a zero inset, the screen's own edges, so its range never moves
+    // with either.
     // A picture's slide began 236px early before the banner's height arrived
     // (CI, 2026-12-13).
     --room-start: #{$space-4};
