@@ -7,9 +7,11 @@
 // itemised price, work in homes already lived in, the record left behind.
 // Everything else is general advice and names no figure.
 //
-// Every picture is licensed stock, marked as such, but installation day's,
-// the client's approved AI image (2026-12-13), cropped to its bottom 16:9.
-// The other two card pictures are 384px wide and wait on larger originals.
+// Every picture is licensed stock, marked as such, but two main pictures,
+// the client's approved AI images (2026-12-13): "One Home, Five Vendors"
+// (its garden inside is still stock) and installation day, cropped to its
+// bottom 16:9. The other two card pictures are 384px wide and wait on
+// larger originals.
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -68,11 +70,10 @@ const FIVE_VENDORS: Post = {
   excerpt:
     "Most smart homes aren’t planned. They pile up one device at a time, and the trouble shows up later.",
   image: {
-    src: "/blog/one-home-five-vendors.png",
-    width: 1000,
-    height: 562,
-    alt: "A living room at dusk with a wall panel and a door sensor lit beside the entrance",
-    stock: true,
+    src: "/blog/one-home-five-vendors.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
   },
   body: body([
     p(
