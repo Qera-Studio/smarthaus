@@ -8,7 +8,9 @@ import { test, expect } from "./fixtures";
  * Desktop Chrome only: the head is the same markup on every device.
  */
 const SITE = "https://smarthaus.ae";
-// An article's own head (one og:image, its picture) is in e2e/blog.spec.ts.
+// An article's own head (one og:image, its picture) is in e2e/blog.spec.ts. A
+// solution page has one too, its menu picture, since that stopped being stock
+// (2026-12-13); every other page has the site's two cards.
 const INDEXABLE = [
   "/",
   "/contact",
@@ -46,7 +48,13 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     expect(canonical?.replace(/\/$/, "")).toBe(url);
     const ogUrl = await head.locator('meta[property="og:url"]').getAttribute("content");
     expect(ogUrl?.replace(/\/$/, "")).toBe(url);
-    await expect(head.locator('meta[property="og:image"]')).toHaveCount(2);
+    const images = head.locator('meta[property="og:image"]');
+    if (/^\/solutions\/./.test(route)) {
+      await expect(images).toHaveCount(1);
+      expect(await images.getAttribute("content")).toMatch(
+        /^https:\/\/cdn\.sanity\.io\/images\/.+-1817x2272\.jpg\?w=1200&h=630&fit=crop&auto=format$/,
+      );
+    } else await expect(images).toHaveCount(2);
     await expect(head.locator('meta[property="og:site_name"]')).toHaveAttribute(
       "content",
       "Smarthaus",
