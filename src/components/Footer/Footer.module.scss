@@ -75,13 +75,7 @@
     // stay under the banner: measured entirely hidden when tabbed to on a
     // phone (WCAG 2.4.11). .wordmarkWrap makes the room.
     :global(body):has([data-consent-banner]) & {
-      // From lg the banner is a bar across the whole foot (2026-12-12) and the
-      // back-to-top button stands on it, so the reach is the bar, its inset,
-      // and the button with its 16px step.
-      --footer-banner-reach: calc(
-        var(--consent-block-size, 0px) + var(--space-6) + var(--space-4) +
-          var(--scroll-top-block-size)
-      );
+      --footer-banner-reach: calc(var(--consent-block-size, 0px) + var(--space-6));
 
       // Below lg the banner also lifts the back-to-top button above itself
       // (ScrollToTop.module.scss), which puts the button over this footer's
@@ -115,11 +109,13 @@
       }
     }
 
-    // The banner lifts the corner one step above back-to-top, at every width.
+    // Below lg the banner lifts the corner above itself, as it does back-to-top.
     :global(body):has([data-chat]):has([data-consent-banner]) & {
-      --footer-chat-reach: calc(
-        var(--footer-banner-reach) + var(--space-2) + var(--chat-launcher-block-size)
-      );
+      @include bp-max($bp-lg) {
+        --footer-chat-reach: calc(
+          var(--footer-banner-reach) + var(--space-2) + var(--chat-launcher-block-size)
+        );
+      }
     }
 
     // Below lg the footer's own gutter is redundant: body already applies the

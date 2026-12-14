@@ -34,6 +34,11 @@
     // is achromatic: it reads as the same ink, dimmed.
     --consent-ink-muted: #{rgba($brown-100, 0.7)};
     --consent-border: #{rgba($brown-100, 0.16)};
+    // Desktop width of the BANNER. The brief's guidance is that the body reads
+    // on one or two lines at roughly this measure; widened from 460px so the
+    // three controls fit on a single row (see .actions). A card again since
+    // 2026-12-14 (Shivanshu): the bar across the foot of 2026-12-12 is undone.
+    --consent-size: 560px;
     // The panel is wider than the banner rather than taller. It carries two
     // category rows whose copy runs to three paragraphs, and at the banner's
     // measure that stacked up into a column tall enough to need scrolling on a
@@ -59,6 +64,7 @@
     // page; it does not own it.
     z-index: var(--z-overlay);
 
+    inline-size: min(var(--consent-size), calc(100vw - var(--consent-inset) * 2));
     // Never taller than the viewport: the Analytics row runs to three
     // paragraphs and on a short landscape phone the panel would otherwise
     // overflow off-screen with no way to reach the buttons.
@@ -179,21 +185,6 @@
     inline-size: min(var(--consent-panel-size), calc(100vw - var(--consent-inset) * 2));
   }
 
-  // From lg the banner is a slim bar across the foot of the screen, the words
-  // on the start side and the three buttons on the end (design review,
-  // 2026-12-12: the 560px card was about 250px tall). Below lg it already
-  // spans the width above the nav bar. The wording and the three choices are
-  // the consent deck's, unchanged.
-  @include bp-lg {
-    .consent:not([data-expanded]):not([data-standalone]) {
-      inset-inline-end: var(--consent-inset);
-    }
-
-    .inner:has(> .banner) {
-      padding-block: $space-4;
-    }
-  }
-
   // The preferences page renders the same component in flow rather than
   // floating: there is nothing to dismiss and nothing to overlap.
   .consent[data-standalone] {
@@ -242,42 +233,6 @@
     gap: $space-3;
     // Anchor for the dev dismiss button below.
     position: relative;
-
-    // The bar's one row from lg: words, then the buttons.
-    @include bp-lg {
-      flex-direction: row;
-      align-items: center;
-      gap: $space-8;
-    }
-  }
-
-  // The heading, the sentence and the link as one run of text: three blocks
-  // stacked were most of the old card's height.
-  .bannerText {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    font-size: var(--font-size-sm);
-    line-height: $line-height-relaxed;
-
-    // Inline, at its own card size and leading: the heading system holds
-    // every heading on the site to a role (e2e/headings.spec.ts).
-    .heading {
-      display: inline;
-      margin-inline-end: $space-2;
-    }
-
-    .body {
-      display: inline;
-    }
-
-    .link {
-      display: inline;
-      margin-inline-start: $space-2;
-    }
-
-    .reAsk {
-      margin-block-end: $space-2;
-    }
   }
 
   // The development-only dismiss control. See ConsentShell for why it exists
@@ -361,12 +316,11 @@
     color: var(--consent-ink);
   }
 
-  // "How we use cookies".
-  //
-  // "How we use cookies". Underlined: since 2026-12-12 it ends the banner's
-  // one run of text, and inside a sentence colour alone does not mark a link
-  // (WCAG 1.4.1, axe's link-in-text-block).
+  // "How we use cookies". Underlined (2026-12-12), on its own line under the
+  // sentence: an underline marks it as a link by more than colour alone
+  // (WCAG 1.4.1), and nothing about the card makes that cue unwanted.
   .link {
+    align-self: flex-start;
     font-size: var(--font-size-sm);
     color: var(--consent-ink-muted);
     text-decoration-line: underline;
@@ -385,7 +339,7 @@
 
   // All three controls on one row.
   //
-  // `nowrap`: the point of putting
+  // `nowrap`, which is why --consent-size is 560px: the point of putting
   // "Choose what to share" on the same line as the two decisions is that it
   // cannot wrap to a line of its own, where a control on its own row reads as
   // a heavier, more deliberate step than the two above it.
@@ -395,13 +349,6 @@
     align-items: stretch;
     gap: $space-2;
     margin-block-start: $space-2;
-
-    // In the bar's row: wide enough that Accept and Decline, sharing what
-    // Choose what to share leaves, each hold their label on one line.
-    @include bp-lg {
-      flex: 0 0 32rem;
-      margin-block-start: 0;
-    }
   }
 
   // Accept and Decline. ONE class for both, and that is the point.

@@ -214,18 +214,20 @@ test.describe("the consent banner", () => {
     expect(placement.start).toBeLessThan(placement.viewport / 2);
   });
 
-  // A slim bar, not a card (design review, 2026-12-12): about 250px tall on a
-  // desktop and 40% of an iPhone's screen before. Same words, same three
-  // choices; only the layout moved.
-  test("from lg, is a bar across the screen no taller than 100px", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the bar is the desktop's layout");
+  // A 560px card, not a bar across the foot (Shivanshu, 2026-12-14, undoing
+  // the bar of 2026-12-12): the heading, the sentence and the link stacked.
+  test("from lg, is a 560px card with its link under the sentence", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the card's width is the desktop's layout");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await waitForBanner(page);
     const box = (await region(page).boundingBox())!;
     expect(Math.round(box.x)).toBe(24);
-    expect(Math.round(box.width)).toBe(1440 - 48);
-    expect(box.height).toBeLessThanOrEqual(100);
+    expect(Math.round(box.width)).toBe(560);
+    const heading = (await region(page).getByRole("heading").boundingBox())!;
+    const link = (await region(page).getByRole("link").first().boundingBox())!;
+    expect(link.y).toBeGreaterThan(heading.y + heading.height);
+    expect(Math.round(link.x)).toBe(Math.round(heading.x));
   });
 
   test("puts its three choices on one row, the decisions the same width", async ({ page }) => {

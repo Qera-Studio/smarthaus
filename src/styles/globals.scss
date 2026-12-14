@@ -22,8 +22,7 @@
     // is a bar floating at the bottom, so the bottom is reserved; from lg up it
     // is at the top. The consent banner publishes its height while it shows
     // (--consent-block-size, ConsentShell) and is reserved on both, and so is
-    // the corner back-to-top and the chat launcher float in, above the banner
-    // (from lg, 16px above its bar: room 16px over without one).
+    // the corner back-to-top and the chat launcher float in.
     //
     // Trap: a view timeline's inset defaults to this padding, and the padding
     // moves: the banner's height arrives after hydration, and the chat
@@ -43,8 +42,7 @@
     @include bp-lg {
       --room-start: calc(var(--nav-float-inset) + var(--nav-capsule-block-size) + #{$space-4});
       --room-end: calc(
-        var(--scroll-top-block-size) + var(--chat-launcher-block-size) + #{$space-2} + #{$space-4} +
-          #{$space-6}
+        var(--scroll-top-block-size) + var(--chat-launcher-block-size) + #{$space-2} + #{$space-6}
       );
     }
 

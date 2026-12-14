@@ -527,12 +527,8 @@ export function ConsentShell({
                 <span aria-hidden="true">✕</span>
               </button>
             )}
-            {/* One flow of text: the heading runs into the sentence, so the
-                banner is a slim bar rather than a card (2026-12-12). */}
-            <div className={styles.bannerText}>
-              {reAsk && <p className={styles.reAsk}>{reAsk}</p>}
-              {intro}
-            </div>
+            {reAsk && <p className={styles.reAsk}>{reAsk}</p>}
+            {intro}
 
             <div className={styles.actions}>
               {/*
