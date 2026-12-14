@@ -30,7 +30,7 @@ export const CONSENT_COPY: ConsentCopy = {
     essential: {
       label: "Essential",
       state: "Always on",
-      body: "Remembering your cookie choice. The site cannot work without it, so there is no choice to offer: we would rather say that than present a switch that does nothing.",
+      body: "Remembering your cookie choice. The site cannot work without it, so there is no choice to offer: we would rather say that than present a switch that does nothing. A second cookie, cf_clearance, is set by Cloudflare, which hosts the site, only during a security check while the site is under attack: it stores the proof that you passed the check, and lasts 30 minutes.",
     },
     analytics: {
       label: "Analytics",
