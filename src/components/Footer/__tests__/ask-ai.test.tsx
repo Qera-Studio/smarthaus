@@ -21,11 +21,11 @@ const QUESTION = { en: settings("en").footer.askQuestion, ar: settings("ar").foo
 afterEach(() => jest.mocked(lang).mockResolvedValue("en"));
 
 describe("the assistants", () => {
-  it("are the five whose marks Shivanshu sent: ChatGPT, Claude, Gemini, Perplexity and Grok", () => {
+  it("are ChatGPT, Claude, Google AI Mode (Gemini's place since 2026-12-14), Perplexity and Grok", () => {
     expect(ASSISTANTS.map(({ name }) => name)).toEqual([
       "ChatGPT",
       "Claude",
-      "Gemini",
+      "Google AI Mode",
       "Perplexity",
       "Grok",
     ]);
@@ -35,7 +35,7 @@ describe("the assistants", () => {
     expect(ASSISTANTS.map(({ prefix }) => new URL(prefix).hostname)).toEqual([
       "chatgpt.com",
       "claude.ai",
-      "gemini.google.com",
+      "www.google.com",
       "www.perplexity.ai",
       "grok.com",
     ]);
@@ -51,6 +51,13 @@ describe("the assistants", () => {
       }
     },
   );
+
+  it("opens Google in AI Mode (udm=50), not its plain results", () => {
+    const google = ASSISTANTS.find(({ id }) => id === "google-ai-mode")!;
+    const url = new URL(askHref(google, QUESTION.en));
+    expect(url.pathname).toBe("/search");
+    expect(url.searchParams.get("udm")).toBe("50");
+  });
 
   it("escapes what would end the question early: a space, an ampersand, a hash", () => {
     const url = new URL(askHref(ASSISTANTS[0]!, "A & B #1?"));

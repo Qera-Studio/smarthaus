@@ -6,7 +6,7 @@ import { BRAND_RUNS, BRANDS, BRANDS_LABEL, DRIFT_RUNS } from "../brands";
 /**
  * The makers in the hero's rail. Each is a claim (AGENTS.md, claims audit:
  * TIS and Fibaro, confirmed partners since 2026-10-06, the only two shown from
- * 2026-11-30, and LifeSmart, approved 2026-12-12), so the list is pinned and a
+ * 2026-11-30, LifeSmart, approved 2026-12-12, and Aqara, back 2026-12-14), so the list is pinned and a
  * new maker is a deliberate edit. What fails
  * quietly: a file that is not there (a broken image in the rail), a size that
  * stretches the mark, and a loop too short for a wide screen, which shows a
@@ -28,12 +28,12 @@ function shape(file: string): { width: number; height: number } {
 }
 
 describe("the makers' marks", () => {
-  it("are TIS, Fibaro and LifeSmart, in that order (Shivanshu, 2026-11-30 and 2026-12-12)", () => {
-    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart"]);
+  it("are TIS, Fibaro, LifeSmart and Aqara, in that order (Shivanshu, 2026-11-30, 2026-12-12 and 2026-12-14)", () => {
+    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart", "Aqara"]);
   });
 
-  it("stand still for now: the list is laid out once, with no copies to run", () => {
-    expect(BRAND_RUNS).toBe(1);
+  it("drift again with four makers: the list is laid out as many times as the drift needs (Shivanshu, 2026-12-14)", () => {
+    expect(BRAND_RUNS).toBe(DRIFT_RUNS);
   });
 
   it("leaves no other maker's file behind in the rail's folder", () => {

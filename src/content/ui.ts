@@ -68,8 +68,7 @@ const en = {
   protocols: "Standards we install",
   hardware: {
     tabs: "Components",
-    previous: "Previous component",
-    next: "Next component",
+    pause: "Pause automatic advance",
   },
   pricingTable: "Feature comparison (scrollable)",
   feature: "Feature",
@@ -329,8 +328,7 @@ const ar: Ui = {
   protocols: "المعايير التي نركّبها",
   hardware: {
     tabs: "الأجهزة",
-    previous: "الجهاز السابق",
-    next: "الجهاز التالي",
+    pause: "أوقف التقدّم التلقائي",
   },
   pricingTable: "مقارنة الميزات (قابلة للتمرير)",
   feature: "الميزة",

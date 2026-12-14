@@ -7,6 +7,7 @@ import {
   withConsentDecided,
 } from "./checks";
 import { line, mailFor, sentMail } from "./mail";
+import { BRANDS, DRIFT_RUNS } from "../src/components/HomeHero/brands";
 
 /**
  * The homepage hero in a browser, on all three devices: the strip drifts,
@@ -353,27 +354,52 @@ test.describe("the email field", () => {
 });
 
 test.describe("the makers' marks", () => {
-  // Still and centred (Shivanshu, 2026-12-12); the drift is kept, off, in brands.ts.
-  test("stand still in the middle of the screen, one mark for each maker", async ({ page }) => {
-    const rail = hero(page).locator("[data-hero-brands]");
-    await expect(rail.locator("> div")).toHaveCSS("animation-name", "none");
-    await expect(rail.locator("[data-copy]")).toHaveCount(0);
-    const marks = rail.getByRole("img");
-    await expect(marks).toHaveCount(3);
-    const first = (await marks.first().boundingBox())!;
-    const last = (await marks.last().boundingBox())!;
-    const box = (await rail.boundingBox())!;
-    // On one line, their middle is the rail's, which spans the screen; a
-    // phone may wrap them.
-    if (Math.abs(first.y - last.y) < 1)
-      expect(Math.abs((first.x + last.x + last.width) / 2 - (box.x + box.width / 2))).toBeLessThan(
-        2,
-      );
-    const width = await page.evaluate(() => document.documentElement.clientWidth);
-    for (const mark of [first, last]) {
-      expect(mark.x).toBeGreaterThanOrEqual(0);
-      expect(mark.x + mark.width).toBeLessThanOrEqual(width);
+  // Drifting again with four makers (Shivanshu, 2026-12-14); they stood still,
+  // centred, with three from 2026-12-12.
+  const rail = (page: Page) => hero(page).locator("[data-hero-brands]");
+  const railTrack = (page: Page) => rail(page).locator("> div");
+  const railTime = (page: Page) =>
+    railTrack(page).evaluate((el) => {
+      // The build prefixes the module's name onto the keyframes'.
+      const drift = el
+        .getAnimations()
+        .find((a) => (a as CSSAnimation).animationName.endsWith("hero-marks"));
+      return drift ? Number(drift.currentTime) : null;
+    });
+
+  test("drift by one run in a loop, each maker heard once", async ({ page }) => {
+    await expect(railTrack(page)).toHaveCSS("animation-name", /hero-marks$/);
+    await expect(rail(page).locator("[data-copy]")).toHaveCount(DRIFT_RUNS - 1);
+    for (const brand of BRANDS) {
+      await expect(rail(page).getByRole("img", { name: brand.name, exact: true })).toHaveCount(1);
     }
+    const before = (await railTime(page))!;
+    await expect.poll(() => railTime(page)).toBeGreaterThan(before);
+  });
+
+  // WCAG 2.2.2: it moves for longer than five seconds, so the strip's pause
+  // button stops it too.
+  test("stop on the pause button", async ({ page }) => {
+    await pressPause(page);
+    await expect(pause(page)).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(() => railTrack(page).evaluate((el) => getComputedStyle(el).animationPlayState))
+      .toBe("paused");
+    const held = await railTime(page);
+    await page.waitForTimeout(300);
+    expect(await railTime(page)).toBe(held);
+  });
+
+  test.describe("under reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("stand still, the copies gone, one mark for each maker", async ({ page }) => {
+      await expect(railTrack(page)).toHaveCSS("animation-name", "none");
+      for (const copy of await rail(page).locator("[data-copy]").all()) {
+        await expect(copy).toBeHidden();
+      }
+      await expect(rail(page).getByRole("img")).toHaveCount(BRANDS.length);
+    });
   });
 });
 
@@ -563,14 +589,14 @@ test.describe("the hand on the strip", () => {
 });
 
 test("the pause button is the hardware carousel's glass, at 32px", async ({ page }) => {
-  const hardwareArrow = page.getByRole("button", { name: "Next component" });
+  const hardwarePause = page.getByRole("button", { name: "Pause automatic advance" });
   const props = ["border-top-style", "background-color", "box-shadow"];
   const read = (locator: import("@playwright/test").Locator) =>
     locator.evaluate(
       (el, names) => names.map((n) => getComputedStyle(el).getPropertyValue(n)),
       props,
     );
-  expect(await read(pause(page))).toEqual(await read(hardwareArrow));
+  expect(await read(pause(page))).toEqual(await read(hardwarePause));
   const box = (await pause(page).boundingBox())!;
   expect(Math.round(box.width)).toBe(32);
   expect(Math.round(box.height)).toBe(32);

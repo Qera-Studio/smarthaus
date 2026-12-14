@@ -710,10 +710,10 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
-  // One run of the makers' marks: a seventh of their track (brands.ts, DRIFT_RUNS).
+  // One run of the makers' marks: a fifth of their track (brands.ts, DRIFT_RUNS).
   @keyframes hero-marks {
     to {
-      translate: calc(-100% / 7) 0;
+      translate: calc(-100% / 5) 0;
     }
   }
 

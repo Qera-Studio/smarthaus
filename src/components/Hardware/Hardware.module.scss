@@ -10,9 +10,11 @@ $slide-duration: $duration-slow * 2;
 $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
 @layer components {
-  // No timer: a slide changes only when the visitor asks (Shivanshu,
-  // 2026-12-12), so there is no interval, progress line or pause button here.
   .hardware {
+    // How long each slide shows before the next: 5s (Shivanshu, 2026-12-14).
+    // The pause button and the keyboard pause are what make it safe for a
+    // slow reader (WCAG 2.2.2).
+    --hardware-interval: 5s;
     padding-block: $space-24;
   }
 
@@ -42,19 +44,18 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
   // --- Icon bar -------------------------------------------------------------
 
+  // The tabs sit on the slides with no gap (Shivanshu, 2026-12-14).
   .stageRoot {
     display: grid;
-    gap: clamp(#{$space-10}, 6vw, #{$space-20});
   }
 
-  // The row of controls: no ground of its own. Each of the three groups,
-  // previous arrow, tabs, next arrow, is its own glass pill with clear canvas
-  // between them (2026-10-04: a gap inside one bar read as no gap).
+  // The row of controls, the slides' full width: the tab pill, and the pause
+  // button as a pill of its own beside it with clear canvas between them
+  // (2026-10-04: a gap inside one bar read as no gap). The arrows went on
+  // 2026-12-14.
   .bar {
     display: flex;
     align-items: center;
-    justify-self: center;
-    max-inline-size: 100%;
     // Lets the grid shrink the row below its content on a phone, so the tab
     // pill gives up the width and its strip scrolls. The shared bar got this
     // from its `overflow: hidden`, which the pills cannot have: it would clip
@@ -72,7 +73,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   // Glass needs a containing block for its grain.
   .tabPill {
     position: relative;
-    flex-shrink: 1;
+    flex: 1 1 0;
     min-inline-size: 0;
     overflow: hidden;
     @include glass(0);
@@ -86,7 +87,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   }
 
   .tab,
-  .arrow {
+  .pause {
     display: grid;
     place-items: center;
     // 48px tall, the client's number.
@@ -109,11 +110,11 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     }
   }
 
-  // The arrows are pills of their own. Declared after the shared rule
+  // The pause button is a pill of its own. Declared after the shared rule
   // above, whose `background: none` and `border: 0` would otherwise strip
-  // the glass. They stay at full strength: the 0.45 fade is for an
+  // the glass. It stays at full strength: the 0.45 fade is for an
   // unselected tab, and on a pill it faded the glass with the glyph.
-  .arrow {
+  .pause {
     position: relative;
     @include glass(0);
     opacity: 1;
@@ -125,7 +126,8 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
       transition-duration: var(--duration-fast);
     }
 
-    &:hover svg {
+    &:hover svg,
+    &[aria-pressed="true"] svg {
       opacity: 1;
     }
 
@@ -143,8 +145,13 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   // The icon and its name (2026-12-12): eight icons alone were a row to
   // guess at. As wide as the name needs, so the strip scrolls on a phone and
   // below 1280px rather than squeezing a name onto two lines.
+  // Each grows to share the pill's width, and never below its name's, so the
+  // strip still scrolls where the names do not fit.
   .tab {
+    position: relative;
     display: flex;
+    flex: 1 0 auto;
+    justify-content: center;
     gap: $space-2;
     inline-size: auto;
     padding-inline: $space-4;
@@ -158,15 +165,57 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     }
   }
 
-  // Square rather than the tabs' 64 by 48: on a phone the two arrows come out
-  // of the tab strip's width, and the strip is the thing that scrolls.
-  .arrow {
+  // Square: on a phone it comes out of the tab strip's width, and the strip
+  // is the thing that scrolls.
+  .pause {
     inline-size: $space-12;
   }
 
-  // Each arrow points the way it steps, which turns over in Arabic.
-  .arrow svg {
-    scale: var(--inline-sign) 1;
+  // The glyph names the state the carousel is in, not only the button's own
+  // toggle: keyboard focus holds it too (below), and without this the pause
+  // glyph sat there while nothing moved. Not mirrored in Arabic, by
+  // convention.
+  .glyphPlay,
+  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .glyphPause,
+  .pause[aria-pressed="true"] .glyphPause {
+    display: none;
+  }
+
+  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .glyphPlay,
+  .pause[aria-pressed="true"] .glyphPlay {
+    display: block;
+  }
+
+  // The timer: a straight line along the current tab's foot, under its name,
+  // filling from the start edge (the left; the right in Arabic). Bronze is
+  // decorative here (2.9:1 on the glass), which is fine: the selected tab and
+  // the pause button carry the state.
+  .progress {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    block-size: 2px;
+    background-color: var(--color-accent);
+    transform-origin: calc(50% - 50% * var(--inline-sign)) center;
+    animation-name: hardware-progress;
+    animation-duration: var(--hardware-interval);
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+    animation-play-state: paused;
+
+    &[data-running="true"] {
+      animation-play-state: running;
+    }
+  }
+
+  // Keyboard focus on a tab or a slide's link holds it without a render, so
+  // a reader arrowing through the tabs is not raced, and a focused link is
+  // not carried off stage. :focus-visible, not :focus-within: a mouse click
+  // leaves focus on what it hit and would hold the carousel until the next
+  // click elsewhere. No hover pause: removed at the client's request
+  // (2026-10-28).
+  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .progress {
+    animation-play-state: paused;
   }
 
   // --- Slides ---------------------------------------------------------------
@@ -241,8 +290,8 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   }
 
   // Image first on small screens, so the picture is what a reader lands on.
-  // Centred on the photo from lg, so no empty middle opens between the
-  // icon and the title (2026-12-12: the title was pinned to the foot).
+  // From lg the icon, title and description start at the photo's top and the
+  // button sits at its foot (Shivanshu, 2026-12-14; centred from 2026-12-12).
   .copy {
     display: flex;
     flex-direction: column;
@@ -251,7 +300,6 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
 
     @include bp-lg {
       order: 0;
-      justify-content: center;
     }
   }
 
@@ -278,10 +326,16 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     text-wrap: pretty;
   }
 
-  // The slide's CTA, under the description and pinned to the foot with the
-  // title and body (the title's auto margin carries all three down).
+  // The slide's CTA, 32px under the description on a phone; from lg pinned
+  // to the foot of the column, level with the photo's, and never nearer the
+  // description than those 32px.
   .cta {
     margin-block-start: $space-8;
+
+    @include bp-lg {
+      margin-block-start: auto;
+      padding-block-start: $space-8;
+    }
   }
 
   .frame {
@@ -294,6 +348,15 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+  }
+
+  @keyframes hardware-progress {
+    from {
+      scale: 0 1;
+    }
+    to {
+      scale: 1 1;
+    }
   }
 
   @keyframes hardware-from-below {
@@ -335,5 +398,5 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   // No reduced-motion block here on purpose. _reset.scss collapses the slide
   // animation to 0.01ms, which is a swap, and it still fires animationend,
   // which is what releases the outgoing slide. `animation-name: none` would
-  // leave it painted underneath forever.
+  // leave it painted underneath forever. The timer is withheld in JS.
 }

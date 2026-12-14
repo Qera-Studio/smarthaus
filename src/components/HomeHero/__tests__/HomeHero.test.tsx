@@ -32,8 +32,8 @@ const lead = () => strip().querySelector("ul[data-lead]") as HTMLElement;
 // wants a TextEncoder jsdom does not have. HeroLead.test.tsx tests the field.
 jest.mock("../../../app/[lang]/contact/actions", () => ({ submitHeroLead: jest.fn() }));
 
-// The rail stands still (BRAND_RUNS is 1), and the drift is kept for later:
-// a test can lay the list out as the drift would.
+// The rail drifts (BRAND_RUNS is DRIFT_RUNS, 2026-12-14); a test can lay the
+// list out once, as it was while it stood still.
 let mockRuns: number | undefined;
 jest.mock("../brands", () => {
   const actual = jest.requireActual("../brands");
@@ -418,11 +418,21 @@ describe("HomeHero, the makers' marks", () => {
   const rail = () => document.querySelector("[data-hero-brands]") as HTMLElement;
   const runs = () => Array.from(rail().querySelectorAll(".brandList"));
 
-  it("lays the list out once, with no copies, so it stands still (Shivanshu, 2026-12-12)", async () => {
+  it("drifts with four makers: the list laid out as the drift needs (Shivanshu, 2026-12-14)", async () => {
     await renderServer(<HomeHero />);
-    expect(BRAND_RUNS).toBe(1);
-    expect(runs()).toHaveLength(1);
-    expect(rail().querySelector("[data-copy]")).toBeNull();
+    expect(BRAND_RUNS).toBe(DRIFT_RUNS);
+    expect(runs()).toHaveLength(DRIFT_RUNS);
+  });
+
+  it("laid out once, has no copies, so it stands still", async () => {
+    mockRuns = 1;
+    try {
+      await renderServer(<HomeHero />);
+      expect(runs()).toHaveLength(1);
+      expect(rail().querySelector("[data-copy]")).toBeNull();
+    } finally {
+      mockRuns = undefined;
+    }
   });
 
   describe("with the drift switched back on", () => {

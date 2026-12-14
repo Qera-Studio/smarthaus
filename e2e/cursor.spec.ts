@@ -60,9 +60,11 @@ test("a Button link and everything inside it show the dot", async ({ page }) => 
   for (const c of inner) expect(c).toContain(DARK_DOT);
 });
 
-test("the carousel's tabs and arrows show the dot", async ({ page }) => {
+test("the carousel's tabs and pause button show the dot", async ({ page }) => {
   expect(await cursorOf(page.getByRole("tab").first())).toContain(DARK_DOT);
-  expect(await cursorOf(page.getByRole("button", { name: "Next component" }))).toContain(DARK_DOT);
+  expect(await cursorOf(page.getByRole("button", { name: "Pause automatic advance" }))).toContain(
+    DARK_DOT,
+  );
 });
 
 test("a control on a dark ground shows the light dot", async ({ page }) => {

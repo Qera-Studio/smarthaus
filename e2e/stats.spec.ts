@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { HOME_PAGE } from "../sanity/seed/home-page";
 import { test, expect } from "./fixtures";
 import {
   expectAccessible,
@@ -271,9 +272,8 @@ test.describe("the line beside the title", () => {
       .evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).opacity)));
 
   test("reads as one sentence", async ({ page }) => {
-    await expect(statement(page)).toHaveText(
-      "Since 2019, one licensed team has designed, installed and looked after the systems we put in. These are the numbers it adds up to.",
-    );
+    // The seed's, so the pin moves with the copy (2.2.0 lengthened it).
+    await expect(statement(page)).toHaveText(HOME_PAGE.stats.statement);
   });
 
   test("fills in one character at a time as it rises, and stays whole above the middle", async ({
@@ -282,20 +282,20 @@ test.describe("the line beside the title", () => {
     const timelines = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
     test.skip(!timelines, "no scroll timelines in this engine: the line is simply whole");
     await place(page, 0.05);
-    expect(new Set(await opacities(page))).toEqual(new Set([0.5]));
+    expect(new Set(await opacities(page))).toEqual(new Set([0.3]));
 
     // Half way: the start filled, the end still faint, never ahead of itself.
     await place(page, 0.3);
     const half = await opacities(page);
     expect(half[0]).toBe(1);
-    expect(half.at(-1)).toBe(0.5);
+    expect(half.at(-1)).toBe(0.3);
     expect([...half].sort((x, y) => y - x)).toEqual(half);
 
     await place(page, 0.6);
     expect(new Set(await opacities(page))).toEqual(new Set([1]));
     // And back again on the way up.
     await place(page, 0.05);
-    expect((await opacities(page))[0]).toBe(0.5);
+    expect((await opacities(page))[0]).toBe(0.3);
   });
 
   test("is accessible in Arabic once filled, a word to a span, which axe measures", async ({
