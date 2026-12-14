@@ -223,11 +223,12 @@ This repo answers to [`qera-system/`](qera-system/), nine documents with a fixed
 
 When two rules disagree, the lower number wins. Before writing any threshold into this repo, check `qera-system/charter/owned-facts-register.md`: if another document owns the number, point to it, don't copy it.
 
-| Read                                             | For                                                                                                          |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| [`CLAUDE.md`](CLAUDE.md)                         | Who Smarthaus is, the four readers, tone, visual direction, accessibility, the client-island list            |
-| [`AGENTS.md`](AGENTS.md)                         | CMS, languages, CSP, forms, analytics, the claims audit, dependency policy, testing policy                   |
-| [`docs/updates/2.1.0.md`](docs/updates/2.1.0.md) | Everything still open, the only list; the decisions behind each risk in `docs/launch-gate/accepted-risks.md` |
+| Read                                             | For                                                                                                      |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](CLAUDE.md)                         | Who Smarthaus is, the four readers, tone, visual direction, accessibility, the client-island list        |
+| [`AGENTS.md`](AGENTS.md)                         | CMS, languages, CSP, forms, analytics, the claims audit, dependency policy, testing policy               |
+| [`docs/checklist.md`](docs/checklist.md)         | The master checklist: every task, open and done, numbered                                                |
+| [`docs/updates/2.1.0.md`](docs/updates/2.1.0.md) | The detail behind each open task; the decisions behind each risk in `docs/launch-gate/accepted-risks.md` |
 
 **Five rules that surprise people:**
 
