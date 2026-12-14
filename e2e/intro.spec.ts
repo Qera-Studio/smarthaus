@@ -29,8 +29,13 @@ type Read = Start & { at: number };
  * start that came due in the stall in one update, at one timeStamp, while the
  * timeline still plays each where it belongs (the subtitle and the email
  * field, 267ms apart, both sent at 1221ms after a 718ms stall on CI's iPhone,
- * 2026-12-14). An animation held paused at its start sends its event before it
- * has a startTime, so it is read again each frame until it has one.
+ * 2026-12-14).
+ *
+ * So every opening animation is read off document.getAnimations() each
+ * frame, from while it waits out its delay: a stall that outlasts a word
+ * finishes it before its event is sent, and a finished animation, filling
+ * backwards only, is gone from getAnimations() by then (CI, 2026-12-14). One
+ * held paused at its start has no startTime yet, and is read again next frame.
  *
  * The frame is a requestAnimationFrame count: animation events are sent in a
  * frame's update, before its rAF callbacks, so starts in one frame share a
@@ -38,22 +43,31 @@ type Read = Start & { at: number };
  * broke (100.08ms, 102.06ms, 115ms; 2026-11-21).
  */
 async function recordStarts(page: Page) {
-  await page.addInitScript(() => {
+  await page.addInitScript((source) => {
+    const opening = new RegExp(source);
     const starts: Start[] = [];
-    (window as unknown as { __starts: typeof starts }).__starts = starts;
-    const unread: { start: Start; animation: Animation }[] = [];
-    const read = () => {
-      for (let i = unread.length - 1; i >= 0; i -= 1) {
-        const { start, animation } = unread[i]!;
-        if (animation.startTime === null) continue;
-        start.at = Number(animation.startTime) + Number(animation.effect!.getTiming().delay);
-        unread.splice(i, 1);
+    const targets: Element[] = [];
+    const due = new Map<Element, Map<string, number>>();
+    const read = (animations: Animation[]) => {
+      for (const animation of animations) {
+        const name = (animation as CSSAnimation).animationName ?? "";
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        if (!opening.test(name) || !target || animation.startTime === null) continue;
+        if (!due.has(target)) due.set(target, new Map());
+        due
+          .get(target)!
+          .set(name, Number(animation.startTime) + Number(animation.effect!.getTiming().delay));
       }
     };
+    (window as unknown as { __starts: () => Start[] }).__starts = () =>
+      starts.map((start, i) => ({
+        ...start,
+        at: due.get(targets[i]!)?.get(start.name) ?? null,
+      }));
     let frame = 0;
     const tick = () => {
       frame += 1;
-      read();
+      read(document.getAnimations());
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -61,23 +75,18 @@ async function recordStarts(page: Page) {
       "animationstart",
       (event) => {
         const el = event.target as HTMLElement;
-        const name = event.animationName;
-        const start: Start = {
-          name,
+        starts.push({
+          name: event.animationName,
           at: null,
           frame,
           el: `${el.tagName}.${el.className}|${el.parentElement?.tagName}`,
-        };
-        starts.push(start);
-        const animation = el
-          .getAnimations()
-          .find((a) => (a as CSSAnimation).animationName === name);
-        if (animation) unread.push({ start, animation });
-        read();
+        });
+        targets.push(el);
+        read(el.getAnimations());
       },
       true,
     );
-  });
+  }, OPENING.source);
 }
 
 /**
@@ -100,9 +109,9 @@ async function stallAsItStarts(page: Page, ms: number) {
 /** The opening's starts, each read off the timeline. */
 async function starts(page: Page) {
   const list = await page.evaluate(() =>
-    (window as unknown as { __starts: Start[] }).__starts.filter((s) =>
-      /hero-in|hero-word|hero-arrive|nav-in|bar-in/.test(s.name),
-    ),
+    (window as unknown as { __starts: () => Start[] })
+      .__starts()
+      .filter((s) => /hero-in|hero-word|hero-arrive|nav-in|bar-in/.test(s.name)),
   );
   expect(list.filter((s) => s.at === null)).toEqual([]);
   return list as Read[];
@@ -147,9 +156,11 @@ test.describe("the homepage opening", () => {
     expect(lede.at(-1)! - lede[0]!).toBeGreaterThan(600);
   });
 
-  // And through a frozen second, as on CI's iPhone (2026-12-14): the order is
-  // the timeline's, whenever the events are sent.
-  for (const stall of [0, 1_000]) {
+  // And through a freeze, as on CI's iPhone (2026-12-14): the order is the
+  // timeline's, whenever the events are sent. 1.5s outlasts the email field's
+  // and the proofs' delays, and the first title words' whole fade, on any
+  // machine.
+  for (const stall of [0, 1_500]) {
     test(`plays in order: title, subtitle, the email field with the strip and nav, then the proofs${stall ? ", through a stalled main thread" : ""}`, async ({
       page,
     }) => {
