@@ -49,9 +49,29 @@ describe("wrangler.jsonc", () => {
     expect(Object.keys(wrangler.vars)).toEqual(["DEPLOY_ENV"]);
   });
 
-  it("runs OpenNext's worker and serves its assets", () => {
-    expect(wrangler.main).toBe(".open-next/worker.js");
+  it("runs OpenNext's worker through ours, and serves its assets", () => {
+    expect(wrangler.main).toBe("worker.js");
     expect(wrangler.assets).toEqual({ directory: ".open-next/assets", binding: "ASSETS" });
+  });
+
+  it("wraps OpenNext's built worker with the image cache, and nothing else", () => {
+    const code = read("worker.js")
+      .split("\n")
+      .filter((line) => line.trim() && !line.trimStart().startsWith("//"));
+    expect(code).toEqual([
+      'import openNext from "./.open-next/worker.js";',
+      'import { withImageCache } from "./src/lib/image-cache";',
+      "export default withImageCache(openNext, () => caches.default);",
+    ]);
+  });
+
+  it("re-exports no Durable Object, since no binding names one", () => {
+    expect(read("worker.js")).not.toMatch(/export \{/);
+    expect(read("wrangler.jsonc")).not.toMatch(/durable_objects/);
+  });
+
+  it("gives the assets their headers from public/, which the build copies into the assets folder", () => {
+    expect(read("public/_headers")).toMatch(/^\/\*$/m);
   });
 
   it("turns on Node's APIs, which Next needs on workerd", () => {

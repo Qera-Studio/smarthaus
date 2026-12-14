@@ -391,12 +391,48 @@ describe("the workers job (2.1.0 runs on Cloudflare)", () => {
     expect(job("workers")).not.toMatch(/cf:deploy|wrangler deploy|CLOUDFLARE_API_TOKEN/);
   });
 
-  it("checks pages, the redirect, a 404, the webhook and the CSP", () => {
+  it("checks pages, the redirect, a 404 and the webhook", () => {
     for (const line of ["check / 200", "check /pricing 308", "check /nothing-here 404"]) {
       expect(job("workers")).toContain(line);
     }
     expect(job("workers")).toContain("-X POST http://localhost:8787/api/revalidate");
-    expect(job("workers")).toContain("content-security-policy:");
+  });
+
+  // Checklist 84: headers() in next.config.ts reaches only the pages there.
+  it("checks the pages' security headers, the CSP among them, on / and /ar", () => {
+    expect(job("workers")).toContain("for page in / /ar; do");
+    for (const name of [
+      "strict-transport-security",
+      "x-content-type-options",
+      "x-frame-options",
+      "cross-origin-opener-policy",
+      "cross-origin-resource-policy",
+      "content-security-policy",
+      "content-security-policy-report-only",
+    ]) {
+      expect(job("workers")).toMatch(new RegExp(`for name in [^\\n]*\\b${name}( |;)`));
+    }
+  });
+
+  it("checks the files public/_headers covers: a chunk and a hero picture", () => {
+    expect(job("workers")).toContain('want "$chunk" cache-control immutable');
+    expect(job("workers")).toContain('want "$chunk" x-content-type-options nosniff');
+    expect(job("workers")).toContain("want /hero/glass/ground.webp cache-control max-age=86400");
+    expect(job("workers")).toContain(
+      "want /hero/glass/ground.webp strict-transport-security max-age=63072000",
+    );
+  });
+
+  it("checks /_next/image's headers, and refuses a Sanity picture with a query string", () => {
+    expect(job("workers")).toContain(
+      'want "/_next/image?url=%2Fcontact-location.jpg&w=640&q=75" x-content-type-options nosniff',
+    );
+    expect(job("workers")).toContain('check "/_next/image?url=$sanity&w=640&q=75" 200');
+    expect(job("workers")).toContain('check "/_next/image?url=$sanity%3Fw%3D11&w=640&q=75" 400');
+  });
+
+  it("marks a missing header as a failure without stopping the run", () => {
+    expect(job("workers")).toMatch(/want\(\) \{[\s\S]*?fail=1[\s\S]*?\n {10}\}/);
   });
 
   it("fails after reporting every check, not at the first", () => {
