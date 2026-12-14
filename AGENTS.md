@@ -502,7 +502,8 @@ Consent is owned by **Legal System §6** (Consent, Cookies & Tracking). Earlier 
 **Cloudflare Workers, from 2.1.0** (Shivanshu, 2026-12-13, for cost: Workers Paid at $5 a month, with a $7 spending limit set to Block). Next runs through OpenNext (`@opennextjs/cloudflare`): pages render at build and are revalidated on demand by the Sanity webhook, with an R2 cache and a D1 tag cache (`open-next.config.ts`, `wrangler.jsonc`). The procedure is `docs/runbooks/deploy-and-rollback.md`.
 
 - Production deploys from `main`, by `.github/workflows/deploy.yml`, and never from a laptop: OpenNext copies `.env` files into the Worker, and `scripts/worker-env-guard.mjs` refuses such a build
-- No preview per PR: CI's `workers` job builds each PR's Worker and checks it answers
+- No preview per PR: CI's `workers` job builds each PR's Worker and checks it answers, and the headers below
+- **Headers on the Worker** (checklist 84): `headers()` in `next.config.ts` reaches only what Next's server renders. The files the assets binding serves (chunks, fonts, `public/`) take theirs from `public/_headers`, held to `next.config.ts` by `src/__tests__/headers-file.test.ts`. `/_next/image`, which OpenNext answers before Next sees it, takes its Cache-Control, nosniff and CORP from `worker.js`, the Worker's entry, which wraps OpenNext's worker with `src/lib/image-cache.ts`. That also keeps each resized picture in Cloudflare's edge cache, which works only on a custom domain. Sanity pictures resize only from the build's dataset and with no query string, since each new query is a new Cloudflare Images transformation
 - `DEPLOY_ENV=production` (`wrangler.jsonc`) is the production signal; `pnpm cf:preview` runs as `local`
 - Secrets are Worker secrets (`wrangler secret put`), never in `wrangler.jsonc`; the public build settings are the deploy workflow's
 - Vercel served 2.0.0; its project is deleted after a clean week on Cloudflare (`docs/checklist.md`, 51)
