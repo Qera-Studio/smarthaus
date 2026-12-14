@@ -123,9 +123,12 @@ describe("/privacy", () => {
     expect(within(planned).queryByRole("rowheader", { name: "Sanity" })).toBeNull();
   });
 
-  it("says the one essential cookie remembers the cookie choice, and nothing about spam", async () => {
+  it("says the two essential cookies are the cookie choice and cf_clearance, and nothing about spam", async () => {
     const text = document.body.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("There is one: it remembers your cookie choice. It is always active.");
+    expect(text).toContain(
+      "There are two. The first remembers your cookie choice and is always active.",
+    );
+    expect(text).toContain("The second, cf_clearance");
     expect(text).not.toMatch(/reject spam/i);
   });
 
