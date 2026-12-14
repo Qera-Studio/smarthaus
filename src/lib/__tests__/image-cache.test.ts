@@ -15,6 +15,8 @@ import {
   type EdgeCache,
   type Handler,
 } from "../image-cache";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const ORIGIN = "https://smarthaus.ae";
 const SANITY =
@@ -171,9 +173,15 @@ describe("imageCacheKey", () => {
     expect(webp.url).not.toBe(none.url);
   });
 
-  it("reads Accept without regard to case, and with no Accept at all", () => {
+  // OpenNext's check is case-sensitive, so IMAGE/WEBP gets the original JPEG
+  // from it. A key that read it as WebP would keep that JPEG under the WebP
+  // key, for every browser at that location (Compliance, 2026-12-14).
+  it("reads Accept as OpenNext does, case and all", () => {
     const upper = imageCacheKey(request(imageUrl(SANITY), { headers: { Accept: "IMAGE/WEBP" } }))!;
-    expect(new URL(upper.url).searchParams.get("f")).toBe("image/webp");
+    expect(new URL(upper.url).searchParams.get("f")).toBe("original");
+  });
+
+  it("reads no Accept at all as the original", () => {
     const bare = imageCacheKey(new Request(imageUrl(SANITY)))!;
     expect(new URL(bare.url).searchParams.get("f")).toBe("original");
   });
@@ -304,5 +312,26 @@ describe("withImageCache", () => {
       () => memoryCache().cache,
     ) as Handler<object> & { scheduled?: jest.Mock };
     expect(worker.scheduled).toBe(scheduled);
+  });
+});
+
+// The key chooses a format the way OpenNext does. If an upgrade changes how
+// OpenNext reads Accept (lower-casing it, or weighing q=0), this fails before
+// the two can disagree and the cache keeps one format under the other's key.
+describe("OpenNext's own reading of Accept", () => {
+  const template = readFileSync(
+    join(__dirname, "../../../node_modules/@opennextjs/cloudflare/dist/cli/templates/images.js"),
+    "utf8",
+  );
+
+  it("takes the header as it comes", () => {
+    expect(template).toContain('const acceptHeader = requestHeaders.get("Accept") ?? "";');
+  });
+
+  it("picks the first allowed format the header contains, case and all", () => {
+    expect(template).toMatch(
+      /for \(const allowedFormat of formats\) \{\s+if \(acceptHeader\.includes\(allowedFormat\)\) \{/,
+    );
+    expect(template.match(/acceptHeader/g)).toHaveLength(2);
   });
 });

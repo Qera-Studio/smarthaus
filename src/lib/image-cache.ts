@@ -78,7 +78,9 @@ export function imageCacheKey(request: Request): Request | null {
     if (values.length !== 1) return null;
     key.searchParams.set(name, values[0]!);
   }
-  const accept = (request.headers.get("Accept") ?? "").toLowerCase();
+  // As OpenNext reads it, case and all (templates/images.js, parseImageRequest):
+  // a key that chose differently would keep one format under the other's name.
+  const accept = request.headers.get("Accept") ?? "";
   key.searchParams.set(
     "f",
     FORMATS.filter((type) => accept.includes(type)).join(",") || "original",

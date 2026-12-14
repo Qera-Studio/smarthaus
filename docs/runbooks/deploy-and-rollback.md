@@ -65,6 +65,13 @@ Not yet drilled on Cloudflare (the Vercel drill was 2026-11-20): it is drilled o
 - **Emails already sent.** Leads that arrived stay in the mailbox.
 - **Consent records.** They live in each visitor's cookie. A rollback to a build with an older `CONSENT_VERSION` re-asks everyone who agreed to the newer one; see `consent-version-bump.md`.
 
+## Taking a picture down
+
+For a privacy or rights complaint about a picture on the site. Resized pictures are kept in Cloudflare's edge cache (checklist 84): a Sanity picture as immutable, a `public/` one for a day.
+
+1. Remove it at its source: delete it in the Studio (its document, then the asset), or remove the file from `public/` by pull request.
+2. In the Cloudflare dashboard, the zone, **Caching**, **Configuration**: **Purge Everything**. A purge by URL does not reach it, since the cache key carries the format (`f`) as well as the address. Pages and pictures are made again on their next visit.
+
 ## Restore the content from a backup
 
 Backups are exports of the production dataset, kept outside the repo in `../smarthaus-backups/`. Run it on Node 24, the version `engines` in `package.json` pins.
