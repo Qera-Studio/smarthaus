@@ -4,6 +4,8 @@
 
 > Read this before writing any code. This file is project orientation — who the client is, what we're building, and why. Engineering rules live in `AGENTS.md`.
 
+**Every task lives in the master checklist, [`docs/checklist.md`](docs/checklist.md)** (Shivanshu, 2026-12-14). Every session reads it before starting work, adds a row the moment a new task comes up or something is flagged, and ticks its row in the same change that finishes it. Nothing open is tracked anywhere else; detail lives in `docs/updates/2.1.0.md`.
+
 ---
 
 ## The standards system is authoritative
