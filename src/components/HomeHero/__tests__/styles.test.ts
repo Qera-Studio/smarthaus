@@ -709,8 +709,21 @@ describe("HomeHero.module.scss", () => {
 
     test("never zooms the picture past 1.9 screens wide on a tall screen, as cover() does not", () => {
       const portrait = rule(".hero::before", media("(orientation: portrait)"));
-      expect(portrait).toMatch(/background-size:\s*var\(--hero-reed\) 100%, 190vw auto/);
+      expect(portrait).toMatch(/background-size:\s*var\(--hero-reed\) 100%, 100% 100%, 190vw auto/);
       expect(portrait).toMatch(/background-position:[^;]*top/);
+    });
+
+    // Its last rows are near black (#020200) and ended in a faint straight
+    // line over brown-950, under the email field on a phone (2026-12-13).
+    test("fades the picture's last quarter into the ground on a tall screen, so it ends in no line", () => {
+      const portrait = rule(".hero::before", media("(orientation: portrait)"));
+      const layers = portrait.match(/background-image:([^;]*)/)![1]!;
+      // 512 by 288 at 190vw wide ends 106.875vw down.
+      expect(layers).toMatch(
+        /^\s*linear-gradient\(to right.*\), linear-gradient\(transparent calc\(106\.875vw \* 0\.75\), var\(--brown-950\) 106\.875vw\), url\("\/hero\/glass\/ground\.webp"\)$/,
+      );
+      expect(portrait).toMatch(/background-position:\s*[^,]+, 0 0, top/);
+      expect(portrait).toMatch(/background-repeat:\s*repeat-x, no-repeat, no-repeat/);
     });
 
     test("runs edge to edge, up under the nav, and stops at the strip's top", () => {

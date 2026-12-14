@@ -9,6 +9,17 @@ $hero-parallax-spare: 25%;
 $hero-title-words: 6;
 $hero-lede-words: 24;
 
+// The glass's ground: a drawn line at each reed's edge, over the ring picture
+// (512 by 288, scripts/bake-glass-ground.mjs), and on a tall screen how far
+// down that picture ends, at 1.9 screens wide.
+$hero-reed-line: linear-gradient(
+  to right,
+  transparent calc(100% - 1px),
+  rgb(var(--glass-tint) / 0.12) 0
+);
+$hero-ground: url("/hero/glass/ground.webp");
+$hero-ground-end: calc(190vw * 9 / 16);
+
 @layer blocks {
   .hero {
     // L2 component tokens.
@@ -95,9 +106,7 @@ $hero-lede-words: 24;
       inset-inline: calc(50% - 50vw);
       z-index: var(--hero-behind);
       background-color: var(--brown-950);
-      background-image:
-        linear-gradient(to right, transparent calc(100% - 1px), rgb(var(--glass-tint) / 0.12) 0),
-        url("/hero/glass/ground.webp");
+      background-image: $hero-reed-line, $hero-ground;
       background-size:
         var(--hero-reed) 100%,
         cover;
@@ -109,14 +118,27 @@ $hero-lede-words: 24;
 
       // On a tall screen, covering would show only the ring's dark middle:
       // the picture stops at 1.9 screens wide and sits at the top, as
-      // cover() in glass.ts does (MAX_ZOOM).
+      // cover() in glass.ts does (MAX_ZOOM). Its last rows, near black, ended
+      // in a faint line over the brown-950 below, under the email field on a
+      // phone (2026-12-13): its last quarter fades into the ground. The
+      // canvas, once drawn, carries the last row on down instead.
       @media (orientation: portrait) {
+        background-image:
+          $hero-reed-line,
+          linear-gradient(
+            transparent calc(#{$hero-ground-end} * 0.75),
+            var(--brown-950) #{$hero-ground-end}
+          ),
+          $hero-ground;
         background-size:
           var(--hero-reed) 100%,
+          100% 100%,
           190vw auto;
         background-position:
           calc(50% + var(--hero-reed) / 2) 0,
+          0 0,
           top;
+        background-repeat: repeat-x, no-repeat, no-repeat;
       }
     }
 
