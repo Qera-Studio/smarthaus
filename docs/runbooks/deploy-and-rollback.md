@@ -6,15 +6,15 @@ Production is a Cloudflare Worker (2.1.0 onward; `wrangler.jsonc`, `open-next.co
 
 ## The first deploy (the cutover, checklist 43)
 
-Once checklist 8 to 11 are done: the account, the zone on Cloudflare with its nameservers switched, the zone settings, and `wrangler` signed in on this Mac.
+Once checklist 8 to 11 are done: the account, the zone on Cloudflare with its nameservers switched, the zone settings, and `wrangler` signed in on this Mac. Before the nameservers are switched, run `bash scripts/dns-import-check.sh <one of Cloudflare's assigned nameservers>`: it compares Cloudflare's copy of the zone with Etisalat's, and exit 0, "All records match", means the switch is safe.
 
 1. **The two stores the Worker binds**, once: `pnpm exec wrangler r2 bucket create smarthaus-cache` and `pnpm exec wrangler d1 create smarthaus-tags`. If wrangler offers to write the binding into `wrangler.jsonc`, decline: it is there, by name. The deploy fills the cache and creates the tag table itself.
 2. **GitHub**, in Settings, Secrets and variables, Actions: the secret `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare Workers" template, plus D1 Edit), and the variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_GA_ID` and `NEXT_PUBLIC_CLARITY_ID`. The deploy job runs only once `CLOUDFLARE_ACCOUNT_ID` is set.
 3. **Deploy.** First cut Vercel's link to the repo, `vercel git disconnect` in the project (`vercel git connect` undoes it). Left linked, Vercel builds `main` too: while the production policy names Vercel the build fails, and once it names Cloudflare Vercel serves 2.1.0 under a policy naming another host until step 6 moves the domain. Unlinked, Vercel keeps serving 2.0.0 until then. Then the push of the merge into `main` runs the deploy, or Actions, deploy, Run workflow, on `main`. The Worker answers at its `workers.dev` address.
 4. **Secrets**, from this Mac, piped so no value is printed or written to a file: `RESEND_API_KEY`, `LEAD_EMAIL`, `LEAD_FROM_EMAIL`, `SANITY_REVALIDATE_SECRET` and `SANITY_API_TOKEN`, each as `grep '^NAME=' .env.local | cut -d= -f2- | pnpm exec wrangler secret put NAME`. Each goes live at once, as a new version. `ANTHROPIC_API_KEY` stays unset while the chat is off. `SANITY_REVALIDATE_SECRET` must be the value the Sanity webhook signs with; the webhook's address, `https://smarthaus.ae/api/revalidate`, does not change.
-5. **Check the `workers.dev` address:** the pages, a 404, `/pricing` redirecting to `/packages`, `/studio`, and the response headers (CSP, HSTS). Watch the logs while doing it (below).
+5. **Check the `workers.dev` address:** the pages, a 404, `/pricing` redirecting to `/packages`, `/studio`, and the response headers (CSP, HSTS). Watch the logs while doing it (below). Then drill a rollback here, before step 6 (checklist 63): deploy N, deploy N+1, `pnpm exec wrangler rollback` to N, and confirm N answers. An untested rollback is a NO-GO.
 6. **Point smarthaus.ae at the Worker:** add `"routes": [{ "pattern": "smarthaus.ae", "custom_domain": true }]` to `wrangler.jsonc` by pull request, and update the test that says no route is claimed. In the zone, a Redirect Rule sends `www.smarthaus.ae` to `https://smarthaus.ae` with a 308, keeping the path and query, as Vercel does today.
-7. **Then** Deploy's steps 3 to 5 below, the smoke test (checklist 44), and a rollback drill on a harmless deploy (below).
+7. **Then** Deploy's steps 3 to 5 below, and the smoke test (checklist 44).
 
 ## Deploy
 
@@ -48,7 +48,7 @@ Rolling back is for when production is broken now. Fix forward when it can wait 
 
 Record what happened in `docs/launch-gate/catch-log.md`: the date, what broke, which version was restored, and what fixed it.
 
-Not yet drilled on Cloudflare (the Vercel drill was 2026-11-20): drill it once after the first deploy, by rolling back to the version before and forward again.
+Not yet drilled on Cloudflare (the Vercel drill was 2026-11-20): it is drilled once on `workers.dev` during the first deploy, before the domain moves (step 5 above, checklist 63).
 
 ## What a rollback does not undo
 
