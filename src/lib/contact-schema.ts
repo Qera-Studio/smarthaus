@@ -45,12 +45,23 @@ export const normalisePhone = (value: string) =>
 export const UAE_PHONE = /^\+9715\d{8}$/;
 
 /**
+ * Control and direction characters a name never needs (Compliance C5,
+ * 2026-12-14): they reached the lead email's subject as typed, where a
+ * right-to-left override can make the subject read as something it is not.
+ * \p{Cc} is U+0000-001F and U+007F-009F. ZWNJ and ZWJ (U+200C, U+200D) stay:
+ * Persian and Urdu names need them to join and part their letters.
+ */
+export const NAME_STRIP = /[\p{Cc}\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
+
+/**
  * The schemas in one language: the messages a visitor reads are the page's
  * (2.1.0). Built once per language, as the module loads.
  */
 function build(e: Ui["formErrors"]) {
+  // Stripped first, so the trim, the missing check and the cap all see the name as kept.
   const name = z
     .string()
+    .overwrite((value) => value.replace(NAME_STRIP, ""))
     .trim()
     .min(1, { message: e.nameMissing })
     .max(MAX_LENGTH.name, { message: e.nameLong(MAX_LENGTH.name) });

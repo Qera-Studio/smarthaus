@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { JsonLd, serializeJsonLd } from "../JsonLd";
-import { pageGraph, siteGraph, SITE_URL, streetAddress } from "../schema";
+import { pageGraph, priceRange, siteGraph, SITE_URL, streetAddress } from "../schema";
+import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 
@@ -10,6 +11,7 @@ const { email: EMAIL, phoneE164: PHONE_E164 } = SITE_SETTINGS.contact;
 const ADDRESS = SITE_SETTINGS.contact.addressLines.join(" ");
 const STREET_ADDRESS = streetAddress(SITE_SETTINGS.contact.addressLines);
 const EDITED = "2026-11-11T09:00:00Z";
+const TIERS = PRICING_PAGE.tiers;
 
 type Node = Record<string, unknown>;
 const nodes = (graph: { "@graph": Node[] }) => graph["@graph"];
@@ -26,7 +28,7 @@ const contact = {
 };
 
 describe("siteGraph", () => {
-  const graph = siteGraph(SITE_SETTINGS);
+  const graph = siteGraph(SITE_SETTINGS, TIERS);
   const business = byType(graph, "LocalBusiness");
   const website = byType(graph, "WebSite");
 
@@ -100,13 +102,38 @@ describe("siteGraph", () => {
     const socials = SITE_SETTINGS.socials.map((s) =>
       s.id === "whatsapp" ? s : { ...s, pending: true },
     );
-    const node = byType(siteGraph({ ...SITE_SETTINGS, socials }), "LocalBusiness");
+    const node = byType(siteGraph({ ...SITE_SETTINGS, socials }, TIERS), "LocalBusiness");
     expect(node).not.toHaveProperty("sameAs");
   });
 
   // openingHours, the string form, is left out because the specification
   // above says the same thing in the structured form.
-  it.each(["geo", "openingHours", "aggregateRating", "priceRange"])(
+  it("names the four languages the team answers in (Shivanshu, 2026-12-18)", () => {
+    expect(business.contactPoint).toHaveProperty("availableLanguage", [
+      "English",
+      "Arabic",
+      "Hindi",
+      "Malayalam",
+    ]);
+  });
+
+  it("gives the price range from the lowest package's starting price, the deck's AED 16,000", () => {
+    expect(Math.min(...TIERS.map((tier) => tier.price))).toBe(16000);
+    expect(business).toHaveProperty("priceRange", "AED 16,000 and up");
+  });
+
+  it("reads the lowest price wherever an editor puts it, so a change in the Studio follows", () => {
+    expect(priceRange([{ price: 90000 }, { price: 12500 }, { price: 25000 }])).toBe(
+      "AED 12,500 and up",
+    );
+  });
+
+  it("leaves out priceRange when the packages document has no package", () => {
+    expect(priceRange([])).toBeUndefined();
+    expect(byType(siteGraph(SITE_SETTINGS, []), "LocalBusiness")).not.toHaveProperty("priceRange");
+  });
+
+  it.each(["geo", "openingHours", "aggregateRating", "offers"])(
     "leaves out %s, which the site cannot yet back with a visible fact",
     (key) => {
       expect(business).not.toHaveProperty(key);
@@ -172,7 +199,7 @@ describe("pageGraph", () => {
 
   it("keeps the site and page blocks together under 4KB, SEO System §9", () => {
     const bytes =
-      serializeJsonLd(siteGraph(SITE_SETTINGS)).length +
+      serializeJsonLd(siteGraph(SITE_SETTINGS, TIERS)).length +
       serializeJsonLd(pageGraph(contact, EDITED)).length;
     expect(bytes).toBeLessThan(4096);
   });
@@ -190,7 +217,7 @@ describe("pageGraph", () => {
       description: "One panel.",
       url: `${SITE_URL}/contact`,
       provider: { "@id": `${SITE_URL}/#organization` },
-      areaServed: byType(siteGraph(SITE_SETTINGS), "LocalBusiness").areaServed,
+      areaServed: byType(siteGraph(SITE_SETTINGS, TIERS), "LocalBusiness").areaServed,
     });
     expect(byType(graph, "WebPage").mainEntity).toEqual({ "@id": service["@id"] });
   });
@@ -216,7 +243,7 @@ describe("pageGraph", () => {
   it("stays under 4KB with the longest service the seed describes", () => {
     const longest = Object.values(SOLUTION_PAGES).sort((a, b) => b.lede.length - a.lede.length)[0]!;
     const bytes =
-      serializeJsonLd(siteGraph(SITE_SETTINGS)).length +
+      serializeJsonLd(siteGraph(SITE_SETTINGS, TIERS)).length +
       serializeJsonLd(
         pageGraph({ ...contact, description: "x".repeat(160) }, EDITED, {
           name: longest.title,

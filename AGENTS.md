@@ -601,7 +601,7 @@ The solution pages' feature pictures (from 2026-11-15) and the nav's Solutions m
 - **The sitemap is the indexable pages, exactly.** Each page's "Show in search" in the Studio decides both its robots line and its place in the sitemap, and its date is its document's last edit (`ROUTES` in `src/sanity/content.ts`). `src/app/__tests__/sitemap.test.ts` derives the indexable set from every page's metadata and fails on any difference. `/blog` is dated by the newer of its own document and its newest article. Every page's head links it too (`<link rel="sitemap">` in the layout).
 - **Pictures follow the stock mark** (2026-12-04). A picture ticked "Temporary stock image" is in no sitemap entry and on no share card; unticked, a solution page's picture joins its sitemap entry and becomes its share card (`shareImage()` in `src/lib/metadata.ts`), and an article's main picture joins its entry. Replacing a picture and unticking it is all it takes; the solution pages' and the six articles' main pictures are unticked in the seed since 2026-12-13. The articles' share cards were their pictures before this, stock or not, and still are.
 - **Two redirects** in `next.config.ts`: `/index` to `/`, and `/apple-touch-icon.png` (and its `-precomposed` twin) to `/apple-icon.png`, the default address some clients ask for whatever the page links.
-- **JSON-LD** (`src/components/Schema/`): the business and website once in the layout, a `WebPage` and `BreadcrumbList` on each indexable page, a `Service` on each solution page as its main entity (its heading and lede, provided by the business, in Dubai; 2026-12-12), and `FAQPage` on `/contact` (2026-11-19, once its free visit was confirmed). Not yet on `/faq`: its forty questions come to about 11.5 KB against SEO System §9's 4 KB, so which ones it carries is in `docs/updates/2.1.0.md`. Confirmed facts only; `sameAs` lists only the live profiles (Instagram, Facebook and LinkedIn, 2026-11-20); the opening hours are the footer's, from the one field in the site settings (`src/lib/hours.ts`); no `geo` (not wanted, 2026-11-20), and no ratings or `Offer` until each is real.
+- **JSON-LD** (`src/components/Schema/`): the business and website once in the layout, a `WebPage` and `BreadcrumbList` on each indexable page, a `Service` on each solution page as its main entity (its heading and lede, provided by the business, in Dubai; 2026-12-12), and `FAQPage` on `/contact` (2026-11-19, once its free visit was confirmed). Not yet on `/faq`: its forty questions come to about 11.5 KB against SEO System §9's 4 KB, so which ones it carries is in `docs/updates/2.1.0.md`. Confirmed facts only; `sameAs` lists only the live profiles (Instagram, Facebook and LinkedIn, 2026-11-20); the opening hours are the footer's, from the one field in the site settings (`src/lib/hours.ts`); the contact point names the four languages the team answers in, English, Arabic, Hindi and Malayalam (`TEAM_LANGUAGES`), and `priceRange` is the lowest package's starting price from the packages document, "AED 16,000 and up" (Shivanshu, 2026-12-18); no `geo` (not wanted, 2026-11-20), and no ratings or `Offer` until each is real.
 - **Crawlers:** every crawler is allowed, AI training crawlers included (decided by Shivanshu, 2026-09-28; SEO System §0a makes it a per-client call). `src/app/robots.ts` has one allow-all group, and its tests fail if any crawler is singled out. Cloudflare's edge must not block what robots.txt allows (`docs/runbooks/rate-limit.md`).
 - **Metadata routes export only what Next allows**, like pages. Data they read lives in `src/content/`.
 
@@ -770,9 +770,11 @@ re-baseline deliberately and record why — see the budget note in CLAUDE.md.
 
 ---
 
-## Testing policy: 1:3, enforced
+## Testing policy: 1:2.5, enforced
 
-**Every line of code carries three lines of test.** This is a standing rule, set by Shivanshu on 2026-09-26, and it is enforced by machines rather than by review. Missing it is not an option under any condition, including a deadline.
+**Every line of code carries two and a half lines of test.** A standing rule, set by Shivanshu on 2026-09-26 at three lines and lowered to two and a half on 2026-12-18, and enforced by machines rather than by review. Missing it is not an option under any condition, including a deadline.
+
+**Why 2.5 and not 3** (Shivanshu, 2026-12-18): the point of the tests is to cover as many edge cases, quirks and bugs as possible, never to reach a number. With every branch already taken, the last stretch to 3:1 could only be closed by lines that prove nothing. A test is written because it can fail on something real; one written to move the ratio is padding, and padding is what the coverage gate below is there to catch.
 
 ### What is counted
 
@@ -786,14 +788,14 @@ Run it with `pnpm test:ratio`.
 
 ### The two gates
 
-**Ratio** (`scripts/test-ratio.mjs --base <ref>`). The repo started at 0.43:1, so an absolute 3:1 check would be red on every PR until the backlog is paid, including the PRs that pay it. A permanently red gate hides real regressions (see the JS budget note in CLAUDE.md). So until the tree reaches 3:1, a PR passes only when both hold:
+**Ratio** (`scripts/test-ratio.mjs --base <ref>`). The tree passes when it is at 2.5:1 or above. Below it, a PR passes only when both hold, the ratchet that carried the repo up from 0.43:1, where an absolute check would have been red on every PR, including the PRs that paid the backlog (a permanently red gate hides real regressions; see the JS budget note in CLAUDE.md):
 
-1. its new code carries three times its lines in new tests;
+1. its new code carries two and a half times its lines in new tests;
 2. the overall ratio did not fall.
 
-Once the tree is at 3:1 the absolute check applies and the ratchet no longer matters.
+The tree is above 2.5:1, so the absolute check applies and the ratchet is a fallback only.
 
-**Where it stands** (2026-12-14): 2.74:1 on `latest`, 4,905 test lines short of 3:1, with 99.90% of lines and 99.21% of branches covered. Deleting the dormant code took it from 2.25 to 2.57, tests for the rules no test checked took it to 2.58, and on 2026-12-14 a test for every branch no test took, 88 of them, took it to 2.74. The 25 branches still untaken are guards no input reaches (a ref the render always sets, an observer callback that always has an entry, a lookup over fixed keys); a test cannot take them without editing the code to make them reachable. So what is left is not untested code, and more lines for code already covered would be the padding the coverage gate is there to catch. The remaining gap closes by removing code (2.1.0.md §11), not by adding tests.
+**Where it stands** (2026-12-18): 2.78:1 on `version/2.2.0`, above the 2.5:1 the gate asks for. On 2026-12-14 it was 2.74:1 with 99.90% of lines and 99.21% of branches covered: deleting the dormant code took it from 2.25 to 2.57, tests for the rules no test checked took it to 2.58, and a test for every branch no test took, 88 of them, took it to 2.74. The 25 branches still untaken are guards no input reaches (a ref the render always sets, an observer callback that always has an entry, a lookup over fixed keys); a test cannot take them without editing the code to make them reachable.
 
 **Coverage** (`scripts/coverage-gate.mjs --base <ref>`). Line counts alone can be padded, so coverage proves the tests exercise the code:
 
