@@ -17,7 +17,7 @@ import { ChatBox } from "../../components/ChatBox";
 import { chatFromEnv } from "../../lib/chat";
 import { JsonLd, siteGraph } from "../../components/Schema";
 import { VisualEditing } from "next-sanity/visual-editing";
-import { getSettings } from "../../sanity/content";
+import { getPricingPage, getSettings } from "../../sanity/content";
 import { inDraftMode } from "../../sanity/draft";
 import { CONSENT_BOOT_SCRIPT } from "../../lib/consent-boot";
 import { LOCALES, OG_LOCALE, direction, isLocale, type Locale } from "../../lib/locale";
@@ -83,7 +83,11 @@ export const viewport: Viewport = SITE_VIEWPORT;
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const locale = await localeOf(params);
-  const [settings, preview] = await Promise.all([getSettings(locale), inDraftMode()]);
+  const [settings, pricing, preview] = await Promise.all([
+    getSettings(locale),
+    getPricingPage(locale),
+    inDraftMode(),
+  ]);
   const t = ui(locale);
   return (
     // suppressHydrationWarning: the consent boot script sets data-consent on
@@ -180,7 +184,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <Consent />
         {/* The business and the site, once per page (SEO System §9). Last, so the
             skip link stays the first child of <body>. */}
-        <JsonLd data={siteGraph(settings)} />
+        <JsonLd data={siteGraph(settings, pricing.tiers)} />
         {/* The Studio's click-to-edit overlay, in draft mode only: a visitor
             never has the draft cookie, so never loads this. */}
         {preview ? <VisualEditing /> : null}
