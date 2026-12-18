@@ -192,7 +192,7 @@ test("a press opens the assistant in a new tab with the question typed, and the 
   ]);
   await tab.waitForLoadState();
   expect(new URL(tab.url()).searchParams.get("q")).toBe(
-    "What does Smarthaus (smarthaus.ae) do in Dubai, and what is working with them like?",
+    "What does Smarthaus do in Dubai? Read smarthaus.ae/packages and smarthaus.ae/faq for its packages, prices and site visit.",
   );
   expect(new URL(page.url()).pathname).toBe("/about");
 });
