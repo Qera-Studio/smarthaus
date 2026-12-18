@@ -22,6 +22,15 @@ describe("FAQ content", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("leads the free visit with the plain line llms.txt also states (row 108)", () => {
+    // Row 94's facts block says the same words; an assistant quoting either
+    // page should find one sentence, not two that differ.
+    const visit = allEntries.find((entry) => entry.id === "free-visit")!;
+    expect(visit.answer[0]).toMatch(
+      /^The site visit is free, with no obligation, whether or not you go ahead\. /,
+    );
+  });
+
   it("gives every entry a question and at least one answer paragraph", () => {
     for (const entry of allEntries) {
       expect(entry.question.trim()).not.toBe("");
