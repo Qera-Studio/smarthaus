@@ -180,10 +180,11 @@
 
   // The text. One blank line between paragraphs, as the design sets it; a
   // heading sits closer to the paragraph it names than to the one before.
+  // The column's whole width, as the title and the picture span it
+  // (Shivanshu, 2026-12-18, checklist 125). It was 68ch from 2026-12-12, about
+  // 70 characters a line where 1000px is about 150, which left the text short
+  // of the picture above it.
   .body {
-    // About 70 characters a line, where 1000px was about 150 (2026-12-12).
-    // At the start of the column the title and the picture span.
-    max-inline-size: 68ch;
     font-size: var(--font-size-base);
     line-height: var(--blog-leading);
     text-wrap: pretty;

@@ -76,9 +76,11 @@ describe("Blog.module.scss", () => {
       }
     });
 
-    test("keeps the text to about 70 characters a line, under the wider title", () => {
-      expect(rule(".body")).toMatch(/max-inline-size:\s*68ch/);
-      expect(rule(".body")).not.toMatch(/margin-inline/);
+    // Shivanshu, 2026-12-18, checklist row 125: the 68ch measure of 2026-12-12
+    // left the text short of the picture above it.
+    test("runs the text the column's whole width, as the title and the picture", () => {
+      expect(rule(".article")).toMatch(/max-inline-size:\s*var\(--blog-column\)/);
+      expect(rule(".body")).not.toMatch(/max-inline-size|inline-size|margin-inline/);
     });
 
     test("sets the text at 16px, which is also the least a phone will not zoom", () => {

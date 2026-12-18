@@ -126,6 +126,35 @@ test.describe("an article", () => {
     expect(await hero.getAttribute("src")).toMatch(/^\/_next\/image\?url=/);
   });
 
+  // Shivanshu, 2026-12-18, checklist row 125: the text ran 68ch, short of the
+  // picture above it. Every article, in both languages.
+  test("runs its text the width of its picture and title, in both languages", async ({ page }) => {
+    const slugs = [
+      "one-home-five-vendors",
+      "installation-day",
+      "something-on-the-wall",
+      "wifi-is-not-enough",
+      "room-control-systems",
+      "garage-doors-and-gates",
+    ];
+    for (const lang of ["", "/ar"]) {
+      for (const slug of slugs) {
+        await page.goto(`${lang}/blog/${slug}`);
+        const edges = await page.locator("[data-blog-article] > article").evaluate((article) =>
+          [article.querySelector("h1")!, article.children[2]!, article.lastElementChild!].map(
+            (box) => {
+              const { left, right } = box.getBoundingClientRect();
+              return [Math.round(left), Math.round(right)];
+            },
+          ),
+        );
+        const [title, picture, text] = edges;
+        expect(text, `${lang}/blog/${slug}`).toEqual(picture);
+        expect(title, `${lang}/blog/${slug}`).toEqual(picture);
+      }
+    }
+  });
+
   test("goes back to the articles page", async ({ page }) => {
     await page.goto(ARTICLE);
     await page.getByRole("link", { name: "Back" }).click();
