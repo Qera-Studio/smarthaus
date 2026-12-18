@@ -738,9 +738,9 @@ describe("StripControls", () => {
       }
     });
 
-    /** The end of a transition on the tag, as the browser fires it. */
-    function faded(tag: Element, propertyName = "opacity") {
-      const event = new Event("transitionend", { bubbles: true });
+    /** The end of a transition on the tag, or its cancelling, as the browser fires it. */
+    function faded(tag: Element, propertyName = "opacity", type = "transitionend") {
+      const event = new Event(type, { bubbles: true });
       Object.defineProperty(event, "propertyName", { value: propertyName });
       fireEvent(tag, event);
     }
@@ -761,6 +761,26 @@ describe("StripControls", () => {
       fireEvent.pointerLeave(strip);
       faded(tag);
       expect(tag.style.translate).toBe("");
+    });
+
+    // A card marked for a frame is let go before its tag's fade in has
+    // begun, and the fade reversed where it began is cancelled, not ended.
+    it("sends it back to rest when its fade is cut short", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(tag, "opacity", "transitioncancel");
+      expect(tag.style.translate).toBe("");
+    });
+
+    it("keeps it with the pointer when the pointer coming back cuts its fade short", () => {
+      const { strip, tag, card, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      hover(300, 200);
+      expect(card).toHaveAttribute("data-hover");
+      faded(tag, "opacity", "transitioncancel");
+      expect(tag.style.translate).toBe("124px -119px");
     });
 
     it("waits for the fade, not any other transition's end", () => {
