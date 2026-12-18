@@ -769,9 +769,11 @@ re-baseline deliberately and record why — see the budget note in CLAUDE.md.
 
 ---
 
-## Testing policy: 1:3, enforced
+## Testing policy: 1:2.5, enforced
 
-**Every line of code carries three lines of test.** This is a standing rule, set by Shivanshu on 2026-09-26, and it is enforced by machines rather than by review. Missing it is not an option under any condition, including a deadline.
+**Every line of code carries two and a half lines of test.** A standing rule, set by Shivanshu on 2026-09-26 at three lines and lowered to two and a half on 2026-12-18, and enforced by machines rather than by review. Missing it is not an option under any condition, including a deadline.
+
+**Why 2.5 and not 3** (Shivanshu, 2026-12-18): the point of the tests is to cover as many edge cases, quirks and bugs as possible, never to reach a number. With every branch already taken, the last stretch to 3:1 could only be closed by lines that prove nothing. A test is written because it can fail on something real; one written to move the ratio is padding, and padding is what the coverage gate below is there to catch.
 
 ### What is counted
 
@@ -785,14 +787,14 @@ Run it with `pnpm test:ratio`.
 
 ### The two gates
 
-**Ratio** (`scripts/test-ratio.mjs --base <ref>`). The repo started at 0.43:1, so an absolute 3:1 check would be red on every PR until the backlog is paid, including the PRs that pay it. A permanently red gate hides real regressions (see the JS budget note in CLAUDE.md). So until the tree reaches 3:1, a PR passes only when both hold:
+**Ratio** (`scripts/test-ratio.mjs --base <ref>`). The tree passes when it is at 2.5:1 or above. Below it, a PR passes only when both hold, the ratchet that carried the repo up from 0.43:1, where an absolute check would have been red on every PR, including the PRs that paid the backlog (a permanently red gate hides real regressions; see the JS budget note in CLAUDE.md):
 
-1. its new code carries three times its lines in new tests;
+1. its new code carries two and a half times its lines in new tests;
 2. the overall ratio did not fall.
 
-Once the tree is at 3:1 the absolute check applies and the ratchet no longer matters.
+The tree is above 2.5:1, so the absolute check applies and the ratchet is a fallback only.
 
-**Where it stands** (2026-12-14): 2.74:1 on `latest`, 4,905 test lines short of 3:1, with 99.90% of lines and 99.21% of branches covered. Deleting the dormant code took it from 2.25 to 2.57, tests for the rules no test checked took it to 2.58, and on 2026-12-14 a test for every branch no test took, 88 of them, took it to 2.74. The 25 branches still untaken are guards no input reaches (a ref the render always sets, an observer callback that always has an entry, a lookup over fixed keys); a test cannot take them without editing the code to make them reachable. So what is left is not untested code, and more lines for code already covered would be the padding the coverage gate is there to catch. The remaining gap closes by removing code (2.1.0.md §11), not by adding tests.
+**Where it stands** (2026-12-18): 2.78:1 on `version/2.2.0`, above the 2.5:1 the gate asks for. On 2026-12-14 it was 2.74:1 with 99.90% of lines and 99.21% of branches covered: deleting the dormant code took it from 2.25 to 2.57, tests for the rules no test checked took it to 2.58, and a test for every branch no test took, 88 of them, took it to 2.74. The 25 branches still untaken are guards no input reaches (a ref the render always sets, an observer callback that always has an entry, a lookup over fixed keys); a test cannot take them without editing the code to make them reachable.
 
 **Coverage** (`scripts/coverage-gate.mjs --base <ref>`). Line counts alone can be padded, so coverage proves the tests exercise the code:
 
