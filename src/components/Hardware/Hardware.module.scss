@@ -80,6 +80,9 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     min-inline-size: 0;
     overflow: hidden;
     @include glass(0);
+    // The lightest shadow, not the glass's own: the four pills lie on the
+    // page rather than float over it (Shivanshu, 2026-12-18, checklist 126).
+    box-shadow: var(--shadow-sm);
   }
 
   .tabs {
@@ -122,6 +125,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   .arrow {
     position: relative;
     @include glass(0);
+    box-shadow: var(--shadow-sm);
     opacity: 1;
     transition-property: background-color;
 
