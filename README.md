@@ -169,22 +169,23 @@ Locally, Husky runs ESLint, Prettier and `tsc` on commit, and the unit suite and
 
 ## 🧰 Commands
 
-| Command               | Does                                                                     |
-| --------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`            | Dev server (Turbopack)                                                   |
-| `pnpm build`          | The privacy-policy accuracy gate, then a production build                |
-| `pnpm start`          | Serve the production build                                               |
-| `pnpm lint`           | `eslint .` (`next lint` no longer exists in Next 16)                     |
-| `pnpm typecheck`      | `next typegen`, then `tsc --noEmit`                                      |
-| `pnpm test`           | Jest unit suite                                                          |
-| `pnpm test:coverage`  | Jest with coverage                                                       |
-| `pnpm test:e2e`       | Playwright across all device projects                                    |
-| `pnpm test:lhci`      | Calibrated Lighthouse CI against a local production build                |
-| `pnpm test:ratio`     | Measure the code-to-test line ratio                                      |
-| `pnpm coverage:gate`  | Check coverage against the baseline and the changed lines                |
-| `pnpm coverage:raise` | Raise `coverage-baseline.json` after adding tests (only goes up)         |
-| `pnpm sanity:seed`    | Write the seed to `sanity/seed/out/` for importing into the `ci` dataset |
-| `pnpm analyze`        | Bundle analyser                                                          |
+| Command               | Does                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm dev`            | Dev server (Turbopack)                                                                          |
+| `pnpm build`          | The privacy-policy accuracy gate, then a production build                                       |
+| `pnpm start`          | Serve the production build                                                                      |
+| `pnpm lint`           | `eslint .` (`next lint` no longer exists in Next 16)                                            |
+| `pnpm typecheck`      | `next typegen`, then `tsc --noEmit`                                                             |
+| `pnpm test`           | Jest unit suite                                                                                 |
+| `pnpm test:coverage`  | Jest with coverage                                                                              |
+| `pnpm test:e2e`       | Playwright across all device projects                                                           |
+| `pnpm test:lhci`      | Calibrated Lighthouse CI against a local production build                                       |
+| `pnpm test:ratio`     | Measure the code-to-test line ratio                                                             |
+| `pnpm coverage:gate`  | Check coverage against the baseline and the changed lines                                       |
+| `pnpm coverage:raise` | Raise `coverage-baseline.json` after adding tests (only goes up)                                |
+| `pnpm sanity:seed`    | Write the seed to `sanity/seed/out/` for importing into the `ci` dataset                        |
+| `pnpm analyze`        | Bundle analyser                                                                                 |
+| `pnpm notices`        | Rewrite `public/third-party-notices.txt` after a dependency changes (its test fails until then) |
 
 ---
 
