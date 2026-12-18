@@ -69,8 +69,10 @@ describe("text on the canvas (4.5:1)", () => {
 
 describe("the figures' line while it fills (3:1, large text)", () => {
   // Each character waits faint and fills to full as the line rises
-  // (Stats.module.scss). Faint is held to the large text minimum, which its
-  // smallest size, the h2's 24px floor, qualifies for (Shivanshu, 2026-12-13).
+  // (Stats.module.scss). Faint was held to the large text minimum, which its
+  // smallest size, the h2's 24px floor, qualifies for (Shivanshu, 2026-12-13),
+  // until he set it at 30% on 2026-12-14, under it by an accepted risk
+  // (docs/launch-gate/accepted-risks.md, checklist row 106).
   const stats = readFileSync(join(process.cwd(), "src/components/Stats/Stats.module.scss"), "utf8");
   const faint = Number(stats.match(/opacity: clamp\(\s*([\d.]+),/)?.[1]);
   const over = (alpha: number) => {
@@ -87,9 +89,15 @@ describe("the figures' line while it fills (3:1, large text)", () => {
     expect(scss).toMatch(/^\$font-size-xl: 1\.5rem;/m);
   });
 
-  it("clears 3:1 at its faintest, at 3.5:1", () => {
-    expect(faint).toBe(0.5);
-    expect(over(faint)).toBeGreaterThanOrEqual(3);
+  it("is 30% at its faintest, 1.97:1, under 3:1 by the accepted risk", () => {
+    expect(faint).toBe(0.3);
+    expect(over(faint)).toBeCloseTo(1.97, 2);
+    expect(over(faint)).toBeLessThan(3);
+  });
+
+  it("would clear 3:1 from 46%, the lowest that passes", () => {
+    expect(over(0.46)).toBeGreaterThanOrEqual(3);
+    expect(over(0.45)).toBeLessThan(3);
   });
 
   it("failed at the 25% first asked for, 1.7:1", () => {
