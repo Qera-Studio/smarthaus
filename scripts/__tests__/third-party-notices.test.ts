@@ -29,7 +29,10 @@ import {
   licenceText,
   render,
   resolvePackage,
-  spdxLink,
+  NO_TEXT,
+  STANDARD_TEXTS,
+  authorName,
+  standardText,
 } from "../third-party-notices.mjs";
 import { isolatedEnv } from "../test-support/isolated-env";
 
@@ -283,15 +286,76 @@ describe("licenceText: the package's own licence", () => {
   });
 });
 
-describe("spdxLink: where a licence's text is, for a package that ships none", () => {
-  it.each(["MIT", "Apache-2.0", "BSD-3-Clause", "MIT-0", "0BSD"])("links %s", (id) => {
-    expect(spdxLink(id)).toBe(`https://spdx.org/licenses/${id}.html`);
+describe("authorName: who holds the copyright, from package.json", () => {
+  it.each([
+    ["Sanity.io", "Sanity.io"],
+    ["Felix Boehm <me@feedic.com>", "Felix Boehm"],
+    ["Devon Govett <devongovett@gmail.com> (http://badassjs.com/)", "Devon Govett"],
+    ["  Mux, Inc.  ", "Mux, Inc."],
+    ["Bjørge Næss", "Bjørge Næss"],
+  ])("reads %j as %j", (author, name) => {
+    expect(authorName(author)).toBe(name);
   });
 
-  it.each(["(MIT OR CC0-1.0)", "MIT OR Apache-2.0", "UNKNOWN", "Public Domain", ""])(
-    "gives no link for %j, which is no single SPDX id",
+  it("reads the name from an author object", () => {
+    expect(authorName({ name: "Julian Gruber", email: "mail@juliangruber.com" })).toBe(
+      "Julian Gruber",
+    );
+  });
+
+  it.each([undefined, null, "", "<only@an.email>", { email: "x@y.z" }, {}])(
+    "finds no name in %j",
+    (author) => {
+      expect(authorName(author)).toBeNull();
+    },
+  );
+});
+
+describe("standardText: a licence's text for a package that ships none", () => {
+  const bare = (license: string, author: string | null = null) => ({
+    name: "pkg",
+    license,
+    author,
+  });
+
+  it.each(STANDARD_TEXTS)("keeps %s's text beside the script", (id) => {
+    expect(existsSync(path.join(REPO, "scripts", "notices", `${id}.txt`))).toBe(true);
+  });
+
+  it("puts the author in MIT's copyright line, with no year", () => {
+    const text = standardText(bare("MIT", "Sanity.io"))!;
+    expect(
+      text.startsWith("MIT License\n\nCopyright (c) Sanity.io\n\nPermission is hereby granted"),
+    ).toBe(true);
+    expect(text).not.toMatch(/<year>|<copyright holders>|\b(19|20)\d\d\b/);
+  });
+
+  it("puts the author in ISC's copyright line too, whose template differs", () => {
+    const text = standardText(bare("ISC", "Felix Boehm"))!;
+    expect(text.startsWith("ISC License\n\nCopyright (c) Felix Boehm\n\nPermission to use")).toBe(
+      true,
+    );
+    expect(text).not.toMatch(/<year>|<owner>/);
+  });
+
+  it("names the package's authors where package.json names nobody", () => {
+    expect(standardText({ name: "client-only", license: "MIT", author: null })).toContain(
+      "Copyright (c) the client-only authors\n",
+    );
+  });
+
+  it("gives Apache-2.0 whole, to its end of terms, without the appendix", () => {
+    const text = standardText(bare("Apache-2.0", "AWS SDK for JavaScript Team"))!;
+    expect(text.startsWith("Apache License\nVersion 2.0, January 2004")).toBe(true);
+    expect(text.endsWith("END OF TERMS AND CONDITIONS")).toBe(true);
+    expect(text).not.toContain("APPENDIX");
+    expect(text).not.toContain("[yyyy]");
+  });
+
+  it.each(["Public Domain", "BSD-3-Clause", "UNKNOWN", "(MIT OR CC0-1.0)"])(
+    "has no text for %j",
     (id) => {
-      expect(spdxLink(id)).toBeNull();
+      expect(standardText(bare(id, "Someone"))).toBeNull();
     },
   );
 });
@@ -302,12 +366,13 @@ describe("render: the file's text", () => {
     writeFileSync(file, `${text}\n\n`);
     return { name, file };
   };
-  const pkg = (name: string, version: string, files: Record<string, string>, license = "MIT") => ({
-    name,
-    version,
-    license,
-    dir: store({ name, version, files }),
-  });
+  const pkg = (
+    name: string,
+    version: string,
+    files: Record<string, string>,
+    license = "MIT",
+    author: string | null = null,
+  ) => ({ name, version, license, author, dir: store({ name, version, files }) });
 
   it("lists each font with the OFL text given for it", () => {
     const text = render([], [font("Face One", "Copyright one"), font("Face Two", "Copyright two")]);
@@ -345,14 +410,35 @@ describe("render: the file's text", () => {
     expect(text).toContain("c@1.0.0\n\nOther\n");
   });
 
-  it("lists a package with no licence file by its licence and the standard text's address", () => {
+  it("gives a package with no licence file its licence's text, grouped by holder", () => {
     const text = render(
-      [pkg("bare", "1.0.0", {}, "Apache-2.0"), pkg("odd", "1.0.0", {}, "SEE LICENSE IN x")],
+      [
+        pkg("one", "1.0.0", {}, "MIT", "Sanity.io"),
+        pkg("two", "1.0.0", {}, "MIT", "Sanity.io"),
+        pkg("three", "1.0.0", {}, "MIT"),
+      ],
       [],
     );
-    expect(text).toContain("bare@1.0.0 (Apache-2.0): https://spdx.org/licenses/Apache-2.0.html");
-    expect(text).toContain("odd@1.0.0 (SEE LICENSE IN x)\n");
+    expect(text).toContain("one@1.0.0, two@1.0.0\n\nMIT License\n\nCopyright (c) Sanity.io\n");
+    expect(text).toContain("three@1.0.0\n\nMIT License\n\nCopyright (c) the three authors\n");
+    expect(text).not.toContain("ship no licence file");
+  });
+
+  it("names, without a text, a package whose licence has none to give", () => {
+    const text = render(
+      [pkg("jsonify", "0.0.1", {}, "Public Domain"), pkg("odd", "1.0.0", {}, "SEE LICENSE IN x")],
+      [],
+    );
     expect(text).toContain("These packages ship no licence file");
+    expect(text).toContain("jsonify@0.0.1 (Public Domain)\n");
+    expect(text).toContain("odd@1.0.0 (SEE LICENSE IN x)\n");
+    expect(text).not.toContain("https://spdx.org");
+  });
+
+  it("prefers the package's own licence file to the standard text", () => {
+    const text = render([pkg("own", "1.0.0", { LICENSE: "Own words" }, "MIT", "Someone")], []);
+    expect(text).toContain("own@1.0.0\n\nOwn words\n");
+    expect(text).not.toContain("Copyright (c) Someone");
   });
 
   it("leaves out the no-licence part when every package has one", () => {
@@ -457,6 +543,22 @@ describe("the committed file", () => {
 
   it.each(BROWSER_ROOTS)("lists %s, a root of what reaches the browser", (name) => {
     expect(text).toMatch(new RegExp(`(^|[\\s,])${name.replace("/", "\\/")}@\\d`, "m"));
+  });
+
+  it("leaves no package without a licence's text unless its licence has none", () => {
+    const allowed = [...STANDARD_TEXTS, ...NO_TEXT];
+    const bare = collect(BROWSER_ROOTS, REPO).filter((p) => licenceText(p.dir) === null);
+    expect(
+      bare.filter((p) => !allowed.includes(p.license)).map((p) => `${p.name} (${p.license})`),
+    ).toEqual([]);
+  });
+
+  it("gives every MIT, ISC and Apache-2.0 package without a file its copyright holder", () => {
+    // SPDX's placeholders. A package's own Apache LICENSE may keep the
+    // appendix's [yyyy]: that is the package's text, given as it ships.
+    expect(text).not.toMatch(/<year>|<copyright holders>|<owner>/);
+    expect(text).toContain("Copyright (c) the client-only authors\n");
+    expect(text).toContain("Copyright (c) Sanity.io\n");
   });
 
   it("carries no path from the machine it was made on", () => {

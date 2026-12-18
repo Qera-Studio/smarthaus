@@ -12,7 +12,9 @@
 // the client chunks instead if the file ever has to be exact.
 //
 // Fonts are not in node_modules (next/font fetches them at build), so their
-// OFL texts are kept beside this script, as google/fonts publishes them.
+// OFL texts are kept beside this script, as google/fonts publishes them. So are
+// SPDX's texts of MIT, ISC and Apache-2.0, for packages that ship no licence
+// file: each licence asks for a copy of its text, and a link is not a copy.
 //
 // Usage: node scripts/third-party-notices.mjs [--check]
 //   --check  write nothing; exit 1 if the file differs from what would be made
@@ -39,6 +41,10 @@ export const FONTS = [
 ];
 
 export const OUTPUT = "public/third-party-notices.txt";
+
+/** Licences whose standard text is kept here, and those with no text to give. */
+export const STANDARD_TEXTS = ["MIT", "ISC", "Apache-2.0"];
+export const NO_TEXT = ["Public Domain"];
 
 const LICENCE_FILE = /^(licen[cs]e|copying)([.-]|$)/i;
 const NOTICE_FILE = /^notice([.-]|$)/i;
@@ -71,7 +77,14 @@ export function collect(roots, rootDir) {
     const pkg = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     const key = `${pkg.name}@${pkg.version}`;
     if (found.has(key)) continue;
-    found.set(key, { name: pkg.name, version: pkg.version, license: licenceName(pkg), dir });
+    const author = authorName(pkg.author);
+    found.set(key, {
+      name: pkg.name,
+      version: pkg.version,
+      license: licenceName(pkg),
+      author,
+      dir,
+    });
     for (const dep of Object.keys(pkg.dependencies ?? {})) queue.push([dep, dir]);
   }
   return [...found.values()].sort((a, b) =>
@@ -100,9 +113,24 @@ export function licenceText(dir) {
   return files.map(read).join("\n\n");
 }
 
-/** Where a licence's standard text is, for a package that ships none. */
-export function spdxLink(id) {
-  return /^[\w.+-]+$/.test(id) && id !== "UNKNOWN" ? `https://spdx.org/licenses/${id}.html` : null;
+/** The name in package.json's author, without its email or address; or null. */
+export function authorName(author) {
+  const raw = typeof author === "string" ? author : author?.name;
+  return raw?.replace(/<[^>]*>|\([^)]*\)/g, "").trim() || null;
+}
+
+/**
+ * SPDX's text of the package's licence, for a package that ships no licence
+ * file, its copyright line holding the package's author and never a year it
+ * does not give; null for a licence whose text is not kept here.
+ */
+export function standardText(p) {
+  if (!STANDARD_TEXTS.includes(p.license)) return null;
+  const text = readFileSync(path.join(HERE, "notices", `${p.license}.txt`), "utf8").trim();
+  return text.replace(
+    /^Copyright .*<year>.*$/m,
+    `Copyright (c) ${p.author ?? `the ${p.name} authors`}`,
+  );
 }
 
 const RULE = "=".repeat(72);
@@ -113,11 +141,9 @@ export function render(packages, fonts) {
   const bare = [];
   for (const p of packages) {
     const id = `${p.name}@${p.version}`;
-    const text = licenceText(p.dir);
-    if (text === null) {
-      const link = spdxLink(p.license);
-      bare.push(`${id} (${p.license})${link ? `: ${link}` : ""}`);
-    } else groups.set(text, [...(groups.get(text) ?? []), id]);
+    const text = licenceText(p.dir) ?? standardText(p);
+    if (text === null) bare.push(`${id} (${p.license})`);
+    else groups.set(text, [...(groups.get(text) ?? []), id]);
   }
   const out = [
     "Third-party notices for smarthaus.ae",
@@ -149,8 +175,8 @@ export function render(packages, fonts) {
   if (bare.length > 0) {
     out.push(
       "",
-      "These packages ship no licence file; each is under the licence named,",
-      "whose standard text is at the address given.",
+      "These packages ship no licence file, and the licence they name has no",
+      "text to give:",
       "",
       ...bare,
     );
