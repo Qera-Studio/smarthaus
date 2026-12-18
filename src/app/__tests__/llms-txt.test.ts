@@ -92,10 +92,14 @@ describe("llms.txt", () => {
   });
 
   it("makes no claim the claims audit forbids", () => {
-    // No invented heritage, no superlatives. "Since 2019" is confirmed
-    // (Shivanshu, 2026-11-19, AGENTS.md) and comes in the FAQ's own words, so
-    // only the forms the audit refuses are checked here.
-    expect(text).not.toMatch(/years of experience|trusted by|leading|best/i);
+    // No invented heritage, no superlatives. 2019 is the one confirmed year
+    // (Shivanshu, 2026-11-19, AGENTS.md), stated in the FAQ's own words; any
+    // other "since <year>" is still an invented claim.
+    const forbidden = /years of experience|since (?!2019\b)\d{4}|trusted by|leading|best/i;
+    expect(text).not.toMatch(forbidden);
+    expect(text).toContain("operating since 2019.");
+    expect("operating since 2010").toMatch(forbidden);
+    expect("since 20190").toMatch(forbidden);
   });
 
   it("contains no em dashes", () => {
