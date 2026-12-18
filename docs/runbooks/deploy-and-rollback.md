@@ -26,7 +26,7 @@ Once checklist 8 to 11 are done: the account, the zone on Cloudflare with its na
 
 ## Flood protection (checklist 100)
 
-Every page, RSC prefetch and `/_next/image` request runs the Worker; files served from assets do not. The Workers spending limit is set to Block, and Cloudflare reads it as usage above the $5 fee ("excludes the monthly subscription fee"); whether $7 was meant as overage or in total is Shivanshu's to confirm (checklist 8).
+Every page, RSC prefetch and `/_next/image` request runs the Worker; files served from assets do not. The Workers spending limit is set to Block, and Cloudflare reads it as usage above the $5 fee ("excludes the monthly subscription fee"), so a month can reach $12; the limit is kept at that reading, the safer one for uptime, since a Block takes the site offline (checklist 8, settled 2026-12-18).
 
 - Included: 10M requests and 30M CPU-ms a month; then $0.30 per extra million requests and $0.02 per extra million CPU-ms. A $7 limit on usage is reached at about 21M requests at 10ms CPU each, or about 12M at 30ms.
 - Once reached, Worker routes answer error 1103 until the next billing period: **every page is offline**. Static assets stay up, and blocked requests are not billed.
