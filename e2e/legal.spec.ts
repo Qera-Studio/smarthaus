@@ -359,9 +359,13 @@ test.describe("/privacy says what the build does", () => {
     await expect(planned.getByRole("rowheader", { name: "Resend" })).toHaveCount(0);
   });
 
-  test("says the only essential cookie remembers the cookie choice", async ({ page }) => {
+  // Two since #90 (98c8ab2, checklist 100): Cloudflare's cf_clearance beside the
+  // cookie choice.
+  test("says the first essential cookie remembers the cookie choice", async ({ page }) => {
     const main = page.locator("main");
-    await expect(main).toContainText("There is one: it remembers your cookie choice.");
+    await expect(main).toContainText(
+      "There are two. The first remembers your cookie choice and is always active.",
+    );
     await expect(main).not.toContainText("reject spam");
   });
 
