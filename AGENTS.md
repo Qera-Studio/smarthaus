@@ -205,13 +205,17 @@ Three things that are load-bearing:
 
 **No hold and no snap** (Shivanshu, 2026-12-12). From 2026-11-14 the stack held the hardware section still under its first sheet, and the first sheet rose at 80% and grew to fill the screen (`SheetSnap`). Both are gone: the hardware is its own section before the stack and scrolls away as any section does, and the first sheet rises and pins whole, as every later one does. The stack has no client code again.
 
+**Half a screen on each sheet** (Shivanshu, 2026-12-15: the next lifted as soon as the last had arrived). Every sheet but the last has `$sheet-hold` (50svh) of margin after it, so the page scrolls that far with a sheet pinned whole before the next begins to rise. The pinned sheet covers the gap; the list's own ground, brown-950, fills it where the screen is taller than 100svh. CSS only, in the stack's media query, so reduced motion and a short screen keep the plain sections. Not a hold of the kind above: nothing outside the stack is held, and nothing snaps.
+
+**The first sheet** (Shivanshu, 2026-12-15): its copy pinned to the top start and the index of steps to the bottom end from lg, the index's names at 16px, and no line above the title.
+
 **The ground runs the screen's full width** (2026-11-14): the sheets reach past the page's 1440px column to both edges of any screen, and give the distance back as padding, so their content stays in the column.
 
 **The pictures' parallax** (2026-11-04). In the stack each picture is 22.5% taller than its frame and slides down through it on `animation-timeline: view(block 0px)`, on the screen's own edges rather than html's scroll padding, which moves with the nav and the consent banner (2026-12-13), a tenth shallower than the hero strip's (CSS; still in Firefox). Sheet and frame are `overflow: clip`, because `hidden` is a scroll container and `view()` would watch it. A pinned box's timeline stretches while it stays pinned, so the range is a length, one screen of scroll; browsers start it part of the way up the rise.
 
 ### Accessibility
 
-Single-axis now: nothing scrolls sideways, so the 1.4.10 Reflow exception the rail carried is gone, and with it the focusable `role="group"` scroller. Six `<h3>` in a real `<ol>`, with the section's `<h2>` on the first sheet in the slot the steps use for "Step 01".
+Single-axis now: nothing scrolls sideways, so the 1.4.10 Reflow exception the rail carried is gone, and with it the focusable `role="group"` scroller. Six `<h3>` in a real `<ol>`, with the section's `<h2>` on the first sheet in the slot the steps use for "Step 01", read but not shown (Shivanshu, 2026-12-15, who took the line off the sheet), so the six `<h3>` still sit under it.
 
 ### Photography
 

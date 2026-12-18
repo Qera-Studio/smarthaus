@@ -24,7 +24,10 @@ import {
 const section = (page: Page) => page.locator("[data-process]");
 const sheets = (page: Page) => section(page).locator(":scope > ol > li");
 
-/** Where each sheet sits in the document before sticky moves it. */
+/**
+ * Where each sheet sits in the document before sticky moves it: the sheets
+ * before it, and the hold after each (Shivanshu, 2026-12-15).
+ */
 async function naturalTops(page: Page) {
   return section(page)
     .locator(":scope > ol")
@@ -32,7 +35,8 @@ async function naturalTops(page: Page) {
       let top = list.getBoundingClientRect().top + window.scrollY;
       return [...list.children].map((sheet) => {
         const at = top;
-        top += (sheet as HTMLElement).offsetHeight;
+        top +=
+          (sheet as HTMLElement).offsetHeight + parseFloat(getComputedStyle(sheet).marginBlockEnd);
         return at;
       });
     });
@@ -99,9 +103,11 @@ const at = async (page: Page, sheet: number, rise: number) => {
     ({ sheet, rise }) => {
       const li = document.querySelectorAll("[data-process] > ol > li")[sheet] as HTMLElement;
       const list = li.parentElement!;
-      // Sticky boxes report where they are stuck, so measure from the list.
+      // Sticky boxes report where they are stuck, so measure from the list,
+      // with the hold after each sheet before it.
       const top = list.getBoundingClientRect().top + window.scrollY;
-      return top + sheet * li.offsetHeight - innerHeight + rise * innerHeight;
+      const step = li.offsetHeight + parseFloat(getComputedStyle(li).marginBlockEnd);
+      return top + sheet * step - innerHeight + rise * innerHeight;
     },
     { sheet, rise },
   );

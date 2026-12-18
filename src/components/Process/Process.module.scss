@@ -30,6 +30,12 @@
 // screen, so the sheets stop pinning.
 $stack-min-block: 32rem;
 
+// How far the page scrolls with a sheet pinned whole before the next begins
+// to rise over it (Shivanshu, 2026-12-15: the next lifted as soon as the last
+// had arrived). A gap after every sheet but the last, which the pinned sheet
+// covers, so it reads as the sheet holding still.
+$sheet-hold: 50svh;
+
 // How much taller each picture is than its frame, for the parallax: a tenth
 // shallower than the hero strip's photographs (Shivanshu, 2026-11-04).
 $parallax-spare: 22.5%;
@@ -103,6 +109,17 @@ $parallax-spare: 22.5%;
 
   // The stack. Only where it can work; see the head of this file.
   @media (prefers-reduced-motion: no-preference) and (min-height: $stack-min-block) {
+    // The ground under the holds: where the screen is taller than 100svh (iOS
+    // with its bar tucked away) the gap would show the light page below a
+    // pinned sheet.
+    .sheets {
+      background-color: var(--process-sheet);
+    }
+
+    .sheet:not(:last-child) {
+      margin-block-end: $sheet-hold;
+    }
+
     .sheet {
       position: sticky;
       inset-block-start: 0;
@@ -165,7 +182,14 @@ $parallax-spare: 22.5%;
     flex-shrink: 0;
   }
 
-  // "Step 01", and the section's h2 on the intro, in the same style.
+  // The section's h2, on the intro: for a screen reader only (Shivanshu,
+  // 2026-12-15, who took the line off the sheet), so the six steps' h3s
+  // still sit under a heading of their own.
+  .heading {
+    @include visually-hidden;
+  }
+
+  // "Step 01".
   .step {
     font-size: var(--font-size-sm);
     font-weight: $font-weight-medium;
@@ -223,8 +247,9 @@ $parallax-spare: 22.5%;
     color: var(--process-ink-dim);
   }
 
+  // Half the h3 it was at its cap, 32px (Shivanshu, 2026-12-15: too large).
   .indexTitle {
-    font-size: var(--type-h3);
+    font-size: var(--font-size-base);
     font-weight: $font-weight-medium;
     line-height: $line-height-snug;
     color: var(--process-ink);
@@ -261,14 +286,22 @@ $parallax-spare: 22.5%;
   // order. Below lg every sheet is the single column above.
 
   @include bp-lg {
-    // No image: the copy is the whole sheet, in the middle of its height
-    // and at the start of its line, as every section's title is but a
-    // closing band's (Shivanshu, 2026-12-12); it was centred.
+    // No image: the copy at the sheet's top start, the index of steps at its
+    // bottom end (Shivanshu, 2026-12-15; both sat in the middle of its
+    // height).
     .intro {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-content: center;
-      align-items: center;
+      grid-template-rows: minmax(0, 1fr);
       column-gap: $space-16;
+
+      .content {
+        align-self: start;
+        justify-content: flex-start;
+      }
+
+      .index {
+        align-self: end;
+      }
     }
 
     // Step 1: the portrait across both rows, text over an image beside it.
