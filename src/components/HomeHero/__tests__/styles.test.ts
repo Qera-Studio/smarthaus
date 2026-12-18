@@ -413,6 +413,10 @@ describe("HomeHero.module.scss", () => {
       expect(rule(".title")).toMatch(/font-size:\s*var\(--hero-title-size\)/);
     });
 
+    test("sets the title tighter than the headings, at -0.04em (Shivanshu, 2026-12-15)", () => {
+      expect(rule(".title")).toMatch(/letter-spacing:\s*-0\.04em/);
+    });
+
     test("sets the copy in the light ink, on the dark ground", () => {
       for (const selector of [".title", ".lede"]) {
         expect(rule(selector)).toMatch(/color:\s*var\(--color-text-inverse\)/);

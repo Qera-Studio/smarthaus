@@ -246,7 +246,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
     font-size: var(--hero-title-size);
     font-weight: $font-weight-medium;
     line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    // Twice the headings' -0.02em (Shivanshu, 2026-12-15): at up to 100px
+    // the title read loose at theirs.
+    letter-spacing: -0.04em;
     color: var(--color-text-inverse);
     text-wrap: balance;
   }
