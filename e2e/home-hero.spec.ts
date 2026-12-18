@@ -361,12 +361,17 @@ test.describe("the makers' marks", () => {
   const rail = (page: Page) => hero(page).locator("[data-hero-brands]");
   const railTrack = (page: Page) => rail(page).locator("> div");
   const railTime = (page: Page) =>
-    railTrack(page).evaluate((el) => {
+    railTrack(page).evaluate(async (el) => {
       // The build prefixes the module's name onto the keyframes'.
       const drift = el
         .getAnimations()
         .find((a) => (a as CSSAnimation).animationName.endsWith("hero-marks"));
-      return drift ? Number(drift.currentTime) : null;
+      if (!drift) return null;
+      // Once a pending pause has settled: on CI's slow runner Linux WebKit
+      // gave the running time while the pause was pending, then settled it
+      // 70ms earlier (PR #94, 2026-12-18). A running drift is ready at once.
+      await drift.ready;
+      return Number(drift.currentTime);
     });
 
   test("drift by one run in a loop, each maker heard once", async ({ page }) => {
