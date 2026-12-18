@@ -136,7 +136,7 @@ Build order. Higher priority ships first.
 
 ## Arabic and RTL — in 2.1.0
 
-Every page is in English at `/` and in Arabic at `/ar`, from the same documents (Shivanshu, 2026-12-04: Arabic covers everything, the legal pages included). The Arabic was drafted by Claude and is marked for a native speaker's review before 2.1.0 merges, and the legal pages' Arabic for counsel's as well. How it is built is in AGENTS.md, "Locale routing"; what it means for the design:
+Every page is in English at `/` and in Arabic at `/ar`, from the same documents (Shivanshu, 2026-12-04: Arabic covers everything, the legal pages included). The Arabic was drafted by Claude and is marked for a native speaker's review after 2.1.0 is on main, a risk the client accepts, and the legal pages' Arabic for counsel's as well. How it is built is in AGENTS.md, "Locale routing"; what it means for the design:
 
 - **Readex Pro for Arabic, Manrope for everything else** (Shivanshu's pick). Digits stay Western (0 to 9) in both languages. Readex Pro has no basic-Latin face, so the brand's name and a phone number on an Arabic page fall through to Manrope.
 - **Right to left by the page's `dir`.** Layout is logical properties, so it mirrors on its own. What moves sideways in CSS or script reads one sign, `--inline-sign` (1, or -1 on an Arabic page), and never a physical direction; `src/styles/__tests__/rtl.test.ts` fails on a physical one. A script asks `isRtl()` (`src/lib/locale.ts`).
