@@ -33,14 +33,27 @@ describe("Stats.module.scss", () => {
   const gate =
     "@media \\(prefers-reduced-motion: no-preference\\) and \\(forced-colors: none\\) \\{ @supports \\(animation-timeline: view\\(\\)\\) and \\(width: calc\\(sibling-index\\(\\) \\* 1px\\)\\) \\{";
 
-  test("holds each character at 50% until the fill reaches it, in reading order", () => {
+  test("holds each character at 30% until the fill reaches it, in reading order", () => {
     expect(css).toMatch(
       /@property --stats-fill \{ syntax: "<number>"; inherits: true; initial-value: 1; \}/,
     );
     const rule = css.match(new RegExp(`${gate} .*?\\.char \\{([^}]*)\\}`))?.[1];
     expect(rule).toMatch(
-      /opacity: clamp\(0\.5, 0\.5 \+ 0\.5 \* \(var\(--stats-fill\) \* sibling-count\(\) - sibling-index\(\) \+ 1\), 1\);/,
+      /opacity: clamp\(0\.3, 0\.3 \+ 0\.7 \* \(var\(--stats-fill\) \* sibling-count\(\) - sibling-index\(\) \+ 1\), 1\);/,
     );
+  });
+
+  // 24px at every width, large text, the size the faint state's 3:1 depends
+  // on (Shivanshu, 2026-12-14).
+  // One step more than before (Shivanshu, 2026-12-14): 80px, and 128px from lg.
+  test("leaves 80px between the title's row and the figures, 128px from lg", () => {
+    expect(css).toMatch(/\.stats \{ display: grid; gap: 80px;/);
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{ \.stats \{ gap: 128px;/);
+  });
+
+  test("sets the line at 24px at every width, on 32px lines", () => {
+    expect(css.match(/\.statement \{([^}]*)\}/)?.[1]).toMatch(/font-size: 1\.5rem;/);
+    expect(css.match(/\.statement \{([^}]*)\}/)?.[1]).toMatch(/line-height: 32px;/);
   });
 
   test("leaves the line whole outside the fill's conditions", () => {
