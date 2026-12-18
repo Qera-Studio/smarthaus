@@ -40,7 +40,7 @@ describe("the seed's headings", () => {
   it("finds them in both languages, so the checks below are not vacuous", () => {
     expect(ENGLISH.length).toBeGreaterThan(100);
     expect(ARABIC.length).toBeGreaterThan(100);
-    expect(ENGLISH.map((h) => h.text)).toContain("Your whole villa in one app");
+    expect(ENGLISH.map((h) => h.text)).toContain("Smart home at your fingertips");
   });
 
   it.each([

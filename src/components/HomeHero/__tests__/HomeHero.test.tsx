@@ -73,8 +73,8 @@ beforeAll(async () => {
 describe("HomeHero", () => {
   it("is a section named by its h1", async () => {
     await renderServer(<HomeHero />);
-    const h1 = screen.getByRole("heading", { level: 1, name: "Your whole villa in one app" });
-    expect(screen.getByRole("region", { name: "Your whole villa in one app" })).toContainElement(
+    const h1 = screen.getByRole("heading", { level: 1, name: "Smart home at your fingertips" });
+    expect(screen.getByRole("region", { name: "Smart home at your fingertips" })).toContainElement(
       h1,
     );
   });

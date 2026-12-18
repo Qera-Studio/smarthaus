@@ -19,7 +19,7 @@ export const HOME_PAGE: HomePage = {
     index: true,
   },
   hero: {
-    title: "Your whole villa in one app",
+    title: "Smart home at your fingertips",
     lede: "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team.",
     visitCta: "Book a site visit",
     whatsappCta: "WhatsApp",
