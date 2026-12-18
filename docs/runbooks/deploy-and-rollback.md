@@ -6,7 +6,7 @@ Production is a Cloudflare Worker (2.1.0 onward; `wrangler.jsonc`, `open-next.co
 
 ## The first deploy (the cutover, checklist 43)
 
-Once checklist 8 to 11 are done: the account, the zone on Cloudflare with its nameservers switched, the zone settings, and `wrangler` signed in on this Mac. Before the nameservers are switched, run `bash scripts/dns-import-check.sh <one of Cloudflare's assigned nameservers>`: it compares Cloudflare's copy of the zone with Etisalat's, and exit 0, "All records match", means the switch is safe.
+Once checklist 8 to 11 are done: the account, the zone on Cloudflare with its nameservers switched, the zone settings, and `wrangler` signed in on this Mac. Flood protection's setup (below) goes in with checklist 8. Before the nameservers are switched, run `bash scripts/dns-import-check.sh <one of Cloudflare's assigned nameservers>`: it compares Cloudflare's copy of the zone with Etisalat's, and exit 0, "All records match", means the switch is safe.
 
 1. **The two stores the Worker binds**, once: `pnpm exec wrangler r2 bucket create smarthaus-cache` and `pnpm exec wrangler d1 create smarthaus-tags`. If wrangler offers to write the binding into `wrangler.jsonc`, decline: it is there, by name. The deploy fills the cache and creates the tag table itself.
 2. **GitHub**, in Settings, Secrets and variables, Actions: the secret `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare Workers" template, plus D1 Edit), and the variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_GA_ID` and `NEXT_PUBLIC_CLARITY_ID`. The deploy job runs only once `CLOUDFLARE_ACCOUNT_ID` is set.
@@ -23,6 +23,54 @@ Once checklist 8 to 11 are done: the account, the zone on Cloudflare with its na
      curl -sD - -o /tmp/sh.html https://smarthaus.ae/ | grep -iE '^set-cookie: *(cf_|__cf)'
      grep -o 'cdn-cgi/[a-z/-]*' /tmp/sh.html | sort -u
      ```
+
+## Flood protection (checklist 100)
+
+Every page, RSC prefetch and `/_next/image` request runs the Worker; files served from assets do not. The Workers spending limit is set to Block, and Cloudflare reads it as usage above the $5 fee ("excludes the monthly subscription fee"), so a month can reach $12; the limit is kept at that reading, the safer one for uptime, since a Block takes the site offline (checklist 8, settled 2026-12-18).
+
+- Included: 10M requests and 30M CPU-ms a month; then $0.30 per extra million requests and $0.02 per extra million CPU-ms. A $7 limit on usage is reached at about 21M requests at 10ms CPU each, or about 12M at 30ms.
+- Once reached, Worker routes answer error 1103 until the next billing period: **every page is offline**. Static assets stay up, and blocked requests are not billed.
+- A request blocked at the zone never reaches the Worker, so the zone is the defence.
+
+Nothing here is applied before the cutover, and nothing without Shivanshu's word: these are its steps, written down.
+
+### At setup (with checklist 8)
+
+1. **The alert email.** Spend limits email at 80% and 100% of the limit. A limit created in the dashboard has no recipient by default; add one from the CLI (`notification_email`). Without it nobody hears until pages answer 1103.
+2. **The rate-limiting rule** (Security, WAF, Rate limiting rules; the Free plan has one rule, counts per IP over 10 seconds, blocks for 10 seconds, and its expression takes only Path and Verified Bot, with no regex):
+   - Expression: `not cf.bot_management.verified_bot`, so verified crawlers are never counted.
+   - 150 requests per 10 seconds per IP; action Block for 10 seconds.
+   - **No path exclusions, on purpose.** A request for a file that does not exist falls through to the Worker. A rule that excluded `/_next/static/` or file extensions would let a flood of made-up `/_next/static/x` or `/x.jpg` requests through uncounted, each rendering a 404 on the Worker.
+   - Counting static files only uses up a visitor's allowance: 150 covers a first page view (30 or more static files plus 30 to 40 Worker requests) about twice over.
+   - If the builder will not save `not`: a custom rule (Free has five) with action Skip, option "All rate limiting rules", for verified bots. Custom rules run before rate limiting, and a Skip there bypasses it.
+   - What it does and does not do: an attacker pacing just under 150 per 10 seconds gets about 15 requests a second from one IP, which reaches the limit in about 16 days at 10ms CPU, about 9 at 30ms. The rule makes an attack slow and visible; the 80% alert is what catches it.
+   - After the cutover, read the Worker's median CPU time and redo the sums. Cloudflare's always-on DDoS protection handles large floods by itself.
+   - This rule is the zone's flood guard. The enquiry forms' own limit is the Worker's binding (`rate-limit.md`), since a Free rule cannot tell a send from a page view.
+3. **Challenge Passage** (zone Security settings): 30 minutes, the figure the privacy policy states for `cf_clearance`. If one changes, the other changes with it.
+4. **Confirm on the day** (the docs do not say): the expression saves as written on Free, and Security, Traffic Sequence shows the WAF and rate limiting before Workers.
+
+The `workers.dev` address is outside the zone's rules until step 6 of the first deploy turns it off.
+
+### During a flood (in this order)
+
+1. **Find the source:** Security, Events, and the Worker's metrics: top IPs, countries, user agents.
+2. **Delete the Logpush job**, if one is set up (checklist 127): Analytics & Logs, then Logpush, in Cloudflare. Disconnecting in Clarity does not stop it. Logpush is billed by use, and the Workers spending limit does not cap it, so a flood sends every request's log line on and bills for it.
+3. **Narrow block:** a custom rule blocking those IPs, that network or that user agent. It sets no cookie and touches nobody else.
+4. **Under Attack mode** (zone Overview, Quick Actions), only when the flood is too spread out to block.
+   - Every visitor gets a JavaScript check, decided "within five seconds"; analytics are skewed while it is on. Cloudflare: "Only use Under Attack mode when a website is under a DDoS attack."
+   - The docs do not say whether verified crawlers pass, so assume Google, Bing and AI crawlers are challenged too. Turn it off as soon as traffic is normal: hours, never days.
+   - It sets the `cf_clearance` cookie. Use it only once the privacy policy and the consent panel name that cookie, which happens in the merge-day publish (checklists 41 and 43). Until then the rate-limit rule and the narrow block in step 3 are the only levers. Bot Fight Mode stays off in every case: it sets `__cf_bm` on every visitor, all the time.
+5. **If the limit has already blocked the Worker:** stop the flood with 3 or 4 first. Then, in Billing, Spend Management, raise the Workers limit above the current spend, or turn it off; the docs say changes "can take a few minutes to apply". Raising it mid-flood only spends the new headroom. Put it back afterwards.
+
+Record it in `docs/launch-gate/catch-log.md`: the date, the source, what stopped it and what it cost. Set up Logpush again only once the flood is over.
+
+### Images: never the paid plan
+
+`next/image` resizes through Cloudflare Images, which is outside the Workers spending limit (that covers Workers and Durable Objects only).
+
+- On Images' free allowance, 5,000 unique transformations a month, new ones past that fail with error 9422 and are never charged. A unique transformation is a source picture plus its parameters; format and quality do not count. The site needs about 2,000 to 3,500 (some 137 pictures in `public/` plus Sanity's, times about 15 allowed widths).
+- **Never subscribe to Images' paid plan:** the same flood would then bill $0.50 per 1,000 with no cap.
+- Worst case on the free allowance: a flood cycling through every allowed width of every Sanity asset uses up the 5,000, and new sizes fail until the month ends.
 
 ## Deploy
 

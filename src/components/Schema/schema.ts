@@ -1,4 +1,4 @@
-import type { SiteSettings } from "../../sanity/types";
+import type { PricingTier, SiteSettings } from "../../sanity/types";
 import { SITE_URL } from "../../lib/contact";
 import { fullTitle, SITE_NAME, type PageMetadataInput } from "../../lib/metadata";
 import { DEFAULT_LOCALE, LOCALES, localePath } from "../../lib/locale";
@@ -11,9 +11,11 @@ import { ui } from "../../content/ui";
  * in Sanity, the same document the footer and the legal pages read. sameAs
  * lists only the profiles that are live (not pending in the Studio), and never
  * WhatsApp, a chat link rather than a profile. The opening hours are the
- * footer's (2026-11-20). Left out on purpose, because schema must match what
- * the page shows: geo (not wanted, Shivanshu 2026-11-20), a SearchAction (the site has no
- * search), and any rating or price.
+ * footer's (2026-11-20). The price range is the lowest package's starting
+ * price, read from the packages document, as `/packages` shows it (Shivanshu,
+ * 2026-12-18). Left out on purpose, because schema must match what the page
+ * shows: geo (not wanted, Shivanshu 2026-11-20), a SearchAction (the site has
+ * no search), and any rating or Offer.
  */
 
 /** The canonical host. @id values are built on it so they persist across deploys. */
@@ -23,6 +25,19 @@ const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 /** Where the business works, and so where each of its services is offered. */
 const AREA_SERVED = { "@type": "City", name: "Dubai" };
+
+/**
+ * The languages the team answers in (Shivanshu, 2026-12-18). The site itself is
+ * in English and Arabic; a visitor can be answered in the other two by phone.
+ */
+export const TEAM_LANGUAGES = ["English", "Arabic", "Hindi", "Malayalam"] as const;
+
+/** "AED 16,000 and up": the lowest starting price, or nothing without a package. */
+export function priceRange(tiers: readonly Pick<PricingTier, "price">[]): string | undefined {
+  if (tiers.length === 0) return undefined;
+  const lowest = Math.min(...tiers.map((tier) => tier.price));
+  return `AED ${lowest.toLocaleString("en-US")} and up`;
+}
 
 /** The street part of the registered address: every line before the city. */
 export function streetAddress(lines: readonly string[]): string {
@@ -38,11 +53,11 @@ const inLanguage = (input: Pick<PageMetadataInput, "locale">) => input.locale ??
  * Organization, so one node serves both, under one persistent @id (§9: no
  * duplicate types, a consistent Organization @id).
  */
-export function siteGraph({
-  contact,
-  identity,
-  socials,
-}: Pick<SiteSettings, "contact" | "identity" | "socials">) {
+export function siteGraph(
+  { contact, identity, socials }: Pick<SiteSettings, "contact" | "identity" | "socials">,
+  tiers: readonly Pick<PricingTier, "price">[],
+) {
+  const range = priceRange(tiers);
   const sameAs = socials.filter((s) => !s.pending && s.id !== "whatsapp").map((s) => s.href);
   return {
     "@context": "https://schema.org",
@@ -78,8 +93,9 @@ export function siteGraph({
           email: contact.email,
           contactType: "customer service",
           areaServed: "AE",
-          availableLanguage: "English",
+          availableLanguage: [...TEAM_LANGUAGES],
         },
+        ...(range ? { priceRange: range } : {}),
         // State-issued and checkable: the strongest evidence the business is
         // real and regulated (AGENTS.md, claims audit). Not an endorsement.
         identifier: [

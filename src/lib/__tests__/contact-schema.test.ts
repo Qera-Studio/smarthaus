@@ -447,3 +447,61 @@ describe("the schemas in each language", () => {
     expect(long("message")).toContain(MAX_LENGTH.message.toLocaleString("en"));
   });
 });
+
+describe("the name drops control and direction characters (checklist 99)", () => {
+  const parsed = (name: string) => contactSchema.safeParse({ ...valid(), name });
+  const hex = (c: number) => `U+${c.toString(16).toUpperCase().padStart(4, "0")}`;
+
+  // Both ends of every range Compliance listed, so a range cut short fails here.
+  it.each([
+    0x0000, 0x0009, 0x000a, 0x000d, 0x001f, 0x007f, 0x0085, 0x009f, 0x061c, 0x200e, 0x200f, 0x2028,
+    0x2029, 0x202a, 0x202e, 0x2066, 0x2069,
+  ])("strips %s", (code) => {
+    const result = parsed(`Na${String.fromCodePoint(code)}dia`);
+    expect({ code: hex(code), name: result.data?.name }).toEqual({
+      code: hex(code),
+      name: "Nadia",
+    });
+  });
+
+  it("strips a right-to-left override that would reverse the subject's text", () => {
+    expect(parsed("\u202Eaidan\u202C Smith").data?.name).toBe("aidan Smith");
+  });
+
+  it("keeps ZWNJ and ZWJ, which Persian and Urdu names need", () => {
+    const persian = "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645";
+    expect(parsed(persian).data?.name).toBe(persian);
+    expect(parsed("a\u200Db").data?.name).toBe("a\u200Db");
+  });
+
+  it("keeps the characters just outside each range", () => {
+    for (const code of [
+      0x0020, 0x007e, 0x00a0, 0x061b, 0x061d, 0x200d, 0x2010, 0x2027, 0x202f, 0x2065, 0x206a,
+    ]) {
+      const name = `a${String.fromCodePoint(code)}b`;
+      expect({ code: hex(code), name: parsed(name).data?.name }).toEqual({ code: hex(code), name });
+    }
+  });
+
+  it("treats a name made only of stripped characters as missing", () => {
+    const result = parsed("\u202E\u200F\u0000 \u2066");
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe("Add your name so we know who we're calling.");
+  });
+
+  it("counts the cap on the name as kept, not as typed", () => {
+    expect(parsed(`${"a".repeat(MAX_LENGTH.name)}\u202E`).success).toBe(true);
+  });
+
+  it("strips it on the short form too, and in Arabic", () => {
+    const short = shortContactSchema.safeParse({
+      name: "Ja\u200Emes",
+      phone: "0543755150",
+      email: "",
+      message: "",
+    });
+    expect(short.data?.name).toBe("James");
+    const ar = schemasFor("ar").contactSchema.safeParse({ ...valid(), name: "\u202Bنادية" });
+    expect(ar.data?.name).toBe("نادية");
+  });
+});

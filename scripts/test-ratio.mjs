@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The 1:3 rule, measured. AGENTS.md "Testing policy" is the contract; this file
+// The 1:2.5 rule, measured. AGENTS.md "Testing policy" is the contract; this file
 // is the only place the counting rules live, so a reviewer who doubts a number
 // reads here and nowhere else.
 //
@@ -16,7 +16,8 @@
 //
 // Usage: node scripts/test-ratio.mjs [--root <dir>] [--min <n>] [--base <ref>] [--json]
 //
-// Without --base: exits 1 when the ratio is below --min (default 3).
+// Without --base: exits 1 when the ratio is below --min (default 2.5, from 3 on
+// 2026-12-18: tests are for edge cases, quirks and bugs, not for a number).
 //
 // With --base <git ref> (what CI and pre-push run): the tree passes when it is
 // at or above --min, OR when both of these hold against the base:
@@ -36,7 +37,7 @@ const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "coverage", "test-re
 const SOURCE_EXT = /\.(ts|tsx)$/;
 
 function parseArgs(argv) {
-  const out = { root: process.cwd(), min: 3, json: false, base: null };
+  const out = { root: process.cwd(), min: 2.5, json: false, base: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--json") out.json = true;

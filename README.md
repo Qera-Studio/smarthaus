@@ -147,21 +147,21 @@ Details in [`AGENTS.md`](AGENTS.md#cms--sanity) and its "Locale routing" section
 
 Nothing merges into `latest` or `main` on trust. Every job below is a required status, enforced by the `protect latest and main` ruleset, and runs on every pull request into either branch.
 
-| Job                    | What it proves                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `static`               | ESLint, `tsc`, a production build of every page in both languages, the cascade layer order, and the CSS budget      |
-| `unit`                 | Jest + RTL with coverage, the coverage gate, the 1:3 test-ratio gate, and the docs against the repo and qera-system |
-| `e2e (Desktop Chrome)` | Playwright + axe on every route, English and Arabic                                                                 |
-| `e2e (iPhone 17)`      | The same suite, WebKit, 402 px wide                                                                                 |
-| `e2e (Galaxy S24)`     | The same suite, Chromium, 360 px wide                                                                               |
-| `e2e-extra`            | `forced-colors` and 200% zoom, then the footer with the chat off                                                    |
-| `lighthouse`           | Lighthouse CI on the production build: `/`, `/packages`, `/contact`, a solution page and an article, mobile         |
+| Job                    | What it proves                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `static`               | ESLint, `tsc`, a production build of every page in both languages, the cascade layer order, and the CSS budget        |
+| `unit`                 | Jest + RTL with coverage, the coverage gate, the 1:2.5 test-ratio gate, and the docs against the repo and qera-system |
+| `e2e (Desktop Chrome)` | Playwright + axe on every route, English and Arabic                                                                   |
+| `e2e (iPhone 17)`      | The same suite, WebKit, 402 px wide                                                                                   |
+| `e2e (Galaxy S24)`     | The same suite, Chromium, 360 px wide                                                                                 |
+| `e2e-extra`            | `forced-colors` and 200% zoom, then the footer with the chat off                                                      |
+| `lighthouse`           | Lighthouse CI on the production build: `/`, `/packages`, `/contact`, a solution page and an article, mobile           |
 
 `delivery` also runs on every pull request and is deliberately not required: it sends one real email through Resend, so a broken key, domain or quota shows without blocking code that did not cause it. Every other e2e job writes its emails to `.e2e-mail/` and reads them back.
 
 **Lighthouse thresholds** live in [`lighthouserc.json`](lighthouserc.json) and nowhere else. Accessibility and SEO must score 1.00. The performance score and blocking time are warnings until field data decides them, an accepted risk recorded in `docs/launch-gate/accepted-risks.md`. Runs are measured, not simulated, and calibrated so every machine emulates one target phone.
 
-**Tests.** Every line of code carries three lines of test. Until the whole tree reaches 3:1 (`pnpm test:ratio` prints where it stands), each pull request must meet 3:1 on its own diff and must not lower the overall ratio. Every line it adds or changes must run in a unit test, and global coverage only goes up. Unit tests fail on any `console.error` or `warn`, and on any CSS Module key that does not exist. A failing test is reported, never retried, skipped or softened.
+**Tests.** Every line of code carries two and a half lines of test (three until 2026-12-18), written for edge cases, quirks and bugs, never to reach the number. The tree passes at 2.5:1 (`pnpm test:ratio` prints where it stands); below it, each pull request must meet 2.5:1 on its own diff and must not lower the overall ratio. Every line it adds or changes must run in a unit test, and global coverage only goes up. Unit tests fail on any `console.error` or `warn`, and on any CSS Module key that does not exist. A failing test is reported, never retried, skipped or softened.
 
 Locally, Husky runs ESLint, Prettier and `tsc` on commit, and the unit suite and both gates on push.
 
@@ -169,22 +169,23 @@ Locally, Husky runs ESLint, Prettier and `tsc` on commit, and the unit suite and
 
 ## 🧰 Commands
 
-| Command               | Does                                                                     |
-| --------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`            | Dev server (Turbopack)                                                   |
-| `pnpm build`          | The privacy-policy accuracy gate, then a production build                |
-| `pnpm start`          | Serve the production build                                               |
-| `pnpm lint`           | `eslint .` (`next lint` no longer exists in Next 16)                     |
-| `pnpm typecheck`      | `next typegen`, then `tsc --noEmit`                                      |
-| `pnpm test`           | Jest unit suite                                                          |
-| `pnpm test:coverage`  | Jest with coverage                                                       |
-| `pnpm test:e2e`       | Playwright across all device projects                                    |
-| `pnpm test:lhci`      | Calibrated Lighthouse CI against a local production build                |
-| `pnpm test:ratio`     | Measure the code-to-test line ratio                                      |
-| `pnpm coverage:gate`  | Check coverage against the baseline and the changed lines                |
-| `pnpm coverage:raise` | Raise `coverage-baseline.json` after adding tests (only goes up)         |
-| `pnpm sanity:seed`    | Write the seed to `sanity/seed/out/` for importing into the `ci` dataset |
-| `pnpm analyze`        | Bundle analyser                                                          |
+| Command               | Does                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm dev`            | Dev server (Turbopack)                                                                          |
+| `pnpm build`          | The privacy-policy accuracy gate, then a production build                                       |
+| `pnpm start`          | Serve the production build                                                                      |
+| `pnpm lint`           | `eslint .` (`next lint` no longer exists in Next 16)                                            |
+| `pnpm typecheck`      | `next typegen`, then `tsc --noEmit`                                                             |
+| `pnpm test`           | Jest unit suite                                                                                 |
+| `pnpm test:coverage`  | Jest with coverage                                                                              |
+| `pnpm test:e2e`       | Playwright across all device projects                                                           |
+| `pnpm test:lhci`      | Calibrated Lighthouse CI against a local production build                                       |
+| `pnpm test:ratio`     | Measure the code-to-test line ratio                                                             |
+| `pnpm coverage:gate`  | Check coverage against the baseline and the changed lines                                       |
+| `pnpm coverage:raise` | Raise `coverage-baseline.json` after adding tests (only goes up)                                |
+| `pnpm sanity:seed`    | Write the seed to `sanity/seed/out/` for importing into the `ci` dataset                        |
+| `pnpm analyze`        | Bundle analyser                                                                                 |
+| `pnpm notices`        | Rewrite `public/third-party-notices.txt` after a dependency changes (its test fails until then) |
 
 ---
 

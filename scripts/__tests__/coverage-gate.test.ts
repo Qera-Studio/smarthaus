@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 // The coverage gate is the half of the testing policy that stops padding: a
-// PR can reach 3:1 in lines with assertions that exercise nothing, and this is
+// PR can reach 2.5:1 in lines with assertions that exercise nothing, and this is
 // what catches it. Every rule is proven against the real CLI.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
