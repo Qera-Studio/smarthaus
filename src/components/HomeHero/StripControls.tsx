@@ -139,8 +139,11 @@ export function StripControls({
       const card = over ? hit!.closest("li") : null;
       const next = card && el.contains(card) ? card : null;
       if (next === hovered) return;
+      // The card left keeps its tag where the pointer had it while it fades
+      // out. Sent back to its rest in the same moment, it showed at the
+      // card's foot for the length of the fade (Shivanshu, 2026-12-14).
+      // onFaded puts it back once it is gone.
       hovered?.removeAttribute("data-hover");
-      tagOf(hovered)?.style.removeProperty("translate");
       next?.setAttribute("data-hover", "");
       hovered = next;
       const tag = tagOf(next);
@@ -148,6 +151,9 @@ export function StripControls({
         rest = null;
         return;
       }
+      // Measured at its rest: a tag still fading from the last visit keeps
+      // that visit's translate, and follow() sets this one's in this frame.
+      tag.style.removeProperty("translate");
       const from = next.getBoundingClientRect();
       const box = tag.getBoundingClientRect();
       rest = {
@@ -204,6 +210,13 @@ export function StripControls({
       pointer = null;
       mark();
       wake();
+    };
+    // A tag that has faded out goes back to its rest, where keyboard focus
+    // centres it, unless the pointer is over its card again.
+    const onFaded = (event: TransitionEvent) => {
+      const tag = event.target as HTMLElement;
+      if (event.propertyName !== "opacity" || !tag.hasAttribute("data-tag")) return;
+      if (tag.closest("li") !== hovered) tag.style.removeProperty("translate");
     };
 
     /**
@@ -436,6 +449,7 @@ export function StripControls({
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onHover);
     el.addEventListener("pointerleave", onLeave);
+    el.addEventListener("transitionend", onFaded);
     el.addEventListener("focusin", onFocusIn);
     el.addEventListener("scroll", settle);
     el.addEventListener("click", onClick, true);
@@ -454,6 +468,7 @@ export function StripControls({
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onHover);
       el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("transitionend", onFaded);
       el.removeAttribute("data-hand");
       hovered?.removeAttribute("data-hover");
       tagOf(hovered)?.style.removeProperty("translate");

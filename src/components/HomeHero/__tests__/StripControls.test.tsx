@@ -737,12 +737,79 @@ describe("StripControls", () => {
       }
     });
 
-    it("sends it back to rest when the pointer leaves", () => {
+    /** The end of a transition on the tag, as the browser fires it. */
+    function faded(tag: Element, propertyName = "opacity") {
+      const event = new Event("transitionend", { bubbles: true });
+      Object.defineProperty(event, "propertyName", { value: propertyName });
+      fireEvent(tag, event);
+    }
+
+    // Sent back to rest as the pointer left, the tag showed at the card's
+    // foot for the length of its fade (Shivanshu, 2026-12-14).
+    it("leaves it where the pointer had it while it fades out", () => {
       const { strip, tag, card, hover } = tagged();
       hover(300, 200);
       fireEvent.pointerLeave(strip);
-      expect(tag.style.translate).toBe("");
       expect(card).not.toHaveAttribute("data-hover");
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("sends it back to rest once it has faded", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(tag);
+      expect(tag.style.translate).toBe("");
+    });
+
+    it("waits for the fade, not any other transition's end", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(tag, "background-color");
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("keeps it with the pointer if the pointer is back over its card", () => {
+      const { tag, hover } = tagged();
+      hover(300, 200);
+      faded(tag);
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("ignores the end of a transition on anything but a tag", () => {
+      const { strip, tag, card, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(card);
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("measures a card come back to from its rest, though its last fade is still running", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      // The rest is read while the translate is off, so the stale one is
+      // never counted into the new one.
+      let measuredWith: string | null = null;
+      const rest = tag.getBoundingClientRect;
+      tag.getBoundingClientRect = () => {
+        measuredWith = tag.style.translate;
+        return rest();
+      };
+      hover(200, 150);
+      expect(measuredWith).toBe("");
+      expect(tag.style.translate).toBe("24px -169px");
+    });
+
+    it("stops listening for the fade when the hero goes", () => {
+      const { strip, tag, hover, unmount } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      unmount();
+      tag.style.translate = "1px 1px";
+      faded(tag);
+      expect(tag.style.translate).toBe("1px 1px");
     });
 
     it("moves no tag for a finger", () => {

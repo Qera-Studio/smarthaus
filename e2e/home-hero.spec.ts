@@ -773,6 +773,65 @@ test.describe("with a mouse", () => {
   });
 });
 
+// Sent back to its rest as the pointer left, the tag showed at the card's
+// foot for the length of its fade (Shivanshu, 2026-12-14).
+test.describe("a mouse leaving a card", () => {
+  test.beforeEach(({ hasTouch }) => {
+    test.skip(hasTouch, "a mouse leaves; a finger lifts");
+  });
+
+  test("fades its tag out where the pointer left it, then puts it back at rest", async ({
+    page,
+  }) => {
+    await strip(page).scrollIntoViewIfNeeded();
+    const box = (await strip(page).boundingBox())!;
+    const [x, y] = [box.x + box.width * 0.3, box.y + box.height * 0.3];
+    await page.mouse.move(x - 3, y);
+    await page.mouse.move(x, y, { steps: 3 });
+    const marked = strip(page).locator("li[data-hover]");
+    await expect(marked.locator("[data-tag]")).toHaveCSS("opacity", "1");
+    const card = (await marked.elementHandle())!;
+    const at = () =>
+      card.evaluate((el) => {
+        const c = el.getBoundingClientRect();
+        const t = el.querySelector("[data-tag]")!.getBoundingClientRect();
+        return { x: t.x - c.x, y: t.y - c.y };
+      });
+    const before = await at();
+    await page.mouse.move(x, box.y - 40);
+    // Every frame of the fade, in the card's own terms, since the drift
+    // carries the card.
+    const frames = await card.evaluate(
+      (el) =>
+        new Promise<{ x: number; y: number; opacity: number }[]>((done) => {
+          const seen: { x: number; y: number; opacity: number }[] = [];
+          const read = () => {
+            const c = el.getBoundingClientRect();
+            const tag = el.querySelector<HTMLElement>("[data-tag]")!;
+            const t = tag.getBoundingClientRect();
+            seen.push({
+              x: t.x - c.x,
+              y: t.y - c.y,
+              opacity: Number(getComputedStyle(tag).opacity),
+            });
+            if (seen.length < 12) requestAnimationFrame(read);
+            else done(seen);
+          };
+          read();
+        }),
+    );
+    for (const frame of frames.filter((f) => f.opacity > 0)) {
+      expect(Math.abs(frame.x - before.x)).toBeLessThan(1);
+      expect(Math.abs(frame.y - before.y)).toBeLessThan(1);
+    }
+    await expect
+      .poll(() =>
+        card.evaluate((el) => el.querySelector<HTMLElement>("[data-tag]")!.style.translate),
+      )
+      .toBe("");
+  });
+});
+
 test.describe("on a touch screen", () => {
   test.beforeEach(({ hasTouch }) => {
     test.skip(!hasTouch, "no hover to stand in for");
