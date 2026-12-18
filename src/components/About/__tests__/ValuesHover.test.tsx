@@ -245,6 +245,39 @@ describe("ValuesHover", () => {
       expect(two.open).toBe(true);
     });
 
+    it("keeps the spot where the mouse last was over the row, so a scroll's move then a real one inside it still holds", () => {
+      // PR #92's CI, 2026-12-18: Playwright scrolled to the fifth value, the
+      // scroll's own move opened it at the old point, the real move stayed
+      // inside it, and the fold above carried it from under the still mouse.
+      const { one, two } = setup();
+      over(screen.getByText("One"), 10, 20);
+      fireEvent.pointerMove(screen.getByText("First answer"), at(10, 50));
+      out(screen.getByText("One"), two, 10, 50);
+      expect(one.open).toBe(true);
+    });
+
+    it("moves the spot only for a move inside the row, so leaving it still closes", () => {
+      // CI's Chrome sends the move before the boundary events: a move onto
+      // Two is not a move inside One.
+      const { one, two } = setup();
+      over(screen.getByText("One"), 10, 20);
+      fireEvent.pointerMove(screen.getByText("Two"), at(10, 60));
+      out(screen.getByText("One"), two, 10, 60);
+      expect(one.open).toBe(false);
+    });
+
+    it("takes no spot from a touch moving inside the row", () => {
+      const { one, two } = setup();
+      over(screen.getByText("One"), 10, 20);
+      fireEvent.pointerMove(screen.getByText("First answer"), {
+        pointerType: "touch",
+        clientX: 10,
+        clientY: 50,
+      });
+      out(screen.getByText("One"), two, 10, 50);
+      expect(one.open).toBe(false);
+    });
+
     it("re-anchors on each row it opens", () => {
       const { two, one } = setup();
       over(screen.getByText("One"), 10, 20);

@@ -207,7 +207,11 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     animation-name: hardware-progress;
     animation-duration: var(--hardware-interval);
     animation-timing-function: linear;
-    animation-fill-mode: forwards;
+    // A loop, one fill a slide: each turn moves the carousel on
+    // (animationiteration) and the next slide's line starts fresh. Ending on
+    // the clock, it read as an entrance still playing, and e2e's axe check
+    // waited on it for good (PR #92's CI, 2026-12-18).
+    animation-iteration-count: infinite;
     animation-play-state: paused;
 
     &[data-running="true"] {

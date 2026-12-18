@@ -223,7 +223,11 @@ export function StripControls({
       wake();
     };
     // A tag that has faded out goes back to its rest, where keyboard focus
-    // centres it, unless the pointer is over its card again.
+    // centres it, unless the pointer is over its card again. A fade cut short
+    // counts too: a card the glide carries under the pointer for a frame is
+    // let go before its tag has begun to show, and a fade reversed where it
+    // began is cancelled, not ended, which left the tag off its rest (PR #92's
+    // CI, 2026-12-18).
     const onFaded = (event: TransitionEvent) => {
       const tag = event.target as HTMLElement;
       if (event.propertyName !== "opacity" || !tag.hasAttribute("data-tag")) return;
@@ -482,6 +486,7 @@ export function StripControls({
     el.addEventListener("pointermove", onHover);
     el.addEventListener("pointerleave", onLeave);
     el.addEventListener("transitionend", onFaded);
+    el.addEventListener("transitioncancel", onFaded);
     el.addEventListener("focusin", onFocusIn);
     el.addEventListener("scroll", settle);
     el.addEventListener("click", onClick, true);
@@ -501,6 +506,7 @@ export function StripControls({
       el.removeEventListener("pointermove", onHover);
       el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("transitionend", onFaded);
+      el.removeEventListener("transitioncancel", onFaded);
       el.removeAttribute("data-hand");
       hovered?.removeAttribute("data-hover");
       tagOf(hovered)?.style.removeProperty("translate");

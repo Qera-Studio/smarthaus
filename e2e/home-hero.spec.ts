@@ -509,14 +509,34 @@ test.describe("the hand on the strip", () => {
     const box = (await strip(page).boundingBox())!;
     const y = box.y + box.height * 0.2;
     const before = await firstX(page);
-    await page.mouse.move(box.x + 600, y);
-    await page.mouse.down();
-    // 100px at about a pixel every 2ms, let go while still moving.
-    for (let x = 590; x >= 500; x -= 10) {
-      await page.mouse.move(box.x + x, y);
-      await page.waitForTimeout(16);
+    // 100px, 10px every 16ms, let go 16ms after the last move, each event's
+    // time set through CDP. Playwright's mouse waits for the page to take each
+    // move, so on a busy runner the release came more than FLING_WINDOW_MS
+    // after the last one and read, rightly, as a hand that rested (PR #92's
+    // CI, 2026-12-18). The strip reads the hand's speed from event.timeStamp.
+    const cdp = await page.context().newCDPSession(page);
+    const start = Date.now() / 1000;
+    const hand = (
+      type: "mouseMoved" | "mousePressed" | "mouseReleased",
+      x: number,
+      ms: number,
+      buttons: number,
+    ) =>
+      cdp.send("Input.dispatchMouseEvent", {
+        type,
+        x: box.x + x,
+        y,
+        button: "left",
+        buttons,
+        clickCount: 1,
+        timestamp: start + ms / 1000,
+      });
+    await hand("mouseMoved", 600, 0, 0);
+    await hand("mousePressed", 600, 16, 1);
+    for (let step = 1; step <= 10; step += 1) {
+      await hand("mouseMoved", 600 - step * 10, 16 + step * 16, 1);
     }
-    await page.mouse.up();
+    await hand("mouseReleased", 500, 16 + 11 * 16, 0);
     await expect(strip(page)).toHaveAttribute("data-gliding", "");
     await expect(strip(page)).not.toHaveAttribute("data-gliding");
     const moved = before - (await firstX(page));
@@ -816,51 +836,68 @@ test.describe("a mouse leaving a card", () => {
     page,
   }) => {
     await strip(page).scrollIntoViewIfNeeded();
+    // The card the strip lets go is the one it marks as the pointer leaves
+    // the strip. It hit tests the pointer every frame, so the drift can hand
+    // the mark to the next card under a still pointer, and a card's own
+    // pointerleave, which the browser fires only on a real move, then goes
+    // to a card the strip no longer marks (PR #92's CI, 2026-12-18). Heard
+    // on the strip, which holds every card, before the strip's own listener
+    // lets the card go: its tag's place then, and in each of the next 12
+    // frames, in the card's own terms, since the drift carries the card. A
+    // listener that captures hears its cards' leaves too, so it takes only
+    // the strip's own.
+    await strip(page).evaluate((el) => {
+      const place = (card: Element) => {
+        const c = card.getBoundingClientRect();
+        const tag = card.querySelector<HTMLElement>("[data-tag]")!;
+        const t = tag.getBoundingClientRect();
+        return { x: t.x - c.x, y: t.y - c.y, opacity: Number(getComputedStyle(tag).opacity) };
+      };
+      el.addEventListener(
+        "pointerleave",
+        (event) => {
+          if (event.target !== el) return;
+          const card = el.querySelector("li[data-hover]")!;
+          const left = place(card);
+          const frames: ReturnType<typeof place>[] = [];
+          const read = () => {
+            frames.push(place(card));
+            if (frames.length < 12) requestAnimationFrame(read);
+            else el.setAttribute("data-left", JSON.stringify({ left, frames }));
+          };
+          requestAnimationFrame(read);
+        },
+        { capture: true },
+      );
+    });
     const box = (await strip(page).boundingBox())!;
     const [x, y] = [box.x + box.width * 0.3, box.y + box.height * 0.3];
     await page.mouse.move(x - 3, y);
     await page.mouse.move(x, y, { steps: 3 });
-    const marked = strip(page).locator("li[data-hover]");
-    await expect(marked.locator("[data-tag]")).toHaveCSS("opacity", "1");
-    const card = (await marked.elementHandle())!;
-    const at = () =>
-      card.evaluate((el) => {
-        const c = el.getBoundingClientRect();
-        const t = el.querySelector("[data-tag]")!.getBoundingClientRect();
-        return { x: t.x - c.x, y: t.y - c.y };
-      });
-    const before = await at();
+    await expect(strip(page).locator("li[data-hover] [data-tag]")).toHaveCSS("opacity", "1");
     await page.mouse.move(x, box.y - 40);
-    // Every frame of the fade, in the card's own terms, since the drift
-    // carries the card.
-    const frames = await card.evaluate(
-      (el) =>
-        new Promise<{ x: number; y: number; opacity: number }[]>((done) => {
-          const seen: { x: number; y: number; opacity: number }[] = [];
-          const read = () => {
-            const c = el.getBoundingClientRect();
-            const tag = el.querySelector<HTMLElement>("[data-tag]")!;
-            const t = tag.getBoundingClientRect();
-            seen.push({
-              x: t.x - c.x,
-              y: t.y - c.y,
-              opacity: Number(getComputedStyle(tag).opacity),
-            });
-            if (seen.length < 12) requestAnimationFrame(read);
-            else done(seen);
-          };
-          read();
-        }),
-    );
-    for (const frame of frames.filter((f) => f.opacity > 0)) {
-      expect(Math.abs(frame.x - before.x)).toBeLessThan(1);
-      expect(Math.abs(frame.y - before.y)).toBeLessThan(1);
+    await expect(strip(page).locator("li[data-hover]")).toHaveCount(0);
+    await expect.poll(() => strip(page).getAttribute("data-left")).not.toBeNull();
+    type Place = { x: number; y: number; opacity: number };
+    const { left, frames } = JSON.parse((await strip(page).getAttribute("data-left"))!) as {
+      left: Place;
+      frames: Place[];
+    };
+    const shown = frames.filter((frame) => frame.opacity > 0);
+    expect(shown.length).toBeGreaterThan(0);
+    for (const frame of shown) {
+      expect(Math.abs(frame.x - left.x)).toBeLessThan(1);
+      expect(Math.abs(frame.y - left.y)).toBeLessThan(1);
     }
     await expect
       .poll(() =>
-        card.evaluate((el) => el.querySelector<HTMLElement>("[data-tag]")!.style.translate),
+        strip(page).evaluate((el) =>
+          Array.from(el.querySelectorAll<HTMLElement>("[data-tag]")).every(
+            (tag) => tag.style.translate === "",
+          ),
+        ),
       )
-      .toBe("");
+      .toBe(true);
   });
 });
 

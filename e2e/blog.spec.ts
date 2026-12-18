@@ -5,6 +5,7 @@ import {
   expectNoEmDash,
   expectNoHorizontalOverflow,
 } from "./checks";
+import { ONE_ROW_MIN_PX } from "../src/components/Blog/one-row";
 
 /**
  * The blog (2026-11-14): the articles page, with its search and tag filter,
@@ -399,49 +400,54 @@ test.describe("the reading time", () => {
     }
   });
 
-  // One row, the arrow at its end, on every card that holds it: 328px of
-  // words (Shivanshu, 2026-12-15). A narrower card keeps the two lines, the
-  // reading time under the tag and the date. Never off the card's edge.
+  // One row, the arrow at its end, on every card that holds it (Shivanshu,
+  // 2026-12-15): ONE_ROW_MIN_PX of words in each language, the widest row an
+  // editor can publish with room for Linux's hinting (2026-12-18). A narrower
+  // card keeps the two lines, the reading time under the tag and the date.
+  // Never off the card's edge.
   for (const path of ["/blog", "/ar/blog"]) {
     test(`puts the tag, the date and the reading time on one row where the card holds them, on ${path}`, async ({
       page,
     }) => {
       await page.goto(path);
-      const rows = await page.locator("[data-blog-index] article").evaluateAll((cards) =>
-        cards.map((card) => {
-          const box = (el: Element) => el.getBoundingClientRect();
-          const meta = card.lastElementChild!.lastElementChild!;
-          const [tag, , date, , read, arrow] = Array.from(meta.children);
-          const c = box(card);
-          const middle = (el: Element) => box(el).top + box(el).height / 2;
-          const rtl = getComputedStyle(card).direction === "rtl";
-          const shared = {
-            arrowAtEnd: rtl
-              ? Math.abs(box(arrow!).left - c.left) <= 1
-              : Math.abs(box(arrow!).right - c.right) <= 1,
-            // What is drawn: the dot before the reading time is not, on two lines.
-            inside: Array.from(meta.children)
-              .filter((el) => getComputedStyle(el).display !== "none")
-              .every((el) => box(el).left >= c.left - 0.5 && box(el).right <= c.right + 0.5),
-            oneLineEach: [tag, date, read].every((el) => box(el!).height <= 24),
-          };
-          const wide = (meta.parentElement as HTMLElement).clientWidth >= 328;
-          return wide
-            ? {
-                wide,
-                oneRow: [date, read, arrow].every(
-                  (el) => Math.abs(middle(el!) - middle(tag!)) <= 1,
-                ),
-                ...shared,
-              }
-            : {
-                wide,
-                dateBesideTag: Math.abs(box(tag!).top - box(date!).top) <= 1,
-                readUnder: box(read!).top >= box(date!).bottom,
-                arrowOnReadLine: Math.abs(middle(arrow!) - middle(read!)) <= 1,
-                ...shared,
-              };
-        }),
+      const min = ONE_ROW_MIN_PX[path === "/ar/blog" ? "ar" : "en"];
+      const rows = await page.locator("[data-blog-index] article").evaluateAll(
+        (cards, min) =>
+          cards.map((card) => {
+            const box = (el: Element) => el.getBoundingClientRect();
+            const meta = card.lastElementChild!.lastElementChild!;
+            const [tag, , date, , read, arrow] = Array.from(meta.children);
+            const c = box(card);
+            const middle = (el: Element) => box(el).top + box(el).height / 2;
+            const rtl = getComputedStyle(card).direction === "rtl";
+            const shared = {
+              arrowAtEnd: rtl
+                ? Math.abs(box(arrow!).left - c.left) <= 1
+                : Math.abs(box(arrow!).right - c.right) <= 1,
+              // What is drawn: the dot before the reading time is not, on two lines.
+              inside: Array.from(meta.children)
+                .filter((el) => getComputedStyle(el).display !== "none")
+                .every((el) => box(el).left >= c.left - 0.5 && box(el).right <= c.right + 0.5),
+              oneLineEach: [tag, date, read].every((el) => box(el!).height <= 24),
+            };
+            const wide = (meta.parentElement as HTMLElement).clientWidth >= min;
+            return wide
+              ? {
+                  wide,
+                  oneRow: [date, read, arrow].every(
+                    (el) => Math.abs(middle(el!) - middle(tag!)) <= 1,
+                  ),
+                  ...shared,
+                }
+              : {
+                  wide,
+                  dateBesideTag: Math.abs(box(tag!).top - box(date!).top) <= 1,
+                  readUnder: box(read!).top >= box(date!).bottom,
+                  arrowOnReadLine: Math.abs(middle(arrow!) - middle(read!)) <= 1,
+                  ...shared,
+                };
+          }),
+        min,
       );
       expect(rows).toHaveLength(ALL.length);
       for (const row of rows) {
@@ -486,14 +492,30 @@ test.describe("the reading time", () => {
     expect((await rows()).slice(1)).not.toContain(true);
   });
 
-  test("every card's foot is the same height, so a row of cards lines up", async ({ page }) => {
+  // Within each row of cards, a row being the cards whose tops lie within a
+  // pixel of each other. The featured card stands alone in its row, and from
+  // 2026-12-18 holds one line where the three across at 1280 hold two; until
+  // then every card at 1280 happened to be one row, so all of them matched.
+  test("every card's foot is the same height, so a row of cards lines up", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one card a row on a phone: no row to line up");
     await page.goto("/blog");
-    const heights = await page
-      .locator("[data-blog-index] article")
-      .evaluateAll((cards) =>
-        cards.map((card) => Math.round(card.lastElementChild!.lastElementChild!.clientHeight)),
-      );
-    expect(new Set(heights).size).toBe(1);
+    const cards = await page.locator("[data-blog-index] article").evaluateAll((all) =>
+      all.map((card) => ({
+        top: card.getBoundingClientRect().top,
+        foot: Math.round(card.lastElementChild!.lastElementChild!.clientHeight),
+      })),
+    );
+    const rows: (typeof cards)[] = [];
+    for (const card of [...cards].sort((a, b) => a.top - b.top)) {
+      const row = rows.at(-1);
+      if (row && Math.abs(card.top - row[0]!.top) <= 1) row.push(card);
+      else rows.push([card]);
+    }
+    expect(rows.some((row) => row.length > 1)).toBe(true);
+    for (const row of rows) expect(new Set(row.map((card) => card.foot)).size).toBe(1);
   });
 
   test("the article's details end with it", async ({ page }) => {
