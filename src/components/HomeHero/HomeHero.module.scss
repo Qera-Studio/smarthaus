@@ -436,6 +436,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     block-size: $space-8;
     flex-shrink: 0;
     @include glass(0);
+    // The arrows' lightest shadow too, so the two stay one glass (checklist 126).
+    box-shadow: var(--shadow-sm);
     transition-property: background-color;
     transition-duration: var(--duration-fast);
     @include focus-ring($offset: -4px);
