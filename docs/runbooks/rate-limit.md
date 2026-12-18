@@ -18,8 +18,9 @@ Until 2.1.0, the shared limit was a Vercel Firewall rule (twenty POSTs a minute 
 `robots.txt` allows every crawler, AI training crawlers included (`src/app/robots.ts`, decided 2026-09-28). An edge that blocks what robots.txt allows is a config that lies: answer engines are refused and no SEO tool shows it. The zone settings in checklist item 10 keep the edge out of the way:
 
 - **AI Crawl Control:** blocking off, and the managed robots.txt off (ours is served as written).
-- **Bot Fight Mode off.** It also sets `__cf_bm`, a cookie the privacy policy does not name.
-- **No challenge** of any kind: a challenge sets `cf_clearance`, the same problem.
+- **Bot Fight Mode off.** It sets `__cf_bm` on every visitor, and turns on JavaScript Detections, which then set `cf_clearance` on every visitor too.
+- **No challenge rule or challenge action in normal operation:** a challenge sets `cf_clearance`. Under Attack mode only during an incident, and only once the privacy policy names `cf_clearance`; Challenge Passage stays at its 30-minute default, the figure the policy states.
+- **Email Address Obfuscation and Rocket Loader off.** Each rewrites the HTML and adds a script of Cloudflare's under `/cdn-cgi/`, served from our own address, which the cutover's smoke test looks for (`deploy-and-rollback.md`, step 7).
 - **Web Analytics off.** Cloudflare turns it on for Free zones and injects its own beacon, which neither the CSP nor the policy allows. Clarity and GA4 are the site's analytics.
 
 After any change under **Security**, check that no rule or bot setting blocks AI crawlers, search crawlers or Googlebot.

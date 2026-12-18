@@ -31,12 +31,18 @@ const nextConfig: NextConfig = {
     // Pictures from Sanity, fetched by the optimiser on the server and served
     // from our own domain. The visitor's browser never asks Sanity for them,
     // so the marketing CSP stays closed and the privacy policy's "Sanity sees
-    // nothing about you" stays true. Only this project's images.
+    // nothing about you" stays true. Only this project's images, from the
+    // dataset the build reads, with no query string (checklist 84): on the
+    // Worker each new query on one picture is a new Cloudflare Images
+    // transformation, and the free allowance is 5,000 a month. The site's own
+    // Sanity sources never carry one. Widths are held to the sizes below and
+    // quality to Next's default of 75, so neither multiplies them either.
     remotePatterns: [
       {
         protocol: "https",
         hostname: "cdn.sanity.io",
-        pathname: `/images/${process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "nqc5m5ls"}/**`,
+        pathname: `/images/${process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "nqc5m5ls"}/${process.env.NEXT_PUBLIC_SANITY_DATASET ?? "production"}/**`,
+        search: "",
       },
     ],
   },

@@ -12,9 +12,17 @@ Once checklist 8 to 11 are done: the account, the zone on Cloudflare with its na
 2. **GitHub**, in Settings, Secrets and variables, Actions: the secret `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare Workers" template, plus D1 Edit), and the variables `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_GA_ID` and `NEXT_PUBLIC_CLARITY_ID`. The deploy job runs only once `CLOUDFLARE_ACCOUNT_ID` is set.
 3. **Deploy.** First cut Vercel's link to the repo, `vercel git disconnect` in the project (`vercel git connect` undoes it). Left linked, Vercel builds `main` too: while the production policy names Vercel the build fails, and once it names Cloudflare Vercel serves 2.1.0 under a policy naming another host until step 6 moves the domain. Unlinked, Vercel keeps serving 2.0.0 until then. Then the push of the merge into `main` runs the deploy, or Actions, deploy, Run workflow, on `main`. The Worker answers at its `workers.dev` address.
 4. **Secrets**, from this Mac, piped so no value is printed or written to a file: `RESEND_API_KEY`, `LEAD_EMAIL`, `LEAD_FROM_EMAIL`, `SANITY_REVALIDATE_SECRET` and `SANITY_API_TOKEN`, each as `grep '^NAME=' .env.local | cut -d= -f2- | pnpm exec wrangler secret put NAME`. Each goes live at once, as a new version. `ANTHROPIC_API_KEY` stays unset while the chat is off. `SANITY_REVALIDATE_SECRET` must be the value the Sanity webhook signs with; the webhook's address, `https://smarthaus.ae/api/revalidate`, does not change.
-5. **Check the `workers.dev` address:** the pages, a 404, `/pricing` redirecting to `/packages`, `/studio`, and the response headers (CSP, HSTS). Watch the logs while doing it (below). Then drill a rollback here, before step 6 (checklist 63): deploy N, deploy N+1, `pnpm exec wrangler rollback` to N, and confirm N answers. An untested rollback is a NO-GO.
-6. **Point smarthaus.ae at the Worker:** add `"routes": [{ "pattern": "smarthaus.ae", "custom_domain": true }]` to `wrangler.jsonc` by pull request, and update the test that says no route is claimed. In the zone, a Redirect Rule sends `www.smarthaus.ae` to `https://smarthaus.ae` with a 308, keeping the path and query, as Vercel does today.
-7. **Then** Deploy's steps 3 to 5 below, and the smoke test (checklist 44).
+5. **Check the `workers.dev` address:** the pages, a 404, `/pricing` redirecting to `/packages`, `/studio`, and the response headers: the pages' (CSP, HSTS), a chunk's and a `/hero` picture's from `public/_headers`, and `/_next/image`'s Cache-Control and nosniff from `worker.js` (checklist 84; CI's `workers` job checks the same on each pull request). The HTML must come compressed: `curl -s -D - -o /dev/null -H 'accept-encoding: br, gzip' https://<host>/` shows `content-encoding` br or gzip, for `/` and `/ar` (checklist 85). Watch the logs while doing it (below). Then drill a rollback here, before step 6 (checklist 63): deploy N, deploy N+1, `pnpm exec wrangler rollback` to N, and confirm N answers. An untested rollback is a NO-GO.
+6. **Point smarthaus.ae at the Worker:** add `"routes": [{ "pattern": "smarthaus.ae", "custom_domain": true }]` to `wrangler.jsonc` by pull request, and update the test that says no route is claimed. In the zone, a Redirect Rule sends `www.smarthaus.ae` to `https://smarthaus.ae` with a 308, keeping the path and query, as Vercel does today. In the same pull request, `"workers_dev": false` and `"preview_urls": false`: the zone's rules do not cover the `workers.dev` address, and `preview_urls` keeps its old setting when it is left out. Not before this step, since step 5 uses `workers.dev`. Once it is deployed, the `workers.dev` address no longer answers with the site.
+7. **Then** Deploy's steps 3 to 5 below, and the smoke test (checklist 44). On smarthaus.ae, also:
+   - The HTML comes compressed, as in step 5, now on the production host.
+   - A resized picture is kept at the edge: request one `/_next/image` address twice, and the second answers without the first's wait. The edge cache does nothing on `workers.dev`, so this is its first real check.
+   - No Cloudflare feature touches an ordinary visitor. Both of these print nothing; any output means a cookie or a script the privacy policy does not name, so turn the feature off before the policy goes out:
+
+     ```sh
+     curl -sD - -o /tmp/sh.html https://smarthaus.ae/ | grep -iE '^set-cookie: *(cf_|__cf)'
+     grep -o 'cdn-cgi/[a-z/-]*' /tmp/sh.html | sort -u
+     ```
 
 ## Deploy
 
@@ -56,6 +64,13 @@ Not yet drilled on Cloudflare (the Vercel drill was 2026-11-20): it is drilled o
 - **Secrets.** They are set apart from the code. If the fault was a secret, set it again.
 - **Emails already sent.** Leads that arrived stay in the mailbox.
 - **Consent records.** They live in each visitor's cookie. A rollback to a build with an older `CONSENT_VERSION` re-asks everyone who agreed to the newer one; see `consent-version-bump.md`.
+
+## Taking a picture down
+
+For a privacy or rights complaint about a picture on the site. Resized pictures are kept in Cloudflare's edge cache (checklist 84): a Sanity picture as immutable, a `public/` one for a day.
+
+1. Remove it at its source: delete it in the Studio (its document, then the asset), or remove the file from `public/` by pull request.
+2. In the Cloudflare dashboard, the zone, **Caching**, **Configuration**: **Purge Everything**. A purge by URL does not reach it, since the cache key carries the format (`f`) as well as the address. Pages and pictures are made again on their next visit.
 
 ## Restore the content from a backup
 

@@ -586,7 +586,7 @@
             {
               "_type": "span",
               "_key": "k1y",
-              "text": " keep the site working. There is one: it remembers your cookie choice. It is always active.",
+              "text": " keep the site working. There are two. The first remembers your cookie choice and is always active. The second, cf_clearance, is set by Cloudflare, our hosting provider, and only while we have a security check switched on because the site is under attack. It stores the proof that your browser passed the check, so you are not asked again, and lasts 30 minutes. Without it the site cannot be reached while the check is on.",
               "marks": []
             }
           ]
@@ -815,7 +815,7 @@
               "cells": [
                 "Cloudflare, Inc.",
                 "Hosts and serves this website, from the data centre in its network nearest you",
-                "Server log data described in section 3"
+                "Server log data described in section 3, and the cf_clearance cookie"
               ]
             },
             {
@@ -1177,6 +1177,15 @@
                 "Your cookie choice",
                 "12 months from the choice",
                 "Proving what was consented to and when, and not asking you again inside that period"
+              ]
+            },
+            {
+              "_type": "row",
+              "_key": "cf1",
+              "cells": [
+                "The cf_clearance cookie",
+                "30 minutes",
+                "Not asking you to pass Cloudflare’s security check again while the site is under attack"
               ]
             },
             {
@@ -1874,7 +1883,7 @@
     {
       "version": "1.2.0",
       "date": "2026-12-14",
-      "note": "Cloudflare replaces Vercel as our hosting provider. Says where it answers visits and keeps its server logs, and what it keeps for itself. Vercel Web Analytics and Speed Insights are gone, and with them Vercel's visit code."
+      "note": "Cloudflare replaces Vercel as our hosting provider. Says where it answers visits and keeps its server logs, and what it keeps for itself. Vercel Web Analytics and Speed Insights are gone, and with them Vercel's visit code. Names cf_clearance, the cookie Cloudflare sets only during a security check while the site is under attack, as a second essential cookie."
     },
     {
       "version": "1.1.0",
