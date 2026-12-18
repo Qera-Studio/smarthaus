@@ -492,10 +492,38 @@ test.describe("the hand on the strip", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 500, y, { steps: 5 });
     await page.mouse.move(box.x + 400, y, { steps: 5 });
+    // The hand rests before it lets go, so nothing carries on past it.
+    await page.waitForTimeout(200);
     await page.mouse.up();
     const moved = before - (await firstX(page));
     // 200px of hand, give or take the wrap of one pass.
     expect(Math.abs(moved - 200)).toBeLessThan(2);
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
+  });
+
+  test("a flick carries the strip on past the hand, eases off and stops (2026-12-16)", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "a mouse drag");
+    const box = (await strip(page).boundingBox())!;
+    const y = box.y + box.height * 0.2;
+    const before = await firstX(page);
+    await page.mouse.move(box.x + 600, y);
+    await page.mouse.down();
+    // 100px at about a pixel every 2ms, let go while still moving.
+    for (let x = 590; x >= 500; x -= 10) {
+      await page.mouse.move(box.x + x, y);
+      await page.waitForTimeout(16);
+    }
+    await page.mouse.up();
+    await expect(strip(page)).toHaveAttribute("data-gliding", "");
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
+    const moved = before - (await firstX(page));
+    expect(moved).toBeGreaterThan(110);
+    // At rest where the glide ended: the strip is paused.
+    const [a, b] = await drift(page);
+    expect(a).toBe(b);
   });
 
   test("a drag that ends on a card's link does not open it", async ({ page, hasTouch }) => {
@@ -563,6 +591,8 @@ test.describe("the hand on the strip", () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 20, y, { steps: 10 });
     await page.mouse.up();
+    // Once the strip has carried on and stopped.
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
     const under = await page.evaluate(
       ([px, py]) => {
         const li = document.elementFromPoint(px!, py!)?.closest("li");
@@ -585,6 +615,8 @@ test.describe("the hand on the strip", () => {
     await page.mouse.move(box.x + 450, y, { steps: 5 });
     await page.mouse.up();
     await page.mouse.move(0, 0);
+    // Paused after the glide the flick sets off, too.
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
     const [a, b] = await drift(page);
     expect(a).toBe(b);
   });
