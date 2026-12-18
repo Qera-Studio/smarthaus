@@ -182,6 +182,17 @@ describe("Blog.module.scss", () => {
       expect(open).not.toMatch(/margin-inline-start/);
     });
 
+    test("puts the three on one row, the arrow at its end, on a card that holds it (Shivanshu, 2026-12-15)", () => {
+      // 328px: the longest row measured, 323px in English and 322px in Arabic.
+      const row = css.match(/@container \(min-width: 20\.5rem\) \{([\s\S]*?)\n  \}/);
+      expect(row).not.toBeNull();
+      expect(row![1]).toMatch(/\.cardMeta \{\s*display: flex;/);
+      expect(row![1]).toMatch(/\.dotRead \{\s*display: block;/);
+      expect(row![1]).toMatch(/\.open \{\s*margin-inline-start: auto;/);
+      expect(rule(".dotRead")).toMatch(/display:\s*none/);
+      expect(rule(".cardText")).toMatch(/container-type:\s*inline-size/);
+    });
+
     test("draws the arrow from the design's file, turned to point up and right", () => {
       const open = rule(".open");
       expect(open).toMatch(/background-image:\s*url\("\/blog\/arrow-open\.svg"\)/);
