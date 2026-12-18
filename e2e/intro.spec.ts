@@ -373,8 +373,8 @@ test.describe("the homepage opening", () => {
 
 test.describe("the page's scroll", () => {
   test.beforeEach(async ({ page }) => {
-    // From lg the banner is a bar across the foot of the screen, over the
-    // strip's top that the hover test rests on (2026-12-12).
+    // The banner floats over the foot of the screen, over the strip's top
+    // that the hover test rests on.
     await withConsentDecided(page);
     await page.goto("/");
     await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);

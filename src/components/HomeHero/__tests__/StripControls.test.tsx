@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DRIFT_RETURN_MS, GLIDE_END, GLIDE_TAU_MS, SCROLL_SPEED, planGlide } from "../glide";
 import {
   DRAG_MIN_PX,
+  FLING_WINDOW_MS,
   HOVER_EASE_MS,
   HOVER_RATE,
   REVEAL_GUTTER_PX,
@@ -737,12 +738,99 @@ describe("StripControls", () => {
       }
     });
 
-    it("sends it back to rest when the pointer leaves", () => {
+    /** The end of a transition on the tag, or its cancelling, as the browser fires it. */
+    function faded(tag: Element, propertyName = "opacity", type = "transitionend") {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, "propertyName", { value: propertyName });
+      fireEvent(tag, event);
+    }
+
+    // Sent back to rest as the pointer left, the tag showed at the card's
+    // foot for the length of its fade (Shivanshu, 2026-12-14).
+    it("leaves it where the pointer had it while it fades out", () => {
       const { strip, tag, card, hover } = tagged();
       hover(300, 200);
       fireEvent.pointerLeave(strip);
-      expect(tag.style.translate).toBe("");
       expect(card).not.toHaveAttribute("data-hover");
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("sends it back to rest once it has faded", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(tag);
+      expect(tag.style.translate).toBe("");
+    });
+
+    // A card marked for a frame is let go before its tag's fade in has
+    // begun, and the fade reversed where it began is cancelled, not ended.
+    it("sends it back to rest when its fade is cut short", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(tag, "opacity", "transitioncancel");
+      expect(tag.style.translate).toBe("");
+    });
+
+    it("keeps it with the pointer when the pointer coming back cuts its fade short", () => {
+      const { strip, tag, card, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      hover(300, 200);
+      expect(card).toHaveAttribute("data-hover");
+      faded(tag, "opacity", "transitioncancel");
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("waits for the fade, not any other transition's end", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(tag, "background-color");
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("keeps it with the pointer if the pointer is back over its card", () => {
+      const { tag, hover } = tagged();
+      hover(300, 200);
+      faded(tag);
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("ignores the end of a transition on anything but a tag", () => {
+      const { strip, tag, card, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      faded(card);
+      expect(tag.style.translate).toBe("124px -119px");
+    });
+
+    it("measures a card come back to from its rest, though its last fade is still running", () => {
+      const { strip, tag, hover } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      // The rest is read while the translate is off, so the stale one is
+      // never counted into the new one.
+      let measuredWith: string | null = null;
+      const rest = tag.getBoundingClientRect;
+      tag.getBoundingClientRect = () => {
+        measuredWith = tag.style.translate;
+        return rest();
+      };
+      hover(200, 150);
+      expect(measuredWith).toBe("");
+      expect(tag.style.translate).toBe("24px -169px");
+    });
+
+    it("stops listening for the fade when the hero goes", () => {
+      const { strip, tag, hover, unmount } = tagged();
+      hover(300, 200);
+      fireEvent.pointerLeave(strip);
+      unmount();
+      tag.style.translate = "1px 1px";
+      faded(tag);
+      expect(tag.style.translate).toBe("1px 1px");
     });
 
     it("moves no tag for a finger", () => {
@@ -1196,5 +1284,166 @@ describe("StripControls", () => {
       ended(button, "hero-in");
       expect(document.documentElement.hasAttribute("data-intro")).toBe(true);
     });
+  });
+});
+
+describe("StripControls: a drag let go carries on (Shivanshu, 2026-12-16)", () => {
+  /** A pointer event at a given moment, which fireEvent cannot set. */
+  const at = (type: string, t: number, clientX: number) => {
+    const event = new FakePointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX });
+    Object.defineProperty(event, "timeStamp", { value: t });
+    return event;
+  };
+  /** A press at the first [x, t], moved through the rest, let go at `up`. */
+  const flick = (target: Element, moves: [number, number][], up: [number, number], end = "up") => {
+    const [[x0, t0] = [0, 0], ...rest] = moves;
+    fireEvent(target, at("pointerdown", t0, x0));
+    for (const [x, t] of rest) fireEvent(target, at("pointermove", t, x));
+    fireEvent(target, at(end === "up" ? "pointerup" : "pointercancel", up[1], up[0]));
+  };
+  const wrap = (place: number) => ((place % DURATION) + DURATION) % DURATION;
+  const finish = (run: FakeRun) => {
+    run.currentTime = Number(run.options.duration);
+    act(() => run.onfinish?.());
+    return Number(run.drift.currentTime);
+  };
+  const TAIL = GLIDE_END * GLIDE_TAU_MS + 1;
+  // 500 to 400 in 100ms; the last FLING_WINDOW_MS before the release, from
+  // 450 at 50ms, is a pixel a ms to the left.
+  const LEFT: [number, number][] = [
+    [500, 0],
+    [490, 10],
+    [450, 50],
+    [400, 90],
+  ];
+
+  it("runs on at the hand's speed and eases off: GLIDE_TAU_MS of it in all", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    expect(animation.currentTime).toBeCloseTo(10_000 + 100 * MS_PER_PX);
+    expect(runs).toHaveLength(1);
+    expect(strip).toHaveAttribute("data-gliding");
+    expect(runs[0]!.startTime).toBe(TIMELINE_NOW);
+    const run = runs[0]!;
+    const expected = wrap(14_000 + Number(run.options.duration) + GLIDE_TAU_MS * MS_PER_PX);
+    expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("measures only the last FLING_WINDOW_MS of the hand", () => {
+    expect(FLING_WINDOW_MS).toBe(80);
+    const { strip, runs } = setup({ at: 10_000 });
+    // Fast early, slow late: the slow end is what carries on.
+    flick(
+      strip,
+      [
+        [800, 0],
+        [500, 20],
+        [480, 100],
+        [470, 140],
+      ],
+      [460, 180],
+    );
+    const plan = planGlide({
+      at: wrap(10_000 + 330 * MS_PER_PX),
+      base: 1,
+      extra: (20 / 80) * MS_PER_PX,
+      drift: 1,
+    });
+    expect(runs[0]!.options.duration).toBeCloseTo(plan.ms, 6);
+  });
+
+  it("a flick right runs it back, the drift standing aside and coming back", () => {
+    const { strip, runs } = setup({ at: 200_000 });
+    flick(
+      strip,
+      [
+        [400, 0],
+        [450, 50],
+        [500, 90],
+      ],
+      [500, 100],
+    );
+    const start = 200_000 - 100 * MS_PER_PX;
+    const expected = wrap(start - GLIDE_TAU_MS * MS_PER_PX + DRIFT_RETURN_MS / 2);
+    expect(Math.abs(finish(runs[0]!) - expected)).toBeLessThan(TAIL);
+  });
+
+  it("works below lg too, where a finger is the hand", () => {
+    wide = false;
+    const { strip, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    expect(runs).toHaveLength(1);
+  });
+
+  it("leaves the strip where it is when the hand stopped before it let go", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 90 + FLING_WINDOW_MS + 1]);
+    expect(runs).toHaveLength(0);
+    expect(animation.currentTime).toBeCloseTo(14_000);
+  });
+
+  it("nor when it lets go in the same moment as its last move", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    flick(
+      strip,
+      [
+        [500, 0],
+        [400, 90],
+      ],
+      [400, 90],
+    );
+    expect(runs).toHaveLength(0);
+  });
+
+  it("nor when the browser takes the gesture", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100], "cancel");
+    expect(runs).toHaveLength(0);
+  });
+
+  it("nor for a plain press, which was never a drag", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    flick(strip, [[500, 0]], [500, 40]);
+    expect(runs).toHaveLength(0);
+  });
+
+  it("a flick that ends on a card's link still does not open it", () => {
+    const { strip, link, runs } = setup({ at: 10_000 });
+    flick(link, LEFT, [400, 100]);
+    expect(runs).toHaveLength(1);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(strip).toHaveAttribute("data-gliding");
+  });
+
+  it("a press catches it where it has got to", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    const run = runs[0]!;
+    run.currentTime = 30;
+    fireEvent(strip, at("pointerdown", 200, 300));
+    expect(run.cancel).toHaveBeenCalled();
+    const there = planGlide({ at: 14_000, base: 1, extra: MS_PER_PX, drift: 1 }).state(30).at;
+    expect(animation.currentTime).toBeCloseTo(wrap(there), 6);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("does nothing under reduced motion, where the strip is a plain scroller", () => {
+    const { strip, runs } = setup({ animated: false });
+    strip.scrollLeft = 200;
+    flick(strip, LEFT, [400, 100]);
+    expect(strip.scrollLeft).toBe(300);
+    expect(runs).toHaveLength(0);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("waits while the opening's entrance runs, which a glide would replace", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    screen.getByTestId("track").getAnimations = () =>
+      [animation, { playState: "running" }] as unknown as Animation[];
+    flick(strip, LEFT, [400, 100]);
+    expect(runs).toHaveLength(0);
   });
 });

@@ -64,16 +64,17 @@ describe("Connectivity.module.scss", () => {
       expect(rule(".section", media(MD))).toMatch(/margin-inline: auto/);
     });
 
-    it("is as tall as its content, 88px in, from lg", () => {
-      expect(flat).not.toMatch(/min-block-size/);
+    // Back to the frame's height on 2026-12-14 (Shivanshu: too short).
+    it("is the frame's 594px tall at least, its content 88px in, from lg", () => {
+      expect(rule(".section", media(LG))).toMatch(/min-block-size: 37\.125rem/);
       expect(rule(".section", media(LG))).toMatch(/padding: 88px/);
     });
 
-    it("puts the marks 64px under the copy, with no space opened between", () => {
+    it("puts the copy at the head and the marks at the foot, 64px apart at least", () => {
       const block = rule(".section");
       expect(block).toMatch(/flex-direction: column/);
+      expect(block).toMatch(/justify-content: space-between/);
       expect(block).toMatch(/gap: 64px/);
-      expect(block).not.toMatch(/justify-content/);
     });
 
     it("stands 64px from what is above and below it (Shivanshu, 2026-11-16)", () => {

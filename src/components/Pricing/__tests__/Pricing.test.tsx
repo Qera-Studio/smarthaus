@@ -1,4 +1,6 @@
 import { screen, within } from "@testing-library/react";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { Pricing } from "../Pricing";
 import { CARD_LINES, formatPrice } from "../../PricingTiers/PricingTiers";
@@ -137,14 +139,14 @@ describe("Pricing", () => {
    * The section sits on the page's own light ground: only the Luxe card
    * paints dark.
    */
-  it("claims dark ground only on the one card that paints dark", async () => {
+  it("claims dark ground only on the two cards that paint dark", async () => {
     const { container } = await renderServer(<Pricing />);
 
     expect(container.querySelector("section")).not.toHaveAttribute("data-ground");
 
+    // Luxe's brown-950, and Elevate's standards ground (Shivanshu, 2026-12-15).
     const dark = container.querySelectorAll('[data-ground="dark"]');
-    expect(dark).toHaveLength(1);
-    expect(dark[0]).toHaveAttribute("data-tone", "dark");
+    expect(Array.from(dark, (card) => card.getAttribute("data-tone"))).toEqual(["image", "dark"]);
   });
 
   it("renders no raw braces to the reader", async () => {
@@ -155,5 +157,32 @@ describe("Pricing", () => {
   it("uses no em dashes in the copy", async () => {
     const { container } = await renderServer(<Pricing />);
     expect(container.textContent).not.toMatch(/—/);
+  });
+});
+
+describe("the cards' stylesheet", () => {
+  const scss = readFileSync(join(__dirname, "../../PricingTiers/PricingTiers.module.scss"), "utf8");
+
+  it("centres every card's text, the one exception to the start (Shivanshu, 2026-12-15)", () => {
+    expect(scss).toMatch(/\.tier \{\s*position: relative;\s*text-align: center;/);
+    expect(scss).toMatch(/\.price \{[^}]*justify-items: center;/);
+    // The tick stays beside its line, the pair centred.
+    expect(scss).toMatch(/grid-template-columns: auto auto;\s*justify-content: center;/);
+  });
+
+  it("grounds Elevate in the standards section's picture, turned for a tall card", () => {
+    const image = scss.slice(scss.indexOf('&[data-tone="image"]'));
+    expect(image).toMatch(/background-color: var\(--brown-900\);/);
+    expect(image).toMatch(
+      /background-image: url\("\/landing\/connectivity\/ground-portrait\.webp"\);\s*background-size: 100% 100%;/,
+    );
+    expect(image).toMatch(/color: var\(--color-text-inverse\);/);
+    expect(image).toMatch(/forced-colors: active\) \{\s*forced-color-adjust: none;/);
+    // The 70% lines lifted, for 4.5:1 over the light corner.
+    expect(image).toMatch(/\.tierDescription,\s*\.priceLabel \{\s*opacity: 0\.9;/);
+    expect(image).toMatch(/\.tierTagline \{\s*opacity: 1;/);
+    expect(
+      existsSync(join(process.cwd(), "public/landing/connectivity/ground-portrait.webp")),
+    ).toBe(true);
   });
 });

@@ -22,8 +22,12 @@ import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from "reac
  * pointerout and pointerover for the shift with the pointer where it was.
  * Taken as a movement, that shut the row the visitor was resting on
  * (e2e/about.spec.ts, flaky on CI 2026-11-02). So a hover-opened row
- * remembers where on the page the mouse was when it opened, and a boundary
+ * remembers where on the page the mouse last was over it, and a boundary
  * event at that same spot is the list moving, not the mouse, and is ignored.
+ * Last, not first: a scroll's own move can open the row at the old screen
+ * point, and the real move that follows stays inside it, so no boundary
+ * event says where the mouse went (PR #92's CI, 2026-12-18). A move inside
+ * the row moves the spot; a move anywhere else does not.
  * Any real move comes with new coordinates. On the page, not the screen: a
  * hover that scrolls the list first can bring the next row to the very
  * screen point the last one opened at. Not judged against pointermove: CI's
@@ -58,6 +62,11 @@ export function ValuesHover({ className, children }: { className?: string; child
     openedAt.current = onPage(event);
   }
 
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && hoverOpened.current?.contains(event.target as Node))
+      openedAt.current = onPage(event);
+  }
+
   function onPointerOut(event: PointerEvent<HTMLDivElement>) {
     const row = hoverOpened.current;
     if (event.pointerType !== "mouse" || !row || stillPointer(event)) return;
@@ -85,6 +94,7 @@ export function ValuesHover({ className, children }: { className?: string; child
     <div
       className={className}
       onPointerOver={onPointerOver}
+      onPointerMove={onPointerMove}
       onPointerOut={onPointerOut}
       onClick={onClick}
     >

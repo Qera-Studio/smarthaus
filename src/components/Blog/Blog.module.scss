@@ -5,6 +5,28 @@
 // Both are set in the design's own sizes, a little apart from the site's type
 // scale: 36px for an article's title, 16px text on a 1.4 line.
 
+// A card's tag, date and reading time on one row, the arrow at its end, for
+// the pages in one direction (.cardMeta, where each language's width is).
+@mixin card-one-row($dir) {
+  .cardMeta:dir(#{$dir}) {
+    display: flex;
+    gap: $space-2;
+  }
+
+  .dotRead:dir(#{$dir}) {
+    display: block;
+  }
+
+  .cardRead:dir(#{$dir}),
+  .cardMeta:dir(#{$dir}) time {
+    white-space: nowrap;
+  }
+
+  .open:dir(#{$dir}) {
+    margin-inline-start: auto;
+  }
+}
+
 // L2 component tokens: the two pages', and the related articles' where they
 // stand on a page of their own (a solution page's foot).
 @mixin blog-tokens {
@@ -180,10 +202,11 @@
 
   // The text. One blank line between paragraphs, as the design sets it; a
   // heading sits closer to the paragraph it names than to the one before.
+  // The column's whole width, as the title and the picture span it
+  // (Shivanshu, 2026-12-18, checklist 125). It was 68ch from 2026-12-12, about
+  // 70 characters a line where 1000px is about 150, which left the text short
+  // of the picture above it.
   .body {
-    // About 70 characters a line, where 1000px was about 150 (2026-12-12).
-    // At the start of the column the title and the picture span.
-    max-inline-size: 68ch;
     font-size: var(--font-size-base);
     line-height: var(--blog-leading);
     text-wrap: pretty;
@@ -385,6 +408,8 @@
     flex: 1;
     flex-direction: column;
     gap: $space-3;
+    // So the meta can ask whether its one row fits (.cardMeta).
+    container-type: inline-size;
   }
 
   .cardTitle {
@@ -422,11 +447,19 @@
     letter-spacing: -0.02em;
   }
 
-  // Two lines (2026-11-15): the tag and the date, as the design has them, and
-  // under them how long it reads, the arrow at its end. One line does not
-  // hold all three under about 1300px: a three-column card at 1024px is 245px
-  // wide, which the tag and the date alone fill. Two lines on every card
-  // keeps every card the same, and never leaves a dot at a line's end.
+  // One row, the tag, the date and how long it reads, the arrow at its end,
+  // on every card wide enough to hold it (Shivanshu, 2026-12-15), whatever an
+  // editor publishes: 368px in English and 416px in Arabic (2026-12-18,
+  // ONE_ROW_MIN_PX in one-row.ts). That is the widest row the fixed tags, a
+  // date and five minutes can make, 341.6px ("Everyday use", 28 September,
+  // 4 min read) and 384.7px (الاستخدام اليومي, 28 أغسطس, دقيقتين) on macOS, with
+  // 8% for Linux's and Windows's hinting, which sets some of Manrope's glyphs
+  // a pixel wider. 328px, measured against the six articles alone, let a
+  // 331px card three across at 1280 run off its edge on Linux. A narrower
+  // card, three across at 1280 (331px) and 1024 (245px) or a phone's
+  // (312px), keeps the two lines it had from 2026-11-15: the tag and the
+  // date, and under them the reading time and the arrow, so no card ever
+  // runs off its edge or leaves a dot at a line's end.
   .cardMeta {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -444,6 +477,11 @@
 
   .cardRead {
     grid-column: 1 / 4;
+  }
+
+  // The dot before the reading time: only in the one row.
+  .dotRead {
+    display: none;
   }
 
   .dot {
@@ -470,6 +508,15 @@
 
   .card:hover .open {
     translate: calc(2px * var(--inline-sign)) -2px;
+  }
+
+  // The one row, where the card holds it (.cardMeta), in each language.
+  @container (min-width: 23rem) {
+    @include card-one-row(ltr);
+  }
+
+  @container (min-width: 26rem) {
+    @include card-one-row(rtl);
   }
 
   // The newest article on the articles page: the picture wide, the words

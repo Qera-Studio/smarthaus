@@ -6,7 +6,7 @@ import { BRAND_RUNS, BRANDS, BRANDS_LABEL, DRIFT_RUNS } from "../brands";
 /**
  * The makers in the hero's rail. Each is a claim (AGENTS.md, claims audit:
  * TIS and Fibaro, confirmed partners since 2026-10-06, the only two shown from
- * 2026-11-30, and LifeSmart, approved 2026-12-12), so the list is pinned and a
+ * 2026-11-30, LifeSmart, approved 2026-12-12, and Aqara, back 2026-12-14), so the list is pinned and a
  * new maker is a deliberate edit. What fails
  * quietly: a file that is not there (a broken image in the rail), a size that
  * stretches the mark, and a loop too short for a wide screen, which shows a
@@ -28,12 +28,12 @@ function shape(file: string): { width: number; height: number } {
 }
 
 describe("the makers' marks", () => {
-  it("are TIS, Fibaro and LifeSmart, in that order (Shivanshu, 2026-11-30 and 2026-12-12)", () => {
-    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart"]);
+  it("are TIS, Fibaro, LifeSmart and Aqara, in that order (Shivanshu, 2026-11-30, 2026-12-12 and 2026-12-14)", () => {
+    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart", "Aqara"]);
   });
 
-  it("stand still for now: the list is laid out once, with no copies to run", () => {
-    expect(BRAND_RUNS).toBe(1);
+  it("drift again with four makers: the list is laid out as many times as the drift needs (Shivanshu, 2026-12-14)", () => {
+    expect(BRAND_RUNS).toBe(DRIFT_RUNS);
   });
 
   it("leaves no other maker's file behind in the rail's folder", () => {
@@ -59,8 +59,8 @@ describe("the makers' marks", () => {
     },
   );
 
-  it("draws every mark 2px under its own height (Shivanshu, 2026-11-14)", () => {
-    for (const brand of BRANDS) expect(brand.height).toBe(shape(brand.logo).height - 2);
+  it("draws every mark 6px under its own height (Shivanshu, 2026-12-14: 4px under the 2px of 2026-11-14)", () => {
+    for (const brand of BRANDS) expect(brand.height).toBe(shape(brand.logo).height - 6);
   });
 
   it("are all SVGs, sharp on any screen, since TIS's and Fibaro's came (2026-12-13)", () => {
@@ -96,7 +96,7 @@ describe("the makers' marks", () => {
 
   it("keeps it to no more runs than that needs, for the page's element budget", () => {
     // The check above, failed by one run fewer: not wider than the screen.
-    // Equal fails it too, as it does now: 5 runs of 512px are 2560px exactly.
+    // Equal fails it too.
     const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
     expect(run * (DRIFT_RUNS - 2)).toBeLessThanOrEqual(2560);
   });

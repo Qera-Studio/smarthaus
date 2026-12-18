@@ -58,7 +58,7 @@ describe("the homepage", () => {
     expect(h1s).toHaveLength(1);
     // One span to a word, for the opening.
     const title = markup.match(/<h1[^>]*id="hero-title"[^>]*>(.*?)<\/h1>/)?.[1];
-    expect(title?.replace(/<[^>]+>/g, "")).toBe("Your whole villa in one app");
+    expect(title?.replace(/<[^>]+>/g, "")).toBe("Smart home at your fingertips");
   });
 
   test("asks for an email in the hero, sent with the site visit button", async () => {
@@ -104,12 +104,13 @@ describe("the homepage", () => {
 describe("the makers' marks", () => {
   // In the hero's rail since the partner cards went (2026-11-14), alone since
   // 2026-11-30.
-  test("name TIS, Fibaro and LifeSmart in the hero's rail, once each for a screen reader", async () => {
+  test("name TIS, Fibaro, LifeSmart and Aqara in the hero's rail, once each for a screen reader", async () => {
     const markup = await html();
     for (const [name, file] of [
       ["TIS", "tis.svg"],
       ["Fibaro", "fibaro.svg"],
       ["LifeSmart", "lifesmart.svg"],
+      ["Aqara", "aqara.svg"],
     ] as const) {
       // Every copy in the loop names its mark; only the first is outside
       // aria-hidden, so a screen reader hears it once.

@@ -7,6 +7,7 @@ import {
   withConsentDecided,
 } from "./checks";
 import { line, mailFor, sentMail } from "./mail";
+import { BRANDS, DRIFT_RUNS } from "../src/components/HomeHero/brands";
 
 /**
  * The homepage hero in a browser, on all three devices: the strip drifts,
@@ -119,7 +120,9 @@ test("passes axe, does not overflow, and has no em dash", async ({ page }) => {
 });
 
 test("the h1 is the first thing in the hero, above the strip", async ({ page }) => {
-  const title = page.getByRole("heading", { level: 1, name: "Your whole villa in one app" });
+  // The title 2.2.0 gave back (Shivanshu, 2026-12-14): it reads the seed's
+  // wording, so it passes once the ci dataset is re-seeded at 2.2.0's merge.
+  const title = page.getByRole("heading", { level: 1, name: "Smart home at your fingertips" });
   await expect(title).toBeVisible();
   const titleBox = await title.boundingBox();
   const stripBox = await strip(page).boundingBox();
@@ -353,27 +356,52 @@ test.describe("the email field", () => {
 });
 
 test.describe("the makers' marks", () => {
-  // Still and centred (Shivanshu, 2026-12-12); the drift is kept, off, in brands.ts.
-  test("stand still in the middle of the screen, one mark for each maker", async ({ page }) => {
-    const rail = hero(page).locator("[data-hero-brands]");
-    await expect(rail.locator("> div")).toHaveCSS("animation-name", "none");
-    await expect(rail.locator("[data-copy]")).toHaveCount(0);
-    const marks = rail.getByRole("img");
-    await expect(marks).toHaveCount(3);
-    const first = (await marks.first().boundingBox())!;
-    const last = (await marks.last().boundingBox())!;
-    const box = (await rail.boundingBox())!;
-    // On one line, their middle is the rail's, which spans the screen; a
-    // phone may wrap them.
-    if (Math.abs(first.y - last.y) < 1)
-      expect(Math.abs((first.x + last.x + last.width) / 2 - (box.x + box.width / 2))).toBeLessThan(
-        2,
-      );
-    const width = await page.evaluate(() => document.documentElement.clientWidth);
-    for (const mark of [first, last]) {
-      expect(mark.x).toBeGreaterThanOrEqual(0);
-      expect(mark.x + mark.width).toBeLessThanOrEqual(width);
+  // Drifting again with four makers (Shivanshu, 2026-12-14); they stood still,
+  // centred, with three from 2026-12-12.
+  const rail = (page: Page) => hero(page).locator("[data-hero-brands]");
+  const railTrack = (page: Page) => rail(page).locator("> div");
+  const railTime = (page: Page) =>
+    railTrack(page).evaluate((el) => {
+      // The build prefixes the module's name onto the keyframes'.
+      const drift = el
+        .getAnimations()
+        .find((a) => (a as CSSAnimation).animationName.endsWith("hero-marks"));
+      return drift ? Number(drift.currentTime) : null;
+    });
+
+  test("drift by one run in a loop, each maker heard once", async ({ page }) => {
+    await expect(railTrack(page)).toHaveCSS("animation-name", /hero-marks$/);
+    await expect(rail(page).locator("[data-copy]")).toHaveCount(DRIFT_RUNS - 1);
+    for (const brand of BRANDS) {
+      await expect(rail(page).getByRole("img", { name: brand.name, exact: true })).toHaveCount(1);
     }
+    const before = (await railTime(page))!;
+    await expect.poll(() => railTime(page)).toBeGreaterThan(before);
+  });
+
+  // WCAG 2.2.2: it moves for longer than five seconds, so the strip's pause
+  // button stops it too.
+  test("stop on the pause button", async ({ page }) => {
+    await pressPause(page);
+    await expect(pause(page)).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(() => railTrack(page).evaluate((el) => getComputedStyle(el).animationPlayState))
+      .toBe("paused");
+    const held = await railTime(page);
+    await page.waitForTimeout(300);
+    expect(await railTime(page)).toBe(held);
+  });
+
+  test.describe("under reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("stand still, the copies gone, one mark for each maker", async ({ page }) => {
+      await expect(railTrack(page)).toHaveCSS("animation-name", "none");
+      for (const copy of await rail(page).locator("[data-copy]").all()) {
+        await expect(copy).toBeHidden();
+      }
+      await expect(rail(page).getByRole("img")).toHaveCount(BRANDS.length);
+    });
   });
 });
 
@@ -464,10 +492,58 @@ test.describe("the hand on the strip", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 500, y, { steps: 5 });
     await page.mouse.move(box.x + 400, y, { steps: 5 });
+    // The hand rests before it lets go, so nothing carries on past it.
+    await page.waitForTimeout(200);
     await page.mouse.up();
     const moved = before - (await firstX(page));
     // 200px of hand, give or take the wrap of one pass.
     expect(Math.abs(moved - 200)).toBeLessThan(2);
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
+  });
+
+  test("a flick carries the strip on past the hand, eases off and stops (2026-12-16)", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "a mouse drag");
+    const box = (await strip(page).boundingBox())!;
+    const y = box.y + box.height * 0.2;
+    const before = await firstX(page);
+    // 100px, 10px every 16ms, let go 16ms after the last move, each event's
+    // time set through CDP. Playwright's mouse waits for the page to take each
+    // move, so on a busy runner the release came more than FLING_WINDOW_MS
+    // after the last one and read, rightly, as a hand that rested (PR #92's
+    // CI, 2026-12-18). The strip reads the hand's speed from event.timeStamp.
+    const cdp = await page.context().newCDPSession(page);
+    const start = Date.now() / 1000;
+    const hand = (
+      type: "mouseMoved" | "mousePressed" | "mouseReleased",
+      x: number,
+      ms: number,
+      buttons: number,
+    ) =>
+      cdp.send("Input.dispatchMouseEvent", {
+        type,
+        x: box.x + x,
+        y,
+        button: "left",
+        buttons,
+        clickCount: 1,
+        timestamp: start + ms / 1000,
+      });
+    await hand("mouseMoved", 600, 0, 0);
+    await hand("mousePressed", 600, 16, 1);
+    for (let step = 1; step <= 10; step += 1) {
+      await hand("mouseMoved", 600 - step * 10, 16 + step * 16, 1);
+    }
+    await hand("mouseReleased", 500, 16 + 11 * 16, 0);
+    await expect(strip(page)).toHaveAttribute("data-gliding", "");
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
+    const moved = before - (await firstX(page));
+    expect(moved).toBeGreaterThan(110);
+    // At rest where the glide ended: the strip is paused.
+    const [a, b] = await drift(page);
+    expect(a).toBe(b);
   });
 
   test("a drag that ends on a card's link does not open it", async ({ page, hasTouch }) => {
@@ -535,6 +611,8 @@ test.describe("the hand on the strip", () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 20, y, { steps: 10 });
     await page.mouse.up();
+    // Once the strip has carried on and stopped.
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
     const under = await page.evaluate(
       ([px, py]) => {
         const li = document.elementFromPoint(px!, py!)?.closest("li");
@@ -557,6 +635,8 @@ test.describe("the hand on the strip", () => {
     await page.mouse.move(box.x + 450, y, { steps: 5 });
     await page.mouse.up();
     await page.mouse.move(0, 0);
+    // Paused after the glide the flick sets off, too.
+    await expect(strip(page)).not.toHaveAttribute("data-gliding");
     const [a, b] = await drift(page);
     expect(a).toBe(b);
   });
@@ -742,6 +822,82 @@ test.describe("with a mouse", () => {
     await expect(tagOf(page, 2)).toHaveCSS("opacity", "0");
     const [a, b] = await drift(page);
     expect(a).not.toBe(b);
+  });
+});
+
+// Sent back to its rest as the pointer left, the tag showed at the card's
+// foot for the length of its fade (Shivanshu, 2026-12-14).
+test.describe("a mouse leaving a card", () => {
+  test.beforeEach(({ hasTouch }) => {
+    test.skip(hasTouch, "a mouse leaves; a finger lifts");
+  });
+
+  test("fades its tag out where the pointer left it, then puts it back at rest", async ({
+    page,
+  }) => {
+    await strip(page).scrollIntoViewIfNeeded();
+    // The card the strip lets go is the one it marks as the pointer leaves
+    // the strip. It hit tests the pointer every frame, so the drift can hand
+    // the mark to the next card under a still pointer, and a card's own
+    // pointerleave, which the browser fires only on a real move, then goes
+    // to a card the strip no longer marks (PR #92's CI, 2026-12-18). Heard
+    // on the strip, which holds every card, before the strip's own listener
+    // lets the card go: its tag's place then, and in each of the next 12
+    // frames, in the card's own terms, since the drift carries the card. A
+    // listener that captures hears its cards' leaves too, so it takes only
+    // the strip's own.
+    await strip(page).evaluate((el) => {
+      const place = (card: Element) => {
+        const c = card.getBoundingClientRect();
+        const tag = card.querySelector<HTMLElement>("[data-tag]")!;
+        const t = tag.getBoundingClientRect();
+        return { x: t.x - c.x, y: t.y - c.y, opacity: Number(getComputedStyle(tag).opacity) };
+      };
+      el.addEventListener(
+        "pointerleave",
+        (event) => {
+          if (event.target !== el) return;
+          const card = el.querySelector("li[data-hover]")!;
+          const left = place(card);
+          const frames: ReturnType<typeof place>[] = [];
+          const read = () => {
+            frames.push(place(card));
+            if (frames.length < 12) requestAnimationFrame(read);
+            else el.setAttribute("data-left", JSON.stringify({ left, frames }));
+          };
+          requestAnimationFrame(read);
+        },
+        { capture: true },
+      );
+    });
+    const box = (await strip(page).boundingBox())!;
+    const [x, y] = [box.x + box.width * 0.3, box.y + box.height * 0.3];
+    await page.mouse.move(x - 3, y);
+    await page.mouse.move(x, y, { steps: 3 });
+    await expect(strip(page).locator("li[data-hover] [data-tag]")).toHaveCSS("opacity", "1");
+    await page.mouse.move(x, box.y - 40);
+    await expect(strip(page).locator("li[data-hover]")).toHaveCount(0);
+    await expect.poll(() => strip(page).getAttribute("data-left")).not.toBeNull();
+    type Place = { x: number; y: number; opacity: number };
+    const { left, frames } = JSON.parse((await strip(page).getAttribute("data-left"))!) as {
+      left: Place;
+      frames: Place[];
+    };
+    const shown = frames.filter((frame) => frame.opacity > 0);
+    expect(shown.length).toBeGreaterThan(0);
+    for (const frame of shown) {
+      expect(Math.abs(frame.x - left.x)).toBeLessThan(1);
+      expect(Math.abs(frame.y - left.y)).toBeLessThan(1);
+    }
+    await expect
+      .poll(() =>
+        strip(page).evaluate((el) =>
+          Array.from(el.querySelectorAll<HTMLElement>("[data-tag]")).every(
+            (tag) => tag.style.translate === "",
+          ),
+        ),
+      )
+      .toBe(true);
   });
 });
 
@@ -978,7 +1134,10 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("the hero, the strip and the proof are all in the server HTML", async ({ page }) => {
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your whole villa in one app");
+    // The 2.2.0 title: passes once ci is re-seeded at 2.2.0's merge.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Smart home at your fingertips",
+    );
     await expect(cards(page)).toHaveCount(8);
     await expect(page.getByText("182+ Dubai projects")).toBeVisible();
   });

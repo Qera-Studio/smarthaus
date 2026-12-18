@@ -86,20 +86,25 @@ test("puts all four tiers on one row at desktop width", async ({ page }) => {
   expect(new Set(tops).size).toBe(1);
 });
 
-// The Elevate card's ground is plain linen with a hairline edge (2026-12-13):
-// its blurred swirl read as a stray light patch, so it went, file and all.
-test("draws the Elevate card on plain linen, with nothing painted behind its words", async ({
+// The Elevate card's ground is the standards section's picture, turned for a
+// tall card (Shivanshu, 2026-12-15). It was plain linen from 2026-12-13, when
+// its blurred swirl went for reading as a stray light patch, file and all.
+test("draws the Elevate card on the standards section's ground, its words in the light ink", async ({
   page,
 }) => {
   const card = pricing(page).locator('[data-tone="image"]');
-  const [image, ground, before] = await card.evaluate((el) => [
+  const [image, size, ground, ink] = await card.evaluate((el) => [
     getComputedStyle(el).backgroundImage,
+    getComputedStyle(el).backgroundSize,
     getComputedStyle(el).backgroundColor,
-    getComputedStyle(el, "::before").content,
+    getComputedStyle(el).color,
   ]);
-  expect(image).toBe("none");
-  expect(ground).toBe("rgb(240, 233, 221)");
-  expect(before).toBe("none");
+  expect(image).toContain("/landing/connectivity/ground-portrait.webp");
+  expect(size).toBe("100% 100%");
+  // brown-900 under it, darker than the picture anywhere, if it never loads.
+  expect(ground).toBe("rgb(20, 17, 14)");
+  expect(ink).toBe("rgb(240, 233, 221)");
+  expect((await page.request.get("/landing/connectivity/ground-portrait.webp")).status()).toBe(200);
   expect((await page.request.get("/hero/pricing/connectedPricingBg.webp")).status()).toBe(404);
 });
 

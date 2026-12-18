@@ -122,6 +122,122 @@ test("swipes the Elevate card's CTA on hover, ending as it began", async ({ page
   await expect.poll(() => cta.evaluate((el) => getComputedStyle(el).color)).toBe(ink);
   await expectAccessible(page);
 });
+/**
+ * Elevate's ground is the standards section's picture (Shivanshu,
+ * 2026-12-15), which axe cannot see through. Each line of the card is
+ * measured against the picture under it, as painted: the card's copy hidden,
+ * the screenshot's mean colour under each line's box, and the line's ink laid
+ * over it at its own opacity, as the browser blends, in sRGB. 4.5:1, or 3:1
+ * for large text.
+ */
+test("holds the Elevate card's copy to its contrast on the standards ground", async ({ page }) => {
+  const card = page.locator('[data-tone="image"]');
+  await card.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => card.evaluate((el) => getComputedStyle(el).backgroundImage))
+    .toContain("ground-portrait.webp");
+  const scale = await page.evaluate(() => devicePixelRatio);
+  const lines = await card.evaluate((el) => {
+    const origin = el.getBoundingClientRect();
+    const texts = el.querySelectorAll<HTMLElement>(
+      ":scope > h2, :scope > h3, :scope > p > span, :scope > p:not(:has(span)), :scope > ul > li",
+    );
+    return Array.from(texts, (text) => {
+      const r = text.getBoundingClientRect();
+      const style = getComputedStyle(text);
+      let opacity = 1;
+      for (let at: Element | null = text; at && at !== el.parentElement; at = at.parentElement)
+        opacity *= Number(getComputedStyle(at).opacity);
+      const size = parseFloat(style.fontSize);
+      const bold = Number(style.fontWeight) >= 700;
+      return {
+        text: text.textContent!.slice(0, 30),
+        x: r.x - origin.x,
+        y: r.y - origin.y,
+        w: r.width,
+        h: r.height,
+        ink: style.color.match(/\d+/g)!.slice(0, 3).map(Number),
+        opacity,
+        large: size >= 24 || (bold && size >= 18.66),
+      };
+    });
+  });
+  expect(lines.length).toBeGreaterThan(8);
+  await card.evaluate((el) => {
+    for (const child of el.children) (child as HTMLElement).style.visibility = "hidden";
+  });
+  const box = (await card.boundingBox())!;
+  const png = await page.screenshot({ clip: box, scale: "device" });
+  const grounds = await page.evaluate(
+    async ({ b64, regions }) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      const { data, width } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      return regions.map(({ x0, y0, x1, y1 }) => {
+        const sum = [0, 0, 0];
+        let n = 0;
+        for (let y = Math.max(0, Math.floor(y0)); y < Math.min(bitmap.height, y1); y++) {
+          for (let x = Math.max(0, Math.floor(x0)); x < Math.min(width, x1); x++) {
+            const i = (y * width + x) * 4;
+            for (let k = 0; k < 3; k++) sum[k]! += data[i + k]!;
+            n++;
+          }
+        }
+        return sum.map((v) => v / n);
+      });
+    },
+    {
+      b64: png.toString("base64"),
+      regions: lines.map(({ x, y, w, h }) => ({
+        x0: x * scale,
+        y0: y * scale,
+        x1: (x + w) * scale,
+        y1: (y + h) * scale,
+      })),
+    },
+  );
+  const luminance = (rgb: number[]) => {
+    const [r, g, b] = rgb.map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  for (const [i, line] of lines.entries()) {
+    const ground = grounds[i]!;
+    const ink = line.ink.map((v, k) => v * line.opacity + ground[k]! * (1 - line.opacity));
+    const [light, dark] = [luminance(ink), luminance(ground)].sort((a, b) => b - a);
+    const ratio = (light! + 0.05) / (dark! + 0.05);
+    expect
+      .soft(ratio, `"${line.text}" at ${ratio.toFixed(2)}:1`)
+      .toBeGreaterThanOrEqual(line.large ? 3 : 4.5);
+  }
+});
+
+// Centred, the one exception to the start (Shivanshu, 2026-12-15).
+test("centres every card's lines", async ({ page }) => {
+  for (const card of await page.locator("[data-tone]").all()) {
+    const offsets = await card.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const middle = box.left + box.width / 2;
+      return Array.from(
+        el.querySelectorAll(":scope > h2, :scope > p, :scope > ul > li"),
+        (text) => {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const r = range.getBoundingClientRect();
+          return Math.abs(r.left + r.width / 2 - middle);
+        },
+      );
+    });
+    // A tick sits before each list line, so those are off centre by half of it.
+    for (const offset of offsets) expect(offset).toBeLessThan(12);
+  }
+});
+
 test("opens every section on load", async ({ page }) => {
   const sections = comparison(page).locator("details:not(details details)");
   const count = await sections.count();

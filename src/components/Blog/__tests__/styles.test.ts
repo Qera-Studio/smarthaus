@@ -1,6 +1,7 @@
 import { compile } from "sass";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { ONE_ROW_MIN_PX } from "../one-row";
 
 /**
  * The blog stylesheet's contract, on the compiled CSS. jsdom applies no CSS
@@ -76,9 +77,11 @@ describe("Blog.module.scss", () => {
       }
     });
 
-    test("keeps the text to about 70 characters a line, under the wider title", () => {
-      expect(rule(".body")).toMatch(/max-inline-size:\s*68ch/);
-      expect(rule(".body")).not.toMatch(/margin-inline/);
+    // Shivanshu, 2026-12-18, checklist row 125: the 68ch measure of 2026-12-12
+    // left the text short of the picture above it.
+    test("runs the text the column's whole width, as the title and the picture", () => {
+      expect(rule(".article")).toMatch(/max-inline-size:\s*var\(--blog-column\)/);
+      expect(rule(".body")).not.toMatch(/max-inline-size|inline-size|margin-inline/);
     });
 
     test("sets the text at 16px, which is also the least a phone will not zoom", () => {
@@ -180,6 +183,37 @@ describe("Blog.module.scss", () => {
       expect(open).toMatch(/grid-column:\s*4/);
       expect(open).toMatch(/inline-size:\s*20px/);
       expect(open).not.toMatch(/margin-inline-start/);
+    });
+
+    // Each language from the widest row an editor can publish, with room for
+    // Linux's and Windows's hinting (2026-12-18): ONE_ROW_MIN_PX, which the
+    // e2e reads too. 328px for both, measured against six articles, ran off a
+    // 331px card on Linux.
+    test.each([
+      ["en", "ltr"],
+      ["ar", "rtl"],
+    ] as const)(
+      "puts the three on one row, the arrow at its end, on a card that holds it, in %s (Shivanshu, 2026-12-15)",
+      (locale, dir) => {
+        const rem = ONE_ROW_MIN_PX[locale] / 16;
+        const at = css.indexOf(`@container (min-width: ${rem}rem) {`);
+        expect(at).toBeGreaterThan(-1);
+        const row = css.slice(at, css.indexOf("\n  }", at));
+        expect(row).toMatch(new RegExp(`\\.cardMeta:dir\\(${dir}\\) \\{\\s*display: flex;`));
+        expect(row).toMatch(new RegExp(`\\.dotRead:dir\\(${dir}\\) \\{\\s*display: block;`));
+        expect(row).toMatch(
+          new RegExp(`\\.open:dir\\(${dir}\\) \\{\\s*margin-inline-start: auto;`),
+        );
+        // One direction a query: the other language's row is not in it.
+        expect(row).not.toMatch(new RegExp(`:dir\\(${dir === "ltr" ? "rtl" : "ltr"}\\)`));
+      },
+    );
+
+    test("keeps two lines below each language's width, the dot before the time hidden", () => {
+      expect(ONE_ROW_MIN_PX).toEqual({ en: 368, ar: 416 });
+      expect(css).not.toMatch(/@container \(min-width: 20\.5rem\)/);
+      expect(rule(".dotRead")).toMatch(/display:\s*none/);
+      expect(rule(".cardText")).toMatch(/container-type:\s*inline-size/);
     });
 
     test("draws the arrow from the design's file, turned to point up and right", () => {

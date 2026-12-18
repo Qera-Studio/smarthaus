@@ -126,7 +126,7 @@ describe("ArticleCard", () => {
 
   it("hides the dot and the arrow from a screen reader", () => {
     const hidden = card().querySelectorAll('[aria-hidden="true"]');
-    expect(Array.from(hidden, (el) => el.className).sort()).toEqual(["dot", "open"]);
+    expect(Array.from(hidden, (el) => el.className).sort()).toEqual(["dot", "dot dotRead", "open"]);
     for (const el of hidden) expect(el).toBeEmptyDOMElement();
   });
 
@@ -136,6 +136,7 @@ describe("ArticleCard", () => {
       "SPAN",
       "dot",
       "TIME",
+      "dot dotRead",
       "cardRead",
       "open",
     ]);

@@ -10,11 +10,12 @@
 
 @layer components {
   // A rule across the top with 96px above it, as the enquiry's sections; the
-  // title and its line, then the figures as a block of their own, 96px under
-  // them from lg (Shivanshu, 2026-12-12).
+  // title and its line, then the figures as a block of their own, 128px under
+  // them from lg and 80px below it (Shivanshu, 2026-12-12; one step more on
+  // 2026-12-14, from 96px and 64px).
   .stats {
     display: grid;
-    gap: $space-16;
+    gap: $space-20;
     margin-block-start: $space-24;
     padding-block: $space-3 $space-24;
     border-block-start-style: solid;
@@ -22,7 +23,7 @@
     border-block-start-color: var(--color-border);
 
     @include bp-lg {
-      gap: $space-24;
+      gap: $space-32;
       padding-block-start: $space-4;
     }
   }
@@ -45,19 +46,24 @@
     text-wrap: balance;
   }
 
-  // Large and regular, against the title's medium.
+  // Regular, against the title's medium, and 24px at every width (Shivanshu,
+  // 2026-12-14): large text, the size the faint state's 3:1 depends on.
   .statement {
-    font-size: var(--type-h2);
+    font-size: $font-size-xl;
     font-weight: $font-weight-regular;
-    line-height: $line-height-snug;
+    // 32px lines on the 24px type, a little more air than snug's 30px
+    // (Shivanshu, 2026-12-14); normal's 36px would be a step too far.
+    line-height: $space-8;
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
   }
 
   // The fill (Shivanshu, 2026-12-12): each character faint until the line's
   // progress reaches it, then full over its own step, in reading order.
-  // Faint is 50%, 3.5:1 on the canvas, the large text minimum (3:1); his 25%
-  // was 1.7:1, and he chose whatever passes (2026-12-13).
+  // Faint is 30%, 1.97:1 on the canvas, under the large text minimum (3:1),
+  // at Shivanshu's word after the shortfall was put to him (2026-12-14: "30%
+  // no matter what"). Accepted as a risk: only until the fill reaches a
+  // character, and the line is whole wherever the fill cannot run.
   // --stats-fill runs 0 to 1 as the line rises from the foot of the screen
   // to its middle; sibling-index() and sibling-count() place each character
   // on that run. Wherever the fill cannot run (no scroll timelines or sibling
@@ -77,8 +83,8 @@
 
       .char {
         opacity: clamp(
-          0.5,
-          0.5 + 0.5 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
+          0.3,
+          0.3 + 0.7 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
           1
         );
       }

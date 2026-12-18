@@ -148,18 +148,26 @@ test.describe("the connectivity section", () => {
     await expect(section(page).getByRole("link")).toHaveCount(0);
   });
 
-  test("is the frame's 1200 wide, centred, on a desktop", async ({ page, isMobile }) => {
+  // The frame's 594px again (Shivanshu, 2026-12-14: too short), the copy at
+  // its head and the marks at its foot, 88px in.
+  test("is the frame's 1200 by 594, centred, the marks at its foot, on a desktop", async ({
+    page,
+    isMobile,
+  }) => {
     test.skip(isMobile, "the desktop's block");
     await page.setViewportSize({ width: 1440, height: 900 });
     await frame(page);
     const box = (await section(page).boundingBox())!;
     expect(Math.round(box.width)).toBe(1200);
+    expect(Math.round(box.height)).toBe(594);
     expect(Math.round(box.x)).toBe((1440 - 1200) / 2);
+    const marks = (await section(page).getByRole("list").boundingBox())!;
+    expect(Math.round(box.y + box.height - (marks.y + marks.height))).toBe(88);
   });
 
-  // The 594px frame held open an empty middle (2026-12-12): the marks now
-  // sit 64px under the line.
-  test("puts the marks 64px under the line", async ({ page }) => {
+  // Below lg the block is as tall as its content: the marks 64px under the line.
+  test("puts the marks 64px under the line on a phone", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the phone's block");
     await frame(page);
     const s = section(page);
     const line = (await s.locator("p").first().boundingBox())!;

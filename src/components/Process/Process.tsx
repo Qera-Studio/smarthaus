@@ -15,7 +15,7 @@ import styles from "./Process.module.scss";
  * Shivanshu's call. The rail is kept at the git tag `archive/process-rail`.
  *
  * The section's h2 is the first sheet's label, where each step's sheet
- * carries "Step 01": one slot, so every sheet reads the same way.
+ * carries "Step 01", and is read, not shown (Shivanshu, 2026-12-15).
  *
  * The section before this one is no longer held still under the first sheet,
  * and the first sheet no longer rises at 80% and grows to fill the screen
@@ -41,7 +41,7 @@ export async function Process() {
             stepLabel={process.stepLabel}
             label={
               index === 0 ? (
-                <h2 className={styles.step} id="our-process">
+                <h2 className={styles.heading} id="our-process">
                   {process.heading}
                 </h2>
               ) : undefined

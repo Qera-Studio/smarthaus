@@ -32,18 +32,6 @@
     }
   }
 
-  // From lg the banner is a bar across the whole foot, and back-to-top stands
-  // on it (ScrollToTop.module.scss): one step above the button, as below lg.
-  @include bp-lg {
-    :global(body):has([data-consent-banner]) .whatsapp,
-    :global(body):has([data-consent-banner]) .launcher {
-      inset-block-end: calc(
-        #{$space-6} + var(--consent-block-size, 8rem) + #{$space-4} + var(--scroll-top-block-size) +
-          #{$space-2}
-      );
-    }
-  }
-
   // Standing aside for the hero's pause button (ChatBox.tsx): faded and
   // nudged down, as back-to-top hides. Only on a page with a hero, since the
   // server's HTML marks it before anything is known.

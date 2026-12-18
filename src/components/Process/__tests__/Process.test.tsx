@@ -74,6 +74,44 @@ describe("Process", () => {
     });
   });
 
+  describe("the first sheet (Shivanshu, 2026-12-15)", () => {
+    const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
+
+    it("keeps the section's h2 for a screen reader only, so the steps' h3s sit under it", async () => {
+      await renderServer(<Process />);
+      const heading = screen.getByRole("heading", { level: 2, name: HOME_PAGE.process.heading });
+      expect(heading).toHaveClass("heading");
+      expect(scss).toMatch(/\.heading \{\s*@include visually-hidden;/);
+    });
+
+    it("sets the index's names at 16px, half the 32px they reached", () => {
+      expect(scss).toMatch(/\.indexTitle \{\s*font-size: var\(--font-size-base\);/);
+    });
+
+    it("pins the copy to the top start and the index to the bottom end, from lg", () => {
+      expect(scss).toMatch(
+        /\.intro \{[^}]*grid-template-rows: minmax\(0, 1fr\);[\s\S]*?\.content \{\s*align-self: start;\s*justify-content: flex-start;\s*\}\s*\.index \{\s*align-self: end;/,
+      );
+      expect(scss).not.toMatch(/\.intro \{[^}]*align-content: center/);
+    });
+  });
+
+  describe("the hold", () => {
+    const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
+    const stack = scss.slice(scss.indexOf("@media (prefers-reduced-motion: no-preference)"));
+
+    it("gives each sheet but the last half a screen of scroll before the next rises (Shivanshu, 2026-12-15)", () => {
+      expect(scss).toMatch(/\$sheet-hold: 50svh;/);
+      expect(stack).toMatch(/\.sheet:not\(:last-child\) \{\s*margin-block-end: \$sheet-hold;/);
+    });
+
+    it("grounds the holds in the sheets' own colour, and only in the stack", () => {
+      expect(stack).toMatch(/\.sheets \{\s*background-color: var\(--process-sheet\);/);
+      const plain = scss.slice(0, scss.indexOf("@media (prefers-reduced-motion: no-preference)"));
+      expect(plain).not.toMatch(/margin-block-end: \$sheet-hold/);
+    });
+  });
+
   it("marks every sheet as a dark ground, for the light cursor dot", async () => {
     await renderServer(<Process />);
     sheets().forEach((sheet) => expect(sheet).toHaveAttribute("data-ground", "dark"));

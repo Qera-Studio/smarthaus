@@ -17,6 +17,12 @@ import {
  */
 export const DRAG_MIN_PX = 6;
 
+/**
+ * A drag let go carries on at the hand's speed over this last stretch of it,
+ * and eases off as a scroll's glide does (Shivanshu, 2026-12-16).
+ */
+export const FLING_WINDOW_MS = 80;
+
 /** How far from the screen's edge a keyboard-focused card is brought to. */
 export const REVEAL_GUTTER_PX = 16;
 
@@ -55,6 +61,11 @@ export const TAG_INSET_PX = 12;
  * data-dragging holds it still under the hand. Under reduced motion there is
  * no animation and the strip is a plain scroller, so the drag scrolls it. A
  * vertical trackpad swipe is left to the page.
+ *
+ * Momentum (Shivanshu, 2026-12-16): a drag let go carries on at the hand's
+ * speed over its last FLING_WINDOW_MS and eases off, the scroll's glide below
+ * with the hand's speed in place of the scroll's. A hand that stopped before
+ * it let go leaves the strip where it is.
  *
  * Scroll (Shivanshu, 2026-11-04): from lg, while any of the strip is on
  * screen, the page's scroll glides it, with no limit either way: SCROLL_SPEED
@@ -139,8 +150,11 @@ export function StripControls({
       const card = over ? hit!.closest("li") : null;
       const next = card && el.contains(card) ? card : null;
       if (next === hovered) return;
+      // The card left keeps its tag where the pointer had it while it fades
+      // out. Sent back to its rest in the same moment, it showed at the
+      // card's foot for the length of the fade (Shivanshu, 2026-12-14).
+      // onFaded puts it back once it is gone.
       hovered?.removeAttribute("data-hover");
-      tagOf(hovered)?.style.removeProperty("translate");
       next?.setAttribute("data-hover", "");
       hovered = next;
       const tag = tagOf(next);
@@ -148,6 +162,9 @@ export function StripControls({
         rest = null;
         return;
       }
+      // Measured at its rest: a tag still fading from the last visit keeps
+      // that visit's translate, and follow() sets this one's in this frame.
+      tag.style.removeProperty("translate");
       const from = next.getBoundingClientRect();
       const box = tag.getBoundingClientRect();
       rest = {
@@ -205,6 +222,17 @@ export function StripControls({
       mark();
       wake();
     };
+    // A tag that has faded out goes back to its rest, where keyboard focus
+    // centres it, unless the pointer is over its card again. A fade cut short
+    // counts too: a card the glide carries under the pointer for a frame is
+    // let go before its tag has begun to show, and a fade reversed where it
+    // began is cancelled, not ended, which left the tag off its rest (PR #92's
+    // CI, 2026-12-18).
+    const onFaded = (event: TransitionEvent) => {
+      const tag = event.target as HTMLElement;
+      if (event.propertyName !== "opacity" || !tag.hasAttribute("data-tag")) return;
+      if (tag.closest("li") !== hovered) tag.style.removeProperty("translate");
+    };
 
     /**
      * Move the strip by dx pixels: right is positive, as the hand moves.
@@ -238,7 +266,13 @@ export function StripControls({
       follow();
     };
 
-    let press: { id: number; x: number; last: number } | null = null;
+    // The press, and where the hand was over the last FLING_WINDOW_MS.
+    let press: {
+      id: number;
+      x: number;
+      last: number;
+      trail: { x: number; t: number }[];
+    } | null = null;
     let dragged = false;
 
     // Moves and the release are followed on window for the length of a
@@ -248,7 +282,7 @@ export function StripControls({
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
       endGlide();
-      press = { id: event.pointerId, x: event.clientX, last: event.clientX };
+      press = { id: event.pointerId, x: event.clientX, last: event.clientX, trail: [] };
       dragged = false;
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
@@ -266,13 +300,20 @@ export function StripControls({
       if (event.pointerType !== "touch") pointer = { x: event.clientX, y: event.clientY };
       move(event.clientX - press.last);
       press.last = event.clientX;
+      press.trail = press.trail.filter((at) => event.timeStamp - at.t <= FLING_WINDOW_MS);
+      press.trail.push({ x: event.clientX, t: event.timeStamp });
     };
 
     const onUp = (event: PointerEvent) => {
       if (!press || press.id !== event.pointerId) return;
+      const [from] = press.trail.filter((at) => event.timeStamp - at.t <= FLING_WINDOW_MS);
       press = null;
       el.removeAttribute("data-dragging");
       stopFollowing();
+      // Let go, not taken by the browser: the hand's speed, right positive,
+      // which runs the strip back along its drift.
+      if (event.type === "pointerup" && from && event.timeStamp > from.t)
+        speedUp(-(event.clientX - from.x) / (event.timeStamp - from.t));
     };
 
     const stopFollowing = () => {
@@ -289,7 +330,7 @@ export function StripControls({
       run: Animation;
       drift: Animation;
       pass: number;
-      perPx: number;
+      msPerPx: number;
     } | null = null;
 
     // Where the glide has got to becomes the drift's place, and the glide
@@ -305,37 +346,34 @@ export function StripControls({
     };
     stopGlide.current = endGlide;
 
-    const onScroll = () => {
-      const dy = window.scrollY - lastY;
-      lastY = window.scrollY;
-      if (!window.matchMedia(WIDE).matches) return;
+    /**
+     * Adds speed to the strip, in pixels a ms along its drift (negative runs
+     * it back), and glides it off: from where a glide in progress has got to
+     * and how fast it is going, or from the drift.
+     */
+    const speedUp = (pxPerMs: number) => {
       const track = el.firstElementChild;
       const [drift, ...others] = track?.getAnimations() ?? [];
-      if (!dy || !track || !drift) return;
-      if (track.matches(":focus-within") || el.hasAttribute("data-dragging")) return;
+      if (!track || !drift) return;
       // The opening's entrance adds to the drift; the glide would replace it.
       if (others.some((other) => other !== glide?.run && other.playState === "running")) return;
       const pass = Number(drift.effect?.getComputedTiming().duration);
       const wrap = (at: number) => ((at % pass) + pass) % pass;
       let start: GlideState;
-      let perPx: number;
+      let msPerPx: number;
       if (glide) {
-        // A scroll during a glide starts the next from where this one is.
         start = glide.plan.state(Math.min(Number(glide.run.currentTime ?? 0), glide.plan.ms));
-        perPx = glide.perPx;
+        msPerPx = glide.msPerPx;
         glide.run.cancel();
         glide = null;
       } else {
-        const msPerPx = pass / (track.getBoundingClientRect().width / 2);
+        msPerPx = pass / (track.getBoundingClientRect().width / 2);
         // Held by focus or the pause button, there is no drift to add to;
         // under a pointer, only its crawl.
         const held = drift.playState === "paused" ? 0 : drift.playbackRate;
         start = { at: Number(drift.currentTime ?? 0), base: held, extra: 0, drift: held };
-        // The speed one pixel adds, which, spent as the glide eases, runs the
-        // strip msPerPx * SCROLL_SPEED in all.
-        perPx = (msPerPx * SCROLL_SPEED) / GLIDE_TAU_MS;
       }
-      const plan = planGlide({ ...start, extra: start.extra + dy * perPx });
+      const plan = planGlide({ ...start, extra: start.extra + pxPerMs * msPerPx });
       if (!(plan.ms > 0)) {
         // Too little to glide: the drift carries on from here.
         drift.currentTime = wrap(start.at);
@@ -347,8 +385,19 @@ export function StripControls({
       // last one was.
       run.startTime = document.timeline.currentTime;
       run.onfinish = endGlide;
-      glide = { plan, run, drift, pass, perPx };
+      glide = { plan, run, drift, pass, msPerPx };
       el.setAttribute("data-gliding", "");
+    };
+
+    const onScroll = () => {
+      const dy = window.scrollY - lastY;
+      lastY = window.scrollY;
+      if (!dy || !window.matchMedia(WIDE).matches) return;
+      if (el.firstElementChild?.matches(":focus-within") || el.hasAttribute("data-dragging"))
+        return;
+      // The speed a pixel of page adds, which, spent as the glide eases, runs
+      // the strip SCROLL_SPEED pixels in all.
+      speedUp((dy * SCROLL_SPEED) / GLIDE_TAU_MS);
     };
     const visible = new IntersectionObserver((entries) => {
       lastY = window.scrollY;
@@ -436,6 +485,8 @@ export function StripControls({
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onHover);
     el.addEventListener("pointerleave", onLeave);
+    el.addEventListener("transitionend", onFaded);
+    el.addEventListener("transitioncancel", onFaded);
     el.addEventListener("focusin", onFocusIn);
     el.addEventListener("scroll", settle);
     el.addEventListener("click", onClick, true);
@@ -454,6 +505,8 @@ export function StripControls({
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onHover);
       el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("transitionend", onFaded);
+      el.removeEventListener("transitioncancel", onFaded);
       el.removeAttribute("data-hand");
       hovered?.removeAttribute("data-hover");
       tagOf(hovered)?.style.removeProperty("translate");
