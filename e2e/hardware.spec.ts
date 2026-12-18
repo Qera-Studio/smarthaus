@@ -6,16 +6,18 @@ import { expectAccessible } from "./checks";
  * The hardware carousel on the homepage.
  *
  * What matters: one slide visible at a time, the tablist drives it from the
- * pointer and the keyboard, and nothing else moves it: the timer and its
- * pause button were removed (Shivanshu, 2026-12-12).
+ * pointer and the keyboard, and a 5s timer moves it on, drawn as a line under
+ * the current tab's icon and name, with a pause button (Shivanshu,
+ * 2026-12-14). Every tab shows its name, and the bar runs across the stage,
+ * the tabs at its start and the buttons at its end (2026-12-15).
  */
 
 // Panels are asserted by name, never by the bare role: for one frame after a
 // switch the outgoing slide can still count as visible (the reduced-motion
 // reset turns its `visibility` change into a 0.01ms transition), and a
 // strict-mode locator that resolves to two elements does not retry.
-const section = (page: import("@playwright/test").Page) =>
-  page.locator("section", { has: page.getByRole("heading", { name: "One stop, full house" }) });
+// By its id, so the Arabic page finds it too.
+const section = (page: import("@playwright/test").Page) => page.locator("section:has(#hardware)");
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -49,14 +51,87 @@ test("arrow keys, Home and End move the selection", async ({ page }) => {
   await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
 });
 
-test("nothing moves the slide but the visitor, so nothing offers a pause", async ({ page }) => {
+test("moves on by itself after 5s, its line under the current tab's icon and name", async ({
+  page,
+}) => {
   const s = section(page);
-  await expect(s.getByRole("button", { name: /pause/i })).toHaveCount(0);
-  await expect(s.locator("[data-running]")).toHaveCount(0);
-  // Longer than the 3s a slide the timer gave each.
-  await page.waitForTimeout(5_000);
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
+  const tab = s.getByRole("tab", { name: "Smart lock" });
+  const line = tab.locator("[data-running]");
+  await expect(line).toHaveAttribute("data-running", "true");
+  // A straight 2px line under the icon and the name, filling from the left.
+  const icon = (await tab.locator("img").boundingBox())!;
+  const l = (await line.boundingBox())!;
+  expect(Math.round(l.height)).toBe(2);
+  expect(l.y).toBeGreaterThan(icon.y + icon.height);
+  expect(Math.abs(l.x - icon.x)).toBeLessThan(1);
+  await expect(s.getByRole("tab", { name: "Wall controller" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+    { timeout: 7_000 },
+  );
+  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible();
+});
+
+test("shows every tab's name beside its icon, and names every tab by it", async ({ page }) => {
+  const s = section(page);
+  for (const tab of await s.getByRole("tab").all()) {
+    const name = (await tab.getAttribute("aria-label"))!;
+    await expect(tab).toHaveAccessibleName(name);
+    // Shown whole: the name's own box, not clipped inside its tab.
+    const shown = await tab.evaluate((el) => {
+      const text = el.querySelector("span")!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return text.width > 1 && text.left >= box.left - 0.5 && text.right <= box.right + 0.5;
+    });
+    expect(shown).toBe(true);
+    await expect(tab.locator("span").first()).toHaveText(name);
+    const box = (await tab.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+});
+
+test("keeps the bar one width as the selection moves", async ({ page }) => {
+  const s = section(page);
+  const width = () =>
+    s.evaluate(
+      (el) =>
+        el.querySelector('[role="tablist"]')!.parentElement!.parentElement!.getBoundingClientRect()
+          .width,
+    );
+  const before = await width();
+  for (const name of ["Air conditioning", "TV and audio", "Garage door"]) {
+    await s.getByRole("tab", { name }).click();
+    await page.waitForTimeout(400);
+    expect(Math.abs((await width()) - before)).toBeLessThan(0.5);
+  }
+});
+
+test("the pause button holds it, and says so", async ({ page }) => {
+  const s = section(page);
+  const pause = s.getByRole("button", { name: "Pause automatic advance" });
+  await pause.click();
+  await expect(pause).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(6_000);
   await expect(s.getByRole("tab", { name: "Smart lock" })).toHaveAttribute("aria-selected", "true");
+  await pause.click();
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+});
+
+test("never scrolls the page as it moves on, with the carousel half below the fold", async ({
+  page,
+}) => {
+  const s = section(page);
+  await s.getByRole("tablist").evaluate((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, top - window.innerHeight * 0.55);
+  });
+  const before = await page.evaluate(() => window.scrollY);
+  await expect(s.getByRole("tab", { name: "Wall controller" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+    { timeout: 7_000 },
+  );
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
 test("passes axe", async ({ page }) => {
@@ -65,10 +140,11 @@ test("passes axe", async ({ page }) => {
 
 // --- Arrows, swipe and the push -------------------------------------------
 
-/** The three groups in the bar, in DOM order: previous, the tab pill, next. */
+/** The four groups in the bar, in DOM order: the tab pill, previous, next, pause. */
 function groups(page: import("@playwright/test").Page) {
   return section(page).evaluate((el) => {
     const bar = el.querySelector('[role="tablist"]')!.parentElement!.parentElement!;
+    const edges = bar.getBoundingClientRect();
     return Array.from(bar.children).map((c) => {
       const r = c.getBoundingClientRect();
       const cs = getComputedStyle(c);
@@ -81,27 +157,69 @@ function groups(page: import("@playwright/test").Page) {
         right: r.right,
         ground: cs.backgroundColor,
         barGround: getComputedStyle(bar).backgroundColor,
+        barLeft: edges.left,
+        barRight: edges.right,
+        stageWidth: bar.parentElement!.getBoundingClientRect().width,
+        barWidth: edges.width,
       };
     });
   });
 }
 
-test("the bar reads previous, tabs, next, left to right", async ({ page }) => {
+// Across the stage: the tabs at its start, the three buttons together at
+// its end (Shivanshu, 2026-12-15).
+test("the bar runs across the stage: tabs at the start, previous, next and pause at the end", async ({
+  page,
+}) => {
   const order = await groups(page);
-  expect(order.map((o) => o.name)).toEqual(["Previous component", "Components", "Next component"]);
+  expect(order.map((o) => o.name)).toEqual([
+    "Components",
+    "Previous component",
+    "Next component",
+    "Pause automatic advance",
+  ]);
   const lefts = order.map((o) => o.left);
   expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
+  const [pill, , , pause] = order;
+  expect(Math.abs(pill!.barWidth - pill!.stageWidth)).toBeLessThan(1);
+  expect(Math.abs(pill!.left - pill!.barLeft)).toBeLessThan(1);
+  expect(Math.abs(pause!.right - pause!.barRight)).toBeLessThan(1);
+  // On screen whole, a phone's included: the strip gives up the width.
+  const width = page.viewportSize()!.width;
+  for (const g of order) {
+    expect(g.left).toBeGreaterThanOrEqual(0);
+    expect(g.right).toBeLessThanOrEqual(width);
+  }
 });
 
-// Three separate pills with clear canvas between them, so the controls do not
-// read as three more icons in the strip (2026-10-04: a gap inside one shared
-// glass bar read as no gap at all).
+test("mirrors the bar in Arabic: tabs at the right, the buttons at the left", async ({ page }) => {
+  await page.goto("/ar");
+  await section(page).scrollIntoViewIfNeeded();
+  const order = await groups(page);
+  const [pill, previous, next, pause] = order;
+  expect(Math.abs(pill!.right - pill!.barRight)).toBeLessThan(1);
+  expect(Math.abs(pause!.left - pause!.barLeft)).toBeLessThan(1);
+  expect(pause!.right).toBeLessThan(next!.left);
+  expect(next!.right).toBeLessThan(previous!.left);
+  expect(previous!.right).toBeLessThan(pill!.left);
+  const width = page.viewportSize()!.width;
+  for (const g of order) {
+    expect(g.left).toBeGreaterThanOrEqual(0);
+    expect(g.right).toBeLessThanOrEqual(width);
+  }
+});
+
+// Four separate pills with clear canvas between them, so the controls do not
+// read as more icons in the strip (2026-10-04: a gap inside one shared
+// glass bar read as no gap at all). The three buttons sit one gap apart;
+// the tabs take what room is left, at least that gap.
 test("floats each control group as its own pill, with canvas between", async ({ page }) => {
   const order = await groups(page);
   const gaps = order.slice(1).map((g, i) => Math.round(g.left - order[i]!.right));
-  expect(gaps).toHaveLength(2);
-  for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8);
-  expect(new Set(gaps).size).toBe(1);
+  expect(gaps).toHaveLength(3);
+  expect(gaps[1]).toBeGreaterThanOrEqual(8);
+  expect(gaps[2]).toBe(gaps[1]);
+  expect(gaps[0]).toBeGreaterThanOrEqual(gaps[1]!);
   // Each pill has a ground; the row behind them has none, so the gap is page.
   for (const g of order) expect(g.ground).not.toBe("rgba(0, 0, 0, 0)");
   expect(order[0]!.barGround).toBe("rgba(0, 0, 0, 0)");
@@ -297,6 +415,9 @@ test.describe("reduced motion", () => {
 
   test("the arrows still work, and the slides swap without travelling", async ({ page }) => {
     const s = section(page);
+    // Nothing moves by itself, so nothing offers a pause.
+    await expect(s.getByRole("button", { name: /pause/i })).toHaveCount(0);
+    await expect(s.locator("[data-running]")).toHaveCount(0);
     await s.getByRole("button", { name: "Next component" }).click();
     await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible();
     await expect(s.locator('[data-state="leaving"]')).toHaveCount(0);
@@ -333,9 +454,8 @@ test.describe("each slide's CTA", () => {
   });
 });
 
-test("keyboard focus on a slide's CTA stays on a slide that stays", async ({ page }) => {
-  // The 3s timer once moved the slide on under the focused link; there is no
-  // timer now (2026-12-12), and this keeps it that way for a keyboard.
+test("keyboard focus on a slide's CTA holds the timer", async ({ page }) => {
+  // The timer once moved the slide on under the focused link (2026-10-28).
   const s = section(page);
   const cta = s.getByRole("link", { name: "View smart locks" });
   await s.getByRole("tab", { name: "Smart lock" }).focus();
@@ -345,7 +465,7 @@ test("keyboard focus on a slide's CTA stays on a slide that stays", async ({ pag
   await cta.focus();
   expect(await cta.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
   await expect(cta).toBeFocused();
-  await page.waitForTimeout(4_000);
+  await page.waitForTimeout(6_000);
   await expect(cta).toBeFocused();
   await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
 });
