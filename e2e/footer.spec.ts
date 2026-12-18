@@ -299,7 +299,7 @@ test("on an Arabic page the block keeps its size and brown, and reads in the sam
   expect(names.map((name) => name!.split(" (")[0])).toEqual([
     "ChatGPT",
     "Claude",
-    "Gemini",
+    "Google AI Mode",
     "Perplexity",
     "Grok",
   ]);
