@@ -51,8 +51,8 @@ export async function PricingTiers({
   return (
     <ul className={styles.tiers}>
       {tiers.map((tier) => (
-        // data-ground on the dark card only: it paints brown-950, where the
-        // default brown-900 cursor dot is invisible. See globals.scss. It
+        // data-ground on the two dark cards only, brown-950 and the standards
+        // ground, where the default brown-900 cursor dot is invisible. See globals.scss. It
         // inherits, so it cannot go on the list.
         <li
           key={tier.id}
@@ -60,7 +60,7 @@ export async function PricingTiers({
           // Does nothing on /packages: only the homepage mounts ScrollReveal.
           data-reveal=""
           data-tone={tier.tone}
-          {...(tier.tone === "dark" ? { "data-ground": "dark" } : {})}
+          {...(tier.tone === "dark" || tier.tone === "image" ? { "data-ground": "dark" } : {})}
         >
           <Heading className={styles.tierName}>{tier.name}</Heading>
           <p className={styles.tierTagline}>{tier.tagline}</p>

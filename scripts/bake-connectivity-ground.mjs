@@ -8,6 +8,10 @@
 // the frames the scroll reveal watches for (found 2026-11-16). A blur scales up
 // without showing it, so half the frame's size is enough.
 //
+// It also writes ground-portrait.webp, the same picture turned on its
+// diagonal, for the Elevate package card (Shivanshu, 2026-12-15): the light
+// corner stays at the top start, and a tall card shows the whole gradient.
+//
 // Drawn by Chromium, not sharp: librsvg's blur put the mean 6 levels darker and
 // single pixels 77 off, where Chromium and WebKit agree with each other.
 import { readFileSync } from "node:fs";
@@ -35,3 +39,13 @@ const info = await sharp(png)
   .webp({ quality: 92, smartSubsample: true })
   .toFile(`${DIR}/ground.webp`);
 console.log(`ground.webp ${info.width}x${info.height}, ${info.size} bytes`);
+
+// Turned on its diagonal, so the light corner is at the top left again.
+// sharp mirrors before it turns, whatever the order of the calls: mirrored,
+// then a quarter turn back.
+const portrait = await sharp(`${DIR}/ground.webp`)
+  .flop()
+  .rotate(270)
+  .webp({ quality: 92, smartSubsample: true })
+  .toFile(`${DIR}/ground-portrait.webp`);
+console.log(`ground-portrait.webp ${portrait.width}x${portrait.height}, ${portrait.size} bytes`);
