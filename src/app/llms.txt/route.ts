@@ -1,5 +1,7 @@
 import { SITE_URL } from "../../components/Schema";
-import { getSettings, routes } from "../../sanity/content";
+import { formatHours } from "../../lib/hours";
+import { getFaqPage, getHomePage, getPricingPage, getSettings, routes } from "../../sanity/content";
+import type { FaqPage, PricingPage } from "../../sanity/types";
 
 /**
  * /llms.txt, a summary for answer engines (llmstxt.org), built from the same
@@ -7,12 +9,46 @@ import { getSettings, routes } from "../../sanity/content";
  * facts from the site settings, and one line per page that is in search, in
  * that page's own title and description. A noindex page is one the site has
  * said is not ready to be quoted, so it is not listed.
+ *
+ * Every fact is read from Sanity, none typed here (checklist 94), so the
+ * claims audit has seen each one where it was written.
  */
 export const dynamic = "force-static";
 
+const COUNTS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+
+/** "a, b, c and d" */
+const and = (parts: string[]) =>
+  parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+
+/** Sentence `n` of a FAQ answer's first paragraph, found by the entry's stable id. */
+export function faqSentence(faq: FaqPage, id: string, n: number): string {
+  const entry = faq.categories.flatMap((c) => c.entries).find((e) => e.id === id);
+  const sentence = entry?.answer[0]?.split(/(?<=\.)\s+/)[n];
+  if (!sentence) throw new Error(`llms.txt: the FAQ has no sentence ${n} in "${id}"`);
+  return sentence;
+}
+
+/**
+ * The packages in one line, from the pricing document: how many, that each
+ * includes installation (the comparison's "installation" row, when every
+ * package has it ticked), and each starting price.
+ */
+export function packagesLine({ tiers, comparison }: PricingPage): string {
+  const row = comparison.flatMap((s) => s.rows).find((r) => r.id === "installation");
+  const all = row && row.values.length === tiers.length && row.values.every((v) => v.included);
+  const each = all ? `, each with ${row.feature.toLowerCase()} included` : "";
+  const count = COUNTS[tiers.length] ?? String(tiers.length);
+  const prices = tiers.map((t) => `AED ${t.price.toLocaleString("en-US")} (${t.name})`);
+  return `${count} ${tiers.length === 1 ? "package" : "packages"}${each}, starting at ${and(prices)}.`;
+}
+
 export async function buildLlmsTxt(): Promise<string> {
-  const [{ contact, identity, seo }, pages] = await Promise.all([
+  const [{ contact, identity, seo }, { hero }, faq, pricing, pages] = await Promise.all([
     getSettings("en"),
+    getHomePage("en"),
+    getFaqPage("en"),
+    getPricingPage("en"),
     routes().then((all) =>
       Promise.all(all.map(async (r) => ({ path: r.path, doc: await r.load() }))),
     ),
@@ -22,6 +58,15 @@ export async function buildLlmsTxt(): Promise<string> {
     "",
     `> ${seo.llmsSummary}`,
     "",
+    "## Facts",
+    "",
+    `- ${faqSentence(faq, "free-visit", 0)}`,
+    `- ${packagesLine(pricing)}`,
+    `- Area: ${contact.locality}`,
+    `- Hours: ${formatHours(contact.hours)}`,
+    `- ${faqSentence(faq, "new-company", 1)}`,
+    // The hero's proofs that carry a figure: the rating and the projects.
+    ...hero.proof.filter((p) => /\d/.test(p)).map((p) => `- ${p}`),
     `- Dubai trade licence: ${identity.tradeLicence}`,
     `- SIRA licence (Security Industry Regulatory Agency): ${identity.siraLicence}`,
     `- Phone and WhatsApp: ${contact.phoneE164}`,
