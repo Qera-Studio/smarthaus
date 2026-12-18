@@ -72,7 +72,9 @@ export const WHEEL_RISE_PX = 8;
  *
  * Back on 2026-12-14 (Shivanshu; removed 2026-12-12): a line under the
  * current tab's icon and name fills from the start edge over
- * `--hardware-interval` (5s), and its `animationend` moves to the next slide.
+ * `--hardware-interval` (5s), and each turn of it, `animationiteration`, moves
+ * to the next slide. A loop rather than one run that ends: it is the resting
+ * state of a carousel that moves by itself, not an entrance that finishes.
  * Only the current tab shows its name; the others are icons. No setInterval:
  * holding it is `animation-play-state: paused`, set by the pause button or an
  * off-screen section here and by keyboard focus in the stylesheet. The line
@@ -306,7 +308,7 @@ export function HardwareStage({ items }: Props) {
                     className={styles.progress}
                     data-running={running}
                     aria-hidden="true"
-                    onAnimationEnd={() => step(1)}
+                    onAnimationIteration={() => step(1)}
                   />
                 ) : null}
               </button>

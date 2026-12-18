@@ -509,14 +509,34 @@ test.describe("the hand on the strip", () => {
     const box = (await strip(page).boundingBox())!;
     const y = box.y + box.height * 0.2;
     const before = await firstX(page);
-    await page.mouse.move(box.x + 600, y);
-    await page.mouse.down();
-    // 100px at about a pixel every 2ms, let go while still moving.
-    for (let x = 590; x >= 500; x -= 10) {
-      await page.mouse.move(box.x + x, y);
-      await page.waitForTimeout(16);
+    // 100px, 10px every 16ms, let go 16ms after the last move, each event's
+    // time set through CDP. Playwright's mouse waits for the page to take each
+    // move, so on a busy runner the release came more than FLING_WINDOW_MS
+    // after the last one and read, rightly, as a hand that rested (PR #92's
+    // CI, 2026-12-18). The strip reads the hand's speed from event.timeStamp.
+    const cdp = await page.context().newCDPSession(page);
+    const start = Date.now() / 1000;
+    const hand = (
+      type: "mouseMoved" | "mousePressed" | "mouseReleased",
+      x: number,
+      ms: number,
+      buttons: number,
+    ) =>
+      cdp.send("Input.dispatchMouseEvent", {
+        type,
+        x: box.x + x,
+        y,
+        button: "left",
+        buttons,
+        clickCount: 1,
+        timestamp: start + ms / 1000,
+      });
+    await hand("mouseMoved", 600, 0, 0);
+    await hand("mousePressed", 600, 16, 1);
+    for (let step = 1; step <= 10; step += 1) {
+      await hand("mouseMoved", 600 - step * 10, 16 + step * 16, 1);
     }
-    await page.mouse.up();
+    await hand("mouseReleased", 500, 16 + 11 * 16, 0);
     await expect(strip(page)).toHaveAttribute("data-gliding", "");
     await expect(strip(page)).not.toHaveAttribute("data-gliding");
     const moved = before - (await firstX(page));
@@ -823,14 +843,26 @@ test.describe("a mouse leaving a card", () => {
     const marked = strip(page).locator("li[data-hover]");
     await expect(marked.locator("[data-tag]")).toHaveCSS("opacity", "1");
     const card = (await marked.elementHandle())!;
-    const at = () =>
-      card.evaluate((el) => {
-        const c = el.getBoundingClientRect();
-        const t = el.querySelector("[data-tag]")!.getBoundingClientRect();
-        return { x: t.x - c.x, y: t.y - c.y };
-      });
-    const before = await at();
+    // Where the pointer left it, read in the page as the pointer leaves the
+    // card. Read before the move, it went stale: the drift, eased to a crawl
+    // and not stopped, carries the card under the still pointer, and the tag
+    // keeps to the pointer until it leaves (PR #92's CI, 2026-12-18: 3.49px).
+    await card.evaluate((el) =>
+      el.addEventListener(
+        "pointerleave",
+        () => {
+          const c = el.getBoundingClientRect();
+          const t = el.querySelector("[data-tag]")!.getBoundingClientRect();
+          el.setAttribute("data-left-at", JSON.stringify({ x: t.x - c.x, y: t.y - c.y }));
+        },
+        { once: true },
+      ),
+    );
     await page.mouse.move(x, box.y - 40);
+    const before = JSON.parse((await card.getAttribute("data-left-at"))!) as {
+      x: number;
+      y: number;
+    };
     // Every frame of the fade, in the card's own terms, since the drift
     // carries the card.
     const frames = await card.evaluate(

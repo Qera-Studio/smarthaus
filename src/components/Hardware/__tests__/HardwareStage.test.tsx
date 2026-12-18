@@ -679,11 +679,19 @@ describe("HardwareStage", () => {
       expect(progress()).toHaveAttribute("data-running", "false");
     });
 
-    it("moves to the next slide when its line finishes, travelling as next", () => {
+    it("moves to the next slide when its line comes round, travelling as next", () => {
       render(<HardwareStage items={ITEMS} />);
-      fireEvent.animationEnd(progress()!);
+      fireEvent.animationIteration(progress()!);
       expect(selected()).toBe(1);
       expect(root()).toHaveAttribute("data-direction", "next");
+    });
+
+    it("moves on at each turn of the line, never at an end, which a loop never reaches", () => {
+      render(<HardwareStage items={ITEMS} />);
+      fireEvent.animationEnd(progress()!);
+      expect(selected()).toBe(0);
+      fireEvent.animationIteration(progress()!);
+      expect(selected()).toBe(1);
     });
 
     it("wraps from the last slide to the first, still travelling as next", () => {
@@ -691,7 +699,7 @@ describe("HardwareStage", () => {
       // run the wrap backwards.
       render(<HardwareStage items={ITEMS} />);
       fireEvent.click(tab("Curtains"));
-      fireEvent.animationEnd(progress()!);
+      fireEvent.animationIteration(progress()!);
       expect(selected()).toBe(0);
       expect(root()).toHaveAttribute("data-direction", "next");
     });
@@ -699,7 +707,7 @@ describe("HardwareStage", () => {
     it("never moves focus as it advances, and announces nothing", () => {
       const { container } = render(<HardwareStage items={ITEMS} />);
       tab("Cameras").focus();
-      fireEvent.animationEnd(progress()!);
+      fireEvent.animationIteration(progress()!);
       expect(tab("Cameras")).toHaveFocus();
       expect(container.querySelector("[aria-live]")).toBeNull();
     });
@@ -707,7 +715,7 @@ describe("HardwareStage", () => {
     it("starts a fresh line for each slide", () => {
       render(<HardwareStage items={ITEMS} />);
       const first = progress();
-      fireEvent.animationEnd(first!);
+      fireEvent.animationIteration(first!);
       expect(progress()).not.toBe(first);
     });
 

@@ -42,6 +42,13 @@ describe("the timer", () => {
     expect(css).toMatch(/@keyframes hardware-progress/);
   });
 
+  // A loop, so it is the carousel's resting state rather than an entrance:
+  // e2e's axe check waits out animations that end on the clock (2026-12-18).
+  test("loops, one fill a slide, and never holds a finished line", () => {
+    expect(rule(".progress")).toMatch(/animation-iteration-count:\s*infinite/);
+    expect(rule(".progress")).not.toMatch(/animation-fill-mode/);
+  });
+
   test("is a straight line under the icon and name, filling from the start edge", () => {
     const line = rule(".progress");
     expect(line).toMatch(/position:\s*absolute/);
