@@ -16,6 +16,7 @@
     "prepare": "husky",
     "test:coverage": "jest --ci --coverage",
     "test:ratio": "node scripts/test-ratio.mjs",
+    "notices": "node scripts/third-party-notices.mjs",
     "coverage:gate": "node scripts/coverage-gate.mjs",
     "coverage:raise": "node scripts/coverage-gate.mjs --update",
     "cf:build": "opennextjs-cloudflare build",
