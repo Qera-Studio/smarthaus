@@ -38,22 +38,14 @@ describe("Pricing", () => {
   });
 
   /**
-   * Shown from 2026-11-19 (Shivanshu); until then the site disclosed none
-   * (2026-11-04). Starting prices, so each says so before its figure.
+   * The amount shows only on /packages' cards (Shivanshu, 2026-12-19,
+   * checklist 147), where src/app/__tests__/pricing-page.test.tsx pins it;
+   * the section's button goes there.
    */
-  it("prints each package's starting price, as the deck does", async () => {
-    await renderServer(<Pricing />);
-    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
-    // \s also matches the no-break space Intl puts after the currency code.
-    const prices = cards.map((card) =>
-      within(card).getByText("Starting from").parentElement?.textContent?.replace(/\s/g, " "),
-    );
-    expect(prices).toEqual([
-      "Starting from AED 16,000",
-      "Starting from AED 25,000",
-      "Starting from AED 42,000",
-      "Starting from AED 68,000",
-    ]);
+  it("prints no price on the homepage's cards", async () => {
+    const { container } = await renderServer(<Pricing />);
+    expect(screen.queryByText("Starting from")).toBeNull();
+    expect(container.textContent).not.toMatch(/AED|\d{2},\d{3}/);
   });
 
   it("formats a price as whole dirhams with grouping, never with fils", () => {
@@ -163,11 +155,23 @@ describe("Pricing", () => {
 describe("the cards' stylesheet", () => {
   const scss = readFileSync(join(__dirname, "../../PricingTiers/PricingTiers.module.scss"), "utf8");
 
-  it("centres every card's text, the one exception to the start (Shivanshu, 2026-12-15)", () => {
+  it("centres every card's text on /packages, the one exception to the start (Shivanshu, 2026-12-15)", () => {
     expect(scss).toMatch(/\.tier \{\s*position: relative;\s*text-align: center;/);
     expect(scss).toMatch(/\.price \{[^}]*justify-items: center;/);
     // The tick stays beside its line, the pair centred.
     expect(scss).toMatch(/grid-template-columns: auto auto;\s*justify-content: center;/);
+  });
+
+  it("sets the homepage's cards at the start (Shivanshu, 2026-12-19)", () => {
+    const home = scss.slice(scss.indexOf("  .home {"));
+    expect(home).toMatch(/\.tier \{\s*text-align: start;/);
+    expect(home).toMatch(/\.includes li \{\s*justify-content: start;/);
+  });
+
+  it("marks the homepage's list, and only it, for those rules", async () => {
+    await renderServer(<Pricing />);
+    const list = screen.getAllByRole("list").find((ul) => ul.querySelector("[data-tone]"))!;
+    expect(list.className).toMatch(/\bhome\b/);
   });
 
   it("grounds Elevate in the standards section's picture, turned for a tall card", () => {

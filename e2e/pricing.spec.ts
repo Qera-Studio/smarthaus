@@ -41,20 +41,30 @@ test("shows four packages with no button of their own, and one to /packages", as
 });
 
 /**
- * Shown from 2026-11-19 (Shivanshu), reversing "no prices" of 2026-11-04: the
- * deck's four starting prices, each said to be a starting price.
+ * The amount shows only on /packages' cards (Shivanshu, 2026-12-19, checklist
+ * 147; shown here from 2026-11-19), where e2e/pricing-page.spec.ts reads it.
  */
-test("prints each package's starting price, and no other figure in dirhams", async ({ page }) => {
-  const prices = await pricing(page)
-    .getByText(/^AED\s[\d,]+$/)
-    .allTextContents();
-  expect(prices.map((p) => p.replace(/\s/g, " "))).toEqual([
-    "AED 16,000",
-    "AED 25,000",
-    "AED 42,000",
-    "AED 68,000",
-  ]);
-  await expect(pricing(page).getByText("Starting from", { exact: true })).toHaveCount(4);
+test("prints no price on the cards: the amounts are on /packages", async ({ page }) => {
+  await expect(pricing(page).getByText("Starting from", { exact: true })).toHaveCount(0);
+  expect(await pricing(page).textContent()).not.toMatch(/AED|\d{2},\d{3}/);
+});
+
+// The cards read from the start, as every homepage section does; /packages
+// keeps them centred (Shivanshu, 2026-12-19, checklist 146).
+test("sets every card's text at the start, its ticks beside their lines", async ({ page }) => {
+  const cards = pricing(page).locator("[data-tone]");
+  await expect(cards).toHaveCount(4);
+  for (const card of await cards.all()) {
+    await expect(card).toHaveCSS("text-align", /^(start|left)$/);
+    const [name, line] = await Promise.all([
+      card.getByRole("heading").boundingBox(),
+      card.locator("ul li").first().boundingBox(),
+    ]);
+    const box = (await card.boundingBox())!;
+    // The name and the first line both begin at the card's padding, not its middle.
+    expect(name!.x - box.x).toBeLessThan(30);
+    expect(line!.x - box.x).toBeLessThan(30);
+  }
 });
 
 /**

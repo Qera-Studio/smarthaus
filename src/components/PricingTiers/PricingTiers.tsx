@@ -35,11 +35,17 @@ export const CARD_LINES = 6;
  */
 export async function PricingTiers({
   headingLevel,
-  buttons = true,
+  home = false,
 }: {
   headingLevel: "h2" | "h3";
-  /** Off on the homepage, which had eight site-visit buttons (2026-12-12). */
-  buttons?: boolean;
+  /**
+   * The homepage's cards: no button, since it had eight site-visit buttons
+   * (2026-12-12); no price, which only /packages' cards show; and their text
+   * at the start, as every section there sets it, where /packages keeps them
+   * centred (Shivanshu, 2026-12-19, checklist 146 and 147). The section's own
+   * button goes to /packages.
+   */
+  home?: boolean;
 }) {
   const [{ tiers, tierCta, includes, priceLabel }, locale] = await Promise.all([
     getPricingPage(),
@@ -49,7 +55,7 @@ export async function PricingTiers({
   const Heading = headingLevel;
 
   return (
-    <ul className={styles.tiers}>
+    <ul className={home ? `${styles.tiers} ${styles.home}` : styles.tiers}>
       {tiers.map((tier) => (
         // data-ground on the two dark cards only, brown-950 and the standards
         // ground, where the default brown-900 cursor dot is invisible. See globals.scss. It
@@ -65,12 +71,14 @@ export async function PricingTiers({
           <Heading className={styles.tierName}>{tier.name}</Heading>
           <p className={styles.tierTagline}>{tier.tagline}</p>
           <p className={styles.tierDescription}>{tier.description}</p>
-          <p className={styles.price}>
-            <span className={styles.priceLabel}>{priceLabel}</span>{" "}
-            <span className={styles.priceAmount}>{formatPrice(tier.price)}</span>
-          </p>
+          {!home && (
+            <p className={styles.price}>
+              <span className={styles.priceLabel}>{priceLabel}</span>{" "}
+              <span className={styles.priceAmount}>{formatPrice(tier.price)}</span>
+            </p>
+          )}
 
-          {buttons && (
+          {!home && (
             <div className={styles.tierCta}>
               {/* Every package goes to the same form: the enquiry is the only
                   conversion event on the site, and a package is not a checkout. */}

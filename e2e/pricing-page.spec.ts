@@ -217,7 +217,29 @@ test("holds the Elevate card's copy to its contrast on the standards ground", as
   }
 });
 
-// Centred, the one exception to the start (Shivanshu, 2026-12-15).
+/**
+ * The deck's four starting prices, each said to be one (shown from 2026-11-19,
+ * Shivanshu). Only here since 2026-12-19: the homepage's cards show none
+ * (checklist 147, e2e/pricing.spec.ts).
+ */
+test("prints each package's starting price on its card", async ({ page }) => {
+  const prices = await page
+    .locator("[data-tone]")
+    .getByText(/^AED\s[\d,]+$/)
+    .allTextContents();
+  expect(prices.map((p) => p.replace(/\s/g, " "))).toEqual([
+    "AED 16,000",
+    "AED 25,000",
+    "AED 42,000",
+    "AED 68,000",
+  ]);
+  await expect(page.locator("[data-tone]").getByText("Starting from", { exact: true })).toHaveCount(
+    4,
+  );
+});
+
+// Centred here, the one exception to the start (Shivanshu, 2026-12-15); the
+// homepage's cards start (2026-12-19, e2e/pricing.spec.ts).
 test("centres every card's lines", async ({ page }) => {
   for (const card of await page.locator("[data-tone]").all()) {
     const offsets = await card.evaluate((el) => {

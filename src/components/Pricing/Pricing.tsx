@@ -51,7 +51,7 @@ export async function Pricing() {
         </p>
       </div>
 
-      <PricingTiers headingLevel="h3" buttons={false} />
+      <PricingTiers headingLevel="h3" home />
 
       <div className={styles.compare} data-reveal="">
         <Button href="/packages">{pricing.compareCta}</Button>

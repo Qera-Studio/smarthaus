@@ -26,6 +26,35 @@ describe("the pricing page", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(2);
   });
 
+  /**
+   * Shown from 2026-11-19 (Shivanshu); until then the site disclosed none
+   * (2026-11-04). Starting prices, so each says so before its figure. Only
+   * here since 2026-12-19: the homepage's cards show none (checklist 147).
+   */
+  it("prints each package's starting price on its card, as the deck does", async () => {
+    await renderServer(<PricingPage />);
+    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
+    // \s also matches the no-break space Intl puts after the currency code.
+    const prices = cards.map((card) =>
+      within(card).getByText("Starting from").parentElement?.textContent?.replace(/\s/g, " "),
+    );
+    expect(prices).toEqual([
+      "Starting from AED 16,000",
+      "Starting from AED 25,000",
+      "Starting from AED 42,000",
+      "Starting from AED 68,000",
+    ]);
+  });
+
+  it("keeps each card's site-visit button and its centred text", async () => {
+    await renderServer(<PricingPage />);
+    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
+    for (const card of cards)
+      expect(within(card).getByRole("link")).toHaveAttribute("href", "/contact");
+    const list = cards[0]!.parentElement!;
+    expect(list.className).not.toMatch(/\bhome\b/);
+  });
+
   it("says the price is a starting point, fixed after a site survey", async () => {
     await renderServer(<PricingPage />);
     expect(screen.getByText(/The final price is fixed after a site survey/)).toBeInTheDocument();
