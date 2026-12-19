@@ -429,8 +429,6 @@ export type SolutionPage = {
   worksWith: {
     heading: string;
     subtext: string;
-    /** This solution in one line, for its own card when the middle is picked. */
-    line: string;
     /** One to MAX_PAIRS, top to bottom. */
     pairs: WorksWithPair[];
   };

@@ -443,9 +443,7 @@ test.describe("works with: the dark section", () => {
 
   test("gives the page's own solution no card, and opens on the first pair", async ({ page }) => {
     await expectHydrated(page);
-    const own = SOLUTION_PAGES.cameras!.worksWith;
     await expect(section(page).locator('[data-panel="cameras"]')).toHaveCount(0);
-    await expect(section(page)).not.toContainText(own.line);
     await expect(section(page).locator("[data-shown]")).toHaveAttribute("data-panel", "smart-lock");
   });
 });

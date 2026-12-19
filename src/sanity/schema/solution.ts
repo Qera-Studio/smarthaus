@@ -110,7 +110,6 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
   obj("worksWith", "Works with", [
     str("heading", "Heading"),
     txt("subtext", "The line under it"),
-    str("line", "This solution in one line, shown when it is picked"),
     list(
       "pairs",
       `Pairs (1 to ${MAX_PAIRS}), each delivered on a client's job`,

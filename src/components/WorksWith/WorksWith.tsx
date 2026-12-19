@@ -42,8 +42,7 @@ export async function WorksWith({ slug }: { slug: string }) {
         <p className={styles.subtext}>{subtext}</p>
       </div>
 
-      {/* No card for this page's own solution, so its "line" field is not
-          shown (Shivanshu, 2026-12-19); it stays in Sanity for now. */}
+      {/* No card for this page's own solution (Shivanshu, 2026-12-19). */}
       <Wiring centre={{ id: slug, name: name(slug) }} nodes={nodes} />
 
       <ul className="visually-hidden">

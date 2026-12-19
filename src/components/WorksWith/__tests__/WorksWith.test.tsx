@@ -54,11 +54,10 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
     expect(section()).toHaveAttribute("data-ground", "dark");
   });
 
-  // Shivanshu, 2026-12-19: only the pairs have cards; the page's own line is not shown.
-  it("gives the page's own solution no card, and shows its own line nowhere", async () => {
+  // Shivanshu, 2026-12-19: only the pairs have cards.
+  it("gives the page's own solution no card", async () => {
     await draw(slug);
     expect(section().querySelector(`[data-panel="${slug}"]`)).toBeNull();
-    expect(section()).not.toHaveTextContent(worksWith.line);
   });
 
   it("puts the page's own solution in the middle, by its name in the menu", async () => {
