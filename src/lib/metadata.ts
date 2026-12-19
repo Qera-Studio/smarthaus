@@ -62,6 +62,8 @@ export const NOINDEX_ROBOTS = { index: false, follow: true } as const;
 export const TITLE_RANGE = [30, 60] as const;
 export const DESCRIPTION_RANGE = [120, 160] as const;
 
+type ShareImage = { src: string; alt: string; focusY?: number };
+
 export type PageMetadataInput = {
   /** Site-relative path, "/" or "/contact". The canonical and og:url. */
   path: string;
@@ -78,8 +80,10 @@ export type PageMetadataInput = {
    * The page's own share picture, in place of the site's two cards: an
    * article's main picture. A Sanity CDN address, which only the crawler of
    * the site it is shared on ever requests, never a visitor's browser.
+   * `focusY`, from 0 at the top to 1 at the foot, is where the card is cut
+   * from a tall picture; without it, the middle.
    */
-  image?: { src: string; alt: string };
+  image?: ShareImage;
   /** Set on an article: the card says so, with its date and author. */
   article?: { published: string; modified?: string; author: string };
   /** The page's language: its address, and the other language's beside it. */
@@ -95,8 +99,11 @@ export type PageMetadataInput = {
  */
 export function shareImage(
   picture: Pick<Picture, "src" | "alt" | "stock"> | undefined,
-): { image: { src: string; alt: string } } | Record<string, never> {
-  return picture && !picture.stock ? { image: { src: picture.src, alt: picture.alt } } : {};
+  focusY?: number,
+): { image: ShareImage } | Record<string, never> {
+  if (!picture || picture.stock) return {};
+  const { src, alt } = picture;
+  return { image: { src, alt, ...(focusY === undefined ? {} : { focusY }) } };
 }
 
 /** A share card's size, which Sanity's image pipeline crops the picture to. */
@@ -115,10 +122,12 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
     throw new Error(`pageMetadata: "${path}" is not a clean site-relative path`);
   }
   const title = fullTitle(input);
+  const focusY = input.image?.focusY;
+  const crop = focusY === undefined ? "" : `&crop=focalpoint&fp-x=0.5&fp-y=${focusY}`;
   const images = input.image
     ? [
         {
-          url: `${input.image.src}?w=${CARD.width}&h=${CARD.height}&fit=crop&auto=format`,
+          url: `${input.image.src}?w=${CARD.width}&h=${CARD.height}&fit=crop${crop}&auto=format`,
           ...CARD,
           alt: input.image.alt,
         },

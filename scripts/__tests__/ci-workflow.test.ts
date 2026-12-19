@@ -425,7 +425,7 @@ describe("the workers job (2.1.0 runs on Cloudflare)", () => {
 
   it("checks /_next/image's headers, and refuses a Sanity picture with a query string", () => {
     expect(job("workers")).toContain(
-      'want "/_next/image?url=%2Fcontact-location.jpg&w=640&q=75" x-content-type-options nosniff',
+      'want "/_next/image?url=%2Fcontact-dubai-skyline.jpg&w=640&q=75" x-content-type-options nosniff',
     );
     expect(job("workers")).toContain('check "/_next/image?url=$sanity&w=640&q=75" 200');
     expect(job("workers")).toContain('check "/_next/image?url=$sanity%3Fw%3D11&w=640&q=75" 400');

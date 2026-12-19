@@ -153,9 +153,10 @@ describe("every page's metadata", () => {
           languages: { en: route, ar: localePath(route, "ar"), "x-default": route },
         });
         // Every page shares the site's two cards, except an article (since
-        // 2026-11-14) and a solution page (since its menu picture stopped
-        // being stock, 2026-12-13), each shared with its own picture.
-        const images = /^\/(blog|solutions)\//.test(route)
+        // 2026-11-14), a solution page (since its menu picture stopped being
+        // stock, 2026-12-13) and About and Contact (since theirs did,
+        // 2026-12-19), each shared with its own picture.
+        const images = /^\/(blog|solutions)\/|^\/(about|contact)$/.test(route)
           ? [expect.objectContaining({ width: 1200, height: 630 })]
           : OG_IMAGES;
         expect(metadata.openGraph).toMatchObject({ url: own, images });
@@ -200,6 +201,15 @@ describe("an article's metadata", () => {
     expect(meta.twitter).toMatchObject({ images: [card] });
   });
 
+  it("crops to the height a page names, so a tall picture keeps its subject", () => {
+    const image = { ...article.image, focusY: 0.34 };
+    const meta = pageMetadata({ ...article, image });
+    const [card] = meta.openGraph!.images as { url: string }[];
+    expect(card!.url).toBe(
+      "https://cdn.sanity.io/images/p/d/abc-1000x562.png?w=1200&h=630&fit=crop&crop=focalpoint&fp-x=0.5&fp-y=0.34&auto=format",
+    );
+  });
+
   it("leaves every other page a website with the site's cards", () => {
     const meta = pageMetadata(ok);
     expect(meta.openGraph).toMatchObject({ type: "website", images: OG_IMAGES });
@@ -216,6 +226,12 @@ describe("a page's own share card", () => {
     // page keeps the site's own cards.
     expect(shareImage({ ...ours, stock: true })).toEqual({});
     expect(shareImage(undefined)).toEqual({});
+  });
+
+  it("carries the height to crop at, when a page names one", () => {
+    const ours = { src: "https://cdn.sanity.io/images/p/d/skyline.jpg", alt: "A skyline" };
+    expect(shareImage(ours, 0.34)).toEqual({ image: { ...ours, focusY: 0.34 } });
+    expect(shareImage({ ...ours, stock: true }, 0.34)).toEqual({});
   });
 });
 

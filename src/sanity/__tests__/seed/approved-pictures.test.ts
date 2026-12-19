@@ -1,7 +1,9 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { ABOUT_PAGE } from "../../../../sanity/seed/about-page";
 import { POSTS } from "../../../../sanity/seed/blog";
+import { CONTACT_PAGE } from "../../../../sanity/seed/contact-page";
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
@@ -9,10 +11,11 @@ import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 /**
  * The client's approved AI images (Shivanshu, 2026-12-13; AGENTS.md,
  * Photography constraint): the hero strip, the hardware carousel, the
- * Solutions menu, the solution features and the Process sheets, and the
- * articles' pictures, inside them too. They arrived
- * as 6 to 9MB PNGs and were converted once to JPEG; this holds a later
- * replacement to the same budget, so a raw export cannot slip back in.
+ * Solutions menu, the solution features and the Process sheets, the
+ * articles' pictures, inside them too, and About's and Contact's own
+ * (2026-12-19). They arrived as 6 to 113MB PNGs and were converted once to
+ * JPEG; this holds a later replacement to the same budget, so a raw export
+ * cannot slip back in.
  */
 const APPROVED = [
   ...HOME_PAGE.hero.cards.map((card) => card.image),
@@ -24,6 +27,8 @@ const APPROVED = [
     post.image,
     ...post.body.flatMap((node) => (node._type === "articleImage" ? [node.image] : [])),
   ]).filter((picture) => !picture.stock),
+  ABOUT_PAGE.missionImage,
+  CONTACT_PAGE.locationPhoto,
 ];
 
 const file = (src: string) => join(process.cwd(), "public", src);
@@ -34,8 +39,8 @@ const MAX_BYTES = 700_000;
 const MAX_EDGE = 2560;
 
 describe("the approved pictures", () => {
-  it("are the forty-seven placed on 2026-12-13 and the cost article's three of 2026-12-19", () => {
-    expect(APPROVED).toHaveLength(50);
+  it("are the forty-seven of 2026-12-13, and the cost article's three, About's and Contact's of 2026-12-19", () => {
+    expect(APPROVED).toHaveLength(52);
   });
 
   it("use no file twice", () => {

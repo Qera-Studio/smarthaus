@@ -10,7 +10,7 @@ import { HomeEnquiry } from "../../../components/HomeEnquiry";
 import { Button } from "../../../components/Button";
 import { ui } from "../../../content/ui";
 import { JsonLd, pageGraph } from "../../../components/Schema";
-import { pageMetadata, seoInput } from "../../../lib/metadata";
+import { pageMetadata, seoInput, shareImage } from "../../../lib/metadata";
 import { altFor } from "../../../lib/picture-alt";
 import { getAboutPage, getHomePage } from "../../../sanity/content";
 import type { Statement } from "../../../sanity/types";
@@ -19,8 +19,11 @@ import { requestLocale } from "../../../lib/request-locale";
 const PATH = "/about";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { seo } = await getAboutPage();
-  return pageMetadata(seoInput(PATH, seo, await requestLocale()));
+  const { seo, missionImage } = await getAboutPage();
+  return pageMetadata({
+    ...seoInput(PATH, seo, await requestLocale()),
+    ...shareImage(missionImage),
+  });
 }
 
 /**

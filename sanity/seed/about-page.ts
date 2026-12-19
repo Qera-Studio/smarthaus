@@ -7,8 +7,8 @@
 // equipment in the house; no quote without a visit; the visit is a technician
 // and a technical lead for about 90 minutes, and the price after it is fixed
 // and itemised. A line that stops being true comes out before it comes out of
-// the business. Both photographs were chosen as final by Shivanshu; whether
-// they are licensed for commercial use is still open. The towers came out on
+// the business. The mission picture is an AI image of Shivanshu's own
+// (2026-12-19), in place of the last stock one. The towers came out on
 // 2026-12-12, when the page stopped opening on "About Us".
 import type { AboutPage } from "../../src/sanity/types";
 
@@ -59,10 +59,10 @@ export const ABOUT_PAGE: AboutPage = {
     },
   ],
   missionImage: {
-    src: "/about/mission_Img.png",
-    width: 1200,
-    height: 900,
-    alt: "A meeting room high in a tower, its curved glass wall looking out over a city at dusk",
+    src: "/about/mission-meeting-room.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "A meeting room high above the city at dusk, with rolled floor plans and stone and wood samples on its long walnut table",
   },
   missionHeading: "Mission",
   mission: {
