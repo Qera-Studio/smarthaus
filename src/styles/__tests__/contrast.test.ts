@@ -194,3 +194,55 @@ describe("the footer's chips, socials and assistants alike (3:1, WCAG 1.4.11)", 
     expect(lit).toMatch(/\bcolor: var\(--color-bg-inverse-strong\);/);
   });
 });
+
+describe("the solution pages' features on the black, and the boxes that grow over the cards (4.5:1)", () => {
+  // Shivanshu, 2026-12-19: the features join the Works With band's black,
+  // the box that asks for a visit stands apart on brown-800, and a box grows
+  // over a card under a pointer, linen on the features and brown-900 on the
+  // process. Every pair a visitor reads, from the palette.
+  const solution = readFileSync(
+    join(process.cwd(), "src/components/Solution/Solution.module.scss"),
+    "utf8",
+  );
+  const step = (name: string) => brown[/var\(--brown-(\d+)\)/.exec(name)![1]!]!;
+  const declared = (selector: string, property: string) => {
+    const block = solution.slice(solution.lastIndexOf(`${selector} {`));
+    return new RegExp(`\\n\\s*${property}: (var\\(--brown-\\d+\\));`).exec(
+      block.slice(0, block.indexOf("}")),
+    )![1]!;
+  };
+
+  it("a feature's words and icon, linen on the black, at 16.6:1", () => {
+    expect(declared("  .feature", "background-color")).toBe("var(--brown-950)");
+    expect(token("--color-text-inverse")).toBe(brown["100"]);
+    expect(ratio(brown["100"]!, step(declared("  .feature", "background-color")))).toBeGreaterThan(
+      16.5,
+    );
+  });
+
+  it("the standfirst on the black, at 12.1:1", () => {
+    expect(ratio(step(declared("    .standfirst", "color")), brown["950"]!)).toBeGreaterThan(12);
+  });
+
+  it("the box that asks for a visit: its words on brown-800, at 12.7:1", () => {
+    const ground = step(declared("  .slab", "background-color"));
+    expect(ground).toBe(brown["800"]);
+    expect(ratio(step(declared("  .slab", "color")), ground)).toBeGreaterThan(12);
+  });
+
+  it("stands apart from the black: brown-800 is lighter than brown-950", () => {
+    expect(luminance(brown["800"]!)).toBeGreaterThan(luminance(brown["950"]!));
+  });
+
+  it("a feature's words on the linen box a pointer grows, at 15.6:1", () => {
+    const box = step(declared("    .feature::before", "background-color"));
+    const ink = step(declared("    .feature:hover", "color"));
+    expect(ratio(ink, box)).toBeGreaterThan(15.5);
+  });
+
+  it("a process card's words on the brown-900 box a pointer grows, at 15.6:1", () => {
+    const box = step(declared("    .step::before", "background-color"));
+    expect(box).toBe(brown["900"]);
+    expect(ratio(brown["100"]!, box)).toBeGreaterThan(15.5);
+  });
+});

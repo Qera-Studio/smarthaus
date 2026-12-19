@@ -7,7 +7,9 @@ import {
   expectNoHorizontalOverflow,
   withConsentDecided,
 } from "./checks";
-import { expect, test, type Page } from "./fixtures";
+import { expect, test, type Locator, type Page } from "./fixtures";
+import { altFor } from "../src/lib/picture-alt";
+import DRAWINGS from "../src/components/Solution/drawings.json";
 import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../sanity/seed/solutions";
 
@@ -27,6 +29,10 @@ const FEATURES = 'section[aria-labelledby="solution-features"]';
 const PROCESS = 'section[aria-labelledby="solution-process"]';
 
 const header = (page: Page) => page.locator("header");
+// The box that asks for a visit, by its button: on the black since 2026-12-19
+// it needs no data-ground of its own.
+const slabOf = (page: Page) =>
+  page.locator(FEATURES).getByRole("link", { name: "Book a site visit" }).locator("..");
 const zone = (page: Page) => header(page).locator("[data-menu-zone]");
 const trigger = (page: Page) => zone(page).locator("> button");
 const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
@@ -130,13 +136,11 @@ for (const [slug, solution] of Object.entries(SOLUTION_PAGES)) {
         .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
         .toBeGreaterThan(0);
       await expect(
-        page
-          .locator(`${FEATURES} [data-ground=dark]`)
-          .getByRole("link", { name: "Book a site visit" }),
+        page.locator(FEATURES).getByRole("link", { name: "Book a site visit" }),
       ).toHaveAttribute("href", "/contact");
     });
 
-    test("shows its process: three steps, each under a drawing whose layers all load", async ({
+    test("shows its process: three steps, each under its own drawing, drawn in the page", async ({
       page,
     }) => {
       await page.goto(path);
@@ -144,16 +148,14 @@ for (const [slug, solution] of Object.entries(SOLUTION_PAGES)) {
       await expect(page.locator(`${PROCESS} li h3`)).toHaveText(
         solution.process.steps.map((step) => step.title),
       );
-      await expect(page.locator(`${PROCESS} li img:not([aria-hidden])`)).toHaveCount(3);
-      // The three drawings in their eight layers (2026-12-19).
-      const drawings = page.locator(`${PROCESS} li img`);
-      await expect(drawings).toHaveCount(8);
-      // Lazy: go to each, then wait for it to decode.
+      // Inline since 2026-12-19, so their parts can move: nothing to fetch.
+      const drawings = page.locator(`${PROCESS} li [role=img]`);
+      await expect(drawings).toHaveCount(3);
+      await expect(page.locator(`${PROCESS} img`)).toHaveCount(0);
       for (const drawing of await drawings.all()) {
         await drawing.scrollIntoViewIfNeeded();
-        await expect
-          .poll(() => drawing.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
-          .toBeGreaterThan(0);
+        await expect(drawing.locator("svg")).toBeVisible();
+        expect((await drawing.locator("svg").boundingBox())!.height).toBeGreaterThan(100);
       }
     });
 
@@ -372,10 +374,8 @@ test.describe("its layout, from lg", () => {
     near(slab.y, 1 + 2 * row);
     near(slab.w, 2 * column - 1);
     near(slab.h, row - 1);
-    await expect(page.locator(`${FEATURES} [data-ground=dark]`)).toHaveCSS(
-      "background-color",
-      "rgb(10, 8, 7)",
-    );
+    // Brown-800, apart from the features' black since 2026-12-19.
+    await expect(slabOf(page)).toHaveCSS("background-color", "rgb(43, 36, 29)");
   });
 
   test("keeps each box about as tall as it is wide, as the design's are", async ({ page }) => {
@@ -395,7 +395,7 @@ test.describe("its layout, from lg", () => {
   test("sets a feature 20px over 16px, the dark box's line 20px", async ({ page }) => {
     await expect(page.locator(`${FEATURES} h3`).first()).toHaveCSS("font-size", "20px");
     await expect(page.locator(`${FEATURES} h3 + p`).first()).toHaveCSS("font-size", "16px");
-    await expect(page.locator(`${FEATURES} [data-ground=dark] p`)).toHaveCSS("font-size", "20px");
+    await expect(slabOf(page).locator("p")).toHaveCSS("font-size", "20px");
     await expect(page.locator(`${FEATURES} h2`)).toHaveCSS("font-size", "40px");
   });
 
@@ -403,7 +403,7 @@ test.describe("its layout, from lg", () => {
   test("puts the dark box's line at its top left and the button at its bottom right", async ({
     page,
   }) => {
-    const slab = page.locator(`${FEATURES} [data-ground=dark]`);
+    const slab = slabOf(page);
     const box = (await slab.boundingBox())!;
     const line = (await slab.locator("p").boundingBox())!;
     const button = (await slab.getByRole("link", { name: "Book a site visit" }).boundingBox())!;
@@ -448,7 +448,7 @@ test.describe("its layout, from lg", () => {
     const cards = await page.locator(`${PROCESS} li`).evaluateAll((items) =>
       items.map((item) => {
         const box = item.getBoundingClientRect();
-        const drawing = item.querySelector("img")!.getBoundingClientRect();
+        const drawing = item.querySelector("[role=img]")!.getBoundingClientRect();
         const words = item.lastElementChild!.getBoundingClientRect();
         return { foot: box.bottom, drawn: drawing.bottom, top: words.top, end: words.bottom };
       }),
@@ -461,7 +461,7 @@ test.describe("its layout, from lg", () => {
   test("draws each drawing large and centred at the card's head", async ({ page }) => {
     for (const card of await page.locator(`${PROCESS} li`).all()) {
       const box = (await card.boundingBox())!;
-      const drawing = (await card.locator("img").first().boundingBox())!;
+      const drawing = (await card.locator("[role=img]").boundingBox())!;
       near(drawing.x + drawing.width / 2, box.x + box.width / 2);
       near(drawing.y, box.y + 16);
       expect(drawing.width).toBe(320);
@@ -482,10 +482,11 @@ test.describe("its layout, from lg", () => {
   });
 });
 
-// Turned over under a pointer (Shivanshu, 2026-12-19): brown-900, the words
-// and icons brown-100, the drawings with them, and the drawings' parts
-// floating while the pointer rests. axe never sees a hover state, so the
-// contrast is measured here.
+// A box grows from a card's centre under a pointer (Shivanshu, 2026-12-19):
+// linen under dark words on the features' black, brown-900 under linen words
+// on a process card, its drawing turned over with it, and its line shown.
+// axe never sees a hover state, so the contrast is measured here, and the
+// moment the words turn, a frame at a time.
 test.describe("under a pointer, from lg", () => {
   test.skip(({ isMobile }) => Boolean(isMobile), "hover is a mouse concern");
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -497,108 +498,337 @@ test.describe("under a pointer, from lg", () => {
 
   const DARK = "rgb(20, 17, 14)";
   const LIGHT = "rgb(240, 233, 221)";
+  const BLACK = "rgb(10, 8, 7)";
   const LIGHT_DOT = /%23F8F5F0/;
+  const DARK_DOT = /%2314110E/;
 
-  async function expectTurned(box: import("@playwright/test").Locator, words: string[]) {
-    await expect(box).toHaveCSS("background-color", DARK);
-    expect(await box.evaluate((el) => getComputedStyle(el).cursor)).toMatch(LIGHT_DOT);
-    const ground = channels(DARK);
+  /** The box's colour and reach, read from the card's ::before. */
+  const box = (card: Locator) =>
+    card.evaluate((el) => {
+      const style = getComputedStyle(el, "::before");
+      return {
+        ground: style.backgroundColor,
+        reach: parseFloat(style.getPropertyValue("--solution-box")),
+      };
+    });
+
+  async function expectCovered(
+    card: Locator,
+    ground: string,
+    ink: string,
+    dot: RegExp,
+    words: string[],
+  ) {
+    await expect.poll(async () => (await box(card)).reach).toBe(320);
+    expect((await box(card)).ground).toBe(ground);
+    expect(await card.evaluate((el) => getComputedStyle(el).cursor)).toMatch(dot);
     for (const selector of words) {
-      const part = box.locator(selector).first();
-      await expect(part).toHaveCSS("color", LIGHT);
-      const ink = channels(await part.evaluate((el) => getComputedStyle(el).color));
-      expect(contrast(ink, ground), selector).toBeGreaterThanOrEqual(4.5);
+      const part = card.locator(selector).first();
+      await expect(part).toHaveCSS("color", ink);
+      const color = channels(await part.evaluate((el) => getComputedStyle(el).color));
+      expect(contrast(color, channels(ground)), selector).toBeGreaterThanOrEqual(4.5);
     }
   }
 
-  test("turns each feature's box brown-900, its title, line and icon brown-100", async ({
+  test("grows a linen box over each feature, its title, line and icon brown-900", async ({
     page,
   }) => {
-    const boxes = page.locator(`${FEATURES} [data-ground="dark-on-hover"]`);
-    await expect(boxes).toHaveCount(9);
-    for (const box of await boxes.all()) {
-      await box.hover();
-      await expectTurned(box, ["h3", "p", "svg"]);
+    const features = page.locator(`${FEATURES} [data-ground="light-on-hover"]`);
+    await expect(features).toHaveCount(9);
+    for (const feature of await features.all()) {
+      await feature.hover();
+      await expectCovered(feature, LIGHT, DARK, DARK_DOT, ["h3", "p", "svg"]);
     }
-    // And back once the pointer leaves.
+    // And gone once the pointer leaves, the words light on the black again.
     await page.mouse.move(0, 0);
-    await expect(boxes.last()).toHaveCSS("background-color", "rgb(248, 245, 240)");
+    await expect.poll(async () => (await box(features.last())).reach).toBe(0);
+    await expect(features.last().locator("h3")).toHaveCSS("color", LIGHT);
+    await expect(features.last()).toHaveCSS("background-color", BLACK);
   });
 
-  test("turns each process card over, its drawing with it", async ({ page }) => {
+  test("grows a dark box over each process card, its words linen and its drawing turned", async ({
+    page,
+  }) => {
     for (const card of await page.locator(`${PROCESS} li`).all()) {
       await card.hover();
-      await expectTurned(card, ["h3", "p"]);
-      for (const layer of await card.locator("img").all()) {
-        await expect(layer).toHaveCSS("filter", "invert(1) hue-rotate(180deg)");
-      }
+      await expectCovered(card, DARK, LIGHT, LIGHT_DOT, ["h3", "p"]);
+      await expect(card.locator("[role=img]")).toHaveCSS("filter", "invert(1) hue-rotate(180deg)");
     }
   });
 
-  // The visitor's own pointer starts and stops it (WCAG 2.2.2): paused at
-  // rest, running under the pointer, held where it is once it leaves.
-  test("floats each drawing's moving parts only while the card is under the pointer", async ({
+  // The blip (2026-12-19): the words and the drawing turned as the box
+  // began, so for a moment they were light on light, or grey and pink on
+  // the way. Every transition is stopped and stepped through by hand: at
+  // each moment, whatever has turned lies wholly inside the box.
+  test("turns no word and no drawing before the box has reached it", async ({ page }) => {
+    const cards = [
+      { card: page.locator(`${FEATURES} [data-ground="light-on-hover"]`).first(), turned: DARK },
+      ...(await page.locator(`${PROCESS} li`).all()).map((card) => ({ card, turned: LIGHT })),
+    ];
+    for (const { card, turned } of cards) {
+      await card.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await expect.poll(async () => (await box(card)).reach).toBe(0);
+      // Held as they are made, a frame in, well inside the shortest delay
+      // (60ms): read after the hover's round trip, the turns were over.
+      await page.evaluate(() => {
+        const hold = () => {
+          for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.pause();
+        };
+        document.addEventListener("transitionrun", hold);
+        (window as { __unhold?: () => void }).__unhold = () =>
+          document.removeEventListener("transitionrun", hold);
+      });
+      await card.hover();
+      const frames = await card.evaluate(async (el, turnedInk) => {
+        (window as { __unhold?: () => void }).__unhold!();
+        const transitions = document
+          .getAnimations()
+          .filter((a): a is CSSTransition => a instanceof CSSTransition);
+        const parts = Array.from(el.querySelectorAll("h3, p, svg, [role=img]"));
+        const seen: { at: number; reach: number; turned: number; outside: string[] }[] = [];
+        for (let at = 0; at <= 400; at += 10) {
+          for (const t of transitions) t.currentTime = at;
+          const reach = parseFloat(
+            getComputedStyle(el, "::before").getPropertyValue("--solution-box"),
+          );
+          const card = el.getBoundingClientRect();
+          // The box's own frame: the card inside its border, the box square
+          // about its centre until it meets the nearer edges.
+          const inner = {
+            left: card.left + el.clientLeft,
+            top: card.top + el.clientTop,
+            width: el.clientWidth,
+            height: el.clientHeight,
+          };
+          const x = inner.left + inner.width / 2;
+          const y = inner.top + inner.height / 2;
+          const half = {
+            x: Math.min(reach, inner.width / 2),
+            y: Math.min(reach, inner.height / 2),
+          };
+          const outside: string[] = [];
+          let count = 0;
+          for (const part of parts) {
+            const style = getComputedStyle(part);
+            // A drawing waiting to turn reads invert(0) hue-rotate(0deg),
+            // which draws nothing different: turned is the whole turn.
+            const isTurned =
+              part.getAttribute("role") === "img"
+                ? style.filter === "invert(1) hue-rotate(180deg)"
+                : style.color === turnedInk;
+            if (!isTurned) continue;
+            count += 1;
+            const r = part.getBoundingClientRect();
+            if (
+              r.left < x - half.x - 1 ||
+              r.right > x + half.x + 1 ||
+              r.top < y - half.y - 1 ||
+              r.bottom > y + half.y + 1
+            ) {
+              outside.push(part.tagName);
+            }
+          }
+          seen.push({ at, reach, turned: count, outside });
+        }
+        for (const t of transitions) t.play();
+        return seen;
+      }, turned);
+      // Every frame keeps what has turned inside the box, and by the end
+      // everything has turned.
+      for (const frame of frames) expect(frame.outside, `at ${frame.at}ms`).toEqual([]);
+      expect(frames.at(-1)!.turned).toBeGreaterThan(0);
+      expect(frames.some((frame) => frame.turned === 0)).toBe(true);
+    }
+  });
+
+  // Shivanshu, 2026-12-19: the line shows only under a pointer.
+  test("shows a step's line only under the pointer, in a place kept for it", async ({ page }) => {
+    const card = page.locator(`${PROCESS} li`).first();
+    const line = card.locator("h3 + p");
+    await card.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const rest = (await card.boundingBox())!;
+    await expect(line).toHaveCSS("opacity", "0");
+    await card.hover();
+    await expect(line).toHaveCSS("opacity", "1");
+    expect((await card.boundingBox())!.height).toBe(rest.height);
+    await page.mouse.move(0, 0);
+    await expect(line).toHaveCSS("opacity", "0");
+  });
+
+  test("shows the line and the box to a keyboard too, a card at a time", async ({ page }) => {
+    const cards = page.locator(`${PROCESS} li`);
+    // From the control before them, by the keyboard, so :focus-visible holds.
+    await page.locator(FEATURES).getByRole("link", { name: "Book a site visit" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(cards.first()).toBeFocused();
+    await expect(cards.first().locator("h3 + p")).toHaveCSS("opacity", "1");
+    await expect.poll(async () => (await box(cards.first())).reach).toBe(320);
+    await page.keyboard.press("Tab");
+    await expect(cards.nth(1)).toBeFocused();
+    await expect(cards.nth(1).locator("h3 + p")).toHaveCSS("opacity", "1");
+    await expect(cards.first().locator("h3 + p")).toHaveCSS("opacity", "0");
+  });
+
+  // The visitor's own pointer starts and stops the loop (WCAG 2.2.2): held
+  // at rest, running under the pointer, held where it is once it leaves.
+  test("loops a card's drawing only while the pointer is on it", async ({ page }) => {
+    for (const card of await page.locator(`${PROCESS} li`).all()) {
+      await card.scrollIntoViewIfNeeded();
+      // Its run first, which needs the page hydrated, and then its end.
+      await expect(card).toHaveAttribute("data-motion", "in");
+      await expect.poll(() => runsLeft(card), { timeout: 6_000 }).toBe(0);
+      expect(await loops(card)).toEqual(["paused"]);
+      await card.hover();
+      await expect.poll(() => loops(card)).toEqual(["running"]);
+      const at = () =>
+        card
+          .locator("[data-part]")
+          .evaluateAll((parts) =>
+            parts
+              .map(
+                (part) => `${getComputedStyle(part).translate} ${getComputedStyle(part).opacity}`,
+              )
+              .join(),
+          );
+      const first = await at();
+      await expect.poll(at).not.toBe(first);
+      await page.mouse.move(0, 0);
+      await expect.poll(() => loops(card)).toEqual(["paused"]);
+      const held = await at();
+      await page.waitForTimeout(300);
+      expect(await at()).toBe(held);
+    }
+  });
+});
+
+/** The loops' play states on a card's drawing, each state once. */
+const loops = (card: Locator) =>
+  card.evaluate((el) => [
+    ...new Set(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => (a as CSSAnimation).animationName?.endsWith("-loop"))
+        .map((a) => a.playState),
+    ),
+  ]);
+
+/** How many of a card's runs are still playing. */
+const runsLeft = (card: Locator) =>
+  card.evaluate(
+    (el) =>
+      el
+        .getAnimations({ subtree: true })
+        .filter(
+          (a) => !(a as CSSAnimation).animationName?.endsWith("-loop") && a.playState === "running",
+        ).length,
+  );
+
+// Each drawing plays its run once its card is on screen, and rests
+// (Shivanshu, 2026-12-19): under five seconds with every delay and ease, so
+// it needs no pause button (WCAG 2.2.2). On every device.
+test.describe("the drawings' run", () => {
+  test.beforeEach(async ({ page }) => {
+    await withConsentDecided(page);
+    await page.goto(PAGE);
+    await expectHydrated(page);
+  });
+
+  test("stands every drawing still until its card is on screen", async ({ page }) => {
+    for (const card of await page.locator(`${PROCESS} li`).all()) {
+      await expect(card).toHaveAttribute("data-motion", "");
+      expect(await runsLeft(card)).toBe(0);
+    }
+  });
+
+  test("plays each card's run once on screen, every part of it done in under five seconds", async ({
     page,
   }) => {
-    const MOVING = [["plane", "plan"], ["floors"], ["badge"]];
+    // Read as each card arrives: a finished run leaves getAnimations(), and
+    // from md the three cards arrive together.
     const cards = await page.locator(`${PROCESS} li`).all();
-    for (const [i, card] of cards.entries()) {
+    for (const [index, card] of cards.entries()) {
       await card.scrollIntoViewIfNeeded();
-      for (const part of MOVING[i]!) {
-        await expect(card.locator(`[data-part="${part}"]`)).toHaveCSS(
-          "animation-play-state",
-          "paused",
-        );
-      }
-      await card.hover();
-      for (const part of MOVING[i]!) {
-        const layer = card.locator(`[data-part="${part}"]`);
-        await expect(layer).toHaveCSS("animation-play-state", "running");
-        const at = () => layer.evaluate((el) => getComputedStyle(el).translate);
-        const first = await at();
-        await expect.poll(at).not.toBe(first);
-      }
-      await page.mouse.move(0, 0);
-      for (const part of MOVING[i]!) {
-        await expect(card.locator(`[data-part="${part}"]`)).toHaveCSS(
-          "animation-play-state",
-          "paused",
-        );
-      }
+      await expect(card).toHaveAttribute("data-motion", "in");
+      const runs = await card.evaluate((el) =>
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => !(a as CSSAnimation).animationName?.endsWith("-loop"))
+          .map((a) => ({
+            part: (a.effect as KeyframeEffect).target!.getAttribute("data-part"),
+            end: Number(a.effect!.getComputedTiming().endTime),
+          })),
+      );
+      // Many parts, as Shivanshu asked, and each one's last frame, its
+      // delay and its ease included, under five seconds from the start.
+      expect(
+        new Set(runs.map((run) => run.part)).size,
+        `drawing ${index + 1}`,
+      ).toBeGreaterThanOrEqual(6);
+      for (const run of runs) expect(run.end, run.part!).toBeLessThan(5_000);
     }
-    // The inspection's upper walls are a layer only for their place in the stack.
-    await cards[0]!.hover();
-    await expect(cards[0]!.locator('[data-part="upper"]')).toHaveCSS("animation-name", "none");
+    // Then rest. The five seconds are held above, from each run's own
+    // start; this wait starts later and only needs it to end.
+    for (const card of cards) {
+      await expect.poll(() => runsLeft(card), { timeout: 8_000 }).toBe(0);
+      expect(await loops(card)).toEqual(["paused"]);
+    }
+  });
+
+  test("plays it again when the card comes back on screen", async ({ page }) => {
+    const card = page.locator(`${PROCESS} li`).first();
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveAttribute("data-motion", "in");
+    await expect.poll(() => runsLeft(card), { timeout: 6_000 }).toBe(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(card).toHaveAttribute("data-motion", "");
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveAttribute("data-motion", "in");
+    await expect.poll(() => runsLeft(card)).toBeGreaterThan(0);
   });
 });
 
 test.describe("under reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("never floats a drawing's part, under the pointer or not", async ({ page, isMobile }) => {
+  test("never moves a drawing's part, on screen, under the pointer or not", async ({
+    page,
+    isMobile,
+  }) => {
     await page.goto(PAGE);
+    await expectHydrated(page);
+    const card = page.locator(`${PROCESS} li`).first();
+    await card.scrollIntoViewIfNeeded();
+    if (!isMobile) await card.hover();
+    await expect(card).toHaveAttribute("data-motion", "");
     const parts = page.locator(`${PROCESS} [data-part]`);
-    await expect(parts).toHaveCount(5);
-    if (!isMobile) await page.locator(`${PROCESS} li`).first().hover();
+    expect(await parts.count()).toBeGreaterThan(40);
     for (const part of await parts.all()) {
       await expect(part).toHaveCSS("animation-name", "none");
     }
   });
 });
 
-// A finger has no hover: nothing floats, and a tap leaves no card turned over.
+// A finger has no hover: no box grows, nothing loops, and every line shows.
 test.describe("on a touch screen", () => {
   test.skip(({ isMobile }) => !isMobile, "the phone's");
 
-  test("never floats a part, and a tap leaves the card as it was", async ({ page }) => {
+  test("shows every step's line, and a tap neither covers a card nor loops its drawing", async ({
+    page,
+  }) => {
     await withConsentDecided(page);
     await page.goto(PAGE);
     const card = page.locator(`${PROCESS} li`).first();
     await card.locator("h3").tap();
-    await expect(card).toHaveCSS("background-color", "rgb(248, 245, 240)");
-    for (const part of await page.locator(`${PROCESS} [data-part]`).all()) {
-      await expect(part).toHaveCSS("animation-name", "none");
+    await expect(card).toHaveAttribute("data-motion", "in");
+    await expect.poll(() => runsLeft(card), { timeout: 6_000 }).toBe(0);
+    for (const line of await page.locator(`${PROCESS} li h3 + p`).all()) {
+      await expect(line).toHaveCSS("opacity", "1");
     }
+    await expect(card).toHaveCSS("background-color", "rgb(248, 245, 240)");
+    expect(await card.evaluate((el) => getComputedStyle(el, "::before").content)).toBe("none");
+    expect(await loops(card)).toEqual(["paused"]);
   });
 });
 
@@ -714,7 +944,7 @@ test.describe("its layout on a phone", () => {
     const cards = await page.locator(`${PROCESS} li`).evaluateAll((items) =>
       items.map((item) => {
         const box = item.getBoundingClientRect();
-        const drawing = item.querySelector("img")!.getBoundingClientRect();
+        const drawing = item.querySelector("[role=img]")!.getBoundingClientRect();
         return {
           x: Math.round(box.x),
           top: box.top,
@@ -933,6 +1163,30 @@ test.describe("solution pages: the way on to every question", () => {
       expect(order).toEqual({ underTitle: true, beforeRows: true });
       await link.click();
       await expect(page).toHaveURL(to);
+    });
+  }
+});
+
+// Drawn in the page since 2026-12-19, so e2e/alt-text.spec.ts, which reads
+// <img>, no longer sees them: each is one named picture, its parts hidden, so a
+// screen reader hears it once in either language.
+test.describe("the process drawings' names", () => {
+  for (const [path, locale] of [
+    [PAGE, "en"],
+    ["/ar/solutions/cameras", "ar"],
+  ] as const) {
+    test(`${path} names each drawing once, in its own language`, async ({ page }) => {
+      await page.goto(path);
+      const drawings = page.locator(`${PROCESS} li [role=img]`);
+      // In the steps' order, as SolutionPage's PROCESS_DRAWINGS (not imported:
+      // it brings the page's stylesheet with it).
+      const files = Object.keys(DRAWINGS);
+      await expect(drawings).toHaveCount(files.length);
+      for (const [index, file] of files.entries()) {
+        const drawing = drawings.nth(index);
+        await expect(drawing).toHaveAccessibleName(altFor(file, locale));
+        await expect(drawing.locator("svg")).toHaveAttribute("aria-hidden", "true");
+      }
     });
   }
 });

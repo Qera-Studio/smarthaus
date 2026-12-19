@@ -11,28 +11,19 @@ import { FaqAccordion } from "../Faq";
 import { HomeEnquiry } from "../HomeEnquiry";
 import { LocaleLink } from "../LocaleLink";
 import { WorksWith } from "../WorksWith";
+import { drawing as draw } from "./drawing";
+import DRAWINGS from "./drawings.json";
 import { solutionIcon } from "./icons";
+import { ProcessMotion } from "./ProcessMotion";
 import styles from "./Solution.module.scss";
 
 /**
- * The process's drawings, one per step and in its order, in
- * public/solutions/process/. Their alt text is in src/lib/picture-alt.ts.
+ * The process's drawings, one per step and in its order. Each is drawn inline
+ * (drawings.json) so its parts can move (Shivanshu, 2026-12-19); the parts
+ * are marked data-part, and their motion is Solution.module.scss's. Their alt
+ * text is in src/lib/picture-alt.ts.
  */
 export const PROCESS_DRAWINGS = ["01-inspect.svg", "02-install.svg", "03-maintain.svg"] as const;
-
-/**
- * The layers each drawing is cut into, bottom to top over it (Shivanshu,
- * 2026-12-19): a part that floats while a pointer rests on its card is a file
- * of its own, `<drawing>-<part>.svg`, in the same 480 by 440 frame, and at
- * rest the stack paints exactly the one drawing. The inspection's plane lies
- * between the house's lower and upper walls, so the upper walls are a layer
- * too, and do not move.
- */
-export const PROCESS_LAYERS = {
-  "01-inspect.svg": ["01-inspect-plane.svg", "01-inspect-upper.svg", "01-inspect-plan.svg"],
-  "02-install.svg": ["02-install-floors.svg"],
-  "03-maintain.svg": ["03-maintain-badge.svg"],
-} as const satisfies Record<(typeof PROCESS_DRAWINGS)[number], readonly string[]>;
 
 /**
  * One solution's page (Figma 4903:4464, Shivanshu 2026-11-15): its picture on
@@ -86,7 +77,9 @@ export async function SolutionPage({
       <div className={styles.body}>
         <WorksWith slug={slug} />
 
-        <section className={styles.features} aria-labelledby="solution-features">
+        {/* On the dark ground, joining the Works With band above it
+            (Shivanshu, 2026-12-19): the light focus ring and cursor dot. */}
+        <section className={styles.features} aria-labelledby="solution-features" data-ground="dark">
           <div className={styles.intro}>
             <h2 className={styles.heading} id="solution-features">
               {features.heading}
@@ -101,8 +94,9 @@ export async function SolutionPage({
             {features.items.map(({ icon, title, text }) => {
               const Icon = solutionIcon(icon);
               return (
-                // data-ground: it turns dark under a pointer, and the dot with it.
-                <div key={title} className={styles.feature} data-ground="dark-on-hover">
+                // data-ground: a linen box grows over it under a pointer, and
+                // the dot turns dark with it.
+                <div key={title} className={styles.feature} data-ground="light-on-hover">
                   <Icon className={styles.icon} size={28} strokeWidth={1.5} aria-hidden="true" />
                   <div>
                     <h3 className={styles.featureTitle}>{title}</h3>
@@ -119,9 +113,7 @@ export async function SolutionPage({
                 sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 100vw, 100vw"
               />
             </div>
-            {/* data-ground: a dark box, where the default dark cursor dot
-                would vanish (globals.scss). */}
-            <div className={styles.slab} data-ground="dark">
+            <div className={styles.slab}>
               <p className={styles.slabText}>{features.ctaText}</p>
               <Button href="/contact" variant="inverse">
                 {features.ctaLabel}
@@ -141,23 +133,21 @@ export async function SolutionPage({
             {process.steps.map(({ title, text }, index) => {
               const drawing = PROCESS_DRAWINGS[index]!;
               return (
-                <li key={title} className={styles.step} data-ground="dark-on-hover">
-                  {/* The drawing and its layers in one cell. Each layer is named
-                    too, and hidden, so a screen reader hears the drawing once. */}
-                  <div className={styles.drawing}>
-                    {[drawing, ...PROCESS_LAYERS[drawing]].map((file, layer) => (
-                      // eslint-disable-next-line @next/next/no-img-element -- an SVG, which next/image would only wrap
-                      <img
-                        key={file}
-                        src={`/solutions/process/${file}`}
-                        alt={altFor(file, locale)}
-                        aria-hidden={layer > 0 || undefined}
-                        data-part={layer > 0 ? /-([a-z]+)\.svg$/.exec(file)![1] : undefined}
-                        width={480}
-                        height={440}
-                        loading="lazy"
-                      />
-                    ))}
+                // data-ground: a dark box grows over it under a pointer, and
+                // the dot turns light with it. data-motion: ProcessMotion
+                // starts its drawing once it is on screen. Focusable, so a
+                // keyboard shows its line as a pointer does.
+                <li
+                  key={title}
+                  className={styles.step}
+                  data-ground="dark-on-hover"
+                  data-motion=""
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- its line shows only under a pointer or focus (Shivanshu, 2026-12-19)
+                  tabIndex={0}
+                >
+                  {/* One picture to a screen reader: the drawing inside is hidden. */}
+                  <div className={styles.drawing} role="img" aria-label={altFor(drawing, locale)}>
+                    {draw(DRAWINGS[drawing])}
                   </div>
                   <div>
                     <h3 className={styles.stepTitle}>{title}</h3>
@@ -167,6 +157,7 @@ export async function SolutionPage({
               );
             })}
           </ol>
+          <ProcessMotion />
         </section>
 
         <section className={styles.ruled} aria-labelledby="solution-faqs">

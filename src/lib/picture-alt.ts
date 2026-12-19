@@ -1,4 +1,4 @@
-import type { PROCESS_DRAWINGS, PROCESS_LAYERS } from "../components/Solution/SolutionPage";
+import type { PROCESS_DRAWINGS } from "../components/Solution/SolutionPage";
 import type { HARDWARE_ICONS } from "../sanity/schema/home-page";
 import type { ABOUT_ICONS } from "../sanity/schema/pages";
 import type { Locale } from "./locale";
@@ -6,8 +6,7 @@ import type { Locale } from "./locale";
 type CodePicture =
   | (typeof ABOUT_ICONS)[number]
   | (typeof HARDWARE_ICONS)[number]
-  | (typeof PROCESS_DRAWINGS)[number]
-  | (typeof PROCESS_LAYERS)[keyof typeof PROCESS_LAYERS][number];
+  | (typeof PROCESS_DRAWINGS)[number];
 
 /**
  * What each picture kept in code shows, as its alt text: no picture on the
@@ -38,11 +37,6 @@ const EN: Record<CodePicture, string> = {
   "02-install.svg":
     "Line drawing of a house opened up, its upper floors lifted to show wiring run through the walls below",
   "03-maintain.svg": "Line drawing of a finished house inside a ring, with a check mark above it",
-  "01-inspect-plane.svg": "The plane the house is measured on, with its survey markers",
-  "01-inspect-upper.svg": "The house's upper walls, in outline",
-  "01-inspect-plan.svg": "The floor plan lifted above the house",
-  "02-install-floors.svg": "The upper floors, lifted above the walls",
-  "03-maintain-badge.svg": "The check mark above the house",
 };
 
 const AR: Record<CodePicture, string> = {
@@ -64,11 +58,6 @@ const AR: Record<CodePicture, string> = {
   "02-install.svg":
     "رسم خطي لمنزل مفتوح، طوابقه العليا مرفوعة لتظهر الأسلاك الممدودة في الجدران تحتها",
   "03-maintain.svg": "رسم خطي لمنزل مكتمل داخل حلقة، وفوقه علامة صح",
-  "01-inspect-plane.svg": "المستوى الذي يُقاس عليه المنزل، وعليه علامات المسح",
-  "01-inspect-upper.svg": "جدران المنزل العليا، بخطها الخارجي",
-  "01-inspect-plan.svg": "المخطط الأرضي مرفوعًا فوق المنزل",
-  "02-install-floors.svg": "الطوابق العليا مرفوعة فوق الجدران",
-  "03-maintain-badge.svg": "علامة الصح فوق المنزل",
 };
 
 const ALT: Readonly<Record<Locale, Record<CodePicture, string>>> = { en: EN, ar: AR };

@@ -2,6 +2,8 @@ import { compile } from "sass";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import DRAWINGS from "../drawings.json";
+
 /**
  * The solution page's stylesheet contract, on the compiled CSS (Figma
  * 4903:4464). jsdom applies no CSS Modules, so this is where the layout is
@@ -199,6 +201,13 @@ describe("Solution.module.scss", () => {
       );
     });
 
+    // On the features' black, the lines are linen at a fifth (2026-12-19).
+    test("draws them in linen on the features' black", () => {
+      expect(rule(".features")).toMatch(
+        /--solution-rule:\s*color-mix\(in srgb, var\(--brown-100\) 20%, transparent\)/,
+      );
+    });
+
     test("puts the picture two by two at the bottom left from lg", () => {
       const image = rule(".featureImage", lg());
       expect(image).toMatch(/grid-column:\s*1\s*\/\s*span 2/);
@@ -228,8 +237,12 @@ describe("Solution.module.scss", () => {
       expect(feature).toMatch(/padding:\s*16px/);
     });
 
-    test("gives each feature the page's ground over the grid's lines", () => {
-      expect(rule(".feature")).toMatch(/background-color:\s*var\(--color-bg-canvas\)/);
+    test("gives each feature the band's black over the grid's lines", () => {
+      expect(rule(".feature")).toMatch(/background-color:\s*var\(--brown-950\)/);
+    });
+
+    test("paints the picture's box dark while it arrives, as the band is", () => {
+      expect(rule(".featureImage")).toMatch(/background-color:\s*var\(--brown-900\)/);
     });
 
     // 4px under the design's 24 over 20 (Shivanshu, 2026-11-15).
@@ -263,9 +276,10 @@ describe("Solution.module.scss", () => {
       expect(rule(".icon")).toMatch(/flex:\s*none/);
     });
 
-    test("paints the dark box brown-950 and its words brown-100", () => {
+    // brown-800 on the black, so it stands apart (Shivanshu, 2026-12-19).
+    test("paints the dark box brown-800, apart from the black, and its words brown-100", () => {
       const slab = rule(".slab");
-      expect(slab).toMatch(/background-color:\s*var\(--brown-950\)/);
+      expect(slab).toMatch(/background-color:\s*var\(--brown-800\)/);
       expect(slab).toMatch(/color:\s*var\(--brown-100\)/);
     });
 
@@ -375,17 +389,20 @@ describe("Solution.module.scss", () => {
     test("draws it large, but never wider than its card", () => {
       const drawing = rule(".drawing");
       expect(drawing).toMatch(/inline-size:\s*min\(100%, 20rem\)/);
-      const layer = rule(".drawing img");
-      expect(layer).toMatch(/inline-size:\s*100%/);
-      expect(layer).toMatch(/block-size:\s*auto/);
+      const svg = rule(".drawing svg");
+      expect(svg).toMatch(/inline-size:\s*100%/);
+      expect(svg).toMatch(/block-size:\s*auto/);
     });
 
-    // Its layers in one cell, painted in order, so at rest they are the one
-    // drawing (2026-12-19).
-    test("stacks the drawing's layers in one cell", () => {
-      expect(rule(".drawing")).toMatch(/display:\s*grid/);
-      expect(rule(".drawing img")).toMatch(/grid-area:\s*1\s*\/\s*1/);
-      expect(rule(".drawing img")).not.toMatch(/position|z-index/);
+    // Drawn inline (2026-12-19): a block, so no line's descent sits under it.
+    test("sets the inline drawing as a block, with no gap under it", () => {
+      expect(rule(".drawing svg")).toMatch(/display:\s*block/);
+    });
+
+    test("rings a focused card as every control is", () => {
+      expect(flat).toMatch(
+        /\.step:focus-visible \{ outline: 2px solid var\(--color-border-focus\);/,
+      );
     });
 
     test("sets a step's title as a card heading over a 16px line in the softer ink", () => {
@@ -398,49 +415,254 @@ describe("Solution.module.scss", () => {
     });
   });
 
-  // Turned over under a pointer, and the drawings' parts float (Shivanshu,
-  // 2026-12-19). e2e/solutions.spec.ts measures the colours drawn.
+  // A box grows from the card's centre under a pointer (Shivanshu,
+  // 2026-12-19), in place of the colours turning over. e2e/solutions.spec.ts
+  // measures it drawn, a frame at a time.
   describe("under a pointer", () => {
     const hover = () => media("(hover: hover) {");
-    const motion = () => media("(hover: hover) and (prefers-reduced-motion: no-preference)");
 
-    test("turns a feature's box and a process card brown-900, their words brown-100", () => {
-      const turned = rule(".feature:hover, .step:hover", hover());
-      expect(turned).toMatch(/background-color:\s*var\(--brown-900\)/);
-      expect(turned).toMatch(/color:\s*var\(--brown-100\)/);
-      expect(rule(".step:hover .stepText", hover())).toMatch(/color:\s*var\(--brown-100\)/);
+    test("registers the box's reach as a length, so it grows rather than jumps", () => {
+      expect(compiled.replace(/\s+/g, " ")).toMatch(
+        /@property --solution-box \{ syntax: "<length>"; inherits: false; initial-value: 0px; \}/,
+      );
+    });
+
+    test("grows a square from the card's centre, never past its edges", () => {
+      const box = rule(".feature::before, .step::before", hover());
+      expect(box).toMatch(/content:\s*""/);
+      expect(box).toMatch(/inset:\s*0/);
+      expect(box).toMatch(/clip-path:\s*inset\(max\(0px, 50% - var\(--solution-box\)\)\)/);
+      expect(box).toMatch(/transition-property:\s*--solution-box/);
+    });
+
+    test("lays the box under the card's words, the card a stacking context of its own", () => {
+      expect(rule(".feature::before, .step::before", hover())).toMatch(/z-index:\s*-1/);
+      for (const card of [".feature", ".step"]) {
+        expect(rule(card)).toMatch(/isolation:\s*isolate/);
+        expect(rule(card)).toMatch(/position:\s*relative/);
+      }
+    });
+
+    test("never takes the pointer from what is under it", () => {
+      expect(rule(".feature::before, .step::before", hover())).toMatch(/pointer-events:\s*none/);
+    });
+
+    test("reaches past every card's farthest edge, quick in and quicker out", () => {
+      const covered = rule(
+        ".feature:hover::before, .step:is(:hover, :focus-visible)::before",
+        hover(),
+      );
+      expect(covered).toMatch(/--solution-box:\s*20rem/);
+      expect(covered).toMatch(/transition-duration:\s*var\(--duration-slow\)/);
+      expect(rule(".feature::before, .step::before", hover())).toMatch(
+        /transition-duration:\s*var\(--duration-fast\)/,
+      );
+    });
+
+    test("grows linen under dark words on the features' black", () => {
+      expect(rule(".feature::before", hover())).toMatch(/background-color:\s*var\(--brown-100\)/);
+      expect(rule(".feature:hover", hover())).toMatch(/color:\s*var\(--brown-900\)/);
+    });
+
+    test("grows brown-900 under linen words on a process card", () => {
+      expect(rule(".step::before", hover())).toMatch(/background-color:\s*var\(--brown-900\)/);
+      expect(
+        rule(
+          ".step:is(:hover, :focus-visible), .step:is(:hover, :focus-visible) .stepText",
+          hover(),
+        ),
+      ).toMatch(/color:\s*var\(--brown-100\)/);
     });
 
     test("turns the drawing over with its card, keeping the bronze's hue", () => {
-      expect(rule(".step:hover img", hover())).toMatch(
+      expect(rule(".step:is(:hover, :focus-visible) .drawing", hover())).toMatch(
         /filter:\s*invert\(1\) hue-rotate\(180deg\)/,
       );
     });
 
-    test("only where a pointer hovers: a tap would leave a card turned over", () => {
+    // Through grey and pink was the blip (2026-12-19): an invert and a hue
+    // half way are a grey and a pink. Now they change at once.
+    test("changes the words and the drawing at once, never through the colours between", () => {
+      const turning = rule(".feature, .step, .stepText, .drawing", hover());
+      expect(turning).toMatch(/transition-property:\s*color, filter/);
+      expect(turning).toMatch(/transition-duration:\s*0s/);
+    });
+
+    test("changes them only once the box has reached them", () => {
+      expect(rule(".feature:hover", hover())).toMatch(/transition-delay:\s*60ms/);
+      expect(
+        rule(
+          ".step:is(:hover, :focus-visible), .step:is(:hover, :focus-visible) .stepText",
+          hover(),
+        ),
+      ).toMatch(/transition-delay:\s*120ms/);
+      expect(rule(".step:is(:hover, :focus-visible) .drawing", hover())).toMatch(
+        /transition-delay:\s*120ms/,
+      );
+    });
+
+    // Shivanshu, 2026-12-19: a step's line shows only under a pointer.
+    test("hides a step's line until a pointer or focus is on its card", () => {
+      expect(rule(".stepText", hover())).toMatch(/opacity:\s*0/);
+      const shown = hover().match(/\.step:is\(:hover, :focus-visible\) \.stepText \{([^}]*)\}/g)!;
+      expect(shown.join(" ")).toMatch(/opacity:\s*1/);
+    });
+
+    test("keeps the line's place while it is hidden, so nothing moves as it shows", () => {
+      const all = flat.match(/\.stepText[^{]*\{[^}]*\}/g)!.join(" ");
+      expect(all).not.toMatch(/display:\s*none|visibility:\s*hidden|block-size|max-block-size/);
+    });
+
+    test("fades the line in, and only after the box has reached it", () => {
+      expect(rule(".stepText", hover())).toMatch(/transition-property:\s*color, opacity/);
+      const shown = hover().match(/\.step:is\(:hover, :focus-visible\) \.stepText \{([^}]*)\}/g)!;
+      expect(shown.join(" ")).toMatch(/transition-duration:\s*0s, var\(--duration-normal\)/);
+    });
+
+    test("only where a pointer hovers: a tap would leave a card covered, and a finger sees every line", () => {
       expect(outsideMedia()).not.toMatch(/:hover/);
-      expect(outsideMedia()).not.toMatch(/brown-900/);
+      expect(outsideMedia()).not.toMatch(/::before/);
+      expect(rule(".stepText", outsideMedia())).not.toMatch(/opacity/);
+    });
+  });
+
+  // More of each drawing moves, as its step does (Shivanshu, 2026-12-19).
+  // e2e/solutions.spec.ts plays them in a browser.
+  describe("the drawings' motion", () => {
+    const motion = () => media("(prefers-reduced-motion: no-preference) {");
+    const pointer = () => media("(hover: hover) and (prefers-reduced-motion: no-preference)");
+
+    const svgs = Object.values(DRAWINGS).join("");
+    const MARKED = [...new Set([...svgs.matchAll(/data-part='([a-z]+)'/g)].map((m) => m[1]!))];
+
+    /** The rule that moves a part, by the part's name, from the gate. */
+    function partRule(part: string) {
+      const found = [
+        ...motion().matchAll(/\.drawing (\[data-part=[a-z]+\]|:is\([^)]*\)) \{([^}]*)\}/g),
+      ].filter(([, selector]) => new RegExp(`\\[data-part=${part}\\]`).test(selector!));
+      const body = found.map(([, , declarations]) => declarations).join(" ");
+      if (!/animation-name/.test(body)) throw new Error(`no motion for ${part}`);
+      return body;
+    }
+
+    /** The largest data-order a part carries in the drawings, 0 without one. */
+    function lastOrder(part: string) {
+      const orders = [
+        ...svgs.matchAll(new RegExp(`data-part='${part}' data-order='(\\d+)'`, "g")),
+      ].map((m) => Number(m[1]));
+      return Math.max(0, ...orders);
+    }
+
+    const seconds = (value: string) => Number(/([\d.]+)s/.exec(value)![1]);
+
+    test("moves every part the drawings mark, and only those", () => {
+      const ruled = [...motion().matchAll(/\[data-part=([a-z]+)\]/g)].map((m) => m[1]);
+      expect(new Set(ruled)).toEqual(new Set(MARKED));
+      expect(MARKED.length).toBeGreaterThanOrEqual(12);
     });
 
-    test("floats the four moving parts, and only while the card is under the pointer", () => {
-      const parts = rule(
-        ".drawing :is([data-part=plan], [data-part=badge], [data-part=floors], [data-part=plane])",
-        motion(),
+    test.each(MARKED)(
+      "runs %s as a paused loop and, while its card is in, a run over it",
+      (part) => {
+        const body = partRule(part);
+        const [, loop, rest] = /animation-name:\s*([a-z-]+)-loop, (none)/.exec(body)!;
+        expect(rest).toBe("none");
+        expect(body).toMatch(/animation-iteration-count:\s*infinite, \d+/);
+        const started = [
+          ...motion().matchAll(/\[data-motion=in\] \.drawing [^{]*\{([^}]*)\}/g),
+        ].filter(([whole]) => new RegExp(`\\[data-part=${part}\\]`).test(whole));
+        expect(started.map(([, d]) => d).join(" ")).toContain(
+          `animation-name: ${loop}-loop, ${loop}`,
+        );
+      },
+    );
+
+    // The run is held under five seconds with every delay and ease (WCAG
+    // 2.2.2 needs no pause for motion that stops by then), so no card needs
+    // a pause button. The browser's own timing is e2e's.
+    test.each(MARKED)("ends %s's run under five seconds, its last delay included", (part) => {
+      const body = partRule(part);
+      const period = seconds(/animation-duration:\s*([\d.]+s)/.exec(body)![1]!);
+      const runs = Number(/animation-iteration-count:\s*infinite, (\d+)/.exec(body)![1]);
+      const step = seconds(
+        /animation-delay:\s*calc\(var\(--order, 0\) \* ([\d.]+s)\)/.exec(body)![1]!,
       );
-      expect(parts).toMatch(/animation-name:\s*process-float/);
-      expect(parts).toMatch(/animation-iteration-count:\s*infinite/);
-      expect(parts).toMatch(/animation-play-state:\s*paused/);
-      expect(rule(".step:hover [data-part]", motion())).toMatch(/animation-play-state:\s*running/);
+      expect(step * lastOrder(part) + period * runs).toBeLessThan(5);
+    });
+
+    test("staggers by order, for every order the drawings use", () => {
+      const used = [...svgs.matchAll(/data-order='(\d+)'/g)].map((m) => Number(m[1]));
+      for (const order of new Set(used)) {
+        if (order === 0) continue;
+        expect(motion()).toContain(`.drawing [data-order="${order}"] { --order: ${order}; }`);
+      }
+    });
+
+    test("holds the loop still, and lets the run play", () => {
+      expect(rule(".drawing [data-part]", motion())).toMatch(
+        /animation-play-state:\s*paused, running/,
+      );
+    });
+
+    test("loops a card's drawing only under a pointer, and leaving holds every part where it is", () => {
+      expect(rule(".step:hover [data-part]", pointer())).toMatch(/animation-play-state:\s*running/);
+      expect(flat.match(/animation-play-state/g)).toHaveLength(2);
+    });
+
+    test("never moves under reduced motion: every animation sits in the gate", () => {
+      const named = [...flat.matchAll(/animation-name:\s*process-/g)].length;
+      const gated = [...motion().matchAll(/animation-name:\s*process-/g)].length;
+      expect(named).toBeGreaterThan(0);
+      expect(gated).toBe(named);
+    });
+
+    test("shares one set of keyframes between each loop and its run", () => {
+      for (const [, name, body] of flat.matchAll(
+        /@keyframes (process-[a-z]+) \{((?:[^{}]*\{[^}]*\})*) \}/g,
+      )) {
+        expect(flat).toContain(`@keyframes ${name}-loop {${body} }`);
+      }
+    });
+
+    // Every set starts and ends at the drawing as drawn, so a run that ends,
+    // and a loop let go of at its start, never jump.
+    test("starts and ends every movement at rest", () => {
+      for (const name of ["scan", "float", "lower", "badge", "beacon", "blink"]) {
+        const body = new RegExp(`@keyframes process-${name} \\{([^@]*?) \\}(?= @| \\.|$)`).exec(
+          flat,
+        )![1]!;
+        expect(body).not.toMatch(/(?:^|\s)(?:0%|from|100%|to)\s*\{/);
+      }
+      for (const name of ["ping", "current", "chase"]) {
+        const body = new RegExp(`@keyframes process-${name} \\{(.*?)\\} \\}`).exec(flat)![1]!;
+        expect(body).toMatch(/0%[^{]*\{ opacity: 0;/);
+        expect(body).toMatch(/100%[^{]*\{ opacity: 0;/);
+      }
+    });
+
+    test("runs each dashed line by exactly one dash and gap, so a step ends where it began", () => {
       expect(flat).toMatch(
-        /@keyframes process-float \{ 50% \{ translate: 0 var\(--process-float\); \} \}/,
+        /@keyframes process-dash \{ to \{ stroke-dashoffset: var\(--process-dash\); \} \}/,
       );
+      for (const part of ["march", "measure", "drop", "guide"]) {
+        const patterns = new Set(
+          [
+            ...svgs.matchAll(
+              new RegExp(`<[a-z]+ data-part='${part}'[^>]*stroke-dasharray='([^']+)'`, "g"),
+            ),
+          ].map((m) => m[1]!.split(" ").reduce((sum, n) => sum + Number(n), 0)),
+        );
+        expect(patterns.size).toBe(1);
+        expect(rule(`.drawing [data-part=${part}]`, motion())).toContain(
+          `--process-dash: ${[...patterns][0]}px`,
+        );
+      }
     });
 
-    test("never floats under reduced motion: every animation sits in the gate", () => {
-      const animated = [...flat.matchAll(/animation-name:\s*process-float/g)].length;
-      const gated = [...motion().matchAll(/animation-name:\s*process-float/g)].length;
-      expect(gated).toBe(1);
-      expect(animated).toBe(gated);
+    test("turns its parts about their own centres", () => {
+      const parts = rule(".drawing [data-part]", motion());
+      expect(parts).toMatch(/transform-box:\s*fill-box/);
+      expect(parts).toMatch(/transform-origin:\s*center/);
     });
   });
 
@@ -449,8 +671,25 @@ describe("Solution.module.scss", () => {
       expect(rule(".body", lg())).toMatch(/padding-inline:\s*24px/);
     });
 
-    test("opens the features 96px under the hero", () => {
-      expect(rule(".features")).toMatch(/padding-block-start:\s*96px/);
+    // On the black, joined to the Works With band above (Shivanshu,
+    // 2026-12-19): edge to edge, its grid in the page's column, and no
+    // opening of its own, since the band above closes with its own.
+    test("runs the features on the black from edge to edge, joined to the band above", () => {
+      const features = rule(".features");
+      expect(features).toMatch(/margin-inline:\s*calc\(50% - 50vw\)/);
+      expect(features).toMatch(/padding-inline:\s*calc\(50vw - 50%\)/);
+      expect(features).toMatch(/background-color:\s*var\(--brown-950\)/);
+      expect(features).toMatch(/color:\s*var\(--color-text-inverse\)/);
+      expect(features).not.toMatch(/padding-block-start/);
+    });
+
+    test("closes the black 64px under the grid on a phone and 96px from md", () => {
+      expect(rule(".features", outsideMedia())).toMatch(/padding-block-end:\s*64px/);
+      expect(rule(".features", md())).toMatch(/padding-block-end:\s*96px/);
+    });
+
+    test("sets the features' standfirst in the softer light ink, on the black", () => {
+      expect(rule(".features .standfirst")).toMatch(/color:\s*var\(--brown-200\)/);
     });
 
     test("rules the questions off as the About page does, 96px above", () => {

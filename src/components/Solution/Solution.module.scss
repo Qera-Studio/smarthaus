@@ -5,6 +5,45 @@
 // edge; everything under it sits in the page's column, 48px in on a desktop
 // as the design's grid is.
 
+// The reach of the box that grows from a card's centre under a pointer
+// (.feature::before, .step::before). Registered so it interpolates; @property
+// is not allowed in a layer.
+@property --solution-box {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+// Each moving part of a process drawing (see "The drawings' motion"): the
+// loop, paused until a pointer arrives, and the run of $runs, added only while
+// its card is on screen. $step staggers the parts of a kind by their order.
+@mixin part($name, $period, $runs, $step: 0s) {
+  animation-name:
+    #{$name}-loop,
+    none;
+  animation-duration: $period;
+  animation-iteration-count: infinite, $runs;
+  animation-delay: calc(var(--order, 0) * #{$step});
+
+  [data-motion="in"] & {
+    animation-name:
+      #{$name}-loop,
+      $name;
+  }
+}
+
+// The loop and the run share their keyframes, under two names, so adding
+// the run never takes over the loop (CSS matches repeated names by place).
+@mixin twice($name) {
+  @keyframes #{$name} {
+    @content;
+  }
+
+  @keyframes #{$name}-loop {
+    @content;
+  }
+}
+
 @layer blocks {
   .page {
     // L2 component tokens.
@@ -123,8 +162,28 @@
     }
   }
 
+  // On the dark ground, joined to the Works With band above it (Shivanshu,
+  // 2026-12-19): to the screen's edges as that band is, giving the distance
+  // back as padding so the grid stays in the page's column. Its heading and
+  // features are brown-100 on brown-950, 16.6:1, the standfirst brown-200,
+  // 12.1:1. The band above closes with its own padding, so this opens with
+  // none. data-ground="dark" on it brings the light ring and dot.
   .features {
-    padding-block-start: $space-24;
+    --solution-rule: color-mix(in srgb, var(--brown-100) 20%, transparent);
+
+    margin-inline: calc(50% - 50vw);
+    padding-block-end: $space-16;
+    padding-inline: calc(50vw - 50%);
+    background-color: var(--brown-950);
+    color: var(--color-text-inverse);
+
+    @include bp-md {
+      padding-block-end: $space-24;
+    }
+
+    .standfirst {
+      color: var(--brown-200);
+    }
   }
 
   .intro {
@@ -177,14 +236,18 @@
     }
   }
 
-  // The icon at the top, the title and its line pinned to the foot.
+  // The icon at the top, the title and its line pinned to the foot. A
+  // stacking context of its own, so the box that grows under a pointer
+  // (::before, below) paints over its ground and under its words.
   .feature {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: $space-8;
     padding: $space-4;
-    background-color: var(--color-bg-canvas);
+    background-color: var(--brown-950);
   }
 
   .icon {
@@ -209,7 +272,7 @@
     position: relative;
     aspect-ratio: 1;
     overflow: clip;
-    background-color: var(--color-bg-muted);
+    background-color: var(--brown-900);
 
     img {
       object-fit: cover;
@@ -227,10 +290,12 @@
     }
   }
 
-  // The dark box: a line and the button to the contact page, in brown-100,
+  // The box that asks for a visit: a line and the button to the contact page,
   // the line at its top left and the button at its bottom right (Shivanshu,
-  // 2026-11-15). The button takes no class, so the box aligns to the end and
-  // the line alone goes back to the start.
+  // 2026-11-15). brown-800 on the black (Shivanshu, 2026-12-19), so it stands
+  // apart from the features round it; its words brown-100, 12.7:1. The
+  // button takes no class, so the box aligns to the end and the line alone
+  // goes back to the start.
   .slab {
     display: flex;
     flex-direction: column;
@@ -238,7 +303,7 @@
     align-items: flex-end;
     gap: $space-6;
     padding: $space-6;
-    background-color: var(--brown-950);
+    background-color: var(--brown-800);
     color: var(--brown-100);
 
     @include bp-lg {
@@ -282,7 +347,11 @@
     }
   }
 
+  // Its own stacking context, as a feature's box is, for the box that grows
+  // under a pointer. Focusable, so a keyboard shows its line too.
   .step {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -293,6 +362,7 @@
     border-width: 1px;
     border-color: var(--solution-rule);
     background-color: var(--color-bg-canvas);
+    @include focus-ring;
 
     // In a row, the cards share two rows, the drawings' and the words', so
     // every title starts level however long the line under it; the longest
@@ -306,15 +376,14 @@
 
   // The drawings are 480 by 440; 20rem is about three quarters of a card at
   // 1440, and a phone's card is narrower than that. Auto margins centre it in
-  // the flex column and the grid alike. Each is its layers stacked in one cell
-  // (SolutionPage's PROCESS_LAYERS), which at rest paint the one drawing.
+  // the flex column and the grid alike. Drawn inline (drawings.json), so its
+  // parts can move (below).
   .drawing {
-    display: grid;
     inline-size: min(100%, 20rem);
     margin-inline: auto;
 
-    img {
-      grid-area: 1 / 1;
+    svg {
+      display: block;
       inline-size: 100%;
       block-size: auto;
     }
@@ -336,76 +405,304 @@
 
   // --- Under a pointer ---------------------------------------------------------
   //
-  // A feature's box and a process card turn over (Shivanshu, 2026-12-19):
-  // brown-900, their words and icon brown-100, 16.1:1. A drawing turns with
-  // its card, its light ground dark and its ink light, the bronze kept by
-  // turning the hue back round. The drawn cursor turns light with them
-  // (data-ground, globals.scss). Only where a pointer hovers: a tap would leave
-  // a card turned over. The cards hold no link, so focus has nothing to show.
+  // A box grows from a card's centre and covers it (Shivanshu, 2026-12-19, in
+  // place of the colours turning over, which passed through grey and pink on
+  // the way): a square from nothing, square until it meets the card's nearer
+  // edges, then on to the farther ones, quick at first and settling. On the
+  // features' black it is linen with brown-900 words, 15.6:1; on a process
+  // card brown-900 with brown-100 words, 15.6:1, and the drawing turns with
+  // it, its ground dark and its ink light, the bronze kept by turning the hue
+  // back round. The words and the drawing change at once, and only once the
+  // box has reached them, so nothing is ever light on light or dark on dark
+  // (e2e/solutions.spec.ts measures it, a frame at a time). The cursor dot
+  // turns with the box (data-ground, globals.scss). Only where a pointer
+  // hovers, or a keyboard is on a process card: a tap would leave a card
+  // covered.
+  //
+  // A process step's line shows only then (Shivanshu, 2026-12-19). Its place
+  // is kept, so nothing moves; on a touch screen it always shows.
 
   @media (hover: hover) {
+    .feature::before,
+    .step::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      // Square: the same reach from the centre on both axes, each side's
+      // inset never under nothing.
+      clip-path: inset(max(0px, 50% - var(--solution-box)));
+      transition-property: --solution-box;
+      transition-duration: var(--duration-fast);
+      transition-timing-function: var(--ease-out);
+      pointer-events: none;
+    }
+
+    .feature::before {
+      background-color: var(--brown-100);
+    }
+
+    .step::before {
+      background-color: var(--brown-900);
+    }
+
+    .feature:hover::before,
+    .step:is(:hover, :focus-visible)::before {
+      // Past the farthest edge of any card, a phone's process card included.
+      --solution-box: 20rem;
+
+      transition-duration: var(--duration-slow);
+    }
+
+    // Back at once as the box leaves; across once it has arrived.
     .feature,
     .step,
     .stepText,
-    .step img {
-      transition-property: background-color, color, filter;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
+    .drawing {
+      transition-property: color, filter;
+      transition-duration: 0s;
     }
 
-    .feature:hover,
-    .step:hover {
-      background-color: var(--brown-900);
+    .feature:hover {
+      color: var(--brown-900);
+      transition-delay: 60ms;
+    }
+
+    .step:is(:hover, :focus-visible),
+    .step:is(:hover, :focus-visible) .stepText {
       color: var(--brown-100);
+      transition-delay: 120ms;
     }
 
-    .step:hover .stepText {
-      color: var(--brown-100);
-    }
-
-    .step:hover img {
+    .step:is(:hover, :focus-visible) .drawing {
       filter: invert(1) hue-rotate(180deg);
+      transition-delay: 120ms;
+    }
+
+    .stepText {
+      opacity: 0;
+      transition-property: color, opacity;
+      transition-duration: 0s, var(--duration-fast);
+    }
+
+    .step:is(:hover, :focus-visible) .stepText {
+      opacity: 1;
+      transition-duration: 0s, var(--duration-normal);
     }
   }
 
-  // And the drawing's parts float while the pointer rests: the plan and the
-  // check mark settle towards the house and lift again, the upper floors come
-  // down towards the walls they sit on, and the measuring plane rises through
-  // the house. The visitor's pointer starts it and leaving stops it, holding
-  // each part where it is, so it is no motion that runs by itself (WCAG
-  // 2.2.2). Never under reduced motion, and never on a touch screen.
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .drawing
-      :is([data-part="plan"], [data-part="badge"], [data-part="floors"], [data-part="plane"]) {
-      --process-float: 3%;
+  // --- The drawings' motion ---------------------------------------------------
+  //
+  // More of each drawing moves, and moves as its step does (Shivanshu,
+  // 2026-12-19). The visit: the measuring plane scans up through the house,
+  // its markers ping, the dimension lines and the plane's outline run, the
+  // plan floats above the roof and its points blink, and a line runs down
+  // from it. The installation: current runs out of the panel along the
+  // wires, the devices it reaches ping and blink, and the upper floors lower
+  // towards the walls they sit on along their guides. The upkeep: a light
+  // runs round the ring, the devices ping, and the check mark floats and is
+  // drawn again over the house.
+  //
+  // Each card plays its run once it is on screen, under five seconds with
+  // every delay and ease (ProcessMotion sets data-motion; e2e/solutions.spec.ts
+  // holds the five seconds), and rests; again each time it comes back on
+  // screen. A pointer on the card loops them, and leaving holds every part
+  // where it is: the visitor starts that and stops it (WCAG 2.2.2). Never
+  // under reduced motion, and without JavaScript nothing moves.
+  //
+  // Each part runs two animations of one set of keyframes: the loop, paused
+  // until a pointer arrives, and the run over it, added only while the card
+  // is in, so each return starts it afresh. Every keyframe set starts and
+  // ends at the drawing as drawn, so neither ever jumps.
 
-      animation-name: process-float;
-      animation-duration: 3.2s;
+  @media (prefers-reduced-motion: no-preference) {
+    .drawing [data-part] {
+      transform-box: fill-box;
+      transform-origin: center;
       animation-timing-function: var(--ease-in-out);
-      animation-iteration-count: infinite;
-      animation-play-state: paused;
+      animation-play-state: paused, running;
+    }
+
+    @for $i from 1 through 11 {
+      .drawing [data-order="#{$i}"] {
+        --order: #{$i};
+      }
+    }
+
+    .drawing [data-part="scan"] {
+      @include part(process-scan, 2.2s, 2);
+    }
+
+    .drawing [data-part="plan"] {
+      @include part(process-float, 2.2s, 2);
     }
 
     .drawing [data-part="floors"] {
-      --process-float: 2%;
-
-      animation-duration: 4s;
+      @include part(process-lower, 2.2s, 2);
     }
 
-    .drawing [data-part="plane"] {
-      --process-float: -3%;
-
-      animation-duration: 4.8s;
+    .drawing [data-part="badge"] {
+      @include part(process-badge, 2.2s, 2);
     }
 
+    .drawing [data-part="ping"] {
+      @include part(process-ping, 1.6s, 2, 0.3s);
+
+      animation-timing-function: var(--ease-out);
+    }
+
+    .drawing [data-part="beacon"] {
+      @include part(process-beacon, 1.1s, 4);
+    }
+
+    .drawing [data-part="blink"] {
+      @include part(process-blink, 1.2s, 3, 0.2s);
+    }
+
+    .drawing [data-part="current"] {
+      @include part(process-current, 1.2s, 3, 0.35s);
+    }
+
+    .drawing [data-part="chase"] {
+      @include part(process-chase, 2.4s, 1, 0.2s);
+
+      animation-timing-function: linear;
+    }
+
+    .drawing [data-part="tick"] {
+      @include part(process-tick, 2.2s, 2);
+    }
+
+    // The dashed lines run by one length of their dash and gap a step, so
+    // each step ends where it began.
+    .drawing
+      :is([data-part="march"], [data-part="measure"], [data-part="drop"], [data-part="guide"]) {
+      @include part(process-dash, 0.55s, 8);
+
+      animation-timing-function: linear;
+    }
+
+    .drawing [data-part="march"] {
+      --process-dash: 8.5px;
+    }
+
+    .drawing [data-part="measure"] {
+      --process-dash: 4.5px;
+    }
+
+    .drawing [data-part="drop"] {
+      --process-dash: 6px;
+    }
+
+    .drawing [data-part="guide"] {
+      --process-dash: 5px;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .step:hover [data-part] {
       animation-play-state: running;
     }
   }
 
-  @keyframes process-float {
+  @include twice(process-scan) {
     50% {
-      translate: 0 var(--process-float);
+      translate: 0 -20px;
+    }
+  }
+
+  @include twice(process-float) {
+    50% {
+      translate: 0 -8px;
+    }
+  }
+
+  @include twice(process-lower) {
+    50% {
+      translate: 0 12px;
+    }
+  }
+
+  @include twice(process-badge) {
+    50% {
+      translate: 0 -8px;
+      rotate: -4deg;
+    }
+  }
+
+  @include twice(process-ping) {
+    0% {
+      opacity: 0;
+      scale: 1;
+    }
+
+    12% {
+      opacity: 0.9;
+    }
+
+    100% {
+      opacity: 0;
+      scale: 2.6;
+    }
+  }
+
+  @include twice(process-beacon) {
+    50% {
+      scale: 1.8;
+    }
+  }
+
+  @include twice(process-blink) {
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  @include twice(process-current) {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 0.16;
+    }
+
+    10%,
+    90% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -1;
+    }
+  }
+
+  @include twice(process-chase) {
+    0%,
+    100% {
+      opacity: 0;
+    }
+
+    8% {
+      opacity: 1;
+    }
+
+    30% {
+      opacity: 0;
+    }
+  }
+
+  @include twice(process-tick) {
+    20% {
+      stroke-dashoffset: 1;
+    }
+
+    55% {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @include twice(process-dash) {
+    to {
+      stroke-dashoffset: var(--process-dash);
     }
   }
 

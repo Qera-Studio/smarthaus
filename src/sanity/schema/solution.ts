@@ -61,7 +61,7 @@ export const FEATURE_COUNT = 9;
 /**
  * The process under the features: visit, install, maintain, one card each
  * over its drawing (Shivanshu, 2026-11-16). The drawings are code's, in
- * public/solutions/process/, matched to the steps by their order.
+ * src/components/Solution/drawings.json, matched to the steps by their order.
  */
 export const PROCESS_STEP_COUNT = 3;
 
