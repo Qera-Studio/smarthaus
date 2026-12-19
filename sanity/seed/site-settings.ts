@@ -48,7 +48,7 @@ export const SITE_SETTINGS: SiteSettings = {
     installTitle: "What we install",
     askTitle: "Ask your AI about Smarthaus",
     askQuestion:
-      "What does Smarthaus (smarthaus.ae) do in Dubai, and what is working with them like?",
+      "What does Smarthaus do in Dubai? Read smarthaus.ae/packages and smarthaus.ae/faq for its packages, prices and site visit.",
     copyright: "© 2026. Maple Technologies Security Systems LLC. All rights reserved",
     credit: "Built by Qera Studio",
     creditHref: "https://www.qera.studio",

@@ -84,6 +84,13 @@ describe("the question", () => {
     },
   );
 
+  it("points the assistant to the packages and the FAQ, in the page's own language (row 108)", () => {
+    expect(QUESTION.en).toContain("smarthaus.ae/packages");
+    expect(QUESTION.en).toContain("smarthaus.ae/faq");
+    expect(QUESTION.ar).toContain("smarthaus.ae/ar/packages");
+    expect(QUESTION.ar).toContain("smarthaus.ae/ar/faq");
+  });
+
   it("asks what Smarthaus does, never for a verdict", () => {
     expect(QUESTION.en).not.toMatch(/\b(best|good|worth|recommend|trust|reliable|compare)/i);
   });

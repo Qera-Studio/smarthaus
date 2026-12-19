@@ -90,7 +90,7 @@ export const FAQ_PAGE: FaqPage = {
           structured: true,
           question: "Is the visit free?",
           answer: [
-            "Yes. You get a real technical survey of your home rather than a salesperson's guess, and it costs you nothing, whether or not you go ahead.",
+            "The site visit is free, with no obligation, whether or not you go ahead. You get a real technical survey of your home rather than a salesperson's guess.",
           ],
         },
         {
