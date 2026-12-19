@@ -24,14 +24,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The About page: the vision as its opening, the approach, then the mission
- * and the values, closing on the homepage's enquiry form and a short FAQ. A
- * Server Component; the only client code is the values' hover (ValuesHover),
- * and the mission photograph's parallax is CSS.
+ * The About page: its opening, the approach, then the mission and the vision
+ * over their photograph and the values, closing on the homepage's enquiry form
+ * and a short FAQ. A Server Component; the only client code is the values'
+ * hover (ValuesHover), and the photograph's parallax is CSS.
  *
  * It opens on its own words, not on "About Us" over a photograph of office
- * towers: the design review's call, written in on 2026-12-12 with the copy
- * Shivanshu approved. The vision's line is the h1 and its paragraph the lead.
+ * towers (the design review, 2026-12-12). The words are Shivanshu's of
+ * 2026-12-19; the vision had stood there since 2026-12-12 and went back beside
+ * the mission.
  */
 export default async function AboutPage() {
   const [page, { enquiry }, locale] = await Promise.all([
@@ -47,9 +48,9 @@ export default async function AboutPage() {
 
       <section aria-labelledby="about-title" data-about-hero="">
         <h1 className={styles.openingTitle} id="about-title">
-          {page.vision.lead}
+          {page.opening.lead}
         </h1>
-        <p className={styles.openingLead}>{page.vision.body}</p>
+        <p className={styles.openingLead}>{page.opening.body}</p>
       </section>
 
       <section className={styles.approach} aria-labelledby="approach" data-about-approach="">
@@ -80,8 +81,8 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      {/* One dark band for the photograph and the mission (Shivanshu,
-          2026-10-07); the vision opens the page since 2026-12-12. */}
+      {/* Mission and Vision on the photograph itself, under its dark veil
+          (Shivanshu, 2026-12-19): no ground of their own below it. */}
       <div className={styles.dark} data-about-dark="" data-ground="dark">
         <div className={styles.missionMedia} data-about-mission-media="">
           <div className={styles.mediaLayer} data-parallax="mission">
@@ -89,14 +90,21 @@ export default async function AboutPage() {
               src={page.missionImage.src}
               alt={page.missionImage.alt}
               fill
-              sizes="100vw"
+              // Below lg the band is far taller than it is wide, and the
+              // picture is cut from its height.
+              sizes="(min-width: 64rem) 100vw, 200vw"
               className={styles.cover}
             />
           </div>
         </div>
-        <section className={styles.darkSection} aria-labelledby="mission" data-about-mission="">
+        <section className={styles.statement} aria-labelledby="mission" data-about-mission="">
           <Pattern id="mission" title={page.missionHeading}>
             <StatementCopy statement={page.mission} />
+          </Pattern>
+        </section>
+        <section className={styles.statement} aria-labelledby="vision" data-about-vision="">
+          <Pattern id="vision" title={page.visionHeading}>
+            <StatementCopy statement={page.vision} />
           </Pattern>
         </section>
       </div>

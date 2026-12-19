@@ -10,11 +10,11 @@ import {
 import { line, sentMail, uniqueName } from "./mail";
 
 /**
- * /about: the vision's words, the approach, then the mission and the values.
- * What only a browser shows: that the mission photograph moves with the
- * scroll (and does not under reduced motion), that it takes the top 60% of a
- * screen, and that the values open one at a time by click, keyboard and, on a
- * mouse, hover.
+ * /about: its opening, the approach, the mission and the vision on their
+ * photograph, then the values. What only a browser shows: that the photograph
+ * moves with the scroll (and does not under reduced motion), that the two
+ * statements sit at its foot with a rule between them, and that the values open
+ * one at a time by click, keyboard and, on a mouse, hover.
  */
 
 const region = (page: Page, name: string) => page.getByRole("region", { name });
@@ -34,12 +34,13 @@ test("sets out every section in order, ending on the FAQ", async ({ page }) => {
     "about-title",
     "approach",
     "mission",
+    "vision",
     "values",
     "home-enquiry",
     "about-faqs",
   ]);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "A home that asks nothing of you",
+    "One team for everything that runs your home",
   );
 });
 
@@ -96,7 +97,7 @@ test("keeps the photograph's edge out of sight while it travels", async ({ page 
   }
 });
 
-test.describe("mission", () => {
+test.describe("mission and vision", () => {
   const dark = (page: Page) => page.locator("[data-about-dark]");
 
   test("runs from edge to edge", async ({ page }) => {
@@ -108,37 +109,122 @@ test.describe("mission", () => {
     expect(box.right).toBeGreaterThanOrEqual(vw - 0.5);
   });
 
-  test("ends the dark band 48px under the mission, with no gap beyond it", async ({ page }) => {
-    // 2026-10-07: the band was held at 40% of a screen and left a dark gap
-    // under the copy on a large screen. Its padding is now the only space.
-    const { gap } = await dark(page).evaluate((el) => {
-      const paragraphs = el.querySelectorAll("p");
-      const last = paragraphs[paragraphs.length - 1]!.getBoundingClientRect();
-      return { gap: el.getBoundingClientRect().bottom - last.bottom };
+  // Both float on the photograph, pinned to its foot (Shivanshu, 2026-12-19),
+  // in place of a block of their own under it. The veil is what keeps the words
+  // legible: contrast.test.ts holds them over a picture as light as white.
+  test("pins the two to the foot of the photograph, 48px from its edge", async ({ page }) => {
+    const { gap, band, photo } = await dark(page).evaluate((el) => {
+      const last = [...el.querySelectorAll("p")].at(-1)!.getBoundingClientRect();
+      const band = el.getBoundingClientRect();
+      const photo = el.querySelector("[data-about-mission-media]")!.getBoundingClientRect();
+      return { gap: band.bottom - last.bottom, band: band.toJSON(), photo: photo.toJSON() };
     });
     expect(gap).toBeCloseTo(48, 0);
+    // The photograph is the whole band's ground, so no block shows below it.
+    expect(photo).toEqual(band);
   });
 
-  test("gives the photograph the top 60% of the screen, under a brown-900 veil", async ({
-    page,
-  }) => {
-    const { media, veil, vh } = await dark(page).evaluate((el) => {
-      const first = el.querySelector("[data-about-mission-media]")!;
+  test("fills a screen at least, with the photograph clear above the words", async ({ page }) => {
+    const { height, clear, vh, veil } = await dark(page).evaluate((el) => {
+      const band = el.getBoundingClientRect();
       return {
-        media: first.getBoundingClientRect().height,
-        veil: getComputedStyle(first, "::after").backgroundColor,
+        height: band.height,
+        clear: el.querySelector("h2")!.getBoundingClientRect().top - band.top,
         vh: window.innerHeight,
+        veil: getComputedStyle(el.querySelector("[data-about-mission-media]")!, "::after")
+          .backgroundColor,
       };
     });
-    expect(Math.abs(media - vh * 0.6)).toBeLessThan(vh * 0.05);
+    expect(height).toBeGreaterThanOrEqual(vh - 1);
+    expect(clear).toBeGreaterThanOrEqual(vh * 0.4 - 1);
     expect(veil).toBe("rgba(20, 17, 14, 0.7)");
   });
 
-  test("sets the mission's lead in brown-100 and its body at 70% of it", async ({ page }) => {
-    const colours = await region(page, "What we're for")
-      .locator("p")
-      .evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
-    expect(colours).toEqual(["rgb(240, 233, 221)", "rgba(240, 233, 221, 0.7)"]);
+  test("rules a line between the two, across both columns", async ({ page }) => {
+    const mission = (await region(page, "Mission").boundingBox())!;
+    const { top, width, colour, left, right } = await region(page, "Vision").evaluate((el) => {
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      return {
+        top: box.top + window.scrollY,
+        left: box.left,
+        right: box.right,
+        width: style.borderTopWidth,
+        colour: style.borderTopColor,
+      };
+    });
+    expect([width, colour]).toEqual(["1px", "rgba(240, 233, 221, 0.3)"]);
+    // One column of words on both sides of it, and the same room above and below.
+    expect([left, right]).toEqual([mission.x, mission.x + mission.width]);
+    const heading = (await region(page, "Vision").locator("h2").boundingBox())!;
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const above = top - (mission.y + scrolled + mission.height);
+    const below = heading.y + scrolled - top;
+    expect(Math.abs(above - below)).toBeLessThanOrEqual(1.5);
+    await expect(region(page, "Mission")).toHaveCSS("border-top-width", "0px");
+  });
+
+  test("sets each lead in brown-100 and each body at 85% of it", async ({ page }) => {
+    for (const name of ["Mission", "Vision"]) {
+      const colours = await region(page, name)
+        .locator("p")
+        .evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
+      expect(colours, name).toEqual(["rgb(240, 233, 221)", "rgba(240, 233, 221, 0.85)"]);
+    }
+  });
+
+  test("keeps every word inside its own statement, and the two apart", async ({ page }) => {
+    const [mission, vision] = await Promise.all(
+      ["Mission", "Vision"].map((name) =>
+        region(page, name).evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const words = [...el.querySelectorAll("h2, p")].map((p) => p.getBoundingClientRect());
+          return {
+            box: box.toJSON() as DOMRect,
+            inside: words.every(
+              (w) =>
+                w.top >= box.top - 0.5 &&
+                w.bottom <= box.bottom + 0.5 &&
+                w.left >= box.left - 0.5 &&
+                w.right <= box.right + 0.5,
+            ),
+          };
+        }),
+      ),
+    );
+    expect([mission!.inside, vision!.inside]).toEqual([true, true]);
+    expect(vision!.box.top).toBeGreaterThan(mission!.box.bottom);
+  });
+});
+
+test.describe("mission and vision in forced colours @forced-colors", () => {
+  test("keep their own light words, since the photograph keeps its own", async ({ page }) => {
+    await page.goto("/about");
+    for (const name of ["Mission", "Vision"])
+      await expect(region(page, name).locator("p").first()).toHaveCSS(
+        "color",
+        "rgb(240, 233, 221)",
+      );
+    await expect(region(page, "Vision")).toHaveCSS("border-top-width", "1px");
+  });
+});
+
+test.describe("in Arabic", () => {
+  test("reads the opening, the mission and the vision, right to left", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/ar/about");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("فريق واحد لكل ما يُشغّل منزلك");
+    for (const name of ["رسالتنا", "رؤيتنا"]) {
+      const section = region(page, name);
+      const heading = (await section.locator("h2").boundingBox())!;
+      const words = (await section.locator("h2 + div").boundingBox())!;
+      if (isMobile) expect(words.y).toBeGreaterThan(heading.y);
+      else expect(heading.x, name).toBeGreaterThan(words.x + words.width);
+    }
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page, { include: "[data-about-dark]" });
   });
 });
 
@@ -231,7 +317,7 @@ test("puts each title on the left half and its content on the right, from lg", a
   isMobile,
 }) => {
   test.skip(isMobile, "The title stacks above the content on a phone.");
-  for (const name of ["What we're for", "Values"]) {
+  for (const name of ["Mission", "Vision", "Values"]) {
     const section = region(page, name);
     const heading = (await section.getByRole("heading", { level: 2 }).boundingBox())!;
     const content = (await section.locator("h2 + div").boundingBox())!;
@@ -352,20 +438,9 @@ test("waits to load the photograph, below the fold, then loads it", async ({ pag
     .toBeGreaterThan(0);
 });
 
-test("keeps the mission copy whole inside its band at every width", async ({ page }) => {
-  // The band is a minimum height, so long copy on a phone grows it rather
-  // than running under the next section.
-  const { body, section } = await region(page, "What we're for").evaluate((el) => ({
-    body: el.lastElementChild!.getBoundingClientRect().toJSON() as DOMRect,
-    section: el.getBoundingClientRect().toJSON() as DOMRect,
-  }));
-  const last = await region(page, "What we're for").locator("p").last().boundingBox();
-  expect(last!.y + last!.height).toBeLessThanOrEqual(body.bottom);
-  expect(body.bottom).toBeLessThanOrEqual(section.bottom + 0.5);
-});
-
 test("opens on its words at the start, with no photograph above them", async ({ page }) => {
-  // 2026-12-12: "About Us" over office towers gave way to the vision.
+  // 2026-12-12: "About Us" over office towers gave way to words, the vision's
+  // until 2026-12-19 and the page's own since.
   const opening = page.locator("[data-about-hero]");
   await expect(opening.locator("img")).toHaveCount(0);
   const box = async (el: ReturnType<Page["locator"]>) => (await el.boundingBox())!;

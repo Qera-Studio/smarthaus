@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ABOUT_PAGE } from "../../../../sanity/seed/about-page";
@@ -8,6 +8,7 @@ const {
   faqs: ABOUT_FAQS,
   approach: APPROACH,
   mission: MISSION,
+  opening: OPENING,
   values: VALUES,
   vision: VISION,
 } = ABOUT_PAGE;
@@ -21,7 +22,14 @@ const PARTNERS = ["TIS", "Fibaro"];
  * what the house rules forbid: em dashes, superlatives, invented heritage.
  */
 
-const all = [MISSION.lead, MISSION.body, VISION.lead, VISION.body].concat(
+const all = [
+  OPENING.lead,
+  OPENING.body,
+  MISSION.lead,
+  MISSION.body,
+  VISION.lead,
+  VISION.body,
+].concat(
   VALUES.flatMap((value) => [value.title, value.body]),
   APPROACH.flatMap((step) => [step.title, step.body]),
   ABOUT_FAQS.flatMap((entry) => [entry.question, ...entry.answer]),
@@ -33,6 +41,42 @@ describe("About content", () => {
       "To make one company responsible for everything that runs your home.",
     );
     expect(MISSION.body).toMatch(/design, install and maintain the whole system ourselves/);
+  });
+
+  // Shivanshu's words, 2026-12-19.
+  it("opens on one team, and what it does, word for word", () => {
+    expect(OPENING).toEqual({
+      lead: "One team for everything that runs your home",
+      body: "We design, install and maintain home automation and security for Dubai villas.",
+    });
+  });
+
+  it("claims nothing in its opening that the search description does not", () => {
+    expect(ABOUT_PAGE.seo.description).toMatch(
+      /one team that designs, installs and maintains home automation and security for Dubai villas/,
+    );
+  });
+
+  // Named plainly again since 2026-12-19 (Shivanshu); "What we're for" until then.
+  it("heads the two statements Mission and Vision", () => {
+    expect([ABOUT_PAGE.missionHeading, ABOUT_PAGE.visionHeading]).toEqual(["Mission", "Vision"]);
+  });
+
+  it("says the opening, the headings and the vision in Arabic too", () => {
+    const arabic = JSON.parse(
+      readFileSync(join(process.cwd(), "sanity/seed/ar/aboutPage.json"), "utf8"),
+    ) as Record<string, string>;
+    for (const key of [
+      "opening.lead",
+      "opening.body",
+      "missionHeading",
+      "visionHeading",
+      "vision.lead",
+      "vision.body",
+    ]) {
+      expect([key, arabic[key]]).toEqual([key, expect.stringMatching(/[\u0600-\u06ff]{3}/)]);
+    }
+    expect(arabic["opening.lead"]).not.toBe(arabic["mission.lead"]);
   });
 
   it("states the vision as a home that asks nothing", () => {

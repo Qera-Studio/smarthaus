@@ -302,6 +302,7 @@ export async function wordsOnPicture(page: Page, box: Locator, texts: string) {
       const range = document.createRange();
       range.selectNodeContents(text);
       const style = getComputedStyle(text);
+      const ink = style.color.match(/[\d.]+/g)!.map(Number);
       let opacity = 1;
       for (let at: Element | null = text; at && at !== el.parentElement; at = at.parentElement)
         opacity *= Number(getComputedStyle(at).opacity);
@@ -313,8 +314,9 @@ export async function wordsOnPicture(page: Page, box: Locator, texts: string) {
         y: r.y - origin.y,
         width: r.width,
         height: r.height,
-        ink: style.color.match(/\d+/g)!.slice(0, 3).map(Number),
-        opacity,
+        ink: ink.slice(0, 3),
+        // A colour with an alpha of its own is as faint as an opacity.
+        opacity: opacity * (ink[3] ?? 1),
         floor: large ? 3 : 4.5,
       }));
     }).flat();

@@ -135,25 +135,48 @@ $mission-travel: 10%;
     text-wrap: pretty;
   }
 
-  // --- Mission ----------------------------------------------------------------
+  // --- Mission and Vision ------------------------------------------------------
 
-  // Edge to edge: the photograph under a brown-900 veil, 60% of a screen
-  // tall, then Mission and Vision on brown-900 at their own height. The band
-  // used to be held at 40% of a screen, which left a dark gap under the copy
-  // on a large screen (Shivanshu, 2026-10-07); now its padding is the only
-  // space.
+  // Edge to edge: the two statements floating on the photograph, under a
+  // brown-900 veil (Shivanshu, 2026-12-19, in place of a solid ground below
+  // it), pinned to its foot with a rule between them. A screen tall at least,
+  // and always with some of the picture clear above the copy: on a phone the
+  // two run past a screen. brown-900 stands in until the picture is
+  // there.
   .dark {
+    position: relative;
     display: grid;
-    grid-template-rows: 60svh auto;
+    align-content: end;
+    gap: $space-8;
+    min-block-size: 100svh;
     margin-block-start: $space-24;
     // Past body's gutter, as the Process sheets do; the copy gives it back.
     margin-inline: calc(-1 * var(--page-gutter));
+    padding-block: 40svh $space-12;
+    padding-inline: var(--page-gutter);
     background-color: $brown-900;
     color: $brown-100;
+    // Its own stack, so the picture goes under the copy and no further.
+    isolation: isolate;
+
+    // Forced colours would recolour the copy but not the picture under it.
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+
+  // The rule between the two, in the copy's own light ink.
+  .statement + .statement {
+    padding-block-start: $space-8;
+    border-block-start-style: solid;
+    border-block-start-width: 1px;
+    border-block-start-color: rgba($brown-100, 0.3);
   }
 
   .missionMedia {
-    position: relative;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     overflow: clip;
 
     // Above the moving layer by source order, so the veil never travels.
@@ -169,11 +192,6 @@ $mission-travel: 10%;
     position: absolute;
     inset-block: (-$mission-spare);
     inset-inline: 0;
-  }
-
-  .darkSection {
-    padding-block: $space-12;
-    padding-inline: var(--page-gutter);
   }
 
   // --- The section pattern ----------------------------------------------------
@@ -254,9 +272,10 @@ $mission-travel: 10%;
     text-wrap: pretty;
   }
 
-  // On the dark ground: brown-100 at 70%, 8.0:1 on brown-900.
+  // On the veiled photograph: brown-100 at 85%, which is 4.7:1 even where the
+  // picture under the veil is pure white, and more everywhere else.
   .dark .body {
-    color: rgba($brown-100, 0.7);
+    color: rgba($brown-100, 0.85);
   }
 
   // --- Values -----------------------------------------------------------------

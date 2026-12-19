@@ -153,8 +153,7 @@ const statement = (name: string, title: string) =>
 
 export const aboutPage = singleton("aboutPage", "About page", [
   seoField,
-  // The page opens on the vision: its line is the h1 (2026-12-12).
-  statement("vision", "Opening: the vision, the page's heading and its paragraph"),
+  statement("opening", "Opening: the page's heading and the line under it"),
   str("approachHeading", "Approach heading"),
   list(
     "approach",
@@ -170,9 +169,11 @@ export const aboutPage = singleton("aboutPage", "About page", [
       "title",
     ),
   ),
-  pic("missionImage", "Mission picture"),
+  pic("missionImage", "Picture behind the mission and the vision"),
   str("missionHeading", "Mission heading"),
   statement("mission", "Mission"),
+  str("visionHeading", "Vision heading"),
+  statement("vision", "Vision"),
   str("valuesHeading", "Values heading"),
   list(
     "values",

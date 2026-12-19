@@ -16,6 +16,7 @@ beforeAll(async () => {
 const ABOUT_FAQS = ABOUT_PAGE.faqs;
 const APPROACH = ABOUT_PAGE.approach;
 const MISSION = ABOUT_PAGE.mission;
+const OPENING = ABOUT_PAGE.opening;
 const VALUES = ABOUT_PAGE.values;
 const VISION = ABOUT_PAGE.vision;
 
@@ -37,22 +38,24 @@ const values = () => document.querySelectorAll<HTMLDetailsElement>("[data-about-
 
 describe("About page", () => {
   describe("structure", () => {
-    it("opens on the vision: its line the one h1, its paragraph under it", async () => {
+    it("opens on its own words: the one h1, and the line under it", async () => {
       // 2026-12-12: no longer "About Us" over a photograph of office towers.
+      // 2026-12-19: Shivanshu's words, in place of the vision.
       const { container } = await renderServer(<AboutPage />);
       const h1s = screen.getAllByRole("heading", { level: 1 });
       expect(h1s).toHaveLength(1);
-      expect(h1s[0]).toHaveTextContent(VISION.lead);
-      expect(h1s[0]!.nextElementSibling).toHaveTextContent(VISION.body);
+      expect(h1s[0]).toHaveTextContent(OPENING.lead);
+      expect(h1s[0]!.nextElementSibling).toHaveTextContent(OPENING.body);
       expect(container.querySelector("[data-about-hero] img")).toBeNull();
     });
 
-    it("has the four sections as h2, in order", async () => {
+    it("has the five sections as h2, in order", async () => {
       await renderServer(<AboutPage />);
       const h2s = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
       expect(h2s).toEqual([
         "How we work",
-        "What we're for",
+        "Mission",
+        "Vision",
         "Values",
         "Frequently asked questions",
       ]);
@@ -60,7 +63,7 @@ describe("About page", () => {
 
     it("names each section by its heading", async () => {
       await renderServer(<AboutPage />);
-      for (const name of [VISION.lead, "How we work", "What we're for", "Values"]) {
+      for (const name of [OPENING.lead, "How we work", "Mission", "Vision", "Values"]) {
         expect(screen.getByRole("region", { name })).toBeInTheDocument();
       }
     });
@@ -75,10 +78,14 @@ describe("About page", () => {
       for (const alt of alts) expect(alt).toMatch(/\w{3}/);
     });
 
-    it("holds the mission in the dark ground, for the focus ring and cursor", async () => {
-      await renderServer(<AboutPage />);
-      const mission = screen.getByRole("region", { name: "What we're for" });
-      expect(mission.closest('[data-ground="dark"]')).not.toBeNull();
+    it("holds the mission and the vision in one dark ground, the photograph's", async () => {
+      // One band, so the two float on one picture (Shivanshu, 2026-12-19).
+      const { container } = await renderServer(<AboutPage />);
+      const band = container.querySelector('[data-ground="dark"]')!;
+      expect(band.querySelector("[data-about-mission-media] img")).not.toBeNull();
+      for (const name of ["Mission", "Vision"]) {
+        expect(screen.getByRole("region", { name }).parentElement).toBe(band);
+      }
     });
 
     it("gives the photograph its parallax layer", async () => {
@@ -133,6 +140,7 @@ describe("About page", () => {
         "about-title",
         "approach",
         "mission",
+        "vision",
         "values",
         "home-enquiry",
         "about-faqs",
@@ -140,12 +148,21 @@ describe("About page", () => {
     });
   });
 
-  describe("mission", () => {
-    it("sets its lead and body as two paragraphs", async () => {
+  describe("mission and vision", () => {
+    it.each([
+      ["Mission", MISSION],
+      ["Vision", VISION],
+    ])("sets the %s's lead and body as two paragraphs", async (name, statement) => {
       await renderServer(<AboutPage />);
-      const region = screen.getByRole("region", { name: "What we're for" });
+      const region = screen.getByRole("region", { name });
       const paragraphs = Array.from(region.querySelectorAll("p")).map((p) => p.textContent);
-      expect(paragraphs).toEqual([MISSION.lead, MISSION.body]);
+      expect(paragraphs).toEqual([statement.lead, statement.body]);
+    });
+
+    it("says the vision once: it no longer opens the page as well", async () => {
+      await renderServer(<AboutPage />);
+      expect(screen.getAllByText(VISION.lead)).toHaveLength(1);
+      expect(screen.getAllByText(VISION.body)).toHaveLength(1);
     });
   });
 
@@ -221,7 +238,8 @@ describe("About page", () => {
         .map((h) => [h.textContent, h.className]);
       expect(classes).toEqual([
         ["How we work", "approachTitle"],
-        ["What we're for", "title"],
+        ["Mission", "title"],
+        ["Vision", "title"],
         ["Values", "title"],
         ["Frequently asked questions", "titleSmall"],
       ]);

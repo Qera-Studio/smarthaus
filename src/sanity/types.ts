@@ -263,13 +263,15 @@ export type AboutPage = {
   /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
-  /** The opening: its lead is the page's h1, its body the paragraph under it. */
-  vision: Statement;
+  /** The opening: its lead is the page's h1, its body the line under it. */
+  opening: Statement;
   approachHeading: string;
   approach: { title: string; body: string; icon: string }[];
   missionImage: Picture;
   missionHeading: string;
   mission: Statement;
+  visionHeading: string;
+  vision: Statement;
   valuesHeading: string;
   values: { title: string; body: string }[];
   faqHeading: string;
