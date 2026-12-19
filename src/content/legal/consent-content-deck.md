@@ -98,6 +98,12 @@ no exclamation marks, no urgency, no pressure.
 > unset until §13 clears. The DPIA screen and transfer basis matter more now, not
 > less: a replay without cookies is still a replay.
 
+> **Changed 2026-12-20 (Shivanshu).** The banner fades in about 2.5 seconds after
+> a visitor lands, not with the first paint, and Clarity does not wait for it: it
+> starts without cookies as the page goes idle, as before. The footer's cookie
+> preferences open at once, whatever the banner is doing. Recorded in
+> `docs/launch-gate/accepted-risks.md`.
+
 > **Changed 2026-11-04 (Shivanshu), not yet reviewed by counsel.** Google
 > Analytics loads directly, not through Tag Manager, from `src/lib/ga4.ts`, only
 > after an accept, and `NEXT_PUBLIC_GA_ID` stays unset until §13 clears. Where
