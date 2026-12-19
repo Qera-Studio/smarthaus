@@ -29,6 +29,7 @@ test("a valid contact form posts, confirms, and the lead email is written", asyn
   const form = page.locator("main");
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Phone").fill("0543755150");
+  await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await form.getByLabel(/I would like Smarthaus to contact me/).check();
   await page.getByRole("button", { name: "Book a site visit" }).click();
   await page.waitForLoadState("load");

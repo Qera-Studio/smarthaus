@@ -150,9 +150,11 @@ function build(e: Ui["formErrors"]) {
     /**
      * Not from the brief's field list. `interest` is a closed set, so an
      * unrecognised value means the payload was not produced by our form.
+     * Required, and the form picks none for the visitor (checklist 86): a
+     * default logged every lead that skipped it as its default.
      * Omitted entirely by the short form — see shortContactSchema.
      */
-    interest: z.enum(INTERESTS),
+    interest: z.enum(INTERESTS, { message: e.interestMissing }),
     /** Required. See contactConsent above for why that is contested. */
     contactConsent,
     /**

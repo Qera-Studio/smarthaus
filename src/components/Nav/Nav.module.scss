@@ -256,6 +256,15 @@
     align-items: center;
     color: var(--nav-ink);
 
+    // The phone capsule's mark alone is 23.1px wide: the link is never under
+    // the floor (checklist 86). Not from lg, where the shrink's geometry is
+    // built on the 23px mark (e2e/nav-shrink.spec.ts).
+    @include bp-max($bp-lg) {
+      justify-content: center;
+      min-inline-size: var(--size-target-min);
+      min-block-size: var(--size-target-min);
+    }
+
     @include focus-ring;
 
     svg {

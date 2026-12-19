@@ -127,6 +127,26 @@ describe("contact schema", () => {
     expect(contactSchema.safeParse(input).success).toBe(false);
   });
 
+  // The form picks no interest for the visitor (checklist 86), so leaving it
+  // is a visitor's slip, and the summary has to say which field and why.
+  it.each([
+    ["absent, as the form's disabled blank option posts", undefined],
+    ["null, as FormData.get gives for it", null],
+    ["blank", ""],
+    ["outside the list", "Something we never offered"],
+  ])("asks for an interest in words when it is %s", (_case, value) => {
+    const message = "Choose what you are looking for so the right person calls you back.";
+    const result = contactSchema.safeParse({ ...valid(), interest: value });
+    expect(result.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      ["interest", message],
+    ]);
+  });
+
+  it("asks for an interest in Arabic on an Arabic page", () => {
+    const result = schemasFor("ar").contactSchema.safeParse({ ...valid(), interest: null });
+    expect(result.error?.issues[0]?.message).toBe("اختر ما تبحث عنه ليتصل بك الشخص المناسب.");
+  });
+
   describe("consent fields", () => {
     it("rejects a submission with the contact box unticked", () => {
       // An unticked box is ABSENT from FormData, which is the case that

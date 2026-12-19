@@ -33,6 +33,7 @@ test("an empty submission summarises every problem once, as the only alert", asy
   await expect(summary.getByRole("link")).toHaveText([
     "Add your name so we know who we're calling.",
     "Add a phone number so we can call you back.",
+    "Choose what you are looking for so the right person calls you back.",
     "Please confirm you would like us to contact you about your enquiry.",
   ]);
 });
@@ -65,6 +66,7 @@ test("while sending, the button stays focusable and busy, and a second press sen
   const name = uniqueName("Double");
   await form(page).getByLabel("Name").fill(name);
   await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await form(page)
     .getByLabel(/I would like Smarthaus to contact me/)
     .check();

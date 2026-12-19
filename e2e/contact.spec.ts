@@ -52,6 +52,7 @@ test("a valid submission confirms with the name and number given", async ({ page
   await form(page).getByLabel("Name").fill("Nadia");
   await form(page).getByLabel("Phone").fill("0543755150");
   await form(page).getByLabel("Email").fill("nadia@example.com");
+  await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   // Required, and deliberately unticked by default: a pre-ticked consent box is
   // basket sneaking, and a tick the visitor did not make is not a choice. So a
   // valid submission has to include this click.
@@ -330,10 +331,43 @@ test("the consent boxes start unticked and the required one gates submission", a
   // field rather than flashing the whole form.
   await form(page).getByLabel("Name").fill("Ravi");
   await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await page.getByRole("button", { name: "Book a site visit" }).click();
   await expect(page.locator("#contactConsent-error")).toHaveText(
     "Please confirm you would like us to contact you about your enquiry.",
   );
+});
+
+test("the interest starts with none chosen, and sending without one names it", async ({ page }) => {
+  // A default logged every lead that skipped the field as that default
+  // (checklist 86, critique 10).
+  const interest = form(page).getByLabel("What are you looking for?");
+  await expect(interest).toHaveValue("");
+  await expect(interest.locator("option:checked")).toHaveText("Choose one");
+
+  await form(page).getByLabel("Name").fill("Ravi");
+  await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page)
+    .getByLabel(/I would like Smarthaus to contact me/)
+    .check();
+  await page.getByRole("button", { name: "Book a site visit" }).click();
+
+  const message = "Choose what you are looking for so the right person calls you back.";
+  await expect(page.locator("#interest-error")).toHaveText(message);
+  await expect(form(page).getByRole("alert")).toContainText(message);
+  await expect(interest).toBeFocused();
+});
+
+test("a failed attempt keeps the interest the visitor chose", async ({ page }) => {
+  // React resets the form after its action, and a select returns to the option
+  // it mounted with: without a fresh one, the choice would be lost and asked
+  // for again on the next send.
+  const interest = form(page).getByLabel("What are you looking for?");
+  await interest.selectOption("Both");
+  await form(page).getByLabel("Phone").fill("0543755150");
+  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await expect(page.locator("#name-error")).toBeVisible();
+  await expect(interest).toHaveValue("Both");
 });
 
 test("the marketing box never gates submission", async ({ page }) => {
@@ -341,6 +375,7 @@ test("the marketing box never gates submission", async ({ page }) => {
   // be exactly the bundling Legal §6 prohibits.
   await form(page).getByLabel("Name").fill("Aditya");
   await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await form(page)
     .getByLabel(/I would like Smarthaus to contact me/)
     .check();

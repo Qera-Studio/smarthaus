@@ -167,7 +167,7 @@ $checkbox-size: 18px;
 
   .prefix {
     flex: 0 0 auto;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-field);
     color: var(--color-text-secondary);
   }
 
@@ -179,8 +179,9 @@ $checkbox-size: 18px;
     background-color: transparent;
     border: 0;
     font-family: inherit;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-field);
     line-height: $line-height-normal;
+    min-block-size: var(--size-target-min);
     color: var(--color-text-primary);
 
     &::placeholder {

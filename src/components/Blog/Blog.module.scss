@@ -581,9 +581,7 @@
     border-radius: 0;
     background-color: transparent;
     font-family: inherit;
-    // 16px, never smaller: Safari on a phone zooms the page into any field
-    // below it.
-    font-size: var(--font-size-base);
+    font-size: var(--type-field);
     color: var(--color-text-primary);
   }
 

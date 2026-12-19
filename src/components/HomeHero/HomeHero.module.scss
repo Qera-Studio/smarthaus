@@ -320,9 +320,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     border-style: none;
     background-color: transparent;
     font-family: inherit;
-    // 16px, never smaller: Safari on a phone zooms the page into any field
-    // below it.
-    font-size: var(--font-size-base);
+    font-size: var(--type-field);
     color: var(--color-text-inverse);
     outline-style: none;
 
