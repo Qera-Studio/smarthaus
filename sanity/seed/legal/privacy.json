@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "effective",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -547,7 +547,7 @@
             {
               "_type": "span",
               "_key": "k1t",
-              "text": "We use this for security, fraud and abuse prevention, and to diagnose faults. The basis is our legitimate interest in keeping the site available and secure. These logs are held by our hosting provider under its own retention schedule (section 6).",
+              "text": "We use this for security, fraud and abuse prevention, and to diagnose faults. The basis is our legitimate interest in keeping the site available and secure. Our hosting provider holds these logs for us: the log of page requests for 7 days, and the sample of requests it keeps for security for up to 31 days (section 6).",
               "marks": []
             }
           ]
@@ -868,7 +868,7 @@
               "_key": "ch7",
               "cells": [
                 "Meta (WhatsApp Business Platform)",
-                "Carries chat box messages between you and the team member answering, and any WhatsApp reply to a number you give",
+                "Only while the chat box is switched on: carries chat box messages between you and the team member answering, and any WhatsApp reply to a number you give",
                 "What you type in the chat box, the page you sent it from, and a WhatsApp number if you give one"
               ]
             },
@@ -877,7 +877,7 @@
               "_key": "ch8",
               "cells": [
                 "Upstash",
-                "Holds chats in progress",
+                "Only while the chat box is switched on: holds chats in progress",
                 "What you type in the chat box, the page you sent it from, and a number or email address if you give one, for seven days after the last message"
               ]
             },
@@ -886,7 +886,7 @@
               "_key": "ch9",
               "cells": [
                 "Anthropic (Claude)",
-                "Reads each chat message, and translates Arabic into English and replies back into Arabic",
+                "Only while the chat box is switched on: reads each chat message, and translates Arabic into English and replies back into Arabic",
                 "What you type in the chat box, and the team member’s replies to messages in Arabic"
               ]
             }
@@ -1103,7 +1103,7 @@
             {
               "_type": "span",
               "_key": "k3q",
-              "text": "Where information leaves the UAE, we rely on the transfer routes the law permits: transfer to a jurisdiction offering an adequate level of protection, or contractual safeguards binding the recipient to protect the information.",
+              "text": "When information leaves the UAE, it is handled under the data protection terms of the provider that receives it. Those terms set out that provider’s duties towards personal information. They are written mainly around European law, and none of them names the UAE’s own data protection law.",
               "marks": []
             }
           ]
@@ -1166,7 +1166,7 @@
               "_key": "k3y",
               "cells": [
                 "Server logs",
-                "Per our hosting provider’s schedule: up to 30 days",
+                "7 days for the log of page requests; up to 31 days for the sample of requests our hosting provider keeps for security",
                 "Security and fault diagnosis"
               ]
             },
@@ -1881,6 +1881,11 @@
   ],
   "changelog": [
     {
+      "version": "1.2.1",
+      "date": "2026-12-19",
+      "note": "Corrected two statements. Server logs: the log of page requests is kept for 7 days, and the sample our hosting provider keeps for security for up to 31, where this policy said up to 30 for all of it. Information that leaves the UAE: our providers’ terms do not name the UAE’s data protection law, where this policy said we relied on adequate protection or contractual safeguards. The chat box: Meta, Upstash and Anthropic are now marked as used only while it is switched on."
+    },
+    {
       "version": "1.2.0",
       "date": "2026-12-14",
       "note": "Cloudflare replaces Vercel as our hosting provider. Says where it answers visits and keeps its server logs, and what it keeps for itself. Vercel Web Analytics and Speed Insights are gone, and with them Vercel's visit code. Names cf_clearance, the cookie Cloudflare sets only during a security check while the site is under attack, as a second essential cookie."
@@ -1936,5 +1941,5 @@
       "note": "Corrected three statements the build contradicted: Resend in use, the only cookie is the consent record, and which form fields are required."
     }
   ],
-  "updated": "2026-12-14"
+  "updated": "2026-12-19"
 }
