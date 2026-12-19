@@ -413,6 +413,9 @@
     // Without this a flex item refuses to shrink below its content width and
     // the field overflows its container on narrow screens.
     min-inline-size: 0;
+    // Its width from the row, never from its own 20 characters: at 16px they
+    // held the footer 23px past a 320px screen (WCAG 1.4.10, checklist 86).
+    inline-size: 0;
     block-size: 100%;
     padding-inline: var(--space-3);
     background-color: transparent;

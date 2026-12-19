@@ -33,6 +33,7 @@ test("an empty submission summarises every problem once, as the only alert", asy
   await expect(summary.getByRole("link")).toHaveText([
     "Add your name so we know who we're calling.",
     "Add a phone number so we can call you back.",
+    "Choose what you are looking for so the right person calls you back.",
     "Please confirm you would like us to contact you about your enquiry.",
   ]);
 });
