@@ -157,6 +157,7 @@ describe("the sitemap", () => {
     const ours = POSTS.filter((post) => !post.image.stock);
     expect(ours.map((post) => post.slug).sort()).toEqual([
       "garage-doors-and-gates",
+      "home-automation-cost-dubai",
       "installation-day",
       "one-home-five-vendors",
       "room-control-systems",

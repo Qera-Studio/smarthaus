@@ -34,17 +34,33 @@ const image = (picture: Picture, caption?: string): Piece => ({
   ...(caption ? { caption } : {}),
 });
 
+/** "[words](/path)" in a draft's text is a link (row 135). */
+const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+
+/** A draft's text as spans, each link a span of its own with its own mark. */
+function spans(text: string, i: number): Pick<ArticleBlock, "children" | "markDefs"> {
+  // split() with two groups: plain, words, path, plain, words, path, ...
+  const parts = text.split(LINK);
+  const children: ArticleBlock["children"] = [];
+  const markDefs: NonNullable<ArticleBlock["markDefs"]> = [];
+  const span = (words: string, marks: string[]) =>
+    children.push({ _type: "span", _key: `n${i}s${children.length}`, text: words, marks });
+  for (let j = 0; j < parts.length; j += 3) {
+    if (parts[j]) span(parts[j]!, []);
+    if (j + 2 >= parts.length) break;
+    const _key = `n${i}l${markDefs.length}`;
+    markDefs.push({ _type: "link", _key, href: parts[j + 2]! });
+    span(parts[j + 1]!, [_key]);
+  }
+  return { children, markDefs };
+}
+
 /** Portable Text, with the keys Sanity needs: stable, by position. */
 function body(pieces: Piece[]): ArticleNode[] {
   return pieces.map((piece, i): ArticleNode => {
     if ("image" in piece) return { _type: "articleImage", _key: `n${i}`, ...piece };
     const { text, ...rest } = piece;
-    return {
-      ...rest,
-      _key: `n${i}`,
-      markDefs: [],
-      children: [{ _type: "span", _key: `n${i}s0`, text, marks: [] }],
-    };
+    return { ...rest, _key: `n${i}`, ...spans(text, i) };
   });
 }
 
@@ -312,7 +328,7 @@ const ROOM_CONTROL: Post = {
     ),
     h2("What a room controller actually controls"),
     p(
-      "A room controller is the panel or keypad by the door. Behind it sits whatever the room has: the lighting circuits, the AC unit or its zone, the curtain motors, the speakers in the ceiling. The controller does not replace any of them. It gives them one face, so settling into a room no longer means reaching for a switch, a remote and a phone.",
+      "A room controller is [the panel or keypad by the door](/solutions/wall-controller). Behind it sits whatever the room has: the lighting circuits, the AC unit or its zone, the curtain motors, the speakers in the ceiling. The controller does not replace any of them. It gives them one face, so settling into a room no longer means reaching for a switch, a remote and a phone.",
     ),
     p(
       "It should show only what is in that room. A guest bedroom panel with buttons for the garden lights and the pool pump is a panel nobody will trust.",
@@ -376,11 +392,11 @@ const GARAGE_AND_GATES: Post = {
   },
   body: body([
     p(
-      "Connecting a garage door or a driveway gate is one of the most useful things a smart home can do. You open it as you turn into the street, you let a delivery in while you are out, and you stop wondering whether you closed it. It is also the one thing in the house that moves something heavy on its own, so a few checks come first.",
+      "Connecting a [garage door or a driveway gate](/solutions/garage) is one of the most useful things a smart home can do. You open it as you turn into the street, you let a delivery in while you are out, and you stop wondering whether you closed it. It is also the one thing in the house that moves something heavy on its own, so a few checks come first.",
     ),
     h2("Start with the door, not the app"),
     p(
-      "Most motorised doors and gates can be connected. A door that is opened by hand needs a motor first, and some older motors cannot be connected at all. That is worth knowing before anything is bought, and the visit is the time to find out, when someone can look at the motor, the track and the wiring.",
+      "Most motorised doors and gates can be connected. A door that is opened by hand needs a motor first, and some older motors cannot be connected at all. That is worth knowing before anything is bought, and [the visit](/contact) is the time to find out, when someone can look at the motor, the track and the wiring.",
     ),
     p(
       "Dubai is hard on moving parts. Heat, sand and dust wear tracks, rollers and seals, and a door that already sticks or strains will not improve because it now has an app. If it needs servicing, service it first.",
@@ -421,8 +437,108 @@ const GARAGE_AND_GATES: Post = {
   },
 };
 
+// Row 132 (SEO's report, 2026-12-19): the first of two articles a month on
+// the queries that sell, drafted for Shivanshu's read. Its figures are the
+// package deck's, as the pricing seed holds them; blog.test.ts compares the
+// two, so a price change in the deck fails until the article follows it.
+const COST: Post = {
+  title: "What home automation costs in Dubai",
+  slug: "home-automation-cost-dubai",
+  author: AUTHOR,
+  date: "2026-12-19",
+  tags: ["Planning"],
+  excerpt:
+    "Four packages, sized by the home, with installation included. What each costs, what the price covers and what moves the final figure.",
+  image: {
+    src: "/blog/home-automation-cost-dubai.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "A two-storey limestone villa in Dubai at dusk, every window lit, a carved bronze screen above and date palms either side",
+  },
+  body: body([
+    p(
+      "The first question most people ask about a smart home is what it costs, and the usual answer is that it depends. That is true, but it does not help anyone plan a budget. Here is what a connected home costs in Dubai, what the price covers and what moves it.",
+    ),
+    h2("Four packages, sized by the home"),
+    p(
+      "Smarthaus prices its work as four packages, each sized by the home rather than by a list of gadgets. Each price is a starting point for the whole package, with installation and configuration included.",
+    ),
+    li("Starter, for one living room and one bedroom: from AED 16,000."),
+    li("Aura, for one living room and two bedrooms: from AED 25,000."),
+    li("Elevate, for one living room and three bedrooms: from AED 42,000."),
+    li("Luxe, for one living room and four bedrooms: from AED 68,000."),
+    p(
+      "Every device in each package, and how many of each, is listed on [the packages page](/packages).",
+    ),
+    h2("What the price covers"),
+    p(
+      "Every package covers the same parts of the house: lighting keypads, AC thermostats, motorised curtains, a smart door lock, a camera, and sensors that alert your phone to a leak or an open door. The larger packages add more of each, and colour lighting. Luxe adds motion sensors, roller shutters and more cameras.",
+    ),
+    p(
+      "From Aura up, smoke sensors send an alert to your phone. They sit alongside the home’s fire alarm, not in place of it.",
+    ),
+    p(
+      "The price includes the devices, their installation and configuration, and setting them up to work together in one app, tested before handover.",
+    ),
+    image({
+      src: "/blog/home-automation-cost-dubai-living-room.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "A double-height living room in late sun, sheer linen curtains on a ceiling track and a small bronze keypad by the doorway",
+    }),
+    h2("What moves the final price"),
+    p(
+      "A package price is where the conversation starts, not where it ends. The final price follows a site visit and the scope agreed with you. What moves it:",
+    ),
+    li(
+      "Curtains: their sizes and their tracks decide what the motors cost and how they are fitted.",
+    ),
+    li("Air conditioning: what can be controlled depends on the AC units already in the house."),
+    li("Cameras: how many the home needs, the recorder, and how long footage is kept."),
+    li(
+      "Building work: civil works, electrical changes and authority approvals are quoted separately, before you commit.",
+    ),
+    p(
+      "None of these is a surprise at the end. Each is looked at during the visit and written into the proposal.",
+    ),
+    h2("From the visit to a fixed price"),
+    p(
+      "[The site visit](/contact) is free, with no obligation, whether or not you go ahead. We look at the rooms, the wiring, the AC units and the curtains, and ask how the house is used. The price that follows is fixed and itemised: every device and every line of work, with what each costs, so you can compare it line by line with any other quote.",
+    ),
+    image({
+      src: "/blog/home-automation-cost-dubai-visit.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "Hands over a villa's floor plan on an oak table, one pointing to a room, beside a proposal, a pen and Arabic coffee",
+    }),
+    h2("Starting small"),
+    p(
+      "Not every home needs everything at once. Every package is built from the same devices on the same controller, so what goes in first stays when more is added. Many people start with the rooms they use every day and add the rest later.",
+    ),
+    h2("After the installation"),
+    p(
+      "Ongoing care is a separate annual plan, chosen after the installation rather than bundled into it, so a one-bedroom home is not paying for a villa’s cover.",
+    ),
+    h2("Questions to ask any installer"),
+    li("Is the price for a whole package, with installation and configuration included?"),
+    li("Which devices, and how many of each, does the price cover?"),
+    li("What is quoted separately, and when will I know?"),
+    li("Is the final price fixed and itemised before any work starts?"),
+    box(
+      "A fair price for a smart home is one you can read line by line before anything is installed.",
+    ),
+  ]),
+  seo: {
+    title: "Home automation costs in Dubai, by package",
+    description:
+      "What home automation costs in Dubai: four packages from AED 16,000 for one bedroom to AED 68,000 for four, what each price covers and what changes it.",
+    index: true,
+  },
+};
+
 /** Newest first, as the site lists them. */
 export const POSTS: readonly Post[] = [
+  COST,
   ROOM_CONTROL,
   GARAGE_AND_GATES,
   INSTALLATION_DAY,

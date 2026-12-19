@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { pixelSize } from "../../../__tests__/helpers/pixel-size";
 import { BLOG_PAGE, POSTS } from "../../../../sanity/seed/blog";
+import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { DESCRIPTION_RANGE, fullTitle, TITLE_RANGE } from "../../../lib/metadata";
 import { claimProblem } from "../../claims";
 import { MAX_READ_MINUTES, readMinutes } from "../../../lib/reading-time";
@@ -17,7 +18,11 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
  */
 
 const PUBLIC = join(process.cwd(), "public");
-const TODAY = "2026-12-13";
+const TODAY = "2026-12-19";
+
+/** The one article that quotes prices (row 132), and only the deck's. */
+const PRICED = "home-automation-cost-dubai";
+const DECK_PRICES = PRICING_PAGE.tiers.map(({ price }) => `AED ${price.toLocaleString("en-US")}`);
 
 /** The client's approved AI images (2026-12-13); approved-pictures.test.ts holds them. */
 const APPROVED = new Set([
@@ -28,7 +33,27 @@ const APPROVED = new Set([
   "/blog/wifi-is-not-enough.jpg",
   "/blog/room-control-systems.jpg",
   "/blog/garage-doors-and-gates.jpg",
+  "/blog/home-automation-cost-dubai.jpg",
+  "/blog/home-automation-cost-dubai-living-room.jpg",
+  "/blog/home-automation-cost-dubai-visit.jpg",
 ]);
+
+/**
+ * Row 135: where each article links, in order, so a lost link fails. The
+ * Arabic keeps the same spans and marks (sanity/seed/ar/index.ts).
+ */
+const LINKS: Record<string, string[]> = {
+  "home-automation-cost-dubai": ["/packages", "/contact"],
+  "room-control-systems": ["/solutions/wall-controller"],
+  "garage-doors-and-gates": ["/solutions/garage", "/contact"],
+};
+
+const links = (post: Post) =>
+  blocks(post).flatMap((b) =>
+    b.children.flatMap((c) =>
+      (c.marks ?? []).map((mark) => b.markDefs!.find((d) => d._key === mark)!.href),
+    ),
+  );
 
 const blocks = (post: Post) => post.body.filter((n): n is ArticleBlock => n._type === "block");
 const text = (post: Post) =>
@@ -64,9 +89,10 @@ describe("the articles page's document", () => {
 });
 
 describe("the articles", () => {
-  it("are the four the blog launched with and the two drafted on 2026-12-13", () => {
+  it("are the four the blog launched with, the two drafted on 2026-12-13 and the cost article", () => {
     expect(POSTS.map((p) => p.slug).sort()).toEqual([
       "garage-doors-and-gates",
+      "home-automation-cost-dubai",
       "installation-day",
       "one-home-five-vendors",
       "room-control-systems",
@@ -87,8 +113,9 @@ describe("the articles", () => {
   });
 
   it("lead with the newest, which the articles page features", () => {
-    // Installation day led until the two drafted on 2026-12-13.
-    expect(POSTS[0]!.slug).toBe("room-control-systems");
+    // Installation day led until the two drafted on 2026-12-13, and room
+    // control until the cost article (row 132).
+    expect(POSTS[0]!.slug).toBe("home-automation-cost-dubai");
   });
 
   it("use every tag at least once between them, or leave it out of the filter", () => {
@@ -191,6 +218,10 @@ describe.each(each)("%s", (_slug, post) => {
     expect(words(post)).toBeLessThanOrEqual(900);
   });
 
+  it("links only where row 135 put its links", () => {
+    expect(links(post)).toEqual(LINKS[post.slug] ?? []);
+  });
+
   it("opens with a paragraph, not a heading or a picture", () => {
     expect(post.body[0]).toMatchObject({ _type: "block", style: "normal" });
   });
@@ -250,9 +281,18 @@ describe.each(each)("%s", (_slug, post) => {
     expect(readMinutes(post.body)).toBeLessThanOrEqual(MAX_READ_MINUTES);
   });
 
-  it("quotes no price, and no figure in dirhams", () => {
-    // The site discloses no prices for now (Shivanshu, 2026-11-04).
-    expect(text(post)).not.toMatch(/\bAED\b|\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
+  it("quotes no price but the deck's, and those only in the cost article", () => {
+    // No prices in articles (2026-11-04), but the cost article (row 132),
+    // which quotes the four starting prices as the pricing seed holds them,
+    // so a change to the deck fails here until the article follows it.
+    const all = [post.excerpt, post.seo.description, text(post)].join(" ");
+    if (post.slug !== PRICED) {
+      expect(all).not.toMatch(/\bAED\b|\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
+      return;
+    }
+    expect(text(post).match(/AED [\d,]+/g)).toEqual(DECK_PRICES);
+    for (const price of all.match(/AED [\d,]+/g)!) expect(DECK_PRICES).toContain(price);
+    expect(all.replace(/AED [\d,]+/g, "")).not.toMatch(/\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
   });
 
   it("names no maker or partner, which would be a claim to ask about first", () => {
@@ -271,7 +311,11 @@ describe("what the drafted articles say about Smarthaus itself", () => {
   // Only what AGENTS.md lists as confirmed (claims audit). A figure or a
   // promise beyond that list is a claim with no source.
   const drafts = POSTS.filter((p) => p.slug !== "one-home-five-vendors");
-  const all = drafts.map(text).join(" ");
+  // The cost article's deck prices are the deck's, checked above.
+  const all = drafts
+    .map(text)
+    .join(" ")
+    .replace(/AED [\d,]+/g, "AED");
 
   it("states the visit as it was confirmed: two people, about 90 minutes", () => {
     expect(all).toContain("A technician and a technical lead spend about 90 minutes in the home");

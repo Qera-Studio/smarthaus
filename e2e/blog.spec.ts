@@ -15,20 +15,21 @@ import { ONE_ROW_MIN_PX } from "../src/components/Blog/one-row";
 
 const ARTICLE = "/blog/one-home-five-vendors";
 const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
-const NEWEST = "Room control systems: how a villa works one room at a time";
+const NEWEST = "What home automation costs in Dubai";
+const ROOM = "Room control systems: how a villa works one room at a time";
+const GARAGE = "Automatic garage doors and gates: what to check before you connect them";
 const INSTALLATION = "What actually happens on installation day";
 const WALL = "Why the best smart homes still have something on the wall";
 const WIFI = "Wi-Fi isn’t enough: the network your smart home really runs on";
-const ALL = [
-  NEWEST,
-  "Automatic garage doors and gates: what to check before you connect them",
-  INSTALLATION,
-  ARTICLE_TITLE,
-  WALL,
-  WIFI,
-];
+const ALL = [NEWEST, ROOM, GARAGE, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
 
-for (const route of ["/blog", ARTICLE, "/blog/installation-day"]) {
+// The cost article has links in its text; arabic.spec.ts checks its Arabic twin.
+for (const route of [
+  "/blog",
+  ARTICLE,
+  "/blog/installation-day",
+  "/blog/home-automation-cost-dubai",
+]) {
   test.describe(route, () => {
     test("responds 200 with exactly one h1", async ({ page }) => {
       const response = await page.goto(route);
@@ -137,6 +138,7 @@ test.describe("an article", () => {
       "wifi-is-not-enough",
       "room-control-systems",
       "garage-doors-and-gates",
+      "home-automation-cost-dubai",
     ];
     for (const lang of ["", "/ar"]) {
       for (const slug of slugs) {
@@ -167,8 +169,8 @@ test.describe("an article", () => {
     const related = page.getByRole("region", { name: "Related articles" });
     await expect(related.getByRole("listitem")).toHaveCount(3);
     await expect(related.getByRole("link", { name: ARTICLE_TITLE })).toHaveCount(0);
-    await related.getByRole("link", { name: INSTALLATION }).click();
-    await expect(page).toHaveURL("/blog/installation-day");
+    await related.getByRole("link", { name: ROOM }).click();
+    await expect(page).toHaveURL("/blog/room-control-systems");
   });
 
   test("answers an address that is no article's with a 404", async ({ page }) => {
@@ -384,7 +386,8 @@ test.describe("the review's fixes", () => {
 test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
     [NEWEST]: 3,
-    [ALL[1]!]: 3,
+    [ROOM]: 3,
+    [GARAGE]: 3,
     [INSTALLATION]: 2,
     [ARTICLE_TITLE]: 3,
     [WALL]: 2,
