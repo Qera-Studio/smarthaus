@@ -93,10 +93,9 @@ export default async function ContactPage() {
         </section>
 
         <section className={styles.section} aria-labelledby="get-in-touch">
-          {/* Each heading carries what belongs to it, so no left column is
-              a heading alone (2026-12-12): the hours here, the address and
-              the way there under Location, the rest of the questions under
-              FAQs. */}
+          {/* Each heading carries what belongs to it (2026-12-12): the hours
+              here, the rest of the questions under FAQs. Location's address
+              is in its card again (checklist 149). */}
           <div className={styles.sectionHead}>
             <h2 className={styles.sectionTitle} id="get-in-touch">
               {page.channelsHeading}
@@ -122,38 +121,45 @@ export default async function ContactPage() {
         </section>
 
         <section className={styles.section} aria-labelledby="location">
-          <div className={styles.sectionHead}>
-            <h2 className={styles.sectionTitle} id="location">
-              {page.locationHeading}
-            </h2>
-            <address className={styles.address}>
-              {contact.addressLines.map((line) => (
-                <span key={line} className={styles.addressLine}>
-                  {line}
-                </span>
-              ))}
-            </address>
-            <a
-              className={styles.outlineCta}
-              href={contact.mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {page.directions}
-              <span className="visually-hidden">{t.newTab}</span>
-            </a>
-          </div>
-          <div className={styles.locationImage}>
-            {/* Served through next/image so the 3024x4032 source is re-encoded
-                to AVIF/WebP at the widths actually needed. sizes is explicit:
-                without it the largest candidate is picked at every viewport. */}
-            <Image
-              src={page.locationPhoto.src}
-              alt={page.locationPhoto.alt}
-              fill
-              sizes="(min-width: 1024px) 45vw, 90vw"
-              className={styles.locationPhoto}
-            />
+          <h2 className={styles.sectionTitle} id="location">
+            {page.locationHeading}
+          </h2>
+          {/* The photo, then the address in a dark card beside it (restored
+              2026-12-19, checklist 149): the heading stands alone here. */}
+          <div className={styles.location}>
+            <div className={styles.locationImage}>
+              {/* Served through next/image so the 3024x4032 source is re-encoded
+                  to AVIF/WebP at the widths actually needed. sizes is explicit:
+                  without it the largest candidate is picked at every viewport. */}
+              <Image
+                src={page.locationPhoto.src}
+                alt={page.locationPhoto.alt}
+                fill
+                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 45vw, 90vw"
+                className={styles.locationPhoto}
+              />
+            </div>
+
+            {/* data-ground: this panel paints brown-900, where the default
+                brown-900 cursor dot is invisible. See globals.scss. */}
+            <div className={styles.locationCard} data-ground="dark">
+              <address className={styles.address}>
+                {contact.addressLines.map((line) => (
+                  <span key={line} className={styles.addressLine}>
+                    {line}
+                  </span>
+                ))}
+              </address>
+              <a
+                className={styles.outlineCta}
+                href={contact.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {page.directions}
+                <span className="visually-hidden">{t.newTab}</span>
+              </a>
+            </div>
           </div>
         </section>
 

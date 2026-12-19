@@ -22,6 +22,16 @@ const style = (locator: Locator, property: string, pseudo?: string) =>
   );
 
 test.describe("forced colours @forced-colors", () => {
+  test("the contact page's location card keeps its edge when its ground goes", async ({ page }) => {
+    // Checklist 149: the dark ground is dropped, so the card would be a
+    // paragraph floating beside the picture without the outline drawn here.
+    await page.goto("/contact");
+    const card = page.locator("section[aria-labelledby='location'] [data-ground='dark']");
+    expect(await style(card, "outline-style")).toBe("solid");
+    expect(await style(card, "outline-width")).toBe("1px");
+    expect(rgb(await style(card, "outline-color"))).toBe(rgb(await style(card, "color")));
+  });
+
   test("the consent switch's knob looks different on and off", async ({ page }) => {
     await page.goto("/cookie-preferences");
     const analytics = page.getByRole("switch", { name: "Analytics" });
