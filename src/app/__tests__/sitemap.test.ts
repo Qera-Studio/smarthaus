@@ -161,6 +161,7 @@ describe("the sitemap", () => {
       "installation-day",
       "one-home-five-vendors",
       "room-control-systems",
+      "smart-home-in-an-existing-villa",
       "something-on-the-wall",
       "wifi-is-not-enough",
     ]);

@@ -19,7 +19,7 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
  */
 
 const PUBLIC = join(process.cwd(), "public");
-const TODAY = "2026-12-19";
+const TODAY = "2026-12-20";
 
 /** The one article that quotes prices (row 132), and only the deck's. */
 const PRICED = "home-automation-cost-dubai";
@@ -42,6 +42,9 @@ const APPROVED = new Set([
   "/blog/home-automation-cost-dubai.jpg",
   "/blog/home-automation-cost-dubai-living-room.jpg",
   "/blog/home-automation-cost-dubai-visit.jpg",
+  "/blog/smart-home-in-an-existing-villa.jpg",
+  "/blog/smart-home-in-an-existing-villa-keypad.jpg",
+  "/blog/smart-home-in-an-existing-villa-living-room.jpg",
 ]);
 
 /**
@@ -49,6 +52,18 @@ const APPROVED = new Set([
  * Arabic keeps the same spans and marks (sanity/seed/ar/index.ts).
  */
 const LINKS: Record<string, string[]> = {
+  "smart-home-in-an-existing-villa": [
+    "/solutions/lighting",
+    "/solutions/wall-controller",
+    "/solutions/ac",
+    "/solutions/smart-lock",
+    "/solutions/cameras",
+    "/solutions/curtains",
+    "/solutions/audio",
+    "/blog/wifi-is-not-enough",
+    "/contact",
+    "/faq",
+  ],
   "home-automation-cost-dubai": ["/contact", "/packages"],
   "room-control-systems": ["/solutions/wall-controller"],
   "garage-doors-and-gates": ["/solutions/garage", "/contact"],
@@ -95,13 +110,14 @@ describe("the articles page's document", () => {
 });
 
 describe("the articles", () => {
-  it("are the four the blog launched with, the two drafted on 2026-12-13 and the cost article", () => {
+  it("are the four the blog launched with, the two drafted on 2026-12-13 and the two of row 132", () => {
     expect(POSTS.map((p) => p.slug).sort()).toEqual([
       "garage-doors-and-gates",
       "home-automation-cost-dubai",
       "installation-day",
       "one-home-five-vendors",
       "room-control-systems",
+      "smart-home-in-an-existing-villa",
       "something-on-the-wall",
       "wifi-is-not-enough",
     ]);
@@ -120,8 +136,8 @@ describe("the articles", () => {
 
   it("lead with the newest, which the articles page features", () => {
     // Installation day led until the two drafted on 2026-12-13, and room
-    // control until the cost article (row 132).
-    expect(POSTS[0]!.slug).toBe("home-automation-cost-dubai");
+    // control until row 132's: the cost article, then the existing villa.
+    expect(POSTS[0]!.slug).toBe("smart-home-in-an-existing-villa");
   });
 
   it("use every tag at least once between them, or leave it out of the filter", () => {

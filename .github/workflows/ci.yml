@@ -316,8 +316,8 @@ jobs:
           want "$chunk" x-content-type-options nosniff
           want /hero/glass/ground.webp cache-control max-age=86400
           want /hero/glass/ground.webp strict-transport-security max-age=63072000
-          want "/_next/image?url=%2Fcontact-location.jpg&w=640&q=75" cache-control max-age=86400
-          want "/_next/image?url=%2Fcontact-location.jpg&w=640&q=75" x-content-type-options nosniff
+          want "/_next/image?url=%2Fcontact-dubai-skyline.jpg&w=640&q=75" cache-control max-age=86400
+          want "/_next/image?url=%2Fcontact-dubai-skyline.jpg&w=640&q=75" x-content-type-options nosniff
           # A Sanity picture resizes; the same picture with a query string is
           # refused, since each new query would be a new Cloudflare Images
           # transformation (next.config.ts, remotePatterns).

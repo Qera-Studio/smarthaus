@@ -10,7 +10,14 @@ import { test, expect } from "./fixtures";
 const SITE = "https://smarthaus.ae";
 // An article's own head (one og:image, its picture) is in e2e/blog.spec.ts. A
 // solution page has one too, its menu picture, since that stopped being stock
-// (2026-12-13); every other page has the site's two cards.
+// (2026-12-13), and so have About and Contact (2026-12-19); every other page
+// has the site's two cards.
+const OWN_CARD: Record<string, RegExp> = {
+  "/about": /-2560x1440\.jpg\?w=1200&h=630&fit=crop&auto=format$/,
+  "/contact":
+    /-1920x2560\.jpg\?w=1200&h=630&fit=crop&crop=focalpoint&fp-x=0\.5&fp-y=0\.76&auto=format$/,
+};
+const SOLUTION_CARD = /-1817x2272\.jpg\?w=1200&h=630&fit=crop&auto=format$/;
 const INDEXABLE = [
   "/",
   "/contact",
@@ -49,11 +56,12 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     const ogUrl = await head.locator('meta[property="og:url"]').getAttribute("content");
     expect(ogUrl?.replace(/\/$/, "")).toBe(url);
     const images = head.locator('meta[property="og:image"]');
-    if (/^\/solutions\/./.test(route)) {
+    const own = /^\/solutions\/./.test(route) ? SOLUTION_CARD : OWN_CARD[route];
+    if (own) {
       await expect(images).toHaveCount(1);
-      expect(await images.getAttribute("content")).toMatch(
-        /^https:\/\/cdn\.sanity\.io\/images\/.+-1817x2272\.jpg\?w=1200&h=630&fit=crop&auto=format$/,
-      );
+      const card = await images.getAttribute("content");
+      expect(card).toMatch(/^https:\/\/cdn\.sanity\.io\/images\//);
+      expect(card).toMatch(own);
     } else await expect(images).toHaveCount(2);
     await expect(head.locator('meta[property="og:site_name"]')).toHaveAttribute(
       "content",

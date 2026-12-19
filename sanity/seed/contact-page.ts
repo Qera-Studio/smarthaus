@@ -26,10 +26,11 @@ export const CONTACT_PAGE: ContactPage = {
   },
   locationHeading: "Location",
   locationPhoto: {
-    src: "/contact-location.jpg",
-    width: 3024,
-    height: 4032,
-    alt: "Downtown Dubai at dusk, looking along Sheikh Zayed Road towards the Burj Khalifa",
+    // An AI image of Shivanshu's own (2026-12-19), in place of the stock one.
+    src: "/contact-dubai-skyline.jpg",
+    width: 1920,
+    height: 2560,
+    alt: "The Burj Khalifa and the towers of Downtown Dubai in golden light, seen over sand-coloured villas and date palms",
   },
   directions: "Get directions",
   faqHeading: "Frequently asked questions",

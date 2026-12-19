@@ -9,7 +9,7 @@ import { ContactForm } from "./ContactForm";
 import styles from "./page.module.scss";
 import { FaqSchema } from "../../../components/Faq";
 import { JsonLd, pageGraph } from "../../../components/Schema";
-import { pageMetadata, seoInput } from "../../../lib/metadata";
+import { pageMetadata, seoInput, shareImage } from "../../../lib/metadata";
 import { getConsentCopy, getContactPage, getSettings } from "../../../sanity/content";
 import { requestLocale } from "../../../lib/request-locale";
 
@@ -18,8 +18,15 @@ const PATH = "/contact";
 // Title and h1 share their key words (SEO System §2): what the visitor came to
 // do, rather than "Contact". Both are in the Studio now; keep them in step.
 export async function generateMetadata(): Promise<Metadata> {
-  const { seo } = await getContactPage();
-  return pageMetadata(seoInput(PATH, seo, await requestLocale()));
+  const { seo, locationPhoto } = await getContactPage();
+  const locale = await requestLocale();
+  return pageMetadata({
+    ...seoInput(PATH, seo, locale),
+    // Cut from the foot of the tall picture, so the card shows the villas and
+    // palms and none of the skyline (Shivanshu, 2026-12-20), and says so in
+    // words of its own. Both go with this picture: check them if it changes.
+    ...shareImage({ ...locationPhoto, alt: ui(locale).contactCard }, 0.76),
+  });
 }
 
 /**
@@ -128,7 +135,7 @@ export default async function ContactPage() {
               2026-12-19, checklist 149): the heading stands alone here. */}
           <div className={styles.location}>
             <div className={styles.locationImage}>
-              {/* Served through next/image so the 3024x4032 source is re-encoded
+              {/* Served through next/image so the 1920x2560 source is re-encoded
                   to AVIF/WebP at the widths actually needed. sizes is explicit:
                   without it the largest candidate is picked at every viewport. */}
               <Image

@@ -76,7 +76,7 @@ describe("imageCacheControl", () => {
   });
 
   it("keeps a public/ picture a day, since its name stays when it changes", () => {
-    expect(imageCacheControl("/contact-location.jpg")).toBe(PUBLIC_ASSET);
+    expect(imageCacheControl("/contact-dubai-skyline.jpg")).toBe(PUBLIC_ASSET);
     expect(imageCacheControl("/hero/process/1.2.jpg")).toBe(PUBLIC_ASSET);
   });
 
@@ -107,7 +107,7 @@ describe("withImageHeaders", () => {
   it("replaces whatever Cache-Control OpenNext sent", () => {
     const response = withImageHeaders(
       picture(200, { "Cache-Control": "public, max-age=0, must-revalidate" }),
-      "/contact-location.jpg",
+      "/contact-dubai-skyline.jpg",
     );
     expect(response.headers.get("Cache-Control")).toBe(PUBLIC_ASSET);
   });
@@ -247,7 +247,7 @@ describe("withImageCache", () => {
 
   it("stores through waitUntil, so the visitor is not kept waiting on the put", async () => {
     const { ctx, cache, serve } = harness();
-    await serve(request(imageUrl("/contact-location.jpg")));
+    await serve(request(imageUrl("/contact-dubai-skyline.jpg")));
     expect(ctx.waitUntil).toHaveBeenCalledTimes(1);
     expect(cache.put).toHaveBeenCalledTimes(1);
   });

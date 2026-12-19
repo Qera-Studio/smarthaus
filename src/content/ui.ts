@@ -58,6 +58,8 @@ const en = {
   contactBar: "Contact Smarthaus",
   previousContact: "Previous contact",
   nextContact: "Next contact",
+  // What /contact's share card shows: the foot of the page's picture alone.
+  contactCard: "Sand-coloured villas and date palms along a quiet street, in golden light",
   footer: "Footer",
   legal: "Legal",
   emailAddress: "Email address",
@@ -323,6 +325,7 @@ const ar: Ui = {
   contactBar: "تواصل مع Smarthaus",
   previousContact: "وسيلة التواصل السابقة",
   nextContact: "وسيلة التواصل التالية",
+  contactCard: "فلل بلون الرمل وأشجار نخيل على امتداد شارع هادئ، في ضوء ذهبي",
   footer: "تذييل الصفحة",
   legal: "الشؤون القانونية",
   emailAddress: "البريد الإلكتروني",
