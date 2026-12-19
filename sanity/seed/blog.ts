@@ -441,6 +441,8 @@ const GARAGE_AND_GATES: Post = {
 // the queries that sell, drafted for Shivanshu's read. Its figures are the
 // package deck's, as the pricing seed holds them; blog.test.ts compares the
 // two, so a price change in the deck fails until the article follows it.
+// The packages close it, and the introduction gives the range (Shivanshu,
+// 2026-12-19).
 const COST: Post = {
   title: "What home automation costs in Dubai",
   slug: "home-automation-cost-dubai",
@@ -457,25 +459,14 @@ const COST: Post = {
   },
   body: body([
     p(
-      "The first question most people ask about a smart home is what it costs, and the usual answer is that it depends. That is true, but it does not help anyone plan a budget. Here is what a connected home costs in Dubai, what the price covers and what moves it.",
-    ),
-    h2("Four packages, sized by the home"),
-    p(
-      "Smarthaus prices its work as four packages, each sized by the home rather than by a list of gadgets. Each price is a starting point for the whole package, with installation and configuration included.",
-    ),
-    li("Starter, for one living room and one bedroom: from AED 16,000."),
-    li("Aura, for one living room and two bedrooms: from AED 25,000."),
-    li("Elevate, for one living room and three bedrooms: from AED 42,000."),
-    li("Luxe, for one living room and four bedrooms: from AED 68,000."),
-    p(
-      "Every device in each package, and how many of each, is listed on [the packages page](/packages).",
+      "The first question most people ask about a smart home is what it costs, and the usual answer is that it depends. That is true, but it does not help anyone plan a budget. Smarthaus has four packages: the smallest, for a one-bedroom home, starts from AED 16,000, and the largest, for a four-bedroom home, from AED 68,000. Here is what the price covers, what moves it and, at the end, what each package costs.",
     ),
     h2("What the price covers"),
     p(
-      "Every package covers the same parts of the house: lighting keypads, AC thermostats, motorised curtains, a smart door lock, a camera, and sensors that alert your phone to a leak or an open door. The larger packages add more of each, and colour lighting. Luxe adds motion sensors, roller shutters and more cameras.",
+      "Every package covers the same parts of the house: lighting keypads, AC thermostats, motorised curtains, a smart door lock, a camera, and sensors that alert your phone to a leak or an open door. The larger packages add more of each, and colour lighting. The largest adds motion sensors, roller shutters and more cameras.",
     ),
     p(
-      "From Aura up, smoke sensors send an alert to your phone. They sit alongside the home’s fire alarm, not in place of it.",
+      "In every package but the smallest, smoke sensors send an alert to your phone. They sit alongside the home’s fire alarm, not in place of it.",
     ),
     p(
       "The price includes the devices, their installation and configuration, and setting them up to work together in one app, tested before handover.",
@@ -524,6 +515,17 @@ const COST: Post = {
     li("Which devices, and how many of each, does the price cover?"),
     li("What is quoted separately, and when will I know?"),
     li("Is the final price fixed and itemised before any work starts?"),
+    h2("Four packages, sized by the home"),
+    p(
+      "Smarthaus prices its work as four packages, each sized by the home rather than by a list of gadgets. Each price is a starting point for the whole package, with installation and configuration included.",
+    ),
+    li("Starter, for one living room and one bedroom: from AED 16,000."),
+    li("Aura, for one living room and two bedrooms: from AED 25,000."),
+    li("Elevate, for one living room and three bedrooms: from AED 42,000."),
+    li("Luxe, for one living room and four bedrooms: from AED 68,000."),
+    p(
+      "Every device in each package, and how many of each, is listed on [the packages page](/packages).",
+    ),
     box(
       "A fair price for a smart home is one you can read line by line before anything is installed.",
     ),
