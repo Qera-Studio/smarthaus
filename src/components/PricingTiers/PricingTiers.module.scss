@@ -56,7 +56,8 @@
   // The row count here must match the children in PricingTiers.tsx. The last
   // row is the count under the list and takes the slack, so a short list
   // leaves space beneath it rather than shrinking its card.
-  // Centred, the one exception to the start (Shivanshu, 2026-12-15).
+  // Centred on /packages, the one exception to the start (Shivanshu,
+  // 2026-12-15); the homepage's start, as its sections do (.home, below).
   .tier {
     position: relative;
     text-align: center;
@@ -258,5 +259,17 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
     opacity: 0.8;
+  }
+
+  // The homepage's cards read from the start, as every section there does;
+  // /packages keeps them centred (Shivanshu, 2026-12-19, checklist 146).
+  .home {
+    .tier {
+      text-align: start;
+    }
+
+    .includes li {
+      justify-content: start;
+    }
   }
 }

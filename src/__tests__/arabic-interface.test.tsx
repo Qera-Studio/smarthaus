@@ -11,9 +11,7 @@ import { AnnouncementBar } from "../components/AnnouncementBar/AnnouncementBar";
 import { ArticleCard, summary } from "../components/Blog/ArticleCard";
 import { Footer } from "../components/Footer/Footer";
 import { Nav } from "../components/Nav/Nav";
-import { pairsSentence } from "../components/WorksWith/WorksWith";
 import { ui } from "../content/ui";
-import { claimProblem } from "../sanity/claims";
 import { renderServer } from "./helpers/server";
 
 let mockPathname = "/ar";
@@ -235,24 +233,5 @@ describe("an article's card in Arabic", () => {
     render(<ArticleCard post={post} level="h3" locale="ar" />);
     for (const link of screen.getAllByRole("link"))
       expect(link.getAttribute("href")).toBe(`/ar/blog/${post.slug}`);
-  });
-});
-
-describe("pairsSentence in Arabic", () => {
-  it("names one pair, and asks for it to be picked", () => {
-    expect(pairsSentence(["القفل الذكي"], "ar")).toBe(
-      "يعمل مع القفل الذكي، في التطبيق نفسه. اختره لترى ما يفعله الاثنان معًا.",
-    );
-  });
-
-  it("joins the names with the Arabic and, never the English one", () => {
-    const sentence = pairsSentence(["القفل الذكي", "المرآب", "الإضاءة"], "ar");
-    expect(sentence).toContain("و");
-    expect(sentence).not.toMatch(/\band\b|,/);
-    expect(sentence).toContain("اختر واحدًا");
-  });
-
-  it("says nothing the claims audit would refuse", () => {
-    expect(claimProblem(pairsSentence(["أ", "ب", "ج"], "ar"))).toBeNull();
   });
 });

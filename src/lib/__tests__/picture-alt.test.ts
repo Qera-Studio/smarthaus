@@ -5,6 +5,7 @@ import { altFor } from "../picture-alt";
 import { claimProblem } from "../../sanity/claims";
 import { HARDWARE_ICONS } from "../../sanity/schema/home-page";
 import { ABOUT_ICONS } from "../../sanity/schema/pages";
+import DRAWINGS from "../../components/Solution/drawings.json";
 import { PROCESS_DRAWINGS } from "../../components/Solution/SolutionPage";
 
 // SolutionPage's form imports the server action, which wants a TextEncoder
@@ -23,7 +24,8 @@ const PUBLIC = join(process.cwd(), "public");
 const GROUPS = [
   { dir: "about/icons", files: ABOUT_ICONS },
   { dir: "hero/hardware/icons", files: HARDWARE_ICONS },
-  { dir: "solutions/process", files: PROCESS_DRAWINGS },
+  // Drawn inline since 2026-12-19, so their words name drawings.json's keys.
+  { dir: "drawings.json", files: PROCESS_DRAWINGS },
 ] as const;
 const ALL = GROUPS.flatMap(({ dir, files }) => files.map((file) => ({ dir, file })));
 
@@ -35,7 +37,8 @@ describe("altFor", () => {
   });
 
   it.each(ALL)("describes a file that exists: $dir/$file", ({ dir, file }) => {
-    expect(existsSync(join(PUBLIC, dir, file))).toBe(true);
+    if (dir === "drawings.json") expect(Object.keys(DRAWINGS)).toContain(file);
+    else expect(existsSync(join(PUBLIC, dir, file))).toBe(true);
   });
 
   it.each(ALL)("keeps $file to the house rules", ({ file }) => {

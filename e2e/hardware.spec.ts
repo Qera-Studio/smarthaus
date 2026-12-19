@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 import type { Locator } from "@playwright/test";
-import { expectAccessible } from "./checks";
+import { contrast, expectAccessible } from "./checks";
 
 /**
  * The hardware carousel on the homepage.
@@ -209,40 +209,90 @@ test("mirrors the bar in Arabic: tabs at the right, the buttons at the left", as
   }
 });
 
-// Four separate pills with clear canvas between them, so the controls do not
-// read as more icons in the strip (2026-10-04: a gap inside one shared
-// glass bar read as no gap at all). The three buttons sit one gap apart;
-// the tabs take what room is left, at least that gap.
-test("floats each control group as its own pill, with canvas between", async ({ page }) => {
+// The tabs on their glass, and the three buttons floating on the page beside
+// them (Shivanshu, 2026-12-19; four separate pills from 2026-10-04, when a gap
+// inside one shared glass bar read as no gap at all). The three buttons sit
+// one gap apart; the tabs take what room is left, at least that gap.
+test("keeps the tabs on glass and floats the three buttons on the page", async ({ page }) => {
   const order = await groups(page);
   const gaps = order.slice(1).map((g, i) => Math.round(g.left - order[i]!.right));
   expect(gaps).toHaveLength(3);
   expect(gaps[1]).toBeGreaterThanOrEqual(8);
   expect(gaps[2]).toBe(gaps[1]);
   expect(gaps[0]).toBeGreaterThanOrEqual(gaps[1]!);
-  // Each pill has a ground; the row behind them has none, so the gap is page.
-  for (const g of order) expect(g.ground).not.toBe("rgba(0, 0, 0, 0)");
+  // The tab pill has a ground; the buttons and the row behind them have none.
+  expect(order[0]!.ground).not.toBe("rgba(0, 0, 0, 0)");
+  for (const g of order.slice(1)) expect(g.ground).toBe("rgba(0, 0, 0, 0)");
   expect(order[0]!.barGround).toBe("rgba(0, 0, 0, 0)");
 });
 
-// Square pills for the two arrows, and a ground that steps one shade along
-// the ramp on hover, now the only hover feedback with the drawn cursor gone.
-test("draws the arrows as squares that darken on hover", async ({ page, isMobile }) => {
+// Squares the tabs' height, with no stroke and no shadow, so nothing but the
+// glyph shows; the glyph darkens on hover, the only hover feedback with the
+// drawn cursor gone. 32px to a mouse, 44px to a finger.
+test("draws the buttons as bare glyphs whose ink darkens on hover", async ({ page, hasTouch }) => {
   const s = section(page);
+  const tab = (await s.getByRole("tab").first().boundingBox())!;
   const controls = [
     s.getByRole("button", { name: "Previous component" }),
     s.getByRole("button", { name: "Next component" }),
+    s.getByRole("button", { name: "Pause automatic advance" }),
   ];
   for (const control of controls) {
     const box = (await control.boundingBox())!;
     expect(Math.round(box.width)).toBe(Math.round(box.height));
+    expect(Math.round(box.height)).toBe(Math.round(tab.height));
+    expect(Math.round(box.height)).toBe(hasTouch ? 44 : 32);
+    const edge = await control.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return [cs.borderTopColor, cs.boxShadow];
+    });
+    expect(edge).toEqual(["rgba(0, 0, 0, 0)", "none"]);
   }
-  test.skip(isMobile, "hover is a mouse concern");
-  const ground = () => controls[1]!.evaluate((el) => getComputedStyle(el).backgroundColor);
-  const resting = await ground();
+  test.skip(hasTouch, "hover is a mouse concern");
+  const ink = () => controls[1]!.locator("svg").evaluate((el) => getComputedStyle(el).opacity);
+  expect(await ink()).toBe("0.6");
   await controls[1]!.hover();
-  await expect.poll(ground).not.toBe(resting);
-  await expect.poll(ground).toBe("rgba(196, 163, 125, 0.5)");
+  await expect.poll(ink).toBe("1");
+});
+
+// With no ground and no stroke, the glyph is all that shows each button, so
+// it holds 3:1 on the page behind it at rest (WCAG 1.4.11), and so does the
+// focus ring. axe measures text, not an icon: this reads the paint as axe
+// reads text, the ink at its opacity flattened over the first ground behind.
+test("holds each button's glyph and focus ring at 3:1 on the page", async ({ page }) => {
+  const s = section(page);
+  await s.getByRole("tab", { selected: true }).focus();
+  for (const name of ["Previous component", "Next component", "Pause automatic advance"]) {
+    await page.keyboard.press("Tab");
+    await expect(s.getByRole("button", { name })).toBeFocused();
+    const { ink, alpha, ring, ground, picture } = await page.evaluate(() => {
+      const el = document.activeElement!;
+      const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const glyph = [...el.querySelectorAll("svg")].find(
+        (g) => getComputedStyle(g).display !== "none",
+      )!;
+      let alpha = 1;
+      let behind: Element | null = glyph;
+      while (behind && rgb(getComputedStyle(behind).backgroundColor)[3] === 0) {
+        alpha *= Number(getComputedStyle(behind).opacity);
+        behind = behind.parentElement;
+      }
+      const cs = getComputedStyle(behind!);
+      return {
+        ink: rgb(getComputedStyle(glyph).fill),
+        alpha,
+        ring: rgb(getComputedStyle(el).outlineColor),
+        ground: rgb(cs.backgroundColor),
+        picture: cs.backgroundImage,
+      };
+    });
+    // A flat, opaque ground: a picture or a tint would need measuring as painted.
+    expect(picture).toBe("none");
+    expect(ground[3] ?? 1).toBe(1);
+    const shown = ink.slice(0, 3).map((c, i) => c * alpha + ground[i]! * (1 - alpha));
+    expect(contrast(shown, ground), `${name}'s glyph`).toBeGreaterThanOrEqual(3);
+    expect(contrast(ring, ground), `${name}'s ring`).toBeGreaterThanOrEqual(3);
+  }
 });
 
 test("the arrows step through the slides and wrap at both ends", async ({ page }) => {

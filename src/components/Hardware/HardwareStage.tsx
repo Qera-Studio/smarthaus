@@ -290,15 +290,15 @@ export function HardwareStage({ items }: Props) {
                 onClick={() => select(i)}
                 onKeyDown={(event) => onKeyDown(event, i)}
               >
-                {/* A 24px SVG: next/image would only wrap it in a loader it cannot use.
+                {/* A 16px SVG: next/image would only wrap it in a loader it cannot use.
                     Lazy, as every picture here is: React preloads an eager
                     <img> in the head, and this section is far down the page. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/hero/hardware/icons/${item.icon}`}
                   alt={altFor(item.icon, locale)}
-                  width={24}
-                  height={24}
+                  width={16}
+                  height={16}
                   loading="lazy"
                 />
                 <span>{item.title}</span>

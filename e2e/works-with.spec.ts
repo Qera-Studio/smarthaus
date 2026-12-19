@@ -9,8 +9,8 @@ import { SOLUTION_PAGES } from "../sanity/seed/solutions";
  * real engine: the middle square at the left edge, only the pairs as tabs in
  * a column beside it, each wire square-cornered with one turn at most, the
  * whole symmetrical about the middle, the link at each card's bottom left,
- * nothing wider than a 360px screen. Then what a keyboard does, and that
- * nothing moves until the visitor picks (Shivanshu, 2026-12-12).
+ * nothing wider than a 360px screen. Then what a keyboard and the pause
+ * button do, and what reduced motion leaves out.
  */
 
 const SECTION = 'section[aria-labelledby="works-with"]';
@@ -35,7 +35,8 @@ async function drawing(page: Page) {
         h: r.height,
       };
     };
-    const centre = el.querySelector("[data-node]")!;
+    // The middle is a label: the first icon's box.
+    const centre = el.querySelector("[data-icon]")!.parentElement!;
     const tabs = [...el.querySelectorAll("li [data-node]")];
     const wires = [...el.querySelectorAll("[aria-hidden='true'] > [data-slot]")].map((w) => {
       const style = getComputedStyle(w);
@@ -90,7 +91,9 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
     test("draws its own solution as a square at the left edge, and only its pairs as tabs", async ({
       page: browser,
     }) => {
-      await expect(section(browser).locator("[data-node]").first()).toHaveText(label(slug));
+      await expect(section(browser).locator("[data-icon]").first().locator("..")).toHaveText(
+        label(slug),
+      );
       await expect(section(browser).locator("li [data-node]")).toHaveText(
         pairs.map((p) => label(p.with)),
       );
@@ -167,13 +170,12 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
       await expectNoHorizontalOverflow(browser);
     });
 
-    // Shivanshu, 2026-12-12: at rest, the middle's own card.
-    test("opens on its own card, and a pick changes the card without moving the page", async ({
+    test("opens on its first pair, and a pick changes the card without moving the page", async ({
       page: browser,
     }) => {
       await expectHydrated(browser);
       const shown = section(browser).locator("[data-shown]");
-      await expect(shown.locator("h3")).toHaveText(page.worksWith.line);
+      await expect(shown.locator("h3")).toHaveText(pairs[0]!.title);
       const panel = shown.locator("..");
       const before = (await panel.boundingBox())!.height;
       const other = pairs.at(-1)!;
@@ -186,7 +188,9 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
 
     // Shivanshu, 2026-11-16: "the cta always stays pinned to the bottom left
     // of the card, irrespective of the content".
-    test("pins each card's link to the card's bottom left", async ({ page: browser }) => {
+    test("pins each card's link to the card's bottom left, clear of the pause button", async ({
+      page: browser,
+    }) => {
       await expectHydrated(browser);
       const places = [];
       for (const pair of pairs) {
@@ -204,6 +208,9 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
             const style = getComputedStyle(panel);
             const p = panel.getBoundingClientRect();
             const link = card.querySelector("a")!.getBoundingClientRect();
+            const hold = el
+              .querySelector('[aria-label="Pause the animation"]')
+              ?.getBoundingClientRect();
             return {
               left: Math.round(
                 link.left -
@@ -220,12 +227,13 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
               // On the page, not the screen: each click scrolls its tab into view.
               x: Math.round(link.left + scrollX),
               y: Math.round(link.bottom + scrollY),
+              clear: !hold || hold.left >= link.right || hold.top >= link.bottom,
             };
           }),
         );
       }
       for (const place of places) {
-        expect(place).toMatchObject({ left: 0, bottom: 0 });
+        expect(place).toMatchObject({ left: 0, bottom: 0, clear: true });
         expect([place.x, place.y]).toEqual([places[0]!.x, places[0]!.y]);
       }
     });
@@ -233,7 +241,10 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
 }
 
 test.describe("works with: the keyboard", () => {
-  test("Tab reaches the middle, the arrows walk down the tabs, Enter picks", async ({ page }) => {
+  // The middle is a label since 2026-12-19, so Tab lands on the first tab.
+  test("Tab reaches the first tab, the arrows walk down the tabs, Enter picks", async ({
+    page,
+  }) => {
     await page.goto("/solutions/cameras");
     await expectHydrated(page);
     await section(page)
@@ -243,55 +254,84 @@ test.describe("works with: the keyboard", () => {
         h2.focus();
       });
     await page.keyboard.press("Tab");
-    await expect(section(page).getByRole("button", { name: "Cameras", exact: true })).toBeFocused();
-    await page.keyboard.press("ArrowDown");
     const first = section(page).getByRole("button", { name: "Smart lock, works with Cameras" });
     await expect(first).toBeFocused();
+    await expect(section(page).getByRole("button", { name: "Cameras", exact: true })).toHaveCount(
+      0,
+    );
+    await page.keyboard.press("ArrowDown");
+    const second = section(page).getByRole("button", { name: "Garage, works with Cameras" });
+    await expect(second).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowUp");
-    await expect(first).toBeFocused();
+    await expect(second).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(second).toHaveAttribute("aria-pressed", "true");
     await expect(section(page).locator("[data-shown] h3")).toHaveText(
-      SOLUTION_PAGES.cameras!.worksWith.pairs[0]!.title,
+      SOLUTION_PAGES.cameras!.worksWith.pairs[1]!.title,
     );
   });
 });
 
-// Shivanshu, 2026-12-12: the cycle down the column, the glowing bar that
-// timed it, the draw-in and the pause button are gone. Only a pick changes it.
-test.describe("works with: nothing moves by itself", () => {
-  /** The section's own animations, by name: every one was the cycle's or the draw-in's. */
-  const own = (page: Page) =>
+test.describe("works with: motion", () => {
+  const bars = (page: Page) =>
     section(page).evaluate((el) =>
       el
         .getAnimations({ subtree: true })
-        .map((a) => (a as CSSAnimation).animationName ?? "")
-        .filter((name) => /works-/.test(name)),
+        .map((a) => ({
+          name: ((a as CSSAnimation).animationName ?? "").replace(/^.*works-/, ""),
+          state: a.playState,
+          slot: ((a.effect as KeyframeEffect).target as Element)
+            .closest("[data-slot]")
+            ?.getAttribute("data-slot"),
+        }))
+        .filter((a) => ["rise", "run", "fill", "glow"].includes(a.name))
+        .sort((x, y) => x.name.localeCompare(y.name)),
     );
 
-  /** What the visitor sees: the button pressed, the card shown and the wire lit. */
-  const state = (page: Page) =>
-    section(page).evaluate((el) => ({
-      pressed: el.querySelector("[aria-pressed='true']")?.textContent,
-      shown: el.querySelector("[data-shown]")?.getAttribute("data-panel"),
-      lit: el.querySelector("[data-lit]")?.getAttribute("data-slot") ?? null,
-    }));
-
-  test("rests on the middle, and is the same after longer than the old 4.5s cycle", async ({
+  // Shivanshu, 2026-11-16: the line itself a glowing progress bar, its glow
+  // growing as it reaches the tab.
+  test("fills the picked tab's wire with a glowing bar, up and across, and the pause button holds it", async ({
     page,
   }) => {
     await page.goto("/solutions/cameras");
     await expectHydrated(page);
     await section(page).scrollIntoViewIfNeeded();
-    const rest = { pressed: label("cameras"), shown: "cameras", lit: null };
-    expect(await state(page)).toEqual(rest);
-    await page.waitForTimeout(6_000);
-    expect(await state(page)).toEqual(rest);
-    expect(await own(page)).toEqual([]);
+    const on = (state: string) => [
+      { name: "glow", state, slot: "top" },
+      { name: "rise", state, slot: "top" },
+      { name: "run", state, slot: "top" },
+    ];
+    await expect.poll(() => bars(page)).toEqual(on("running"));
+    await section(page).getByRole("button", { name: "Pause the animation" }).click();
+    await expect.poll(() => bars(page)).toEqual(on("paused"));
   });
 
-  test("holds a pick, its wire lit end to end, for as long as it is left", async ({ page }) => {
+  test("moves the bar down the column with the card, straight across the middle wire", async ({
+    page,
+  }) => {
+    await page.goto("/solutions/cameras");
+    await expectHydrated(page);
+    await section(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await bars(page)).length).toBe(3);
+    // Run the timer out rather than wait for it.
+    await section(page).evaluate((el) => {
+      for (const a of el.getAnimations({ subtree: true })) {
+        if ((a as CSSAnimation).animationName.endsWith("works-timer")) a.finish();
+      }
+    });
+    await expect(section(page).locator("[data-shown]")).toHaveAttribute("data-panel", "garage");
+    await expect
+      .poll(() => bars(page))
+      .toEqual([
+        { name: "fill", state: "running", slot: "middle" },
+        { name: "glow", state: "running", slot: "middle" },
+      ]);
+  });
+
+  test("lights the picked wire end to end once a tab is picked, and moves nothing", async ({
+    page,
+  }) => {
     await page.goto("/solutions/cameras");
     await expectHydrated(page);
     await section(page).getByRole("button", { name: "Lighting, works with Cameras" }).click();
@@ -301,27 +341,41 @@ test.describe("works with: nothing moves by itself", () => {
       ),
     );
     expect(colours).toEqual([WALNUT, WALNUT, BRONZE]);
-    const picked = { pressed: label("lighting"), shown: "lighting", lit: "bottom" };
-    expect(await state(page)).toEqual(picked);
-    await page.waitForTimeout(6_000);
-    expect(await state(page)).toEqual(picked);
-    expect(await own(page)).toEqual([]);
+    expect(await bars(page)).toEqual([]);
   });
 
-  test("has no pause button, under reduced motion or not", async ({ page }) => {
-    for (const reducedMotion of ["no-preference", "reduce"] as const) {
-      await page.emulateMedia({ reducedMotion });
-      await page.goto("/solutions/cameras");
-      await expectHydrated(page);
-      await expect(section(page).getByRole("button", { name: "Pause the animation" })).toHaveCount(
-        0,
-      );
-    }
+  test("moves no dot and lights no halo any more", async ({ page }) => {
+    await page.goto("/solutions/cameras");
+    const old = await section(page).evaluate(
+      (el) =>
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => /pulse|arrive/.test((a as CSSAnimation).animationName ?? "")).length,
+    );
+    expect(old).toBe(0);
+  });
+
+  test("starts nothing under reduced motion, shows no pause button, and lights the first pair's wire", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/solutions/cameras");
+    await expectHydrated(page);
+    await section(page).scrollIntoViewIfNeeded();
+    await expect(section(page).getByRole("button", { name: "Pause the animation" })).toHaveCount(0);
+    const running = await section(page).evaluate(
+      (el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+    );
+    expect(running).toBe(0);
+    await expect(section(page).locator("[data-slot='top'][data-lit]")).toHaveCSS(
+      "border-top-color",
+      BRONZE,
+    );
   });
 });
 
 // Shivanshu, 2026-11-16: the section dark, every box lit as the middle is,
-// square, with no ring, glow or dot, and a card of its own for the middle.
+// square, with no ring, glow or dot. No card for the middle (2026-12-19).
 test.describe("works with: the dark section", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/solutions/cameras");
@@ -358,18 +412,20 @@ test.describe("works with: the dark section", () => {
     await section(page).locator("h2").click();
     await page.mouse.move(0, 0);
     const looks = await section(page).evaluate((el) =>
-      [...el.querySelectorAll("[data-node]")].map((n) => {
-        const style = getComputedStyle(n);
-        return {
-          ground: style.backgroundColor,
-          ink: style.color,
-          shadow: style.boxShadow,
-          border: style.borderTopWidth,
-          before: getComputedStyle(n, "::before").content,
-          after: getComputedStyle(n, "::after").content,
-          children: [...n.children].map((c) => getComputedStyle(c).boxShadow),
-        };
-      }),
+      [el.querySelector("[data-icon]")!.parentElement!, ...el.querySelectorAll("[data-node]")].map(
+        (n) => {
+          const style = getComputedStyle(n);
+          return {
+            ground: style.backgroundColor,
+            ink: style.color,
+            shadow: style.boxShadow,
+            border: style.borderTopWidth,
+            before: getComputedStyle(n, "::before").content,
+            after: getComputedStyle(n, "::after").content,
+            children: [...n.children].map((c) => getComputedStyle(c).boxShadow),
+          };
+        },
+      ),
     );
     expect(looks).toHaveLength(4);
     for (const look of looks) {
@@ -385,19 +441,12 @@ test.describe("works with: the dark section", () => {
     }
   });
 
-  test("gives the middle a card of its own, not the section's heading again", async ({ page }) => {
+  test("gives the page's own solution no card, and opens on the first pair", async ({ page }) => {
     await expectHydrated(page);
-    await section(page).getByRole("button", { name: "Cameras", exact: true }).click();
-    const card = section(page).locator("[data-shown]");
     const own = SOLUTION_PAGES.cameras!.worksWith;
-    await expect(card.locator("h3")).toHaveText(own.line);
-    await expect(card).toContainText(
-      "Works with Smart lock, Garage and Lighting, in the same app.",
-    );
-    await expect(card).not.toContainText(own.heading);
-    await expect(card).not.toContainText(own.subtext);
-    // No wire is the middle's own.
-    await expect(section(page).locator("[data-lit]")).toHaveCount(0);
+    await expect(section(page).locator('[data-panel="cameras"]')).toHaveCount(0);
+    await expect(section(page)).not.toContainText(own.line);
+    await expect(section(page).locator("[data-shown]")).toHaveAttribute("data-panel", "smart-lock");
   });
 });
 
@@ -426,14 +475,15 @@ test.describe("works with: what a reader can see", () => {
     for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(3);
   });
 
-  test("passes axe at rest, with a pair picked, and back on the middle", async ({ page }) => {
+  test("passes axe cycling, paused, and with a pair picked", async ({ page }) => {
     await page.goto("/solutions/cameras");
     await expectHydrated(page);
+    await section(page).scrollIntoViewIfNeeded();
     const include = { include: SECTION };
     await expectAccessible(page, include);
-    await section(page).getByRole("button", { name: "Garage, works with Cameras" }).click();
+    await section(page).getByRole("button", { name: "Pause the animation" }).click();
     await expectAccessible(page, include);
-    await section(page).getByRole("button", { name: "Cameras", exact: true }).click();
+    await section(page).getByRole("button", { name: "Garage, works with Cameras" }).click();
     await expectAccessible(page, include);
   });
 

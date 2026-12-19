@@ -1,15 +1,14 @@
 import { screen, within } from "@testing-library/react";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { POSTS } from "../../../../sanity/seed/blog";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
+import { stubBrowser } from "../../../__tests__/helpers/browser";
 import { renderServer } from "../../../__tests__/helpers/server";
 import { altFor } from "../../../lib/picture-alt";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
 import { getDoc, getDocs } from "../../../sanity/fetch";
 import { FEATURE_COUNT, PROCESS_STEP_COUNT } from "../../../sanity/schema/solution";
+import DRAWINGS from "../drawings.json";
 import { PROCESS_DRAWINGS, SolutionPage } from "../SolutionPage";
 
 /**
@@ -33,6 +32,11 @@ const mockedGetDocs = getDocs as jest.MockedFunction<typeof getDocs>;
 const mockedGetDoc = getDoc as jest.MockedFunction<typeof getDoc>;
 
 const render = () => renderServer(<SolutionPage slug="cameras" />);
+
+// The "Works with" ring asks for matchMedia and IntersectionObserver on mount.
+beforeEach(() => {
+  stubBrowser();
+});
 
 /** The section a heading names. */
 const section = (name: string | RegExp) =>
@@ -177,12 +181,14 @@ describe("SolutionPage", () => {
       expect(button).toHaveAttribute("data-variant", "inverse");
     });
 
-    it("mark the dark box for the cursor's light dot", async () => {
+    // On the black, joined to the Works With band (Shivanshu, 2026-12-19):
+    // the section brings the light dot and ring, the dark box included.
+    it("sit on the dark ground, which brings the cursor's light dot to the dark box", async () => {
       await render();
-      const button = within(section(CAMERAS.features.heading)).getByRole("link", {
-        name: CAMERAS.features.ctaLabel,
-      });
-      expect(button.parentElement).toHaveAttribute("data-ground", "dark");
+      const features = section(CAMERAS.features.heading);
+      expect(features).toHaveAttribute("data-ground", "dark");
+      const button = within(features).getByRole("link", { name: CAMERAS.features.ctaLabel });
+      expect(button.parentElement).not.toHaveAttribute("data-ground");
     });
 
     it("put the picture and the box after the nine, so they read last", async () => {
@@ -237,44 +243,85 @@ describe("SolutionPage", () => {
       });
     });
 
-    it("draws each step's own drawing, in order", async () => {
+    // Drawn inline, so their parts can move (Shivanshu, 2026-12-19): one
+    // picture to a screen reader, named by its wrapper, its shapes hidden.
+    it("draws each step's own drawing, in order, as one named picture", async () => {
       await render();
-      const drawings = section(PROCESS.heading).querySelectorAll("img");
-      expect(Array.from(drawings, (img) => img.getAttribute("src"))).toEqual(
-        PROCESS_DRAWINGS.map((file) => `/solutions/process/${file}`),
-      );
+      const cards = within(section(PROCESS.heading)).getAllByRole("listitem");
+      cards.forEach((card, index) => {
+        const drawing = PROCESS_DRAWINGS[index]!;
+        const picture = within(card).getByRole("img");
+        expect(picture).toHaveAccessibleName(altFor(drawing));
+        // Its own drawing: its first id, and every one of its moving parts.
+        const svg = DRAWINGS[drawing];
+        const id = /\bid='([^']+)'/.exec(svg)![1]!;
+        expect(picture.querySelector(`svg [id="${id}"]`)).not.toBeNull();
+        expect(picture.querySelectorAll("[data-part]")).toHaveLength(
+          svg.match(/data-part='/g)!.length,
+        );
+      });
     });
 
-    it("describes each drawing, in order", async () => {
+    it("hides the drawing's own shapes, so a screen reader hears it once", async () => {
       await render();
-      const drawings = section(PROCESS.heading).querySelectorAll("img");
-      expect(Array.from(drawings, (img) => img.getAttribute("alt"))).toEqual(
-        PROCESS_DRAWINGS.map((file) => altFor(file)),
-      );
+      for (const svg of section(PROCESS.heading).querySelectorAll("svg")) {
+        expect(svg).toHaveAttribute("aria-hidden", "true");
+        expect(svg).toHaveAttribute("focusable", "false");
+        expect(svg.querySelector("title, desc")).toBeNull();
+        expect(svg).not.toHaveAttribute("role");
+      }
     });
 
     it("gives each drawing its size, so nothing moves as it arrives", async () => {
       await render();
-      for (const img of section(PROCESS.heading).querySelectorAll("img")) {
-        expect(img).toHaveAttribute("width", "480");
-        expect(img).toHaveAttribute("height", "440");
+      const drawings = section(PROCESS.heading).querySelectorAll("svg");
+      expect(drawings).toHaveLength(PROCESS_STEP_COUNT);
+      for (const svg of drawings) {
+        expect(svg).toHaveAttribute("viewBox", "0 0 480 440");
+        expect(svg).toHaveAttribute("width", "480");
+        expect(svg).toHaveAttribute("height", "440");
       }
     });
 
-    it("loads them late: they are below the fold on every screen", async () => {
+    it("loads nothing for them: they are in the page, not fetched", async () => {
       await render();
-      for (const img of section(PROCESS.heading).querySelectorAll("img")) {
-        expect(img).toHaveAttribute("loading", "lazy");
-        expect(img).not.toHaveAttribute("fetchpriority");
-      }
+      expect(section(PROCESS.heading).querySelectorAll("img")).toHaveLength(0);
     });
 
     it("sets the drawing first in each card and the words last, at its foot", async () => {
       await render();
       for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
         expect(card.children).toHaveLength(2);
-        expect(card.firstElementChild!.tagName).toBe("IMG");
+        expect(card.firstElementChild).toHaveAttribute("role", "img");
         expect(card.lastElementChild!.querySelector("h3")).not.toBeNull();
+      }
+    });
+
+    it("marks each card for its drawing's start, standing still until it is on screen", async () => {
+      await render();
+      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
+        expect(card).toHaveAttribute("data-motion", "");
+      }
+    });
+
+    // A step's line shows only under a pointer, or under focus (Shivanshu,
+    // 2026-12-19), so a keyboard reaches each card.
+    it("puts each card in the tab order, in its place, so a keyboard shows its line", async () => {
+      await render();
+      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
+        expect(card).toHaveAttribute("tabindex", "0");
+      }
+    });
+
+    it("grows a dark box over each card and a linen one over each feature, the cursor's dot turning with them", async () => {
+      await render();
+      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
+        expect(card).toHaveAttribute("data-ground", "dark-on-hover");
+      }
+      const features = section(CAMERAS.features.heading).querySelectorAll("h3");
+      expect(features).toHaveLength(9);
+      for (const title of features) {
+        expect(title.parentElement!.parentElement).toHaveAttribute("data-ground", "light-on-hover");
       }
     });
 
@@ -285,8 +332,6 @@ describe("SolutionPage", () => {
   });
 
   describe("the process's drawings", () => {
-    const DIR = join(process.cwd(), "public/solutions/process");
-
     it(`are ${PROCESS_STEP_COUNT}, one per step`, () => {
       expect(PROCESS_DRAWINGS).toHaveLength(PROCESS_STEP_COUNT);
     });
@@ -297,16 +342,55 @@ describe("SolutionPage", () => {
       });
     });
 
-    it.each(PROCESS_DRAWINGS)("%s exists, drawn at the 480 by 440 the page reserves", (file) => {
-      const path = join(DIR, file);
-      expect(existsSync(path)).toBe(true);
-      const svg = readFileSync(path, "utf8");
-      expect(svg).toMatch(/<svg[^>]*\bviewBox="0 0 480 440"/);
+    // The parts each drawing moves (Shivanshu, 2026-12-19: more of them,
+    // and as the step does), each with its rule in Solution.module.scss.
+    const PARTS: Record<(typeof PROCESS_DRAWINGS)[number], string[]> = {
+      "01-inspect.svg": ["scan", "ping", "march", "measure", "drop", "beacon", "plan", "blink"],
+      "02-install.svg": ["floors", "current", "beacon", "ping", "blink", "drop", "guide"],
+      "03-maintain.svg": ["badge", "tick", "drop", "beacon", "ping", "chase"],
+    };
+    const svgOf = (file: (typeof PROCESS_DRAWINGS)[number]) => DRAWINGS[file];
+
+    it("draws exactly the three, and nothing else", () => {
+      expect(Object.keys(DRAWINGS)).toEqual([...PROCESS_DRAWINGS]);
+    });
+
+    it.each(PROCESS_DRAWINGS)("%s is drawn at the 480 by 440 the page reserves", (file) => {
+      expect(svgOf(file)).toMatch(/^<svg[^>]*\bviewBox='0 0 480 440'/);
+      expect(svgOf(file)).toMatch(/<\/svg>$/);
     });
 
     it.each(PROCESS_DRAWINGS)("%s carries no script and loads nothing", (file) => {
-      const svg = readFileSync(join(DIR, file), "utf8");
-      expect(svg).not.toMatch(/<script|\bon[a-z]+=|xlink:href="http|href="http|<image\b/i);
+      expect(svgOf(file)).not.toMatch(
+        /<script|<foreignObject|\bon[a-z]+=|href='http|href="http|<image\b|<style/i,
+      );
+    });
+
+    it.each(PROCESS_DRAWINGS)("%s moves the parts it draws, and only those", (file) => {
+      const marked = new Set([...svgOf(file).matchAll(/data-part='([a-z]+)'/g)].map((m) => m[1]));
+      expect([...marked].sort()).toEqual([...PARTS[file]].sort());
+    });
+
+    // The ripples, the current and the ring's light are copies only an
+    // animation shows: drawn still, the drawing is exactly as it was.
+    it.each(PROCESS_DRAWINGS)("%s shows nothing extra while it stands still", (file) => {
+      const copies = [
+        ...svgOf(file).matchAll(/<[a-z]+ [^>]*data-part='(?:ping|current|chase)'[^>]*>/g),
+      ];
+      expect(copies.length).toBeGreaterThan(0);
+      for (const [copy] of copies) expect(copy).toMatch(/ opacity='0'/);
+    });
+
+    it("never gives two drawings the same id, since all three are in one page", () => {
+      const ids = PROCESS_DRAWINGS.flatMap((file) =>
+        [...svgOf(file).matchAll(/\bid='([^']+)'/g)].map((m) => m[1]),
+      );
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("quotes every attribute singly, so the JSON holds it unescaped", () => {
+      for (const file of PROCESS_DRAWINGS) expect(svgOf(file)).not.toContain('"');
     });
   });
 
@@ -334,6 +418,30 @@ describe("SolutionPage", () => {
         d.getAttribute("name"),
       );
       expect(new Set(names)).toEqual(new Set(["solution-faq"]));
+    });
+
+    // Shivanshu, 2026-12-19: the section had no way on to the FAQ page.
+    it("links on to every question, under the title, as About and Contact do", async () => {
+      await render();
+      const link = within(section(CAMERAS.faqHeading)).getByRole("link", { name: "All questions" });
+      expect(link).toHaveAttribute("href", "/faq");
+      const heading = screen.getByRole("heading", { name: CAMERAS.faqHeading });
+      expect(heading.nextElementSibling).toBe(link);
+      expect(
+        link.compareDocumentPosition(section(CAMERAS.faqHeading).querySelector("details")!),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it("names that link in Arabic on an Arabic page", async () => {
+      const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
+      lang.mockResolvedValue("ar");
+      try {
+        await render();
+        const faqs = screen.getAllByRole("region").find((r) => r.querySelector("details"))!;
+        expect(within(faqs).getByRole("link", { name: "كل الأسئلة" })).toBeInTheDocument();
+      } finally {
+        lang.mockResolvedValue("en");
+      }
     });
   });
 
@@ -459,11 +567,9 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     const features = section(page.features.heading);
     const picture = features.querySelector("img")!;
     expect(decodeURIComponent(picture.getAttribute("src")!)).toContain(page.features.image.src);
-    const slab = features.querySelector("[data-ground=dark]")!;
-    expect(slab).toHaveTextContent(page.features.ctaText);
-    expect(
-      within(slab as HTMLElement).getByRole("link", { name: page.features.ctaLabel }),
-    ).toHaveAttribute("href", "/contact");
+    const button = within(features).getByRole("link", { name: page.features.ctaLabel });
+    expect(button).toHaveAttribute("href", "/contact");
+    expect(button.parentElement).toHaveTextContent(page.features.ctaText);
   });
 
   it("draws its own process: each step's title over its line, under its drawing", async () => {
@@ -473,10 +579,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     steps.forEach((step, index) => {
       expect(step.querySelector("h3")).toHaveTextContent(page.process.steps[index]!.title);
       expect(step).toHaveTextContent(page.process.steps[index]!.text);
-      expect(step.querySelector("img")).toHaveAttribute(
-        "src",
-        `/solutions/process/${PROCESS_DRAWINGS[index]}`,
-      );
+      expect(within(step).getByRole("img")).toHaveAccessibleName(altFor(PROCESS_DRAWINGS[index]!));
     });
   });
 

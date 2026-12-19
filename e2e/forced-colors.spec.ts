@@ -66,6 +66,19 @@ test.describe("forced colours @forced-colors", () => {
     expect(rgb(await style(cta, "border-top-color"))).not.toBe(rgb(canvas));
   });
 
+  // No ground and no stroke in colour (2026-12-19): the edge is transparent,
+  // and forced colours draw it, so each button keeps a frame here.
+  test("the hardware carousel's floating buttons keep an edge", async ({ page }) => {
+    await page.goto("/");
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    for (const name of ["Previous component", "Next component", "Pause automatic advance"]) {
+      const button = page.getByRole("button", { name });
+      expect(await style(button, "border-top-style")).toBe("solid");
+      expect(await style(button, "border-top-width")).toBe("1px");
+      expect(rgb(await style(button, "border-top-color"))).not.toBe(rgb(canvas));
+    }
+  });
+
   test("keyboard focus still draws a ring", async ({ page }) => {
     await page.goto("/cookie-preferences");
     const analytics = page.getByRole("switch", { name: "Analytics" });

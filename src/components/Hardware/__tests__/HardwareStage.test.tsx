@@ -147,7 +147,7 @@ describe("HardwareStage", () => {
       const icons = [...container.querySelectorAll('img[src^="/hero/hardware/icons/"]')];
       expect(icons).toHaveLength(ITEMS.length * 2);
       const sizes = icons.map((icon) => [icon.getAttribute("width"), icon.getAttribute("height")]);
-      expect(new Set(sizes.map(([w, h]) => `${w}x${h}`))).toEqual(new Set(["24x24", "40x40"]));
+      expect(new Set(sizes.map(([w, h]) => `${w}x${h}`))).toEqual(new Set(["16x16", "40x40"]));
     });
 
     it("renders every slide's copy in the HTML, visible or not", () => {

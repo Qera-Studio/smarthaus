@@ -6,7 +6,7 @@ import { stubBrowser } from "../../../__tests__/helpers/browser";
 import { renderServer } from "../../../__tests__/helpers/server";
 import { getDoc } from "../../../sanity/fetch";
 import { SOLUTION_IDS } from "../../../sanity/schema/solution";
-import { lowerFirst, pairsSentence, WorksWith } from "../WorksWith";
+import { lowerFirst, WorksWith } from "../WorksWith";
 
 /**
  * "Works with" on every solution page (Shivanshu, 2026-11-16), from the seed.
@@ -54,18 +54,16 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
     expect(section()).toHaveAttribute("data-ground", "dark");
   });
 
-  it("gives the middle its own card: its line and what it pairs with, not the heading again", async () => {
+  // Shivanshu, 2026-12-19: only the pairs have cards; the page's own line is not shown.
+  it("gives the page's own solution no card, and shows its own line nowhere", async () => {
     await draw(slug);
-    const card = section().querySelector(`[data-panel="${slug}"]`)!;
-    expect(card.querySelector("h3")).toHaveTextContent(worksWith.line);
-    expect(card).toHaveTextContent(pairsSentence(paired.map(label)));
-    expect(card).not.toHaveTextContent(worksWith.heading);
-    expect(card).not.toHaveTextContent(worksWith.subtext);
+    expect(section().querySelector(`[data-panel="${slug}"]`)).toBeNull();
+    expect(section()).not.toHaveTextContent(worksWith.line);
   });
 
   it("puts the page's own solution in the middle, by its name in the menu", async () => {
     await draw(slug);
-    const centre = section().querySelector("[data-node]")!;
+    const centre = section().querySelector(".centre")!;
     expect(centre).toHaveTextContent(label(slug));
     expect(centre.querySelector("[data-icon]")).toHaveAttribute("data-icon", slug);
   });
@@ -99,16 +97,13 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
     expect(wires.map((w) => w.getAttribute("data-slot"))).toEqual(rows);
   });
 
-  // Shivanshu, 2026-12-12: it rests on the middle, with no wire lit, until a pick.
-  it("opens on its own card, the middle pressed and no wire lit", async () => {
+  it("opens on its first pair", async () => {
     await draw(slug);
     const shown = section().querySelector("[data-shown]")!;
-    expect(shown).toHaveAttribute("data-panel", slug);
+    expect(shown).toHaveAttribute("data-panel", paired[0]);
     expect(within(shown as HTMLElement).getByRole("heading", { level: 3 })).toHaveTextContent(
-      worksWith.line,
+      worksWith.pairs[0]!.title,
     );
-    expect(section().querySelector("[data-node]")).toHaveAttribute("aria-pressed", "true");
-    expect(section().querySelector("[data-lit]")).toBeNull();
   });
 
   it("links every pair to that solution's own page", async () => {
@@ -174,29 +169,6 @@ describe("WorksWith", () => {
         li.getAttribute("data-slot"),
       ),
     ).toEqual(["top", "bottom"]);
-  });
-});
-
-describe("pairsSentence", () => {
-  it("names one pair, and asks for it to be picked", () => {
-    expect(pairsSentence(["Smart lock"])).toBe(
-      "Works with Smart lock, in the same app. Pick it to see what the two do together.",
-    );
-  });
-
-  it("names two with and, and three with commas and and", () => {
-    expect(pairsSentence(["Smart lock", "Garage"])).toBe(
-      "Works with Smart lock and Garage, in the same app. Pick one to see what the two do together.",
-    );
-    expect(pairsSentence(["Smart lock", "Garage", "Lighting"])).toBe(
-      "Works with Smart lock, Garage and Lighting, in the same app. Pick one to see what the two do together.",
-    );
-  });
-
-  it("says nothing the claims audit would refuse", () => {
-    const { claimProblem } =
-      jest.requireActual<typeof import("../../../sanity/claims")>("../../../sanity/claims");
-    expect(claimProblem(pairsSentence(["A", "B", "C"]))).toBeNull();
   });
 });
 
