@@ -538,8 +538,124 @@ const COST: Post = {
   },
 };
 
+// Approved as written by Shivanshu on 2026-12-19, who confirmed its three
+// claims the same day: what an older house can change (room in the conduits,
+// the depth of the switch boxes, space in the electrical panel), a cable to
+// each speaker set into a ceiling or a wall, and the order to do rooms in (the
+// network, rooms about to be painted, everyday rooms, the rest).
+const EXISTING_VILLA: Post = {
+  title: "Fitting a smart home into a villa you already live in",
+  slug: "smart-home-in-an-existing-villa",
+  author: AUTHOR,
+  date: "2026-12-20",
+  tags: ["Planning", "Installation"],
+  excerpt:
+    "You do not need to be renovating. What can use the wiring that is there, what needs a new cable, and what the work is like to live with.",
+  image: {
+    src: "/blog/smart-home-in-an-existing-villa.jpg",
+    width: 2560,
+    height: 1440,
+    alt: "A two-storey sand-coloured villa in morning light, linen seats on its deep terrace, with bougainvillea and date palms",
+  },
+  body: body([
+    p(
+      "Most advice about smart homes is written for a new build, or for a renovation with the walls already open. Most of the homes we work in are neither: people live in them, and the paint is finished. The trade calls that a retrofit, and three things decide how much work it is: what can use the wiring that is there, what needs a new cable, and how well a signal carries through the walls.",
+    ),
+    h2("What can use the wiring that is there"),
+    p(
+      "The parts of a house you touch every day are often the simplest to change, because the new control takes the place of an old one.",
+    ),
+    li("[Lighting](/solutions/lighting) is fitted to the wiring that is there wherever it can be."),
+    li(
+      "[Wall panels](/solutions/wall-controller) usually sit where a room’s old switches were, so nothing is added to the wall.",
+    ),
+    li(
+      "[Air conditioning](/solutions/ac) usually keeps its units. The control is added to them, and many split and ducted systems can be connected.",
+    ),
+    li("[A smart lock](/solutions/smart-lock) fits most doors, and runs on batteries."),
+    image({
+      src: "/blog/smart-home-in-an-existing-villa-keypad.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "Two hands fitting a bronze keypad with four buttons by a walnut doorway, the old white switch on a dust sheet behind",
+    }),
+    h2("What usually needs a new cable"),
+    p("Other parts depend on a cable, and in a finished house the question is how it gets there."),
+    li(
+      "[Cameras](/solutions/cameras) each have one cable back to the recorder, for power and picture.",
+    ),
+    li(
+      "[Curtain motors](/solutions/curtains) need power near the top of the window. The curtains you have can often take one.",
+    ),
+    li(
+      "[Speakers](/solutions/audio) set into a ceiling or a wall need a cable each. Ones that are already there can sometimes be connected.",
+    ),
+    li("Access points, which carry the Wi-Fi, are each wired back to the network."),
+    p(
+      "Each route is worked out at the site visit, before any price is given. Some routes need drilling, or a channel cut into the wall, and you are told where before the work begins.",
+    ),
+    h2("Why wireless is only part of the answer"),
+    p(
+      "A wireless device saves you a cable, but its signal still has to cross the house. Villa walls in Dubai are usually concrete or block, and Wi-Fi does not pass through them well, so a device that works in the hall may be out of reach two rooms away. In an existing villa, look at the network first, and keep wireless for the places a cable cannot reasonably reach. How that coverage is planned is in [our article on the network](/blog/wifi-is-not-enough).",
+    ),
+    h2("What an older house can change"),
+    p(
+      "Two villas built to the same plan can need different work. The difference is usually behind the walls:",
+    ),
+    li("Whether the conduits, the pipes the cables run in, have room for one more."),
+    li(
+      "How deep the boxes behind the switches are, and how much space is left in the electrical panel.",
+    ),
+    li(
+      "The state of the AC units, the curtain tracks and the garage motor. Some older garage motors cannot be connected.",
+    ),
+    li("What an earlier installer left behind, and how well it was documented."),
+    p(
+      "A floor plan shows none of this, and neither does a phone call. At [the site visit](/contact), a technician and a technical lead go through the house with you, room by room. What is sound is kept, and anything that needs a new cable is named before you commit.",
+    ),
+    h2("Which rooms to do first"),
+    p(
+      "An existing home does not have to be finished in one go. If you are doing it in stages, this order keeps rework down:",
+    ),
+    li("The network, and a place for the equipment. Everything added later depends on both."),
+    li("Any room about to be painted or redecorated, so its cables go in before the finish does."),
+    li("The rooms you use every day, often the living room and the main bedroom."),
+    li("The rest of the house, when it suits you."),
+    p(
+      "The first rooms stay as they are when the others join, because one app runs the whole house.",
+    ),
+    image({
+      src: "/blog/smart-home-in-an-existing-villa-living-room.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "A living room with its lamp on and a book open, and through a walnut doorway a room with covered furniture and a stepladder",
+    }),
+    h2("Living in the house during the work"),
+    p(
+      "The work is done while you live there: in working hours, on a schedule agreed with you first, and a room at a time. Where a wall has been drilled or cut, it is made good afterwards. Anything bigger than that is in the proposal, before you have agreed to it.",
+    ),
+    p(
+      "It helps to clear the walls and windows being worked on the evening before, and to mention any room you cannot do without, such as a nursery or a home office, when the schedule is agreed. How long an installation takes, and what happens at handover, is in [the answers to common questions](/faq).",
+    ),
+    h2("Questions to ask any installer"),
+    li("What will use the wiring I have, and what needs a new cable?"),
+    li("Where will each cable run, and who makes the walls good afterwards?"),
+    li("Which of the things I already own can stay?"),
+    li("What did you find at the visit that changes the plan?"),
+    li("Which rooms will be out of use, and when?"),
+    box("In a home you already live in, a good plan starts with what is behind the walls."),
+  ]),
+  seo: {
+    title: "Smart home in an existing villa in Dubai",
+    description:
+      "Fitting a smart home into an existing villa in Dubai: what can use the wiring that is there, what needs a new cable, and which rooms to start with.",
+    index: true,
+  },
+};
+
 /** Newest first, as the site lists them. */
 export const POSTS: readonly Post[] = [
+  EXISTING_VILLA,
   COST,
   ROOM_CONTROL,
   GARAGE_AND_GATES,

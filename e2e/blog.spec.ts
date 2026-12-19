@@ -16,20 +16,23 @@ import { ONE_ROW_MIN_PX } from "../src/components/Blog/one-row";
 
 const ARTICLE = "/blog/one-home-five-vendors";
 const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
-const NEWEST = "What home automation costs in Dubai";
+const NEWEST = "Fitting a smart home into a villa you already live in";
+const COST = "What home automation costs in Dubai";
 const ROOM = "Room control systems: how a villa works one room at a time";
 const GARAGE = "Automatic garage doors and gates: what to check before you connect them";
 const INSTALLATION = "What actually happens on installation day";
 const WALL = "Why the best smart homes still have something on the wall";
 const WIFI = "Wi-Fi isn’t enough: the network your smart home really runs on";
-const ALL = [NEWEST, ROOM, GARAGE, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
+const ALL = [NEWEST, COST, ROOM, GARAGE, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
 
-// The cost article has links in its text; arabic.spec.ts checks its Arabic twin.
+// The cost and existing villa articles have links in their text; arabic.spec.ts
+// checks the cost article's Arabic twin.
 for (const route of [
   "/blog",
   ARTICLE,
   "/blog/installation-day",
   "/blog/home-automation-cost-dubai",
+  "/blog/smart-home-in-an-existing-villa",
 ]) {
   test.describe(route, () => {
     test("responds 200 with exactly one h1", async ({ page }) => {
@@ -217,6 +220,7 @@ test.describe("an article", () => {
       "room-control-systems",
       "garage-doors-and-gates",
       "home-automation-cost-dubai",
+      "smart-home-in-an-existing-villa",
     ];
     for (const lang of ["", "/ar"]) {
       for (const slug of slugs) {
@@ -458,12 +462,13 @@ test.describe("the review's fixes", () => {
  * How long each article takes to read (Shivanshu, 2026-11-15): on its card,
  * beside the tag and the date with the arrow at the row's end where the card
  * holds all three (2026-12-15), under them on a narrower card, and
- * in the article's details. 238 words a minute, rounded up; the six
- * articles read in two or three minutes, and none may read longer than five.
+ * in the article's details. 238 words a minute, rounded up; the
+ * articles read in two to four minutes, and none may read longer than five.
  */
 test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
-    [NEWEST]: 3,
+    [NEWEST]: 4,
+    [COST]: 3,
     [ROOM]: 3,
     [GARAGE]: 3,
     [INSTALLATION]: 2,

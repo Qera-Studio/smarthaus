@@ -39,8 +39,8 @@ const MAX_BYTES = 700_000;
 const MAX_EDGE = 2560;
 
 describe("the approved pictures", () => {
-  it("are the forty-seven of 2026-12-13, and the cost article's three, About's and Contact's of 2026-12-19", () => {
-    expect(APPROVED).toHaveLength(52);
+  it("are the forty-seven of 2026-12-13, and row 132's articles' six, About's and Contact's of 2026-12-19", () => {
+    expect(APPROVED).toHaveLength(55);
   });
 
   it("use no file twice", () => {
