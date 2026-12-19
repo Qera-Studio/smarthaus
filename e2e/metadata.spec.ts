@@ -15,7 +15,7 @@ const SITE = "https://smarthaus.ae";
 const OWN_CARD: Record<string, RegExp> = {
   "/about": /-2560x1440\.jpg\?w=1200&h=630&fit=crop&auto=format$/,
   "/contact":
-    /-1920x2560\.jpg\?w=1200&h=630&fit=crop&crop=focalpoint&fp-x=0\.5&fp-y=0\.34&auto=format$/,
+    /-1920x2560\.jpg\?w=1200&h=630&fit=crop&crop=focalpoint&fp-x=0\.5&fp-y=0\.76&auto=format$/,
 };
 const SOLUTION_CARD = /-1817x2272\.jpg\?w=1200&h=630&fit=crop&auto=format$/;
 const INDEXABLE = [

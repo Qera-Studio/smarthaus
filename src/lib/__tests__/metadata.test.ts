@@ -201,12 +201,12 @@ describe("an article's metadata", () => {
     expect(meta.twitter).toMatchObject({ images: [card] });
   });
 
-  it("crops to the height a page names, so a tall picture keeps its subject", () => {
-    const image = { ...article.image, focusY: 0.34 };
+  it("crops to the height a page names, so a tall picture shows the part it wants", () => {
+    const image = { ...article.image, focusY: 0.76 };
     const meta = pageMetadata({ ...article, image });
     const [card] = meta.openGraph!.images as { url: string }[];
     expect(card!.url).toBe(
-      "https://cdn.sanity.io/images/p/d/abc-1000x562.png?w=1200&h=630&fit=crop&crop=focalpoint&fp-x=0.5&fp-y=0.34&auto=format",
+      "https://cdn.sanity.io/images/p/d/abc-1000x562.png?w=1200&h=630&fit=crop&crop=focalpoint&fp-x=0.5&fp-y=0.76&auto=format",
     );
   });
 
@@ -230,8 +230,8 @@ describe("a page's own share card", () => {
 
   it("carries the height to crop at, when a page names one", () => {
     const ours = { src: "https://cdn.sanity.io/images/p/d/skyline.jpg", alt: "A skyline" };
-    expect(shareImage(ours, 0.34)).toEqual({ image: { ...ours, focusY: 0.34 } });
-    expect(shareImage({ ...ours, stock: true }, 0.34)).toEqual({});
+    expect(shareImage(ours, 0.76)).toEqual({ image: { ...ours, focusY: 0.76 } });
+    expect(shareImage({ ...ours, stock: true }, 0.76)).toEqual({});
   });
 });
 

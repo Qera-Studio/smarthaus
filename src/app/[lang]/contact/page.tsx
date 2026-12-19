@@ -19,11 +19,13 @@ const PATH = "/contact";
 // do, rather than "Contact". Both are in the Studio now; keep them in step.
 export async function generateMetadata(): Promise<Metadata> {
   const { seo, locationPhoto } = await getContactPage();
+  const locale = await requestLocale();
   return pageMetadata({
-    ...seoInput(PATH, seo, await requestLocale()),
-    // Cut a third of the way down: from the middle of the tall picture, the
-    // card lost the top of the Burj Khalifa.
-    ...shareImage(locationPhoto, 0.34),
+    ...seoInput(PATH, seo, locale),
+    // Cut from the foot of the tall picture, so the card shows the villas and
+    // palms and none of the skyline (Shivanshu, 2026-12-20), and says so in
+    // words of its own. Both go with this picture: check them if it changes.
+    ...shareImage({ ...locationPhoto, alt: ui(locale).contactCard }, 0.76),
   });
 }
 
