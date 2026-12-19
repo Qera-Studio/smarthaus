@@ -210,9 +210,9 @@ test("the FAQ states the confirmed founding year and the free visit", async ({ p
   expect(copy).not.toContain("[YEAR]");
 });
 
-// No heading stands alone in its column (2026-12-12): the hours under Get in
-// touch, the address and the way there under Location, a link to every
-// question under the FAQs.
+// The hours under Get in touch and a link to every question under the FAQs
+// (2026-12-12). Location's heading stands alone again, its address in the dark
+// card beside the photo (checklist 149, below).
 test.describe("what each heading carries under it", () => {
   const head = (page: import("@playwright/test").Page, id: string) =>
     page.locator(`section[aria-labelledby='${id}'] h2 + *`);
@@ -221,27 +221,82 @@ test.describe("what each heading carries under it", () => {
     await expect(head(page, "get-in-touch")).toHaveText(/\d(am|pm) to \d/);
   });
 
-  test("the address and the directions under Location, the photo beside or below", async ({
-    page,
-    isMobile,
-  }) => {
-    const section = page.locator("section[aria-labelledby='location']");
-    await expect(head(page, "location")).toHaveText(/Dubai/);
-    const directions = (await section.getByRole("link", { name: "Get directions" }).boundingBox())!;
-    const photo = (await section.locator("img").boundingBox())!;
-    if (isMobile) expect(photo.y).toBeGreaterThan(directions.y + directions.height);
-    else expect(photo.x).toBeGreaterThan(directions.x + directions.width);
-  });
-
-  test("no dark card behind the address", async ({ page }) => {
-    await expect(page.locator("section[aria-labelledby='location'] [data-ground]")).toHaveCount(0);
-  });
-
   test("a link to every question, under the FAQs", async ({ page }) => {
     const link = head(page, "faqs");
     await expect(link).toHaveText("All questions");
     await link.click();
     await expect(page).toHaveURL(/\/faq$/);
+  });
+});
+
+// Restored 2026-12-19 (checklist 149, Shivanshu): the address and the way
+// there in one dark card, beside the Dubai picture from md and under it on a
+// phone, as it was before 2026-12-12.
+test.describe("the location card", () => {
+  const section = (page: import("@playwright/test").Page) =>
+    page.locator("section[aria-labelledby='location']");
+  const card = (page: import("@playwright/test").Page) =>
+    section(page).locator("[data-ground='dark']");
+
+  test("holds the address and the directions, with the heading alone", async ({ page }) => {
+    // The heading is the section's own child, with nothing beside it.
+    await expect(section(page).locator(":scope > h2")).toHaveCount(1);
+    await expect(section(page).locator(":scope > h2 + div > *")).toHaveCount(2);
+    await expect(card(page).locator("address")).toHaveText(/Dubai/);
+    await expect(card(page).getByRole("link", { name: "Get directions" })).toBeVisible();
+  });
+
+  test("sits beside the picture from md, as tall and as wide, and under it on a phone", async ({
+    page,
+    isMobile,
+  }) => {
+    const photo = (await section(page).locator("img").boundingBox())!;
+    const box = (await card(page).boundingBox())!;
+    if (isMobile) {
+      expect(box.y).toBeGreaterThanOrEqual(photo.y + photo.height);
+      return;
+    }
+    expect(box.x).toBeGreaterThan(photo.x + photo.width);
+    expect(Math.abs(box.width - photo.width)).toBeLessThan(1);
+    expect(Math.abs(box.height - photo.height)).toBeLessThan(1);
+    // The ratio is on the row: two 3:4 panels and the gap between them, 3:2.
+    const row = box.x + box.width - photo.x;
+    expect(Math.abs(row / photo.height - 3 / 2)).toBeLessThan(0.01);
+  });
+
+  test("keeps its words at 4.5:1 and the button's edge at 3:1 on its ground", async ({ page }) => {
+    const colours = await card(page).evaluate((el) => {
+      const rgb = (value: string) =>
+        value
+          .match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number);
+      const link = el.querySelector("a")!;
+      return {
+        ground: rgb(getComputedStyle(el).backgroundColor),
+        address: rgb(getComputedStyle(el.querySelector("address")!).color),
+        link: rgb(getComputedStyle(link).color),
+        edge: rgb(getComputedStyle(link).borderTopColor),
+      };
+    });
+    const linear = (v: number) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([r, g, b]: number[]) =>
+      0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
+    const ratio = (a: number[], b: number[]) => {
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (light! + 0.05) / (dark! + 0.05);
+    };
+    expect(ratio(colours.address, colours.ground)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(colours.link, colours.ground)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(colours.edge, colours.ground)).toBeGreaterThanOrEqual(3);
+  });
+
+  test("tells the cursor its ground is dark, and passes axe", async ({ page }) => {
+    await expect(card(page)).toHaveCount(1);
+    await expectAccessible(page, { include: "section[aria-labelledby='location']" });
   });
 });
 
