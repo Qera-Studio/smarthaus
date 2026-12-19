@@ -34,8 +34,8 @@ const MAX_BYTES = 700_000;
 const MAX_EDGE = 2560;
 
 describe("the approved pictures", () => {
-  it("are the forty-seven placed on 2026-12-13", () => {
-    expect(APPROVED).toHaveLength(47);
+  it("are the forty-seven placed on 2026-12-13 and the cost article's three of 2026-12-19", () => {
+    expect(APPROVED).toHaveLength(50);
   });
 
   it("use no file twice", () => {
