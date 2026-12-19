@@ -47,7 +47,8 @@ contract. The single most valuable thing this document does is make that
 boundary explicit and stop a website page from being read as a binding offer or
 a quotation — see §5 and §6. Do not let project terms, warranty terms, payment
 terms, or an SLA drift into this file: those belong in the signed installation
-contract, which is a separate (counsel) deliverable that does not yet exist.
+contract, which is a separate (counsel) document. Customers sign one today
+(Shivanshu, 2026-12-20); it has not yet been checked against these terms.
 
 WHAT IS DELIBERATELY ABSENT, AND WHY (Legal System §22, §21, §12):
   - No Acceptable Use Policy — no user accounts and no UGC, so nothing to govern.
@@ -271,7 +272,8 @@ Subject to that:
           for UAE law (drafted on general principle, NOT verified against it);
        4. that the split between website liability and project liability holds —
           the project side belongs in the installation contract, which is a
-          separate (counsel) deliverable that does not yet exist.
+          separate (counsel) document, signed by customers today (Shivanshu,
+          2026-12-20) and not yet checked against these terms.
      Legal System §22 also requires security-breach liability to be allocated for
      post-handover systems. That allocation belongs in the installation contract,
      NOT here — flagged so it is not forgotten. -->
