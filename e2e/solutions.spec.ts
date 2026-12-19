@@ -908,3 +908,31 @@ test.describe("the opening, from the Solutions menu", () => {
     });
   });
 });
+
+// Shivanshu, 2026-12-19: the questions section had no way on to the FAQ page.
+test.describe("solution pages: the way on to every question", () => {
+  for (const [path, name, to] of [
+    [PAGE, "All questions", "/faq"],
+    ["/ar/solutions/cameras", "كل الأسئلة", "/ar/faq"],
+  ] as const) {
+    test(`${path} links its questions to ${to}, under their title`, async ({ page }) => {
+      await page.goto(path);
+      const faqs = page.locator('section[aria-labelledby="solution-faqs"]');
+      const link = faqs.getByRole("link", { name, exact: true });
+      await expect(link).toHaveAttribute("href", to);
+      const order = await link.evaluate((el) => {
+        const title = el.closest("section")!.querySelector("h2")!.getBoundingClientRect();
+        const first = el.closest("section")!.querySelector("details")!;
+        const self = el.getBoundingClientRect();
+        return {
+          underTitle: self.top >= title.bottom,
+          // Read before the rows: beside them from lg, above them below it.
+          beforeRows: Boolean(el.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING),
+        };
+      });
+      expect(order).toEqual({ underTitle: true, beforeRows: true });
+      await link.click();
+      await expect(page).toHaveURL(to);
+    });
+  }
+});

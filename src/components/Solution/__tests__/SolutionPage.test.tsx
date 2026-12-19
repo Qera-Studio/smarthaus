@@ -378,6 +378,30 @@ describe("SolutionPage", () => {
       );
       expect(new Set(names)).toEqual(new Set(["solution-faq"]));
     });
+
+    // Shivanshu, 2026-12-19: the section had no way on to the FAQ page.
+    it("links on to every question, under the title, as About and Contact do", async () => {
+      await render();
+      const link = within(section(CAMERAS.faqHeading)).getByRole("link", { name: "All questions" });
+      expect(link).toHaveAttribute("href", "/faq");
+      const heading = screen.getByRole("heading", { name: CAMERAS.faqHeading });
+      expect(heading.nextElementSibling).toBe(link);
+      expect(
+        link.compareDocumentPosition(section(CAMERAS.faqHeading).querySelector("details")!),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it("names that link in Arabic on an Arabic page", async () => {
+      const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
+      lang.mockResolvedValue("ar");
+      try {
+        await render();
+        const faqs = screen.getAllByRole("region").find((r) => r.querySelector("details"))!;
+        expect(within(faqs).getByRole("link", { name: "كل الأسئلة" })).toBeInTheDocument();
+      } finally {
+        lang.mockResolvedValue("en");
+      }
+    });
   });
 
   describe("the enquiry", () => {

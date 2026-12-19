@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { ui } from "../../content/ui";
 import { altFor } from "../../lib/picture-alt";
 import { requestLocale } from "../../lib/request-locale";
 import { solutionPictureProps } from "../../lib/solution-picture";
@@ -8,6 +9,7 @@ import { byTags, RelatedArticles } from "../Blog";
 import { Button } from "../Button";
 import { FaqAccordion } from "../Faq";
 import { HomeEnquiry } from "../HomeEnquiry";
+import { LocaleLink } from "../LocaleLink";
 import { WorksWith } from "../WorksWith";
 import { solutionIcon } from "./icons";
 import styles from "./Solution.module.scss";
@@ -169,9 +171,16 @@ export async function SolutionPage({
 
         <section className={styles.ruled} aria-labelledby="solution-faqs">
           <div className={styles.pattern}>
-            <h2 className={styles.patternTitle} id="solution-faqs">
-              {page.faqHeading}
-            </h2>
+            {/* The way on to every question, as About and Contact have it
+                (Shivanshu, 2026-12-19). */}
+            <div className={styles.patternHead}>
+              <h2 className={styles.patternTitle} id="solution-faqs">
+                {page.faqHeading}
+              </h2>
+              <LocaleLink className={styles.textLink} href="/faq">
+                {ui(locale).allQuestions}
+              </LocaleLink>
+            </div>
             <div className={styles.rows}>
               {page.faqs.map((entry) => (
                 <FaqAccordion key={entry.id} entry={entry} group="solution-faq" />

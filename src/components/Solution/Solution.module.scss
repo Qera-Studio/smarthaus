@@ -441,6 +441,23 @@
     @include heading(section);
   }
 
+  // The title, and under it the way on to every question (About's pattern).
+  .patternHead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-6;
+  }
+
+  .textLink {
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-semibold;
+    color: inherit;
+    text-decoration-line: underline;
+    text-underline-offset: 4px;
+    @include focus-ring;
+  }
+
   .rows {
     --legal-body-size: var(--type-body);
 
