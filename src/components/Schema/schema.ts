@@ -180,9 +180,17 @@ export function pageGraph(
 }
 
 /**
+ * Job titles by byline, as given (Shivanshu, 2026-12-19). The byline is free
+ * text in the Studio, so a title goes only on the name it was given for: any
+ * other author gets none rather than someone else's.
+ */
+const JOB_TITLES: Record<string, string> = { "Sunil Pareek": "Managing Director" };
+
+/**
  * An article: its page, the article itself and a three-step breadcrumb through
  * the articles page. Indexable articles only. The author is the byline the
- * page prints and the publisher is the business node the layout renders.
+ * page prints, working for the business node the layout renders, which is also
+ * the publisher: the articles are the business's own (checklist 137).
  */
 export function articleGraph(
   input: PageMetadataInput,
@@ -226,7 +234,12 @@ export function articleGraph(
         image: post.image.src,
         datePublished: post.date,
         ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
-        author: { "@type": "Person", name: post.author },
+        author: {
+          "@type": "Person",
+          name: post.author,
+          ...(JOB_TITLES[post.author] ? { jobTitle: JOB_TITLES[post.author] } : {}),
+          worksFor: { "@id": ORG_ID },
+        },
         publisher: { "@id": ORG_ID },
         inLanguage: locale,
       },
