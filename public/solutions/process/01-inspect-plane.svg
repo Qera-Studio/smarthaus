@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 440" width="480" height="440" fill="none">
+  <polygon points="204.82,175.2 395,285 274.97,354.3 84.79,244.5" fill="#a67c4e" fill-opacity="0.1"/>
+  <line x1="217.29" y1="182.4" x2="97.26" y2="251.7" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="229.76" y1="189.6" x2="109.73" y2="258.9" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="242.24" y1="196.8" x2="122.2" y2="266.1" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="254.71" y1="204" x2="134.68" y2="273.3" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="267.18" y1="211.2" x2="147.15" y2="280.5" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="279.65" y1="218.4" x2="159.62" y2="287.7" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="292.12" y1="225.6" x2="172.09" y2="294.9" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="304.59" y1="232.8" x2="184.56" y2="302.1" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="317.06" y1="240" x2="197.03" y2="309.3" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="329.53" y1="247.2" x2="209.5" y2="316.5" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="342" y1="254.4" x2="221.97" y2="323.7" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="354.47" y1="261.6" x2="234.44" y2="330.9" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="366.94" y1="268.8" x2="246.91" y2="338.1" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <line x1="379.41" y1="276" x2="259.38" y2="345.3" stroke="#a67c4e" stroke-width="0.6" stroke-opacity="0.22" stroke-linecap="round"/>
+  <polygon points="204.82,175.2 395,285 274.97,354.3 84.79,244.5" fill="none" stroke="#a67c4e" stroke-width="1" stroke-dasharray="5 3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="84.79" y1="244.5" x2="274.97" y2="354.3" stroke="#a67c4e" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="395" y1="285" x2="274.97" y2="354.3" stroke="#a67c4e" stroke-width="1.5" stroke-linecap="round"/>
+  <ellipse cx="127.66" cy="259.35" rx="9.7" ry="5.6" fill="#fbf7f1" stroke="#a67c4e" stroke-width="1.1" fill-opacity="1"/>
+  <ellipse cx="127.66" cy="259.35" rx="2.87" ry="1.65" fill="#a67c4e" stroke="#a67c4e" stroke-width="0.6"/>
+  <ellipse cx="183.78" cy="291.75" rx="9.7" ry="5.6" fill="#fbf7f1" stroke="#a67c4e" stroke-width="1.1" fill-opacity="1"/>
+  <ellipse cx="183.78" cy="291.75" rx="2.87" ry="1.65" fill="#a67c4e" stroke="#a67c4e" stroke-width="0.6"/>
+  <ellipse cx="311.6" cy="323.25" rx="9.7" ry="5.6" fill="#fbf7f1" stroke="#a67c4e" stroke-width="1.1" fill-opacity="1"/>
+  <ellipse cx="311.6" cy="323.25" rx="2.87" ry="1.65" fill="#a67c4e" stroke="#a67c4e" stroke-width="0.6"/>
+  <ellipse cx="337.32" cy="273.3" rx="9.7" ry="5.6" fill="#fbf7f1" stroke="#a67c4e" stroke-width="1.1" fill-opacity="1"/>
+  <ellipse cx="337.32" cy="273.3" rx="2.87" ry="1.65" fill="#a67c4e" stroke="#a67c4e" stroke-width="0.6"/>
+</svg>

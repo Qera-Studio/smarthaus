@@ -375,7 +375,17 @@ describe("Solution.module.scss", () => {
     test("draws it large, but never wider than its card", () => {
       const drawing = rule(".drawing");
       expect(drawing).toMatch(/inline-size:\s*min\(100%, 20rem\)/);
-      expect(drawing).toMatch(/block-size:\s*auto/);
+      const layer = rule(".drawing img");
+      expect(layer).toMatch(/inline-size:\s*100%/);
+      expect(layer).toMatch(/block-size:\s*auto/);
+    });
+
+    // Its layers in one cell, painted in order, so at rest they are the one
+    // drawing (2026-12-19).
+    test("stacks the drawing's layers in one cell", () => {
+      expect(rule(".drawing")).toMatch(/display:\s*grid/);
+      expect(rule(".drawing img")).toMatch(/grid-area:\s*1\s*\/\s*1/);
+      expect(rule(".drawing img")).not.toMatch(/position|z-index/);
     });
 
     test("sets a step's title as a card heading over a 16px line in the softer ink", () => {
@@ -385,6 +395,52 @@ describe("Solution.module.scss", () => {
       const text = rule(".stepText");
       expect(text).toMatch(/font-size:\s*var\(--font-size-base\)/);
       expect(text).toMatch(/color:\s*var\(--color-text-secondary\)/);
+    });
+  });
+
+  // Turned over under a pointer, and the drawings' parts float (Shivanshu,
+  // 2026-12-19). e2e/solutions.spec.ts measures the colours drawn.
+  describe("under a pointer", () => {
+    const hover = () => media("(hover: hover) {");
+    const motion = () => media("(hover: hover) and (prefers-reduced-motion: no-preference)");
+
+    test("turns a feature's box and a process card brown-900, their words brown-100", () => {
+      const turned = rule(".feature:hover, .step:hover", hover());
+      expect(turned).toMatch(/background-color:\s*var\(--brown-900\)/);
+      expect(turned).toMatch(/color:\s*var\(--brown-100\)/);
+      expect(rule(".step:hover .stepText", hover())).toMatch(/color:\s*var\(--brown-100\)/);
+    });
+
+    test("turns the drawing over with its card, keeping the bronze's hue", () => {
+      expect(rule(".step:hover img", hover())).toMatch(
+        /filter:\s*invert\(1\) hue-rotate\(180deg\)/,
+      );
+    });
+
+    test("only where a pointer hovers: a tap would leave a card turned over", () => {
+      expect(outsideMedia()).not.toMatch(/:hover/);
+      expect(outsideMedia()).not.toMatch(/brown-900/);
+    });
+
+    test("floats the four moving parts, and only while the card is under the pointer", () => {
+      const parts = rule(
+        ".drawing :is([data-part=plan], [data-part=badge], [data-part=floors], [data-part=plane])",
+        motion(),
+      );
+      expect(parts).toMatch(/animation-name:\s*process-float/);
+      expect(parts).toMatch(/animation-iteration-count:\s*infinite/);
+      expect(parts).toMatch(/animation-play-state:\s*paused/);
+      expect(rule(".step:hover [data-part]", motion())).toMatch(/animation-play-state:\s*running/);
+      expect(flat).toMatch(
+        /@keyframes process-float \{ 50% \{ translate: 0 var\(--process-float\); \} \}/,
+      );
+    });
+
+    test("never floats under reduced motion: every animation sits in the gate", () => {
+      const animated = [...flat.matchAll(/animation-name:\s*process-float/g)].length;
+      const gated = [...motion().matchAll(/animation-name:\s*process-float/g)].length;
+      expect(gated).toBe(1);
+      expect(animated).toBe(gated);
     });
   });
 

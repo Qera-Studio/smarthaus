@@ -19,6 +19,20 @@ import styles from "./Solution.module.scss";
 export const PROCESS_DRAWINGS = ["01-inspect.svg", "02-install.svg", "03-maintain.svg"] as const;
 
 /**
+ * The layers each drawing is cut into, bottom to top over it (Shivanshu,
+ * 2026-12-19): a part that floats while a pointer rests on its card is a file
+ * of its own, `<drawing>-<part>.svg`, in the same 480 by 440 frame, and at
+ * rest the stack paints exactly the one drawing. The inspection's plane lies
+ * between the house's lower and upper walls, so the upper walls are a layer
+ * too, and do not move.
+ */
+export const PROCESS_LAYERS = {
+  "01-inspect.svg": ["01-inspect-plane.svg", "01-inspect-upper.svg", "01-inspect-plan.svg"],
+  "02-install.svg": ["02-install-floors.svg"],
+  "03-maintain.svg": ["03-maintain-badge.svg"],
+} as const satisfies Record<(typeof PROCESS_DRAWINGS)[number], readonly string[]>;
+
+/**
  * One solution's page (Figma 4903:4464, Shivanshu 2026-11-15): its picture on
  * the screen's left half and its name beside it; nine features round a
  * picture and a dark box that asks for a visit; the process, visit, install
@@ -85,7 +99,8 @@ export async function SolutionPage({
             {features.items.map(({ icon, title, text }) => {
               const Icon = solutionIcon(icon);
               return (
-                <div key={title} className={styles.feature}>
+                // data-ground: it turns dark under a pointer, and the dot with it.
+                <div key={title} className={styles.feature} data-ground="dark-on-hover">
                   <Icon className={styles.icon} size={28} strokeWidth={1.5} aria-hidden="true" />
                   <div>
                     <h3 className={styles.featureTitle}>{title}</h3>
@@ -121,23 +136,34 @@ export async function SolutionPage({
             <p className={styles.standfirst}>{process.subtext}</p>
           </div>
           <ol className={styles.steps}>
-            {process.steps.map(({ title, text }, index) => (
-              <li key={title} className={styles.step}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- an SVG, which next/image would only wrap */}
-                <img
-                  className={styles.drawing}
-                  src={`/solutions/process/${PROCESS_DRAWINGS[index]}`}
-                  alt={altFor(PROCESS_DRAWINGS[index]!, locale)}
-                  width={480}
-                  height={440}
-                  loading="lazy"
-                />
-                <div>
-                  <h3 className={styles.stepTitle}>{title}</h3>
-                  <p className={styles.stepText}>{text}</p>
-                </div>
-              </li>
-            ))}
+            {process.steps.map(({ title, text }, index) => {
+              const drawing = PROCESS_DRAWINGS[index]!;
+              return (
+                <li key={title} className={styles.step} data-ground="dark-on-hover">
+                  {/* The drawing and its layers in one cell. Each layer is named
+                    too, and hidden, so a screen reader hears the drawing once. */}
+                  <div className={styles.drawing}>
+                    {[drawing, ...PROCESS_LAYERS[drawing]].map((file, layer) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- an SVG, which next/image would only wrap
+                      <img
+                        key={file}
+                        src={`/solutions/process/${file}`}
+                        alt={altFor(file, locale)}
+                        aria-hidden={layer > 0 || undefined}
+                        data-part={layer > 0 ? /-([a-z]+)\.svg$/.exec(file)![1] : undefined}
+                        width={480}
+                        height={440}
+                        loading="lazy"
+                      />
+                    ))}
+                  </div>
+                  <div>
+                    <h3 className={styles.stepTitle}>{title}</h3>
+                    <p className={styles.stepText}>{text}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </section>
 

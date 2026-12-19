@@ -10,7 +10,7 @@ import { altFor } from "../../../lib/picture-alt";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
 import { getDoc, getDocs } from "../../../sanity/fetch";
 import { FEATURE_COUNT, PROCESS_STEP_COUNT } from "../../../sanity/schema/solution";
-import { PROCESS_DRAWINGS, SolutionPage } from "../SolutionPage";
+import { PROCESS_DRAWINGS, PROCESS_LAYERS, SolutionPage } from "../SolutionPage";
 
 /**
  * One solution's page (Figma 4903:4464), from the seed. jsdom draws no CSS,
@@ -239,7 +239,7 @@ describe("SolutionPage", () => {
 
     it("draws each step's own drawing, in order", async () => {
       await render();
-      const drawings = section(PROCESS.heading).querySelectorAll("img");
+      const drawings = section(PROCESS.heading).querySelectorAll("img:not([aria-hidden])");
       expect(Array.from(drawings, (img) => img.getAttribute("src"))).toEqual(
         PROCESS_DRAWINGS.map((file) => `/solutions/process/${file}`),
       );
@@ -247,7 +247,7 @@ describe("SolutionPage", () => {
 
     it("describes each drawing, in order", async () => {
       await render();
-      const drawings = section(PROCESS.heading).querySelectorAll("img");
+      const drawings = section(PROCESS.heading).querySelectorAll("img:not([aria-hidden])");
       expect(Array.from(drawings, (img) => img.getAttribute("alt"))).toEqual(
         PROCESS_DRAWINGS.map((file) => altFor(file)),
       );
@@ -273,8 +273,43 @@ describe("SolutionPage", () => {
       await render();
       for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
         expect(card.children).toHaveLength(2);
-        expect(card.firstElementChild!.tagName).toBe("IMG");
+        expect(card.firstElementChild!.firstElementChild!.tagName).toBe("IMG");
         expect(card.lastElementChild!.querySelector("h3")).not.toBeNull();
+      }
+    });
+
+    // Cut into layers so a part can float under a pointer (2026-12-19): the
+    // drawing first, its layers over it in order, each named and hidden, so
+    // a screen reader hears the drawing once.
+    it("lays each drawing's layers over it, named, hidden and marked by their part", async () => {
+      await render();
+      const cards = within(section(PROCESS.heading)).getAllByRole("listitem");
+      cards.forEach((card, index) => {
+        const drawing = PROCESS_DRAWINGS[index]!;
+        const [ground, ...layers] = Array.from(card.firstElementChild!.children);
+        expect(ground).not.toHaveAttribute("aria-hidden");
+        expect(ground).not.toHaveAttribute("data-part");
+        expect(layers.map((img) => img.getAttribute("src"))).toEqual(
+          PROCESS_LAYERS[drawing].map((file) => `/solutions/process/${file}`),
+        );
+        for (const [i, img] of layers.entries()) {
+          const file = PROCESS_LAYERS[drawing][i]!;
+          expect(img).toHaveAttribute("aria-hidden", "true");
+          expect(img).toHaveAttribute("alt", altFor(file));
+          expect(file).toBe(drawing.replace(".svg", `-${img.getAttribute("data-part")}.svg`));
+        }
+      });
+    });
+
+    it("turns each card and feature box dark under a pointer, the cursor's dot with it", async () => {
+      await render();
+      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
+        expect(card).toHaveAttribute("data-ground", "dark-on-hover");
+      }
+      const features = section(CAMERAS.features.heading).querySelectorAll("h3");
+      expect(features).toHaveLength(9);
+      for (const title of features) {
+        expect(title.parentElement!.parentElement).toHaveAttribute("data-ground", "dark-on-hover");
       }
     });
 
@@ -297,14 +332,16 @@ describe("SolutionPage", () => {
       });
     });
 
-    it.each(PROCESS_DRAWINGS)("%s exists, drawn at the 480 by 440 the page reserves", (file) => {
+    const FILES = PROCESS_DRAWINGS.flatMap((file) => [file, ...PROCESS_LAYERS[file]]);
+
+    it.each(FILES)("%s exists, drawn at the 480 by 440 the page reserves", (file) => {
       const path = join(DIR, file);
       expect(existsSync(path)).toBe(true);
       const svg = readFileSync(path, "utf8");
       expect(svg).toMatch(/<svg[^>]*\bviewBox="0 0 480 440"/);
     });
 
-    it.each(PROCESS_DRAWINGS)("%s carries no script and loads nothing", (file) => {
+    it.each(FILES)("%s carries no script and loads nothing", (file) => {
       const svg = readFileSync(join(DIR, file), "utf8");
       expect(svg).not.toMatch(/<script|\bon[a-z]+=|xlink:href="http|href="http|<image\b/i);
     });

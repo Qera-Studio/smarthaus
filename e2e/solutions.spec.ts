@@ -1,4 +1,6 @@
 import {
+  channels,
+  contrast,
   expectAccessible,
   expectHydrated,
   expectNoEmDash,
@@ -134,14 +136,18 @@ for (const [slug, solution] of Object.entries(SOLUTION_PAGES)) {
       ).toHaveAttribute("href", "/contact");
     });
 
-    test("shows its process: three steps, each under a drawing that loads", async ({ page }) => {
+    test("shows its process: three steps, each under a drawing whose layers all load", async ({
+      page,
+    }) => {
       await page.goto(path);
       await expect(page.locator(`${PROCESS} h2`)).toHaveText(solution.process.heading);
       await expect(page.locator(`${PROCESS} li h3`)).toHaveText(
         solution.process.steps.map((step) => step.title),
       );
+      await expect(page.locator(`${PROCESS} li img:not([aria-hidden])`)).toHaveCount(3);
+      // The three drawings in their eight layers (2026-12-19).
       const drawings = page.locator(`${PROCESS} li img`);
-      await expect(drawings).toHaveCount(3);
+      await expect(drawings).toHaveCount(8);
       // Lazy: go to each, then wait for it to decode.
       for (const drawing of await drawings.all()) {
         await drawing.scrollIntoViewIfNeeded();
@@ -455,7 +461,7 @@ test.describe("its layout, from lg", () => {
   test("draws each drawing large and centred at the card's head", async ({ page }) => {
     for (const card of await page.locator(`${PROCESS} li`).all()) {
       const box = (await card.boundingBox())!;
-      const drawing = (await card.locator("img").boundingBox())!;
+      const drawing = (await card.locator("img").first().boundingBox())!;
       near(drawing.x + drawing.width / 2, box.x + box.width / 2);
       near(drawing.y, box.y + 16);
       expect(drawing.width).toBe(320);
@@ -472,6 +478,126 @@ test.describe("its layout, from lg", () => {
       await expect(card.locator("h3")).toHaveCSS("text-align", "start");
       await expect(card.locator("h3")).toHaveCSS("font-size", "20px");
       await expect(card.locator("p")).toHaveCSS("font-size", "16px");
+    }
+  });
+});
+
+// Turned over under a pointer (Shivanshu, 2026-12-19): brown-900, the words
+// and icons brown-100, the drawings with them, and the drawings' parts
+// floating while the pointer rests. axe never sees a hover state, so the
+// contrast is measured here.
+test.describe("under a pointer, from lg", () => {
+  test.skip(({ isMobile }) => Boolean(isMobile), "hover is a mouse concern");
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test.beforeEach(async ({ page }) => {
+    await withConsentDecided(page);
+    await page.goto(PAGE);
+  });
+
+  const DARK = "rgb(20, 17, 14)";
+  const LIGHT = "rgb(240, 233, 221)";
+  const LIGHT_DOT = /%23F8F5F0/;
+
+  async function expectTurned(box: import("@playwright/test").Locator, words: string[]) {
+    await expect(box).toHaveCSS("background-color", DARK);
+    expect(await box.evaluate((el) => getComputedStyle(el).cursor)).toMatch(LIGHT_DOT);
+    const ground = channels(DARK);
+    for (const selector of words) {
+      const part = box.locator(selector).first();
+      await expect(part).toHaveCSS("color", LIGHT);
+      const ink = channels(await part.evaluate((el) => getComputedStyle(el).color));
+      expect(contrast(ink, ground), selector).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+
+  test("turns each feature's box brown-900, its title, line and icon brown-100", async ({
+    page,
+  }) => {
+    const boxes = page.locator(`${FEATURES} [data-ground="dark-on-hover"]`);
+    await expect(boxes).toHaveCount(9);
+    for (const box of await boxes.all()) {
+      await box.hover();
+      await expectTurned(box, ["h3", "p", "svg"]);
+    }
+    // And back once the pointer leaves.
+    await page.mouse.move(0, 0);
+    await expect(boxes.last()).toHaveCSS("background-color", "rgb(248, 245, 240)");
+  });
+
+  test("turns each process card over, its drawing with it", async ({ page }) => {
+    for (const card of await page.locator(`${PROCESS} li`).all()) {
+      await card.hover();
+      await expectTurned(card, ["h3", "p"]);
+      for (const layer of await card.locator("img").all()) {
+        await expect(layer).toHaveCSS("filter", "invert(1) hue-rotate(180deg)");
+      }
+    }
+  });
+
+  // The visitor's own pointer starts and stops it (WCAG 2.2.2): paused at
+  // rest, running under the pointer, held where it is once it leaves.
+  test("floats each drawing's moving parts only while the card is under the pointer", async ({
+    page,
+  }) => {
+    const MOVING = [["plane", "plan"], ["floors"], ["badge"]];
+    const cards = await page.locator(`${PROCESS} li`).all();
+    for (const [i, card] of cards.entries()) {
+      await card.scrollIntoViewIfNeeded();
+      for (const part of MOVING[i]!) {
+        await expect(card.locator(`[data-part="${part}"]`)).toHaveCSS(
+          "animation-play-state",
+          "paused",
+        );
+      }
+      await card.hover();
+      for (const part of MOVING[i]!) {
+        const layer = card.locator(`[data-part="${part}"]`);
+        await expect(layer).toHaveCSS("animation-play-state", "running");
+        const at = () => layer.evaluate((el) => getComputedStyle(el).translate);
+        const first = await at();
+        await expect.poll(at).not.toBe(first);
+      }
+      await page.mouse.move(0, 0);
+      for (const part of MOVING[i]!) {
+        await expect(card.locator(`[data-part="${part}"]`)).toHaveCSS(
+          "animation-play-state",
+          "paused",
+        );
+      }
+    }
+    // The inspection's upper walls are a layer only for their place in the stack.
+    await cards[0]!.hover();
+    await expect(cards[0]!.locator('[data-part="upper"]')).toHaveCSS("animation-name", "none");
+  });
+});
+
+test.describe("under reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("never floats a drawing's part, under the pointer or not", async ({ page, isMobile }) => {
+    await page.goto(PAGE);
+    const parts = page.locator(`${PROCESS} [data-part]`);
+    await expect(parts).toHaveCount(5);
+    if (!isMobile) await page.locator(`${PROCESS} li`).first().hover();
+    for (const part of await parts.all()) {
+      await expect(part).toHaveCSS("animation-name", "none");
+    }
+  });
+});
+
+// A finger has no hover: nothing floats, and a tap leaves no card turned over.
+test.describe("on a touch screen", () => {
+  test.skip(({ isMobile }) => !isMobile, "the phone's");
+
+  test("never floats a part, and a tap leaves the card as it was", async ({ page }) => {
+    await withConsentDecided(page);
+    await page.goto(PAGE);
+    const card = page.locator(`${PROCESS} li`).first();
+    await card.locator("h3").tap();
+    await expect(card).toHaveCSS("background-color", "rgb(248, 245, 240)");
+    for (const part of await page.locator(`${PROCESS} [data-part]`).all()) {
+      await expect(part).toHaveCSS("animation-name", "none");
     }
   });
 });

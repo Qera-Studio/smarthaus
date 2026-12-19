@@ -121,7 +121,9 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
   });
 
   const globals = readFileSync(join(process.cwd(), "src/styles/globals.scss"), "utf8");
-  const darkBlock = globals.slice(globals.indexOf('[data-ground="dark"] {'));
+  const darkBlock = globals.slice(
+    globals.indexOf('[data-ground="dark"],\n  [data-ground="dark-on-hover"]:hover {'),
+  );
   const darkFocus = token("--color-border-focus", darkBlock);
 
   it.each(["950", "900", "800"])("the dark-ground focus ring on brown-%s", (step) => {
