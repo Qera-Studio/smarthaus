@@ -542,3 +542,32 @@ $reveal-word-wait: 400ms;
     margin-block-start: $space-6;
   }
 }
+
+// --- The page fade ------------------------------------------------------------
+//
+// Going from page to page, the new page's content fades in gradually under a
+// nav, a contact bar and a footer that stand still (Shivanshu, 2026-12-19).
+// @starting-style holds only for an element's first frame in the document, so
+// this plays once, on content the router has just put in, and nothing has to
+// take it away again: opacity is its own from the end of it, so the glass and
+// the sticky sheets inside are untouched. The mark on <html> is the router's
+// (instrumentation-client.ts), so a first load never fades. Not under the
+// solution opening, which has its own way in, and never under reduced motion.
+// A browser without @starting-style shows the page at once.
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-page-fade] main > * {
+      transition-property: opacity;
+      transition-duration: calc(var(--duration-slower) * 1.5);
+      // Showing from the first frame, and evenly from there: the tokens' curves
+      // left the page blank for a moment, or most of it there in a blink.
+      transition-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
+    }
+
+    @starting-style {
+      :root[data-page-fade]:not([data-solution-opening]) main > * {
+        opacity: 0;
+      }
+    }
+  }
+}

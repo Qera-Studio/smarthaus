@@ -261,6 +261,14 @@ Below the hero, the homepage's section headings fade in word by word and sharpen
 - **Not in print, and not under reduced motion.** The hidden state is in `@media screen` and `no-preference`.
 - **e2e holds it off** for every spec but `e2e/scroll-reveal.spec.ts` (`e2e/fixtures.ts`, `reveal`).
 
+## The page fade
+
+Going from page to page, the new page's content fades in over 900ms, under a nav, a contact bar and a footer that stand still (Shivanshu, 2026-12-19, in place of a page turn tried the same day, which looked abrupt). CSS, in `globals.scss`: `@starting-style` gives what the router has just put in `main` its first frame at no opacity, and a transition takes it to its own, so it plays once and leaves nothing behind for the glass and the sticky sheets inside to trip on.
+
+- **The router marks it.** `onRouterTransitionStart` (`src/instrumentation-client.ts`) sets `data-page-fade` on `<html>` as a navigation starts, so a first load never fades, and takes it off going back or forward, to a page the visitor has seen.
+- **Never over the solution opening**, which has its own way in (`:not([data-solution-opening])`), and never under reduced motion. A browser without `@starting-style` shows the page at once.
+- **e2e holds it off** for every spec but `e2e/page-fade.spec.ts` (`e2e/fixtures.ts`, `pageFade`), since axe reads half-faded text as low contrast.
+
 ## The standards section
 
 Under the figures, before the hardware (Figma 4914:839, built 2026-11-16): a heading and a line over a brown ground (its site-visit button went on 2026-12-12, one of eight on the homepage), and the six standards Smarthaus installs on (CoSS, Matter, Zigbee, Wi-Fi, Z-Wave, Bluetooth) as marks. `src/components/Connectivity/`, a Server Component; copy in the homepage document's "Connectivity" tab, marks in code (`protocols.ts`, as the hero's are). A 1200px block centred in the column, edge to edge on a phone, 64px from the sections above and below it (Shivanshu, 2026-11-16). From lg it is the frame's 594px tall, the copy at its head and the marks at its foot, with no button; below lg it is as tall as its content, the marks 64px under the line. It was cut to its content's height on 2026-12-12 (the design review), and went back to the frame's on 2026-12-14 (Shivanshu: too short).

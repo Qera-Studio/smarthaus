@@ -309,3 +309,30 @@ test.describe("the homepage opening in e2e", () => {
     });
   });
 });
+
+// The page fade's default lives in e2e/fixtures.ts, pinned both ways.
+test.describe("the page fade in e2e", () => {
+  const go = async (page: Page) => {
+    await page.goto("/about");
+    await expect(page.locator("html[data-consent-ready]")).toBeAttached();
+    await page.locator('main a[href="/faq"]').first().click();
+    await expect(page).toHaveURL("/faq");
+  };
+
+  test("is off: the router's mark never survives to the new page", async ({ page }) => {
+    await go(page);
+    await expect(page.locator("html")).not.toHaveAttribute("data-page-fade");
+    for (const part of await page.locator("main > *").all()) {
+      expect(await part.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    }
+  });
+
+  test.describe("when a spec opts in", () => {
+    test.use({ pageFade: true });
+
+    test("the router's mark stays", async ({ page }) => {
+      await go(page);
+      await expect(page.locator("html")).toHaveAttribute("data-page-fade", "");
+    });
+  });
+});

@@ -40,6 +40,7 @@ type Options = {
   cardBlur: boolean;
   intro: boolean;
   reveal: boolean;
+  pageFade: boolean;
   splash: boolean;
   clientAddress: string | undefined;
 };
@@ -143,6 +144,27 @@ export async function takeRevealOff(target: Pick<Page, "addInitScript">) {
   });
 }
 
+/**
+ * ## The page fade is off unless a spec asks for it
+ *
+ * For the opening's reason again: after a click on a link, the new page's
+ * content is half faded for 900ms (globals.scss, "The page fade"), and axe
+ * would read it so. The router's mark is taken off as soon as it is set, before
+ * the new page is in. e2e/page-fade.spec.ts opts back in with
+ * test.use({ pageFade: true }).
+ */
+export async function takePageFadeOff(target: Pick<Page, "addInitScript">) {
+  await target.addInitScript(() => {
+    new MutationObserver(() => {
+      document.documentElement?.removeAttribute("data-page-fade");
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-page-fade"],
+    });
+  });
+}
+
 /*
  * ## The splash is seen unless a spec asks for it
  *
@@ -183,6 +205,7 @@ export const test = base.extend<
     cardBlurGate: void;
     introGate: void;
     revealGate: void;
+    pageFadeGate: void;
     clientGate: void;
     splashGate: void;
   }
@@ -250,6 +273,14 @@ export const test = base.extend<
   revealGate: [
     async ({ page, reveal }, use) => {
       if (!reveal) await takeRevealOff(page);
+      await use();
+    },
+    { auto: true },
+  ],
+  pageFade: [false, { option: true }],
+  pageFadeGate: [
+    async ({ page, pageFade }, use) => {
+      if (!pageFade) await takePageFadeOff(page);
       await use();
     },
     { auto: true },
