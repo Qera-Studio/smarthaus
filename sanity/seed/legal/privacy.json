@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "effective",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -302,7 +302,7 @@
               "cells": [
                 "Your name",
                 "To address you properly and identify your enquiry",
-                "Consent, and steps toward a contract"
+                "Steps toward a contract, taken at your request"
               ]
             },
             {
@@ -311,7 +311,7 @@
               "cells": [
                 "Email address",
                 "To reply to your enquiry",
-                "Consent, and steps toward a contract"
+                "Steps toward a contract, taken at your request"
               ]
             },
             {
@@ -319,8 +319,8 @@
               "_key": "k15",
               "cells": [
                 "Phone number",
-                "To call or message you about your enquiry. Every enquiry form requires it",
-                "Consent, and steps toward a contract"
+                "To call or message you about your enquiry. Both enquiry forms require it; the email field at the top of the homepage does not ask for it",
+                "Steps toward a contract, taken at your request"
               ]
             },
             {
@@ -329,7 +329,7 @@
               "cells": [
                 "Property location or area",
                 "To tell you whether we serve your area and to scope a site visit",
-                "Consent, and steps toward a contract"
+                "Steps toward a contract, taken at your request"
               ]
             },
             {
@@ -338,16 +338,16 @@
               "cells": [
                 "Project details you describe",
                 "To understand what you are asking for and prepare a useful response",
-                "Consent, and steps toward a contract"
+                "Steps toward a contract, taken at your request"
               ]
             },
             {
               "_type": "row",
               "_key": "k18",
               "cells": [
-                "Whether you are an owner, designer, or developer",
+                "What your enquiry is about, and whether you are a designer or project manager",
                 "To route your enquiry to the right person and respond in the right detail",
-                "Consent"
+                "Steps toward a contract, taken at your request"
               ]
             }
           ]
@@ -361,7 +361,7 @@
             {
               "_type": "span",
               "_key": "k19",
-              "text": "We ask for the minimum needed to respond usefully. The fields we need are marked required; leaving any other field blank does not stop us replying.",
+              "text": "We ask for the minimum needed to respond usefully. You can leave the fields marked optional blank, and that does not stop us replying.",
               "marks": []
             }
           ]
@@ -547,7 +547,7 @@
             {
               "_type": "span",
               "_key": "k1t",
-              "text": "We use this for security, fraud and abuse prevention, and to diagnose faults. The basis is our legitimate interest in keeping the site available and secure. Our hosting provider holds these logs for us: the log of page requests for 7 days, and the sample of requests it keeps for security for up to 31 days (section 6).",
+              "text": "We use this for security, fraud and abuse prevention, and to diagnose faults. We need it to keep the site available and secure. Our hosting provider holds these logs for us: the log of page requests for 7 days, and the sample of requests it keeps for security for up to 31 days (section 6).",
               "marks": []
             }
           ]
@@ -1684,7 +1684,7 @@
             {
               "_type": "span",
               "_key": "k5s",
-              "text": "We will only send you marketing about Smarthaus if you ask us to, or if you have enquired about our services and we think a small amount of relevant follow-up is useful to you. Either way:",
+              "text": "We only send you marketing about Smarthaus if you ask us to. Sending an enquiry is not asking. If you do ask:",
               "marks": []
             }
           ]
@@ -1732,7 +1732,7 @@
             {
               "_type": "span",
               "_key": "k5y",
-              "text": "We do not buy, rent, or scrape marketing lists. If you are hearing from us, it is because you contacted us or subscribed.",
+              "text": "We do not buy, rent, or scrape marketing lists. If we send you marketing, it is because you asked for it.",
               "marks": []
             }
           ]
@@ -1881,6 +1881,11 @@
   ],
   "changelog": [
     {
+      "version": "1.3.0",
+      "date": "2026-12-20",
+      "note": "The contact form no longer has tick boxes. We use what you send in an enquiry form to take the steps you asked for toward a contract, where this policy also named consent. We send marketing only if you ask for it, where this policy allowed some after an enquiry. Corrected what the forms ask for, and the reason given for keeping server logs."
+    },
+    {
       "version": "1.2.1",
       "date": "2026-12-19",
       "note": "Corrected two statements. Server logs: the log of page requests is kept for 7 days, and the sample our hosting provider keeps for security for up to 31, where this policy said up to 30 for all of it. Information that leaves the UAE: our providers’ terms do not name the UAE’s data protection law, where this policy said we relied on adequate protection or contractual safeguards. The chat box: Meta, Upstash and Anthropic are now marked as used only while it is switched on."
@@ -1941,5 +1946,5 @@
       "note": "Corrected three statements the build contradicted: Resend in use, the only cookie is the consent record, and which form fields are required."
     }
   ],
-  "updated": "2026-12-19"
+  "updated": "2026-12-20"
 }

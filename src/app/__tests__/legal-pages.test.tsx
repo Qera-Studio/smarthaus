@@ -77,7 +77,7 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("1.2.1");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.3.0");
   });
 
   it("states the registered address from the one shared source", async () => {
@@ -132,17 +132,39 @@ describe("/privacy", () => {
     expect(text).not.toMatch(/reject spam/i);
   });
 
-  it("says the needed fields are marked required", async () => {
+  // The forms mark what can be left empty since 2026-12-20 (checklist 163).
+  it("says which fields can be left blank, the way the forms mark them", async () => {
     const text = document.body.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("The fields we need are marked required");
-    expect(text).not.toContain("marked optional");
+    expect(text).toContain("You can leave the fields marked optional blank");
+    expect(text).not.toContain("marked required");
   });
 
-  it("describes the phone number as required, on consent and steps toward a contract", async () => {
+  it("describes the phone number as required by both forms, and not by the homepage's email field", async () => {
     const row = screen.getByRole("rowheader", { name: "Phone number" }).closest("tr")!;
-    expect(row).toHaveTextContent("Every enquiry form requires it");
-    expect(row).toHaveTextContent("Consent, and steps toward a contract");
+    expect(row).toHaveTextContent("Both enquiry forms require it");
+    expect(row).toHaveTextContent("email field at the top of the homepage does not ask for it");
     expect(row).not.toHaveTextContent("where you provide it");
+  });
+
+  // No form has a tick box since 2026-12-20 (checklist 172), so the policy may
+  // not say an enquiry rests on consent.
+  it("rests every enquiry field on the visitor's own request, and none on consent", async () => {
+    const table = screen.getByRole("table", { name: /collected through enquiry forms/i });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(6);
+    for (const row of rows) {
+      expect(row).toHaveTextContent("Steps toward a contract, taken at your request");
+      expect(row).not.toHaveTextContent(/consent/i);
+    }
+  });
+
+  // The line under every form says "to answer your enquiry and nothing else".
+  it("sends marketing only to someone who asks, and never because of an enquiry", async () => {
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("We only send you marketing about Smarthaus if you ask us to.");
+    expect(text).toContain("Sending an enquiry is not asking.");
+    expect(text).not.toContain("relevant follow-up");
+    expect(text).not.toContain("because you contacted us");
   });
 
   it("is in search, in effect, with no placeholder left", async () => {
