@@ -615,8 +615,7 @@
     border: 0;
     background-color: transparent;
     color: var(--color-text-primary);
-    // 16px on a phone, so iOS does not zoom the page on focus.
-    font-size: $font-size-base;
+    font-size: var(--type-field);
     line-height: $line-height-normal;
     resize: none;
 
@@ -738,8 +737,7 @@
     border-radius: 0;
     background-color: #{$brown-50};
     color: var(--color-text-primary);
-    // 16px, so iOS does not zoom the page on focus.
-    font-size: $font-size-base;
+    font-size: var(--type-field);
 
     &::placeholder {
       color: var(--chat-muted);

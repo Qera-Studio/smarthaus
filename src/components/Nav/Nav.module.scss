@@ -254,6 +254,10 @@
   .logo {
     display: flex;
     align-items: center;
+    justify-content: center;
+    // The mark alone is 23.1px wide: the link is never under the floor.
+    min-inline-size: var(--size-target-min);
+    min-block-size: var(--size-target-min);
     color: var(--nav-ink);
 
     @include focus-ring;

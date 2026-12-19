@@ -17,6 +17,7 @@ async function sendFullForm(page: Page, name: string, opts: { marketing?: boolea
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Phone").fill("054 375 5150");
   await form.getByLabel("Email").fill("lead@example.com");
+  await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await form.getByLabel(/I would like Smarthaus to contact me/).check();
   if (opts.marketing) await form.getByLabel(/Occasionally send me new projects/).check();
   await page.getByRole("button", { name: "Book a site visit" }).click();
@@ -45,6 +46,12 @@ test.describe("the full contact form's email", () => {
     const mail = await sentMail(name);
     expect(line(mail, "Contact about this enquiry")).toBe("yes, ticked");
     expect(line(mail, "Marketing")).toBe("no");
+  });
+
+  test("records the interest the visitor chose", async ({ page }) => {
+    const name = uniqueName("Sana");
+    await sendFullForm(page, name);
+    expect(line(await sentMail(name), "Interest")).toBe("Smart home for my villa");
   });
 
   test("records marketing as given when the box was ticked", async ({ page }) => {

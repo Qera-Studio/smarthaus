@@ -800,7 +800,7 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("sets what is typed at 16px, so a phone does not zoom into it", () => {
-      expect(rule(".input")).toMatch(/font-size:\s*var\(--font-size-base\)/);
+      expect(rule(".input")).toMatch(/font-size:\s*var\(--type-field\)/);
     });
 
     test("keeps an address the browser filled in its own colours, not the browser's blue", () => {

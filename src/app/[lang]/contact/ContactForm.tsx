@@ -254,13 +254,23 @@ export function ContactForm({
         {!short && (
           <Field id="interest" label={copy.interest.label} error={errors.interest}>
             <select
+              // A select reads defaultValue only as it mounts, so the choice a
+              // failed attempt sent back mounts a new one: kept, it would have
+              // to be picked again, a second error on the next send.
+              key={values.interest ?? ""}
               id="interest"
               name="interest"
-              defaultValue={values.interest ?? INTERESTS[1]}
+              // None chosen for the visitor (checklist 86): a default logged
+              // every lead that skipped it as its default. The blank option
+              // is disabled, so it posts nothing and the server asks.
+              defaultValue={values.interest ?? ""}
               className={styles.select}
               aria-invalid={errors.interest ? true : undefined}
               aria-describedby={describedBy("interest", errors.interest)}
             >
+              <option value="" disabled>
+                {t.form.chooseOne}
+              </option>
               {INTERESTS.map((interest) => (
                 <option key={interest} value={interest}>
                   {t.interests[interest] ?? interest}

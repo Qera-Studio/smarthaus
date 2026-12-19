@@ -65,6 +65,7 @@ test("while sending, the button stays focusable and busy, and a second press sen
   const name = uniqueName("Double");
   await form(page).getByLabel("Name").fill(name);
   await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await form(page)
     .getByLabel(/I would like Smarthaus to contact me/)
     .check();

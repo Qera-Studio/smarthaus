@@ -39,6 +39,29 @@ describe("the tokens", () => {
   );
 });
 
+describe("the form tokens (checklist 86)", () => {
+  const css = () => compile(join(SRC, "styles/globals.scss")).css;
+
+  it("set form text at 16px, the least a phone will not zoom into", () => {
+    expect(css()).toMatch(/--type-field:\s*1rem;/);
+  });
+
+  it("set the least a control may measure at WCAG 2.5.8's 24px", () => {
+    expect(css()).toMatch(/--size-target-min:\s*24px;/);
+  });
+
+  // Every field, wherever it is: one size in one place.
+  it.each([
+    "app/[lang]/contact/page.module.scss",
+    "components/Footer/Footer.module.scss",
+    "components/HomeHero/HomeHero.module.scss",
+    "components/Blog/Blog.module.scss",
+    "components/ChatBox/ChatBox.module.scss",
+  ])("are what %s sets its fields in", (path) => {
+    expect(compile(join(SRC, path)).css).toMatch(/font-size:\s*var\(--type-field\)/);
+  });
+});
+
 describe("the error pages", () => {
   it("have no stylesheet of their own for Next to preload on every page", () => {
     expect(existsSync(join(SRC, "app/[lang]/not-found.module.scss"))).toBe(false);

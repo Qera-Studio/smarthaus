@@ -100,6 +100,8 @@ const en = {
       "If you’d rather not wait, message us directly. In the meantime, here is what we install.",
     seeInstall: "See what we install",
     company: "Company",
+    // The interest field's first option, until one is picked (checklist 86).
+    chooseOne: "Choose one",
   },
   formErrors: {
     nameMissing: "Add your name so we know who we're calling.",
@@ -109,6 +111,7 @@ const en = {
     emailMissing: "Add your email so we can reply.",
     emailInvalid: "Check the email address.",
     consentMissing: "Please confirm you would like us to contact you about your enquiry.",
+    interestMissing: "Choose what you are looking for so the right person calls you back.",
     communityLong: (max: number) => `Keep the community to ${max} characters or fewer.`,
     messageLong: (max: string) =>
       `Keep the message to ${max} characters or fewer. We can cover the rest on the call.`,
@@ -361,6 +364,7 @@ const ar: Ui = {
     ratherNotWait: "إن كنت تفضّل ألّا تنتظر، راسلنا مباشرة. وإلى ذلك الحين، هذا ما نركّبه.",
     seeInstall: "تعرّف على ما نركّبه",
     company: "الشركة",
+    chooseOne: "اختر واحدًا",
   },
   formErrors: {
     nameMissing: "أضف اسمك لنعرف بمن نتصل.",
@@ -370,6 +374,7 @@ const ar: Ui = {
     emailMissing: "أضف بريدك الإلكتروني لنردّ عليك.",
     emailInvalid: "تحقّق من عنوان البريد الإلكتروني.",
     consentMissing: "يُرجى تأكيد رغبتك في أن نتواصل معك بشأن طلبك.",
+    interestMissing: "اختر ما تبحث عنه ليتصل بك الشخص المناسب.",
     communityLong: (max: number) => `اجعل اسم المنطقة ${max} حرفًا أو أقل.`,
     messageLong: (max: string) =>
       `اجعل الرسالة ${max} حرف أو أقل. ويمكننا استكمال الباقي خلال المكالمة.`,

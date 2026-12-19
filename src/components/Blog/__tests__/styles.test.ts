@@ -283,7 +283,7 @@ describe("Blog.module.scss", () => {
     test("are full-size touch targets at 16px, so a phone does not zoom in", () => {
       const field = rule(".search,\n  .select");
       expect(field).toMatch(/block-size:\s*var\(--size-touch-target\)/);
-      expect(field).toMatch(/font-size:\s*var\(--font-size-base\)/);
+      expect(field).toMatch(/font-size:\s*var\(--type-field\)/);
       const button = rule(".searchButton");
       expect(button).toMatch(/inline-size:\s*var\(--size-touch-target\)/);
       expect(button).toMatch(/block-size:\s*var\(--size-touch-target\)/);

@@ -48,6 +48,7 @@ test("the contact confirmation", async ({ page }) => {
   const name = uniqueName("Axe confirm");
   await main.getByLabel("Name").fill(name);
   await main.getByLabel("Phone").fill("0543755150");
+  await main.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await main.getByLabel(/I would like Smarthaus to contact me/).check();
   await page.getByRole("button", { name: "Book a site visit" }).click();
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);

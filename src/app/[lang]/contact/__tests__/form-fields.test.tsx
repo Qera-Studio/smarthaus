@@ -111,6 +111,34 @@ describe("errors on the optional fields", () => {
   });
 });
 
+describe("the interest, with none chosen for the visitor", () => {
+  // A default logged every lead that skipped the field as that default
+  // (checklist 86, critique 10).
+  const interest = () => screen.getByLabelText("What are you looking for?");
+
+  it("is labelled as the contact page in Sanity words it", () => {
+    expect(CONTACT_PAGE.form.interest.label).toBe("What are you looking for?");
+  });
+
+  it("starts on a blank first option that cannot be picked back", () => {
+    render(<ContactForm {...FORM} />);
+    expect(interest()).toHaveValue("");
+    const first = screen.getByRole("option", { name: "Choose one" });
+    expect(first).toHaveValue("");
+    expect(first).toBeDisabled();
+    expect((first as HTMLOptionElement).selected).toBe(true);
+  });
+
+  it("keeps the visitor's choice after a failed attempt", async () => {
+    await submitWith({
+      status: "invalid",
+      fieldErrors: { name: "Add your name." },
+      values: { interest: "Both" },
+    });
+    expect(interest()).toHaveValue("Both");
+  });
+});
+
 describe("errors on the email and the interest", () => {
   // An interest outside the list only comes from a request our form did not
   // make; the server still refuses it, and the select still says so.

@@ -199,6 +199,9 @@
   --type-body: #{$font-size-base};
   // Small — captions, metadata
   --type-small: #{$font-size-sm};
+  // Form text: every input, select and textarea (checklist 86). 16px, never
+  // smaller, since a phone zooms the page into any field below it.
+  --type-field: #{$font-size-base};
 
   // Heading roles (Shivanshu, 2026-12-12): one weight for every heading and
   // five sizes, each with its own leading and tracking in the heading() mixin
@@ -249,6 +252,9 @@
   // best practice Accessibility System §9 names over WCAG 2.5.8's 24px floor.
   // Grown with an invisible ::before where the design is smaller.
   --size-touch-target: 44px;
+  // The least any control may measure either way: WCAG 2.5.8's floor
+  // (checklist 86), for what the design keeps under the touch target above.
+  --size-target-min: 24px;
   // How far that bar floats clear of the screen edges below lg. Global rather
   // than a nav-local token because `main` has to reserve it too, and the two
   // must not drift apart.
