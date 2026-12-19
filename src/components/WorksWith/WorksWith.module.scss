@@ -1,6 +1,14 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
+// The panel steps through the pairs at this pace, and the picked tab's wire
+// fills in the same time: the bar is the timer, drawn.
+$cycle: 4.5s;
+
+// An elbow wire's bar rises out of the middle in this share of the time, and
+// runs across to its tab in the rest.
+$rise: 20%;
+
 // The hardware carousel's icons, one per solution (public/hero/hardware/icons).
 $glyphs: (
   "cameras": "cctv",
@@ -34,6 +42,7 @@ $glyphs: (
     --works-track: var(--brown-700);
     --works-edge: var(--brown-800);
     --works-glow: var(--color-accent);
+    --works-glow-hot: var(--brown-200);
 
     margin-block-start: $space-16;
     margin-inline: calc(50% - 50vw);
@@ -89,6 +98,11 @@ $glyphs: (
     }
   }
 
+  // Paused by the button, and off screen: every bar and glow reads this.
+  .stage[data-paused] {
+    --works-play: paused;
+  }
+
   // --- The diagram ------------------------------------------------------------
   //
   // The middle at the left edge, centred on a column of three rows of tabs at
@@ -97,8 +111,8 @@ $glyphs: (
   // between tabs, and the column's width. A wire has one turn at most, and
   // the bottom one is the top one turned over, so the drawing is symmetrical
   // about the middle by construction. Mirrored in Arabic (2.1.0): the middle
-  // at the right edge, the tabs at the left. Every inset is logical, so nothing
-  // here needs --inline-sign.
+  // at the right edge, the tabs at the left. Every inset is logical, so only
+  // the progress bar's origin and its gradients need --inline-sign.
 
   .diagram {
     --works-centre: #{$space-24};
@@ -172,11 +186,76 @@ $glyphs: (
     border-block-start-width: 2px;
   }
 
-  // Picked: lit end to end, and still. This is what shows the pick; the tabs
-  // themselves carry no ring. No bar fills it and nothing glows: the motion
-  // went with the cycle it timed (Shivanshu, 2026-12-12).
+  // Picked and still (picked by hand, or under reduced motion): lit end to
+  // end. This is what shows the pick; the tabs themselves carry no ring.
   .wire[data-lit] {
     border-color: var(--works-glow);
+  }
+
+  // The progress bar, while the panel cycles: on the picked wire only, it
+  // rises out of the middle, turns, and runs across to the tab, brightest at
+  // its head, its glow growing all the way there (Shivanshu, 2026-11-16). It
+  // holds full until the panel moves on, which takes it away.
+
+  .rise,
+  .run {
+    position: absolute;
+    animation-duration: $cycle;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-play-state: var(--works-play, running);
+  }
+
+  // Over the wire's upright, from the middle's edge up to the turn.
+  .rise {
+    inset-block: -2px 0;
+    inset-inline-start: -2px;
+    inline-size: 2px;
+    background-color: var(--works-glow);
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+    animation-name: works-rise;
+  }
+
+  // Over the wire's run, from the turn to the tab.
+  .run {
+    inset-block-start: -2px;
+    inset-inline: 0;
+    block-size: 2px;
+    // Towards the tab: rightwards, or leftwards in Arabic.
+    background-image: linear-gradient(
+      calc(90deg * var(--inline-sign)),
+      var(--works-glow) 60%,
+      var(--works-glow-hot)
+    );
+    transform: scaleX(0);
+    transform-origin: calc(50% - 50% * var(--inline-sign)) 50%;
+    animation-name: works-run;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: -3px;
+      inset-inline: 0;
+      background-image: linear-gradient(
+        calc(90deg * var(--inline-sign)),
+        transparent 40%,
+        var(--works-glow) 80%,
+        var(--works-glow-hot)
+      );
+      filter: blur(4px);
+      opacity: 0;
+      animation-name: works-glow;
+      animation-duration: $cycle;
+      animation-timing-function: ease-in;
+      animation-fill-mode: both;
+      animation-play-state: var(--works-play, running);
+    }
+  }
+
+  // No upright on the middle wire: its bar runs across from the first moment.
+  .wire[data-slot="middle"] .run {
+    animation-name: works-fill;
   }
 
   // --- The middle and the tabs ------------------------------------------------
@@ -230,7 +309,6 @@ $glyphs: (
   }
 
   @media (hover: hover) {
-    .centre:hover,
     .tab:hover {
       background-color: var(--works-lit-hover);
     }
@@ -294,13 +372,30 @@ $glyphs: (
   // Picked, under forced colours, where the wires' colours are the system's:
   // the one state shown on the box itself.
   @media (forced-colors: active) {
-    .centre[aria-pressed="true"],
     .tab[aria-pressed="true"] {
       border-color: Highlight;
     }
 
     .wire[data-lit] {
       border-color: Highlight;
+    }
+
+    .rise,
+    .run {
+      display: none;
+    }
+  }
+
+  // Draws nothing: its end moves the panel on.
+  .timer {
+    position: absolute;
+    animation-name: works-timer;
+    animation-duration: $cycle;
+    animation-timing-function: linear;
+    animation-play-state: paused;
+
+    &[data-running] {
+      animation-play-state: running;
     }
   }
 
@@ -309,11 +404,9 @@ $glyphs: (
   // Every panel stacked in one cell, so the box is as tall as the longest and
   // never jumps; the one picked fades in over the last. Each fills the cell,
   // so its link sits at the card's foot, on the left, whatever is above it
-  // (Shivanshu, 2026-11-16).
+  // (Shivanshu, 2026-11-16). The pause button holds the opposite corner.
 
   .panel {
-    // Holds the hidden live region, which is placed at its containing
-    // block's corner, inside the card rather than somewhere up the page.
     position: relative;
     display: grid;
     padding: $space-6;
@@ -394,5 +487,88 @@ $glyphs: (
     margin-block-end: $space-2;
     line-height: $line-height-relaxed;
     color: var(--works-soft);
+  }
+
+  // In the card's foot, opposite its link.
+  .pause {
+    position: absolute;
+    inset-block-end: $space-6;
+    inset-inline-end: $space-6;
+    display: grid;
+    place-items: center;
+    inline-size: $space-10;
+    block-size: $space-10;
+    padding: 0;
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--works-soft);
+    background-color: transparent;
+    color: var(--color-text-inverse);
+
+    @include bp-md {
+      inset-block-end: $space-8;
+      inset-inline-end: $space-8;
+    }
+  }
+
+  .glyphPlay,
+  .pause[aria-pressed="true"] .glyphPause {
+    display: none;
+  }
+
+  .pause[aria-pressed="true"] .glyphPlay {
+    display: block;
+  }
+}
+
+// An elbow wire's bar: up to the turn, then held.
+@keyframes works-rise {
+  from {
+    transform: scaleY(0);
+  }
+
+  #{$rise},
+  to {
+    transform: scaleY(1);
+  }
+}
+
+// Then across to the tab.
+@keyframes works-run {
+  from,
+  #{$rise} {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+// The middle wire's: across, the whole time.
+@keyframes works-fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+// Its glow rises all the way to the tab.
+@keyframes works-glow {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes works-timer {
+  to {
+    opacity: 0;
   }
 }

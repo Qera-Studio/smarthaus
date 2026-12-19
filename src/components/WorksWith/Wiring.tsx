@@ -3,7 +3,14 @@
 import { ArrowRight } from "lucide-react";
 import { isRtl } from "../../lib/locale";
 import { usePage } from "../../lib/use-page";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import type { WorksWithPair } from "../../sanity/types";
 import { Button } from "../Button";
@@ -18,12 +25,9 @@ export type WiringNode = {
 };
 
 type Props = {
-  /**
-   * This page's solution: its one-line description, and a sentence naming
-   * what it pairs with, for the card when the middle is picked.
-   */
-  centre: { id: string; name: string; line: string; body: string };
-  /** The solutions it pairs with, top to bottom: the order the arrows walk them. */
+  /** This page's solution, the square the wires leave from. */
+  centre: { id: string; name: string };
+  /** The solutions it pairs with, top to bottom: the order the panel cycles in. */
   nodes: WiringNode[];
 };
 
@@ -37,7 +41,7 @@ const SLOTS = [["middle"], ["top", "bottom"], ["top", "middle", "bottom"]] as co
 /**
  * The diagram and the panel (WorksWith.tsx has the rest).
  *
- * The middle sits at the diagram's left, the solutions it pairs with as tabs
+ * The middle, a label, sits at the diagram's left, the solutions it pairs with as tabs
  * in a column to its right, each joined to it by a wire with one turn at
  * most: the middle tab's straight across, the outer two up or down out of
  * the middle and then across. The geometry is all CSS, from the sizes of the
@@ -45,37 +49,60 @@ const SLOTS = [["middle"], ["top", "bottom"], ["top", "middle", "bottom"]] as co
  * server's HTML is already in place. No inline styles: the strict CSP twin
  * would report them.
  *
- * ## Nothing moves by itself
+ * ## Motion, and the pause (WCAG 2.2.2)
  *
- * It rests on the middle's own card, and changes only when the visitor picks:
- * the picked tab's wire is then lit end to end, and stays so. The cycle down
- * the column, the glowing bar that timed it, the draw-in and the pause button
- * they needed are gone (Shivanshu, 2026-12-12), so there is no timer, no
- * observer and nothing for reduced motion to leave out.
+ * It opens on the first pair: the page's own solution has no card
+ * (Shivanshu, 2026-12-19). Once on screen the panel steps through the pairs, a CSS animation's end
+ * being the timer, as the hardware carousel's is, and the picked tab's wire
+ * fills with a glowing bar in the same time: the timer, drawn. It loops past
+ * five seconds, so the pause button stops it. The cycle stops for good once
+ * a tab is pointed at, focused or picked, and holds off screen; from then the
+ * picked wire is simply lit. Under reduced motion none of it starts, and the
+ * button is never shown. Back on 2026-12-19, at Shivanshu's call, after
+ * standing still from 2026-12-12; the one-time draw-in stayed out.
  *
  * ## What a screen reader hears
  *
  * Every panel is in the HTML, stacked in one place, so the panel is as tall
  * as its longest and never jumps; the hidden ones are hidden from everyone.
- * A pick is announced in a polite live region of its own.
+ * A pick is announced in a polite live region of its own. The cycle is not
+ * announced: a reader would hear the panel every few seconds.
  */
 export function Wiring({ centre, nodes }: Props) {
-  const [selected, setSelected] = useState(centre.id);
+  const [selected, setSelected] = useState(nodes[0]!.id);
+  const [motion, setMotion] = useState(false);
+  const [took, setTook] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(false);
   const [said, setSaid] = useState("");
   const { t } = usePage();
   const { when: WHEN, then: THEN } = t.worksWith;
   const root = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setMotion(true);
+    const io = new IntersectionObserver((entries) => {
+      setInView(entries[entries.length - 1]!.isIntersecting);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const slots = SLOTS[nodes.length - 1] ?? [];
+  const cycle = nodes.map((node) => node.id);
+  const cycling = motion && !took && cycle.length > 1;
+  const stop = () => setTook(true);
 
   const pick = (id: string) => {
+    setTook(true);
     setSelected(id);
     setSaid(announce(id));
   };
 
   const announce = (id: string) => {
-    const node = nodes.find((n) => n.id === id);
-    if (!node) return `${centre.name}: ${centre.line}`;
+    const node = nodes.find((n) => n.id === id)!;
     return `${node.name}: ${node.pair.title}. ${WHEN} ${node.pair.trigger}. ${THEN} ${node.pair.action}.`;
   };
 
@@ -92,32 +119,44 @@ export function Wiring({ centre, nodes }: Props) {
     all[(at + step + all.length) % all.length]!.focus();
   };
 
+  const nodeEvents = {
+    onKeyDown,
+    onFocus: stop,
+    onPointerEnter: (event: PointerEvent) => {
+      if (event.pointerType === "mouse") stop();
+    },
+  };
+
   return (
-    <div ref={root} className={styles.stage}>
+    <div ref={root} className={styles.stage} data-paused={paused || !inView ? "" : undefined}>
       <div className={styles.diagram}>
         {/* Drawn first; each wire ends at an edge, so nothing paints over another. */}
         <div className={styles.wires} aria-hidden="true">
-          {nodes.map((node, i) => (
-            <span
-              key={node.id}
-              className={styles.wire}
-              data-slot={slots[i]}
-              data-lit={node.id === selected ? "" : undefined}
-            />
-          ))}
+          {nodes.map((node, i) => {
+            const picked = node.id === selected;
+            return (
+              <span
+                key={node.id}
+                className={styles.wire}
+                data-slot={slots[i]}
+                data-lit={picked && !cycling ? "" : undefined}
+              >
+                {picked && cycling ? (
+                  <>
+                    {slots[i] === "middle" ? null : <span className={styles.rise} />}
+                    <span className={styles.run} />
+                  </>
+                ) : null}
+              </span>
+            );
+          })}
         </div>
 
-        <button
-          type="button"
-          className={styles.centre}
-          data-node=""
-          aria-pressed={selected === centre.id}
-          onClick={() => pick(centre.id)}
-          onKeyDown={onKeyDown}
-        >
+        {/* A label, not a button: it has no card of its own (Shivanshu, 2026-12-19). */}
+        <div className={styles.centre}>
           <span className={styles.icon} data-icon={centre.id} aria-hidden="true" />
           <span className={styles.centreName}>{centre.name}</span>
-        </button>
+        </div>
 
         <ul className={styles.tabs}>
           {nodes.map((node, i) => (
@@ -129,7 +168,7 @@ export function Wiring({ centre, nodes }: Props) {
                 aria-pressed={selected === node.id}
                 aria-label={t.worksWith.tab(node.name, centre.name)}
                 onClick={() => pick(node.id)}
-                onKeyDown={onKeyDown}
+                {...nodeEvents}
               >
                 <span className={styles.icon} data-icon={node.id} aria-hidden="true" />
                 <span className={styles.label}>{node.name}</span>
@@ -137,12 +176,23 @@ export function Wiring({ centre, nodes }: Props) {
             </li>
           ))}
         </ul>
+
+        {cycling ? (
+          // The timer: keyed on the pick, so each pair gets a fresh run, as
+          // the bar on its wire does.
+          <span
+            key={selected}
+            className={styles.timer}
+            data-running={inView && !paused ? "" : undefined}
+            aria-hidden="true"
+            onAnimationEnd={() =>
+              setSelected((now) => cycle[(cycle.indexOf(now) + 1) % cycle.length]!)
+            }
+          />
+        ) : null}
       </div>
 
       <div className={styles.panel}>
-        <Variant id={centre.id} selected={selected} label={centre.name} title={centre.line}>
-          <p className={styles.body}>{centre.body}</p>
-        </Variant>
         {nodes.map((node) => (
           <Variant
             key={node.id}
@@ -169,6 +219,37 @@ export function Wiring({ centre, nodes }: Props) {
             </div>
           </Variant>
         ))}
+
+        {motion ? (
+          <button
+            type="button"
+            className={styles.pause}
+            aria-label={t.worksWith.pause}
+            aria-pressed={paused}
+            onClick={() => setPaused((p) => !p)}
+          >
+            <svg
+              className={styles.glyphPause}
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+              fill="currentColor"
+            >
+              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+            </svg>
+            <svg
+              className={styles.glyphPlay}
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+              fill="currentColor"
+            >
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </button>
+        ) : null}
 
         <p className="visually-hidden" aria-live="polite">
           {said}

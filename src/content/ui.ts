@@ -128,10 +128,9 @@ const en = {
   // Solution pages.
   worksWith: {
     tab: (node: string, centre: string) => `${node}, works with ${centre}`,
+    pause: "Pause the animation",
     when: "When",
     then: "Then",
-    pairs: (list: string, one: boolean) =>
-      `Works with ${list}, in the same app. ${one ? "Pick it" : "Pick one"} to see what the two do together.`,
     // A pairing read whole, for a screen reader; trigger and action arrive lower-cased.
     said: (other: string, title: string, trigger: string, action: string, body: string) =>
       `${other}: ${title}. When ${trigger}, then ${action}. ${body}`,
@@ -389,10 +388,9 @@ const ar: Ui = {
 
   worksWith: {
     tab: (node: string, centre: string) => `${node}، يعمل مع ${centre}`,
+    pause: "أوقف الحركة",
     when: "عندما",
     then: "عندها",
-    pairs: (list: string, one: boolean) =>
-      `يعمل مع ${list}، في التطبيق نفسه. ${one ? "اختره" : "اختر واحدًا"} لترى ما يفعله الاثنان معًا.`,
     said: (other: string, title: string, trigger: string, action: string, body: string) =>
       `${other}: ${title}. عندما ${trigger}، عندها ${action}. ${body}`,
   },

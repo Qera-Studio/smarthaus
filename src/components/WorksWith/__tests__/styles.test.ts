@@ -8,9 +8,8 @@ import { SOLUTION_IDS } from "../../../sanity/schema/solution";
  * The diagram's stylesheet, on the compiled CSS (Shivanshu, 2026-11-16). The
  * geometry lives here, not in script: every wire is placed from four sizes,
  * so what is held is those sizes, where each wire starts, turns and ends,
- * that nothing moves (Shivanshu, 2026-12-12), the colours a reader must be
- * able to see, and the project's own rules. e2e/works-with.spec.ts measures
- * it drawn.
+ * what moves and how long, the colours a reader must be able to see, and the
+ * project's own rules. e2e/works-with.spec.ts measures it drawn.
  */
 
 const SOURCE = join(__dirname, "../WorksWith.module.scss");
@@ -41,6 +40,20 @@ function media(query: string) {
   }
   if (!blocks.length) throw new Error(`no @media ${query}`);
   return blocks.join(" ");
+}
+
+/** A @keyframes block's body. */
+function keyframes(name: string) {
+  const start = flat.indexOf(`@keyframes ${name} {`);
+  if (start === -1) throw new Error(`no @keyframes ${name}`);
+  let depth = 0;
+  let end = flat.indexOf("{", start);
+  for (; end < flat.length; end += 1) {
+    if (flat[end] === "{") depth += 1;
+    if (flat[end] === "}") depth -= 1;
+    if (depth === 0) break;
+  }
+  return flat.slice(start, end + 1);
 }
 
 const MD = "(min-width: 768px)";
@@ -179,38 +192,74 @@ describe("WorksWith.module.scss", () => {
     });
   });
 
-  describe("the wires", () => {
-    it("draws a wire as a quiet track, and the picked one lit in bronze", () => {
+  describe("the wires and the progress bar", () => {
+    it("draws a wire as a quiet track, and the picked one lit in bronze when it is still", () => {
       expect(rule(".wire")).toContain("border-color: var(--works-track)");
       expect(rule(".wire[data-lit]")).toContain("border-color: var(--works-glow)");
       expect(rule(".section")).toContain("--works-track: var(--brown-700)");
-      expect(rule(".section")).toContain("--works-glow: var(--color-accent)");
     });
 
     it("has no dot and no halo any more", () => {
       expect(flat).not.toMatch(/\.pulse\b|\.halo\b|works-pulse|works-arrive/);
     });
-  });
 
-  // Shivanshu, 2026-12-12: the cycle, the glowing bar that timed it, the
-  // draw-in and the pause button are gone. Nothing moves by itself.
-  describe("what no longer moves", () => {
-    it("has no keyframes and no animation at all", () => {
-      expect(compiled).not.toMatch(/@keyframes|animation/);
+    it("raises the bar up the wire's upright first, from the middle, in the first fifth", () => {
+      const rise = rule(".rise");
+      expect(rise).toContain("transform: scaleY(0)");
+      expect(rise).toContain("transform-origin: 50% 100%");
+      expect(rise).toContain("animation-name: works-rise");
+      expect(keyframes("works-rise")).toContain("20%, to { transform: scaleY(1); }");
     });
 
-    it("has no progress bar, glow, timer, entrance or pause button left to style", () => {
-      expect(flat).not.toMatch(
-        /\.(rise|run|timer|pause|glyphPlay|glyphPause)\b|data-entrance|data-paused|data-running/,
+    it("then runs it across to the tab, brightest at its head", () => {
+      const run = rule(".run");
+      expect(run).toContain("transform: scaleX(0)");
+      // From the middle's side: the left, or the right in Arabic.
+      expect(run).toContain("transform-origin: calc(50% - 50% * var(--inline-sign)) 50%");
+      expect(run).toContain("animation-name: works-run");
+      expect(run).toContain(
+        "linear-gradient(calc(90deg * var(--inline-sign)), var(--works-glow) 60%, var(--works-glow-hot))",
       );
-      expect(flat).not.toMatch(/--works-(play|glow-hot|i):|filter: blur/);
+      expect(keyframes("works-run")).toContain("from, 20% { transform: scaleX(0); }");
     });
 
-    it("keeps one fade, the picked card's, which only a pick starts", () => {
-      expect([...flat.matchAll(/transition-property: ([^;]+);/g)].map((m) => m[1])).toEqual([
-        "opacity, visibility",
-      ]);
-      expect(rule(".variant")).toContain("transition-property: opacity, visibility");
+    it("runs the middle wire's bar across from the first moment", () => {
+      expect(rule(".wire[data-slot=middle] .run")).toContain("animation-name: works-fill");
+      expect(keyframes("works-fill")).toMatch(
+        /from \{ transform: scaleX\(0\); \} to \{ transform: scaleX\(1\); \}/,
+      );
+    });
+
+    it("takes the timer's 4.5s, linearly, and holds full until the panel moves on", () => {
+      const bar = rule(".rise, .run");
+      expect(bar).toContain("animation-duration: 4.5s");
+      expect(bar).toContain("animation-timing-function: linear");
+      expect(bar).toContain("animation-fill-mode: both");
+      expect(rule(".timer")).toContain("animation-duration: 4.5s");
+    });
+
+    it("raises its glow all the way to the tab", () => {
+      const glow = rule(".run::after");
+      expect(glow).toContain("filter: blur(4px)");
+      expect(glow).toContain("animation-name: works-glow");
+      expect(glow).toContain("animation-duration: 4.5s");
+      expect(glow).toContain("animation-timing-function: ease-in");
+      expect(keyframes("works-glow")).toMatch(/from \{ opacity: 0; \} to \{ opacity: 1; \}/);
+    });
+
+    it("moves only by transform and opacity", () => {
+      for (const name of ["works-rise", "works-run", "works-fill", "works-glow"]) {
+        const properties = [...keyframes(name).matchAll(/([a-z-]+):/g)].map((m) => m[1]);
+        expect(new Set(properties).size).toBeGreaterThan(0);
+        for (const property of properties) expect(["opacity", "transform"]).toContain(property);
+      }
+    });
+
+    it("holds the bar and its glow while paused or off screen", () => {
+      expect(rule(".stage[data-paused]")).toContain("--works-play: paused");
+      for (const target of [".rise, .run", ".run::after"]) {
+        expect(rule(target)).toContain("animation-play-state: var(--works-play, running)");
+      }
     });
   });
 
@@ -252,8 +301,9 @@ describe("WorksWith.module.scss", () => {
       expect(rule(".centre:focus-visible, .tab:focus-visible")).toContain("outline-offset: 4px");
     });
 
-    it("brightens one under a mouse, and only where there is one", () => {
-      expect(rule(".centre:hover, .tab:hover", media("(hover: hover)"))).toContain(
+    // The middle is a label since 2026-12-19: only a tab answers a mouse.
+    it("brightens a tab under a mouse, and only where there is one", () => {
+      expect(rule(".tab:hover", media("(hover: hover)"))).toContain(
         "background-color: var(--works-lit-hover)",
       );
       expect(rule(".section")).toContain("--works-lit-hover: var(--brown-50)");
@@ -262,10 +312,9 @@ describe("WorksWith.module.scss", () => {
     it("keeps every state visible under forced colours", () => {
       const forced = media(FORCED);
       expect(forced).toMatch(/background-color: CanvasText/);
-      expect(rule(".centre[aria-pressed=true], .tab[aria-pressed=true]", forced)).toContain(
-        "border-color: Highlight",
-      );
+      expect(rule(".tab[aria-pressed=true]", forced)).toContain("border-color: Highlight");
       expect(rule(".wire[data-lit]", forced)).toContain("border-color: Highlight");
+      expect(rule(".rise, .run", forced)).toContain("display: none");
     });
   });
 
@@ -285,11 +334,42 @@ describe("WorksWith.module.scss", () => {
     });
   });
 
+  describe("the pause button and the timer", () => {
+    it("shows the glyph for the state it is in", () => {
+      expect(rule(".glyphPlay, .pause[aria-pressed=true] .glyphPause")).toContain("display: none");
+      expect(rule(".pause[aria-pressed=true] .glyphPlay")).toContain("display: block");
+    });
+
+    it("sits in the card's foot, opposite its link, inside its padding", () => {
+      expect(rule(".panel")).toContain("position: relative");
+      const pause = rule(".pause");
+      expect(pause).toContain("position: absolute");
+      expect(pause).toContain("inset-block-end: 24px");
+      expect(pause).toContain("inset-inline-end: 24px");
+      expect(pause).toContain("inline-size: 40px");
+      const wide = rule(".pause", media(MD));
+      expect(wide).toContain("inset-block-end: 32px");
+      expect(rule(".panel")).toContain("padding: 24px");
+      expect(rule(".panel", media(MD))).toContain("padding: 32px");
+    });
+
+    it("moves the panel on every 4.5s, held until it is told to run", () => {
+      const timer = rule(".timer");
+      expect(timer).toContain("animation-name: works-timer");
+      expect(timer).toContain("animation-play-state: paused");
+      expect(rule(".timer[data-running]")).toContain("animation-play-state: running");
+    });
+  });
+
+  // The one-time draw-in stayed out when the cycle came back (2026-12-19).
+  it("draws nothing in: no entrance state and no rule waiting on one", () => {
+    expect(compiled).not.toMatch(/data-entrance/);
+    expect(compiled).not.toMatch(/works-enter|works-show/);
+  });
+
   describe("the panel", () => {
     it("stacks every card in one cell, so it is as tall as the longest", () => {
       expect(rule(".panel")).toContain("display: grid");
-      // And holds the hidden live region inside the card.
-      expect(rule(".panel")).toContain("position: relative");
       expect(rule(".variant")).toContain("grid-area: 1/1");
     });
 

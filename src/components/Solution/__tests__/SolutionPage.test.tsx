@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { POSTS } from "../../../../sanity/seed/blog";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
+import { stubBrowser } from "../../../__tests__/helpers/browser";
 import { renderServer } from "../../../__tests__/helpers/server";
 import { altFor } from "../../../lib/picture-alt";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
@@ -33,6 +34,11 @@ const mockedGetDocs = getDocs as jest.MockedFunction<typeof getDocs>;
 const mockedGetDoc = getDoc as jest.MockedFunction<typeof getDoc>;
 
 const render = () => renderServer(<SolutionPage slug="cameras" />);
+
+// The "Works with" ring asks for matchMedia and IntersectionObserver on mount.
+beforeEach(() => {
+  stubBrowser();
+});
 
 /** The section a heading names. */
 const section = (name: string | RegExp) =>
