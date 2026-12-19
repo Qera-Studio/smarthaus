@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Button } from "../../../components/Button";
 import { ClosingCta } from "../../../components/ClosingCta";
 import { JsonLd, pageGraph } from "../../../components/Schema";
 import { PricingComparison } from "../../../components/PricingComparison";
@@ -50,7 +51,14 @@ export default async function PricingPage() {
         <p className={styles.standfirst}>{page.standfirst}</p>
       </header>
 
-      <PricingTiers headingLevel="h2" />
+      <PricingTiers headingLevel="h2" prices />
+
+      {/* One button for the four (Shivanshu, 2026-12-19), in place of one on
+          each card. Every package goes to the same form: the enquiry is the
+          only conversion event on the site, and a package is not a checkout. */}
+      <div className={styles.visit}>
+        <Button href="/contact">{page.tierCta}</Button>
+      </div>
 
       <PricingComparison />
 

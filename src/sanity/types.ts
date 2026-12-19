@@ -223,9 +223,8 @@ export type PricingTier = {
   /** The starting price in AED, a whole number (the package deck, 2026-11-19). */
   price: number;
   includes: string[];
-  /** The card's ground; the button's style is chosen separately. */
+  /** The card's ground. */
   tone: "sand" | "image" | "dark";
-  ctaVariant: "solid" | "inverse" | "outline";
 };
 
 /** A tick, a rule, or the level at which the tier has the feature. */

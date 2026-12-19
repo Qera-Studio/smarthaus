@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { expectHydrated, withConsentDecided } from "./checks";
+import { expectHydrated, expectLegible, withConsentDecided, wordsOnPicture } from "./checks";
 
 /**
  * The standards section under the figures (Figma 4914:839, 2026-11-16), drawn.
@@ -43,57 +43,30 @@ async function frame(page: Page) {
   await page.waitForTimeout(300);
 }
 
-/** A region of the screenshot, in device pixels from the section's corner. */
-type Region = { x0: number; y0: number; x1: number; y1: number };
-
-type Measure = {
-  /** How far the red channel runs across the section, 0 to 255. */
-  spread: number;
-  /** Each region's mean colour in linear light. */
-  regions: [number, number, number][];
-};
-
 /**
- * The section as painted, measured in the page (no image library in the
- * specs): only the sums come back, since a 3x phone's pixels are millions.
+ * How far the red channel runs across the section as painted, 0 to 255,
+ * measured in the page: no image library in the specs.
  */
-async function measure(page: Page, regions: Region[] = []): Promise<Measure> {
-  const box = (await section(page).boundingBox())!;
-  const png = await page.screenshot({ clip: box, scale: "device" });
-  return page.evaluate(
-    async ({ b64, regions }) => {
-      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-      const context = canvas.getContext("2d")!;
-      context.drawImage(bitmap, 0, 0);
-      const { data, width } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-      const linear = new Float64Array(256).map((_, v) => {
-        const c = v / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      let low = 255;
-      let high = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        low = Math.min(low, data[i]!);
-        high = Math.max(high, data[i]!);
-      }
-      const means = regions.map(({ x0, y0, x1, y1 }) => {
-        const sum = [0, 0, 0];
-        let n = 0;
-        for (let y = Math.max(0, Math.floor(y0)); y < Math.min(bitmap.height, y1); y++) {
-          for (let x = Math.max(0, Math.floor(x0)); x < Math.min(width, x1); x++) {
-            const i = (y * width + x) * 4;
-            for (let k = 0; k < 3; k++) sum[k]! += linear[data[i + k]!]!;
-            n++;
-          }
-        }
-        return sum.map((v) => v / n);
-      });
-      return { spread: high - low, regions: means } as Measure;
-    },
-    { b64: png.toString("base64"), regions },
-  );
+async function spread(page: Page): Promise<number> {
+  const png = await page.screenshot({
+    clip: (await section(page).boundingBox())!,
+    scale: "css",
+  });
+  return page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    let low = 255;
+    let high = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      low = Math.min(low, data[i]!);
+      high = Math.max(high, data[i]!);
+    }
+    return high - low;
+  }, png.toString("base64"));
 }
 
 /** Hides the copy and the marks, leaving the ground alone on screen. */
@@ -105,12 +78,6 @@ const groundOnly = (page: Page) =>
       el.style.visibility = "hidden";
     }
   });
-
-const linear = (v: number) => {
-  const c = v / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-const luminance = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 test.describe("the connectivity section", () => {
   test("sits between the figures and the hardware", async ({ page }) => {
@@ -189,41 +156,13 @@ test.describe("the connectivity section", () => {
     await groundOnly(page);
     // The blurred lights run from near black to a warm brown; the fallback
     // alone is one flat colour.
-    expect((await measure(page)).spread).toBeGreaterThan(30);
+    expect(await spread(page)).toBeGreaterThan(30);
   });
 
   test("holds its copy's contrast on its ground", async ({ page }) => {
     await frame(page);
-    const scale = await page.evaluate(() => devicePixelRatio);
-    const boxes = await page.evaluate(() => {
-      const own = document.querySelector('section[aria-labelledby="connectivity"]')!;
-      const origin = own.getBoundingClientRect();
-      return ["h2", "p"].map((tag) => {
-        const el = own.querySelector(tag)!;
-        const r = el.getBoundingClientRect();
-        const ink = getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).map(Number);
-        return { tag, x: r.x - origin.x, y: r.y - origin.y, w: r.width, h: r.height, ink };
-      });
-    });
-    await groundOnly(page);
-    const { regions } = await measure(
-      page,
-      boxes.map(({ x, y, w, h }) => ({
-        x0: x * scale,
-        y0: y * scale,
-        x1: (x + w) * scale,
-        y1: (y + h) * scale,
-      })),
-    );
-    for (const [i, { tag, ink }] of boxes.entries()) {
-      const ground = luminance(...regions[i]!);
-      const text = luminance(linear(ink[0]!), linear(ink[1]!), linear(ink[2]!));
-      const ratio = (text + 0.05) / (ground + 0.05);
-      // The heading is large text (3:1); the line under it is not (4.5:1).
-      expect(ratio, `${tag} at ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
-        tag === "h2" ? 3 : 4.5,
-      );
-    }
+    const read = await wordsOnPicture(page, section(page), "h2, p");
+    expectLegible(await read());
   });
 });
 

@@ -61,7 +61,7 @@ export const pricingPage = singleton("pricingPage", "Packages", [
   seoField,
   str("title", "Heading"),
   txt("standfirst", "Standfirst"),
-  str("tierCta", "Button on each package"),
+  str("tierCta", "Button under the packages"),
   str("includes", 'After the package name ("includes:")'),
   str("priceLabel", 'Before each price ("Starting from")'),
   list(
@@ -83,7 +83,6 @@ export const pricingPage = singleton("pricingPage", "Packages", [
         },
         list("includes", "Includes", { name: "localeString", type: "localeString" }),
         plain("tone", "Card ground", { options: { list: ["sand", "image", "dark"] } }),
-        plain("ctaVariant", "Button style", { options: { list: ["solid", "inverse", "outline"] } }),
       ],
       "name",
     ),

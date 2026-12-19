@@ -127,6 +127,11 @@ describe("pricing tiers", () => {
   it("sends every package to a site visit, the deck's own call to action", () => {
     expect(PRICING_PAGE.tierCta).toBe("Book a site visit");
   });
+
+  // The cards lost their buttons on 2026-12-19, and the field with them.
+  it("carries no button style on a package", () => {
+    for (const tier of PRICING_TIERS) expect(tier).not.toHaveProperty("ctaVariant");
+  });
 });
 
 describe("cardLine", () => {

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { Pricing } from "../Pricing";
-import { CARD_LINES, formatPrice } from "../../PricingTiers/PricingTiers";
+import { CARD_LINES, formatPrice, PricingTiers } from "../../PricingTiers/PricingTiers";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { renderServer } from "../../../__tests__/helpers/server";
 
@@ -63,8 +63,8 @@ describe("Pricing", () => {
       expect(features.length).toBeGreaterThan(0);
       expect(features.every((f) => (f.textContent ?? "").trim().length > 0)).toBe(true);
 
-      // The homepage had eight site-visit buttons (2026-12-12). /packages
-      // keeps each card's; here the section's one button goes there.
+      // The homepage had eight site-visit buttons (2026-12-12): the section's
+      // one button goes to /packages.
       expect(within(card).queryByRole("link")).toBeNull();
     }
     expect(screen.getByRole("link", { name: "Compare the packages" })).toHaveAttribute(
@@ -155,38 +155,79 @@ describe("Pricing", () => {
 describe("the cards' stylesheet", () => {
   const scss = readFileSync(join(__dirname, "../../PricingTiers/PricingTiers.module.scss"), "utf8");
 
-  it("centres every card's text on /packages, the one exception to the start (Shivanshu, 2026-12-15)", () => {
-    expect(scss).toMatch(/\.tier \{\s*position: relative;\s*text-align: center;/);
-    expect(scss).toMatch(/\.price \{[^}]*justify-items: center;/);
-    // The tick stays beside its line, the pair centred.
-    expect(scss).toMatch(/grid-template-columns: auto auto;\s*justify-content: center;/);
+  // One thing for both surfaces: /packages centred its cards until
+  // 2026-12-19 (Shivanshu), by a rule of its own.
+  it("sets every card's text at the start, with no second arrangement", () => {
+    expect(scss).not.toMatch(/text-align|justify-items: center|justify-content: center/);
+    expect(scss).not.toMatch(/\.home\b|\.tierCta\b/);
+    // The tick's own column, then the line.
+    expect(scss).toMatch(/\.includes \{[\s\S]*?grid-template-columns: auto 1fr;/);
   });
 
-  it("sets the homepage's cards at the start (Shivanshu, 2026-12-19)", () => {
-    const home = scss.slice(scss.indexOf("  .home {"));
-    expect(home).toMatch(/\.tier \{\s*text-align: start;/);
-    expect(home).toMatch(/\.includes li \{\s*justify-content: start;/);
+  it("gives the cards as many rows as a card has parts", async () => {
+    const { container } = await renderServer(<PricingTiers headingLevel="h2" prices />);
+    const parts = container.querySelector("[data-tone]")!.children.length;
+    expect(scss).toContain(`grid-row: span ${parts};`);
+    const rows = [...scss.matchAll(/grid-template-rows: (?:repeat\(2, )?((?:auto )+1fr)/g)];
+    expect(rows).toHaveLength(2);
+    for (const [, tracks] of rows) expect(tracks!.split(" ")).toHaveLength(parts);
   });
 
-  it("marks the homepage's list, and only it, for those rules", async () => {
-    await renderServer(<Pricing />);
-    const list = screen.getAllByRole("list").find((ul) => ul.querySelector("[data-tone]"))!;
-    expect(list.className).toMatch(/\bhome\b/);
+  // At the list's own gap it read as one more line of it (Shivanshu, 2026-12-19).
+  it("stands the count of the rest clear of the list", () => {
+    expect(scss).toMatch(/\.more \{\s*margin-block-start: \$space-4;/);
   });
 
-  it("grounds Elevate in the standards section's picture, turned for a tall card", () => {
-    const image = scss.slice(scss.indexOf('&[data-tone="image"]'));
-    expect(image).toMatch(/background-color: var\(--brown-900\);/);
-    expect(image).toMatch(
-      /background-image: url\("\/landing\/connectivity\/ground-portrait\.webp"\);\s*background-size: 100% 100%;/,
+  describe("Elevate's card", () => {
+    const image = scss.slice(
+      scss.indexOf('&[data-tone="image"]'),
+      scss.indexOf("// The only dark box"),
     );
-    expect(image).toMatch(/color: var\(--color-text-inverse\);/);
-    expect(image).toMatch(/forced-colors: active\) \{\s*forced-color-adjust: none;/);
-    // The 70% lines lifted, for 4.5:1 over the light corner.
-    expect(image).toMatch(/\.tierDescription,\s*\.priceLabel \{\s*opacity: 0\.9;/);
-    expect(image).toMatch(/\.tierTagline \{\s*opacity: 1;/);
-    expect(
-      existsSync(join(process.cwd(), "public/landing/connectivity/ground-portrait.webp")),
-    ).toBe(true);
+
+    it("stands on the standards section's picture, turned for a tall card", () => {
+      expect(image).toMatch(/background-color: var\(--brown-900\);/);
+      expect(image).toMatch(/background-size: 100% 100%;/);
+      expect(image).toMatch(/color: var\(--color-text-inverse\);/);
+      expect(image).toMatch(/forced-colors: active\) \{\s*forced-color-adjust: none;/);
+      // The 70% lines lifted, for 4.5:1 over the picture.
+      expect(image).toMatch(/\.tierDescription,\s*\.priceLabel \{\s*opacity: 0\.9;/);
+      expect(image).toMatch(/\.tierTagline \{\s*opacity: 1;/);
+    });
+
+    // Under the light corner the name read 3.8:1 (2026-12-19).
+    it("keeps the light corner away from the words in either language", () => {
+      const [, ltr, rtl] = image.match(
+        /connectivity\/([\w-]+\.webp)"\);[\s\S]*?&:dir\(rtl\) \{\s*background-image: url\("\/landing\/connectivity\/([\w-]+\.webp)"\)/,
+      )!;
+      expect([ltr, rtl]).toEqual(["ground-portrait-right.webp", "ground-portrait.webp"]);
+      for (const name of [ltr!, rtl!]) {
+        expect(existsSync(join(process.cwd(), "public/landing/connectivity", name))).toBe(true);
+      }
+    });
+
+    // Shivanshu, 2026-12-19.
+    it("moves its gradient only under a mouse, and never under reduced motion", () => {
+      const [rest, hover] = image.split(
+        "@media (hover: hover) and (prefers-reduced-motion: no-preference)",
+      );
+      expect(rest).toMatch(/animation-play-state: paused;/);
+      expect(rest).not.toMatch(/animation-play-state: running;/);
+      expect(hover).toMatch(/&:hover::before,\s*&:hover::after \{\s*opacity: 1;/);
+      expect(hover).toMatch(/animation-play-state: running;/);
+    });
+
+    it("only darkens with the one sheet, and only lightens to its own cocoa with the other", () => {
+      expect(image).toMatch(/&::before \{[^}]*mix-blend-mode: multiply;/);
+      expect(image).toMatch(/&::after \{[^}]*mix-blend-mode: lighten;/);
+      // Against each other, and not in step.
+      expect(image).toMatch(/animation-duration: 26s;/);
+      expect(image).toMatch(/animation-duration: 18s;\s*animation-direction: reverse;/);
+      expect(scss).toMatch(/@keyframes tier-turn \{\s*to \{\s*rotate: 1turn;/);
+    });
+
+    it("keeps both sheets in the card, behind its words, and out of the pointer's way", () => {
+      expect(image).toMatch(/isolation: isolate;\s*overflow: clip;/);
+      expect(image).toMatch(/z-index: -1;\s*pointer-events: none;/);
+    });
   });
 });
