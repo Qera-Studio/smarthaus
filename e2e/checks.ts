@@ -19,8 +19,15 @@ import { expect, test, type Locator, type Page } from "./fixtures";
  *
  * On failure the full violations are attached to the report, and the message
  * lists each rule with the elements it flagged.
+ *
+ * `cycle` is for a scan of something that never settles: the name its
+ * animations share ("works-"), left out of the wait below. Everything else on
+ * the page is still waited for.
  */
-export async function expectAccessible(page: Page, options: { include?: string } = {}) {
+export async function expectAccessible(
+  page: Page,
+  options: { include?: string; cycle?: string } = {},
+) {
   // Scan the settled state, not a frame of a transition. axe reads computed
   // colours at one instant, so a label caught half way through its light-to-
   // dark swap is measured as the blend: on 2026-09-27 the back-to-top label
@@ -34,7 +41,7 @@ export async function expectAccessible(page: Page, options: { include?: string }
     .poll(
       () =>
         page.evaluate(
-          () =>
+          (cycle) =>
             document
               .getAnimations()
               .filter(
@@ -43,8 +50,10 @@ export async function expectAccessible(page: Page, options: { include?: string }
                   (a instanceof CSSTransition ||
                     (a instanceof CSSAnimation &&
                       a.timeline instanceof DocumentTimeline &&
-                      Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))),
+                      Number.isFinite(Number(a.effect?.getComputedTiming().endTime)) &&
+                      !(cycle && a.animationName.includes(cycle)))),
               ).length,
+          options.cycle,
         ),
       {
         message: "CSS transitions or animations still running before the axe scan",
