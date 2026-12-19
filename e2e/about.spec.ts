@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
 
 import { test, expect } from "./fixtures";
-import { expectAccessible, expectNoEmDash, expectNoHorizontalOverflow } from "./checks";
+import {
+  expectAccessible,
+  expectFaqButton,
+  expectNoEmDash,
+  expectNoHorizontalOverflow,
+} from "./checks";
 import { line, sentMail, uniqueName } from "./mail";
 
 /**
@@ -509,15 +514,14 @@ test.describe("faq", () => {
     expect(first.x).toBeGreaterThan(heading.x + heading.width);
   });
 
-  // The title stood alone in its column until 2026-12-12.
-  test("links to every question, under its title", async ({ page }) => {
-    const section = region(page, "Frequently asked questions");
-    const heading = (await section.getByRole("heading", { level: 2 }).boundingBox())!;
-    const link = section.getByRole("link", { name: "All questions" });
-    const box = (await link.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(heading.y + heading.height);
-    expect(Math.round(box.x)).toBe(Math.round(heading.x));
-    await link.click();
+  // The title stood alone in its column until 2026-12-12, then had a line of
+  // underlined text under it until 2026-12-19 (Shivanshu: the site's button).
+  test("ends the questions on a button to every question", async ({ page }) => {
+    const button = region(page, "Frequently asked questions").getByRole("link", {
+      name: "All questions",
+    });
+    await expectFaqButton(button, page);
+    await button.click();
     await expect(page).toHaveURL(/\/faq$/);
   });
 });

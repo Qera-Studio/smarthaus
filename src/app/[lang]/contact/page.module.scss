@@ -86,8 +86,7 @@ $checkbox-size: 18px;
     min-inline-size: 0;
   }
 
-  // The left column when it carries more than its heading: the hours, the
-  // link to every question.
+  // The left column when it carries more than its heading: the hours.
   .sectionHead {
     display: flex;
     flex-direction: column;
@@ -102,15 +101,6 @@ $checkbox-size: 18px;
     line-height: $line-height-normal;
     color: var(--color-text-secondary);
     text-wrap: pretty;
-  }
-
-  .textLink {
-    font-size: var(--font-size-sm);
-    font-weight: $font-weight-semibold;
-    color: var(--color-text-primary);
-    text-decoration-line: underline;
-    text-underline-offset: 4px;
-    @include focus-ring;
   }
 
   // --- Form -----------------------------------------------------------------
@@ -565,6 +555,20 @@ $checkbox-size: 18px;
   .faqs {
     display: flex;
     flex-direction: column;
+
+    // Beside the title and the button both.
+    @include bp-lg {
+      grid-row: span 2;
+    }
+  }
+
+  // The way on to every question: under the answers on a phone, and from lg at
+  // the section's foot on the title's side (About's pattern).
+  .faqsFoot {
+    @include bp-lg {
+      grid-column: 1;
+      align-self: end;
+    }
   }
 
   // Bottom rule only. A top rule on the first item would sit a few pixels under

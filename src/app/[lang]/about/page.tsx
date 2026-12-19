@@ -7,7 +7,7 @@ import styles from "../../../components/About/About.module.scss";
 import { FaqAccordion } from "../../../components/Faq";
 import faq from "../../../components/Faq/Faq.module.scss";
 import { HomeEnquiry } from "../../../components/HomeEnquiry";
-import { LocaleLink } from "../../../components/LocaleLink/LocaleLink";
+import { Button } from "../../../components/Button";
 import { ui } from "../../../content/ui";
 import { JsonLd, pageGraph } from "../../../components/Schema";
 import { pageMetadata, seoInput } from "../../../lib/metadata";
@@ -130,11 +130,7 @@ export default async function AboutPage() {
           id="about-faqs"
           title={page.faqHeading}
           small
-          under={
-            <LocaleLink className={styles.textLink} href="/faq">
-              {ui(locale).allQuestions}
-            </LocaleLink>
-          }
+          foot={<Button href="/faq">{ui(locale).allQuestions}</Button>}
         >
           <div className={styles.rows}>
             {page.faqs.map((entry) => (
@@ -152,33 +148,24 @@ function Pattern({
   id,
   title,
   small = false,
-  under,
+  foot,
   children,
 }: {
   id: string;
   title: string;
   /** The contact page's section size, for a title that sits beside the form. */
   small?: boolean;
-  /** Under the title, so the left column is more than a heading. */
-  under?: ReactNode;
+  /** At the section's foot, on the title's side from lg. */
+  foot?: ReactNode;
   children: ReactNode;
 }) {
-  const heading = (
-    <h2 className={small ? styles.titleSmall : styles.title} id={id}>
-      {title}
-    </h2>
-  );
   return (
     <div className={styles.pattern}>
-      {under ? (
-        <div className={styles.patternHead}>
-          {heading}
-          {under}
-        </div>
-      ) : (
-        heading
-      )}
+      <h2 className={small ? styles.titleSmall : styles.title} id={id}>
+        {title}
+      </h2>
       <div className={styles.content}>{children}</div>
+      {foot ? <div className={styles.patternFoot}>{foot}</div> : null}
     </div>
   );
 }

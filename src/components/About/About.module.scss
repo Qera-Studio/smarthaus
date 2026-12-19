@@ -218,24 +218,25 @@ $mission-travel: 10%;
     color: inherit;
   }
 
-  .patternHead {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $space-6;
-  }
-
-  .textLink {
-    font-size: var(--font-size-sm);
-    font-weight: $font-weight-semibold;
-    color: inherit;
-    text-decoration-line: underline;
-    text-underline-offset: 4px;
-    @include focus-ring;
+  // The way on to every question: under the answers on a phone, and from lg at
+  // the section's foot on the title's side, a button like every other
+  // (Shivanshu, 2026-12-19; it was an underlined link under the title).
+  .patternFoot {
+    @include bp-lg {
+      grid-column: 1;
+      align-self: end;
+    }
   }
 
   .content {
     min-inline-size: 0;
+
+    // Beside the title and the button both.
+    @include bp-lg {
+      &:has(+ .patternFoot) {
+        grid-row: span 2;
+      }
+    }
   }
 
   .lead {

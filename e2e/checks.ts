@@ -225,6 +225,39 @@ export async function withConsentDecided(page: Page) {
 }
 
 /**
+ * The questions' way on to /faq, as a solution's page, About and Contact share
+ * it (Shivanshu, 2026-12-19): the site's own button, after the answers. From lg
+ * it stands at the section's foot, level with the last answer's, on the title's
+ * side; below lg it follows the answers.
+ */
+export async function expectFaqButton(button: Locator, page: Page) {
+  // The solid button's brown-950, its words not underlined.
+  await expect(button).toHaveCSS("background-color", "rgb(10, 8, 7)");
+  await expect(button).toHaveCSS("text-decoration-line", "none");
+  const { side, last, foot, after } = await button.evaluate((el) => {
+    const section = el.closest("section")!;
+    const self = el.getBoundingClientRect();
+    const title = section.querySelector("h2")!.getBoundingClientRect();
+    const answers = [...section.querySelectorAll("details")];
+    const end = answers.at(-1)!;
+    const rtl = document.documentElement.dir === "rtl";
+    return {
+      side: rtl ? title.right - self.right : self.left - title.left,
+      last: end.getBoundingClientRect().bottom,
+      foot: self,
+      after: Boolean(end.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  });
+  expect(after, "the button comes after the answers").toBe(true);
+  expect(Math.abs(side), "on the title's side").toBeLessThanOrEqual(1);
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    expect(Math.abs(foot.bottom - last), "level with the last answer").toBeLessThanOrEqual(2);
+  } else {
+    expect(foot.top, "under the last answer").toBeGreaterThan(last);
+  }
+}
+
+/**
  * WCAG's contrast ratio between two sRGB colours given as 0 to 255 channels,
  * for what axe does not measure: an icon, or a state only a pointer brings.
  */

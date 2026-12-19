@@ -202,11 +202,8 @@
   // that paints a dark ground opts in with `data-ground="dark"` and its
   // descendants inherit, so this cannot drift from the surfaces it describes.
   // The value is re-inlined rather than shared, because var() and SCSS
-  // interpolation are both unresolved inside a data URI. A box that turns
-  // dark only under a pointer, the solution pages' cards (2026-12-19), opts in
-  // with `dark-on-hover`.
-  [data-ground="dark"],
-  [data-ground="dark-on-hover"]:hover {
+  // interpolation are both unresolved inside a data URI.
+  [data-ground="dark"] {
     // The focus ring on a dark ground. brown-600, the light-ground ring, is
     // 3.0:1 on brown-950 and fails on brown-900 (2.85) and brown-800 (2.32);
     // brown-300 is 6.5:1 or better on all three (WCAG 1.4.11, 2.4.7). Every
@@ -218,11 +215,8 @@
       auto;
   }
 
-  // The dark dot, html's, which every light ground inherits. A light box that
-  // grows over a dark ground under a pointer, the solution pages' features on
-  // their black (2026-12-19), takes it back with `light-on-hover`.
-  html,
-  [data-ground="light-on-hover"]:hover {
+  // The dark dot, html's, which every light ground inherits.
+  html {
     // Brown-900 dot at 75% opacity, 8px radius (16px across), drawn in a 40px
     // canvas so the circle is not clipped at the image edge, with the hotspot
     // at its centre. `auto` is the fallback if the SVG cursor is unsupported.
