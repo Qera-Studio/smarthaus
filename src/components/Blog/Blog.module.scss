@@ -392,14 +392,7 @@
       inline-size: 100%;
       block-size: 100%;
       object-fit: cover;
-      transition-property: scale;
-      transition-duration: var(--duration-slow);
-      transition-timing-function: var(--ease-out);
     }
-  }
-
-  .card:hover .cardMedia img {
-    scale: 1.03;
   }
 
   // The title at the head, the tag and date at the foot, whatever lies between.
@@ -435,11 +428,6 @@
       outline: 2px solid var(--color-border-focus);
       outline-offset: 2px;
     }
-  }
-
-  .card:hover .cardLink {
-    text-decoration-line: underline;
-    text-underline-offset: 0.2em;
   }
 
   .cardExcerpt {
@@ -490,24 +478,56 @@
     background-color: currentcolor;
   }
 
-  // The design's arrow in its dark square. The file's arrow points up and to
-  // the left, and the design turns it a quarter to point up and to the right.
+  // The design's arrow in its dark square, up and towards the end edge: up and
+  // to the right, and up and to the left in Arabic.
+  //
+  // Under a pointer the arrow leaves through the corner it points at and
+  // another follows it in from the corner behind, on the same diagonal
+  // (Shivanshu, 2026-12-19, in place of a nudge; the picture's growth and the
+  // title's underline went with it). They move only as the pointer arrives:
+  // once it leaves, the two are the same drawing, so the swap back is at once
+  // and unseen, and the arrow never runs backwards.
   .open {
+    position: relative;
     grid-column: 4;
+    overflow: clip;
     inline-size: $space-5;
     block-size: $space-5;
-    rotate: 90deg;
-    background-image: url("/blog/arrow-open.svg");
-    background-repeat: no-repeat;
-    background-size: contain;
-    // Up and towards the end edge, as .backIcon's flip: up and left in Arabic.
-    scale: 1 var(--inline-sign);
-    transition-property: translate;
-    transition-duration: var(--duration-fast);
+    background-color: var(--brown-950);
+    // A drawing, as it was when the square was part of the file.
+    forced-color-adjust: none;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("/blog/arrow-open.svg");
+      background-repeat: no-repeat;
+      background-size: contain;
+      scale: var(--inline-sign) 1;
+    }
+
+    &::after {
+      translate: calc(-100% * var(--inline-sign)) 100%;
+    }
   }
 
   .card:hover .open {
-    translate: calc(2px * var(--inline-sign)) -2px;
+    &::before,
+    &::after {
+      transition-property: translate;
+      transition-duration: var(--duration-slow);
+      transition-timing-function: var(--ease-in-out);
+    }
+
+    &::before {
+      translate: calc(100% * var(--inline-sign)) -100%;
+    }
+
+    &::after {
+      translate: 0 0;
+    }
   }
 
   // The one row, where the card holds it (.cardMeta), in each language.
