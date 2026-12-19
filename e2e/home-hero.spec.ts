@@ -647,15 +647,17 @@ test.describe("the hand on the strip", () => {
   });
 });
 
+// The hardware carousel's tab pill: its arrows floated free of the glass on
+// 2026-12-19, and the pill is the glass they shared.
 test("the pause button is the hardware carousel's glass, at 32px", async ({ page }) => {
-  const hardwareArrow = page.getByRole("button", { name: "Next component" });
+  const hardwareGlass = page.getByRole("tablist", { name: "Components" }).locator("..");
   const props = ["border-top-style", "background-color", "box-shadow"];
   const read = (locator: import("@playwright/test").Locator) =>
     locator.evaluate(
       (el, names) => names.map((n) => getComputedStyle(el).getPropertyValue(n)),
       props,
     );
-  expect(await read(pause(page))).toEqual(await read(hardwareArrow));
+  expect(await read(pause(page))).toEqual(await read(hardwareGlass));
   const box = (await pause(page).boundingBox())!;
   expect(Math.round(box.width)).toBe(32);
   expect(Math.round(box.height)).toBe(32);

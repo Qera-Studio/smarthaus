@@ -223,3 +223,21 @@ export async function withConsentDecided(page: Page) {
     },
   ]);
 }
+
+/**
+ * WCAG's contrast ratio between two sRGB colours given as 0 to 255 channels,
+ * for what axe does not measure: an icon, or a state only a pointer brings.
+ */
+export function contrast(a: number[], b: number[]) {
+  const lum = (c: number[]) =>
+    c
+      .slice(0, 3)
+      .map((v) => v / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+/** A computed colour's channels, alpha last when it has one. */
+export const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);

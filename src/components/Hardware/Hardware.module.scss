@@ -49,11 +49,11 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     gap: clamp(#{$space-10}, 6vw, #{$space-20});
   }
 
-  // The row of controls: no ground of its own. Each of the four groups,
-  // tabs, previous arrow, next arrow, pause, is its own glass pill with clear
-  // canvas between them (2026-10-04: a gap inside one bar read as no gap).
-  // Across the stage: the tabs at its start, the three buttons together at
-  // its end (Shivanshu, 2026-12-15).
+  // The row of controls: no ground of its own. The tabs are a glass pill;
+  // previous, next and pause float on the page beside it, with clear canvas
+  // between (2026-10-04: a gap inside one bar read as no gap). Across the
+  // stage: the tabs at its start, the three buttons together at its end
+  // (Shivanshu, 2026-12-15).
   .bar {
     display: flex;
     align-items: center;
@@ -97,9 +97,10 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   .arrow {
     display: grid;
     place-items: center;
-    // 48px tall, the client's number.
-    inline-size: $space-16;
-    block-size: $space-12;
+    // 32px tall, half the client's 48 by eye (Shivanshu, 2026-12-19). A touch
+    // screen keeps 44px: the strip scrolls, so nothing can reach past a tab to
+    // grow its target, and the tab has to be the finger's whole target.
+    block-size: $space-8;
     flex-shrink: 0;
     background: none;
     border: 0;
@@ -109,7 +110,11 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     opacity: 0.45;
     transition-property: opacity;
     transition-duration: var(--duration-fast);
-    @include focus-ring($offset: -4px);
+    @include focus-ring($offset: -2px);
+
+    @media (pointer: coarse) {
+      block-size: var(--size-touch-target);
+    }
 
     &:hover,
     &[aria-selected="true"] {
@@ -117,20 +122,30 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     }
   }
 
-  // The arrows and pause are pills of their own. Declared after the shared
-  // rule above, whose `background: none` and `border: 0` would otherwise
-  // strip the glass. They stay at full strength: the 0.45 fade is for an
-  // unselected tab, and on a pill it faded the glass with the glyph.
+  // The arrows and pause float on the page: no ground, no stroke, no shadow
+  // (Shivanshu, 2026-12-19; each was a glass pill from 2026-10-04). Squares
+  // the tabs' height, so the box is a target rather than a shape. The glyph
+  // is all that shows the control, so it rests at 60%, 4.8:1 on the canvas
+  // where a control needs 3:1 (WCAG 1.4.11), and goes to full on hover or
+  // pressed. The edge is transparent, and forced colours draw it, so the
+  // button keeps a frame there. The ring sits outside the box, on the page.
   .pause,
   .arrow {
-    position: relative;
-    @include glass(0);
-    box-shadow: var(--shadow-sm);
+    inline-size: $space-8;
+    border-style: solid;
+    border-width: 1px;
+    border-color: transparent;
     opacity: 1;
-    transition-property: background-color;
+    @include focus-ring($offset: 0);
+
+    @media (pointer: coarse) {
+      inline-size: var(--size-touch-target);
+    }
 
     svg {
-      opacity: 0.45;
+      inline-size: $space-5;
+      block-size: $space-5;
+      opacity: 0.6;
       transition-property: opacity;
       transition-duration: var(--duration-fast);
     }
@@ -138,13 +153,6 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     &:hover svg,
     &[aria-pressed="true"] svg {
       opacity: 1;
-    }
-
-    // The hover is the ground stepping one shade along the ramp, the same
-    // brown-300 tint the glass is made of at a heavier alpha. A colour
-    // change rather than a cursor change (2026-10-04, at Shivanshu's call).
-    &:hover {
-      background-color: rgb(var(--glass-tint) / 0.5);
     }
   }
 
@@ -158,8 +166,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     position: relative;
     display: flex;
     gap: $space-2;
-    inline-size: auto;
-    padding-inline: $space-4;
+    padding-inline: $space-3;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-medium;
     white-space: nowrap;
@@ -168,14 +175,6 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     &:hover:not([aria-selected="true"]) {
       background-color: rgb(var(--glass-tint) / 0.25);
     }
-  }
-
-  // Square rather than the tabs' 64 by 48: on a phone the two arrows come out
-  // of the tab strip's width, and the strip is the thing that scrolls. The
-  // pause button too: as its own pill it read as a stray wide tab.
-  .arrow,
-  .pause {
-    inline-size: $space-12;
   }
 
   // The glyph names the state the carousel is in, not only the button's own
@@ -200,7 +199,7 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
   .progress {
     position: absolute;
     inset-block-end: $space-1;
-    inset-inline: $space-4;
+    inset-inline: $space-3;
     block-size: 2px;
     background-color: var(--color-accent);
     transform-origin: calc(50% - 50% * var(--inline-sign)) center;

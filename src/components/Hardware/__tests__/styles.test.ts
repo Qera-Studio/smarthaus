@@ -8,6 +8,9 @@ import { join } from "node:path";
 
 const css = compile(join(__dirname, "../Hardware.module.scss")).css;
 
+/** The rule the tabs, the arrows and the pause button share. */
+const shared = () => css.match(/\.tab,\s*\.pause,\s*\.arrow \{([^}]*)\}/)![1]!;
+
 function rule(selector: string) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = css.match(new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^}]*)\\}`, "m"));
@@ -27,8 +30,9 @@ describe("Hardware.module.scss", () => {
     expect(css).toMatch(/\.cta \{[^}]*margin-block-start: auto;[^}]*padding-block-start: 32px/);
   });
 
-  test("names each tab beside its icon, on one line", () => {
-    expect(css).toMatch(/\.tab \{[^}]*inline-size: auto[^}]*white-space: nowrap/);
+  test("names each tab beside its icon, on one line, as wide as its name", () => {
+    expect(rule(".tab")).toMatch(/white-space:\s*nowrap/);
+    expect(shared()).not.toMatch(/(^|[^-])inline-size/);
   });
 });
 
@@ -52,7 +56,8 @@ describe("the timer", () => {
   test("is a straight line under the icon and name, filling from the start edge", () => {
     const line = rule(".progress");
     expect(line).toMatch(/position:\s*absolute/);
-    expect(line).toMatch(/inset-inline:\s*16px/);
+    expect(line).toMatch(/inset-inline:\s*12px/);
+    expect(rule(".tab")).toMatch(/padding-inline:\s*12px/);
     expect(line).toMatch(/block-size:\s*2px/);
     expect(line).toMatch(/transform-origin:\s*calc\(50% - 50% \* var\(--inline-sign\)\) center/);
     expect(css).toMatch(/\.tab \{[^}]*position: relative/);
@@ -89,9 +94,30 @@ describe("the bar", () => {
     expect(rule(".tab")).toMatch(/gap:\s*8px/);
   });
 
-  test("keeps the arrows, and adds the pause button as a square glass pill beside them", () => {
-    expect(css).toMatch(/\.pause,\s*\.arrow \{[^}]*position: relative/);
-    expect(css).toMatch(/\.arrow,\s*\.pause \{[^}]*inline-size: 48px/);
+  // Half their size (Shivanshu, 2026-12-19): 32px to a mouse, and 44px to a
+  // finger, since nothing can reach past a tab in its scrolling strip.
+  test("draws the tabs and the buttons 32px tall, 44px on a touch screen", () => {
+    expect(shared()).toMatch(/block-size:\s*32px/);
+    expect(css).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.tab,\s*\.pause,\s*\.arrow \{\s*block-size: var\(--size-touch-target\)/,
+    );
+  });
+
+  // Floating on the page (Shivanshu, 2026-12-19; glass pills from 2026-10-04):
+  // square, with no ground, no shadow and a transparent edge, which forced
+  // colours draw.
+  test("floats the arrows and the pause button as bare squares", () => {
+    const bare = css.match(/\}\s*\.pause,\s*\.arrow \{([^}]*)\}/)![1]!;
+    expect(bare).toMatch(/inline-size:\s*32px/);
+    expect(bare).toMatch(
+      /border-style:\s*solid;\s*border-width:\s*1px;\s*border-color:\s*transparent/,
+    );
+    expect(bare).not.toMatch(/background|box-shadow|backdrop-filter|isolation/);
+    expect(css).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.pause,\s*\.arrow \{\s*inline-size: var\(--size-touch-target\)/,
+    );
+    // The glyph at 60% at rest, 4.8:1 on the canvas, where 45% was 3.0:1.
+    expect(css).toMatch(/\.pause svg,\s*\.arrow svg \{[^}]*opacity: 0\.6/);
   });
 
   test("keeps the slides' push", () => {
