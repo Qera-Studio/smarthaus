@@ -12,17 +12,58 @@ test.use({ pageFade: true });
 type Frame = {
   at: number;
   path: string;
-  opening: boolean;
   /** The faintest of the page's own parts, and of what stands round it. */
   content: number;
   around: number;
 };
 
-/** Writes down every frame the page draws, from before its own scripts run. */
-async function watchFrames(page: Page) {
+/**
+ * What the page did, as the browser told it: one entry each time, however few
+ * frames a slow machine draws. CI drew three in an opening of 900ms, and a
+ * test that counted frames failed on it (2026-12-19).
+ */
+type Told = {
+  /** How many times an opening started. */
+  openings: number;
+  /** How many times the router marked a page to fade in. */
+  marks: number;
+  /** Each part of a page that started to fade, by the page's address. */
+  fades: string[];
+  /** How long each fade that ran to its end took, in seconds. */
+  lengths: number[];
+};
+
+type Watched = { __frames: Frame[]; __told: Told };
+
+/** Writes down every frame the page draws, and what it did, from before its own scripts run. */
+async function watch(page: Page) {
   await page.addInitScript(() => {
     const frames: Frame[] = [];
-    (window as unknown as { __frames: Frame[] }).__frames = frames;
+    const told: Told = { openings: 0, marks: 0, fades: [], lengths: [] };
+    Object.assign(window, { __frames: frames, __told: told } satisfies Watched);
+
+    // Only a mark that was not there before: set and taken off in one go, it
+    // is still two records.
+    new MutationObserver((records) => {
+      for (const { attributeName, oldValue } of records) {
+        if (oldValue !== null) continue;
+        if (attributeName === "data-solution-opening") told.openings += 1;
+        else told.marks += 1;
+      }
+    }).observe(document, {
+      subtree: true,
+      attributeFilter: ["data-solution-opening", "data-page-fade"],
+      attributeOldValue: true,
+    });
+    const isFade = ({ target, propertyName }: TransitionEvent) =>
+      propertyName === "opacity" && target instanceof Element && target.matches("main > *");
+    document.addEventListener("transitionrun", (event) => {
+      if (isFade(event)) told.fades.push(location.pathname);
+    });
+    document.addEventListener("transitionend", (event) => {
+      if (isFade(event)) told.lengths.push(event.elapsedTime);
+    });
+
     const faintest = (selector: string) =>
       Math.min(
         1,
@@ -34,7 +75,6 @@ async function watchFrames(page: Page) {
       frames.push({
         at,
         path: location.pathname,
-        opening: document.documentElement.hasAttribute("data-solution-opening"),
         content: faintest("main > *"),
         around: faintest("main, header, footer, aside"),
       });
@@ -46,30 +86,48 @@ async function watchFrames(page: Page) {
 
 const frames = (page: Page, path: string) =>
   page.evaluate(
-    (path) =>
-      (window as unknown as { __frames: Frame[] }).__frames.filter((frame) => frame.path === path),
+    (path) => (window as unknown as Watched).__frames.filter((frame) => frame.path === path),
     path,
   );
+
+const told = (page: Page) => page.evaluate(() => (window as unknown as Watched).__told);
 
 /** Waits out the fade, then gives every frame of `path`. */
 async function settled(page: Page, path: string) {
   await expect(page).toHaveURL(path);
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        Array.from(document.querySelectorAll("main > *"), (el) => getComputedStyle(el).opacity),
-      ),
+    .poll(
+      () =>
+        page.evaluate(() =>
+          Array.from(document.querySelectorAll("main > *"), (el) => getComputedStyle(el).opacity),
+        ),
+      { timeout: 15_000 },
     )
     .not.toContainEqual(expect.stringMatching(/^0/));
   await page.waitForTimeout(300);
+  // A transition's events go out with the frame after it: two, to be past them.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   return frames(page, path);
 }
 
 /** A link in the page's own content, so the menu is no part of this. */
 const toQuestions = (page: Page) => page.locator('main a[href="/faq"]').first();
 
+/**
+ * Goes on to a page that does fade in, and hears it. For a test that has just
+ * found no fade: what it listened with was working.
+ */
+async function hearsTheNext(page: Page) {
+  expect((await told(page)).fades).not.toContain("/faq");
+  await toQuestions(page).click();
+  await settled(page, "/faq");
+  expect((await told(page)).fades, "a fade would have been heard").toContain("/faq");
+}
+
 test.beforeEach(async ({ page }) => {
-  await watchFrames(page);
+  await watch(page);
   await withConsentDecided(page);
 });
 
@@ -84,10 +142,12 @@ test("fades the new page in, gradually, and nothing round it", async ({ page }) 
   // Every frame further in than the last, so it is one fade and not a flicker.
   for (const [i, frame] of fading.entries())
     if (i) expect(frame.content).toBeGreaterThanOrEqual(fading[i - 1]!.content);
-  // 900ms, give or take the frames a busy machine drops.
-  const length = fading.at(-1)!.at - fading[0]!.at;
-  expect(length).toBeGreaterThan(600);
-  expect(length).toBeLessThan(1400);
+  // One for each part of the page, each run to its end, 900ms on.
+  const { fades, lengths } = await told(page);
+  expect(fades.length).toBeGreaterThan(0);
+  expect(new Set(fades)).toEqual(new Set(["/faq"]));
+  expect(lengths).toHaveLength(fades.length);
+  for (const length of lengths) expect(length).toBeCloseTo(0.9, 2);
   // The nav, the contact bar and the footer stay as they are.
   expect(Math.min(...seen.map((frame) => frame.around))).toBe(1);
   expect(seen.at(-1)!.content).toBe(1);
@@ -114,9 +174,10 @@ test("shows a page loaded whole at once: there is nothing to come from", async (
   await expectHydrated(page);
   await page.waitForTimeout(500);
   await expect(page.locator("html")).not.toHaveAttribute("data-page-fade");
+  expect(await told(page)).toEqual({ openings: 0, marks: 0, fades: [], lengths: [] });
   const seen = await frames(page, "/contact");
-  expect(seen.length).toBeGreaterThan(5);
   expect(Math.min(...seen.map((frame) => frame.content))).toBe(1);
+  await hearsTheNext(page);
 });
 
 // The visitor has seen that page, and on a phone the swipe has shown it.
@@ -125,12 +186,15 @@ test("goes back and forward without one", async ({ page }) => {
   await expectHydrated(page);
   await toQuestions(page).click();
   await settled(page, "/faq");
-  await page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames.splice(0));
+  await page.evaluate(() => (window as unknown as Watched).__frames.splice(0));
+  const { fades } = await told(page);
+  expect(fades, "the way there faded").toContain("/faq");
 
   await page.goBack();
   expect(Math.min(...(await settled(page, "/about")).map((frame) => frame.content))).toBe(1);
   await page.goForward();
   expect(Math.min(...(await settled(page, "/faq")).map((frame) => frame.content))).toBe(1);
+  expect((await told(page)).fades, "and nothing since").toEqual(fades);
 });
 
 test("never under reduced motion", async ({ page }) => {
@@ -139,8 +203,13 @@ test("never under reduced motion", async ({ page }) => {
   await expectHydrated(page);
   await toQuestions(page).click();
   const seen = await settled(page, "/faq");
-  expect(seen.length).toBeGreaterThan(5);
+  expect((await told(page)).fades).toEqual([]);
   expect(Math.min(...seen.map((frame) => frame.content))).toBe(1);
+
+  await page.goBack();
+  await settled(page, "/about");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await hearsTheNext(page);
 });
 
 // A solution opened from the menu has a way in of its own: its picture grows
@@ -172,9 +241,15 @@ test.describe("under the solution opening", () => {
     const seen = await settled(page, "/solutions/lighting");
     await expect(page.locator("h1")).toHaveText(SOLUTION_PAGES.lighting!.title);
 
-    // It opened, or this would pass on a page that only arrived.
-    expect(seen.filter((frame) => frame.opening).length).toBeGreaterThan(5);
+    // It opened, or this would pass on a page that only arrived; and the
+    // router had marked the page to fade, so it was the opening that held it.
+    const { openings, marks, fades } = await told(page);
+    expect(openings).toBe(1);
+    expect(marks).toBe(1);
+    expect(fades).toEqual([]);
     expect(Math.min(...seen.map((frame) => frame.content))).toBe(1);
+    await expect(page.locator("html")).not.toHaveAttribute("data-solution-opening");
+    await hearsTheNext(page);
   });
 
   // No opening under reduced motion, and no fade in its place.
@@ -185,7 +260,9 @@ test.describe("under the solution opening", () => {
     await expectHydrated(page);
     await fromTheMenu(page, isMobile);
     const seen = await settled(page, "/solutions/lighting");
-    expect(seen.some((frame) => frame.opening)).toBe(false);
+    const { openings, fades } = await told(page);
+    expect(openings).toBe(0);
+    expect(fades).toEqual([]);
     expect(Math.min(...seen.map((frame) => frame.content))).toBe(1);
   });
 });
