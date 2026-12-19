@@ -60,9 +60,32 @@ describe("articleGraph", () => {
 
   it("says who wrote it and when it was published", () => {
     expect(byType("BlogPosting")).toMatchObject({
-      author: { "@type": "Person", name: "Sunil Pareek" },
+      author: { "@type": "Person", name: "Sunil Pareek", jobTitle: "Managing Director" },
       datePublished: "2026-11-05",
       inLanguage: "en",
+    });
+  });
+
+  it("says the author works for the business the layout describes, by id", () => {
+    expect(byType("BlogPosting").author).toEqual({
+      "@type": "Person",
+      name: "Sunil Pareek",
+      jobTitle: "Managing Director",
+      worksFor: { "@id": `${SITE_URL}/#organization` },
+    });
+  });
+
+  it("gives the author his title, Managing Director (Shivanshu, 2026-12-19)", () => {
+    expect(byType("BlogPosting").author).toHaveProperty("jobTitle", "Managing Director");
+  });
+
+  it("gives another byline no title, never Sunil Pareek's", () => {
+    const other = articleGraph(input, { ...post, author: "Nadia Haddad" }, blog);
+    const article = (other["@graph"] as Node[]).find((n) => n["@type"] === "BlogPosting")!;
+    expect(article.author).toEqual({
+      "@type": "Person",
+      name: "Nadia Haddad",
+      worksFor: { "@id": `${SITE_URL}/#organization` },
     });
   });
 
