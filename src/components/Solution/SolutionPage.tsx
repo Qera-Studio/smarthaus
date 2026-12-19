@@ -9,7 +9,7 @@ import { byTags, RelatedArticles } from "../Blog";
 import { Button } from "../Button";
 import { FaqAccordion } from "../Faq";
 import { HomeEnquiry } from "../HomeEnquiry";
-import { LocaleLink } from "../LocaleLink";
+import { Words } from "../Words";
 import { WorksWith } from "../WorksWith";
 import { drawing as draw } from "./drawing";
 import DRAWINGS from "./drawings.json";
@@ -94,9 +94,7 @@ export async function SolutionPage({
             {features.items.map(({ icon, title, text }) => {
               const Icon = solutionIcon(icon);
               return (
-                // data-ground: a linen box grows over it under a pointer, and
-                // the dot turns dark with it.
-                <div key={title} className={styles.feature} data-ground="light-on-hover">
+                <div key={title} className={styles.feature}>
                   <Icon className={styles.icon} size={28} strokeWidth={1.5} aria-hidden="true" />
                   <div>
                     <h3 className={styles.featureTitle}>{title}</h3>
@@ -133,14 +131,12 @@ export async function SolutionPage({
             {process.steps.map(({ title, text }, index) => {
               const drawing = PROCESS_DRAWINGS[index]!;
               return (
-                // data-ground: a dark box grows over it under a pointer, and
-                // the dot turns light with it. data-motion: ProcessMotion
-                // starts its drawing once it is on screen. Focusable, so a
-                // keyboard shows its line as a pointer does.
+                // data-motion: ProcessMotion starts its drawing once it is on
+                // screen. Focusable, so a keyboard shows its line as a pointer
+                // does.
                 <li
                   key={title}
                   className={styles.step}
-                  data-ground="dark-on-hover"
                   data-motion=""
                   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- its line shows only under a pointer or focus (Shivanshu, 2026-12-19)
                   tabIndex={0}
@@ -149,9 +145,27 @@ export async function SolutionPage({
                   <div className={styles.drawing} role="img" aria-label={altFor(drawing, locale)}>
                     {draw(DRAWINGS[drawing])}
                   </div>
-                  <div>
-                    <h3 className={styles.stepTitle}>{title}</h3>
-                    <p className={styles.stepText}>{text}</p>
+                  <div className={styles.stepWords}>
+                    {/* data-title keeps the title's place while it stands at
+                        the card's foot (Solution.module.scss). */}
+                    <h3 className={styles.stepTitle} data-title={title}>
+                      <span className={styles.stepRise}>
+                        <span>{title}</span>
+                      </span>
+                    </h3>
+                    {/* The line once for a screen reader, which can spell out
+                        a word split into letters, and once drawn. */}
+                    <p className={styles.stepText}>
+                      <span className="visually-hidden">{text}</span>
+                      <span className={styles.stepLetters} aria-hidden="true">
+                        {/* Arabic's letters join, so it goes by the word. */}
+                        {locale === "ar" ? (
+                          <Words text={text} />
+                        ) : (
+                          [...text].map((letter, at) => <span key={at}>{letter}</span>)
+                        )}
+                      </span>
+                    </p>
                   </div>
                 </li>
               );
@@ -162,20 +176,18 @@ export async function SolutionPage({
 
         <section className={styles.ruled} aria-labelledby="solution-faqs">
           <div className={styles.pattern}>
-            {/* The way on to every question, as About and Contact have it
-                (Shivanshu, 2026-12-19). */}
-            <div className={styles.patternHead}>
-              <h2 className={styles.patternTitle} id="solution-faqs">
-                {page.faqHeading}
-              </h2>
-              <LocaleLink className={styles.textLink} href="/faq">
-                {ui(locale).allQuestions}
-              </LocaleLink>
-            </div>
+            <h2 className={styles.patternTitle} id="solution-faqs">
+              {page.faqHeading}
+            </h2>
             <div className={styles.rows}>
               {page.faqs.map((entry) => (
                 <FaqAccordion key={entry.id} entry={entry} group="solution-faq" />
               ))}
+            </div>
+            {/* The way on to every question, as About and Contact have it
+                (Shivanshu, 2026-12-19): at the section's foot, on the title's side. */}
+            <div className={styles.patternFoot}>
+              <Button href="/faq">{ui(locale).allQuestions}</Button>
             </div>
           </div>
         </section>

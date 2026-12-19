@@ -6,7 +6,7 @@
   },
   "title": "Accessibility statement",
   "standfirst": "We want everyone to be able to use this site. This page says honestly how close it is, what we know still gets in the way, and how to reach us if something does.",
-  "status": "draft",
+  "status": "effective",
   "updatedLabel": "Assessed",
   "updated": "2026-12-12",
   "sections": [
@@ -353,6 +353,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2026-12-19",
+      "date": "2026-12-19",
+      "note": "In effect. Wording unchanged."
+    },
     {
       "version": "2026-12-12",
       "date": "2026-12-12",

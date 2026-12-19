@@ -61,7 +61,7 @@ export const pricingPage = singleton("pricingPage", "Packages", [
   seoField,
   str("title", "Heading"),
   txt("standfirst", "Standfirst"),
-  str("tierCta", "Button on each package"),
+  str("tierCta", "Button under the packages"),
   str("includes", 'After the package name ("includes:")'),
   str("priceLabel", 'Before each price ("Starting from")'),
   list(
@@ -83,7 +83,6 @@ export const pricingPage = singleton("pricingPage", "Packages", [
         },
         list("includes", "Includes", { name: "localeString", type: "localeString" }),
         plain("tone", "Card ground", { options: { list: ["sand", "image", "dark"] } }),
-        plain("ctaVariant", "Button style", { options: { list: ["solid", "inverse", "outline"] } }),
       ],
       "name",
     ),
@@ -154,8 +153,7 @@ const statement = (name: string, title: string) =>
 
 export const aboutPage = singleton("aboutPage", "About page", [
   seoField,
-  // The page opens on the vision: its line is the h1 (2026-12-12).
-  statement("vision", "Opening: the vision, the page's heading and its paragraph"),
+  statement("opening", "Opening: the page's heading and the line under it"),
   str("approachHeading", "Approach heading"),
   list(
     "approach",
@@ -171,9 +169,11 @@ export const aboutPage = singleton("aboutPage", "About page", [
       "title",
     ),
   ),
-  pic("missionImage", "Mission picture"),
+  pic("missionImage", "Picture behind the mission and the vision"),
   str("missionHeading", "Mission heading"),
   statement("mission", "Mission"),
+  str("visionHeading", "Vision heading"),
+  statement("vision", "Vision"),
   str("valuesHeading", "Values heading"),
   list(
     "values",

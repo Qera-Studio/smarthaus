@@ -1,5 +1,5 @@
 import { compile } from "sass";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ONE_ROW_MIN_PX } from "../one-row";
 
@@ -216,17 +216,56 @@ describe("Blog.module.scss", () => {
       expect(rule(".cardText")).toMatch(/container-type:\s*inline-size/);
     });
 
-    test("draws the arrow from the design's file, turned to point up and right", () => {
-      const open = rule(".open");
-      expect(open).toMatch(/background-image:\s*url\("\/blog\/arrow-open\.svg"\)/);
-      expect(open).toMatch(/rotate:\s*90deg/);
-      expect(existsSync(join(process.cwd(), "public/blog/arrow-open.svg"))).toBe(true);
+    // Shivanshu, 2026-12-19: the picture no longer grows, the title no longer
+    // underlines, and the arrow no longer nudges its square.
+    test("leaves the picture, the title and the square still under a pointer", () => {
+      expect(css).not.toMatch(/\.card:hover \.card(?:Media|Link|Title)/);
+      expect(rule(".cardMedia img")).not.toMatch(/transition|scale/);
+      expect(css).not.toMatch(/\.card:hover \.open\s*\{/);
+      expect(rule(".open")).not.toMatch(/transition|translate/);
     });
 
-    test("moves on hover by transform only, never by layout", () => {
-      expect(rule(".card:hover .cardMedia img")).toMatch(/scale:/);
-      expect(rule(".card:hover .open")).toMatch(/translate:/);
-      expect(rule(".cardMedia img")).toMatch(/transition-property:\s*scale/);
+    test("draws the arrow from its file, twice, on a dark square that clips them", () => {
+      const open = rule(".open");
+      expect(open).toMatch(/background-color:\s*var\(--brown-950\)/);
+      expect(open).toMatch(/overflow:\s*clip/);
+      expect(open).toMatch(/position:\s*relative/);
+      const both = css.match(/\.open::before,\s*\.open::after\s*\{([^}]*)\}/)![1]!;
+      expect(both).toMatch(/background-image:\s*url\("\/blog\/arrow-open\.svg"\)/);
+      expect(both).toMatch(/inset:\s*0/);
+      // Up and to the left in Arabic.
+      expect(both).toMatch(/scale:\s*var\(--inline-sign\) 1/);
+    });
+
+    test("keeps the square out of the file, or the arrow could not leave it", () => {
+      const svg = readFileSync(join(process.cwd(), "public/blog/arrow-open.svg"), "utf8");
+      expect(svg).not.toMatch(/<rect/);
+      expect(svg.match(/<path/g)).toHaveLength(1);
+    });
+
+    test("keeps the light arrow on its dark square under forced colours", () => {
+      expect(rule(".open")).toMatch(/forced-color-adjust:\s*none/);
+    });
+
+    test("sends one arrow out at the corner it points to and the other in from the corner behind", () => {
+      // Waiting a square down and back from the first, on its diagonal.
+      expect(css).toMatch(
+        /\.open::after\s*\{\s*translate:\s*calc\(-100% \* var\(--inline-sign\)\) 100%;\s*\}/,
+      );
+      expect(css).toMatch(
+        /\.card:hover \.open::before\s*\{\s*translate:\s*calc\(100% \* var\(--inline-sign\)\) -100%;\s*\}/,
+      );
+      expect(css).toMatch(/\.card:hover \.open::after\s*\{\s*translate:\s*0 0;\s*\}/);
+    });
+
+    test("moves them only as the pointer arrives, so the arrow never runs backwards", () => {
+      const arriving = css.match(
+        /\.card:hover \.open::before,\s*\.card:hover \.open::after\s*\{([^}]*)\}/,
+      )![1]!;
+      expect(arriving).toMatch(/transition-property:\s*translate/);
+      expect(arriving).toMatch(/transition-duration:\s*var\(--duration-slow\)/);
+      const resting = css.match(/(?<!hover )\.open::before,\s*\.open::after\s*\{([^}]*)\}/)![1]!;
+      expect(resting).not.toMatch(/transition/);
     });
 
     test("is wide, picture beside words, only from lg and only when featured", () => {

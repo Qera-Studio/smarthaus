@@ -229,7 +229,6 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and one bedroom.",
     price: 16000,
     tone: "sand",
-    ctaVariant: "outline",
   },
   {
     index: 1,
@@ -239,7 +238,6 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and two bedrooms.",
     price: 25000,
     tone: "sand",
-    ctaVariant: "outline",
   },
   {
     index: 2,
@@ -249,7 +247,6 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and three bedrooms.",
     price: 42000,
     tone: "image",
-    ctaVariant: "solid",
   },
   {
     index: 3,
@@ -259,7 +256,6 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and four bedrooms.",
     price: 68000,
     tone: "dark",
-    ctaVariant: "inverse",
   },
 ];
 

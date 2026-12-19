@@ -121,9 +121,7 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
   });
 
   const globals = readFileSync(join(process.cwd(), "src/styles/globals.scss"), "utf8");
-  const darkBlock = globals.slice(
-    globals.indexOf('[data-ground="dark"],\n  [data-ground="dark-on-hover"]:hover {'),
-  );
+  const darkBlock = globals.slice(globals.indexOf('[data-ground="dark"] {'));
   const darkFocus = token("--color-border-focus", darkBlock);
 
   it.each(["950", "900", "800"])("the dark-ground focus ring on brown-%s", (step) => {
@@ -161,6 +159,43 @@ describe("the light glass, dark ink over a photograph (4.5:1)", () => {
   });
 });
 
+describe("the mission and the vision over their photograph (4.5:1)", () => {
+  // Pinned to the foot of the picture since 2026-12-19, so the veil alone
+  // stands between the words and whatever the picture holds there, and the
+  // picture moves under them. Held over white, the worst any picture can be, so
+  // a new one in the Studio never needs measuring.
+  const about = readFileSync(join(process.cwd(), "src/components/About/About.module.scss"), "utf8");
+  const alphaOf = (pattern: RegExp) => Number(about.match(pattern)?.[1]);
+  const veil = alphaOf(/&::after \{[^}]*background-color: rgba\(\$brown-900, ([\d.]+)\);/);
+  const body = alphaOf(/\.dark \.body \{\s*color: rgba\(\$brown-100, ([\d.]+)\);/);
+  const mix = (top: string, under: string, a: number) =>
+    `#${[1, 3, 5]
+      .map(
+        (i) =>
+          a * parseInt(top.slice(i, i + 2), 16) + (1 - a) * parseInt(under.slice(i, i + 2), 16),
+      )
+      .map((c) => Math.round(c).toString(16).padStart(2, "0"))
+      .join("")}`;
+  const worst = (a: number) => mix(brown["900"]!, "#ffffff", a);
+
+  it("veils the picture in brown-900 at 70%", () => {
+    expect(veil).toBe(0.7);
+  });
+
+  it("holds the headings and the leads, brown-100, over a white picture", () => {
+    expect(ratio(brown["100"]!, worst(veil))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("holds the paragraphs at their 85% there too", () => {
+    expect(body).toBe(0.85);
+    expect(ratio(mix(brown["100"]!, worst(veil), body), worst(veil))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("is why they are not at the 70% they had on a solid ground", () => {
+    expect(ratio(mix(brown["100"]!, worst(veil), 0.7), worst(veil))).toBeLessThan(4.5);
+  });
+});
+
 describe("the footer's chips, socials and assistants alike (3:1, WCAG 1.4.11)", () => {
   // One ink for each mark and its square edge, the headings' (Shivanshu,
   // 2026-12-12, after brown-600 and brown-200 the same day; the socials too
@@ -195,11 +230,10 @@ describe("the footer's chips, socials and assistants alike (3:1, WCAG 1.4.11)", 
   });
 });
 
-describe("the solution pages' features on the black, and the boxes that grow over the cards (4.5:1)", () => {
-  // Shivanshu, 2026-12-19: the features join the Works With band's black,
-  // the box that asks for a visit stands apart on brown-800, and a box grows
-  // over a card under a pointer, linen on the features and brown-900 on the
-  // process. Every pair a visitor reads, from the palette.
+describe("the solution pages' features on the black (4.5:1)", () => {
+  // Shivanshu, 2026-12-19: the features join the Works With band's black, and
+  // the box that asks for a visit stands apart on brown-800. Every pair a
+  // visitor reads, from the palette.
   const solution = readFileSync(
     join(process.cwd(), "src/components/Solution/Solution.module.scss"),
     "utf8",
@@ -232,17 +266,5 @@ describe("the solution pages' features on the black, and the boxes that grow ove
 
   it("stands apart from the black: brown-800 is lighter than brown-950", () => {
     expect(luminance(brown["800"]!)).toBeGreaterThan(luminance(brown["950"]!));
-  });
-
-  it("a feature's words on the linen box a pointer grows, at 15.6:1", () => {
-    const box = step(declared("    .feature::before", "background-color"));
-    const ink = step(declared("    .feature:hover", "color"));
-    expect(ratio(ink, box)).toBeGreaterThan(15.5);
-  });
-
-  it("a process card's words on the brown-900 box a pointer grows, at 15.6:1", () => {
-    const box = step(declared("    .step::before", "background-color"));
-    expect(box).toBe(brown["900"]);
-    expect(ratio(brown["100"]!, box)).toBeGreaterThan(15.5);
   });
 });

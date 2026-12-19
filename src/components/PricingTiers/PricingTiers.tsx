@@ -1,4 +1,3 @@
-import { Button } from "../Button";
 import { ui } from "../../content/ui";
 import { requestLocale } from "../../lib/request-locale";
 import { getPricingPage } from "../../sanity/content";
@@ -26,7 +25,8 @@ export const CARD_LINES = 6;
  * Rendered in two places: under the homepage pricing section's h2, and under
  * the /packages page's h1. The package name's heading level is therefore a prop,
  * so that neither surface skips a level in its outline. Two values only; a
- * free string would let a caller do exactly that.
+ * free string would let a caller do exactly that. No card has a button: each
+ * surface has one of its own under the row (Shivanshu, 2026-12-19).
  *
  * Content is the pricing document in Sanity, from the package deck that is
  * the source for every package, device count and price (Shivanshu,
@@ -35,19 +35,16 @@ export const CARD_LINES = 6;
  */
 export async function PricingTiers({
   headingLevel,
-  home = false,
+  prices = false,
 }: {
   headingLevel: "h2" | "h3";
   /**
-   * The homepage's cards: no button, since it had eight site-visit buttons
-   * (2026-12-12); no price, which only /packages' cards show; and their text
-   * at the start, as every section there sets it, where /packages keeps them
-   * centred (Shivanshu, 2026-12-19, checklist 146 and 147). The section's own
-   * button goes to /packages.
+   * Each package's starting price on its card: /packages only, never the
+   * homepage (Shivanshu, 2026-12-19, checklist 147).
    */
-  home?: boolean;
+  prices?: boolean;
 }) {
-  const [{ tiers, tierCta, includes, priceLabel }, locale] = await Promise.all([
+  const [{ tiers, includes, priceLabel }, locale] = await Promise.all([
     getPricingPage(),
     requestLocale(),
   ]);
@@ -55,7 +52,7 @@ export async function PricingTiers({
   const Heading = headingLevel;
 
   return (
-    <ul className={home ? `${styles.tiers} ${styles.home}` : styles.tiers}>
+    <ul className={styles.tiers}>
       {tiers.map((tier) => (
         // data-ground on the two dark cards only, brown-950 and the standards
         // ground, where the default brown-900 cursor dot is invisible. See globals.scss. It
@@ -71,21 +68,11 @@ export async function PricingTiers({
           <Heading className={styles.tierName}>{tier.name}</Heading>
           <p className={styles.tierTagline}>{tier.tagline}</p>
           <p className={styles.tierDescription}>{tier.description}</p>
-          {!home && (
+          {prices && (
             <p className={styles.price}>
               <span className={styles.priceLabel}>{priceLabel}</span>{" "}
               <span className={styles.priceAmount}>{formatPrice(tier.price)}</span>
             </p>
-          )}
-
-          {!home && (
-            <div className={styles.tierCta}>
-              {/* Every package goes to the same form: the enquiry is the only
-                  conversion event on the site, and a package is not a checkout. */}
-              <Button href="/contact" variant={tier.ctaVariant}>
-                {tierCta}
-              </Button>
-            </div>
           )}
 
           <p className={styles.includesLabel}>

@@ -19,8 +19,15 @@ import { expect, test, type Locator, type Page } from "./fixtures";
  *
  * On failure the full violations are attached to the report, and the message
  * lists each rule with the elements it flagged.
+ *
+ * `cycle` is for a scan of something that never settles: the name its
+ * animations share ("works-"), left out of the wait below. Everything else on
+ * the page is still waited for.
  */
-export async function expectAccessible(page: Page, options: { include?: string } = {}) {
+export async function expectAccessible(
+  page: Page,
+  options: { include?: string; cycle?: string } = {},
+) {
   // Scan the settled state, not a frame of a transition. axe reads computed
   // colours at one instant, so a label caught half way through its light-to-
   // dark swap is measured as the blend: on 2026-09-27 the back-to-top label
@@ -34,7 +41,7 @@ export async function expectAccessible(page: Page, options: { include?: string }
     .poll(
       () =>
         page.evaluate(
-          () =>
+          (cycle) =>
             document
               .getAnimations()
               .filter(
@@ -43,8 +50,10 @@ export async function expectAccessible(page: Page, options: { include?: string }
                   (a instanceof CSSTransition ||
                     (a instanceof CSSAnimation &&
                       a.timeline instanceof DocumentTimeline &&
-                      Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))),
+                      Number.isFinite(Number(a.effect?.getComputedTiming().endTime)) &&
+                      !(cycle && a.animationName.includes(cycle)))),
               ).length,
+          options.cycle,
         ),
       {
         message: "CSS transitions or animations still running before the axe scan",
@@ -225,6 +234,39 @@ export async function withConsentDecided(page: Page) {
 }
 
 /**
+ * The questions' way on to /faq, as a solution's page, About and Contact share
+ * it (Shivanshu, 2026-12-19): the site's own button, after the answers. From lg
+ * it stands at the section's foot, level with the last answer's, on the title's
+ * side; below lg it follows the answers.
+ */
+export async function expectFaqButton(button: Locator, page: Page) {
+  // The solid button's brown-950, its words not underlined.
+  await expect(button).toHaveCSS("background-color", "rgb(10, 8, 7)");
+  await expect(button).toHaveCSS("text-decoration-line", "none");
+  const { side, last, foot, after } = await button.evaluate((el) => {
+    const section = el.closest("section")!;
+    const self = el.getBoundingClientRect();
+    const title = section.querySelector("h2")!.getBoundingClientRect();
+    const answers = [...section.querySelectorAll("details")];
+    const end = answers.at(-1)!;
+    const rtl = document.documentElement.dir === "rtl";
+    return {
+      side: rtl ? title.right - self.right : self.left - title.left,
+      last: end.getBoundingClientRect().bottom,
+      foot: self,
+      after: Boolean(end.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  });
+  expect(after, "the button comes after the answers").toBe(true);
+  expect(Math.abs(side), "on the title's side").toBeLessThanOrEqual(1);
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    expect(Math.abs(foot.bottom - last), "level with the last answer").toBeLessThanOrEqual(2);
+  } else {
+    expect(foot.top, "under the last answer").toBeGreaterThan(last);
+  }
+}
+
+/**
  * WCAG's contrast ratio between two sRGB colours given as 0 to 255 channels,
  * for what axe does not measure: an icon, or a state only a pointer brings.
  */
@@ -241,3 +283,136 @@ export function contrast(a: number[], b: number[]) {
 
 /** A computed colour's channels, alpha last when it has one. */
 export const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+
+/**
+ * The contrast of words set on a picture, which axe cannot see through. Hides
+ * the words and whatever is fixed or sticky over them, and returns a reading to
+ * take as often as the picture moves: each line of each of `texts` in `box`, its
+ * ink at its own opacity over the mean of the pixels under it.
+ *
+ * Under the words, not across the element. A line's box runs the full width of
+ * its card, and averaged over all of that a name on a light corner read 4.57:1
+ * where the pixels under its letters gave 3.74 (2026-12-19).
+ */
+export async function wordsOnPicture(page: Page, box: Locator, texts: string) {
+  await box.scrollIntoViewIfNeeded();
+  const lines = await box.evaluate((el, texts) => {
+    const origin = el.getBoundingClientRect();
+    return Array.from(el.querySelectorAll<HTMLElement>(texts), (text) => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const style = getComputedStyle(text);
+      const ink = style.color.match(/[\d.]+/g)!.map(Number);
+      let opacity = 1;
+      for (let at: Element | null = text; at && at !== el.parentElement; at = at.parentElement)
+        opacity *= Number(getComputedStyle(at).opacity);
+      const size = parseFloat(style.fontSize);
+      const large = size >= 24 || (Number(style.fontWeight) >= 700 && size >= 18.66);
+      return Array.from(range.getClientRects(), (r) => ({
+        text: text.textContent!.trim().slice(0, 30),
+        x: r.x - origin.x,
+        y: r.y - origin.y,
+        width: r.width,
+        height: r.height,
+        ink: ink.slice(0, 3),
+        // A colour with an alpha of its own is as faint as an opacity.
+        opacity: opacity * (ink[3] ?? 1),
+        floor: large ? 3 : 4.5,
+      }));
+    }).flat();
+  }, texts);
+  expect(lines.length, `nothing to read in ${texts}`).toBeGreaterThan(0);
+
+  await box.evaluate((el, texts) => {
+    for (const other of document.querySelectorAll<HTMLElement>("body *"))
+      if (!el.contains(other) && /fixed|sticky/.test(getComputedStyle(other).position))
+        for (const part of [other, ...other.querySelectorAll<HTMLElement>("*")])
+          if (!part.contains(el)) part.style.visibility = "hidden";
+    for (const text of el.querySelectorAll<HTMLElement>(texts)) text.style.visibility = "hidden";
+  }, texts);
+
+  return async () => {
+    const png = await page.screenshot({ clip: (await box.boundingBox())!, scale: "css" });
+    const grounds = await page.evaluate(
+      async ({ b64, lines }) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext("2d", { willReadFrequently: true })!;
+        context.drawImage(bitmap, 0, 0);
+        return lines.map(({ x, y, width, height }) => {
+          const { data } = context.getImageData(x, y, Math.ceil(width), Math.ceil(height));
+          const sum = [0, 0, 0];
+          for (let i = 0; i < data.length; i += 4)
+            for (let k = 0; k < 3; k++) sum[k]! += data[i + k]!;
+          // Off the screenshot's edge the canvas is clear, and a clear pixel
+          // would read as black and pass.
+          const clear = data.some((v, i) => i % 4 === 3 && v !== 255);
+          return clear ? null : sum.map((v) => v / (data.length / 4));
+        });
+      },
+      { b64: png.toString("base64"), lines },
+    );
+    return lines.map(({ text, ink, opacity, floor }, i) => {
+      const ground = grounds[i];
+      if (!ground) throw new Error(`"${text}" is not wholly on screen`);
+      const seen = ink.map((v, k) => v * opacity + ground[k]! * (1 - opacity));
+      return { text, floor, ratio: contrast(seen, ground) };
+    });
+  };
+}
+
+/** Fails on each line a reading finds under its floor, and says which. */
+export function expectLegible(reading: { text: string; floor: number; ratio: number }[], at = "") {
+  for (const { text, floor, ratio } of reading) {
+    expect
+      .soft(ratio, `"${text}" at ${ratio.toFixed(2)}:1${at && `, ${at}`}`)
+      .toBeGreaterThanOrEqual(floor);
+  }
+}
+
+/**
+ * The Elevate package card, on the homepage and on /packages: every line
+ * against the standards section's picture under it (Shivanshu, 2026-12-15), at
+ * rest and, with a mouse, through the turns its ground makes under one
+ * (2026-12-19). Its two sheets come round together every 234s, so the readings
+ * are spread over all of that.
+ */
+export async function expectElevateLegible(page: Page, mouse: boolean) {
+  const card = page.locator('[data-tone="image"]');
+  await card.scrollIntoViewIfNeeded();
+  // Painted, not only named: the brown under it would pass on its own.
+  await card.evaluate(async (el) => {
+    const image = new Image();
+    image.src = getComputedStyle(el).backgroundImage.match(/url\("(.+?)"\)/)![1]!;
+    await image.decode();
+  });
+  const read = await wordsOnPicture(
+    page,
+    card,
+    ":scope > :is(h2, h3), :scope > p > span, :scope > p:not(:has(span)), :scope > ul > li",
+  );
+  const rest = await read();
+  expect(rest.length).toBeGreaterThan(8);
+  expectLegible(rest, "at rest");
+  if (!mouse) return;
+
+  await card.hover();
+  await expect
+    .poll(() => card.evaluate((el) => getComputedStyle(el, "::before").opacity))
+    .toBe("1");
+  for (let turn = 0; turn < 234_000; turn += 13_000) {
+    const turned = await card.evaluate((el, turn) => {
+      const sheets = el
+        .getAnimations({ subtree: true })
+        .filter((a) => /tier-turn/.test((a as CSSAnimation).animationName));
+      for (const sheet of sheets) {
+        sheet.pause();
+        sheet.currentTime = turn;
+      }
+      return sheets.length;
+    }, turn);
+    expect(turned).toBe(2);
+    expectLegible(await read(), `${turn / 1000}s into its turn`);
+  }
+}

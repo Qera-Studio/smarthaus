@@ -46,13 +46,21 @@ describe("the pricing page", () => {
     ]);
   });
 
-  it("keeps each card's site-visit button and its centred text", async () => {
+  // Shivanshu, 2026-12-19: each card had its own until then.
+  it("has one button for the four packages, after their row, and none on a card", async () => {
     await renderServer(<PricingPage />);
     const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
-    for (const card of cards)
-      expect(within(card).getByRole("link")).toHaveAttribute("href", "/contact");
-    const list = cards[0]!.parentElement!;
-    expect(list.className).not.toMatch(/\bhome\b/);
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(within(card).queryByRole("link")).toBeNull();
+      expect(within(card).queryByRole("button")).toBeNull();
+    }
+    const after = cards[0]!.parentElement!.nextElementSibling as HTMLElement;
+    const button = within(after).getByRole("link");
+    expect(button).toHaveTextContent(PRICING_PAGE.tierCta);
+    expect(button).toHaveAttribute("href", "/contact");
+    // The row's, and the closing band's at the foot of the page.
+    expect(screen.getAllByRole("link", { name: "Book a site visit" })).toHaveLength(2);
   });
 
   it("says the price is a starting point, fixed after a site survey", async () => {

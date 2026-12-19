@@ -313,15 +313,61 @@ describe("SolutionPage", () => {
       }
     });
 
-    it("grows a dark box over each card and a linen one over each feature, the cursor's dot turning with them", async () => {
+    // Shivanshu, 2026-12-19: the box that grew over the cards is gone, and the
+    // cursor's dot no longer turns with it.
+    it("turns no ground over under a pointer, on a card or a feature", async () => {
       await render();
-      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
-        expect(card).toHaveAttribute("data-ground", "dark-on-hover");
-      }
       const features = section(CAMERAS.features.heading).querySelectorAll("h3");
       expect(features).toHaveLength(9);
-      for (const title of features) {
-        expect(title.parentElement!.parentElement).toHaveAttribute("data-ground", "light-on-hover");
+      for (const card of [
+        ...within(section(PROCESS.heading)).getAllByRole("listitem"),
+        ...Array.from(features, (title) => title.parentElement!.parentElement!),
+      ]) {
+        expect(card).not.toHaveAttribute("data-ground");
+      }
+    });
+
+    it("keeps each title's place with its own words, read once", async () => {
+      await render();
+      for (const title of within(section(PROCESS.heading)).getAllByRole("heading", { level: 3 })) {
+        expect(title).toHaveAttribute("data-title", title.textContent);
+      }
+    });
+
+    // Split so it can fade in letter by letter: whole once for a screen
+    // reader, and the letters hidden from it.
+    it("says each line once, and draws it a letter at a time", async () => {
+      await render();
+      const cards = within(section(PROCESS.heading)).getAllByRole("listitem");
+      PROCESS.steps.forEach(({ text }, index) => {
+        const line = cards[index]!.querySelector("h3 + p")!;
+        const [read, drawn] = line.children;
+        expect(line.children).toHaveLength(2);
+        expect(read).toHaveClass("visually-hidden");
+        expect(read!.textContent).toBe(text);
+        expect(read).not.toHaveAttribute("aria-hidden");
+        expect(drawn).toHaveAttribute("aria-hidden", "true");
+        expect(drawn!.textContent).toBe(text);
+        expect(Array.from(drawn!.children, (letter) => letter.textContent)).toEqual([...text]);
+      });
+    });
+
+    it("draws an Arabic line a word at a time, since its letters join", async () => {
+      const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
+      lang.mockResolvedValue("ar");
+      try {
+        await render();
+        const lines = document.querySelectorAll("ol h3 + p");
+        expect(lines).toHaveLength(PROCESS_STEP_COUNT);
+        for (const line of lines) {
+          const [read, drawn] = line.children;
+          const words = Array.from(drawn!.children, (word) => word.textContent);
+          expect(words).toEqual(read!.textContent!.split(" "));
+          expect(words.length).toBeGreaterThan(5);
+          expect(drawn!.textContent).toBe(read!.textContent);
+        }
+      } finally {
+        lang.mockResolvedValue("en");
       }
     });
 
@@ -420,16 +466,16 @@ describe("SolutionPage", () => {
       expect(new Set(names)).toEqual(new Set(["solution-faq"]));
     });
 
-    // Shivanshu, 2026-12-19: the section had no way on to the FAQ page.
-    it("links on to every question, under the title, as About and Contact do", async () => {
+    // Shivanshu, 2026-12-19: the section had no way on to the FAQ page, then
+    // an underlined link where every other action is a button.
+    it("ends on a button to every question, after the answers, as About and Contact do", async () => {
       await render();
-      const link = within(section(CAMERAS.faqHeading)).getByRole("link", { name: "All questions" });
+      const faqs = section(CAMERAS.faqHeading);
+      const link = within(faqs).getByRole("link", { name: "All questions" });
       expect(link).toHaveAttribute("href", "/faq");
-      const heading = screen.getByRole("heading", { name: CAMERAS.faqHeading });
-      expect(heading.nextElementSibling).toBe(link);
-      expect(
-        link.compareDocumentPosition(section(CAMERAS.faqHeading).querySelector("details")!),
-      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(link).toHaveAttribute("data-variant", "solid");
+      const last = Array.from(faqs.querySelectorAll("details")).at(-1)!;
+      expect(last.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it("names that link in Arabic on an Arabic page", async () => {

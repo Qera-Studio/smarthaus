@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { expectAccessible, expectNoHorizontalOverflow } from "./checks";
+import { expectAccessible, expectElevateLegible, expectNoHorizontalOverflow } from "./checks";
 
 /**
  * The four packages on the homepage, from the package deck (2026-11-19).
@@ -26,9 +26,8 @@ test("keeps the homepage to one h1 and titles the section with an h2", async ({ 
   ).toBeVisible();
 });
 
-// The homepage had eight site-visit buttons (2026-12-12): the cards keep
-// theirs on /packages (e2e/pricing-page.spec.ts), and the section's one
-// button goes there.
+// The homepage had eight site-visit buttons (2026-12-12): no card has one, and
+// the section's one button goes to /packages.
 test("shows four packages with no button of their own, and one to /packages", async ({ page }) => {
   const section = pricing(page);
   await expect(section.locator("[data-tone]")).toHaveCount(4);
@@ -49,8 +48,8 @@ test("prints no price on the cards: the amounts are on /packages", async ({ page
   expect(await pricing(page).textContent()).not.toMatch(/AED|\d{2},\d{3}/);
 });
 
-// The cards read from the start, as every homepage section does; /packages
-// keeps them centred (Shivanshu, 2026-12-19, checklist 146).
+// The cards read from the start, as every homepage section does (Shivanshu,
+// 2026-12-19, checklist 146).
 test("sets every card's text at the start, its ticks beside their lines", async ({ page }) => {
   const cards = pricing(page).locator("[data-tone]");
   await expect(cards).toHaveCount(4);
@@ -109,14 +108,43 @@ test("draws the Elevate card on the standards section's ground, its words in the
     getComputedStyle(el).backgroundColor,
     getComputedStyle(el).color,
   ]);
-  expect(image).toContain("/landing/connectivity/ground-portrait.webp");
+  // Its light corner is away from the words, which start at the left.
+  expect(image).toContain("/landing/connectivity/ground-portrait-right.webp");
   expect(size).toBe("100% 100%");
   // brown-900 under it, darker than the picture anywhere, if it never loads.
   expect(ground).toBe("rgb(20, 17, 14)");
   expect(ink).toBe("rgb(240, 233, 221)");
-  expect((await page.request.get("/landing/connectivity/ground-portrait.webp")).status()).toBe(200);
+  for (const file of ["ground-portrait-right.webp", "ground-portrait.webp"]) {
+    expect((await page.request.get(`/landing/connectivity/${file}`)).status()).toBe(200);
+  }
   expect((await page.request.get("/hero/pricing/connectedPricingBg.webp")).status()).toBe(404);
 });
+
+// In Arabic the words start at the right, so the light corner is at the left.
+test("turns the Elevate card's ground round on the Arabic page", async ({ page }) => {
+  await page.goto("/ar");
+  await expect(pricing(page).locator('[data-tone="image"]')).toHaveCSS(
+    "background-image",
+    /\/ground-portrait\.webp"\)$/,
+  );
+});
+
+// The name read 3.8:1 here from the day the homepage's cards came to the
+// start until the picture was turned (2026-12-19).
+for (const path of ["/", "/ar"]) {
+  test(`holds the Elevate card's words to their contrast on its picture: ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    // The narrow width first: from its cache Chromium would keep the wide one's
+    // larger pictures, and warn that this one's preloads went unused.
+    for (const width of isMobile ? [0] : [1024, 1440]) {
+      if (width) await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      await expectElevateLegible(page, !isMobile);
+    }
+  });
+}
 
 /**
  * No horizontal scrollbar. Four columns at a fixed minimum would be the usual

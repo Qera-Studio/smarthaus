@@ -77,7 +77,7 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("1.2.0");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.2.1");
   });
 
   it("states the registered address from the one shared source", async () => {
@@ -165,9 +165,40 @@ describe("/privacy", () => {
       "24 months from last contact",
     );
     expect(valuesFor("Enquiries that become projects")[0]).toContain("7 years after completion");
-    expect(valuesFor("Server logs")[0]).toContain("up to 30 days");
     expect(document.body).toHaveTextContent("respond within 30 days of receiving it");
   });
+
+  // Cloudflare keeps two logs: Workers Logs for 7 days at most, and the zone's
+  // Security Analytics and Security Events samples for up to 31 (its docs, read
+  // 2026-12-19). One figure for both would be wrong (1.2.1, checklist 69).
+  it("gives each of the host's two logs its own period", () => {
+    expect(valuesFor("Server logs")[0]).toContain(
+      "7 days for the log of page requests; up to 31 days for the sample of requests our hosting provider keeps for security",
+    );
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain(
+      "the log of page requests for 7 days, and the sample of requests it keeps for security for up to 31 days (section 6)",
+    );
+    expect(text).not.toContain("retention schedule");
+  });
+
+  // No provider's agreement names the PDPL, and the UAE has published no list
+  // of adequate countries, so the policy may claim neither (checklist 69).
+  it("claims no transfer route the providers' terms do not give", () => {
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("none of them names the UAE’s own data protection law");
+    expect(text).not.toMatch(/adequate level of protection|contractual safeguards|routes the law/);
+  });
+
+  // The chat ships switched off, so a plain "in use" would say too much, and
+  // moving the three to "planned" would fail the gate the day it goes on
+  // (Shivanshu, 2026-12-19, checklist 96).
+  it.each(["Meta (WhatsApp Business Platform)", "Upstash", "Anthropic (Claude)"])(
+    "says %s is used only while the chat box is switched on",
+    (name) => {
+      expect(valuesFor(name)[0]).toMatch(/^Only while the chat box is switched on: [a-z]/);
+    },
+  );
 
   // 2.1.0 moves the site to Cloudflare (Shivanshu, 2026-12-13): policy 1.2.0.
   it("names Cloudflare as the host, where it answers and where it keeps its logs", async () => {

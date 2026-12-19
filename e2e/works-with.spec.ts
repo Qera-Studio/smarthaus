@@ -443,9 +443,7 @@ test.describe("works with: the dark section", () => {
 
   test("gives the page's own solution no card, and opens on the first pair", async ({ page }) => {
     await expectHydrated(page);
-    const own = SOLUTION_PAGES.cameras!.worksWith;
     await expect(section(page).locator('[data-panel="cameras"]')).toHaveCount(0);
-    await expect(section(page)).not.toContainText(own.line);
     await expect(section(page).locator("[data-shown]")).toHaveAttribute("data-panel", "smart-lock");
   });
 });
@@ -480,7 +478,13 @@ test.describe("works with: what a reader can see", () => {
     await expectHydrated(page);
     await section(page).scrollIntoViewIfNeeded();
     const include = { include: SECTION };
-    await expectAccessible(page, include);
+    // The cycle is one finite animation after another, so waiting for it to
+    // end passed only when the scan beat it to the start (2026-12-19). It runs
+    // before the scan and still after it, so the scan read it running.
+    const running = section(page).locator("[data-running]");
+    await expect(running).toBeAttached();
+    await expectAccessible(page, { ...include, cycle: "works-" });
+    await expect(running).toBeAttached();
     await section(page).getByRole("button", { name: "Pause the animation" }).click();
     await expectAccessible(page, include);
     await section(page).getByRole("button", { name: "Garage, works with Cameras" }).click();

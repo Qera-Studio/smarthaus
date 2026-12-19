@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures";
 import { PRICING_PAGE } from "../sanity/seed/pricing-page";
 import {
   expectAccessible,
+  expectElevateLegible,
   expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
@@ -63,158 +64,126 @@ test("responds 200, with one h1 and the comparison under an h2", async ({ page }
   ).toBeVisible();
 });
 
-test("shows the four packages, each reaching the enquiry form", async ({ page }) => {
-  await expect(page.locator("[data-tone]")).toHaveCount(4);
-  // Scoped to the cards: the nav and the closing prompt say the same words.
-  const ctas = page.locator("[data-tone]").getByRole("link", { name: "Book a site visit" });
-  await expect(ctas).toHaveCount(4);
-  for (const cta of await ctas.all()) await expect(cta).toHaveAttribute("href", "/contact");
+// Shivanshu, 2026-12-19: no button on a card, and one under the row for the
+// four. Every package goes to the same form.
+test("shows the four packages with no button of their own, and one under them", async ({
+  page,
+}) => {
+  const cards = page.locator("[data-tone]");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.getByRole("link")).toHaveCount(0);
+  await expect(cards.getByRole("button")).toHaveCount(0);
+
+  const row = page.locator("ul").filter({ has: page.locator("> [data-tone]") });
+  const button = page.locator("main ul:has(> [data-tone]) + div").getByRole("link");
+  await expect(button).toHaveCount(1);
+  await expect(button).toHaveText("Book a site visit");
+  await expect(button).toHaveAttribute("href", "/contact");
+  const [list, visit] = [(await row.boundingBox())!, (await button.boundingBox())!];
+  expect(visit.y).toBeGreaterThan(list.y + list.height);
+  // In the middle of the row, as the homepage's is under its cards.
+  expect(Math.abs(visit.x + visit.width / 2 - (list.x + list.width / 2))).toBeLessThanOrEqual(1);
+  await button.click();
+  await expect(page).toHaveURL("/contact");
 });
 
-// Moved from the homepage's spec on 2026-12-12, when the homepage's cards
-// lost their buttons: only this page's cards carry them now.
 /**
  * The subgrid is what makes the set read as one comparison rather than four
- * cards: without it each card stacks independently and the buttons land at
- * four different heights.
+ * cards: without it each card stacks independently, and its name, its price
+ * and its list land at four different heights.
  */
-test("lines the four buttons up on one row", async ({ page }) => {
+test("lines each part of the four cards up on one row", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const ctas = page.locator("[data-tone]").getByRole("link", { name: "Book a site visit" });
-  await ctas.first().scrollIntoViewIfNeeded();
-
-  const tops = await ctas.evaluateAll((els) =>
-    els.map((e) => Math.round(e.getBoundingClientRect().top)),
-  );
-
-  expect(tops).toHaveLength(4);
-  expect(new Set(tops).size).toBe(1);
-});
-
-/**
- * The Elevate card's CTA is the solid band. Its hover swipes: the band
- * empties and the ground runs back in from the start edge in 300ms
- * (Shivanshu, 2026-11-04), ending as it began.
- */
-test("swipes the Elevate card's CTA on hover, ending as it began", async ({ page, isMobile }) => {
-  test.skip(isMobile, "hover is a mouse concern");
-  const cta = page.locator('[data-tone="image"]').getByRole("link", { name: "Book a site visit" });
-  await cta.scrollIntoViewIfNeeded();
-  const BROWN_950 = "rgb(10, 8, 7)";
-  expect(await cta.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(BROWN_950);
-  const ink = await cta.evaluate((el) => getComputedStyle(el).color);
-
-  await cta.hover();
-  const swipe = await cta.evaluate((el) => {
-    const [animation] = el.getAnimations();
-    animation!.pause();
-    const name = (animation as CSSAnimation).animationName;
-    const duration = animation!.effect!.getComputedTiming().duration;
-    animation!.currentTime = 0;
-    const from = getComputedStyle(el).backgroundSize;
-    animation!.finish();
-    return { name, duration, from };
-  });
-  expect(swipe.name).toMatch(/button-swipe$/);
-  expect(swipe.duration).toBe(300);
-  expect(swipe.from).toBe("0% 100%");
-
-  await expect.poll(() => cta.evaluate((el) => getComputedStyle(el).color)).toBe(ink);
-  await expectAccessible(page);
-});
-/**
- * Elevate's ground is the standards section's picture (Shivanshu,
- * 2026-12-15), which axe cannot see through. Each line of the card is
- * measured against the picture under it, as painted: the card's copy hidden,
- * the screenshot's mean colour under each line's box, and the line's ink laid
- * over it at its own opacity, as the browser blends, in sRGB. 4.5:1, or 3:1
- * for large text.
- */
-test("holds the Elevate card's copy to its contrast on the standards ground", async ({ page }) => {
-  const card = page.locator('[data-tone="image"]');
-  await card.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => card.evaluate((el) => getComputedStyle(el).backgroundImage))
-    .toContain("ground-portrait.webp");
-  const scale = await page.evaluate(() => devicePixelRatio);
-  const lines = await card.evaluate((el) => {
-    const origin = el.getBoundingClientRect();
-    const texts = el.querySelectorAll<HTMLElement>(
-      ":scope > h2, :scope > h3, :scope > p > span, :scope > p:not(:has(span)), :scope > ul > li",
+  const parts = await page
+    .locator("[data-tone]")
+    .evaluateAll((cards) =>
+      cards.map((card) =>
+        Array.from(card.children, (part) => Math.round(part.getBoundingClientRect().top)),
+      ),
     );
-    return Array.from(texts, (text) => {
-      const r = text.getBoundingClientRect();
-      const style = getComputedStyle(text);
-      let opacity = 1;
-      for (let at: Element | null = text; at && at !== el.parentElement; at = at.parentElement)
-        opacity *= Number(getComputedStyle(at).opacity);
-      const size = parseFloat(style.fontSize);
-      const bold = Number(style.fontWeight) >= 700;
+  expect(parts).toHaveLength(4);
+  // Name, tagline, home, price, label, list, and the count of the rest.
+  expect(parts[0]).toHaveLength(7);
+  for (const card of parts) expect(card).toEqual(parts[0]);
+});
+
+// At the list's own gap it read as one more line of it (Shivanshu, 2026-12-19).
+test("stands the count of the rest clear of the list", async ({ page }) => {
+  for (const card of await page.locator("[data-tone]").all()) {
+    const { between, under } = await card.evaluate((el) => {
+      const items = [...el.querySelectorAll("li")].map((li) => li.getBoundingClientRect());
       return {
-        text: text.textContent!.slice(0, 30),
-        x: r.x - origin.x,
-        y: r.y - origin.y,
-        w: r.width,
-        h: r.height,
-        ink: style.color.match(/\d+/g)!.slice(0, 3).map(Number),
-        opacity,
-        large: size >= 24 || (bold && size >= 18.66),
+        between: items[1]!.top - items[0]!.bottom,
+        under: el.lastElementChild!.getBoundingClientRect().top - items.at(-1)!.bottom,
       };
     });
-  });
-  expect(lines.length).toBeGreaterThan(8);
-  await card.evaluate((el) => {
-    for (const child of el.children) (child as HTMLElement).style.visibility = "hidden";
-  });
-  const box = (await card.boundingBox())!;
-  const png = await page.screenshot({ clip: box, scale: "device" });
-  const grounds = await page.evaluate(
-    async ({ b64, regions }) => {
-      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-      const context = canvas.getContext("2d")!;
-      context.drawImage(bitmap, 0, 0);
-      const { data, width } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-      return regions.map(({ x0, y0, x1, y1 }) => {
-        const sum = [0, 0, 0];
-        let n = 0;
-        for (let y = Math.max(0, Math.floor(y0)); y < Math.min(bitmap.height, y1); y++) {
-          for (let x = Math.max(0, Math.floor(x0)); x < Math.min(width, x1); x++) {
-            const i = (y * width + x) * 4;
-            for (let k = 0; k < 3; k++) sum[k]! += data[i + k]!;
-            n++;
-          }
-        }
-        return sum.map((v) => v / n);
-      });
-    },
-    {
-      b64: png.toString("base64"),
-      regions: lines.map(({ x, y, w, h }) => ({
-        x0: x * scale,
-        y0: y * scale,
-        x1: (x + w) * scale,
-        y1: (y + h) * scale,
-      })),
-    },
-  );
-  const luminance = (rgb: number[]) => {
-    const [r, g, b] = rgb.map((v) => {
-      const c = v / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-  };
-  for (const [i, line] of lines.entries()) {
-    const ground = grounds[i]!;
-    const ink = line.ink.map((v, k) => v * line.opacity + ground[k]! * (1 - line.opacity));
-    const [light, dark] = [luminance(ink), luminance(ground)].sort((a, b) => b - a);
-    const ratio = (light! + 0.05) / (dark! + 0.05);
-    expect
-      .soft(ratio, `"${line.text}" at ${ratio.toFixed(2)}:1`)
-      .toBeGreaterThanOrEqual(line.large ? 3 : 4.5);
+    expect(under).toBeGreaterThanOrEqual(between * 2.5);
   }
+});
+
+// axe cannot see through a picture, and averaging each line's whole box hid a
+// name at 3.8:1 until the text came to the start (Shivanshu, 2026-12-19).
+for (const path of ["/packages", "/ar/packages"]) {
+  test(`holds the Elevate card's words to their contrast on its picture: ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    // The narrowest four across at 1024, then 1440, and a phone's own width.
+    for (const width of isMobile ? [0] : [1024, 1440]) {
+      if (width) await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      await expectElevateLegible(page, !isMobile);
+    }
+  });
+}
+
+// Shivanshu, 2026-12-19: the gradient moves while a mouse is on the card.
+test.describe("the Elevate card's ground", () => {
+  const sheets = (page: import("@playwright/test").Page) =>
+    page.locator('[data-tone="image"]').evaluate((el) =>
+      ["::before", "::after"].map((sheet) => {
+        const { opacity, animationPlayState } = getComputedStyle(el, sheet);
+        return `${opacity} ${animationPlayState}`;
+      }),
+    );
+  const still = ["0 paused", "0 paused"];
+
+  test("turns under a mouse, and fades back to the picture when it leaves", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "hover is a mouse concern");
+    expect(await sheets(page)).toEqual(still);
+    await page.locator('[data-tone="image"]').hover();
+    await expect.poll(() => sheets(page)).toEqual(["1 running", "1 running"]);
+    await page.mouse.move(0, 0);
+    await expect.poll(() => sheets(page)).toEqual(still);
+  });
+
+  test("never moves under reduced motion", async ({ page, isMobile }) => {
+    test.skip(isMobile, "hover is a mouse concern");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator('[data-tone="image"]').hover();
+    await page.waitForTimeout(600);
+    expect(await sheets(page)).toEqual(still);
+  });
+
+  test("never moves on a touch screen", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a touch screen's");
+    await page.locator('[data-tone="image"]').tap({ position: { x: 10, y: 10 } });
+    await page.waitForTimeout(600);
+    expect(await sheets(page)).toEqual(still);
+  });
+
+  // The sheets are wider than the card: they must not reach past it.
+  test("keeps its sheets inside the card, under its words", async ({ page }) => {
+    const card = page.locator('[data-tone="image"]');
+    await expect(card).toHaveCSS("overflow", "clip");
+    await expect(card).toHaveCSS("isolation", "isolate");
+    expect(await card.evaluate((el) => getComputedStyle(el, "::before").zIndex)).toBe("-1");
+    expect(await card.evaluate((el) => getComputedStyle(el, "::after").pointerEvents)).toBe("none");
+    await expectNoHorizontalOverflow(page);
+  });
 });
 
 /**
@@ -238,27 +207,33 @@ test("prints each package's starting price on its card", async ({ page }) => {
   );
 });
 
-// Centred here, the one exception to the start (Shivanshu, 2026-12-15); the
-// homepage's cards start (2026-12-19, e2e/pricing.spec.ts).
-test("centres every card's lines", async ({ page }) => {
-  for (const card of await page.locator("[data-tone]").all()) {
-    const offsets = await card.evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      const middle = box.left + box.width / 2;
-      return Array.from(
-        el.querySelectorAll(":scope > h2, :scope > p, :scope > ul > li"),
-        (text) => {
-          const range = document.createRange();
-          range.selectNodeContents(text);
-          const r = range.getBoundingClientRect();
-          return Math.abs(r.left + r.width / 2 - middle);
-        },
-      );
-    });
-    // A tick sits before each list line, so those are off centre by half of it.
-    for (const offset of offsets) expect(offset).toBeLessThan(12);
-  }
-});
+// Centred until 2026-12-19 (Shivanshu), as the homepage's were.
+for (const path of ["/packages", "/ar/packages"]) {
+  test(`sets every card's lines at the start: ${path}`, async ({ page }) => {
+    await page.goto(path);
+    for (const card of await page.locator("[data-tone]").all()) {
+      const { pad, starts } = await card.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const rtl = document.documentElement.dir === "rtl";
+        const from = (r: DOMRect) => (rtl ? box.right - r.right : r.left - box.left);
+        return {
+          pad: parseFloat(getComputedStyle(el).paddingInlineStart) + 1,
+          starts: Array.from(el.querySelectorAll(":scope > :is(h2, p), li"), (text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return { tick: text.matches("li"), from: from(range.getBoundingClientRect()) };
+          }),
+        };
+      });
+      expect(starts.length).toBeGreaterThan(10);
+      // A list line stands after its tick; everything else on the padding.
+      for (const { tick, from } of starts) {
+        if (tick) expect(from - pad).toBeLessThan(32);
+        else expect(Math.abs(from - pad)).toBeLessThan(3);
+      }
+    }
+  });
+}
 
 test("opens every section on load", async ({ page }) => {
   const sections = comparison(page).locator("details:not(details details)");

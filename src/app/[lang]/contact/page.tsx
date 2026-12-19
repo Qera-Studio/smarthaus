@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ui } from "../../../content/ui";
 import { whatsappLink } from "../../../lib/contact";
 import { formatHours } from "../../../lib/hours";
-import { LocaleLink } from "../../../components/LocaleLink/LocaleLink";
+import { Button } from "../../../components/Button";
 import { ContactForm } from "./ContactForm";
 import styles from "./page.module.scss";
 import { FaqSchema } from "../../../components/Faq";
@@ -164,14 +164,9 @@ export default async function ContactPage() {
         </section>
 
         <section className={styles.section} aria-labelledby="faqs">
-          <div className={styles.sectionHead}>
-            <h2 className={styles.sectionTitle} id="faqs">
-              {page.faqHeading}
-            </h2>
-            <LocaleLink className={styles.textLink} href="/faq">
-              {t.allQuestions}
-            </LocaleLink>
-          </div>
+          <h2 className={styles.sectionTitle} id="faqs">
+            {page.faqHeading}
+          </h2>
           <div className={styles.faqs}>
             {page.faqs.map(({ question: q, answer: a }) => (
               // Native details/summary: keyboard operable and open without JS for
@@ -185,6 +180,9 @@ export default async function ContactPage() {
                 <p className={styles.faqAnswer}>{a}</p>
               </details>
             ))}
+          </div>
+          <div className={styles.faqsFoot}>
+            <Button href="/faq">{t.allQuestions}</Button>
           </div>
         </section>
       </div>

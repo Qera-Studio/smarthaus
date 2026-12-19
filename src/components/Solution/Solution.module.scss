@@ -5,14 +5,9 @@
 // edge; everything under it sits in the page's column, 48px in on a desktop
 // as the design's grid is.
 
-// The reach of the box that grows from a card's centre under a pointer
-// (.feature::before, .step::before). Registered so it interpolates; @property
-// is not allowed in a layer.
-@property --solution-box {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
+// How much larger a process card's title stands while its line is hidden:
+// 20px drawn 32.
+$title-rest: 1.6;
 
 // Each moving part of a process drawing (see "The drawings' motion"): the
 // loop, paused until a pointer arrives, and the run of $runs, added only while
@@ -236,12 +231,8 @@
     }
   }
 
-  // The icon at the top, the title and its line pinned to the foot. A
-  // stacking context of its own, so the box that grows under a pointer
-  // (::before, below) paints over its ground and under its words.
+  // The icon at the top, the title and its line pinned to the foot.
   .feature {
-    position: relative;
-    isolation: isolate;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -347,11 +338,8 @@
     }
   }
 
-  // Its own stacking context, as a feature's box is, for the box that grows
-  // under a pointer. Focusable, so a keyboard shows its line too.
+  // Focusable, so a keyboard shows its line too (under a pointer, below).
   .step {
-    position: relative;
-    isolation: isolate;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -389,8 +377,6 @@
     }
   }
 
-  // 24px over 16px, the features' sizes a step up: these cards are three
-  // across where those are five.
   .stepTitle {
     @include heading(card);
   }
@@ -405,89 +391,101 @@
 
   // --- Under a pointer ---------------------------------------------------------
   //
-  // A box grows from a card's centre and covers it (Shivanshu, 2026-12-19, in
-  // place of the colours turning over, which passed through grey and pink on
-  // the way): a square from nothing, square until it meets the card's nearer
-  // edges, then on to the farther ones, quick at first and settling. On the
-  // features' black it is linen with brown-900 words, 15.6:1; on a process
-  // card brown-900 with brown-100 words, 15.6:1, and the drawing turns with
-  // it, its ground dark and its ink light, the bronze kept by turning the hue
-  // back round. The words and the drawing change at once, and only once the
-  // box has reached them, so nothing is ever light on light or dark on dark
-  // (e2e/solutions.spec.ts measures it, a frame at a time). The cursor dot
-  // turns with the box (data-ground, globals.scss). Only where a pointer
-  // hovers, or a keyboard is on a process card: a tap would leave a card
-  // covered.
+  // A process card at rest shows its drawing and, at its foot, its title,
+  // $title-rest times its size. Under a pointer the title glides up and comes
+  // down to its own size, and the step's line fades in below it, a letter at a
+  // time (Shivanshu, 2026-12-19, in place of a box that grew over the card).
   //
-  // A process step's line shows only then (Shivanshu, 2026-12-19). Its place
-  // is kept, so nothing moves; on a touch screen it always shows.
+  // The layout is the card with its line shown, and never changes: the title
+  // is moved to the foot by transforms, so nothing shifts. .stepRise is as
+  // tall as the title and its line together, so down by all of itself, with
+  // the title up by all of its own, puts the title's foot on the card's,
+  // however many lines either runs to. The title's own place is kept by a
+  // copy of it, drawn by ::before and seen by no one.
+  //
+  // Only where a pointer hovers, or a keyboard is on the card, and never under
+  // reduced motion: there, and on a touch screen, the title and its line
+  // simply stand.
 
-  @media (hover: hover) {
-    .feature::before,
-    .step::before {
-      content: "";
+  .stepWords {
+    position: relative;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .stepTitle::before {
+      content: attr(data-title);
+      display: block;
+      max-inline-size: calc(100% / #{$title-rest});
+      visibility: hidden;
+    }
+
+    .stepRise {
       position: absolute;
       inset: 0;
-      z-index: -1;
-      // Square: the same reach from the centre on both axes, each side's
-      // inset never under nothing.
-      clip-path: inset(max(0px, 50% - var(--solution-box)));
-      transition-property: --solution-box;
-      transition-duration: var(--duration-fast);
-      transition-timing-function: var(--ease-out);
+      translate: 0 100%;
       pointer-events: none;
+
+      > span {
+        display: block;
+        max-inline-size: calc(100% / #{$title-rest});
+        transform-origin: calc(50% - 50% * var(--inline-sign)) 100%;
+        translate: 0 -100%;
+        scale: #{$title-rest};
+      }
     }
 
-    .feature::before {
-      background-color: var(--brown-100);
+    // Both by one clock, so together they are one straight glide. Back a
+    // moment after the pointer leaves, once the line has gone from under it.
+    .stepRise,
+    .stepRise > span {
+      transition-property: translate, scale;
+      transition-duration: var(--duration-slower);
+      transition-timing-function: var(--ease-out);
+      transition-delay: var(--duration-instant);
     }
 
-    .step::before {
-      background-color: var(--brown-900);
+    .step:is(:hover, :focus-visible) .stepRise,
+    .step:is(:hover, :focus-visible) .stepRise > span {
+      translate: 0 0;
+      scale: 1;
+      transition-delay: 0s;
     }
 
-    .feature:hover::before,
-    .step:is(:hover, :focus-visible)::before {
-      // Past the farthest edge of any card, a phone's process card included.
-      --solution-box: 20rem;
+    // A letter's turn is its place in the line, its ones and its tens, up to
+    // two hundred. Arabic's letters join, so there a word is one turn.
+    .stepLetters {
+      --turn: 5ms;
 
-      transition-duration: var(--duration-slow);
+      &:lang(ar) {
+        --turn: 35ms;
+      }
+
+      > span {
+        opacity: 0;
+        transition-property: opacity;
+        transition-duration: var(--duration-fast);
+      }
+
+      @for $one from 1 through 9 {
+        > :nth-child(10n + #{$one}) {
+          --ones: #{$one};
+        }
+      }
+
+      @for $ten from 1 through 20 {
+        > :nth-child(n + #{$ten * 10}) {
+          --tens: #{$ten};
+        }
+      }
     }
 
-    // Back at once as the box leaves; across once it has arrived.
-    .feature,
-    .step,
-    .stepText,
-    .drawing {
-      transition-property: color, filter;
-      transition-duration: 0s;
-    }
-
-    .feature:hover {
-      color: var(--brown-900);
-      transition-delay: 60ms;
-    }
-
-    .step:is(:hover, :focus-visible),
-    .step:is(:hover, :focus-visible) .stepText {
-      color: var(--brown-100);
-      transition-delay: 120ms;
-    }
-
-    .step:is(:hover, :focus-visible) .drawing {
-      filter: invert(1) hue-rotate(180deg);
-      transition-delay: 120ms;
-    }
-
-    .stepText {
-      opacity: 0;
-      transition-property: color, opacity;
-      transition-duration: 0s, var(--duration-fast);
-    }
-
-    .step:is(:hover, :focus-visible) .stepText {
+    // Once the title is nearly home, so a letter never shows through it.
+    .step:is(:hover, :focus-visible) .stepLetters > span {
       opacity: 1;
-      transition-duration: 0s, var(--duration-normal);
+      transition-duration: var(--duration-normal);
+      transition-delay: calc(
+        var(--duration-normal) + (var(--tens, 0) * 10 + var(--ones, 0)) * var(--turn)
+      );
     }
   }
 
@@ -738,27 +736,24 @@
     @include heading(section);
   }
 
-  // The title, and under it the way on to every question (About's pattern).
-  .patternHead {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $space-6;
-  }
-
-  .textLink {
-    font-size: var(--font-size-sm);
-    font-weight: $font-weight-semibold;
-    color: inherit;
-    text-decoration-line: underline;
-    text-underline-offset: 4px;
-    @include focus-ring;
+  // The way on to every question: under the answers on a phone, and from lg at
+  // the section's foot on the title's side (About's pattern).
+  .patternFoot {
+    @include bp-lg {
+      grid-column: 1;
+      align-self: end;
+    }
   }
 
   .rows {
     --legal-body-size: var(--type-body);
 
     min-inline-size: 0;
+
+    // Beside the title and the button both.
+    @include bp-lg {
+      grid-row: span 2;
+    }
 
     // The section's rule already sits just above the first row.
     > :first-child {

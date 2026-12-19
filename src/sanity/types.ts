@@ -223,9 +223,8 @@ export type PricingTier = {
   /** The starting price in AED, a whole number (the package deck, 2026-11-19). */
   price: number;
   includes: string[];
-  /** The card's ground; the button's style is chosen separately. */
+  /** The card's ground. */
   tone: "sand" | "image" | "dark";
-  ctaVariant: "solid" | "inverse" | "outline";
 };
 
 /** A tick, a rule, or the level at which the tier has the feature. */
@@ -264,13 +263,15 @@ export type AboutPage = {
   /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
-  /** The opening: its lead is the page's h1, its body the paragraph under it. */
-  vision: Statement;
+  /** The opening: its lead is the page's h1, its body the line under it. */
+  opening: Statement;
   approachHeading: string;
   approach: { title: string; body: string; icon: string }[];
   missionImage: Picture;
   missionHeading: string;
   mission: Statement;
+  visionHeading: string;
+  vision: Statement;
   valuesHeading: string;
   values: { title: string; body: string }[];
   faqHeading: string;
@@ -430,8 +431,6 @@ export type SolutionPage = {
   worksWith: {
     heading: string;
     subtext: string;
-    /** This solution in one line, for its own card when the middle is picked. */
-    line: string;
     /** One to MAX_PAIRS, top to bottom. */
     pairs: WorksWithPair[];
   };

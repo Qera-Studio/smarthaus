@@ -6,11 +6,10 @@ import { PRICING_PAGE } from "../sanity/seed/pricing-page";
 /**
  * One heading system (Shivanshu, 2026-12-12): every heading medium 500, its
  * size one of five roles with that role's leading, and set at the start. Only
- * the closing bands centre their heading, and the package cards on /packages,
- * which centre all their text (Shivanshu, 2026-12-15, checklist row 121; the
- * homepage's at the start since 2026-12-19, row 146). Until then the site drew its
- * headings in five weights and seven h2 combinations, centred some and not
- * others, and nothing failed. The unit test holds the tokens and the mixin
+ * the closing bands centre their heading; the package cards on /packages did
+ * until 2026-12-19 (Shivanshu). Before the system the site drew its headings in
+ * five weights and seven h2 combinations, centred some and not others, and
+ * nothing failed. The unit test holds the tokens and the mixin
  * (src/styles/__tests__/headings.test.ts); this holds every page to them.
  *
  * Outside the system: the homepage hero's display title, the "How a job runs"
@@ -21,7 +20,6 @@ import { PRICING_PAGE } from "../sanity/seed/pricing-page";
 const ROLES = { page: 1.1, section: 1.1, group: 1.25, card: 1.25, minor: 1.25 };
 const OUTSIDE = ["#hero-title", "#our-process"];
 const CENTRED = [PRICING_PAGE.closing.heading, FAQ_PAGE.closing.heading, "Coming soon"];
-const TIERS = PRICING_PAGE.tiers.map((tier) => tier.name);
 // The 404 draws its title as particle text.
 const PAGES = ROUTES.filter((path) => path !== "/this-page-does-not-exist");
 
@@ -67,10 +65,7 @@ for (const path of PAGES) {
       expect(fits, `${label}: ${heading.size}px at ${heading.leading}`).not.toEqual([]);
       // WebKit reports start as left on these left-to-right pages.
       const start = heading.align === "left" ? "start" : heading.align;
-      const centred =
-        CENTRED.includes(heading.text) ||
-        (path.endsWith("/packages") && TIERS.includes(heading.text));
-      expect(start, label).toBe(centred ? "center" : "start");
+      expect(start, label).toBe(CENTRED.includes(heading.text) ? "center" : "start");
     }
   });
 }

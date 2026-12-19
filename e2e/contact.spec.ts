@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 import {
   expectAccessible,
+  expectFaqButton,
   expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
@@ -210,21 +211,22 @@ test("the FAQ states the confirmed founding year and the free visit", async ({ p
   expect(copy).not.toContain("[YEAR]");
 });
 
-// The hours under Get in touch and a link to every question under the FAQs
-// (2026-12-12). Location's heading stands alone again, its address in the dark
+// The hours under Get in touch (2026-12-12), and the FAQs' button to every
+// question, after them since 2026-12-19. Location's heading stands alone again, its address in the dark
 // card beside the photo (checklist 149, below).
-test.describe("what each heading carries under it", () => {
-  const head = (page: import("@playwright/test").Page, id: string) =>
-    page.locator(`section[aria-labelledby='${id}'] h2 + *`);
-
+test.describe("what the sections carry beside their headings", () => {
   test("the opening hours, under Get in touch", async ({ page }) => {
-    await expect(head(page, "get-in-touch")).toHaveText(/\d(am|pm) to \d/);
+    await expect(page.locator("section[aria-labelledby='get-in-touch'] h2 + *")).toHaveText(
+      /\d(am|pm) to \d/,
+    );
   });
 
-  test("a link to every question, under the FAQs", async ({ page }) => {
-    const link = head(page, "faqs");
-    await expect(link).toHaveText("All questions");
-    await link.click();
+  test("a button to every question, after the FAQs", async ({ page }) => {
+    const button = page
+      .locator("section[aria-labelledby='faqs']")
+      .getByRole("link", { name: "All questions" });
+    await expectFaqButton(button, page);
+    await button.click();
     await expect(page).toHaveURL(/\/faq$/);
   });
 });

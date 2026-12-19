@@ -34,6 +34,13 @@
     text-wrap: pretty;
   }
 
+  // The homepage's button under its cards, restated.
+  .visit {
+    display: flex;
+    justify-content: center;
+    margin-block-start: clamp(#{$space-10}, 5vw, #{$space-16});
+  }
+
   // --- FAQs -------------------------------------------------------------------
   // The contact page's FAQ section, copied: title on the left, accordion on the
   // right, a rule above. Restated because a CSS Module's classes are local to

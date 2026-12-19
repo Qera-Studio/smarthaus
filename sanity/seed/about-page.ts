@@ -9,7 +9,7 @@
 // and itemised. A line that stops being true comes out before it comes out of
 // the business. Both photographs were chosen as final by Shivanshu; whether
 // they are licensed for commercial use is still open. The towers came out on
-// 2026-12-12, when the page began on the vision instead of "About Us".
+// 2026-12-12, when the page stopped opening on "About Us".
 import type { AboutPage } from "../../src/sanity/types";
 
 export const ABOUT_PAGE: AboutPage = {
@@ -19,10 +19,11 @@ export const ABOUT_PAGE: AboutPage = {
       "Who Smarthaus is: one team that designs, installs and maintains home automation and security for Dubai villas, and the values behind every job.",
     index: true,
   },
-  // The page opens on the vision (2026-12-12): its line is the h1.
-  vision: {
-    lead: "A home that asks nothing of you",
-    body: "The lights are already right. The gate is already open. The house is already cool. The best system is the one you stop noticing, and that's what we're building toward in every villa we work in.",
+  // Shivanshu's, 2026-12-19, in place of the vision, which went back beside the
+  // mission. Every word is the search description's, confirmed with it.
+  opening: {
+    lead: "One team for everything that runs your home",
+    body: "We design, install and maintain home automation and security for Dubai villas.",
   },
   approachHeading: "How we work",
   approach: [
@@ -63,10 +64,15 @@ export const ABOUT_PAGE: AboutPage = {
     height: 900,
     alt: "A meeting room high in a tower, its curved glass wall looking out over a city at dusk",
   },
-  missionHeading: "What we're for",
+  missionHeading: "Mission",
   mission: {
     lead: "To make one company responsible for everything that runs your home.",
     body: "Most villas end up with four installers in them and nobody to call when something stops working. We design, install and maintain the whole system ourselves, so there's one team, one contract, and one number.",
+  },
+  visionHeading: "Vision",
+  vision: {
+    lead: "A home that asks nothing of you",
+    body: "The lights are already right. The gate is already open. The house is already cool. The best system is the one you stop noticing, and that's what we're building toward in every villa we work in.",
   },
   valuesHeading: "Values",
   values: [

@@ -454,9 +454,20 @@ RETENTION (confirm with accountant + counsel; these are proposals)
   [x] Vercel server log retention period — runtime logs 1 hour on Hobby, 1 day on
       Pro, 30 days with Observability Plus (vercel.com/docs/logs/runtime, read
       2026-12-12). Vercel publishes no period for its own fraud and abuse logs
+  [x] Cloudflare server log retention period: 7 days for Workers Logs, up to 31
+      days for the zone's Security Analytics and Security Events samples, which
+      hold the IP address (Cloudflare's docs, read 2026-12-19; policy 1.2.1)
   [ ] Statutory retention periods for a UAE entity
 
 TRANSFERS
+  [ ] Which route the PDPL permits each transfer relies on. OPEN, and the policy
+      names none since 1.2.1 (2026-12-19). Until then it claimed an adequate
+      jurisdiction or contractual safeguards, and neither could be shown: no UAE
+      list of adequate countries was found (2026-12-19), and no provider's terms
+      name the PDPL (docs/legal/tool-intake.md, "Transfer terms"). The law's
+      other routes, express consent and what a contract with the visitor needs
+      among them, are a legal position nobody has taken. Settles the two
+      corridor rows below with it
   [x] Vercel deployment region — functions in iad1, Washington, D.C. (project
       settings, read 2026-12-12); pages are served from Vercel's edge
   [ ] PDPL transfer mechanism for that corridor, documented in writing

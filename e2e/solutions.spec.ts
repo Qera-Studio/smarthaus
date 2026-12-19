@@ -1,7 +1,6 @@
 import {
-  channels,
-  contrast,
   expectAccessible,
+  expectFaqButton,
   expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
@@ -482,11 +481,11 @@ test.describe("its layout, from lg", () => {
   });
 });
 
-// A box grows from a card's centre under a pointer (Shivanshu, 2026-12-19):
-// linen under dark words on the features' black, brown-900 under linen words
-// on a process card, its drawing turned over with it, and its line shown.
-// axe never sees a hover state, so the contrast is measured here, and the
-// moment the words turn, a frame at a time.
+// A process card at rest shows its drawing and its title, large, at its foot.
+// Under a pointer the title glides up and comes down to its own size, and the
+// step's line fades in under it a letter at a time (Shivanshu, 2026-12-19, in
+// place of a box that grew over the cards and the features). The layout is the
+// card with its line shown, and never moves.
 test.describe("under a pointer, from lg", () => {
   test.skip(({ isMobile }) => Boolean(isMobile), "hover is a mouse concern");
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -496,179 +495,218 @@ test.describe("under a pointer, from lg", () => {
     await page.goto(PAGE);
   });
 
-  const DARK = "rgb(20, 17, 14)";
-  const LIGHT = "rgb(240, 233, 221)";
-  const BLACK = "rgb(10, 8, 7)";
-  const LIGHT_DOT = /%23F8F5F0/;
-  const DARK_DOT = /%2314110E/;
-
-  /** The box's colour and reach, read from the card's ::before. */
-  const box = (card: Locator) =>
+  /** The card, the title as drawn, its place in the layout, and the line's. */
+  const measure = (card: Locator) =>
     card.evaluate((el) => {
-      const style = getComputedStyle(el, "::before");
+      const rect = (node: Element) => {
+        const { x, y, width, height, bottom } = node.getBoundingClientRect();
+        return { x, y, width, height, bottom };
+      };
       return {
-        ground: style.backgroundColor,
-        reach: parseFloat(style.getPropertyValue("--solution-box")),
+        card: rect(el),
+        drawing: rect(el.querySelector("[role=img]")!),
+        words: rect(el.lastElementChild!),
+        place: rect(el.querySelector("h3")!),
+        title: rect(el.querySelector("h3 > span > span")!),
+        line: rect(el.querySelector("h3 + p")!),
       };
     });
+  const letters = (card: Locator) => card.locator("h3 + p > [aria-hidden] > span");
+  const opacities = (card: Locator) =>
+    letters(card).evaluateAll((all) =>
+      all.map((letter) => Number(getComputedStyle(letter).opacity)),
+    );
 
-  async function expectCovered(
-    card: Locator,
-    ground: string,
-    ink: string,
-    dot: RegExp,
-    words: string[],
-  ) {
-    await expect.poll(async () => (await box(card)).reach).toBe(320);
-    expect((await box(card)).ground).toBe(ground);
-    expect(await card.evaluate((el) => getComputedStyle(el).cursor)).toMatch(dot);
-    for (const selector of words) {
-      const part = card.locator(selector).first();
-      await expect(part).toHaveCSS("color", ink);
-      const color = channels(await part.evaluate((el) => getComputedStyle(el).color));
-      expect(contrast(color, channels(ground)), selector).toBeGreaterThanOrEqual(4.5);
-    }
-  }
+  /** The title home in its place, at its own size. */
+  const expectHome = (card: Locator) =>
+    expect(async () => {
+      const { title, place } = await measure(card);
+      expect(title.y).toBeCloseTo(place.y, 0);
+      expect(title.x).toBeCloseTo(place.x, 0);
+      expect(title.height).toBeCloseTo(place.height, 0);
+    }).toPass();
 
-  test("grows a linen box over each feature, its title, line and icon brown-900", async ({
+  /** The title at the card's foot, 1.6 times its size, its start where it was. */
+  const expectAtFoot = (card: Locator, inlineStart: "left" | "right" = "left") =>
+    expect(async () => {
+      const { title, place, words } = await measure(card);
+      expect(title.bottom).toBeCloseTo(words.bottom, 0);
+      expect(title.height).toBeCloseTo(place.height * 1.6, 0);
+      const start = (box: { x: number; width: number }) =>
+        inlineStart === "left" ? box.x : box.x + box.width;
+      expect(start(title)).toBeCloseTo(start(place), 0);
+    }).toPass();
+
+  test("turns no feature and no card over: grounds, words and drawings stay as they are", async ({
     page,
   }) => {
-    const features = page.locator(`${FEATURES} [data-ground="light-on-hover"]`);
+    const features = page.locator(`${FEATURES} h3`).locator("..");
     await expect(features).toHaveCount(9);
-    for (const feature of await features.all()) {
-      await feature.hover();
-      await expectCovered(feature, LIGHT, DARK, DARK_DOT, ["h3", "p", "svg"]);
+    const cards = [...(await features.all()), ...(await page.locator(`${PROCESS} li`).all())];
+    const look = (card: Locator) =>
+      card.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          ground: style.backgroundColor,
+          cursor: style.cursor,
+          box: getComputedStyle(el, "::before").content,
+          colors: [...el.querySelectorAll("h3, p, svg")].map(
+            (part) => getComputedStyle(part).color,
+          ),
+          filters: [...el.querySelectorAll("[role=img]")].map(
+            (part) => getComputedStyle(part).filter,
+          ),
+        };
+      });
+    for (const card of cards) {
+      await page.mouse.move(0, 0);
+      const rest = await look(card);
+      expect(rest.box).toBe("none");
+      await card.hover();
+      // Past the longest of the old turns (400ms).
+      await page.waitForTimeout(450);
+      expect(await look(card)).toEqual(rest);
     }
-    // And gone once the pointer leaves, the words light on the black again.
-    await page.mouse.move(0, 0);
-    await expect.poll(async () => (await box(features.last())).reach).toBe(0);
-    await expect(features.last().locator("h3")).toHaveCSS("color", LIGHT);
-    await expect(features.last()).toHaveCSS("background-color", BLACK);
   });
 
-  test("grows a dark box over each process card, its words linen and its drawing turned", async ({
+  test("stands each title at its card's foot, 1.6 times its size, its line unseen", async ({
     page,
   }) => {
+    await page.mouse.move(0, 0);
     for (const card of await page.locator(`${PROCESS} li`).all()) {
-      await card.hover();
-      await expectCovered(card, DARK, LIGHT, LIGHT_DOT, ["h3", "p"]);
-      await expect(card.locator("[role=img]")).toHaveCSS("filter", "invert(1) hue-rotate(180deg)");
+      await card.scrollIntoViewIfNeeded();
+      await expectAtFoot(card);
+      const { title, card: box } = await measure(card);
+      // 16px off the card's foot, and its frame's 1px.
+      expect(Math.abs(title.bottom - (box.bottom - 17))).toBeLessThanOrEqual(1);
+      expect(new Set(await opacities(card))).toEqual(new Set([0]));
     }
   });
 
-  // The blip (2026-12-19): the words and the drawing turned as the box
-  // began, so for a moment they were light on light, or grey and pink on
-  // the way. Every transition is stopped and stepped through by hand: at
-  // each moment, whatever has turned lies wholly inside the box.
-  test("turns no word and no drawing before the box has reached it", async ({ page }) => {
-    const cards = [
-      { card: page.locator(`${FEATURES} [data-ground="light-on-hover"]`).first(), turned: DARK },
-      ...(await page.locator(`${PROCESS} li`).all()).map((card) => ({ card, turned: LIGHT })),
-    ];
-    for (const { card, turned } of cards) {
+  test("glides a title home under the pointer, writes its line, and goes back", async ({
+    page,
+  }) => {
+    const cards = page.locator(`${PROCESS} li`);
+    for (const card of await cards.all()) {
       await card.scrollIntoViewIfNeeded();
       await page.mouse.move(0, 0);
-      await expect.poll(async () => (await box(card)).reach).toBe(0);
-      // Held as they are made, a frame in, well inside the shortest delay
-      // (60ms): read after the hover's round trip, the turns were over.
-      await page.evaluate(() => {
-        const hold = () => {
-          for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.pause();
-        };
-        document.addEventListener("transitionrun", hold);
-        (window as { __unhold?: () => void }).__unhold = () =>
-          document.removeEventListener("transitionrun", hold);
-      });
+      await expectAtFoot(card);
+      const rest = (await measure(card)).card;
       await card.hover();
-      const frames = await card.evaluate(async (el, turnedInk) => {
-        (window as { __unhold?: () => void }).__unhold!();
-        const transitions = document
-          .getAnimations()
-          .filter((a): a is CSSTransition => a instanceof CSSTransition);
-        const parts = Array.from(el.querySelectorAll("h3, p, svg, [role=img]"));
-        const seen: { at: number; reach: number; turned: number; outside: string[] }[] = [];
-        for (let at = 0; at <= 400; at += 10) {
-          for (const t of transitions) t.currentTime = at;
-          const reach = parseFloat(
-            getComputedStyle(el, "::before").getPropertyValue("--solution-box"),
-          );
-          const card = el.getBoundingClientRect();
-          // The box's own frame: the card inside its border, the box square
-          // about its centre until it meets the nearer edges.
-          const inner = {
-            left: card.left + el.clientLeft,
-            top: card.top + el.clientTop,
-            width: el.clientWidth,
-            height: el.clientHeight,
-          };
-          const x = inner.left + inner.width / 2;
-          const y = inner.top + inner.height / 2;
-          const half = {
-            x: Math.min(reach, inner.width / 2),
-            y: Math.min(reach, inner.height / 2),
-          };
-          const outside: string[] = [];
-          let count = 0;
-          for (const part of parts) {
-            const style = getComputedStyle(part);
-            // A drawing waiting to turn reads invert(0) hue-rotate(0deg),
-            // which draws nothing different: turned is the whole turn.
-            const isTurned =
-              part.getAttribute("role") === "img"
-                ? style.filter === "invert(1) hue-rotate(180deg)"
-                : style.color === turnedInk;
-            if (!isTurned) continue;
-            count += 1;
-            const r = part.getBoundingClientRect();
-            if (
-              r.left < x - half.x - 1 ||
-              r.right > x + half.x + 1 ||
-              r.top < y - half.y - 1 ||
-              r.bottom > y + half.y + 1
-            ) {
-              outside.push(part.tagName);
-            }
-          }
-          seen.push({ at, reach, turned: count, outside });
-        }
-        for (const t of transitions) t.play();
-        return seen;
-      }, turned);
-      // Every frame keeps what has turned inside the box, and by the end
-      // everything has turned.
-      for (const frame of frames) expect(frame.outside, `at ${frame.at}ms`).toEqual([]);
-      expect(frames.at(-1)!.turned).toBeGreaterThan(0);
-      expect(frames.some((frame) => frame.turned === 0)).toBe(true);
+      await expectHome(card);
+      await expect.poll(async () => new Set(await opacities(card))).toEqual(new Set([1]));
+      const home = await measure(card);
+      expect(home.card).toEqual(rest);
+      expect(home.title.bottom).toBeLessThanOrEqual(home.line.y);
+      await page.mouse.move(0, 0);
+      await expectAtFoot(card);
+      expect(new Set(await opacities(card))).toEqual(new Set([0]));
+      expect((await measure(card)).card).toEqual(rest);
     }
   });
 
-  // Shivanshu, 2026-12-19: the line shows only under a pointer.
-  test("shows a step's line only under the pointer, in a place kept for it", async ({ page }) => {
+  // Every transition held as it is made and stepped through by hand: the
+  // title goes one way only, its letters come in the order they are read, and
+  // none shows while the title is still over the line.
+  test("is one glide, then the letters in order, none under the title", async ({ page }) => {
     const card = page.locator(`${PROCESS} li`).first();
-    const line = card.locator("h3 + p");
     await card.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
-    const rest = (await card.boundingBox())!;
-    await expect(line).toHaveCSS("opacity", "0");
+    await expectAtFoot(card);
+    await page.evaluate(() => {
+      document.addEventListener("transitionrun", () => {
+        for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.pause();
+      });
+    });
     await card.hover();
-    await expect(line).toHaveCSS("opacity", "1");
-    expect((await card.boundingBox())!.height).toBe(rest.height);
-    await page.mouse.move(0, 0);
-    await expect(line).toHaveCSS("opacity", "0");
+    const frames = await card.evaluate((el) => {
+      const all = document
+        .getAnimations()
+        .filter((a): a is CSSTransition => a instanceof CSSTransition);
+      const title = el.querySelector("h3 > span > span")!;
+      const line = el.querySelector("h3 + p")!;
+      const written = [...line.querySelectorAll(":scope > [aria-hidden] > span")];
+      const seen: { at: number; foot: number; height: number; line: number; on: number[] }[] = [];
+      for (let at = 0; at <= 2_000; at += 20) {
+        for (const t of all) t.currentTime = at;
+        const box = title.getBoundingClientRect();
+        seen.push({
+          at,
+          foot: box.bottom,
+          height: box.height,
+          line: line.getBoundingClientRect().top,
+          on: written.map((letter) => Number(getComputedStyle(letter).opacity)),
+        });
+      }
+      return seen;
+    });
+    for (const [index, frame] of frames.entries()) {
+      const before = frames[index - 1];
+      if (before) {
+        expect(frame.foot, `at ${frame.at}ms`).toBeLessThanOrEqual(before.foot + 0.01);
+        expect(frame.height, `at ${frame.at}ms`).toBeLessThanOrEqual(before.height + 0.01);
+      }
+      // In reading order: no letter is ahead of the one before it.
+      expect(
+        frame.on.every((value, at) => at === 0 || value <= frame.on[at - 1]! + 0.001),
+        `at ${frame.at}ms`,
+      ).toBe(true);
+      // A letter that can be made out finds the title off its line.
+      if (frame.on[0]! > 0.1) {
+        expect(frame.foot, `at ${frame.at}ms`).toBeLessThanOrEqual(frame.line + 8);
+      }
+    }
+    expect(new Set(frames[0]!.on)).toEqual(new Set([0]));
+    expect(new Set(frames.at(-1)!.on)).toEqual(new Set([1]));
+    // One at a time, not all at once: some frame has the first letter in and
+    // the last still out.
+    expect(frames.some(({ on }) => on[0] === 1 && on.at(-1) === 0)).toBe(true);
   });
 
-  test("shows the line and the box to a keyboard too, a card at a time", async ({ page }) => {
+  test("shows a keyboard the same, a card at a time", async ({ page }) => {
     const cards = page.locator(`${PROCESS} li`);
     // From the control before them, by the keyboard, so :focus-visible holds.
     await page.locator(FEATURES).getByRole("link", { name: "Book a site visit" }).focus();
     await page.keyboard.press("Tab");
     await expect(cards.first()).toBeFocused();
-    await expect(cards.first().locator("h3 + p")).toHaveCSS("opacity", "1");
-    await expect.poll(async () => (await box(cards.first())).reach).toBe(320);
+    await expectHome(cards.first());
+    await expect.poll(async () => new Set(await opacities(cards.first()))).toEqual(new Set([1]));
     await page.keyboard.press("Tab");
     await expect(cards.nth(1)).toBeFocused();
-    await expect(cards.nth(1).locator("h3 + p")).toHaveCSS("opacity", "1");
-    await expect(cards.first().locator("h3 + p")).toHaveCSS("opacity", "0");
+    await expectHome(cards.nth(1));
+    await expectAtFoot(cards.first());
+  });
+
+  // At 1.6 times its size a title could run over the drawing or out of its
+  // card: the narrowest row of three, and both languages.
+  for (const path of [PAGE, "/ar/solutions/cameras"]) {
+    for (const width of [768, 1024, 1440]) {
+      test(`keeps each title inside its card and clear of its drawing: ${path} at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await page.mouse.move(0, 0);
+        for (const card of await page.locator(`${PROCESS} li`).all()) {
+          await card.scrollIntoViewIfNeeded();
+          await expectAtFoot(card, path.startsWith("/ar") ? "right" : "left");
+          const { title, drawing, card: box } = await measure(card);
+          expect(title.y).toBeGreaterThanOrEqual(drawing.bottom);
+          expect(title.x).toBeGreaterThanOrEqual(box.x);
+          expect(title.x + title.width).toBeLessThanOrEqual(box.x + box.width);
+        }
+      });
+    }
+  }
+
+  test("writes Arabic by the word, so its letters stay joined", async ({ page }) => {
+    await page.goto("/ar/solutions/cameras");
+    const card = page.locator(`${PROCESS} li`).first();
+    const words = await letters(card).allTextContents();
+    expect(words.length).toBeGreaterThan(3);
+    for (const word of words) expect(word.trim().length).toBeGreaterThan(0);
+    const said = await card.locator("h3 + p > span").first().textContent();
+    expect(words.map((word) => word.trim()).join(" ")).toBe(said);
   });
 
   // The visitor's own pointer starts and stops the loop (WCAG 2.2.2): held
@@ -789,6 +827,35 @@ test.describe("the drawings' run", () => {
   });
 });
 
+/** Every step's title drawn in its own place, every letter of its line shown. */
+async function expectStanding(page: Page) {
+  const steps = await page.locator(`${PROCESS} li`).evaluateAll((items) =>
+    items.map((item) => {
+      const title = item.querySelector("h3 > span > span")!.getBoundingClientRect();
+      const place = item.querySelector("h3")!.getBoundingClientRect();
+      const letters = [...item.querySelectorAll("h3 + p > [aria-hidden] > span")];
+      return {
+        // By their middles: unmoved, the title is inline, its box its glyphs'
+        // and not its line's, so its height says nothing of its size.
+        off: Math.abs(title.top + title.bottom - place.top - place.bottom) / 2,
+        moved: [...item.querySelectorAll("h3 span")].map((part) => {
+          const { translate, scale } = getComputedStyle(part);
+          return `${translate} ${scale}`;
+        }),
+        letters: letters.length,
+        shown: letters.filter((letter) => getComputedStyle(letter).opacity === "1").length,
+      };
+    }),
+  );
+  expect(steps).toHaveLength(3);
+  for (const step of steps) {
+    expect(step.off).toBeLessThan(1);
+    expect(step.moved).toEqual(["none none", "none none"]);
+    expect(step.letters).toBeGreaterThan(20);
+    expect(step.shown).toBe(step.letters);
+  }
+}
+
 test.describe("under reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
@@ -808,13 +875,21 @@ test.describe("under reduced motion", () => {
       await expect(part).toHaveCSS("animation-name", "none");
     }
   });
+
+  test("stands every title in its place with its line under it, no pointer needed", async ({
+    page,
+  }) => {
+    await page.goto(PAGE);
+    await expectStanding(page);
+  });
 });
 
-// A finger has no hover: no box grows, nothing loops, and every line shows.
+// A finger has no hover: every title stands in its place with its line under
+// it, and nothing loops.
 test.describe("on a touch screen", () => {
   test.skip(({ isMobile }) => !isMobile, "the phone's");
 
-  test("shows every step's line, and a tap neither covers a card nor loops its drawing", async ({
+  test("shows every step's line, and a tap neither moves a title nor loops a drawing", async ({
     page,
   }) => {
     await withConsentDecided(page);
@@ -823,11 +898,8 @@ test.describe("on a touch screen", () => {
     await card.locator("h3").tap();
     await expect(card).toHaveAttribute("data-motion", "in");
     await expect.poll(() => runsLeft(card), { timeout: 6_000 }).toBe(0);
-    for (const line of await page.locator(`${PROCESS} li h3 + p`).all()) {
-      await expect(line).toHaveCSS("opacity", "1");
-    }
+    await expectStanding(page);
     await expect(card).toHaveCSS("background-color", "rgb(248, 245, 240)");
-    expect(await card.evaluate((el) => getComputedStyle(el, "::before").content)).toBe("none");
     expect(await loops(card)).toEqual(["paused"]);
   });
 });
@@ -1139,29 +1211,21 @@ test.describe("the opening, from the Solutions menu", () => {
   });
 });
 
-// Shivanshu, 2026-12-19: the questions section had no way on to the FAQ page.
+// Shivanshu, 2026-12-19: the questions section had no way on to the FAQ page,
+// then had one as a line of underlined text. It is the site's own button, after
+// the answers: from lg at the section's foot, on the title's side.
 test.describe("solution pages: the way on to every question", () => {
   for (const [path, name, to] of [
     [PAGE, "All questions", "/faq"],
     ["/ar/solutions/cameras", "كل الأسئلة", "/ar/faq"],
   ] as const) {
-    test(`${path} links its questions to ${to}, under their title`, async ({ page }) => {
+    test(`${path} ends its questions on a button to ${to}`, async ({ page }) => {
       await page.goto(path);
       const faqs = page.locator('section[aria-labelledby="solution-faqs"]');
-      const link = faqs.getByRole("link", { name, exact: true });
-      await expect(link).toHaveAttribute("href", to);
-      const order = await link.evaluate((el) => {
-        const title = el.closest("section")!.querySelector("h2")!.getBoundingClientRect();
-        const first = el.closest("section")!.querySelector("details")!;
-        const self = el.getBoundingClientRect();
-        return {
-          underTitle: self.top >= title.bottom,
-          // Read before the rows: beside them from lg, above them below it.
-          beforeRows: Boolean(el.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING),
-        };
-      });
-      expect(order).toEqual({ underTitle: true, beforeRows: true });
-      await link.click();
+      const button = faqs.getByRole("link", { name, exact: true });
+      await expect(button).toHaveAttribute("href", to);
+      await expectFaqButton(button, page);
+      await button.click();
       await expect(page).toHaveURL(to);
     });
   }

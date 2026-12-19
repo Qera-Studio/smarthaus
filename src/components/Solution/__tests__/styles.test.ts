@@ -415,114 +415,112 @@ describe("Solution.module.scss", () => {
     });
   });
 
-  // A box grows from the card's centre under a pointer (Shivanshu,
-  // 2026-12-19), in place of the colours turning over. e2e/solutions.spec.ts
-  // measures it drawn, a frame at a time.
+  // A process card's title stands large at its foot, and under a pointer
+  // glides up and comes down to its own size while the line fades in under it
+  // a letter at a time (Shivanshu, 2026-12-19; the box that grew over the
+  // cards is gone). e2e/solutions.spec.ts measures it drawn.
   describe("under a pointer", () => {
-    const hover = () => media("(hover: hover) {");
+    const hover = () => media("(hover: hover) and (prefers-reduced-motion: no-preference) {");
+    const OVER = ".step:is(:hover, :focus-visible)";
 
-    test("registers the box's reach as a length, so it grows rather than jumps", () => {
-      expect(compiled.replace(/\s+/g, " ")).toMatch(
-        /@property --solution-box \{ syntax: "<length>"; inherits: false; initial-value: 0px; \}/,
-      );
+    test("grows no box over a card, and turns no colour over", () => {
+      expect(compiled).not.toMatch(/solution-box|clip-path|invert\(/);
+      expect(flat).not.toMatch(/\.feature(::before|:hover)/);
+      expect(flat).not.toMatch(/\.step::before/);
+      expect(hover()).not.toMatch(/(?:^|[;{\s])(?:color|background-color|filter):/);
     });
 
-    test("grows a square from the card's centre, never past its edges", () => {
-      const box = rule(".feature::before, .step::before", hover());
-      expect(box).toMatch(/content:\s*""/);
-      expect(box).toMatch(/inset:\s*0/);
-      expect(box).toMatch(/clip-path:\s*inset\(max\(0px, 50% - var\(--solution-box\)\)\)/);
-      expect(box).toMatch(/transition-property:\s*--solution-box/);
+    test("is never seen on a touch screen or under reduced motion: there the title and line stand", () => {
+      expect(outsideMedia()).not.toMatch(/:hover/);
+      expect(outsideMedia()).not.toMatch(/\.stepRise|\.stepLetters|::before/);
+      const gated = hover().match(/\.step(?:Rise|Letters)/g)!.length;
+      expect(flat.match(/\.step(?:Rise|Letters)/g)).toHaveLength(gated);
     });
 
-    test("lays the box under the card's words, the card a stacking context of its own", () => {
-      expect(rule(".feature::before, .step::before", hover())).toMatch(/z-index:\s*-1/);
-      for (const card of [".feature", ".step"]) {
-        expect(rule(card)).toMatch(/isolation:\s*isolate/);
-        expect(rule(card)).toMatch(/position:\s*relative/);
+    test("stands the title at the card's foot, 1.6 times its size, from its start edge", () => {
+      // Down by the words' whole height, and back up by the title's own.
+      expect(rule(".stepWords")).toMatch(/position:\s*relative/);
+      const rise = rule(".stepRise", hover());
+      expect(rise).toMatch(/position:\s*absolute/);
+      expect(rise).toMatch(/inset:\s*0/);
+      expect(rise).toMatch(/translate:\s*0 100%/);
+      const title = rule(".stepRise > span", hover());
+      expect(title).toMatch(/translate:\s*0 -100%/);
+      expect(title).toMatch(/scale:\s*1\.6/);
+      expect(title).toMatch(/transform-origin:\s*calc\(50% - 50% \* var\(--inline-sign\)\) 100%/);
+    });
+
+    test("wraps a long title before it is drawn large, so it never runs off its card", () => {
+      for (const selector of [".stepRise > span", ".stepTitle::before"]) {
+        expect(rule(selector, hover())).toMatch(/max-inline-size:\s*calc\(100% ?\/ ?1\.6\)/);
       }
     });
 
-    test("never takes the pointer from what is under it", () => {
-      expect(rule(".feature::before, .step::before", hover())).toMatch(/pointer-events:\s*none/);
+    test("keeps the title's place with a copy no one sees or hears", () => {
+      const place = rule(".stepTitle::before", hover());
+      expect(place).toMatch(/content:\s*attr\(data-title\)/);
+      expect(place).toMatch(/visibility:\s*hidden/);
+      expect(place).toMatch(/display:\s*block/);
     });
 
-    test("reaches past every card's farthest edge, quick in and quicker out", () => {
-      const covered = rule(
-        ".feature:hover::before, .step:is(:hover, :focus-visible)::before",
-        hover(),
+    test("glides it home under a pointer or focus, to its own size", () => {
+      const home = rule(`${OVER} .stepRise, ${OVER} .stepRise > span`, hover());
+      expect(home).toMatch(/translate:\s*0 0/);
+      expect(home).toMatch(/scale:\s*1(?:;|\s|$)/);
+      expect(home).toMatch(/transition-delay:\s*0s/);
+    });
+
+    test("moves both halves of the glide by one clock, so it is one straight line", () => {
+      const clock = rule(".stepRise, .stepRise > span", hover());
+      expect(clock).toMatch(/transition-property:\s*translate, scale/);
+      expect(clock).toMatch(/transition-duration:\s*var\(--duration-slower\)/);
+      expect(clock).toMatch(/transition-timing-function:\s*var\(--ease-out\)/);
+      // Back only once the line has begun to go from under it.
+      expect(clock).toMatch(/transition-delay:\s*var\(--duration-instant\)/);
+    });
+
+    test("moves nothing in layout: only translate, scale and opacity ever change", () => {
+      const moved = [...hover().matchAll(/transition-property:\s*([^;}]+)/g)].flatMap((m) =>
+        m[1]!.split(",").map((name) => name.trim()),
       );
-      expect(covered).toMatch(/--solution-box:\s*20rem/);
-      expect(covered).toMatch(/transition-duration:\s*var\(--duration-slow\)/);
-      expect(rule(".feature::before, .step::before", hover())).toMatch(
-        /transition-duration:\s*var\(--duration-fast\)/,
-      );
+      expect(new Set(moved)).toEqual(new Set(["translate", "scale", "opacity"]));
+      expect(hover()).not.toMatch(/font-size|display:\s*none/);
     });
 
-    test("grows linen under dark words on the features' black", () => {
-      expect(rule(".feature::before", hover())).toMatch(/background-color:\s*var\(--brown-100\)/);
-      expect(rule(".feature:hover", hover())).toMatch(/color:\s*var\(--brown-900\)/);
+    test("never takes the pointer from the line under the title's layer", () => {
+      expect(rule(".stepRise", hover())).toMatch(/pointer-events:\s*none/);
     });
 
-    test("grows brown-900 under linen words on a process card", () => {
-      expect(rule(".step::before", hover())).toMatch(/background-color:\s*var\(--brown-900\)/);
-      expect(
-        rule(
-          ".step:is(:hover, :focus-visible), .step:is(:hover, :focus-visible) .stepText",
-          hover(),
-        ),
-      ).toMatch(/color:\s*var\(--brown-100\)/);
+    test("hides the line's letters until then, and fades them all out at once", () => {
+      // The resting rule alone: rule() would join the one under a pointer.
+      const letter = /[{}] \.stepLetters > span \{([^}]*)\}/.exec(hover())![1]!;
+      expect(letter).toMatch(/opacity:\s*0/);
+      expect(letter).toMatch(/transition-duration:\s*var\(--duration-fast\)/);
+      expect(letter).not.toMatch(/transition-delay/);
     });
 
-    test("turns the drawing over with its card, keeping the bronze's hue", () => {
-      expect(rule(".step:is(:hover, :focus-visible) .drawing", hover())).toMatch(
-        /filter:\s*invert\(1\) hue-rotate\(180deg\)/,
-      );
-    });
-
-    // Through grey and pink was the blip (2026-12-19): an invert and a hue
-    // half way are a grey and a pink. Now they change at once.
-    test("changes the words and the drawing at once, never through the colours between", () => {
-      const turning = rule(".feature, .step, .stepText, .drawing", hover());
-      expect(turning).toMatch(/transition-property:\s*color, filter/);
-      expect(turning).toMatch(/transition-duration:\s*0s/);
-    });
-
-    test("changes them only once the box has reached them", () => {
-      expect(rule(".feature:hover", hover())).toMatch(/transition-delay:\s*60ms/);
-      expect(
-        rule(
-          ".step:is(:hover, :focus-visible), .step:is(:hover, :focus-visible) .stepText",
-          hover(),
-        ),
-      ).toMatch(/transition-delay:\s*120ms/);
-      expect(rule(".step:is(:hover, :focus-visible) .drawing", hover())).toMatch(
-        /transition-delay:\s*120ms/,
+    test("fades them in one after another, once the title is nearly home", () => {
+      const shown = rule(`${OVER} .stepLetters > span`, hover());
+      expect(shown).toMatch(/opacity:\s*1/);
+      expect(shown).toMatch(
+        /transition-delay:\s*calc\( ?var\(--duration-normal\) \+ \(var\(--tens, 0\) \* 10 \+ var\(--ones, 0\)\) \* var\(--turn\) ?\)/,
       );
     });
 
-    // Shivanshu, 2026-12-19: a step's line shows only under a pointer.
-    test("hides a step's line until a pointer or focus is on its card", () => {
-      expect(rule(".stepText", hover())).toMatch(/opacity:\s*0/);
-      const shown = hover().match(/\.step:is\(:hover, :focus-visible\) \.stepText \{([^}]*)\}/g)!;
-      expect(shown.join(" ")).toMatch(/opacity:\s*1/);
+    // Every letter's turn, as the browser would count it: its ones, and the
+    // last tens rule that reaches it.
+    test("gives every letter up to 209 a turn of its own, in order", () => {
+      const ones = [...hover().matchAll(/:nth-child\(10n ?\+ ?(\d+)\) \{ --ones: (\d+)/g)];
+      const tens = [...hover().matchAll(/:nth-child\(n ?\+ ?(\d+)\) \{ --tens: (\d+)/g)];
+      const turn = (place: number) =>
+        Number(tens.filter(([, from]) => place >= Number(from)).at(-1)?.[2] ?? 0) * 10 +
+        Number(ones.find(([, at]) => place % 10 === Number(at))?.[2] ?? 0);
+      for (let place = 1; place <= 209; place += 1) expect(turn(place)).toBe(place);
     });
 
-    test("keeps the line's place while it is hidden, so nothing moves as it shows", () => {
-      const all = flat.match(/\.stepText[^{]*\{[^}]*\}/g)!.join(" ");
-      expect(all).not.toMatch(/display:\s*none|visibility:\s*hidden|block-size|max-block-size/);
-    });
-
-    test("fades the line in, and only after the box has reached it", () => {
-      expect(rule(".stepText", hover())).toMatch(/transition-property:\s*color, opacity/);
-      const shown = hover().match(/\.step:is\(:hover, :focus-visible\) \.stepText \{([^}]*)\}/g)!;
-      expect(shown.join(" ")).toMatch(/transition-duration:\s*0s, var\(--duration-normal\)/);
-    });
-
-    test("only where a pointer hovers: a tap would leave a card covered, and a finger sees every line", () => {
-      expect(outsideMedia()).not.toMatch(/:hover/);
-      expect(outsideMedia()).not.toMatch(/::before/);
-      expect(rule(".stepText", outsideMedia())).not.toMatch(/opacity/);
+    test("takes Arabic a word at a time, so each word's turn is longer", () => {
+      expect(rule(".stepLetters", hover())).toMatch(/--turn:\s*5ms/);
+      expect(rule(".stepLetters:lang(ar)", hover())).toMatch(/--turn:\s*35ms/);
     });
   });
 
@@ -703,6 +701,15 @@ describe("Solution.module.scss", () => {
       expect(rule(".pattern", lg())).toMatch(
         /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/,
       );
+    });
+
+    // Shivanshu, 2026-12-19: a button at the section's foot, on the title's side.
+    test("sets the button at the section's foot under the title from lg, the answers beside both", () => {
+      const foot = rule(".patternFoot", lg());
+      expect(foot).toMatch(/grid-column:\s*1/);
+      expect(foot).toMatch(/align-self:\s*end/);
+      expect(rule(".rows", lg())).toMatch(/grid-row:\s*span 2/);
+      expect(flat).not.toMatch(/\.textLink|text-decoration-line:\s*underline/);
     });
 
     test("drops the first answer's own rule under the section's", () => {

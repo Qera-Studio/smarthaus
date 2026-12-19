@@ -30,7 +30,6 @@ function copy(page: SolutionPage): string[] {
     page.lede,
     page.worksWith.heading,
     page.worksWith.subtext,
-    page.worksWith.line,
     ...page.worksWith.pairs.flatMap((pair) => [pair.title, pair.trigger, pair.action, pair.body]),
     page.features.heading,
     page.features.standfirst,

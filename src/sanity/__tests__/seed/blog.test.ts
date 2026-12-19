@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { pixelSize } from "../../../__tests__/helpers/pixel-size";
+import ARABIC_COST from "../../../../sanity/seed/ar/post-home-automation-cost-dubai.json";
 import { BLOG_PAGE, POSTS } from "../../../../sanity/seed/blog";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { DESCRIPTION_RANGE, fullTitle, TITLE_RANGE } from "../../../lib/metadata";
@@ -22,7 +23,12 @@ const TODAY = "2026-12-19";
 
 /** The one article that quotes prices (row 132), and only the deck's. */
 const PRICED = "home-automation-cost-dubai";
-const DECK_PRICES = PRICING_PAGE.tiers.map(({ price }) => `AED ${price.toLocaleString("en-US")}`);
+const DECK_FIGURES = PRICING_PAGE.tiers.map(({ price }) => price.toLocaleString("en-US"));
+const DECK_PRICES = DECK_FIGURES.map((figure) => `AED ${figure}`);
+/** A price as it is written, without the comma a sentence may put after it. */
+const PRICE = /AED \d+(?:,\d{3})*/g;
+/** Its introduction gives the first and the last; its closing section, all four. */
+const rangeThenAll = (prices: string[]) => [prices[0]!, prices.at(-1)!, ...prices];
 
 /** The client's approved AI images (2026-12-13); approved-pictures.test.ts holds them. */
 const APPROVED = new Set([
@@ -43,7 +49,7 @@ const APPROVED = new Set([
  * Arabic keeps the same spans and marks (sanity/seed/ar/index.ts).
  */
 const LINKS: Record<string, string[]> = {
-  "home-automation-cost-dubai": ["/packages", "/contact"],
+  "home-automation-cost-dubai": ["/contact", "/packages"],
   "room-control-systems": ["/solutions/wall-controller"],
   "garage-doors-and-gates": ["/solutions/garage", "/contact"],
 };
@@ -290,9 +296,9 @@ describe.each(each)("%s", (_slug, post) => {
       expect(all).not.toMatch(/\bAED\b|\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
       return;
     }
-    expect(text(post).match(/AED [\d,]+/g)).toEqual(DECK_PRICES);
-    for (const price of all.match(/AED [\d,]+/g)!) expect(DECK_PRICES).toContain(price);
-    expect(all.replace(/AED [\d,]+/g, "")).not.toMatch(/\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
+    expect(text(post).match(PRICE)).toEqual(rangeThenAll(DECK_PRICES));
+    for (const price of all.match(PRICE)!) expect(DECK_PRICES).toContain(price);
+    expect(all.replace(PRICE, "")).not.toMatch(/\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
   });
 
   it("names no maker or partner, which would be a claim to ask about first", () => {
@@ -307,15 +313,68 @@ describe.each(each)("%s", (_slug, post) => {
   });
 });
 
+describe("the cost article", () => {
+  // Shivanshu, 2026-12-19: the packages and their prices close the article,
+  // and one line near the top gives the range, for whoever came for the price.
+  const post = POSTS.find(({ slug }) => slug === PRICED)!;
+  const lines = post.body.map((node) =>
+    node._type === "block" ? node.children.map((c) => c.text).join("") : "",
+  );
+  const arabic = Object.entries(ARABIC_COST)
+    .filter(([at]) => /^body\[\d+\]\.children/.test(at))
+    .reduce<string[]>((out, [at, words]) => {
+      const i = Number(/\d+/.exec(at)![0]);
+      out[i] = (out[i] ?? "") + words;
+      return out;
+    }, []);
+  const styles = post.body.map((node) => (node._type === "block" ? node.style : "image"));
+  const packages = styles.lastIndexOf("h2");
+  const [least, , , most] = DECK_FIGURES;
+
+  it("ends on the packages, with only the closing box after them", () => {
+    expect(lines[packages]).toBe("Four packages, sized by the home");
+    expect(arabic[packages]).toBe("أربع باقات بحسب حجم المنزل");
+    expect(styles.slice(packages + 1)).toEqual([
+      "normal",
+      ...PRICING_PAGE.tiers.map(() => "normal"),
+      "normal",
+      "callout",
+    ]);
+  });
+
+  it("lists every package there with its own price, in both languages", () => {
+    PRICING_PAGE.tiers.forEach(({ name }, i) => {
+      const at = packages + 2 + i;
+      expect(lines[at]).toMatch(new RegExp(`^${name}, .*: from ${DECK_PRICES[i]}\\.$`));
+      expect(arabic[at]).toMatch(new RegExp(`^${name}، .*: من ${DECK_FIGURES[i]} درهم\\.$`));
+    });
+  });
+
+  it("gives the range in its first paragraph, each figure as a price to start from", () => {
+    // Not the least and the most a job can cost: the final price follows the visit.
+    expect(lines[0]).toContain(`starts from AED ${least}`);
+    expect(lines[0]).toContain(`the largest, for a four-bedroom home, from AED ${most}`);
+    expect(arabic[0]).toContain(`تبدأ أصغرها، لمنزل بغرفة نوم واحدة، من ${least} درهم`);
+    expect(arabic[0]).toContain(`وتبدأ أكبرها، لمنزل بأربع غرف نوم، من ${most} درهم`);
+  });
+
+  it("quotes the same prices in Arabic, in the same order", () => {
+    expect(arabic.join(" ").match(/[\d,]+(?= درهم)/g)).toEqual(rangeThenAll(DECK_FIGURES));
+  });
+
+  it("names no package before the section that says what each one is", () => {
+    const names = new RegExp(`\\b(${PRICING_PAGE.tiers.map(({ name }) => name).join("|")})\\b`);
+    for (const words of [lines, arabic])
+      expect(words.slice(0, packages).filter((line) => names.test(line))).toEqual([]);
+  });
+});
+
 describe("what the drafted articles say about Smarthaus itself", () => {
   // Only what AGENTS.md lists as confirmed (claims audit). A figure or a
   // promise beyond that list is a claim with no source.
   const drafts = POSTS.filter((p) => p.slug !== "one-home-five-vendors");
   // The cost article's deck prices are the deck's, checked above.
-  const all = drafts
-    .map(text)
-    .join(" ")
-    .replace(/AED [\d,]+/g, "AED");
+  const all = drafts.map(text).join(" ").replace(PRICE, "AED");
 
   it("states the visit as it was confirmed: two people, about 90 minutes", () => {
     expect(all).toContain("A technician and a technical lead spend about 90 minutes in the home");

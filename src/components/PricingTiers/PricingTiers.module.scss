@@ -15,10 +15,11 @@
   //
   // Four columns wait for xl (1280px), not lg: at 1024px four cards of this
   // content are too narrow for the feature lines to sit on one line each.
-  // Eight rows, one per child of a card: name, tagline, description, price,
-  // button, list label, list, and the count of the lines left to the table
-  // (2026-12-12). The cards subgrid onto these, so each of those
-  // parts lands on one line across all four however long a description runs.
+  // Seven rows, one per child of a card: name, tagline, description, price,
+  // list label, list, and the count of the lines left to the table
+  // (2026-12-12; the button came out on 2026-12-19). The cards subgrid onto
+  // these, so each of those parts lands on one line across all four however
+  // long a description runs.
   //
   // The last row is `1fr` and takes all the slack, which is what gives the
   // cards equal height without clipping the shorter ones: a short list leaves
@@ -32,10 +33,10 @@
     list-style: none;
     min-inline-size: 0;
 
-    // Two columns means two bands of eight rows.
+    // Two columns means two bands of seven rows.
     @include bp-md {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: repeat(2, auto auto auto auto auto auto auto 1fr);
+      grid-template-rows: repeat(2, auto auto auto auto auto auto 1fr);
     }
 
     // Four across from lg, not xl. The cards carry less now (no step number,
@@ -43,24 +44,23 @@
     // roomier card did not.
     @include bp-lg {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-rows: auto auto auto auto auto auto auto 1fr;
+      grid-template-rows: auto auto auto auto auto auto 1fr;
     }
   }
 
   // `subgrid` so every card's rows are the SAME rows: the name, description,
-  // price, button and list each land on one line across all four cards however
-  // long an individual description runs. As independent flex columns the four
-  // buttons sat at four different heights, which is the thing that most made
-  // the set read as four cards rather than one comparison.
+  // price and list each land on one line across all four cards however long an
+  // individual description runs, so the set reads as one comparison rather
+  // than as four cards.
   //
   // The row count here must match the children in PricingTiers.tsx. The last
   // row is the count under the list and takes the slack, so a short list
   // leaves space beneath it rather than shrinking its card.
-  // Centred on /packages, the one exception to the start (Shivanshu,
-  // 2026-12-15); the homepage's start, as its sections do (.home, below).
+  //
+  // The text is at the start on both surfaces, as every section sets it
+  // (Shivanshu, 2026-12-19; /packages centred it until then).
   .tier {
     position: relative;
-    text-align: center;
     // Stacked, below md: a plain column sized by its own content.
     display: flex;
     flex-direction: column;
@@ -78,12 +78,12 @@
     border-width: 1px;
     border-color: transparent;
 
-    // Side by side: adopt the parent's eight rows so the buttons
+    // Side by side: adopt the parent's seven rows so the parts
     // line up across every card. The span must match the child count in
     // PricingTiers.tsx — too few and the card's last children share one row.
     @include bp-md {
       display: grid;
-      grid-row: span 8;
+      grid-row: span 7;
       grid-template-rows: subgrid;
     }
 
@@ -100,19 +100,24 @@
       color: var(--color-text-primary);
     }
 
-    // The standards section's ground (Shivanshu, 2026-12-15), turned on its
-    // diagonal for a tall card and stretched to it, so the whole gradient
-    // shows, its light corner at the top start as the section's is
-    // (scripts/bake-connectivity-ground.mjs). It was linen, plain, from
-    // 2026-12-13. Under it, and in its place if it never loads, the
-    // section's brown-900, darker than the picture anywhere.
+    // The standards section's ground (Shivanshu, 2026-12-15), turned for a
+    // tall card and stretched to it, so the whole gradient shows
+    // (scripts/bake-connectivity-ground.mjs). Its light corner is at the top
+    // end, away from the words in either language: under them the name read
+    // 3.8:1 once the text came to the start (measured 2026-12-19). It was
+    // linen, plain, from 2026-12-13. Under it, and in its place if it never
+    // loads, the section's brown-900, darker than the picture anywhere.
     // e2e/pricing-page.spec.ts measures the copy against what is painted,
     // since axe cannot see through a picture.
     &[data-tone="image"] {
       background-color: var(--brown-900);
-      background-image: url("/landing/connectivity/ground-portrait.webp");
+      background-image: url("/landing/connectivity/ground-portrait-right.webp");
       background-size: 100% 100%;
       color: var(--color-text-inverse);
+
+      &:dir(rtl) {
+        background-image: url("/landing/connectivity/ground-portrait.webp");
+      }
 
       // Forced colours would recolour the copy but not the picture under it.
       @media (forced-colors: active) {
@@ -130,6 +135,75 @@
 
       .tierTagline {
         opacity: 1;
+      }
+
+      // The fluid ground (Shivanshu, 2026-12-19): under a pointer, two sheets
+      // of soft pools turn against each other over the picture, like light
+      // through moving water. One is toffee, leather and sand, multiplied, so
+      // it only ever darkens; the other is cocoa, lightened, so it warms the
+      // dark half and never shows brighter than its own colour. Between them
+      // the light copy holds 4.5:1 at every turn, whichever pools meet under
+      // it. Paused at rest and faded out, so coming back carries on from
+      // there. A mouse only, never under reduced motion.
+      isolation: isolate;
+      overflow: clip;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        // Wider than the card, so a pool swings in from past its edge.
+        inset: -35%;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0;
+        transition-property: opacity;
+        transition-duration: var(--duration-slower);
+        transition-timing-function: var(--ease-in-out);
+        animation-name: tier-turn;
+        animation-duration: 26s;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+        animation-play-state: paused;
+      }
+
+      &::before {
+        background-image:
+          radial-gradient(34% 26% at 34% 32%, var(--brown-400), transparent),
+          radial-gradient(
+            30% 34% at 72% 56%,
+            color-mix(in srgb, var(--brown-500) 90%, transparent),
+            transparent
+          ),
+          radial-gradient(30% 24% at 38% 74%, var(--brown-300), transparent);
+        mix-blend-mode: multiply;
+      }
+
+      // The other way, and sooner round, so the two never meet the same twice
+      // in a visit.
+      &::after {
+        background-image:
+          radial-gradient(
+            34% 22% at 62% 72%,
+            color-mix(in srgb, var(--brown-600) 80%, transparent),
+            transparent
+          ),
+          radial-gradient(
+            22% 26% at 30% 40%,
+            color-mix(in srgb, var(--brown-600) 65%, transparent),
+            transparent
+          );
+        mix-blend-mode: lighten;
+        animation-duration: 18s;
+        animation-direction: reverse;
+      }
+
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        &:hover::before,
+        &:hover::after {
+          opacity: 1;
+          animation-play-state: running;
+        }
       }
     }
 
@@ -175,7 +249,6 @@
   // checked on all three tones there; the figure takes the card's full ink.
   .price {
     display: grid;
-    justify-items: center;
     margin-block-start: $space-2;
     color: inherit;
   }
@@ -193,16 +266,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  // A block rather than the button itself, so the band stretches the card's
-  // width without the Button component knowing anything about this layout.
-  .tierCta {
-    display: grid;
-    margin-block-start: $space-2;
-  }
-
-  // Extra space above: the CTA is the card's break between "what this tier is"
-  // and "what it contains", and at $space-3 the label sat close enough to the
-  // button to read as part of it.
+  // Extra space above: the card's break between "what this tier is" and "what
+  // it contains".
   .includesLabel {
     margin-block-start: $space-6;
     font-size: var(--font-size-sm);
@@ -232,8 +297,7 @@
       // The tick sits in the first column, the text in the second, so a line
       // that wraps aligns under itself rather than under the mark.
       display: grid;
-      grid-template-columns: auto auto;
-      justify-content: center;
+      grid-template-columns: auto 1fr;
       gap: $space-2;
       align-items: start;
       // 80%, not the 70% the description uses. These are short lines set at
@@ -254,22 +318,20 @@
     }
   }
 
-  // The lines left to the comparison table, as quiet as the lines above.
+  // The lines left to the comparison table, as quiet as the lines above, and
+  // clear of them: at the list's own gap it read as one more line of it
+  // (Shivanshu, 2026-12-19).
   .more {
+    margin-block-start: $space-4;
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
     opacity: 0.8;
   }
+}
 
-  // The homepage's cards read from the start, as every section there does;
-  // /packages keeps them centred (Shivanshu, 2026-12-19, checklist 146).
-  .home {
-    .tier {
-      text-align: start;
-    }
-
-    .includes li {
-      justify-content: start;
-    }
+// Elevate's two sheets of pools, once round.
+@keyframes tier-turn {
+  to {
+    rotate: 1turn;
   }
 }

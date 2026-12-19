@@ -4,6 +4,7 @@ import {
   expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
+  withConsentDecided,
 } from "./checks";
 import { ONE_ROW_MIN_PX } from "../src/components/Blog/one-row";
 
@@ -102,6 +103,83 @@ test.describe("the articles page", () => {
     await expect(page).toHaveURL(ARTICLE);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTICLE_TITLE);
   });
+
+  // Shivanshu, 2026-12-19: under a pointer the arrow leaves its square through
+  // the top corner it points at while another comes in from the opposite one,
+  // and nothing else on the card moves: no picture growing, no underline, no
+  // arrow nudged along. In Arabic it points, and goes, the other way.
+  for (const path of ["/blog", "/ar/blog"]) {
+    test(`swaps the arrow through its square under a pointer, and nothing else: ${path}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "hover is a mouse concern");
+      await withConsentDecided(page);
+      await page.goto(path);
+      const toEnd = path === "/blog" ? 1 : -1;
+      const card = page.locator("[data-blog-index] article").last();
+      await card.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      const look = () =>
+        card.evaluate((el) => ({
+          picture: getComputedStyle(el.querySelector("img")!).scale,
+          pictureTransform: getComputedStyle(el.querySelector("img")!).transform,
+          underline: [el, ...el.querySelectorAll("h2, h3, a, span")].map(
+            (part) => getComputedStyle(part).textDecorationLine,
+          ),
+        }));
+      const square = card.locator("p > span[aria-hidden]").last();
+      /** Where each arrow stands, in squares: 0 0 is home. */
+      const arrows = () =>
+        square.evaluate((el) =>
+          ["::before", "::after"].map((which) => {
+            const style = getComputedStyle(el, which);
+            const [x = "0", y = "0"] = style.translate === "none" ? [] : style.translate.split(" ");
+            return [parseFloat(x) / 100, parseFloat(y) / 100];
+          }),
+        );
+      const still = await look();
+      expect(await arrows()).toEqual([
+        [0, 0],
+        [-toEnd, 1],
+      ]);
+      await expect(square).toHaveCSS("overflow", "clip");
+      const at = (await square.boundingBox())!;
+
+      await page.evaluate(() => {
+        document.addEventListener("transitionrun", () => {
+          for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.pause();
+        });
+      });
+      await card.hover();
+      // Held, then stepped through: on the diagonal at every moment, the two a
+      // square apart, so the new one follows straight behind the old.
+      const steps = await square.evaluate((el) => {
+        const moves = el
+          .getAnimations({ subtree: true })
+          .filter((a): a is CSSTransition => a instanceof CSSTransition);
+        const place = (which: string) => {
+          const [x = "0", y = "0"] = getComputedStyle(el, which).translate.split(" ");
+          return [parseFloat(x) / 100, parseFloat(y || "0") / 100];
+        };
+        return [0, 50, 100, 150, 200, 300, 400, 1_000].map((time) => {
+          for (const move of moves) move.currentTime = time;
+          return [place("::before"), place("::after")];
+        });
+      });
+      for (const [out, into] of steps) {
+        expect(out![0]! * toEnd).toBeCloseTo(-out![1]!, 2);
+        expect(into![0]! * toEnd).toBeCloseTo(-into![1]!, 2);
+        expect(out![1]! - into![1]!).toBeCloseTo(-1, 2);
+      }
+      expect(steps.at(-1)).toEqual([
+        [toEnd, -1],
+        [0, 0],
+      ]);
+      expect(await look()).toEqual(still);
+      expect(await square.boundingBox()).toEqual(at);
+    });
+  }
 
   test("lists every article without JavaScript", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
