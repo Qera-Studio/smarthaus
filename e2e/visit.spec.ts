@@ -271,8 +271,11 @@ test.describe("with the cookie banner up", () => {
     // Off the first, so that it can be tapped.
     await page.locator('[name="emirate"][value="Dubai"]').press("ArrowRight");
     const first = tile(page, "emirate", "Dubai");
+    // Once the step has slid in, since half way there it lies under the chat.
     // Beside the chat, below the line the page scrolls a focus up to.
-    await first.evaluate((el) => {
+    await first.evaluate(async (el) => {
+      const slides = el.closest("form")!.getAnimations({ subtree: true });
+      await Promise.allSettled(slides.map(({ finished }) => finished));
       const chat = document.querySelector("[data-chat] button")!.getBoundingClientRect();
       scrollBy(0, el.getBoundingClientRect().top - chat.top - 4);
     });
