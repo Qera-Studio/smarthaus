@@ -30,6 +30,12 @@ minimumReleaseAge: 4320
 # smol-toml: GHSA-7w5x-hrqm-74c2 and two moderates, fixed by 1.9.0.
 # undici 7.x: GHSA-xjj6-f33q-929c, GHSA-4w7w-5xrc-9h26 and the TLS advisories.
 overrides:
+  # The Sanity CLI's own tools, failed by the audit since this release went
+  # live; nothing a visitor's page loads. The next release has sanity 6.25.
+  'tar@<8': '^8.0.4'
+  'ws@>=8 <8.23': '^8.23.1'
+  'vite@>=8.3.0 <8.3.7': '^8.3.7'
+  'dompurify@<3.5.0': '^3.5.0'
   source-map-js: '^1.2.2'
   sharp: '^0.35.5'
   'js-yaml@^3': '^3.15.2'
