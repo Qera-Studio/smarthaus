@@ -323,8 +323,14 @@ export function NavShell({
   useEffect(() => {
     if (!focusAfterSub.current) return;
     focusAfterSub.current = false;
-    if (sub) backRef.current?.focus();
-    else headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > button")?.focus();
+    const target = sub
+      ? backRef.current
+      : headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > button");
+    // Not scrolled to: its row has no height yet, and the browser centred it
+    // there, so the solutions arrived 28px down with Back half cut off.
+    target?.focus({ preventScroll: true });
+    // Nor where a menu closed part of the way down them was left.
+    if (sub && target) target.parentElement!.scrollTop = 0;
   }, [sub]);
 
   // The Solutions button. It goes nowhere (Shivanshu, 2026-11-30): on a

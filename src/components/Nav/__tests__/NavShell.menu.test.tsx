@@ -548,6 +548,28 @@ describe("NavShell: the solutions in the phone menu", () => {
     expect(back()).toHaveFocus();
   });
 
+  it("without scrolling to it: its row has no height yet, and the browser would centre it there", () => {
+    const { trigger } = openMenu();
+    const focus = jest.spyOn(HTMLElement.prototype, "focus");
+    click(trigger);
+    fireEvent.click(back());
+    expect(focus.mock.contexts).toEqual([back(), trigger]);
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
+    focus.mockRestore();
+  });
+
+  it("and the solutions always arrive at their start, wherever they were left", () => {
+    const { trigger } = openMenu();
+    const list = back().parentElement!;
+    click(trigger);
+    list.scrollTop = 90;
+    fireEvent.click(back());
+    // Left as they are on the way out: they are still sliding away.
+    expect(list.scrollTop).toBe(90);
+    click(trigger);
+    expect(list.scrollTop).toBe(0);
+  });
+
   it("the solutions are the links it is handed, as handed, reachable once shown", () => {
     const { trigger } = openMenu();
     click(trigger);

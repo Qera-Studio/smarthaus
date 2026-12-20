@@ -473,6 +473,37 @@ test.describe("below lg", () => {
     expect(bar.y).toBeGreaterThanOrEqual(0);
   });
 
+  // The base iPhone's screen, and a small Android's. Until 2026-12-20 the list
+  // arrived 28px down, with the top half of Back cut off (row 180).
+  for (const [width, height] of [
+    [402, 681],
+    [360, 640],
+  ] as const) {
+    test(`on a ${width} by ${height} screen, the solutions arrive at their start, Back whole`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openSolutions(page);
+      const [scroll, client] = await sub(page).evaluate((el) => [el.scrollHeight, el.clientHeight]);
+      expect(scroll, "they all fit, so this proves nothing").toBeGreaterThan(client!);
+      expect(await sub(page).evaluate((el) => el.scrollTop)).toBe(0);
+      const [button, list] = [(await back(page).boundingBox())!, (await sub(page).boundingBox())!];
+      expect(button.y).toBeGreaterThanOrEqual(list.y);
+      await expect(back(page)).toBeFocused();
+    });
+  }
+
+  test("a list left at its foot opens next time at its start", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openSolutions(page);
+    await sub(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await page.getByRole("button", { name: "Close menu" }).click();
+    await expect(header(page)).not.toHaveAttribute("data-sub");
+    await openSolutions(page);
+    expect(await sub(page).evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(back(page)).toBeInViewport({ ratio: 1 });
+  });
+
   test("Back slides the links back in and returns focus to Solutions", async ({ page }) => {
     await openSolutions(page);
     await back(page).click();
