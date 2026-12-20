@@ -1,4 +1,4 @@
-import { expectHydrated, withConsentDecided } from "./checks";
+import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
@@ -178,4 +178,98 @@ test("a solution still opens from the menu, and its own link there goes to its t
   await expect.poll(() => at(page)).toBe(0);
   expect(await openings()).toBe(ran);
   await expect(page).toHaveURL(/\/solutions\/cameras$/);
+});
+
+/**
+ * Where the keyboard is after a press (WCAG 2.4.3). Next leaves focus where it
+ * was, so a link in the footer kept it there while the new page showed its top,
+ * and the next Tab went back to the foot. A link after the start of main hands
+ * focus to main, so the next Tab is the page's first control; a link in the
+ * nav, which comes before main, keeps it.
+ */
+const inMain = (page: Page) =>
+  page.evaluate(() => document.querySelector("main")!.contains(document.activeElement));
+const beforeMain = (page: Page) =>
+  page.evaluate(
+    () =>
+      !!document.activeElement &&
+      !!(
+        document.querySelector("main")!.compareDocumentPosition(document.activeElement) &
+        Node.DOCUMENT_POSITION_PRECEDING
+      ),
+  );
+
+/** The next Tab is main's first control: in main, on screen, and the one Shift+Tab leaves main from. */
+async function expectTabStartsMain(page: Page) {
+  await page.keyboard.press("Tab");
+  await expect.poll(() => inMain(page)).toBe(true);
+  await expect(page.locator(":focus")).toBeInViewport();
+  const first = await page.evaluate(() => document.activeElement!.outerHTML.slice(0, 120));
+  await page.keyboard.press("Shift+Tab");
+  expect(await beforeMain(page), `Shift+Tab from ${first}`).toBe(true);
+  // And main gave the focus up: no ring, and no place for a press on its text.
+  await expect(page.locator("main")).not.toHaveAttribute("tabindex");
+}
+
+for (const [lang, prefix] of [
+  ["English", ""],
+  ["Arabic", "/ar"],
+] as const) {
+  test(`in ${lang}, a footer link to another page leaves the next Tab at the page's start`, async ({
+    page,
+  }) => {
+    await withConsentDecided(page);
+    await open(page, `${prefix}/packages`);
+    const title = await page.locator("main h1").textContent();
+    await page.locator(`footer a[href="${prefix}/contact"]`).first().focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${prefix}/contact$`));
+    await expect(page.locator("main h1")).not.toHaveText(title!);
+    await expect.poll(() => at(page)).toBe(0);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("MAIN");
+    // What a screen reader reads on from there: the new page's own title
+    // first, with the footer behind main rather than ahead of it.
+    const heading = (await page.locator("main").ariaSnapshot()).match(
+      /- heading "(.*)" \[level=(\d)\]/,
+    );
+    expect(heading?.slice(1)).toEqual([(await page.locator("main h1").textContent())!.trim(), "1"]);
+    await expectAccessible(page);
+    await expectTabStartsMain(page);
+  });
+}
+
+test("a link inside main to another page leaves the next Tab in the new page's main", async ({
+  page,
+}) => {
+  await withConsentDecided(page);
+  await open(page, "/packages");
+  await page.locator('main a[href="/visit"]').first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/visit$/);
+  await expect(page.locator("main form")).toBeVisible();
+  await expectTabStartsMain(page);
+});
+
+test("a footer link to the page already open leaves the next Tab at its start", async ({
+  page,
+}) => {
+  await withConsentDecided(page);
+  await open(page, "/packages");
+  await page.locator('footer a[href="/packages"]').first().focus();
+  expect(await at(page)).toBeGreaterThan(500);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => at(page)).toBe(0);
+  await expectTabStartsMain(page);
+});
+
+test("a nav link keeps the keyboard where it was", async ({ page }) => {
+  await withConsentDecided(page);
+  await open(page, "/packages");
+  const logo = page.locator('[data-site-nav] a[href="/"]:visible').first();
+  await logo.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("[data-hero]")).toBeVisible();
+  await expect(logo).toBeFocused();
+  await expect(page.locator("main")).not.toHaveAttribute("tabindex");
 });

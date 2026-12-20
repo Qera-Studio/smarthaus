@@ -18,6 +18,13 @@ import { usePage } from "../../lib/use-page";
  * A link to the page already open goes back to its top, as it does on a site
  * without a router: Next takes it for no change and leaves the page where it
  * is, so the bar's "Book a site visit" did nothing six screens down /visit.
+ *
+ * And a link pressed below the page's start hands the keyboard to <main>,
+ * which the layout keeps across pages: Next leaves focus where it was, so
+ * after a footer link the page showed its top while the next Tab went back
+ * to the foot (WCAG 2.4.3). Focus in the bar, the nav or nothing is left
+ * alone, as is a link to a place on a page; a new tab, Back and Forward and
+ * the Solutions menu's opening never reach onNavigate.
  */
 export function LocaleLink({
   href,
@@ -30,9 +37,27 @@ export function LocaleLink({
     <Link
       href={to}
       onNavigate={() => {
+        if (to.includes("#")) return;
         if (to === page.href) window.scrollTo({ top: 0, behavior: "instant" });
+        focusMain();
       }}
       {...props}
     />
   );
+}
+
+/**
+ * Focus in or after <main> moves to <main> itself, so the next Tab starts at
+ * the page's content and a screen reader lands there. Taken for the moment
+ * only: once focus moves on, a press on the page's text cannot give it back.
+ */
+function focusMain() {
+  const main = document.querySelector("main");
+  const at = document.activeElement;
+  if (!main || !at || !(main.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+    return;
+  }
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+  main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
 }
