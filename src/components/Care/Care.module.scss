@@ -105,7 +105,7 @@
 
   .packageDescription {
     max-inline-size: 34ch;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-snug;
     color: inherit;
     // 70% of the card's own ink, so one rule covers both tones. On the light

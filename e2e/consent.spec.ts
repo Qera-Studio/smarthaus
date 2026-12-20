@@ -1,5 +1,10 @@
 import { test, expect, type Page } from "./fixtures";
-import { expectAccessible, expectNoEmDash, expectNoHorizontalOverflow } from "./checks";
+import {
+  bannerHere as waitForBanner,
+  expectAccessible,
+  expectNoEmDash,
+  expectNoHorizontalOverflow,
+} from "./checks";
 
 /**
  * Cookie consent: the banner, the preferences panel, and /cookie-preferences.
@@ -41,25 +46,6 @@ const bannerButton = (page: Page, name: string) =>
 const readCookie = async (page: Page) => {
   const cookies = await page.context().cookies();
   return cookies.find((c) => c.name === CONSENT_COOKIE) ?? null;
-};
-
-/**
- * Wait for the banner to resolve.
- *
- * The first client render is deliberately "undecided" so the server HTML and
- * the first paint agree, and the cookie is read in an effect — so the banner
- * appears a tick after load rather than in the initial markup.
- */
-/**
- * The banner is on screen AND React owns it. Since the banner paints from the
- * server HTML (src/lib/consent-boot.ts), being visible no longer means the
- * page has hydrated, and a key or tap before hydration reaches nothing: on
- * CI's Galaxy S24 an Escape pressed on the visible, not-yet-live banner was
- * lost (2026-09-28). data-consent-ready is set by the shell's mount effect.
- */
-const waitForBanner = async (page: Page) => {
-  await expect(region(page)).toBeVisible();
-  await expect(page.locator("html[data-consent-ready]")).toBeAttached();
 };
 
 test.describe("the consent banner", () => {
@@ -378,37 +364,40 @@ test.describe("the choice", () => {
     expect(days).toBeLessThan(370);
   });
 
-  test("an Escape pressed the instant the banner appears is not lost", async ({ page }) => {
-    // The banner used to attach its Escape listener in a passive effect, which
+  test("an Escape pressed the instant the banner shows is not lost", async ({ page }) => {
+    // The banner once attached its Escape listener in a passive effect, which
     // runs after paint. On a slow device a visitor could press Escape while the
     // banner was already on screen and not yet listening (CI's iPhone project
     // did, intermittently). This makes that timing exact instead of lucky: a
-    // MutationObserver fires in the microtask right after React inserts the
-    // region, before any paint, and presses Escape there. A listener attached
-    // in the same commit (a layout effect) receives it; a passive one never
-    // does, so the old code fails this every time.
+    // MutationObserver fires in the microtask right after React takes the
+    // banner's wait off, before any paint, and presses Escape there. A listener
+    // attached in the same commit (a layout effect) receives it; a passive one
+    // never does, so the old code fails this every time. Before that moment
+    // Escape does nothing (consent-arrival.spec.ts).
     await page.addInitScript(() => {
-      const watch = new MutationObserver(() => {
-        if (!document.querySelector('[aria-label="Cookie preferences"]')) return;
+      new MutationObserver((records, watch) => {
+        const shown = records.some(
+          ({ target }) =>
+            target instanceof Element &&
+            target.matches("[data-consent-banner]:not([data-waiting])"),
+        );
+        if (!shown) return;
         watch.disconnect();
         (window as unknown as { __bannerSeen?: boolean }).__bannerSeen = true;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      });
-      document.addEventListener("DOMContentLoaded", () =>
-        watch.observe(document.body, { childList: true, subtree: true }),
-      );
+      }).observe(document, { subtree: true, attributeFilter: ["data-waiting"] });
     });
     await page.goto("/");
-    // The poll is the hydration witness: the flag is set only once React has
-    // inserted the region. It did appear, so "hidden" below means dismissed,
-    // not never shown. Not networkidle: one slow image elsewhere on the page
-    // held that open on CI and timed this out without testing anything.
+    // It did show, so "gone" below means dismissed, not never shown. Not
+    // networkidle: one slow image elsewhere on the page held that open on CI
+    // and timed this out without testing anything.
     await expect
-      .poll(() =>
-        page.evaluate(() => (window as unknown as { __bannerSeen?: boolean }).__bannerSeen),
+      .poll(
+        () => page.evaluate(() => (window as unknown as { __bannerSeen?: boolean }).__bannerSeen),
+        { timeout: 15_000 },
       )
       .toBe(true);
-    await expect(region(page)).toBeHidden();
+    await expect(region(page)).toHaveCount(0);
     expect(await readCookie(page)).toBeNull();
   });
 
@@ -424,14 +413,9 @@ test.describe("the choice", () => {
     // This is the assertion that matters, and it is exact.
     expect(await readCookie(page)).toBeNull();
 
-    // And it does come back. Waited for explicitly rather than on the default
-    // timeout: the banner resolves in an effect after hydration, so on a
-    // fresh navigation under parallel load the first poll can land before the
-    // cookie has been read. That made this flake on the iPhone project while
-    // passing in isolation — a slow assertion, not a wrong one. The explicit
-    // wait is the whole settle; networkidle also waited on unrelated images.
+    // And it does come back, after the same wait as the first time.
     await page.goto("/");
-    await expect(region(page)).toBeVisible({ timeout: 15_000 });
+    await waitForBanner(page);
   });
 });
 

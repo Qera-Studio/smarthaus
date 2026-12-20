@@ -183,10 +183,12 @@ describe("NavShell measures its own row and CTA", () => {
         }
         cta={<a href="/contact">Book a site visit</a>}
         footer={<span>foot</span>}
+        inverse={null}
       />,
     );
     const header = document.querySelector("header")!;
-    const observer = FakeResizeObserver.all.find((o) => o.observed.length === 2)!;
+    const links = document.querySelector('[aria-label="Primary"]')!;
+    const observer = FakeResizeObserver.all.find((o) => o.observed[0] === links)!;
     return { ...result, header, observer };
   }
 

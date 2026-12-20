@@ -148,7 +148,7 @@
 
     p {
       margin-block-start: $space-3;
-      font-size: var(--legal-body-size, 13px);
+      font-size: var(--type-body);
       line-height: $line-height-relaxed;
       color: var(--color-text-secondary);
       text-wrap: pretty;

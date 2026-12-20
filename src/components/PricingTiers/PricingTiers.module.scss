@@ -113,6 +113,10 @@
       background-color: var(--brown-900);
       background-image: url("/landing/connectivity/ground-portrait-right.webp");
       background-size: 100% 100%;
+      // From the border's edge: started inside it, the picture repeated under
+      // the 1px border, a line of its foot along the head and of its head
+      // along the foot.
+      background-origin: border-box;
       color: var(--color-text-inverse);
 
       &:dir(rtl) {
@@ -217,6 +221,45 @@
     }
   }
 
+  // /packages on a phone: two by two, so all four are on one screen to
+  // compare (Shivanshu, 2026-12-20). Four rows to a card, name, tagline,
+  // description and price, shared by the pair, so the prices stand level
+  // whichever name or line wraps. The lists are the comparison table's, a
+  // screen below. Up to md, where two cards have the room for theirs. The
+  // homepage has no table, so its cards keep everything.
+  .tiers[data-prices] {
+    @include bp-max($bp-md) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, auto auto auto 1fr);
+      gap: $space-2;
+
+      .tier {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        padding: $space-4 $space-3;
+      }
+
+      .includesLabel,
+      .includes,
+      .more {
+        display: none;
+      }
+
+      .price {
+        align-self: end;
+      }
+    }
+
+    // A card is 132px wide on a 320px phone, and at 20px "AED 16,000" in the
+    // Arabic face ran past its padding to the card's edge.
+    @media (max-width: 22rem) {
+      .priceAmount {
+        font-size: var(--font-size-base);
+      }
+    }
+  }
+
   .tierName {
     @include heading(card);
     color: inherit;
@@ -229,7 +272,7 @@
     // 70% of the card's own ink, so one rule covers the sand and dark tones:
     // brown-900 at 70% over brown-200, brown-100 at 70% over brown-950, both
     // clear of 4.5:1. Elevate's picture lifts it to 90% (data-tone="image").
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-snug;
     color: inherit;
     opacity: 0.7;
@@ -238,7 +281,7 @@
 
   // The deck's line under the name, at the description's strength.
   .tierTagline {
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
     color: inherit;

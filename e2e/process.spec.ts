@@ -193,8 +193,8 @@ test.describe("the pictures where there are no scroll timelines", () => {
 test("renders six sheets with their headings in order", async ({ page }) => {
   await expect(sheets(page)).toHaveCount(6);
   await expect(section(page).getByRole("heading", { level: 3 })).toHaveText([
-    "Complete home automation cycle",
-    "Site assessment",
+    "From the first visit to the years after it",
+    "Site visit",
     "Proposal",
     "Installation",
     "Handover",

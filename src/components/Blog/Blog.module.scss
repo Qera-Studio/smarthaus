@@ -256,7 +256,7 @@
 
     figcaption {
       margin-block-start: $space-2;
-      font-size: var(--font-size-sm);
+      font-size: var(--type-body);
       color: var(--blog-ink-dim);
     }
 
@@ -431,7 +431,7 @@
   }
 
   .cardExcerpt {
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     letter-spacing: -0.02em;
   }
 

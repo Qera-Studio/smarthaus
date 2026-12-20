@@ -56,6 +56,21 @@ export const CONSENT_VERSION = "1.0.0";
 export const CONSENT_MAX_AGE_DAYS = 365;
 
 /**
+ * How long a visitor has the page to themselves before the banner fades in
+ * (Shivanshu, 2026-12-20: "after 2-3s of landing on the website"), counted
+ * from when the loading splash lifts.
+ */
+export const BANNER_DELAY_MS = 2500;
+/** The fade, in step with --consent-fade in Consent.module.scss. */
+export const BANNER_FADE_MS = 400;
+/**
+ * And this long after it, before the banner takes a press: a tap already on
+ * its way to the page under it must never land on Accept, which would record
+ * a consent nobody gave.
+ */
+export const BANNER_GUARD_MS = 500;
+
+/**
  * Why the record says what it says.
  *
  * - `explicit` — the visitor used the banner or the preferences panel.

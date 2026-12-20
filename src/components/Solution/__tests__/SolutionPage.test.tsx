@@ -4,12 +4,10 @@ import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 import { stubBrowser } from "../../../__tests__/helpers/browser";
 import { renderServer } from "../../../__tests__/helpers/server";
-import { altFor } from "../../../lib/picture-alt";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
 import { getDoc, getDocs } from "../../../sanity/fetch";
-import { FEATURE_COUNT, PROCESS_STEP_COUNT } from "../../../sanity/schema/solution";
-import DRAWINGS from "../drawings.json";
-import { PROCESS_DRAWINGS, SolutionPage } from "../SolutionPage";
+import { FEATURE_COUNT } from "../../../sanity/schema/solution";
+import { SolutionPage } from "../SolutionPage";
 
 /**
  * One solution's page (Figma 4903:4464), from the seed. jsdom draws no CSS,
@@ -169,8 +167,21 @@ describe("SolutionPage", () => {
       const features = section(CAMERAS.features.heading);
       const button = within(features).getByRole("link", { name: CAMERAS.features.ctaLabel });
       expect(button).toHaveAttribute("href", "/contact");
-      const box = button.parentElement!;
+      const box = button.parentElement!.parentElement!;
       expect(box.firstElementChild).toHaveTextContent(CAMERAS.features.ctaText);
+    });
+
+    // Nothing on a solution page led to the packages but the menu (Shivanshu,
+    // 2026-12-20): the second way on, quieter than the visit, and before it.
+    it("offer the packages beside it, in outline, in the page's language", async () => {
+      await render();
+      const features = section(CAMERAS.features.heading);
+      const packages = within(features).getByRole("link", { name: "See the packages" });
+      expect(packages).toHaveAttribute("href", "/packages");
+      expect(packages).toHaveAttribute("data-variant", "outline");
+      expect(packages.nextElementSibling).toBe(
+        within(features).getByRole("link", { name: CAMERAS.features.ctaLabel }),
+      );
     });
 
     it("draw the button light, as on any dark ground", async () => {
@@ -203,241 +214,17 @@ describe("SolutionPage", () => {
     });
   });
 
-  // Shivanshu, 2026-11-16: visit, install, maintain, under the features.
-  describe("the process", () => {
-    const PROCESS = CAMERAS.process;
-
-    it("is a section named by its h2, the line under it", async () => {
-      await render();
-      const heading = screen.getByRole("heading", { name: PROCESS.heading });
-      expect(heading.tagName).toBe("H2");
-      expect(heading.closest("section")).toHaveAttribute("aria-labelledby", heading.id);
-      expect(heading.nextElementSibling).toHaveTextContent(PROCESS.subtext);
-    });
-
-    it("has nothing above its heading: no eyebrow", async () => {
-      await render();
-      const heading = screen.getByRole("heading", { name: PROCESS.heading });
-      expect(heading.previousElementSibling).toBeNull();
-      expect(heading.parentElement!.children).toHaveLength(2);
-    });
-
-    it(`is an ordered list of ${PROCESS_STEP_COUNT} steps, read in order`, async () => {
-      await render();
-      const list = within(section(PROCESS.heading)).getByRole("list");
-      expect(list.tagName).toBe("OL");
-      expect(within(list).getAllByRole("listitem")).toHaveLength(PROCESS_STEP_COUNT);
-    });
-
-    it("leaves the list its own role: an explicit one is redundant on an <ol>", async () => {
-      await render();
-      expect(section(PROCESS.heading).querySelector("ol")).not.toHaveAttribute("role");
-    });
-
-    it("titles each step with an h3, its line under it", async () => {
-      await render();
-      const titles = within(section(PROCESS.heading)).getAllByRole("heading", { level: 3 });
-      expect(titles.map((h) => h.textContent)).toEqual(PROCESS.steps.map((step) => step.title));
-      PROCESS.steps.forEach((step, index) => {
-        expect(titles[index]!.nextElementSibling).toHaveTextContent(step.text);
-      });
-    });
-
-    // Drawn inline, so their parts can move (Shivanshu, 2026-12-19): one
-    // picture to a screen reader, named by its wrapper, its shapes hidden.
-    it("draws each step's own drawing, in order, as one named picture", async () => {
-      await render();
-      const cards = within(section(PROCESS.heading)).getAllByRole("listitem");
-      cards.forEach((card, index) => {
-        const drawing = PROCESS_DRAWINGS[index]!;
-        const picture = within(card).getByRole("img");
-        expect(picture).toHaveAccessibleName(altFor(drawing));
-        // Its own drawing: its first id, and every one of its moving parts.
-        const svg = DRAWINGS[drawing];
-        const id = /\bid='([^']+)'/.exec(svg)![1]!;
-        expect(picture.querySelector(`svg [id="${id}"]`)).not.toBeNull();
-        expect(picture.querySelectorAll("[data-part]")).toHaveLength(
-          svg.match(/data-part='/g)!.length,
-        );
-      });
-    });
-
-    it("hides the drawing's own shapes, so a screen reader hears it once", async () => {
-      await render();
-      for (const svg of section(PROCESS.heading).querySelectorAll("svg")) {
-        expect(svg).toHaveAttribute("aria-hidden", "true");
-        expect(svg).toHaveAttribute("focusable", "false");
-        expect(svg.querySelector("title, desc")).toBeNull();
-        expect(svg).not.toHaveAttribute("role");
-      }
-    });
-
-    it("gives each drawing its size, so nothing moves as it arrives", async () => {
-      await render();
-      const drawings = section(PROCESS.heading).querySelectorAll("svg");
-      expect(drawings).toHaveLength(PROCESS_STEP_COUNT);
-      for (const svg of drawings) {
-        expect(svg).toHaveAttribute("viewBox", "0 0 480 440");
-        expect(svg).toHaveAttribute("width", "480");
-        expect(svg).toHaveAttribute("height", "440");
-      }
-    });
-
-    it("loads nothing for them: they are in the page, not fetched", async () => {
-      await render();
-      expect(section(PROCESS.heading).querySelectorAll("img")).toHaveLength(0);
-    });
-
-    it("sets the drawing first in each card and the words last, at its foot", async () => {
-      await render();
-      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
-        expect(card.children).toHaveLength(2);
-        expect(card.firstElementChild).toHaveAttribute("role", "img");
-        expect(card.lastElementChild!.querySelector("h3")).not.toBeNull();
-      }
-    });
-
-    it("marks each card for its drawing's start, standing still until it is on screen", async () => {
-      await render();
-      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
-        expect(card).toHaveAttribute("data-motion", "");
-      }
-    });
-
-    // A step's line shows only under a pointer, or under focus (Shivanshu,
-    // 2026-12-19), so a keyboard reaches each card.
-    it("puts each card in the tab order, in its place, so a keyboard shows its line", async () => {
-      await render();
-      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
-        expect(card).toHaveAttribute("tabindex", "0");
-      }
-    });
-
-    // Shivanshu, 2026-12-19: the box that grew over the cards is gone, and the
-    // cursor's dot no longer turns with it.
-    it("turns no ground over under a pointer, on a card or a feature", async () => {
-      await render();
-      const features = section(CAMERAS.features.heading).querySelectorAll("h3");
-      expect(features).toHaveLength(9);
-      for (const card of [
-        ...within(section(PROCESS.heading)).getAllByRole("listitem"),
-        ...Array.from(features, (title) => title.parentElement!.parentElement!),
-      ]) {
-        expect(card).not.toHaveAttribute("data-ground");
-      }
-    });
-
-    it("keeps each title's place with its own words, read once", async () => {
-      await render();
-      for (const title of within(section(PROCESS.heading)).getAllByRole("heading", { level: 3 })) {
-        expect(title).toHaveAttribute("data-title", title.textContent);
-      }
-    });
-
-    // Split so it can fade in letter by letter: whole once for a screen
-    // reader, and the letters hidden from it.
-    it("says each line once, and draws it a letter at a time", async () => {
-      await render();
-      const cards = within(section(PROCESS.heading)).getAllByRole("listitem");
-      PROCESS.steps.forEach(({ text }, index) => {
-        const line = cards[index]!.querySelector("h3 + p")!;
-        const [read, drawn] = line.children;
-        expect(line.children).toHaveLength(2);
-        expect(read).toHaveClass("visually-hidden");
-        expect(read!.textContent).toBe(text);
-        expect(read).not.toHaveAttribute("aria-hidden");
-        expect(drawn).toHaveAttribute("aria-hidden", "true");
-        expect(drawn!.textContent).toBe(text);
-        expect(Array.from(drawn!.children, (letter) => letter.textContent)).toEqual([...text]);
-      });
-    });
-
-    it("draws an Arabic line a word at a time, since its letters join", async () => {
-      const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
-      lang.mockResolvedValue("ar");
-      try {
-        await render();
-        const lines = document.querySelectorAll("ol h3 + p");
-        expect(lines).toHaveLength(PROCESS_STEP_COUNT);
-        for (const line of lines) {
-          const [read, drawn] = line.children;
-          const words = Array.from(drawn!.children, (word) => word.textContent);
-          expect(words).toEqual(read!.textContent!.split(" "));
-          expect(words.length).toBeGreaterThan(5);
-          expect(drawn!.textContent).toBe(read!.textContent);
-        }
-      } finally {
-        lang.mockResolvedValue("en");
-      }
-    });
-
-    it("links nowhere and asks for nothing: the dark box above already does", async () => {
-      await render();
-      expect(within(section(PROCESS.heading)).queryAllByRole("link")).toEqual([]);
-    });
-  });
-
-  describe("the process's drawings", () => {
-    it(`are ${PROCESS_STEP_COUNT}, one per step`, () => {
-      expect(PROCESS_DRAWINGS).toHaveLength(PROCESS_STEP_COUNT);
-    });
-
-    it("are numbered in the order they are drawn", () => {
-      PROCESS_DRAWINGS.forEach((file, index) => {
-        expect(file).toMatch(new RegExp(`^0${index + 1}-[a-z]+\\.svg$`));
-      });
-    });
-
-    // The parts each drawing moves (Shivanshu, 2026-12-19: more of them,
-    // and as the step does), each with its rule in Solution.module.scss.
-    const PARTS: Record<(typeof PROCESS_DRAWINGS)[number], string[]> = {
-      "01-inspect.svg": ["scan", "ping", "march", "measure", "drop", "beacon", "plan", "blink"],
-      "02-install.svg": ["floors", "current", "beacon", "ping", "blink", "drop", "guide"],
-      "03-maintain.svg": ["badge", "tick", "drop", "beacon", "ping", "chase"],
-    };
-    const svgOf = (file: (typeof PROCESS_DRAWINGS)[number]) => DRAWINGS[file];
-
-    it("draws exactly the three, and nothing else", () => {
-      expect(Object.keys(DRAWINGS)).toEqual([...PROCESS_DRAWINGS]);
-    });
-
-    it.each(PROCESS_DRAWINGS)("%s is drawn at the 480 by 440 the page reserves", (file) => {
-      expect(svgOf(file)).toMatch(/^<svg[^>]*\bviewBox='0 0 480 440'/);
-      expect(svgOf(file)).toMatch(/<\/svg>$/);
-    });
-
-    it.each(PROCESS_DRAWINGS)("%s carries no script and loads nothing", (file) => {
-      expect(svgOf(file)).not.toMatch(
-        /<script|<foreignObject|\bon[a-z]+=|href='http|href="http|<image\b|<style/i,
-      );
-    });
-
-    it.each(PROCESS_DRAWINGS)("%s moves the parts it draws, and only those", (file) => {
-      const marked = new Set([...svgOf(file).matchAll(/data-part='([a-z]+)'/g)].map((m) => m[1]));
-      expect([...marked].sort()).toEqual([...PARTS[file]].sort());
-    });
-
-    // The ripples, the current and the ring's light are copies only an
-    // animation shows: drawn still, the drawing is exactly as it was.
-    it.each(PROCESS_DRAWINGS)("%s shows nothing extra while it stands still", (file) => {
-      const copies = [
-        ...svgOf(file).matchAll(/<[a-z]+ [^>]*data-part='(?:ping|current|chase)'[^>]*>/g),
-      ];
-      expect(copies.length).toBeGreaterThan(0);
-      for (const [copy] of copies) expect(copy).toMatch(/ opacity='0'/);
-    });
-
-    it("never gives two drawings the same id, since all three are in one page", () => {
-      const ids = PROCESS_DRAWINGS.flatMap((file) =>
-        [...svgOf(file).matchAll(/\bid='([^']+)'/g)].map((m) => m[1]),
-      );
-      expect(ids.length).toBeGreaterThan(0);
-      expect(new Set(ids).size).toBe(ids.length);
-    });
-
-    it("quotes every attribute singly, so the JSON holds it unescaped", () => {
-      for (const file of PROCESS_DRAWINGS) expect(svgOf(file)).not.toContain('"');
-    });
+  // Shivanshu, 2026-12-20: the three process cards are the homepage's now
+  // ("it has no use on the solution pages").
+  it("goes from the features straight to the questions", async () => {
+    const { container } = await render();
+    const headings = within(container)
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+    expect(headings.indexOf(CAMERAS.faqHeading)).toBe(
+      headings.indexOf(CAMERAS.features.heading) + 1,
+    );
+    expect(container.querySelector("[data-motion]")).toBeNull();
   });
 
   describe("the questions", () => {
@@ -503,7 +290,7 @@ describe("SolutionPage", () => {
       await render();
       const form = section(CAMERAS.enquiry.title).querySelector("form")!;
       expect(within(form).getByLabelText("Name")).toBeInTheDocument();
-      expect(within(form).getByLabelText("Email")).toBeInTheDocument();
+      expect(within(form).getByLabelText("Email (optional)")).toBeInTheDocument();
     });
   });
 
@@ -537,13 +324,12 @@ describe("SolutionPage", () => {
   });
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads hero, works with, features, process, questions, enquiry, articles, in that order", async () => {
+  it("reads hero, works with, features, questions, enquiry, articles, in that order", async () => {
     await render();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
       CAMERAS.worksWith.heading,
       CAMERAS.features.heading,
-      CAMERAS.process.heading,
       CAMERAS.faqHeading,
       CAMERAS.enquiry.title,
       CAMERAS.articlesHeading,
@@ -579,13 +365,12 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
   const draw = () => renderServer(<SolutionPage slug={slug} />);
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads its own hero, works with, features, process, questions, enquiry and articles, in that order", async () => {
+  it("reads its own hero, works with, features, questions, enquiry and articles, in that order", async () => {
     await draw();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(page.title);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       page.worksWith.heading,
       page.features.heading,
-      page.process.heading,
       page.faqHeading,
       page.enquiry.title,
       page.articlesHeading,
@@ -615,18 +400,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     expect(decodeURIComponent(picture.getAttribute("src")!)).toContain(page.features.image.src);
     const button = within(features).getByRole("link", { name: page.features.ctaLabel });
     expect(button).toHaveAttribute("href", "/contact");
-    expect(button.parentElement).toHaveTextContent(page.features.ctaText);
-  });
-
-  it("draws its own process: each step's title over its line, under its drawing", async () => {
-    await draw();
-    const steps = within(section(page.process.heading)).getAllByRole("listitem");
-    expect(steps).toHaveLength(PROCESS_STEP_COUNT);
-    steps.forEach((step, index) => {
-      expect(step.querySelector("h3")).toHaveTextContent(page.process.steps[index]!.title);
-      expect(step).toHaveTextContent(page.process.steps[index]!.text);
-      expect(within(step).getByRole("img")).toHaveAccessibleName(altFor(PROCESS_DRAWINGS[index]!));
-    });
+    expect(button.parentElement!.parentElement).toHaveTextContent(page.features.ctaText);
   });
 
   it("lists its own questions", async () => {

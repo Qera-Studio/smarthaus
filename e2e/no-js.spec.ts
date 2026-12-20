@@ -30,11 +30,10 @@ test("a valid contact form posts, confirms, and the lead email is written", asyn
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Phone").fill("0543755150");
   await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await form.getByLabel(/I would like Smarthaus to contact me/).check();
   await page.getByRole("button", { name: "Book a site visit" }).click();
   await page.waitForLoadState("load");
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);
-  expect(line(await sentMail(name), "Contact about this enquiry")).toBe("yes, ticked");
+  expect(line(await sentMail(name), "Phone")).toBe("+971543755150");
 });
 
 test("the homepage short form posts and confirms", async ({ page }) => {

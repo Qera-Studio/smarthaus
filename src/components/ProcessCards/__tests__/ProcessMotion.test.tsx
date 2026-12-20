@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => document.body.replaceChildren());
 
-/** Cards marked data-motion, as SolutionPage renders them. */
+/** Cards marked data-motion, as ProcessCards renders them. */
 function cards(count: number) {
   return Array.from({ length: count }, () => {
     const li = document.createElement("li");
@@ -48,14 +48,21 @@ function cards(count: number) {
   });
 }
 
+/**
+ * As Chromium and WebKit report it: a box counts as intersecting once it
+ * reaches the lowest threshold asked for, not once any of it shows. Asked for
+ * a half alone, they called a card 40% on screen gone, and its drawing started
+ * over at the screen's edge (found 2026-12-20).
+ */
 const seen = (target: Element, intersectionRatio: number) =>
   act(() => {
+    const lowest = Math.min(...[options?.threshold ?? 0].flat());
     onSeen(
       [
         {
           target,
           intersectionRatio,
-          isIntersecting: intersectionRatio > 0,
+          isIntersecting: intersectionRatio > 0 && intersectionRatio >= lowest,
         } as unknown as IntersectionObserverEntry,
       ],
       {} as IntersectionObserver,
@@ -76,11 +83,11 @@ describe("ProcessMotion", () => {
     expect([...observed]).toEqual([a, b]);
   });
 
-  it("asks to hear when half of a card is on screen", () => {
+  it("asks to hear when half of a card is on screen, and when none of it is", () => {
     cards(1);
     render(<ProcessMotion />);
     expect(MOTION_THRESHOLD).toBe(0.5);
-    expect(options).toEqual({ threshold: MOTION_THRESHOLD });
+    expect(options).toEqual({ threshold: [0, MOTION_THRESHOLD] });
   });
 
   it("starts a card once half of it is on screen", () => {

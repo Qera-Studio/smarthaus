@@ -197,7 +197,7 @@ describe("the device table", () => {
 describe("package notes", () => {
   it("carries the deck's seven notes, in its order", () => {
     expect(PRICING_PAGE.notes).toHaveLength(7);
-    expect(PRICING_PAGE.notes[1]).toMatch(/site survey/);
+    expect(PRICING_PAGE.notes[1]).toMatch(/site visit/);
     expect(PRICING_PAGE.notes.at(-1)).toMatch(/quoted separately/);
   });
 });

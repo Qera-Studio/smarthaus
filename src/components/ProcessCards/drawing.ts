@@ -19,7 +19,7 @@ const close = ({ tag, props, children }: Open) => createElement(tag, props, ...c
  * innerHTML, a Trusted Types sink the default policy refuses
  * (src/lib/trusted-types.ts; found 2026-12-19). The drawings are this repo's
  * own: elements and single-quoted attributes, no text and no comments, which
- * SolutionPage.test.tsx holds.
+ * ProcessCards.test.tsx holds.
  */
 export function drawing(svg: string): ReactElement {
   const stack: Open[] = [{ tag: "", props: {}, children: [] }];

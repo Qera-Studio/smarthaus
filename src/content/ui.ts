@@ -30,6 +30,8 @@ const en = {
   comingSoon: "Coming soon",
   // Under a page's own few questions, to the FAQ page (contact, about).
   allQuestions: "All questions",
+  // Beside the visit button in a solution page's dark box.
+  seePackages: "See the packages",
   loading: "Loading",
   newTab: " (opens in a new tab)",
   whatsapp: "WhatsApp",
@@ -44,7 +46,7 @@ const en = {
   errorBody: "This page could not be shown. Try again, or reach us directly and we will help.",
   tryAgain: "Try again",
   notFoundTitle: "Page not found",
-  notFoundBody: "Oops, looks like this page does not exist.",
+  notFoundBody: "There is no page at this address.",
 
   // The nav, the bars and the footer.
   nav: { primary: "Primary", openMenu: "Open menu", closeMenu: "Close menu" },
@@ -52,6 +54,7 @@ const en = {
     string,
     string
   >,
+  contactLink: "Contact",
   bookVisit: "Book a site visit",
   // Under a package card's first lines (PricingTiers).
   moreIncludes: (count: number) => `and ${count} more in the comparison`,
@@ -74,7 +77,6 @@ const en = {
     next: "Next component",
     pause: "Pause automatic advance",
   },
-  pricingTable: "Feature comparison (scrollable)",
   feature: "Feature",
 
   // The hero's email field and the enquiry form.
@@ -87,6 +89,8 @@ const en = {
     failed: "That did not send. Please try again in a moment.",
   },
   form: {
+    // After the label of a field that can be left empty.
+    optional: "(optional)",
     checkOne: "Check this before sending:",
     checkMany: "Check these before sending:",
     rateLimited:
@@ -112,7 +116,6 @@ const en = {
     phoneInvalid: "Check the number. It should start with +971 or 05.",
     emailMissing: "Add your email so we can reply.",
     emailInvalid: "Check the email address.",
-    consentMissing: "Please confirm you would like us to contact you about your enquiry.",
     interestMissing: "Choose what you are looking for so the right person calls you back.",
     communityLong: (max: number) => `Keep the community to ${max} characters or fewer.`,
     messageLong: (max: string) =>
@@ -304,6 +307,7 @@ const ar: Ui = {
   backToTop: "العودة إلى الأعلى",
   comingSoon: "قريبًا",
   allQuestions: "كل الأسئلة",
+  seePackages: "اطّلع على الباقات",
   loading: "جارٍ التحميل",
   newTab: " (تُفتح في علامة تبويب جديدة)",
   whatsapp: "واتساب",
@@ -316,10 +320,11 @@ const ar: Ui = {
   errorBody: "تعذّر عرض هذه الصفحة. حاول مرة أخرى، أو تواصل معنا مباشرة وسنساعدك.",
   tryAgain: "حاول مرة أخرى",
   notFoundTitle: "الصفحة غير موجودة",
-  notFoundBody: "يبدو أن هذه الصفحة غير موجودة.",
+  notFoundBody: "لا توجد صفحة على هذا العنوان.",
 
   nav: { primary: "القائمة الرئيسية", openMenu: "افتح القائمة", closeMenu: "أغلق القائمة" },
   navLinks: { "/solutions": "الحلول", "/packages": "الباقات", "/about": "من نحن" },
+  contactLink: "تواصل معنا",
   bookVisit: "احجز زيارة للموقع",
   moreIncludes: (count: number) => `و${count} غيرها في جدول المقارنة`,
   contactBar: "تواصل مع Smarthaus",
@@ -339,18 +344,18 @@ const ar: Ui = {
     next: "الجهاز التالي",
     pause: "أوقف التقدّم التلقائي",
   },
-  pricingTable: "مقارنة الميزات (قابلة للتمرير)",
   feature: "الميزة",
 
   heroLead: {
     label: "البريد الإلكتروني",
-    placeholder: "أدخل بريدك الإلكتروني",
+    placeholder: "بريدك الإلكتروني",
     done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني لترتيب زيارة الموقع.",
     more: "أخبرنا المزيد عن منزلك",
     rateLimited: "وصلتنا محاولات كثيرة في وقت قصير. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
     failed: "لم يُرسَل الطلب. يُرجى المحاولة مرة أخرى بعد قليل.",
   },
   form: {
+    optional: "(اختياري)",
     checkOne: "راجع هذا قبل الإرسال:",
     checkMany: "راجع هذه قبل الإرسال:",
     rateLimited:
@@ -375,7 +380,6 @@ const ar: Ui = {
     phoneInvalid: "تحقّق من الرقم. يجب أن يبدأ بـ ‎+971 أو 05.",
     emailMissing: "أضف بريدك الإلكتروني لنردّ عليك.",
     emailInvalid: "تحقّق من عنوان البريد الإلكتروني.",
-    consentMissing: "يُرجى تأكيد رغبتك في أن نتواصل معك بشأن طلبك.",
     interestMissing: "اختر ما تبحث عنه ليتصل بك الشخص المناسب.",
     communityLong: (max: number) => `اجعل اسم المنطقة ${max} حرفًا أو أقل.`,
     messageLong: (max: string) =>

@@ -23,10 +23,8 @@
     // Clearance above an anchored heading, so the fixed nav capsule never
     // covers the heading a reader just jumped to.
     --legal-anchor-offset: #{$space-24};
-    // Sub-14px sizes have no L0 token; Nav and Footer declare their own the
-    // same way.
+    // 12px has no L0 token; Nav and Footer declare their own the same way.
     --legal-toc-heading-size: 12px;
-    --legal-body-size: 13px;
 
     padding-block: $space-16 $space-24;
     // No inline padding below md: body already supplies the site gutter
@@ -374,12 +372,9 @@
     // Not display:grid — the prose is a flow of text, and normal block layout
     // is what margin collapsing and text-wrap expect.
     //
-    // 15px at weight 500 on brown-900, rather than 16px/400 on brown-700:
-    // legal copy is scanned for a single clause, and a slightly tighter, darker
-    // body sets more of it in the same measure without crowding. The colour is
-    // also a contrast improvement — brown-900 on the canvas is 15.6:1 against
-    // brown-700's 8.5:1.
-    font-size: var(--legal-body-size);
+    // 16px, as everything read as a sentence is (Shivanshu, 2026-12-20); it
+    // was 13px, and the tables 14px.
+    font-size: var(--type-body);
     font-weight: $font-weight-medium;
     // brown-950, the darkest ground in the ramp. 18.4:1 on the canvas.
     color: #{$brown-950};
@@ -494,7 +489,7 @@
   .table {
     inline-size: 100%;
     border-collapse: collapse;
-    font-size: var(--type-small);
+    font-size: var(--type-body);
     text-align: start;
 
     th,

@@ -140,8 +140,8 @@
   }
 
   // The boot script writes the page's real progress to --splash-progress on
-  // <html>, 0 to 1, every frame. A scale rather than a width, so it stays on
-  // the compositor.
+  // the splash, 0 to 1, every frame. A scale rather than a width, so it stays
+  // on the compositor.
   .fill {
     block-size: 100%;
     inline-size: 100%;

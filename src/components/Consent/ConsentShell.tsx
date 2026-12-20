@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ConsentCopy } from "../../sanity/types";
 import {
+  BANNER_DELAY_MS,
+  BANNER_FADE_MS,
+  BANNER_GUARD_MS,
   OPEN_PREFERENCES_EVENT,
   PREFERENCES_ROUTE,
   buildConsentRecord,
@@ -145,6 +148,13 @@ export function ConsentShell({
     setAnalyticsOn(on);
   }, []);
   const [saved, setSaved] = useState(false);
+  // The banner waits a moment after the visitor lands, fades in, and takes
+  // presses only once it has been up long enough to be seen (the effect
+  // below). Until then it is laid out where it will stand, with no opacity
+  // and inert: its room is kept, so no link is ever focused under it, and it
+  // never counts as the page's largest paint (both measured by Compliance,
+  // 2026-12-20; mounted late, it did both).
+  const [arrival, setArrival] = useState<"waiting" | "fading" | "here">("waiting");
 
   // Ids, all namespaced by idPrefix so two instances cannot collide. Must stay
   // in step with the ids the Server Component puts on the copy.
@@ -249,6 +259,39 @@ export function ConsentShell({
   }, []);
 
   /**
+   * The banner's arrival: BANNER_DELAY_MS after the loading splash has left,
+   * or after this effect runs in a tab that has seen the splash. Opening the
+   * panel from the footer does not wait for it, and neither does Clarity
+   * (Shivanshu, 2026-12-20): it starts cookieless at idle, as it always has.
+   */
+  useEffect(() => {
+    if (standalone) return;
+    const root = document.documentElement;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const start = () => {
+      timers.push(
+        setTimeout(
+          () => setArrival((now) => (now === "waiting" ? "fading" : now)),
+          BANNER_DELAY_MS,
+        ),
+        setTimeout(() => setArrival("here"), BANNER_DELAY_MS + BANNER_FADE_MS + BANNER_GUARD_MS),
+      );
+    };
+    const covered = () => ["show", "leaving"].includes(root.getAttribute("data-splash") ?? "");
+    const splash = new MutationObserver(() => {
+      if (covered()) return;
+      splash.disconnect();
+      start();
+    });
+    if (covered()) splash.observe(root, { attributeFilter: ["data-splash"] });
+    else start();
+    return () => {
+      splash.disconnect();
+      timers.forEach(clearTimeout);
+    };
+  }, [standalone]);
+
+  /**
    * What the analytics hear besides page views (lib/lead-events.ts), after
    * the effect above has applied the visitor's choice: the page's language as
    * a Clarity tag, so a funnel can split English from Arabic, and a press on
@@ -308,6 +351,7 @@ export function ConsentShell({
       if (pathname === PREFERENCES_ROUTE) return;
       openerRef.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setArrival("here");
       setExpanded(true);
     };
     window.addEventListener(OPEN_PREFERENCES_EVENT, open);
@@ -413,7 +457,9 @@ export function ConsentShell({
   // a slow device an Escape pressed the moment the banner appeared was lost:
   // the banner was visible and not listening. CI's iPhone project hit it.
   useLayoutEffect(() => {
-    if (standalone || (state?.ask !== true && !expanded)) return;
+    // Nor while the banner waits: Escape then is for something else, and it
+    // dismissed a banner the visitor had never seen.
+    if (standalone || (!expanded && (state?.ask !== true || arrival === "waiting"))) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (expanded) {
@@ -434,7 +480,7 @@ export function ConsentShell({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [standalone, state?.ask, expanded]);
+  }, [standalone, state?.ask, expanded, arrival]);
 
   // Nothing to show once a choice is on file, unless the panel was opened from
   // the footer, which is the way back in after a choice. The preferences page
@@ -471,6 +517,8 @@ export function ConsentShell({
       data-ground="dark"
       data-standalone={standalone || undefined}
       data-expanded={expanded || undefined}
+      data-waiting={(!standalone && arrival === "waiting") || undefined}
+      inert={!standalone && arrival !== "here"}
       // The floating card, for the stylesheets that make room for it (the
       // footer's, the back-to-top button's) to find in either language: its
       // name below is the page's, so a rule keyed to the English one missed

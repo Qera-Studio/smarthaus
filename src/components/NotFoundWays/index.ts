@@ -1,0 +1,1 @@
+export { NotFoundWays } from "./NotFoundWays";

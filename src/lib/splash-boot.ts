@@ -104,8 +104,14 @@ export const SPLASH_BOOT_SCRIPT = [
   // pictures and fonts join once the HTML is in and they can be known.
   "t0=Date.now(),end=false,ready=false,busy=0,known=false,todo=2,got=0,p=0,still=false;",
   "function done(){d.setAttribute('data-splash','done');}",
-  "function paint(v){d.style.setProperty('--splash-progress',String(v));",
-  "var n=document.getElementById('splash-pct');if(n)n.textContent=String(Math.round(v*100));}",
+  // Every frame while the loader is up, so it may touch nothing but the loader:
+  // the number goes on the splash, not on <html>, whose custom properties every
+  // element inherits, and the count changes inside its own text node, since a
+  // node put in or taken out has every :has() on the page asked again. Either
+  // one restyled the whole page 60 times a second (2026-12-20).
+  "function paint(v){var b=document.getElementById('splash'),n=document.getElementById('splash-pct');",
+  "if(b)b.style.setProperty('--splash-progress',String(v));",
+  "if(n&&n.firstChild)n.firstChild.data=String(Math.round(v*100));}",
   // Unseen, it goes at once; seen, the bar completes and it fades.
   "function leave(){if(end)return;end=true;",
   "try{if(!busy){done();return;}paint(1);d.setAttribute('data-splash','leaving');setTimeout(done,EXIT);}catch(err){done();}}",

@@ -29,13 +29,13 @@ describe("the Arabic face", () => {
   });
 
   it("is only where Arabic is written, so an English page never fetches it", () => {
-    // An Arabic page's body, and the Arabic line on the 404 for an address no
+    // An Arabic page's body, and the Arabic half of the 404 for an address no
     // page answers, which is in both languages. Not every :lang(ar): an
     // English page's toggle says العربية, and would fetch the face for it.
     const users = css.match(/[^{}]*\{[^{}]*var\(--font-arabic\)/g) ?? [];
     expect(users.map((block) => block.slice(0, block.indexOf("{")).trim())).toEqual([
       "body:lang(ar)",
-      "[data-not-found=body]:lang(ar)",
+      "[data-not-found=ways]:lang(ar)",
     ]);
   });
 

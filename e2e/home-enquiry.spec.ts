@@ -7,8 +7,8 @@ import { expectAccessible, expectNoEmDash } from "./checks";
  * It is the contact page's ContactForm in its `short` variant, so the shared
  * behaviour is already covered by contact.spec.ts. What this file asserts is
  * the part that is specific to the short form and would otherwise regress
- * silently: which fields it shows, which it does not, and that dropping the
- * consent checkbox did not drop the notice that replaced it.
+ * silently: which fields it shows, which it does not, and that it says what
+ * the details are for.
  */
 
 test.beforeEach(async ({ page }) => {
@@ -34,7 +34,7 @@ test("sits above the footer", async ({ page }) => {
   expect(footerBox!.y).toBeGreaterThanOrEqual(sectionBox!.y + sectionBox!.height - 1);
 });
 
-test("shows exactly the four fields, and none of the three that were dropped", async ({ page }) => {
+test("shows exactly the four fields, and neither of the two it leaves out", async ({ page }) => {
   const section = enquiry(page);
 
   await expect(section.getByLabel("Name")).toBeVisible();
@@ -42,20 +42,19 @@ test("shows exactly the four fields, and none of the three that were dropped", a
   await expect(section.getByLabel("Phone")).toBeVisible();
   await expect(section.getByLabel("Message")).toBeVisible();
 
-  // The three the short form drops. Checked by name rather than by counting
+  // The two the short form drops. Checked by name rather than by counting
   // inputs, so a future added field does not make this pass for the wrong
   // reason.
   await expect(section.locator('[name="community"]')).toHaveCount(0);
   await expect(section.locator('[name="interest"]')).toHaveCount(0);
-  await expect(section.locator('[name="contactConsent"]')).toHaveCount(0);
-  await expect(section.locator('[name="marketingConsent"]')).toHaveCount(0);
+  await expect(section.getByRole("checkbox")).toHaveCount(0);
 });
 
-test("carries the notice that replaces the consent checkbox", async ({ page }) => {
+test("says what the details are for", async ({ page }) => {
   const section = enquiry(page);
 
-  // Consent deck 6.4. Dropping the tick without this line would leave the form
-  // collecting personal data while stating no purpose at all.
+  // Consent deck 6.4. Without this line the form would collect personal data
+  // while stating no purpose at all.
   await expect(section.getByText(/We use your details to answer your enquiry/)).toBeVisible();
   await expect(section.getByRole("link", { name: /Privacy Policy/ })).toHaveAttribute(
     "href",
@@ -63,7 +62,7 @@ test("carries the notice that replaces the consent checkbox", async ({ page }) =
   );
 });
 
-test("submits without a consent tick and confirms", async ({ page }) => {
+test("submits and confirms", async ({ page }) => {
   const section = enquiry(page);
   await section.getByLabel("Name").fill("James");
   await section.getByLabel("Phone").fill("0543755150");

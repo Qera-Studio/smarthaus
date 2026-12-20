@@ -59,13 +59,6 @@ export const SOLUTION_ICONS = [
 export const FEATURE_COUNT = 9;
 
 /**
- * The process under the features: visit, install, maintain, one card each
- * over its drawing (Shivanshu, 2026-11-16). The drawings are code's, in
- * src/components/Solution/drawings.json, matched to the steps by their order.
- */
-export const PROCESS_STEP_COUNT = 3;
-
-/**
  * The solutions a "Works with" pair can name (Shivanshu, 2026-11-16): every
  * solution with a page, and nothing else (the tests hold it to
  * FIXED_DOCUMENTS).
@@ -153,16 +146,6 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
     pic("image", "Picture, beside the features"),
     str("ctaText", "Dark box: the line above its button"),
     str("ctaLabel", "Dark box: its button, to the contact page"),
-  ]),
-  obj("process", "Process", [
-    str("heading", "Heading"),
-    txt("subtext", "The line under it"),
-    list(
-      "steps",
-      `Steps (exactly ${PROCESS_STEP_COUNT}: visit, install, maintain, each over its drawing)`,
-      obj("step", "Step", [str("title", "Title"), txt("text", "One or two sentences")]),
-      { validation: (rule) => rule.required().length(PROCESS_STEP_COUNT) },
-    ),
   ]),
   str("faqHeading", "Questions heading"),
   faqList("faqs", "Questions"),

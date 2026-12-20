@@ -103,7 +103,7 @@ export const ABOUT_PAGE: AboutPage = {
       id: "who-is-behind-smarthaus",
       question: "Who is behind Smarthaus?",
       answer: [
-        "Maple Technologies Security Systems LLC, a Dubai company licensed by SIRA, the Security Industry Regulatory Agency (licence SSP202210037219, trade licence 897839). Smarthaus is its home division: the same team and the same accountability.",
+        "Maple Technologies Security Systems LLC, a Dubai company licensed by SIRA, the Security Industry Regulatory Agency. Smarthaus is its home division: the same team and the same accountability.",
       ],
     },
     {

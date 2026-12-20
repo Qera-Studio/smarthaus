@@ -14,7 +14,7 @@ export const FAQ_PAGE: FaqPage = {
   seo: {
     title: "Frequently asked questions",
     description:
-      "What a Smarthaus system costs, how the site assessment works, what happens at handover, and who we are, answered plainly.",
+      "What a Smarthaus system costs, how the free site visit works, what happens at handover, and who we are, answered plainly.",
     index: true,
   },
   title: "Frequently asked questions",
@@ -82,7 +82,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "how-it-begins",
           question: "How does it begin?",
           answer: [
-            "With a site assessment. A technician and a technical lead spend about 90 minutes in your home, check what you already have, and send a fixed, itemised proposal within 48 hours.",
+            "With a site visit. A technician and a technical lead spend about 90 minutes in your home, check what you already have, and send a fixed, itemised proposal within 48 hours.",
           ],
         },
         {
@@ -225,7 +225,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "reuse-existing",
           question: "Can you use what I already have?",
           answer: [
-            "Usually. At the assessment we check your cameras, intercom and network and keep whatever is sound.",
+            "Usually. At the site visit we check your cameras, intercom and network and keep whatever is sound.",
           ],
         },
         {
@@ -239,7 +239,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "another-companys-system",
           question: "What if another company installed my system?",
           answer: [
-            "We take over other companies' systems regularly. The honest answer is that it depends on what was installed and how well it was documented. The assessment is where we find out.",
+            "We take over other companies' systems regularly. The honest answer is that it depends on what was installed and how well it was documented. The site visit is where we find out.",
           ],
         },
         {

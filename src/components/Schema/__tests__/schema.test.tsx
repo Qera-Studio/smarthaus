@@ -62,12 +62,10 @@ describe("siteGraph", () => {
     expect(streetAddress(["One St,", "Dubai"])).toBe("One St");
   });
 
-  it("names the legal entity and both licences the legal pages publish", () => {
+  it("names the legal entity, and neither of its licence numbers", () => {
     expect(business.legalName).toBe("Maple Technologies Security Systems LLC");
-    expect(business.identifier).toEqual([
-      { "@type": "PropertyValue", propertyID: "Dubai trade licence", value: "897839" },
-      { "@type": "PropertyValue", propertyID: "SIRA licence", value: "SSP202210037219" },
-    ]);
+    expect(business).not.toHaveProperty("identifier");
+    expect(JSON.stringify(graph)).not.toMatch(/897839|SSP\d+/);
   });
 
   it("points logo and image at files that exist", () => {

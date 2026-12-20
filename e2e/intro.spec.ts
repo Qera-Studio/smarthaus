@@ -145,9 +145,9 @@ test.describe("the homepage opening", () => {
     const list = await starts(page);
     const title = list.filter((s) => /word.*\|H1$/.test(s.el)).map((s) => s.at);
     const lede = list.filter((s) => /word.*\|P$/.test(s.el)).map((s) => s.at);
-    // One per word of the seed's headline, whatever it says.
+    // One per word of the seed's headline and of its line, whatever they say.
     expect(title).toHaveLength(HOME_PAGE.hero.title.split(/\s+/).length);
-    expect(lede).toHaveLength(18);
+    expect(lede).toHaveLength(HOME_PAGE.hero.lede.split(/\s+/).length);
     // In reading order: no word starts ahead of the one before it.
     for (const words of [title, lede]) {
       expect([...words].sort((a, b) => a - b)).toEqual(words);

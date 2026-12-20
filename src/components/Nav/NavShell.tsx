@@ -5,6 +5,7 @@ import { usePage } from "../../lib/use-page";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./Nav.module.scss";
 import { latestEntry } from "@/lib/observer";
+import { trackGround, watchGround } from "./ground";
 import { trackNavWidths } from "./measure";
 
 /**
@@ -19,6 +20,13 @@ const FOOTER_HIDE_RATIO = 0.7;
  */
 export const MENU_CLOSE_DELAY_MS = 150;
 
+/**
+ * How long the bar and its menu stay one sheet, of one colour, after the menu
+ * is told to close: its items' leaving and the fold (--nav-collapse-hold and
+ * --nav-collapse-duration in Nav.module.scss, 378ms and 650ms).
+ */
+export const SHEET_CLOSE_MS = 1050;
+
 type NavShellProps = {
   /** Mark-only lockup, shown below lg where there is no room for the wordmark. */
   brandMark: ReactNode;
@@ -31,6 +39,8 @@ type NavShellProps = {
   cta: ReactNode;
   /** Wordmark + parent-company line, pinned under the links when open. */
   footer: ReactNode;
+  /** The bar's row once more, drawing only: the light copy shown over dark ground. */
+  inverse: ReactNode;
 };
 
 /**
@@ -45,7 +55,15 @@ type NavShellProps = {
  * State reaches CSS as data attributes on <header>; all the choreography lives
  * in Nav.module.scss.
  */
-export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }: NavShellProps) {
+export function NavShell({
+  brandMark,
+  brandFull,
+  links,
+  solutions,
+  cta,
+  footer,
+  inverse,
+}: NavShellProps) {
   const [open, setOpen] = useState(false);
   // The Solutions menu from lg: the panel under the bar. "focus" when the
   // keyboard opened it, which the stylesheet shows at once: the next Tab
@@ -75,6 +93,13 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   // rendered inert there left the desktop's links unreachable without
   // JavaScript (found 2026-12-04). The stylesheet hides it below lg instead.
   const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
+  // Keyboard focus is in the bar. Its ring is the real control's, so the light
+  // copy must not lie over it.
+  const [keyed, setKeyed] = useState(false);
+  // The bar and a menu open or still folding, or the bar under keyboard focus,
+  // take one colour between them (ground.ts, watchGround).
+  const [whole, setWhole] = useState(false);
+  const [ground, setGround] = useState<"dark" | "light">();
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -84,6 +109,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
   const headerRef = useRef<HTMLElement>(null);
   const linksRef = useRef<HTMLElement>(null);
   const ctaRef = useRef<HTMLSpanElement>(null);
+  const planeRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   // Set by a click that moves between the links and the solutions, so focus
   // follows it once the side it lands on is no longer inert.
@@ -346,6 +372,29 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     return () => observer.disconnect();
   }, []);
 
+  // Over dark ground the bar is light, and only where it lies over it: the
+  // light copy is cut to the page's dark boxes and the stylesheet moves the
+  // cut with the page. Read again on every page.
+  useEffect(() => trackGround(headerRef.current!, planeRef.current!), [pathname]);
+
+  // One sheet at once, and for as long as its menu takes to fold.
+  const sheet = open || Boolean(menu) || keyed;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWhole(sheet), sheet ? 0 : SHEET_CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [sheet]);
+
+  // A sheet takes the dark glass when anything dark is under it, as the whole
+  // bar always does where CSS cannot follow the scroll (Firefox).
+  useEffect(() => {
+    if (!whole && CSS.supports("animation-timeline: scroll()")) return;
+    const stop = watchGround(headerRef.current!, setGround);
+    return () => {
+      stop();
+      setGround(undefined);
+    };
+  }, [whole, menu, stuck, pathname]);
+
   // The capsule's geometry uses the widths this platform renders: measure.ts.
   useEffect(() => trackNavWidths(headerRef.current!, linksRef.current!, ctaRef.current!), []);
 
@@ -364,6 +413,10 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
         data-at-footer={atFooter || undefined}
         data-menu={menu || undefined}
         data-sub={sub || undefined}
+        // Also the light focus ring and cursor (globals.scss).
+        data-ground={ground}
+        onFocus={(event) => setKeyed(event.target.matches(":focus-visible"))}
+        onBlur={() => setKeyed(false)}
         // A faded-out bar is still focusable and still in the accessibility
         // tree, so Tab would stop on controls nobody can see. `visibility:
         // hidden` in the CSS handles that too, but only after the fade — this
@@ -478,6 +531,25 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
           <span ref={ctaRef} className={styles.ctaSlot}>
             {cta}
           </span>
+        </div>
+
+        {/*
+          The bar once more in light ink on dark glass, seen only where the
+          page under it is dark. Two layers moving against each other with the
+          scroll: the outer one is the page, cut to its dark boxes; the inner
+          one takes the movement back, so the copy stays on the bar. Drawing
+          only: every control is the real one under it.
+        */}
+        <div ref={planeRef} className={styles.plane} data-nav-inverse aria-hidden="true" inert>
+          <div className={styles.inverse}>
+            {inverse}
+            {/* The closed burger: an open menu hides this copy. */}
+            <span className={styles.toggle}>
+              <svg className={styles.burger} viewBox="0 0 24 24" focusable="false">
+                <path d="M4 8h16M4 12h16M4 16h16" />
+              </svg>
+            </span>
+          </div>
         </div>
       </header>
     </>

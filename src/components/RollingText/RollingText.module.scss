@@ -50,6 +50,9 @@
     // A whole word in `word` mode must stay on one line, as the label does.
     white-space: nowrap;
     text-shadow: 0 1lh currentColor;
+    // A roll asked for from outside: the bar's light copy rolls with the link
+    // it lies over, which has the pointer (Nav.module.scss).
+    transform: var(--roll-char, none);
     transition-property: transform;
     transition-duration: var(--roll-duration);
     transition-timing-function: var(--roll-ease);

@@ -41,6 +41,38 @@
     margin-block-start: clamp(#{$space-10}, 5vw, #{$space-16});
   }
 
+  // Three upright pictures in a row. On a phone the first is the row's width
+  // and the other two share the one under it.
+  .pictures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-2;
+    margin-block-start: clamp(#{$space-16}, 8vw, #{$space-24});
+    list-style: none;
+
+    @include bp-md {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .picture {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+
+    &:first-child {
+      grid-column: 1 / -1;
+
+      @include bp-md {
+        grid-column: auto;
+      }
+    }
+  }
+
+  .pictureImage {
+    object-fit: cover;
+  }
+
   // --- FAQs -------------------------------------------------------------------
   // The contact page's FAQ section, copied: title on the left, accordion on the
   // right, a rule above. Restated because a CSS Module's classes are local to
@@ -88,7 +120,7 @@
     max-inline-size: 62ch;
     padding-block: $space-4;
     border-block-end: var(--contact-rule);
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
     text-wrap: pretty;
@@ -157,7 +189,7 @@
   .faqAnswer {
     max-inline-size: 62ch;
     padding-block-end: $space-6;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
     text-wrap: pretty;

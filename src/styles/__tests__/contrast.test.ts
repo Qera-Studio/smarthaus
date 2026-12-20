@@ -134,8 +134,8 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
 });
 
 describe("the light glass, dark ink over a photograph (4.5:1)", () => {
-  // The hero cards' tag and, on a solution page, the plate under the nav's
-  // links. Its worst backdrop is black, where the tint alone is the ground.
+  // The hero cards' tag. Its worst backdrop is black, where the tint alone is
+  // the ground.
   // Browsers blend in sRGB, channel by channel, not in linear light.
   const [, step, alpha] = scss.match(/--glass-light: #\{rgba\(\$brown-(\d+), ([\d.]+)\)\};/) ?? [];
   const overBlack = (hex: string, a: number) =>
@@ -156,6 +156,43 @@ describe("the light glass, dark ink over a photograph (4.5:1)", () => {
 
   it("replaced the brown glass at 55%, 2.9:1 there", () => {
     expect(ratio(token("--color-text-primary"), overBlack(brown["300"]!, 0.55))).toBeLessThan(3);
+  });
+});
+
+describe("the dark glass, light ink over whatever passes under the bar (4.5:1)", () => {
+  // The bar over dark ground or a photograph (checklist 71, 2026-12-20):
+  // brown-800 over the brown glass, both see-through, over anything at all.
+  // Browsers blend in sRGB, channel by channel, not in linear light.
+  const [, step, alpha] = scss.match(/--glass-dark: #\{rgba\(\$brown-(\d+), ([\d.]+)\)\};/) ?? [];
+  const tint = scss
+    .match(/--glass-tint: (\d+) (\d+) (\d+);/)!
+    .slice(1)
+    .map(Number);
+  const tintAlpha = Number(scss.match(/--glass-alpha: ([\d.]+);/)![1]);
+  /** The pane as drawn over a grey of this level, 0 to 255. */
+  const pane = (under: number) =>
+    `#${tint
+      .map((channel, i) => {
+        const glass = tintAlpha * channel + (1 - tintAlpha) * under;
+        const dark = parseInt(brown[step!]!.slice(1 + i * 2, 3 + i * 2), 16);
+        return Math.round(Number(alpha) * dark + (1 - Number(alpha)) * glass);
+      })
+      .map((c) => c.toString(16).padStart(2, "0"))
+      .join("")}`;
+
+  it("is brown-800 at 70%", () => {
+    expect([step, Number(alpha)]).toEqual(["800", 0.7]);
+  });
+
+  it("holds the light ink over white, the worst a page can put under it", () => {
+    const light = token("--color-text-inverse");
+    expect(light).toBe(brown["100"]);
+    expect(ratio(light, pane(255))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(light, pane(255))).toBeCloseTo(5.2, 1);
+    expect(ratio(light, pane(0))).toBeGreaterThan(11);
+    for (let under = 0; under <= 255; under += 5) {
+      expect(ratio(light, pane(under))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

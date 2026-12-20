@@ -1,0 +1,309 @@
+import { contrast, expectHydrated, withConsentDecided, withoutScrollTimelines } from "./checks";
+import { expect, test, type Page } from "./fixtures";
+
+/**
+ * The floating bar over dark ground (checklist 71, Shivanshu, 2026-12-19). Its
+ * dark ink read at 1.4 to 2.3:1 over a dark section, so the part of the bar
+ * that lies over one is drawn again in light ink on dark glass, cut along the
+ * section's own edge (Nav/ground.ts, Nav.module.scss "Over dark ground").
+ *
+ * axe sees none of it: the ground is a picture, a blur and a clip. So this
+ * reads the pixels. At each stop every word in the bar is hidden and what is
+ * painted behind it measured, against whichever ink shows at that very pixel:
+ * the light copy's where the cut shows it, the real words' everywhere else.
+ */
+
+const bar = (page: Page) => page.locator("[data-site-nav]");
+const copy = (page: Page) => page.locator("[data-nav-inverse]");
+
+/** The bar's words and marks, and the light copy's of the same. */
+const REAL =
+  "[data-site-nav] :is(span > a:has(svg), nav > ul > li > :is(a, button) > span, button[aria-controls])";
+const COPY = "[data-nav-inverse] :is(li > span > span, span:has(> svg))";
+
+async function scrollTo(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+  // From lg the bar is a capsule once the page's head has gone (NavShell), a
+  // frame or two after the scroll.
+  if (y > 100) await expect(bar(page)).toHaveAttribute("data-stuck", /.*/);
+  else await expect(bar(page)).not.toHaveAttribute("data-stuck", /.*/);
+  // The bar's own fades and its shrink, and anything the stop set off.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .querySelector("[data-site-nav]")!
+            .getAnimations({ subtree: true })
+            .filter((a) => a.playState === "running" && a.timeline instanceof DocumentTimeline)
+            .length,
+      ),
+    )
+    .toBe(0);
+}
+
+/**
+ * The lowest contrast anywhere under the bar's words, and how many pixels of
+ * each ink were read. Two pictures of the bar: one with its words hidden, and
+ * one with their boxes painted, green for dark ink and magenta for light, so
+ * the cut decides which is which, pixel by pixel.
+ */
+async function read(page: Page) {
+  const box = (await bar(page).boundingBox())!;
+  const width = page.viewportSize()!.width;
+  const x = Math.max(0, Math.floor(box.x));
+  const clip = {
+    x,
+    y: Math.max(0, Math.floor(box.y)),
+    width: Math.floor(Math.min(width, box.x + box.width)) - x,
+    height: Math.floor(box.height),
+  };
+  const inks = await page.evaluate(
+    ({ real, inverse }) => {
+      // A logo's ink is its drawing's, which may not be its link's.
+      const channels = (el: Element) =>
+        getComputedStyle(el.querySelector("svg") ?? el)
+          .color.match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number);
+      const light = channels(document.querySelector(inverse)!);
+      let dark = [0, 0, 0];
+      for (const el of document.querySelectorAll(real)) {
+        // The whole bar turned: its own words are light then.
+        const turned = channels(el)[0]! > 128;
+        el.toggleAttribute("data-light", turned);
+        if (!turned) dark = channels(el);
+      }
+      return { light, dark };
+    },
+    { real: REAL, inverse: COPY },
+  );
+  const hidden = await page.addStyleTag({
+    content: `:is(${REAL}, ${COPY}) * { opacity: 0 !important; }`,
+  });
+  const ground = await page.screenshot({ clip, scale: "css" });
+  const marks = await page.addStyleTag({
+    content: `
+      :is(${REAL}) { background: #0f0 !important; }
+      :is(${REAL})[data-light], :is(${COPY}) { background: #f0f !important; }`,
+  });
+  const marked = await page.screenshot({ clip, scale: "css" });
+  for (const tag of [marks, hidden]) await tag.evaluate((el) => (el as Element).remove());
+
+  const found = await page.evaluate(
+    async (pictures) => {
+      const [under, over] = await Promise.all(
+        pictures.map(async (b64) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+          context.drawImage(bitmap, 0, 0);
+          return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+        }),
+      );
+      // Each ink's grounds, once each: what it is worst on is worked out below.
+      const grounds = { dark: new Set<string>(), light: new Set<string>() };
+      const pixels = { dark: 0, light: 0 };
+      for (let i = 0; i < over!.length; i += 4) {
+        const [r, g, b] = [over![i]!, over![i + 1]!, over![i + 2]!];
+        const ink = r < 5 && g > 250 && b < 5 ? "dark" : r > 250 && g < 5 && b > 250 ? "light" : "";
+        if (!ink) continue;
+        pixels[ink] += 1;
+        grounds[ink].add(`${under![i]},${under![i + 1]},${under![i + 2]}`);
+      }
+      return { pixels, dark: [...grounds.dark], light: [...grounds.light] };
+    },
+    [ground.toString("base64"), marked.toString("base64")],
+  );
+  let worst = { ratio: Infinity, at: "" };
+  for (const ink of ["dark", "light"] as const) {
+    for (const on of found[ink]) {
+      const ratio = contrast(inks[ink], on.split(",").map(Number));
+      if (ratio < worst.ratio) worst = { ratio, at: `${ink} ink on ${on}` };
+    }
+  }
+  return { ...worst, ...found.pixels };
+}
+
+/**
+ * Text wants 4.5:1. Below lg the bar holds no words but its button's, which
+ * stand on the button's own ground, so what is read there is the logo and the
+ * menu icon, and a drawing wants 3:1 (WCAG 1.4.11).
+ */
+const floor = (isMobile: boolean) => (isMobile ? 3 : 4.5);
+
+async function open(page: Page, path: string) {
+  await withConsentDecided(page);
+  await page.goto(path);
+  await expectHydrated(page);
+  // Playwright's WebKit leaves the blur out of a screenshot, so the page's
+  // words and small icons stood sharp under the glass, where Safari melts them
+  // into it. Both Chromium devices read them blurred.
+  if (page.context().browser()?.browserType().name() === "webkit") {
+    await page.addStyleTag({
+      content: `main * { color: transparent !important; }
+        main [class*="_open"] { visibility: hidden !important; }`,
+    });
+  }
+}
+
+/** Not a multiple of a section's height or of the screen's, so the stops land
+ *  on the sections' edges as well as inside them. */
+const STEP_PX = 173;
+
+/** Every stop down the page until the footer takes the bar away. */
+async function stops(page: Page) {
+  const end = await page.evaluate(
+    () => document.querySelector("footer")!.offsetTop - innerHeight * 0.4,
+  );
+  return Array.from({ length: Math.floor((end - 120) / STEP_PX) }, (_, i) => 120 + i * STEP_PX);
+}
+for (const path of ["/", "/packages", "/about", "/solutions/cameras", "/ar/solutions/audio"])
+  test(`the bar's words and marks hold their contrast over every part of ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    await open(page, path);
+    const seen = { dark: 0, light: 0 };
+    for (const y of await stops(page)) {
+      await scrollTo(page, y);
+      const { ratio, at, dark, light } = await read(page);
+      expect(dark + light, `no words were read at ${y}px`).toBeGreaterThan(400);
+      expect(ratio, `${at} at ${y}px, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+        floor(isMobile),
+      );
+      seen.dark += dark;
+      seen.light += light;
+    }
+    // Both were drawn on the way down, or nothing here was tested.
+    expect(seen.dark, "the dark ink never showed").toBeGreaterThan(0);
+    expect(seen.light, "the light copy never showed").toBeGreaterThan(0);
+  });
+
+// At rest from lg the bar has no glass of its own. On a solution page it lies
+// half on the picture, where the light copy shows on the picture's own shade,
+// and half past its edge. Every solution, and in Arabic, where the picture and
+// the row change sides. In dark ink alone it read at 1.0 to 3.8:1.
+for (const path of [
+  ...["cameras", "lighting", "audio", "ac", "garage", "smart-lock", "wall-controller", "curtains"],
+].flatMap((slug) => [`/solutions/${slug}`, `/ar/solutions/${slug}`]))
+  test(`at rest on ${path} the bar's words hold 4.5:1 on the picture and past it`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "below lg the bar floats at the screen's foot, in its glass");
+    await open(page, path);
+    for (const width of [1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await scrollTo(page, 0);
+      await expect
+        .poll(async () => (await read(page)).ratio, { message: `at ${width}px` })
+        .toBeGreaterThanOrEqual(4.5);
+      const { dark, light } = await read(page);
+      expect(dark, `at ${width}px nothing lies past the picture`).toBeGreaterThan(0);
+      expect(light, `at ${width}px nothing lies on the picture`).toBeGreaterThan(0);
+    }
+  });
+
+/** Somewhere the bar lies wholly over the dark, and somewhere wholly over light. */
+async function places(page: Page) {
+  return page.evaluate(() => {
+    const top = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
+    const nav = document.querySelector("[data-site-nav]")!.getBoundingClientRect();
+    // The bar sits at the head of the screen from lg and at its foot below it.
+    const barAt = innerWidth >= 1024 ? 0 : nav.top;
+    return {
+      dark: top("[data-process]") + innerHeight - barAt,
+      light: top('[aria-labelledby="stats"]') + 40 - barAt,
+    };
+  });
+}
+
+test("turns whole while its menu is open over the dark, and back when it shuts", async ({
+  page,
+  isMobile,
+}) => {
+  await open(page, "/");
+  const { dark } = await places(page);
+  const menu = isMobile
+    ? page.locator("[data-site-nav] button[aria-controls]")
+    : page.locator("[data-menu-zone] > button");
+
+  await scrollTo(page, dark);
+  await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+  if (isMobile) await menu.tap();
+  else await menu.hover();
+  await expect(bar(page)).toHaveAttribute("data-ground", "dark");
+  // One sheet now: the bar's own ink is light, and the copy stands aside.
+  await expect(copy(page)).toHaveCSS("opacity", "0");
+  await scrollTo(page, dark);
+  const { ratio, at } = await read(page);
+  expect(ratio, `${at}, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(floor(isMobile));
+
+  if (isMobile) await menu.tap();
+  else await page.mouse.move(5, 500);
+  await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+
+  // Nothing dark under it here, nor under as much as the open menu covers.
+  await page.goto("/faq");
+  await expectHydrated(page);
+  await scrollTo(page, 900);
+  if (isMobile) await menu.tap();
+  else await menu.hover();
+  await expect(bar(page)).toHaveAttribute("data-ground", "light");
+});
+
+// The ring is the real control's, which the copy would cover.
+test("turns whole under the keyboard's focus, so its ring is seen", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no Tab");
+  await open(page, "/");
+  await scrollTo(page, (await places(page)).dark);
+  await page.locator('[data-site-nav] nav > ul > li > a[href="/packages"]').focus();
+  await expect(bar(page)).toHaveAttribute("data-ground", "dark");
+  await expect(copy(page)).toHaveCSS("opacity", "0");
+});
+
+// Firefox has no scroll timeline to move the cut on. There the whole bar turns
+// with whatever lies under it.
+test("turns whole where CSS cannot follow the scroll", async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    const real = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
+    CSS.supports = (...args: string[]) => !/scroll\(/.test(args.join()) && real(...args);
+  });
+  await open(page, "/");
+  await withoutScrollTimelines(page);
+  const { dark, light } = await places(page);
+  for (const [y, ground] of [
+    [dark, "dark"],
+    [light, "light"],
+    [dark, "dark"],
+  ] as const) {
+    await scrollTo(page, y);
+    await expect(bar(page)).toHaveAttribute("data-ground", ground);
+    await expect(copy(page)).toHaveCSS("opacity", "0");
+    await scrollTo(page, y);
+    const { ratio, at } = await read(page);
+    expect(ratio, `${at} over ${ground}, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+      floor(isMobile),
+    );
+  }
+});
+
+test("says nothing twice: the copy is hidden from a screen reader and takes no press", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await expect(copy(page)).toHaveAttribute("aria-hidden", "true");
+  await expect(copy(page)).toHaveAttribute("inert", "");
+  await expect(copy(page)).toHaveCSS("pointer-events", "none");
+});
+
+// The system draws the bar there, in its own colours.
+test("draws no copy under forced colours @forced-colors", async ({ page }) => {
+  await open(page, "/");
+  await scrollTo(page, (await places(page)).dark);
+  await expect(copy(page)).toBeHidden();
+  await expect(copy(page)).toHaveCSS("display", "none");
+});

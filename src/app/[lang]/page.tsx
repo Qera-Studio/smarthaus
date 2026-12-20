@@ -6,6 +6,7 @@ import { HomeHero } from "../../components/HomeHero";
 import { HomeEnquiry } from "../../components/HomeEnquiry";
 import { Pricing } from "../../components/Pricing";
 import { Process } from "../../components/Process";
+import { ProcessCards } from "../../components/ProcessCards";
 import { Stats } from "../../components/Stats";
 import { JsonLd, pageGraph } from "../../components/Schema";
 import { ScrollReveal } from "../../components/ScrollReveal";
@@ -45,6 +46,8 @@ export default async function Home() {
           the hardware still under its first sheet (Shivanshu, 2026-12-12). */}
       <Stats />
       <Connectivity />
+      {/* Visit, install, maintain (Shivanshu, 2026-12-20). */}
+      <ProcessCards />
       <Hardware />
       <Process />
       <Care />

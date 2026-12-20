@@ -98,6 +98,12 @@ no exclamation marks, no urgency, no pressure.
 > unset until §13 clears. The DPIA screen and transfer basis matter more now, not
 > less: a replay without cookies is still a replay.
 
+> **Changed 2026-12-20 (Shivanshu).** The banner fades in about 2.5 seconds after
+> a visitor lands, not with the first paint, and Clarity does not wait for it: it
+> starts without cookies as the page goes idle, as before. The footer's cookie
+> preferences open at once, whatever the banner is doing. Recorded in
+> `docs/launch-gate/accepted-risks.md`.
+
 > **Changed 2026-11-04 (Shivanshu), not yet reviewed by counsel.** Google
 > Analytics loads directly, not through Tag Manager, from `src/lib/ga4.ts`, only
 > after an accept, and `NEXT_PUBLIC_GA_ID` stays unset until §13 clears. Where
@@ -312,6 +318,12 @@ and a materially changed notice.
 
 ## 6. Form consent copy
 
+**Superseded on 2026-12-20: §6.4 is what ships, on every form** (Shivanshu, checklist
+172). Both boxes are gone, the required one and the optional marketing one. What a
+visitor sends is used for the steps they asked for toward a contract, which needs no
+tick, and nobody is asked about marketing on an enquiry form, so no enquiry is a reason
+to send any. §6.1 to §6.3 stay as the record of what was built before.
+
 ### 6.1 The objection, recorded
 
 **A required consent checkbox was chosen at the client's explicit direction, and
@@ -374,7 +386,15 @@ We use your details to answer your enquiry and nothing else. Read how we
 handle them in our Privacy Policy.
 ```
 
-No tick, no gate. The optional marketing box in §6.3 stays either way.
+No tick, no gate, and since 2026-12-20 no marketing box either. The line sits above the
+submit button, so it is read before anything is sent.
+
+**A newsletter is a sign-up of its own.** When the footer's field opens, sending an
+address there is the request, so it needs no tick, but it does need: what is sent and
+how often, said beside the field; a confirmation email before the address joins the
+list; a record of the address, the time, the page's language and the wording shown; an
+unsubscribe link in every email; and its provider in the privacy policy first. Nobody
+who only sent an enquiry is ever added to it.
 
 ### 6.5 Post-submission confirmation
 

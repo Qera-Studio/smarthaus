@@ -280,12 +280,8 @@ $mission-travel: 10%;
 
   // --- Values -----------------------------------------------------------------
 
-  // The FAQ's rows (Faq.module.scss), for the values and the page's own
-  // FAQ, with each answer at body size rather than the legal pages' small
-  // print.
+  // The FAQ's rows (Faq.module.scss), for the values and the page's own FAQ.
   .rows {
-    --legal-body-size: var(--type-body);
-
     // The section's rule already sits just above the first row, so that
     // row's own top rule read as a double line (Shivanshu, 2026-10-07).
     > :first-child {

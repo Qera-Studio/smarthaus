@@ -101,7 +101,7 @@ describe("Pricing", () => {
   /**
    * The load-bearing one.
    *
-   * A starting price is not an offer: the final price follows the site survey.
+   * A starting price is not an offer: the final price follows the site visit.
    * Printing it for a human reader is a product decision; feeding it to an
    * answer engine as an Offer it would quote as the price is not. Adding Offer
    * or Product markup means deliberately deleting this test, which is the
@@ -155,6 +155,14 @@ describe("Pricing", () => {
 describe("the cards' stylesheet", () => {
   const scss = readFileSync(join(__dirname, "../../PricingTiers/PricingTiers.module.scss"), "utf8");
 
+  const phone = scss.indexOf(".tiers[data-prices] {");
+  const phoneRules = scss.slice(phone, scss.indexOf(".tierName {", phone));
+  /** The row tracks of every grid in `source`, one list for each. */
+  const rowTracks = (source: string) =>
+    [...source.matchAll(/grid-template-rows: (?:repeat\(2, )?((?:auto )+1fr)/g)].map(([, tracks]) =>
+      tracks!.split(" "),
+    );
+
   // One thing for both surfaces: /packages centred its cards until
   // 2026-12-19 (Shivanshu), by a rule of its own.
   it("sets every card's text at the start, with no second arrangement", () => {
@@ -168,9 +176,41 @@ describe("the cards' stylesheet", () => {
     const { container } = await renderServer(<PricingTiers headingLevel="h2" prices />);
     const parts = container.querySelector("[data-tone]")!.children.length;
     expect(scss).toContain(`grid-row: span ${parts};`);
-    const rows = [...scss.matchAll(/grid-template-rows: (?:repeat\(2, )?((?:auto )+1fr)/g)];
-    expect(rows).toHaveLength(2);
-    for (const [, tracks] of rows) expect(tracks!.split(" ")).toHaveLength(parts);
+    const row = rowTracks(scss.slice(0, phone));
+    expect(row).toHaveLength(2);
+    for (const tracks of row) expect(tracks).toHaveLength(parts);
+  });
+
+  // Shivanshu, 2026-12-20: all four on one screen to compare, two by two.
+  describe("on a phone, on /packages", () => {
+    it("stands the cards two by two, without the lists the comparison has", () => {
+      expect(phoneRules).toMatch(/@include bp-max\(\$bp-md\)/);
+      expect(phoneRules).toMatch(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+      expect(phoneRules).toMatch(/\.includesLabel,\s*\.includes,\s*\.more \{\s*display: none;/);
+    });
+
+    it("gives a card a row for each part that is left, so the prices stand level", async () => {
+      const { container } = await renderServer(<PricingTiers headingLevel="h2" prices />);
+      const hidden = ".includesLabel, .includes, .more";
+      const card = container.querySelector("[data-tone]")!;
+      const left = [...card.children].filter((part) => !part.matches(hidden));
+      expect(left).toHaveLength(4);
+      expect(phoneRules).toContain(`grid-row: span ${left.length};`);
+      expect(phoneRules).toContain("grid-template-rows: subgrid;");
+      expect(rowTracks(phoneRules).map((tracks) => tracks.length)).toEqual([left.length]);
+      // The price is the last of them, held to the foot of its row.
+      expect(left.at(-1)).toHaveClass("price");
+      expect(phoneRules).toMatch(/\.price \{\s*align-self: end;/);
+    });
+
+    // The homepage has no comparison under its cards, so they keep their lists.
+    it("leaves the homepage's cards as they are", async () => {
+      const { container: packages } = await renderServer(<PricingTiers headingLevel="h2" prices />);
+      expect(packages.querySelector("ul.tiers")).toHaveAttribute("data-prices");
+      const { container: home } = await renderServer(<PricingTiers headingLevel="h3" />);
+      expect(home.querySelector("ul.tiers")).not.toHaveAttribute("data-prices");
+      expect(scss.slice(0, phone)).not.toMatch(/\.more[^{]*\{[^}]*display: none/);
+    });
   });
 
   // At the list's own gap it read as one more line of it (Shivanshu, 2026-12-19).
@@ -192,6 +232,12 @@ describe("the cards' stylesheet", () => {
       // The 70% lines lifted, for 4.5:1 over the picture.
       expect(image).toMatch(/\.tierDescription,\s*\.priceLabel \{\s*opacity: 0\.9;/);
       expect(image).toMatch(/\.tierTagline \{\s*opacity: 1;/);
+    });
+
+    // Started inside the 1px border, it repeated under it: a line of its foot
+    // along the card's head (2026-12-20).
+    it("starts from the border's own edge, so no line of it repeats there", () => {
+      expect(image).toMatch(/background-size: 100% 100%;[\s\S]*?background-origin: border-box;/);
     });
 
     // Under the light corner the name read 3.8:1 (2026-12-19).

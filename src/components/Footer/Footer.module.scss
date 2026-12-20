@@ -173,22 +173,11 @@
       // free to exceed it when content demands.
       min-block-size: 100svh;
 
-      // The cap is what makes the spacer work. min-block-size is a MINIMUM, so
-      // flex saw no deficit and never asked the spacer to give anything back —
-      // it sat at its 64px basis while the footer overflowed by roughly that
-      // amount (962px in a 900px window). Matching max turns the overflow into
-      // a real deficit, and the spacer is the only shrinkable item, so it
-      // absorbs exactly what is needed and the footer lands on 100svh.
-      //
-      // Gated on height, not applied everywhere. The two halves plus the
-      // padding measured 866px at their tallest, so below roughly 880px of
-      // viewport there is no dead space left to reclaim and the cap starts
-      // cutting into the content instead: at 1366x768 it clipped 92px off the
-      // bottom of the wordmark. Above that floor the cap only ever removes
-      // slack the spacer was holding.
-      @media (min-height: 880px) {
-        max-block-size: 100svh;
-      }
+      // A minimum and no cap. A cap of one screen held the footer to it by
+      // letting what did not fit spill out of its foot: with the cookie
+      // banner up on a 1440x900 screen the wordmark lost its place and "Terms"
+      // stayed under the banner (2026-12-20). .spacer gives back its 64px
+      // instead.
     }
 
     // FOLLOW-UP, once feature/navbar lands: below lg that branch turns the nav
@@ -218,15 +207,25 @@
   //
   // Grows to fill a tall viewport, and collapses to nothing on a short one.
   //
-  // `flex: 1 1 auto` with a basis, not `1 0 0`: the separation between the two
-  // halves lives here rather than in the parent's gap, because a gap cannot
-  // shrink and so becomes dead height that pushes the footer past the viewport
-  // (measured: 976px in a 900px window). As a flex item this gives the space
-  // back when the content already fills the screen.
+  // The separation between the two halves lives here rather than in the
+  // parent's gap, because a gap cannot shrink and so becomes dead height that
+  // pushes the footer past the viewport (measured: 976px in a 900px window).
+  //
+  // From lg, on a screen the footer can all but fill, it starts from nothing
+  // and grows into whatever the content leaves, so the footer is one screen
+  // wherever its content fits one and just its content where it does not.
+  // Below that height the footer is taller than the screen whatever this does,
+  // and the halves keep their 64px.
   .spacer {
     flex: 1 1 auto;
     flex-basis: var(--space-16);
     min-block-size: 0;
+
+    @include bp-lg {
+      @media (min-height: 880px) {
+        flex-basis: 0;
+      }
+    }
   }
 
   // --- Footer top ----------------------------------------------------------

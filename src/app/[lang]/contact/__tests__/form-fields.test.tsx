@@ -2,7 +2,7 @@
 // slot on every field the server can refuse, so no rejection is invisible.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ContactForm } from "../ContactForm";
-import { MAX_LENGTH } from "../../../../lib/contact-schema";
+import { contactSchema, MAX_LENGTH } from "../../../../lib/contact-schema";
 import { CONSENT_COPY } from "../../../../../sanity/seed/consent-copy";
 import { CONTACT_PAGE } from "../../../../../sanity/seed/contact-page";
 import { SITE_SETTINGS } from "../../../../../sanity/seed/site-settings";
@@ -13,6 +13,12 @@ const FORM = {
   consent: CONSENT_COPY.form,
   whatsapp: SITE_SETTINGS.contact.whatsapp,
 };
+
+let mockPathname = "/contact";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+afterEach(() => {
+  mockPathname = "/contact";
+});
 
 const submitEnquiry = jest.fn();
 jest.mock("../actions", () => ({
@@ -31,10 +37,10 @@ async function submitWith(state: unknown) {
 describe("field caps", () => {
   it.each([
     ["Name", MAX_LENGTH.name],
-    ["Email", MAX_LENGTH.email],
+    ["Email (optional)", MAX_LENGTH.email],
     ["Phone (UAE mobile)", MAX_LENGTH.phone],
-    ["Community", MAX_LENGTH.community],
-    ["Message", MAX_LENGTH.message],
+    ["Community (optional)", MAX_LENGTH.community],
+    ["Message (optional)", MAX_LENGTH.message],
   ])("caps %s at %i characters in the browser", (label, max) => {
     render(<ContactForm {...FORM} />);
     expect(screen.getByLabelText(label)).toHaveAttribute("maxLength", String(max));
@@ -43,7 +49,7 @@ describe("field caps", () => {
   it("caps the short form's fields the same way", () => {
     render(<ContactForm {...FORM} variant="short" />);
     expect(screen.getByLabelText("Name")).toHaveAttribute("maxLength", "120");
-    expect(screen.getByLabelText("Message")).toHaveAttribute("maxLength", "2000");
+    expect(screen.getByLabelText("Message (optional)")).toHaveAttribute("maxLength", "2000");
   });
 });
 
@@ -64,7 +70,7 @@ describe("errors on the optional fields", () => {
       fieldErrors: { message: "Keep the message to 2,000 characters or fewer." },
       values: {},
     });
-    const field = screen.getByLabelText("Message");
+    const field = screen.getByLabelText("Message (optional)");
     expect(field).toHaveAttribute("aria-invalid", "true");
     // The error alone: there is no standing limit hint to read before it.
     expect(field).toHaveAccessibleDescription("Keep the message to 2,000 characters or fewer.");
@@ -76,14 +82,14 @@ describe("errors on the optional fields", () => {
       fieldErrors: { community: "Keep the community to 120 characters or fewer." },
       values: {},
     });
-    const field = screen.getByLabelText("Community");
+    const field = screen.getByLabelText("Community (optional)");
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveAccessibleDescription("Keep the community to 120 characters or fewer.");
   });
 
   it("moves focus to the message field when it is the only error", async () => {
     await submitWith({ status: "invalid", fieldErrors: { message: "Too long." }, values: {} });
-    expect(screen.getByLabelText("Message")).toHaveFocus();
+    expect(screen.getByLabelText("Message (optional)")).toHaveFocus();
   });
 
   it("focuses the first error in visual order: community before message", async () => {
@@ -92,7 +98,7 @@ describe("errors on the optional fields", () => {
       fieldErrors: { message: "Too long.", community: "Too long." },
       values: {},
     });
-    expect(screen.getByLabelText("Community")).toHaveFocus();
+    expect(screen.getByLabelText("Community (optional)")).toHaveFocus();
   });
 
   it("focuses phone before community, as they appear on the page", async () => {
@@ -106,9 +112,91 @@ describe("errors on the optional fields", () => {
 
   it("marks neither optional field invalid when they have no error", async () => {
     await submitWith({ status: "invalid", fieldErrors: { name: "Add your name." }, values: {} });
-    expect(screen.getByLabelText("Message")).not.toHaveAttribute("aria-invalid");
-    expect(screen.getByLabelText("Community")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Message (optional)")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Community (optional)")).not.toHaveAttribute("aria-invalid");
   });
+});
+
+// Shivanshu, 2026-12-20: three of the fields can be left empty, and nothing
+// said which.
+describe("the fields that can be left empty", () => {
+  it.each([
+    ["full", ["email", "community", "message"]],
+    ["short", ["email", "message"]],
+  ] as const)("say so in the %s form, and no other does", (variant, optional) => {
+    render(<ContactForm {...FORM} variant={variant} />);
+    const said = Array.from(document.querySelectorAll("label"))
+      .filter((label) => label.textContent!.includes("(optional)"))
+      .map((label) => label.htmlFor);
+    expect(said).toEqual(optional);
+  });
+
+  it("say it in Arabic on an Arabic page", () => {
+    mockPathname = "/ar/contact";
+    render(<ContactForm {...FORM} />);
+    expect(document.querySelector('label[for="message"]')).toHaveTextContent(/\(اختياري\)$/);
+  });
+
+  it("are the ones the server lets through empty, and the rest are the ones it asks for", () => {
+    render(<ContactForm {...FORM} />);
+    const empty = Object.fromEntries(
+      ["name", "phone", "email", "community", "message", "interest"].map((name) => [name, ""]),
+    );
+    const refused = contactSchema
+      .safeParse(empty)
+      .error!.issues.map((issue) => String(issue.path[0]));
+    // Every field a visitor sees: the honeypot's label is off the page.
+    const labels = [...document.querySelectorAll("label")].filter((l) => l.htmlFor in empty);
+    expect(labels).toHaveLength(6);
+    for (const label of labels) {
+      expect([label.htmlFor, label.textContent!.includes("(optional)")]).toEqual([
+        label.htmlFor,
+        !refused.includes(label.htmlFor),
+      ]);
+    }
+  });
+});
+
+describe("the message", () => {
+  // A line at the foot of the form asked for a sentence and got one line high.
+  it.each([["full"], ["short"]] as const)(
+    "is a box of three lines in the %s form, taking line breaks",
+    (variant) => {
+      render(<ContactForm {...FORM} variant={variant} />);
+      const message = screen.getByLabelText("Message (optional)");
+      expect(message.tagName).toBe("TEXTAREA");
+      expect(message).toHaveAttribute("rows", "3");
+    },
+  );
+
+  it("comes back with its lines after a failed attempt", async () => {
+    await submitWith({
+      status: "invalid",
+      fieldErrors: { name: "Add your name." },
+      values: { message: "Line one\nLine two" },
+    });
+    expect(screen.getByLabelText("Message (optional)")).toHaveValue("Line one\nLine two");
+  });
+});
+
+// No tick box on any form since 2026-12-20 (Shivanshu). Compliance's condition
+// for taking them out: the line saying what the details are for stands
+// before the button, on every form that asks for a name and a number.
+describe("what the details are for", () => {
+  it.each([["full"], ["short"]] as const)(
+    "is said in the %s form, before its button, with no box to tick",
+    (variant) => {
+      render(<ContactForm {...FORM} variant={variant} />);
+      expect(screen.queryAllByRole("checkbox")).toEqual([]);
+      const { helperLead, helperLinkText } = CONSENT_COPY.form.required;
+      const link = screen.getByRole("link", { name: helperLinkText });
+      expect(link).toHaveAttribute("href", "/privacy");
+      expect(link.parentElement).toHaveTextContent(`${helperLead} ${helperLinkText}.`);
+      expect(link.compareDocumentPosition(screen.getByRole("button"))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    },
+  );
 });
 
 describe("the interest, with none chosen for the visitor", () => {
@@ -143,7 +231,7 @@ describe("errors on the email and the interest", () => {
   // An interest outside the list only comes from a request our form did not
   // make; the server still refuses it, and the select still says so.
   it.each([
-    ["email", "Email", "Check the email address."],
+    ["email", "Email (optional)", "Check the email address."],
     ["interest", CONTACT_PAGE.form.interest.label, "Choose one of the options."],
   ])("shows a %s error beside its field, tied to it", async (field, label, message) => {
     await submitWith({ status: "invalid", fieldErrors: { [field]: message }, values: {} });
@@ -190,9 +278,9 @@ describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
 
   it("describes no field before the visitor has submitted anything", () => {
     render(<ContactForm {...FORM} />);
-    // The consent tick keeps its helper: that is what the data is used for,
-    // not a format hint.
-    for (const field of document.querySelectorAll("input:not([type=checkbox]), select")) {
+    const fields = document.querySelectorAll("input:not([type=hidden]), select, textarea");
+    expect(fields.length).toBeGreaterThanOrEqual(6);
+    for (const field of fields) {
       expect(field).not.toHaveAttribute("aria-describedby");
     }
     expect(document.getElementById("phone-hint")).toBeNull();
@@ -212,7 +300,7 @@ describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
 
   it("still stops the message at its limit in the browser, so the limit needs no notice", () => {
     render(<ContactForm {...FORM} />);
-    expect(screen.getByLabelText("Message")).toHaveAttribute("maxLength", "2000");
+    expect(screen.getByLabelText("Message (optional)")).toHaveAttribute("maxLength", "2000");
   });
 });
 
@@ -221,7 +309,7 @@ describe("the error summary (Accessibility System §12)", () => {
     await submitWith({
       status: "invalid",
       fieldErrors: {
-        contactConsent: "Please confirm.",
+        message: "Too long.",
         phone: "Add a phone.",
         name: "Add your name.",
       },
@@ -232,7 +320,7 @@ describe("the error summary (Accessibility System §12)", () => {
     expect(Array.from(summary.querySelectorAll("li")).map((item) => item.textContent)).toEqual([
       "Add your name.",
       "Add a phone.",
-      "Please confirm.",
+      "Too long.",
     ]);
   });
 
@@ -244,11 +332,11 @@ describe("the error summary (Accessibility System §12)", () => {
   it("links each problem to its field", async () => {
     await submitWith({
       status: "invalid",
-      fieldErrors: { phone: "Add a phone.", contactConsent: "Please confirm." },
+      fieldErrors: { phone: "Add a phone.", interest: "Choose one." },
       values: {},
     });
-    const links = screen.getAllByRole("link", { name: /Add a phone|Please confirm/ });
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#phone", "#contactConsent"]);
+    const links = screen.getAllByRole("link", { name: /Add a phone|Choose one/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#phone", "#interest"]);
     for (const link of links) {
       expect(document.getElementById(link.getAttribute("href")!.slice(1))).not.toBeNull();
     }

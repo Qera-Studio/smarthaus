@@ -27,10 +27,14 @@ import { test, expect } from "./fixtures";
  * figures (the heading's word reveal, six marks), which put it at 1,218
  * with the dither's filter, since dropped.
  *
+ * 2026-12-20: to 2,500 (Shivanshu) for the three process cards above the
+ * hardware, whose drawings are drawn in the page so that their parts can move,
+ * which put it at 2,161.
+ *
  * Desktop Chrome only: the markup is the same on every device.
  */
 const BUDGETS = [
-  { path: "/", page: 1500, footer: 540 },
+  { path: "/", page: 2500, footer: 540 },
   { path: "/contact", page: 830, footer: 540 },
   { path: "/packages", page: 2000, footer: 540 },
 ];

@@ -346,7 +346,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
   .leadProblem,
   .leadDone {
     max-inline-size: 30rem;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     font-weight: $font-weight-medium;
     line-height: $line-height-normal;
     color: var(--color-text-inverse);

@@ -58,29 +58,6 @@ const CARE: Faq = {
   ],
 };
 
-// The process under the features (2026-11-16), drafted for review from the
-// About page's confirmed promises: the visit, the record left at handover,
-// and maintenance with one number to call.
-const PROCESS: SolutionPage["process"] = {
-  heading: "One team, start to finish",
-  subtext:
-    "We visit, install and look after the whole system ourselves, so you have one team and one number to call.",
-  steps: [
-    {
-      title: "Site visit",
-      text: "A technician and a technical lead spend about 90 minutes in your home. The price that follows is fixed and itemised.",
-    },
-    {
-      title: "Installation",
-      text: "The same team installs it, then hands over a record of what went in, where it sits and how it is set up.",
-    },
-    {
-      title: "Maintenance",
-      text: "Maintenance, updates and one number to call, for as long as you want us.",
-    },
-  ],
-};
-
 /**
  * The solution pages, by their id in the Solutions menu and in its order
  * (Shivanshu, 2026-11-15): cameras first, the other seven the same day, each
@@ -163,7 +140,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We plan the cameras with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about cameras",
     faqs: [
       {
@@ -290,7 +266,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We plan the lighting with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about lighting",
     faqs: [
       {
@@ -397,7 +372,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We plan the audio with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about audio",
     faqs: [
       {
@@ -499,7 +473,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We plan the AC control with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about AC control",
     faqs: [
       {
@@ -605,7 +578,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We plan the garage with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about garage doors",
     faqs: [
       {
@@ -711,7 +683,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We choose the locks with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about smart locks",
     faqs: [
       {
@@ -813,7 +784,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We plan the controls with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about wall controllers",
     faqs: [
       {
@@ -911,7 +881,6 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
       ctaText: "Every home is different. We plan the curtains with you at a site visit.",
       ctaLabel: BUTTON,
     },
-    process: PROCESS,
     faqHeading: "Questions about curtains",
     faqs: [
       {

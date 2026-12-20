@@ -176,6 +176,15 @@ test.describe("on a slow load", () => {
       .poll(async () => Number(await page.locator("#splash-pct").textContent()))
       .toBeGreaterThan(0);
     expect(Number(await page.locator("#splash-pct").textContent())).toBeLessThan(100);
+    // The bar draws the same share, from the loader's own element: on <html>
+    // it restyled the whole page every frame.
+    const bar = await splash(page).evaluate((el) => ({
+      scale: parseFloat(getComputedStyle(el.querySelector('[class*="_fill"]')!).scale),
+      root: document.documentElement.style.getPropertyValue("--splash-progress"),
+    }));
+    expect(bar.scale).toBeGreaterThan(0);
+    expect(bar.scale).toBeLessThan(1);
+    expect(bar.root).toBe("");
 
     const leave = await left(page);
     expect(leave.busyAt).toBeGreaterThanOrEqual(SPLASH_GRACE_MS);

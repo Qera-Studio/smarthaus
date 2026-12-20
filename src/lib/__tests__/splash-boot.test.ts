@@ -21,7 +21,8 @@ import {
 const html = document.documentElement;
 const state = () => html.getAttribute("data-splash");
 const busy = () => html.hasAttribute("data-splash-busy");
-const painted = () => html.style.getPropertyValue("--splash-progress");
+const splash = () => document.getElementById("splash")!;
+const painted = () => splash().style.getPropertyValue("--splash-progress");
 const progress = () => Number(painted());
 const pct = () => document.getElementById("splash-pct")!.textContent;
 const run = () => new Function(SPLASH_BOOT_SCRIPT)();
@@ -158,11 +159,11 @@ beforeEach(() => {
   ]) {
     html.removeAttribute(name);
   }
-  const count = document.createElement("span");
-  count.id = "splash-pct";
-  count.textContent = "0";
+  const cover = document.createElement("div");
+  cover.id = "splash";
+  cover.innerHTML = '<span id="splash-pct">0</span>';
   document.head.replaceChildren();
-  document.body.replaceChildren(count);
+  document.body.replaceChildren(cover);
   decodes = new Map();
   seers = [];
   Object.defineProperty(HTMLImageElement.prototype, "decode", {
@@ -538,6 +539,30 @@ describe("the bar and the count", () => {
     await wait(2000);
     expect(progress()).toBeGreaterThan(early);
     expect(progress()).toBeLessThanOrEqual(2 / 5);
+  });
+
+  // Both ran every frame and restyled the whole page each time: 27 times over
+  // the homepage's load, a third of a slow phone's work (2026-12-20).
+  it("touch nothing outside the loader: no style on <html>, and no node put in or taken out", async () => {
+    const digits = document.getElementById("splash-pct")!.firstChild;
+    await partway(false);
+    await wait(SPLASH_GRACE_MS + 500);
+    expect(progress()).toBeGreaterThan(0);
+    expect(pct()).not.toBe("0");
+    expect(html.getAttribute("style")).toBeNull();
+    expect(document.getElementById("splash-pct")!.firstChild).toBe(digits);
+  });
+
+  it("are left alone until the splash is in the page, and then taken up", async () => {
+    const cover = splash();
+    cover.remove();
+    boot({ parsePending: true });
+    await wait(SPLASH_GRACE_MS + 100);
+    expect(state()).toBe("show");
+    expect(busy()).toBe(true);
+    document.body.append(cover);
+    await wait(100);
+    expect(progress()).toBeGreaterThan(0);
   });
 
   it("creep, no further than a quarter, while the HTML is still arriving", async () => {

@@ -93,7 +93,9 @@ describe("HomeHero", () => {
   it("keeps the published lede word for word", async () => {
     const { container } = await renderServer(<HomeHero />);
     expect(LEDE).toBe(
-      "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team.",
+      // The last sentence is Shivanshu's, 2026-12-20: "The visit is free, you
+      // can add it to the hero".
+      "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team. The site visit is free.",
     );
     expect(container.querySelector("h1 + p")?.textContent).toBe(LEDE);
   });

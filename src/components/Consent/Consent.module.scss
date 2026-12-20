@@ -98,9 +98,18 @@
     // need a measured target — the reason the old expansion used a 0fr/1fr
     // grid. Carrying the inline size across makes the two stages read as one
     // surface resizing.
-    transition-property: inline-size;
-    transition-duration: var(--duration-normal);
+    // The fade is the banner's arrival, a moment after the visitor lands
+    // (ConsentShell). Opacity alone: it is laid out in its place from the
+    // first paint, so nothing moves, and nothing slides.
+    --consent-fade: 400ms;
+
+    transition-property: inline-size, opacity;
+    transition-duration: var(--duration-normal), var(--consent-fade);
     transition-timing-function: var(--ease-out);
+
+    &[data-waiting] {
+      opacity: 0;
+    }
 
     // Below lg the nav is a fixed bottom bar, so a bottom-anchored card
     // collides with it. Stacked above it, which is the brief's own preferred

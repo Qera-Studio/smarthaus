@@ -20,7 +20,7 @@ export const HOME_PAGE: HomePage = {
   },
   hero: {
     title: "Smart home at your fingertips",
-    lede: "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team.",
+    lede: "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team. The site visit is free.",
     visitCta: "Book a site visit",
     whatsappCta: "WhatsApp",
     whatsappMessage: "Hi, I'm interested in home automation for my villa.",
@@ -298,15 +298,37 @@ export const HOME_PAGE: HomePage = {
     heading: "One system, whatever your devices speak",
     lead: "Your lights, locks, cameras and climate rarely share a maker. We install equipment on each of these standards and connect it, so all of it answers to one system.",
   },
+  // Visit, install, maintain, above the hardware (Shivanshu, 2026-12-20). On
+  // the solution pages from 2026-11-16, drafted from the About page's
+  // confirmed promises and approved as written (2026-11-19).
+  processCards: {
+    heading: "One team, start to finish",
+    subtext:
+      "We visit, install and look after the whole system ourselves, so you have one team and one number to call.",
+    steps: [
+      {
+        title: "Site visit",
+        text: "A technician and a technical lead spend about 90 minutes in your home. The price that follows is fixed and itemised.",
+      },
+      {
+        title: "Installation",
+        text: "The same team installs it, then hands over a record of what went in, where it sits and how it is set up.",
+      },
+      {
+        title: "Maintenance",
+        text: "Maintenance, updates and one number to call, for as long as you want us.",
+      },
+    ],
+  },
   process: {
     heading: "How a job runs",
     stepLabel: "Step",
     pages: [
       {
         id: "cycle",
-        title: "Complete home automation cycle",
+        title: "From the first visit to the years after it",
         body: [
-          "Five steps, from the first visit to the years after it. A technician assesses the house, you get a fixed itemised price within 48 hours, and the installation happens while you carry on living there.",
+          "It takes five steps. A technician assesses the house, you get a fixed itemised price within 48 hours, and the installation happens while you carry on living there.",
           "At handover we set the system up with you and train everyone who will use it, then leave a full record of what went in and where. After that you have one number to call.",
           "You see the price before the work starts and the documentation before we leave. Nothing in this process arrives as a surprise.",
         ],
@@ -317,7 +339,7 @@ export const HOME_PAGE: HomePage = {
       {
         id: "site-assessment",
         step: "01",
-        title: "Site assessment",
+        title: "Site visit",
         body: [
           "A technician visits, checks your cabling, network and existing systems, and listens to how you use the house.",
         ],
@@ -445,7 +467,7 @@ export const HOME_PAGE: HomePage = {
   pricing: {
     heading: "Designed around your home",
     standfirst:
-      "Four packages, from one bedroom to four, each a clear starting point. The final price is fixed after a site survey.",
+      "Four packages, from one bedroom to four, each a clear starting point. The final price is fixed after a site visit.",
     compareCta: "Compare the packages",
   },
   enquiry: {

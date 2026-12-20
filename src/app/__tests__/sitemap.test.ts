@@ -9,6 +9,7 @@ import { appPages, metadataOf } from "../../__tests__/helpers/app-pages";
 import { getDoc, getDocs } from "../../sanity/fetch";
 import { ROUTES, routes } from "../../sanity/content";
 import { POSTS } from "../../../sanity/seed/blog";
+import { PRICING_PAGE } from "../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 
 // A dev preview and the e2e error fixture: noindex or 404 in production on
@@ -166,15 +167,18 @@ describe("the sitemap", () => {
       "wifi-is-not-enough",
     ]);
     const menu = SITE_SETTINGS.solutionsMenu.items;
-    const own = new Map<string, string>([
-      ...ours.map((post) => [`/blog/${post.slug}`, post.image.src] as const),
-      ...menu.map((item) => [`/solutions/${item.id}`, item.image.src] as const),
+    const own = new Map<string, readonly string[]>([
+      ...ours.map((post) => [`/blog/${post.slug}`, [post.image.src]] as const),
+      ...menu.map((item) => [`/solutions/${item.id}`, [item.image.src]] as const),
+      // The three between the packages and the comparison (2026-12-20).
+      ["/packages", PRICING_PAGE.pictures.map((picture) => picture.src)],
     ]);
+    expect(own.get("/packages")).toHaveLength(3);
     const expected = [...own.keys()].flatMap((path) => LOCALES.map((l) => localePath(path, l)));
     expect(pictured.map((entry) => route(entry.url)).sort()).toEqual(expected.sort());
     for (const entry of pictured) {
       const english = route(entry.url).replace(/^\/ar(?=\/)/, "");
-      expect(entry.images).toEqual([expect.stringContaining(own.get(english)!)]);
+      expect(entry.images).toEqual(own.get(english)!.map((src) => expect.stringContaining(src)));
     }
   });
 

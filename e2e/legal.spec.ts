@@ -317,8 +317,8 @@ test.describe("/privacy says what the build does", () => {
     await page.goto("/privacy");
   });
 
-  test("prints version 1.2.1", async ({ page }) => {
-    await expect(page.locator("main")).toContainText("1.2.1");
+  test("prints version 1.3.0", async ({ page }) => {
+    await expect(page.locator("main")).toContainText("1.3.0");
   });
 
   // 2.1.0 runs on Cloudflare (Shivanshu, 2026-12-13): policy 1.2.0.
@@ -369,12 +369,12 @@ test.describe("/privacy says what the build does", () => {
     await expect(main).not.toContainText("reject spam");
   });
 
-  test("says the needed fields are marked required, and the phone is required", async ({
+  test("says which fields can be left blank, and that both forms need the phone", async ({
     page,
   }) => {
     const main = page.locator("main");
-    await expect(main).toContainText("The fields we need are marked required");
-    await expect(main).toContainText("Every enquiry form requires it");
-    await expect(main).not.toContainText("marked optional");
+    await expect(main).toContainText("You can leave the fields marked optional blank");
+    await expect(main).toContainText("Both enquiry forms require it");
+    await expect(main).not.toContainText("marked required");
   });
 });

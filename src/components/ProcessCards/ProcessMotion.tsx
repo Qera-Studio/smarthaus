@@ -8,7 +8,7 @@ export const MOTION_THRESHOLD = 0.5;
 /**
  * The process drawings' start (Shivanshu, 2026-12-19): a card marked
  * data-motion plays its drawing's run, under five seconds, each time it comes
- * on screen, and rests once it is done. The run is CSS (Solution.module.scss);
+ * on screen, and rests once it is done. The run is CSS (ProcessCards.module.scss);
  * this only moves the attribute, so without JavaScript the drawings stand
  * still. Never under reduced motion.
  */
@@ -28,7 +28,9 @@ export function ProcessMotion() {
           }
         }
       },
-      { threshold: MOTION_THRESHOLD },
+      // Zero as well: a box counts as intersecting only from the lowest
+      // threshold, so with the half alone a card under half on screen was off it.
+      { threshold: [0, MOTION_THRESHOLD] },
     );
     for (const card of cards) seen.observe(card);
 

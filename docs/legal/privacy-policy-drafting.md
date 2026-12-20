@@ -459,6 +459,23 @@ RETENTION (confirm with accountant + counsel; these are proposals)
       hold the IP address (Cloudflare's docs, read 2026-12-19; policy 1.2.1)
   [ ] Statutory retention periods for a UAE entity
 
+MARKETING
+  [x] Only to someone who asks for it: an enquiry is not asking (1.3.0). Approved by
+      Shivanshu on 2026-12-20, knowing it stops offers and news to people who only
+      enquired, and not a follow-up on their own enquiry or quote. The rest of 1.3.0
+      was approved with it. One line was corrected afterwards, as fact: the forms
+      mark their optional fields, not their required ones (checklist 163)
+
+LAWFUL BASIS
+  [x] Enquiries: steps toward a contract, taken at the person's request (1.3.0,
+      2026-12-20, when the form's tick boxes went, checklist 172). The PDPL's
+      Article 4 lists it among the cases that need no consent, read on two sites
+      that reproduce or summarise the law, since the official portal refuses
+      automated reading: docs.modulos.ai (its text) and dlapiperdataprotection.com
+  [ ] Server logs: OPEN. Until 1.3.0 the policy named a legitimate interest, which
+      Article 4's list does not include on either site, so it now gives the reason
+      and no basis. Which of the law's cases fits is for counsel
+
 TRANSFERS
   [ ] Which route the PDPL permits each transfer relies on. OPEN, and the policy
       names none since 1.2.1 (2026-12-19). Until then it claimed an adequate

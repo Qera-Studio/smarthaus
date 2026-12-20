@@ -44,7 +44,7 @@ export function packagesLine({ tiers, comparison }: PricingPage): string {
 }
 
 export async function buildLlmsTxt(): Promise<string> {
-  const [{ contact, identity, seo }, { hero }, faq, pricing, pages] = await Promise.all([
+  const [{ contact, seo }, { hero }, faq, pricing, pages] = await Promise.all([
     getSettings("en"),
     getHomePage("en"),
     getFaqPage("en"),
@@ -67,8 +67,6 @@ export async function buildLlmsTxt(): Promise<string> {
     `- ${faqSentence(faq, "new-company", 1)}`,
     // The hero's proofs that carry a figure: the rating and the projects.
     ...hero.proof.filter((p) => /\d/.test(p)).map((p) => `- ${p}`),
-    `- Dubai trade licence: ${identity.tradeLicence}`,
-    `- SIRA licence (Security Industry Regulatory Agency): ${identity.siraLicence}`,
     `- Phone and WhatsApp: ${contact.phoneE164}`,
     `- Email: ${contact.email}`,
     "",

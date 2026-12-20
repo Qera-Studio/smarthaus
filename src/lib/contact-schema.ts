@@ -88,7 +88,9 @@ function build(e: Ui["formErrors"]) {
    */
   const optionalText = z
     .union([z.string(), z.null()])
-    .transform((value) => (value ?? "").trim())
+    // A form posts a line break as two characters and maxlength counts it as
+    // one, so a message of several lines at the limit read as over it.
+    .transform((value) => (value ?? "").replace(/\r\n/g, "\n").trim())
     .transform((value) => (value === "" ? undefined : value))
     .optional();
 
@@ -103,42 +105,8 @@ function build(e: Ui["formErrors"]) {
   const boundedText = (max: number, message: string) =>
     optionalText.refine((value) => value === undefined || value.length <= max, { message });
 
-  /**
-   * An unticked checkbox posts nothing at all; a ticked one posts "on". So the
-   * absence of the key is the "no" case, and only the literal "on" is a yes.
-   *
-   * Written as a coercion rather than `z.boolean()` because FormData never
-   * carries booleans — a naive boolean schema would reject every submission.
-   */
-  const checkbox = z
-    .union([z.literal("on"), z.undefined(), z.null()])
-    .transform((value) => value === "on")
-    // `.optional()` so a MISSING key parses, not just an explicit `undefined`.
-    // Without it the union rejects an absent property, and an unticked box is
-    // absent from FormData — so the optional marketing box would have failed
-    // every submission where the visitor left it alone, which is most of them.
-    .optional()
-    .transform((value) => value === true);
-
-  /**
-   * Contact consent, and the reason it is a separate field from marketing.
-   *
-   * Legal §6 prohibits bundled consent, and the consent deck records a standing
-   * objection to this checkbox even in its narrowed form: requiring a tick to get
-   * a reply makes the consent less than freely given, which is a weak basis —
-   * while "steps toward a contract", the basis the privacy policy already
-   * states, is strong and needs no tick at all.
-   *
-   * It is kept because the deck's §6.1 narrowed it to consent for one specific
-   * thing rather than dropping it, and that is the reviewed position. If counsel
-   * later takes the notice-only variant, this becomes `.optional()` and the
-   * component renders a line of static text: see the note in ContactForm.
-   */
-  const contactConsent = checkbox.refine((value) => value === true, {
-    message: e.consentMissing,
-  });
-
-  const baseSchema = z.object({
+  /** The full contact-page form: every field. */
+  const contactSchema = z.object({
     name,
     phone,
     email: optionalEmail,
@@ -155,39 +123,14 @@ function build(e: Ui["formErrors"]) {
      * Omitted entirely by the short form — see shortContactSchema.
      */
     interest: z.enum(INTERESTS, { message: e.interestMissing }),
-    /** Required. See contactConsent above for why that is contested. */
-    contactConsent,
-    /**
-     * Marketing, and never required. Separate from contactConsent because
-     * Legal §6 requires marketing consent to be distinct from service consent —
-     * bundling them is precisely what "no bundled consent" prohibits. Unticked by
-     * default; a pre-ticked box is basket sneaking.
-     */
-    marketingConsent: checkbox,
   });
-
-  /** The full contact-page form: every field, consent ticked. */
-  const contactSchema = baseSchema;
 
   /**
    * The short homepage form: name, email, phone, message, and nothing else.
-   *
-   * `contactConsent` is dropped rather than made optional-but-present, because
-   * the short form carries the §6.4 notice-only variant instead of a checkbox —
-   * a static line of text stating the purpose, resting on the "steps toward a
-   * contract" basis the privacy policy already asserts. Keeping the field here
-   * as an unticked optional would record a "no" against a visitor who was never
-   * asked, which is worse than recording nothing.
-   *
-   * Omitting rather than loosening also keeps the contact page's required tick
-   * genuinely required: the two forms cannot drift into one permissive schema.
+   * Omitted rather than loosened, so the contact page's interest stays
+   * required: the two forms cannot drift into one permissive schema.
    */
-  const shortContactSchema = baseSchema.omit({
-    community: true,
-    interest: true,
-    contactConsent: true,
-    marketingConsent: true,
-  });
+  const shortContactSchema = contactSchema.omit({ community: true, interest: true });
 
   /**
    * The hero's one field (HomeHero/HeroLead.tsx): an email and nothing else, so
