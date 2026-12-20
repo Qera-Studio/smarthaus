@@ -1,15 +1,22 @@
-import { Words } from "../Words";
+import Image from "next/image";
+
 import { getHomePage } from "../../sanity/content";
+import { Button } from "../Button";
+import { Words } from "../Words";
 import styles from "./Hardware.module.scss";
-import { HardwareStage } from "./HardwareStage";
+import { HardwareRows } from "./HardwareRows";
 
 /**
- * The hardware section, between the Hero and the Process rail: what a
- * Smarthaus installation is made of, one component per slide.
+ * What goes in the house, between the process cards and the care: the eight
+ * systems in a list that opens one row at a time, with the open row's picture
+ * beside it (Figma 5193:578; Shivanshu, 2026-12-20, in place of a carousel
+ * that moved on every five seconds). They take turns every 4s, with a pause
+ * button (Shivanshu, 2026-12-21).
  *
- * The heading and lead are static and server-rendered. The carousel below is
- * the one client island (HardwareStage), which still ships every slide's copy
- * in the HTML: only which one is visible is decided on the client.
+ * Each row is a native `<details>`, the first open in the HTML, so the list
+ * works by keyboard and without JavaScript; HardwareRows says what little a
+ * script adds. A row's picture is inside it: under its words on a phone, and
+ * from lg the stylesheet lays it beside the list.
  */
 export async function Hardware() {
   const { hardware } = await getHomePage();
@@ -24,7 +31,36 @@ export async function Hardware() {
         </p>
       </div>
 
-      <HardwareStage items={hardware.items} />
+      <HardwareRows>
+        {hardware.items.map((item, i) => (
+          <details key={item.id} name="hardware" className={styles.row} open={i === 0}>
+            <summary className={styles.name}>
+              <h3 className={styles.title}>{item.title}</h3>
+            </summary>
+            <div className={styles.copy}>
+              <p className={styles.body}>{item.description}</p>
+              {item.href && (
+                <Button href={item.href} size="sm">
+                  {item.cta}
+                </Button>
+              )}
+            </div>
+            <div className={styles.frame}>
+              <Image
+                src={item.image.src}
+                alt={item.image.alt}
+                width={item.image.width}
+                height={item.image.height}
+                sizes="(min-width: 1440px) 706px, (min-width: 1024px) 55vw, 100vw"
+                className={styles.image}
+                // Never eager: React preloads an eager <img> in the head, and
+                // this section is far down the page (2026-12-04).
+                loading="lazy"
+              />
+            </div>
+          </details>
+        ))}
+      </HardwareRows>
     </section>
   );
 }

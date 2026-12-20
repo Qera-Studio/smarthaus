@@ -10,7 +10,7 @@ import {
 } from "./checks";
 
 /**
- * "The work so far", under the hardware carousel. What only a browser shows:
+ * "The work so far", above the hardware. What only a browser shows:
  * the title and its line side by side from lg, the line filling in one
  * character at a time as it rises up the screen, and under them the four
  * figures, two by two on a phone and from lg one row from edge to edge, with

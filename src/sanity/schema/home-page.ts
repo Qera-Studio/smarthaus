@@ -17,17 +17,6 @@ import {
 export const HERO_TITLE_WORDS = 6;
 export const HERO_LEDE_WORDS = 24;
 
-export const HARDWARE_ICONS = [
-  "ac.svg",
-  "cctv.svg",
-  "curtains.svg",
-  "garageDoor.svg",
-  "lighting.svg",
-  "smartLock.svg",
-  "smartScreen.svg",
-  "tv.svg",
-] as const;
-
 /**
  * The three process cards. Their drawings are code's, in
  * src/components/ProcessCards/drawings.json, matched to the steps by order.
@@ -94,7 +83,6 @@ export const homePage = singleton(
               txt("description", "Description"),
               str("cta", "Button"),
               plain("href", "Goes to (its solution's page)"),
-              plain("icon", "Icon", { options: { list: [...HARDWARE_ICONS] } }),
               pic("image", "Picture"),
             ],
             "title",

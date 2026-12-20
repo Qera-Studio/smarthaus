@@ -72,12 +72,7 @@ const en = {
   pauseImages: "Pause the images",
   brands: "Brands we work with",
   protocols: "Standards we install",
-  hardware: {
-    tabs: "Components",
-    previous: "Previous component",
-    next: "Next component",
-    pause: "Pause automatic advance",
-  },
+  hardware: { pause: "Pause automatic advance" },
   feature: "Feature",
 
   // The hero's email field and the enquiry form.
@@ -428,12 +423,7 @@ const ar: Ui = {
   pauseImages: "أوقف الصور",
   brands: "العلامات التجارية التي نعمل معها",
   protocols: "المعايير التي نركّبها",
-  hardware: {
-    tabs: "الأجهزة",
-    previous: "الجهاز السابق",
-    next: "الجهاز التالي",
-    pause: "أوقف التقدّم التلقائي",
-  },
+  hardware: { pause: "أوقف التقدّم التلقائي" },
   feature: "الميزة",
 
   heroLead: {

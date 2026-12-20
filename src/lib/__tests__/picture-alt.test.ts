@@ -3,14 +3,13 @@ import { join } from "node:path";
 
 import { altFor } from "../picture-alt";
 import { claimProblem } from "../../sanity/claims";
-import { HARDWARE_ICONS } from "../../sanity/schema/home-page";
 import { ABOUT_ICONS } from "../../sanity/schema/pages";
 import DRAWINGS from "../../components/ProcessCards/drawings.json";
 import { PROCESS_DRAWINGS } from "../../components/ProcessCards/ProcessCards";
 
 /**
- * The alt text of the pictures kept in code: the About and hardware icons,
- * which the Studio picks by file name, and the process cards' drawings. No
+ * The alt text of the pictures kept in code: the About page's icons, which
+ * the Studio picks by file name, and the process cards' drawings. No
  * picture on the site is decoration (Shivanshu, 2026-12-03). What fails
  * quietly: a file added to a list with no words, words that say nothing, a
  * description that repeats another's, and copy that breaks the house rules.
@@ -19,7 +18,6 @@ import { PROCESS_DRAWINGS } from "../../components/ProcessCards/ProcessCards";
 const PUBLIC = join(process.cwd(), "public");
 const GROUPS = [
   { dir: "about/icons", files: ABOUT_ICONS },
-  { dir: "hero/hardware/icons", files: HARDWARE_ICONS },
   // Drawn inline since 2026-12-19, so their words name drawings.json's keys.
   { dir: "drawings.json", files: PROCESS_DRAWINGS },
 ] as const;

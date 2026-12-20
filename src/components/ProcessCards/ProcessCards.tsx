@@ -17,7 +17,7 @@ export const PROCESS_DRAWINGS = ["01-inspect.svg", "02-install.svg", "03-maintai
 
 /**
  * Visit, install, maintain, one card each over its drawing, above the
- * hardware carousel (Shivanshu, 2026-12-20). They were on every solution page
+ * hardware (Shivanshu, 2026-12-20). They were on every solution page
  * from 2026-11-16, the same three on all eight. The six sheets further down
  * (Process) are the same job told step by step.
  */

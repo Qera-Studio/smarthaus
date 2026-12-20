@@ -26,7 +26,7 @@ const TRACK_WIDTH = 3200;
 const MS_PER_PX = DURATION / (TRACK_WIDTH / 2);
 
 // jsdom has no PointerEvent; without one fireEvent drops clientX and
-// pointerId. Same shim as HardwareStage.test.tsx.
+// pointerId.
 class FakePointerEvent extends MouseEvent {
   pointerId: number;
   pointerType: string;

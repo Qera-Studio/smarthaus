@@ -12,18 +12,19 @@
 
 /**
  * Sections, cards and buttons that paint a dark ground. The Process sheets pin
- * and cover one another, so their list is one stretch of dark. A box that
- * holds pictures sliding sideways marks itself with data-nav-dark.
+ * and cover one another, so their list is one stretch of dark.
  */
 const GROUNDS = [
   "[data-hero]",
   "[data-process] > ol",
   "[data-solution-picture]",
-  "[data-nav-dark]",
   '[data-ground="dark"]',
   '[data-variant="solid"]',
   '[data-variant="soft"]',
 ].join();
+
+/** A shut row's button and picture keep their size, and are not painted. */
+const SHUT = "details:not([open])";
 
 /** These paint to both edges of the screen, past their own box. */
 const FULL_WIDTH = "[data-hero], footer";
@@ -55,7 +56,7 @@ export function darkBoxes(): HTMLElement[] {
     .filter((box) => box.offsetHeight >= MIN_PICTURE_PX);
   const grounds = document.querySelectorAll<HTMLElement>(`main :is(${GROUNDS}), footer`);
   return [...new Set([...grounds, ...pictures])].filter(
-    (box) => box.offsetHeight > 0 && !box.parentElement?.closest(GROUNDS),
+    (box) => box.offsetHeight > 0 && !box.parentElement?.closest(GROUNDS) && !box.closest(SHUT),
   );
 }
 
@@ -130,18 +131,29 @@ export function groundPath(header: HTMLElement, boxes: HTMLElement[]): string {
 const pageContent = () => document.querySelector("main")!;
 
 /**
- * Cuts `plane` to the page's dark boxes, and again whenever the page or the
- * bar changes size.
+ * Looks whenever the page or the bar changes size, or a row opens: on a phone
+ * one of the hardware's pictures gives way to another in a different place,
+ * and where the two rows' words run to as many lines the page has not grown.
  */
+function onLayout(header: HTMLElement, look: () => void): () => void {
+  const sizes = new ResizeObserver(look);
+  sizes.observe(pageContent());
+  sizes.observe(header);
+  // toggle does not bubble, so it is caught on the way down.
+  document.addEventListener("toggle", look, true);
+  return () => {
+    sizes.disconnect();
+    document.removeEventListener("toggle", look, true);
+  };
+}
+
+/** Cuts `plane` to the page's dark boxes, and again as they move. */
 export function trackGround(header: HTMLElement, plane: HTMLElement): () => void {
-  const observer = new ResizeObserver(() => {
+  return onLayout(header, () => {
     const path = groundPath(header, darkBoxes());
     // With nothing dark on the page, the stylesheet's empty clip.
     plane.style.clipPath = path && `path("${path}")`;
   });
-  observer.observe(pageContent());
-  observer.observe(header);
-  return () => observer.disconnect();
 }
 
 /**
@@ -183,11 +195,9 @@ export function watchGround(
     );
     for (const box of darkBoxes()) observer.observe(box);
   };
-  const sizes = new ResizeObserver(look);
-  sizes.observe(header);
-  sizes.observe(pageContent());
+  const stop = onLayout(header, look);
   return () => {
-    sizes.disconnect();
+    stop();
     observer?.disconnect();
   };
 }

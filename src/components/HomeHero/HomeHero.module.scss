@@ -421,9 +421,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     justify-content: flex-end;
   }
 
-  // The hardware carousel's glass (Hardware.module.scss .tabPill since its
-  // arrows floated free of it, 2026-12-19; .arrow before), at 32px rather
-  // than 48 (2026-10-28): glass, the glyph at 45% until hover or pressed, the
+  // The hardware carousel's glass until it went (2026-12-21), at 32px
+  // rather than 48 (2026-10-28): glass, the glyph at 45% until hover or pressed, the
   // ground stepping a shade on hover. The tap area stays 44px
   // through an invisible ::after; glass has the ::before.
   .control {

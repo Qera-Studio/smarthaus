@@ -156,8 +156,6 @@ export type HardwareItem = {
   cta: string;
   /** Its solution's page; no button without one, as HeroCard. */
   href?: string;
-  /** A file in public/hero/hardware/icons/, picked from a list in the Studio. */
-  icon: string;
   image: Picture;
 };
 

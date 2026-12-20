@@ -10,7 +10,7 @@ import DRAWINGS from "../drawings.json";
 import { PROCESS_DRAWINGS } from "../ProcessCards";
 
 /**
- * Visit, install, maintain, on the homepage above the hardware carousel
+ * Visit, install, maintain, on the homepage above the hardware
  * (Shivanshu, 2026-12-20; on every solution page from 2026-11-16 until then).
  * jsdom draws no CSS, so the cards' places are styles.test.ts's and
  * e2e/process-cards.spec.ts's; what is here is what each card says, in what

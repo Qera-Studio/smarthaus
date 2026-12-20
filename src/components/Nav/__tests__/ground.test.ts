@@ -37,6 +37,15 @@ function add(html: string, place?: Place, parent: Element = document.querySelect
 /** The bar, 200 to 800 on a 1000px screen. */
 let header: HTMLElement;
 
+/** Each watcher listens on the document, so it is let go with its test. */
+const stops: (() => void)[] = [];
+const kept = (stop: () => void) => {
+  stops.push(stop);
+  return stop;
+};
+const track = (...args: Parameters<typeof trackGround>) => kept(trackGround(...args));
+const watch = (...args: Parameters<typeof watchGround>) => kept(watchGround(...args));
+
 beforeEach(() => {
   document.body.innerHTML = "<header></header><main></main>";
   window.innerWidth = 1000;
@@ -44,7 +53,10 @@ beforeEach(() => {
   header = lay(document.querySelector("header")!, { left: 200, right: 800, top: 12, height: 60 });
 });
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+  document.body.replaceChildren();
+});
 
 /** The path's boxes, as [left, top, right, bottom]. */
 const boxesOf = (path: string) =>
@@ -57,7 +69,6 @@ describe("darkBoxes", () => {
   it.each([
     ["the homepage's hero", "<section data-hero></section>"],
     ["a solution's picture", "<div data-solution-picture></div>"],
-    ["a box of pictures that slide", "<div data-nav-dark></div>"],
     ["a dark section or card", '<section data-ground="dark"></section>'],
     ["a solid button", '<a data-variant="solid">Book</a>'],
     ["a soft button", '<a data-variant="soft">Book</a>'],
@@ -89,6 +100,25 @@ describe("darkBoxes", () => {
     const card = add('<div data-ground="dark"><p><a data-variant="solid">Book</a></p></div>');
     lay(card.querySelector("a")!);
     expect(darkBoxes()).toEqual([card]);
+  });
+
+  // The hardware's rows on the homepage. A shut one's picture and button keep
+  // the size they were last laid out at, and were marked under its neighbours.
+  it("skips what a shut row holds, and finds it once the row opens", () => {
+    const row = add(
+      "<details><summary>Lock</summary><img alt='' /><p></p></details>",
+    ) as HTMLDetailsElement;
+    const picture = lay(row.querySelector("img")!, { height: 300 });
+    const button = add('<a data-variant="solid">View</a>', { height: 39 }, row.querySelector("p")!);
+    expect(darkBoxes()).toEqual([]);
+    row.open = true;
+    expect(darkBoxes()).toEqual([button, picture]);
+  });
+
+  it("finds a dark box that a shut row stands in, or beside", () => {
+    const card = add('<div data-ground="dark"><details><summary>More</summary></details></div>');
+    const beside = add("<section data-hero></section>");
+    expect(darkBoxes()).toEqual([card, beside]);
   });
 
   it("skips a box that is not drawn", () => {
@@ -295,7 +325,7 @@ describe("trackGround", () => {
 
   it("cuts the plane to the page's dark boxes, and again as the page grows", () => {
     const cut = plane();
-    trackGround(header, cut);
+    track(header, cut);
     const [observer] = FakeResize.all;
     const card = add('<div data-ground="dark"></div>', { left: 300, right: 700, top: 2000 });
     observer!.fire();
@@ -309,7 +339,7 @@ describe("trackGround", () => {
   it("goes back to the stylesheet's empty cut on a page with nothing dark", () => {
     const cut = plane();
     const card = add('<div data-ground="dark"></div>');
-    trackGround(header, cut);
+    track(header, cut);
     FakeResize.all[0]!.fire();
     expect(cut.style.clipPath).not.toBe("");
     card.remove();
@@ -320,14 +350,38 @@ describe("trackGround", () => {
   // The body grows when the footer makes room for the cookie banner, as another
   // observer reports, and WebKit logged that as a loop (2026-12-20).
   it("watches the page's content and the bar, never the body", () => {
-    trackGround(header, plane());
+    track(header, plane());
     expect(FakeResize.all[0]!.targets).toEqual([document.querySelector("main"), header]);
   });
 
   it("stops watching when it is told to", () => {
-    const stop = trackGround(header, plane());
+    const cut = plane();
+    const stop = track(header, cut);
+    const row = add("<details><summary>Lock</summary></details>");
+    add('<div data-ground="dark"></div>');
     stop();
     expect(FakeResize.all[0]!.disconnected).toBe(true);
+    row.dispatchEvent(new Event("toggle"));
+    expect(cut.style.clipPath).toBe("");
+  });
+
+  // Two rows whose words run to as many lines: one picture gives way to
+  // another further down, and the page is exactly as tall as it was.
+  it("cuts again as a row opens in a page that has not grown", () => {
+    const cut = plane();
+    track(header, cut);
+    const [one, two] = [2000, 2500].map((top) => {
+      const row = add("<details><summary>Lock</summary><img alt='' /></details>");
+      lay(row.querySelector("img")!, { left: 300, right: 700, top, height: 300 });
+      return row as HTMLDetailsElement;
+    });
+    one!.open = true;
+    FakeResize.all[0]!.fire();
+    expect(boxesOf(cut.style.clipPath)).toEqual([[100, 2000, 500, 2300]]);
+    one!.open = false;
+    two!.open = true;
+    two!.dispatchEvent(new Event("toggle"));
+    expect(boxesOf(cut.style.clipPath)).toEqual([[100, 2500, 500, 2800]]);
   });
 });
 
@@ -336,7 +390,7 @@ describe("watchGround", () => {
   const look = () => FakeResize.all[0]!.fire();
 
   it("looks only at the strip of screen the bar lies on", () => {
-    watchGround(header, jest.fn());
+    watch(header, jest.fn());
     look();
     // Top, right, bottom and left of a bar 12 to 72 down and 200 to 800 across.
     expect(observer().options.rootMargin).toBe("-12px -200px -728px -200px");
@@ -348,7 +402,7 @@ describe("watchGround", () => {
     header.append(panel);
     header.dataset.menu = "hover";
     header.style.setProperty("--nav-menu-block", "300.5px");
-    watchGround(header, jest.fn());
+    watch(header, jest.fn());
     look();
     // 800 - 72 - 300.5, rounded towards the sheet so nothing beside it counts.
     expect(observer().options.rootMargin).toBe("-12px -150px -427px -150px");
@@ -359,7 +413,7 @@ describe("watchGround", () => {
     panel.dataset.menuPanel = "";
     header.append(panel);
     header.style.setProperty("--nav-menu-block", "300px");
-    watchGround(header, jest.fn());
+    watch(header, jest.fn());
     look();
     expect(observer().options.rootMargin).toBe("-12px -150px -728px -150px");
     header.dataset.menu = "focus";
@@ -374,15 +428,18 @@ describe("watchGround", () => {
     header.append(panel);
     header.dataset.menu = "hover";
     header.style.setProperty("--nav-menu-block", "300px");
-    watchGround(header, jest.fn());
+    watch(header, jest.fn());
     look();
     expect(observer().options.rootMargin).toBe("-12px -200px -728px -200px");
   });
 
   it("says dark while anything dark is under it, and light once the last has gone", () => {
-    const [one, two] = [add("<div data-nav-dark></div>"), add("<div data-nav-dark></div>")];
+    const [one, two] = [
+      add("<div data-solution-picture></div>"),
+      add("<div data-solution-picture></div>"),
+    ];
     const said = jest.fn();
-    watchGround(header, said);
+    watch(header, said);
     look();
     expect(observer().targets).toEqual([one, two]);
     const tell = (target: Element, isIntersecting: boolean) =>
@@ -399,14 +456,14 @@ describe("watchGround", () => {
   });
 
   it("looks again as the menu or the page grows, keeping nothing from the last look", () => {
-    const one = add("<div data-nav-dark></div>");
+    const one = add("<div data-solution-picture></div>");
     const said = jest.fn();
-    watchGround(header, said);
+    watch(header, said);
     look();
     const first = observer();
     first.callback([{ target: one, isIntersecting: true }]);
     one.remove();
-    const two = add("<div data-nav-dark></div>");
+    const two = add("<div data-solution-picture></div>");
     look();
     expect(first.disconnected).toBe(true);
     expect(observer().targets).toEqual([two]);
@@ -416,16 +473,30 @@ describe("watchGround", () => {
   });
 
   it("watches the bar and the page's content for that, and lets all of it go", () => {
-    const stop = watchGround(header, jest.fn());
-    expect(FakeResize.all[0]!.targets).toEqual([header, document.querySelector("main")]);
+    const stop = watch(header, jest.fn());
+    expect(FakeResize.all[0]!.targets).toEqual([document.querySelector("main"), header]);
     look();
     stop();
     expect(FakeResize.all[0]!.disconnected).toBe(true);
     expect(observer().disconnected).toBe(true);
+    const looks = FakeIntersection.all.length;
+    document.querySelector("main")!.dispatchEvent(new Event("toggle"));
+    expect(FakeIntersection.all).toHaveLength(looks);
+  });
+
+  it("looks again as a row opens, at the picture it holds now", () => {
+    const row = add("<details><summary>Lock</summary><img alt='' /></details>");
+    const picture = lay(row.querySelector("img")!, { height: 300 });
+    watch(header, jest.fn());
+    look();
+    expect(observer().targets).toEqual([]);
+    (row as HTMLDetailsElement).open = true;
+    row.dispatchEvent(new Event("toggle"));
+    expect(observer().targets).toEqual([picture]);
   });
 
   it("can be let go before it has looked once", () => {
-    const stop = watchGround(header, jest.fn());
+    const stop = watch(header, jest.fn());
     expect(stop).not.toThrow();
     expect(FakeIntersection.all).toHaveLength(0);
   });

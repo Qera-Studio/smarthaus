@@ -355,7 +355,7 @@ describe("HomeHero.module.scss", () => {
       expect(controls).toMatch(/align-self:\s*stretch/);
     });
 
-    test("the pause button is the hardware carousel's, at 32px", () => {
+    test("the pause button is glass, at 32px", () => {
       const control = rule(".control");
       expect(control).toMatch(/inline-size:\s*32px/);
       expect(control).toMatch(/block-size:\s*32px/);

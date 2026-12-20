@@ -264,6 +264,28 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
   await expect(bar(page)).toHaveAttribute("data-ground", "light");
 });
 
+// The hardware's rows on the homepage: on a phone the open one holds its
+// picture, so a press moves the dark ground in a page that may not have grown.
+test("follows the hardware's picture to the row that opens", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "from lg the picture keeps its place");
+  await open(page, "/");
+  const row = page.locator("section:has(#hardware) details").nth(2);
+  await row.locator("summary").tap();
+  await expect(row).toHaveAttribute("open", "");
+  const under = (el: Element) =>
+    el.getBoundingClientRect().top -
+    document.querySelector("[data-site-nav]")!.getBoundingClientRect().top;
+  // The bar in the middle of the picture, then over the shut rows under it.
+  const middle = await row.locator("img").evaluate(under);
+  const tall = (await row.locator("img").boundingBox())!.height;
+  const y = await page.evaluate(() => window.scrollY);
+  for (const at of [y + middle + tall / 2, y + middle + tall + 200]) {
+    await scrollTo(page, at);
+    const { ratio, at: where } = await read(page);
+    expect(ratio, `${where}, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(floor(isMobile));
+  }
+});
+
 // The ring is the real control's, which the copy would cover.
 test("turns whole under the keyboard's focus, so its ring is seen", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone has no Tab");

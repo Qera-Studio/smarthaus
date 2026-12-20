@@ -11,7 +11,7 @@ import { ValuesHover } from "../ValuesHover";
  */
 
 // jsdom has no PointerEvent, and fireEvent's fallback drops pointerType, the
-// one field the island reads. Same fake as HardwareStage's suite.
+// one field the island reads.
 class FakePointerEvent extends MouseEvent {
   pointerType: string;
   constructor(type: string, init: PointerEventInit = {}) {
