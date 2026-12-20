@@ -757,7 +757,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
   @media (prefers-reduced-motion: no-preference) {
     // The photographs slide through their cards on the page's scroll, with
     // no script. Where the timeline is not supported (Firefox), they sit
-    // still. The strip's own run on the scroll is StripControls'.
+    // still. The strip itself never runs on the scroll (2026-12-21).
     @supports (animation-timeline: scroll()) {
       .image {
         block-size: calc(100% + #{$hero-parallax-spare});

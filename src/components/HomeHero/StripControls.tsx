@@ -2,14 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePage } from "@/lib/use-page";
-import {
-  glideFrames,
-  planGlide,
-  GLIDE_TAU_MS,
-  SCROLL_SPEED,
-  type GlidePlan,
-  type GlideState,
-} from "./glide";
+import { glideFrames, planGlide, type GlidePlan } from "./glide";
 
 /**
  * How far a press has to travel before it is a drag rather than a click on a
@@ -19,15 +12,12 @@ export const DRAG_MIN_PX = 6;
 
 /**
  * A drag let go carries on at the hand's speed over this last stretch of it,
- * and eases off as a scroll's glide does (Shivanshu, 2026-12-16).
+ * and eases off (Shivanshu, 2026-12-16).
  */
 export const FLING_WINDOW_MS = 80;
 
 /** How far from the screen's edge a keyboard-focused card is brought to. */
 export const REVEAL_GUTTER_PX = 16;
-
-/** From lg, $bp-lg, as NavShell asks it. */
-const WIDE = "(min-width: 1024px)";
 
 /**
  * How fast the makers' marks and the strip run while a pointer is over them,
@@ -63,26 +53,21 @@ export const TAG_INSET_PX = 12;
  * vertical trackpad swipe is left to the page.
  *
  * Momentum (Shivanshu, 2026-12-16): a drag let go carries on at the hand's
- * speed over its last FLING_WINDOW_MS and eases off, the scroll's glide below
- * with the hand's speed in place of the scroll's. A hand that stopped before
- * it let go leaves the strip where it is.
+ * speed over its last FLING_WINDOW_MS and eases off. A hand that stopped
+ * before it let go leaves the strip where it is. It never jumps: the fling
+ * adds speed to where the strip is and how fast it is going, and the speed
+ * eases away (glide.ts). The glide is worked out whole as the hand lets go
+ * and run by the browser as one animation over the drift's, which takes over
+ * where it ends (2026-12-04, after a timer that eased it fired late on slow
+ * phones and flung the strip). A flick back stands the drift aside, and it
+ * comes back from nothing once the glide has run out. Hover's crawl and the
+ * pause button touch only the drift, not this, since it is the visitor's own
+ * hand; pressing pause mid-glide stops it, as do a press and keyboard focus.
+ * Not while the opening's entrance runs, and not under reduced motion.
  *
- * Scroll (Shivanshu, 2026-11-04): from lg, while any of the strip is on
- * screen, the page's scroll glides it, with no limit either way: SCROLL_SPEED
- * pixels of strip per pixel of page, whatever the pace of the scroll. Below lg
- * the page's scroll leaves it alone, and it drifts and swipes (Shivanshu,
- * 2026-12-12, which took out the slower phone speed of 2026-11-27). It never
- * jumps: each scroll adds speed to where the strip is and how fast it is
- * going, and the speed eases away (glide.ts). The glide is
- * worked out whole when the scroll comes and run by the browser as one
- * animation over the drift's, which takes over where it ends (2026-12-04,
- * after a timer that eased it fired late on slow phones and flung the strip).
- * Going up, the drift stands aside and comes back from nothing once the
- * scroll has run out. Hover's crawl and the pause button touch only the
- * drift, not this, since the scroll is the visitor's own hand; pressing pause
- * mid-glide stops it. Not under keyboard focus in the strip, where the browser's scroll
- * to a focused card would carry it away, not under a drag, not while the
- * opening's entrance runs, and not under reduced motion.
+ * The page's scroll leaves the strip alone, at every width (Shivanshu,
+ * 2026-12-21): it drifts at its own pace whatever the page does. From
+ * 2026-11-04 the scroll glided it from lg, run on and back by the page.
  *
  * The opening: the splash boot script sets data-intro on <html> on every full
  * load, and the hero's opening plays only while it is there. It is taken off
@@ -115,7 +100,7 @@ export function StripControls({
   const [paused, setPaused] = useState(false);
   const { t } = usePage();
   const root = useRef<HTMLDivElement>(null);
-  // The pause button pressed mid-glide stops it; a later scroll is a new one.
+  // The pause button pressed mid-glide stops it; a later fling is a new one.
   const stopGlide = useRef(() => {});
 
   const strip = () =>
@@ -322,16 +307,8 @@ export function StripControls({
       window.removeEventListener("pointercancel", onUp);
     };
 
-    // The page's scroll, listened to only while the strip is on screen, and
-    // passive, so it never holds the scroll up.
-    let lastY = window.scrollY;
-    let glide: {
-      plan: GlidePlan;
-      run: Animation;
-      drift: Animation;
-      pass: number;
-      msPerPx: number;
-    } | null = null;
+    // A fling in progress.
+    let glide: { plan: GlidePlan; run: Animation; drift: Animation; pass: number } | null = null;
 
     // Where the glide has got to becomes the drift's place, and the glide
     // goes: at its end, or at once for a press, focus or the pause button.
@@ -348,64 +325,37 @@ export function StripControls({
 
     /**
      * Adds speed to the strip, in pixels a ms along its drift (negative runs
-     * it back), and glides it off: from where a glide in progress has got to
-     * and how fast it is going, or from the drift.
+     * it back), and glides it off from where the drift has it. Never over a
+     * glide: the press that let go ended any.
      */
     const speedUp = (pxPerMs: number) => {
       const track = el.firstElementChild;
       const [drift, ...others] = track?.getAnimations() ?? [];
       if (!track || !drift) return;
       // The opening's entrance adds to the drift; the glide would replace it.
-      if (others.some((other) => other !== glide?.run && other.playState === "running")) return;
+      if (others.some((other) => other.playState === "running")) return;
       const pass = Number(drift.effect?.getComputedTiming().duration);
-      const wrap = (at: number) => ((at % pass) + pass) % pass;
-      let start: GlideState;
-      let msPerPx: number;
-      if (glide) {
-        start = glide.plan.state(Math.min(Number(glide.run.currentTime ?? 0), glide.plan.ms));
-        msPerPx = glide.msPerPx;
-        glide.run.cancel();
-        glide = null;
-      } else {
-        msPerPx = pass / (track.getBoundingClientRect().width / 2);
-        // Held by focus or the pause button, there is no drift to add to;
-        // under a pointer, only its crawl.
-        const held = drift.playState === "paused" ? 0 : drift.playbackRate;
-        start = { at: Number(drift.currentTime ?? 0), base: held, extra: 0, drift: held };
-      }
-      const plan = planGlide({ ...start, extra: start.extra + pxPerMs * msPerPx });
-      if (!(plan.ms > 0)) {
-        // Too little to glide: the drift carries on from here.
-        drift.currentTime = wrap(start.at);
-        el.removeAttribute("data-gliding");
-        return;
-      }
+      const msPerPx = pass / (track.getBoundingClientRect().width / 2);
+      // Held by focus or the pause button, there is no drift to add to;
+      // under a pointer, only its crawl.
+      const held = drift.playState === "paused" ? 0 : drift.playbackRate;
+      const plan = planGlide({
+        // A drift with no time yet is at its pass's start: Number(null) is 0.
+        at: Number(drift.currentTime),
+        base: held,
+        extra: pxPerMs * msPerPx,
+        drift: held,
+      });
+      // Too little to glide: the drift carries on from where it is.
+      if (!(plan.ms > 0)) return;
       const run = track.animate(glideFrames(plan, pass), { duration: plan.ms, fill: "forwards" });
       // Started now, not at the next frame, so it picks up exactly where the
-      // last one was.
+      // drift was.
       run.startTime = document.timeline.currentTime;
       run.onfinish = endGlide;
-      glide = { plan, run, drift, pass, msPerPx };
+      glide = { plan, run, drift, pass };
       el.setAttribute("data-gliding", "");
     };
-
-    const onScroll = () => {
-      const dy = window.scrollY - lastY;
-      lastY = window.scrollY;
-      if (!dy || !window.matchMedia(WIDE).matches) return;
-      if (el.firstElementChild?.matches(":focus-within") || el.hasAttribute("data-dragging"))
-        return;
-      // The speed a pixel of page adds, which, spent as the glide eases, runs
-      // the strip SCROLL_SPEED pixels in all.
-      speedUp((dy * SCROLL_SPEED) / GLIDE_TAU_MS);
-    };
-    const visible = new IntersectionObserver((entries) => {
-      lastY = window.scrollY;
-      if (entries.some((entry) => entry.isIntersecting))
-        window.addEventListener("scroll", onScroll, { passive: true });
-      else window.removeEventListener("scroll", onScroll);
-    });
-    visible.observe(el);
 
     // The marks slow under a pointer and pick up as it leaves. The rate of
     // the CSS animation itself, so nothing jumps; under reduced motion there
@@ -476,7 +426,7 @@ export function StripControls({
     // In the focus event itself: the browser scrolls a focused element into
     // view only after the event's handlers have run, so a card already put on
     // screen here gives it nothing to scroll, and nothing is left to settle.
-    // The scroll listener catches whatever it scrolls anyway.
+    // The strip's own scroll listener catches whatever it scrolls anyway.
     const onFocusIn = () => {
       endGlide();
       settle();
@@ -494,9 +444,7 @@ export function StripControls({
     el.addEventListener("dragstart", onDragStart);
     row?.addEventListener("animationend", onOpened);
     return () => {
-      visible.disconnect();
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
       endGlide();
       row?.removeEventListener("animationend", onOpened);
       // No rate to put back: the marks go with the hero.

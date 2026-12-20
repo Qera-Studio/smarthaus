@@ -1,30 +1,24 @@
 /**
- * The page's scroll gliding the hero strip, worked out whole when the scroll
- * comes, and run by the browser as one animation (StripControls).
+ * The hero strip's glide after a drag let go while still moving, worked out
+ * whole as the hand lets go, and run by the browser as one animation
+ * (StripControls). The page's scroll drove it too, from lg, until 2026-12-21.
  *
  * Until 2026-12-04 a timer stepped the drift's speed down every 33ms. On a
  * starved main thread the timer fired late while the browser kept running the
- * raised speed, so a slow phone flung the strip far past what the scroll
- * asked: CI's iPhone 17 ran 153s of the strip's clock in 2.6s of the page's.
- * A plan has its distance fixed when it is made, so however late the page's
- * script runs, the strip travels what the scroll added and stops there.
+ * raised speed, so a slow phone flung the strip far past what was asked: CI's
+ * iPhone 17 ran 153s of the strip's clock in 2.6s of the page's. A plan has
+ * its distance fixed when it is made, so however late the page's script runs,
+ * the strip travels what the fling added and stops there.
  *
  * Times are ms of the page. Places and distances are ms of the drift's own
  * clock (its CSS animation's currentTime), one pass being its duration.
  */
 
-/**
- * How far the strip runs, in all, for each pixel the page scrolls, from lg: on
- * along its drift going down, back going up. Tuned by eye (Shivanshu,
- * 2026-11-04).
- */
-export const SCROLL_SPEED = 2.125;
-
-/** What a scroll adds is spent e-fold each this long: nine tenths within 210ms. */
+/** What a fling adds is spent e-fold each this long: nine tenths within 210ms. */
 export const GLIDE_TAU_MS = 90;
-/** Below this extra speed, a share of the drift's own, the scroll's part is over. */
+/** Below this extra speed, a share of the drift's own, the fling's part is over. */
 export const GLIDE_END = 0.25;
-/** After a scroll up, the drift comes back from nothing to full in this long. */
+/** After a flick back, the drift comes back from nothing to full in this long. */
 export const DRIFT_RETURN_MS = 400;
 /** A keyframe for each this many ms of a glide, up to MAX_FRAMES. */
 export const FRAME_MS = 16;
@@ -35,7 +29,7 @@ export type GlideState = {
   at: number;
   /** The drift's part of the speed: 1 at full, 0 stood aside. */
   base: number;
-  /** The scroll's part of the speed, negative going back. */
+  /** The fling's part of the speed, negative going back. */
   extra: number;
   /** The drift's part once the glide is over: 0 while hover or pause holds it. */
   drift: number;
@@ -44,14 +38,14 @@ export type GlideState = {
 export type GlidePlan = {
   /** How long it runs. */
   ms: number;
-  /** Everything t ms in, from which a scroll during the glide starts the next. */
+  /** Everything t ms in, from which a fling during the glide starts the next. */
   state: (t: number) => GlideState;
 };
 
 /**
- * The scroll's part decays to nothing; then, if it stood aside, the drift's
+ * The fling's part decays to nothing; then, if it stood aside, the drift's
  * part comes back evenly to full. Going back the drift stands aside at once:
- * left at full speed under the scroll, the strip ran back, stopped and set off
+ * left at full speed under the hand, the strip ran back, stopped and set off
  * forward again, a bounce.
  */
 export function planGlide(start: GlideState): GlidePlan {

@@ -26,14 +26,8 @@ const pause = (page: Page) => page.getByRole("button", { name: "Pause the images
 
 /**
  * Bring the whole strip on screen. Since 2026-11-14 only its top shows above
- * the fold, so a test that hovers or drags a card scrolls to it first. A
- * scroll glides the strip (StripControls), and the glide's end sets the
- * drift's place, so this waits for the glide itself to end before putting the
- * drift back. A fixed 700ms wait did not: the glide runs about 540ms from the
- * scroll's frame, and when a loaded runner was late with that frame the glide
- * ended after the reset and undid it, leaving the second card at the screen's
- * left edge, never hovered (CI, Desktop Chrome, three times on 2026-12-12 and
- * 13; a 400ms wait failed the same way 4 times in 4).
+ * the fold, so a test that hovers or drags a card scrolls to it first, then
+ * puts the drift back to its start, where the cards are as a test expects them.
  */
 async function showStrip(page: Page) {
   const moved = await page.evaluate(() => {
@@ -46,13 +40,6 @@ async function showStrip(page: Page) {
     return true;
   });
   if (!moved) return;
-  // The scroll event comes with the next frame, before its callbacks.
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
-  await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
-  // The scroll carried the strip on by as much again (SCROLL_SPEED): put its
-  // drift back to the start, where the cards are as a test expects them.
   await track(page).evaluate((el) => {
     for (const animation of el.getAnimations()) animation.currentTime = 0;
   });
@@ -149,12 +136,6 @@ test("the pause button stops it, and a second press starts it again", async ({ p
   await pressPause(page);
   await page.mouse.move(0, 0);
   await expect(pause(page)).toHaveAttribute("aria-pressed", "true");
-  // Reaching the button scrolls a phone's page, and a scroll runs the strip
-  // even under pause (StripControls). Pause holds the drift: that is what is
-  // asked here, once the scroll's own glide has run out.
-  await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.evaluate(() => new Promise(requestAnimationFrame));
-  await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
   const [a, b] = await drift(page);
   expect(a).toBe(b);
   await pressPause(page);
@@ -685,13 +666,8 @@ test.describe("with a mouse", () => {
       await withConsentDecided(page);
       await page.reload();
       await expectHydrated(page);
-      // Wholly on screen, as for a visitor about to hover it. Left at the
-      // fold, a click's own scroll glides the strip sideways from under the
-      // pointer (StripControls), and the click lands where the link was.
+      // Wholly on screen, as for a visitor about to hover it.
       await strip(page).scrollIntoViewIfNeeded();
-      await page.evaluate(() => new Promise(requestAnimationFrame));
-      await page.evaluate(() => new Promise(requestAnimationFrame));
-      await expect(strip(page)).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
     });
 
     const seek = (page: Page, fraction: number) =>
@@ -1077,7 +1053,7 @@ test.describe("keyboard", () => {
   }) => {
     // Found 2026-11-21 on CI (focus-visible.spec.ts): the reveal clamped to
     // the first pass, so once currentTime had run past it, as a minute on the
-    // page leaves it (a glide back did too, until 2026-12-04), the strip went to that pass's end and
+    // page leaves it, the strip went to that pass's end and
     // the focused card a whole copy's width off screen. A focus, not a Tab,
     // so every engine runs it: the reveal is in the focus event.
     await expectHydrated(page);
