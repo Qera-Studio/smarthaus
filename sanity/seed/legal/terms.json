@@ -7,7 +7,7 @@
   "title": "Terms and Conditions",
   "standfirst": "These terms govern your use of this website. They are not the agreement for installing a system in your home. That is a separate written contract.",
   "status": "effective",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -86,12 +86,6 @@
               "_key": "ka",
               "label": "Trade licence number",
               "value": "897839"
-            },
-            {
-              "_type": "defRow",
-              "_key": "kb",
-              "label": "SIRA licence number",
-              "value": "SSP202210037219"
             },
             {
               "_type": "defRow",
@@ -1314,6 +1308,11 @@
   ],
   "changelog": [
     {
+      "version": "1.0.1",
+      "date": "2026-12-20",
+      "note": "The company details no longer give our SIRA licence number. Nothing else changed."
+    },
+    {
       "version": "1.0.0",
       "date": "2026-12-12",
       "note": "In effect. Where liability for using this website cannot be excluded, it is limited to AED 1,000, and the courts of the Emirate of Dubai hear any dispute."
@@ -1324,5 +1323,5 @@
       "note": "First draft. Moved into Sanity from the repository. Wording unchanged."
     }
   ],
-  "updated": "2026-12-12"
+  "updated": "2026-12-20"
 }

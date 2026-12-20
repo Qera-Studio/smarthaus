@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "effective",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -81,12 +81,6 @@
               "_key": "k9",
               "label": "Trade licence number",
               "value": "897839"
-            },
-            {
-              "_type": "defRow",
-              "_key": "ka",
-              "label": "SIRA licence number",
-              "value": "SSP202210037219"
             },
             {
               "_type": "defRow",
@@ -1880,6 +1874,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.3.1",
+      "date": "2026-12-20",
+      "note": "The company details no longer give our SIRA licence number. Nothing else changed."
+    },
     {
       "version": "1.3.0",
       "date": "2026-12-20",

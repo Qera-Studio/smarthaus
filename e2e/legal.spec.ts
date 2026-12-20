@@ -301,6 +301,14 @@ for (const path of ["/privacy", "/terms"]) {
       await expect(main).toContainText(IDENTITY.phone);
     });
 
+    // Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA number".
+    test("gives the trade licence number and not the SIRA one", async ({ page }) => {
+      const main = page.locator("main");
+      await expect(main).toContainText("897839");
+      await expect(main).not.toContainText(/SSP\s*\d/);
+      await expect(main.getByRole("rowheader", { name: /SIRA/ })).toHaveCount(0);
+    });
+
     test("never states the old wording of the address", async ({ page }) => {
       await expect(page.locator("main")).not.toContainText("The Iridium. Umm Suqeim");
     });
@@ -317,8 +325,8 @@ test.describe("/privacy says what the build does", () => {
     await page.goto("/privacy");
   });
 
-  test("prints version 1.3.0", async ({ page }) => {
-    await expect(page.locator("main")).toContainText("1.3.0");
+  test("prints version 1.3.1", async ({ page }) => {
+    await expect(page.locator("main")).toContainText("1.3.1");
   });
 
   // 2.1.0 runs on Cloudflare (Shivanshu, 2026-12-13): policy 1.2.0.

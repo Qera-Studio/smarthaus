@@ -66,6 +66,13 @@ function valuesFor(label: string): string[] {
     .map((header) => header.closest("tr")!.textContent!.replace(header.textContent!, "").trim());
 }
 
+/** Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA number". */
+function expectTradeLicenceAlone() {
+  expect(valuesFor("Trade licence number")).toEqual(["897839"]);
+  expect(screen.queryByRole("rowheader", { name: /SIRA/ })).toBeNull();
+  expect(document.body).not.toHaveTextContent(/SSP\s*\d/);
+}
+
 describe("/privacy", () => {
   beforeEach(async () => {
     await renderServer(<PrivacyPolicy />);
@@ -77,8 +84,10 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("1.3.0");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.3.1");
   });
+
+  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
 
   it("states the registered address from the one shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);
@@ -252,6 +261,8 @@ describe("/terms", () => {
     expect(document.body).toHaveTextContent(TERMS_VERSION);
   });
 
+  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
+
   it("states the registered and postal address from the shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);
     expect(valuesFor("Post")).toEqual([ADDRESS]);
@@ -265,7 +276,7 @@ describe("/terms", () => {
 
   it("is in search, in effect, with no placeholder left", async () => {
     expect(termsMetadata.robots).toEqual(INDEXABLE_ROBOTS);
-    expect(TERMS_VERSION).toBe("1.0.0");
+    expect(TERMS_VERSION).toBe("1.0.1");
     expect(document.querySelector("mark[data-placeholder]")).toBeNull();
   });
 

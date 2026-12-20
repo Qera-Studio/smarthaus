@@ -419,7 +419,9 @@ IDENTITY
   [x] Registered legal entity name — Maple Technologies Security Systems LLC, which
       contracts; Smarthaus is its trading name (Shivanshu, 2026-12-12)
   [x] Trade licence number — 897839
-  [x] SIRA licence number — SSP202210037219
+  [x] SIRA licence number — SSP202210037219, not in this page's company details
+      since 2026-12-20 (Shivanshu, checklist 177)
+  [ ] Commercial Register Number, to go in the company details (checklist 177)
   [ ] Licensing authority — THIS ALSO SETTLES THE REGIME QUESTION (federal vs DIFC/ADGM)
   [x] Registered address — The Iridium, 2nd Floor, Office 225, Umm Suqeim St,
       Al Barsha First, Dubai (confirmed 2026-09-26 against the trade licence)
@@ -437,7 +439,7 @@ REGULATED SECTOR — NEW, TRIGGERED BY THE SIRA LICENCE
       §2 of this policy currently disclaims post-handover systems entirely —
       confirm that disclaimer is accurate for SIRA-regulated installations
   [ ] Does SIRA require specific consumer-facing disclosures or a published
-      licence number? (The number is now published in §1 either way)
+      licence number?
   [ ] Federal PDPL §3 notes sectoral carve-outs exist — confirm none applies
   [ ] Confirm whether SIRA imposes its own incident/breach reporting duty,
       separate from and possibly tighter than the PDPL clock (§8)
