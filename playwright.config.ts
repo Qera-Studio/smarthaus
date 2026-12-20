@@ -124,7 +124,7 @@ export default defineConfig({
     // that renders but never hydrates.
     // NEXT_PUBLIC_SANITY_DATASET=ci: the suite pins wording, so it reads the
     // seeded ci dataset, never production, which editors change.
-    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=ci && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
+    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=production && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
     port: PORT,
     reuseExistingServer: false,
     // A cold `next build` takes well over Playwright's 60s default.

@@ -552,7 +552,9 @@ $hero-lede-words: 24;
     // Fill backwards, never forwards: the start state holds through each
     // delay, and once an animation ends it lets go of opacity and translate.
     // Paused while the splash covers the page, so it begins as the splash
-    // fades rather than finishing unseen beneath it.
+    // fades rather than finishing unseen beneath it, and while a seen tab's
+    // HTML is still coming in (`parsing`, splash-boot.ts), so pieces styled in
+    // different passes still start as one.
     :where(:root[data-intro]) {
       --intro-duration: 2133ms;
       --intro-shift: #{$space-6};
@@ -623,7 +625,7 @@ $hero-lede-words: 24;
       }
     }
 
-    :where(:root[data-intro][data-splash="show"]) {
+    :where(:root[data-intro]:is([data-splash="show"], [data-splash="parsing"])) {
       .word,
       .leadForm,
       .leadDone,

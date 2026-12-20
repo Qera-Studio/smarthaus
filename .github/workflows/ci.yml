@@ -20,11 +20,11 @@ permissions:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
-  # Every build in CI reads the ci dataset: a copy of sanity/seed/, public and
-  # read without a token. Production content changes in the Studio every day;
-  # the tests pin wording, so they read content an editor cannot change.
+  # This branch reads production, public and read without a token. The ci
+  # dataset now holds the next release's content, which this release does not
+  # build from.
   NEXT_PUBLIC_SANITY_PROJECT_ID: nqc5m5ls
-  NEXT_PUBLIC_SANITY_DATASET: ci
+  NEXT_PUBLIC_SANITY_DATASET: production
 
 jobs:
   static:

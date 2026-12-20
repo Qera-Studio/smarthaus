@@ -1555,7 +1555,7 @@
       }
     }
 
-    :where(:root[data-intro][data-splash="show"]) .nav {
+    :where(:root[data-intro]:is([data-splash="show"], [data-splash="parsing"])) .nav {
       animation-play-state: paused;
     }
   }

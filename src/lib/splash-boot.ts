@@ -26,7 +26,11 @@ export const SPLASH_EXIT_MS = 320;
  *   server HTML but hidden by default, covers the page from the first paint.
  * - `skip`: the tab has seen it. A reload or a link opened in the same tab
  *   never shows it twice, and soft navigations never re-render the root
- *   layout, so they never reach this at all.
+ *   layout, so they never reach this at all. Until the HTML is all in it is
+ *   `parsing`, which holds the homepage's opening as `show` does: a slow
+ *   device parses the page in passes, and each piece's animation started
+ *   when its pass was styled, the nav and the bar some frames before the
+ *   CTAs and the strip they arrive with (found 2026-12-12, on CI's phones).
  * - no attribute: JavaScript is off, or storage is blocked. The splash stays
  *   hidden: without the script nothing could take it down again, and without
  *   storage it would show on every load.
@@ -55,7 +59,10 @@ export const SPLASH_BOOT_SCRIPT = [
   // Every full load, before the storage check, so a reload plays it too.
   "d.setAttribute('data-intro','');",
   `try{var k=${JSON.stringify(SPLASH_SEEN_KEY)},s=w.sessionStorage;`,
-  "if(s.getItem(k)){d.setAttribute('data-splash','skip');return;}",
+  // Seen: `parsing` holds the opening until the HTML is all in, then `skip`.
+  "if(s.getItem(k)){var go=function(){d.setAttribute('data-splash','skip');};",
+  "if(document.readyState==='loading'){d.setAttribute('data-splash','parsing');",
+  "document.addEventListener('DOMContentLoaded',go);}else go();return;}",
   "s.setItem(k,'1');}catch(err){return;}",
   "d.setAttribute('data-splash','show');",
   `var MIN=${SPLASH_MIN_MS},MAX=${SPLASH_MAX_MS},EXIT=${SPLASH_EXIT_MS},t0=Date.now(),p=0,end=false,wait=2;`,

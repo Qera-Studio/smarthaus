@@ -110,7 +110,7 @@
       animation-fill-mode: backwards;
     }
 
-    :where(:root[data-intro][data-splash="show"]) .bar {
+    :where(:root[data-intro]:is([data-splash="show"], [data-splash="parsing"])) .bar {
       animation-play-state: paused;
     }
   }

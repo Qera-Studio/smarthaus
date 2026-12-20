@@ -38,7 +38,11 @@ export const MAX_LENGTH = {
 } as const;
 
 /**
- * The honeypot's field name. `company` rather than anything containing "honey"
- * or "hp" — a bot that reads field names should see a field it wants to fill.
+ * The honeypot's field name: one no browser's autofill knows, because a filled
+ * honeypot is answered as a bot. Nothing containing "honey" or "hp" either,
+ * which a bot that reads field names would skip.
  */
-export const HONEYPOT_FIELD = "company";
+export const HONEYPOT_FIELD = "extra";
+
+/** Its label, hidden with it. Autofill reads labels as well as names. */
+export const HONEYPOT_LABEL = "Leave this empty";
