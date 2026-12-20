@@ -218,6 +218,11 @@ describe("how Arabic is written", () => {
     expect(ar.form.callBack(undefined)).not.toContain("⁨");
   });
 
+  it("names the visit it confirms, which after the business hours would read as them", () => {
+    for (const said of [ar.visit.doneByCall("1"), ar.visit.doneByEmail("a@b.ae")])
+      expect(said).toMatch(/لتأكيد الزيارة\.$/);
+  });
+
   it("counts articles as Arabic counts: none, one, two, a few, many", () => {
     expect([0, 1, 2, 3, 10, 11].map(ar.blog.found)).toEqual([
       "لا توجد مقالات",
