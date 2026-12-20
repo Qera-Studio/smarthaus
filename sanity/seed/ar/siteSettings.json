@@ -17,7 +17,7 @@
   "footer.pagesTitle": "الصفحات",
   "footer.installTitle": "ما نركّبه",
   "footer.askTitle": "اسأل مساعدك الذكي عن Smarthaus",
-  "footer.askQuestion": "ماذا تقدّم Smarthaus في دبي؟ اقرأ smarthaus.ae/ar/packages و smarthaus.ae/ar/faq لمعرفة باقاتها وأسعارها وزيارة الموقع.",
+  "footer.askQuestion": "ماذا تقدّم Smarthaus في دبي؟ اقرأ smarthaus.ae/ar/packages و smarthaus.ae/ar/faq لمعرفة باقاتها وأسعارها وزيارة المعاينة.",
   "footer.copyright": "© 2026. Maple Technologies Security Systems LLC. جميع الحقوق محفوظة",
   "footer.credit": "من تطوير Qera Studio",
   "pageLinks[0].label": "الباقات",
@@ -52,6 +52,6 @@
   "solutionsMenu.items[7].label": "الستائر",
   "solutionsMenu.items[7].image.alt": "غرفة نوم بستائر من الأرض إلى السقف مسحوبة عن نافذة عند الغسق",
   "seo.defaultTitle": "Smarthaus | أتمتة المنزل والأمن في دبي",
-  "seo.defaultDescription": "الكاميرات وأنظمة الدخول والصوت وأتمتة المنزل لفلل دبي، يركّبها ويربطها ويتولى رعايتها فريق واحد مرخّص. احجز زيارة للموقع.",
+  "seo.defaultDescription": "الكاميرات وأنظمة الدخول والصوت وأتمتة المنزل لفلل دبي، يركّبها ويربطها ويتولى رعايتها فريق واحد مرخّص. احجز زيارة معاينة.",
   "seo.llmsSummary": "تركّب Smarthaus الكاميرات وأنظمة الدخول والصوت وأتمتة المنزل للفلل في دبي، الإمارات العربية المتحدة. فريق واحد مرخّص يركّب النظام ويربطه ويتولى رعايته. وSmarthaus هي قسم أتمتة المنزل في Maple Technologies، وهي شركة أمن وتقنية في دبي مرخّصة من SIRA."
 }
