@@ -58,7 +58,7 @@ export const CONTACT_PAGE: ContactPage = {
     {
       question: "Do you work outside Dubai?",
       answer:
-        "We work across Dubai. If you are in Abu Dhabi or Sharjah, tell us anyway and we will be straight with you about whether we can look after you properly.",
+        "We work in all seven emirates. Outside Dubai, tell us where the home is and we will confirm what we can install before we visit.",
     },
   ],
   form: {

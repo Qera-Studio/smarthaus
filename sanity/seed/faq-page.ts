@@ -63,7 +63,9 @@ export const FAQ_PAGE: FaqPage = {
           id: "where-you-work",
           structured: true,
           question: "Where do you work?",
-          answer: ["Across Dubai."],
+          answer: [
+            "Across the UAE. Outside Dubai, we confirm what we can install before we visit.",
+          ],
         },
         {
           id: "team-size",

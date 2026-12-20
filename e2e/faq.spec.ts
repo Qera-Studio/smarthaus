@@ -27,7 +27,7 @@ test.describe("/faq", () => {
     // The reason for <details> over a JS accordion: a closed answer is still
     // text a crawler and a screen reader can reach. If this ever fails, the
     // page has 42 answers nobody outside a mouse can read.
-    const answer = page.getByText("Across Dubai.", { exact: true });
+    const answer = page.getByText(/^Across the UAE\. Outside Dubai, we confirm/);
     await expect(answer).toBeAttached();
   });
 
