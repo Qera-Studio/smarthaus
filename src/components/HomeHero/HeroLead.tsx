@@ -5,7 +5,7 @@ import { useActionState, useEffect, useRef } from "react";
 
 import { submitHeroLead } from "../../app/contact/actions";
 import { INITIAL_STATE } from "../../app/contact/state";
-import { HONEYPOT_FIELD, MAX_LENGTH } from "../../lib/contact-fields";
+import { HONEYPOT_FIELD, HONEYPOT_LABEL, MAX_LENGTH } from "../../lib/contact-fields";
 import { Button } from "../Button";
 import styles from "./HomeHero.module.scss";
 
@@ -21,7 +21,7 @@ import styles from "./HomeHero.module.scss";
  * Shivanshu's call, 2026-11-14): the policy is one link away in the footer.
  *
  * Its ids are its own: the homepage also carries the enquiry form, with
- * id="email" and the honeypot's id="company".
+ * id="email" and the honeypot's id.
  */
 export function HeroLead({ cta }: { cta: string }) {
   const [state, formAction, isPending] = useActionState(submitHeroLead, INITIAL_STATE);
@@ -95,14 +95,8 @@ export function HeroLead({ cta }: { cta: string }) {
       {/* The honeypot, as the contact form's: hidden from sight, from the
           accessibility tree and from the tab order, and never display:none. */}
       <div className="visually-hidden" aria-hidden="true">
-        <label htmlFor="hero-company">Company</label>
-        <input
-          id="hero-company"
-          name={HONEYPOT_FIELD}
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-        />
+        <label htmlFor="hero-extra">{HONEYPOT_LABEL}</label>
+        <input id="hero-extra" name={HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" />
       </div>
     </form>
   );

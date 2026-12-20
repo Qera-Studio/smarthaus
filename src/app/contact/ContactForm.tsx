@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import Link from "next/link";
 
 import { Button } from "../../components/Button";
-import { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH } from "../../lib/contact-fields";
+import { HONEYPOT_FIELD, HONEYPOT_LABEL, INTERESTS, MAX_LENGTH } from "../../lib/contact-fields";
 import { whatsappLink } from "../../lib/contact";
 import type { ConsentCopy, ContactFormCopy } from "../../sanity/types";
 import { submitEnquiry, submitShortEnquiry } from "./actions";
@@ -278,7 +278,7 @@ export function ContactForm({
         accessibility tree and the tab order, so no real user ever meets it.
       */}
       <div className={styles.honeypot} aria-hidden="true">
-        <label htmlFor={HONEYPOT_FIELD}>Company</label>
+        <label htmlFor={HONEYPOT_FIELD}>{HONEYPOT_LABEL}</label>
         <input
           id={HONEYPOT_FIELD}
           name={HONEYPOT_FIELD}
