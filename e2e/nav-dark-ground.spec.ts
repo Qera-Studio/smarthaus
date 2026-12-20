@@ -138,10 +138,12 @@ async function open(page: Page, path: string) {
   await expectHydrated(page);
   // Playwright's WebKit leaves the blur out of a screenshot, so the page's
   // words and small icons stood sharp under the glass, where Safari melts them
-  // into it. Both Chromium devices read them blurred.
+  // into it. Both Chromium devices read them blurred. The words a stylesheet
+  // draws as well: the homepage's figures roll in an ::after of its own colour,
+  // under the bar at 812px, and a slow runner read them there at 2.6:1.
   if (page.context().browser()?.browserType().name() === "webkit") {
     await page.addStyleTag({
-      content: `main * { color: transparent !important; }
+      content: `main *, main *::before, main *::after { color: transparent !important; }
         main [class*="_open"] { visibility: hidden !important; }`,
     });
   }
