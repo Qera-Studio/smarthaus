@@ -87,7 +87,10 @@ it("a send that failed opens on the last step, with the way round it and every a
     expect.stringContaining(`wa.me/${SITE_SETTINGS.contact.whatsapp}`),
   );
   expect(value("name")).toBe(FULL.name);
-  expect(document.querySelector<HTMLInputElement>('[name="date"]:checked')?.value).toBe(FULL.date);
+  expect([picked("day"), document.querySelector('[name="date"]')]).toEqual([
+    FULL.date,
+    expect.objectContaining({ value: FULL.date }),
+  ]);
 });
 
 it("a visit asked for says so in place of the form", () => {

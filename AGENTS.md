@@ -441,7 +441,7 @@ No database. Email to a dedicated mailbox (`leads@smarthaus.ae` or equivalent) i
 
 ### Spam protection
 
-**V1: honeypot field only.** A hidden form field that real users never see — bots fill it, and the Server Action rejects any submission where it's populated. Zero dependencies, zero JS required, zero CSP changes.
+**V1: honeypot field only.** A hidden form field that real users never see, named and labelled so that no browser's autofill knows it (`HONEYPOT_FIELD`; Chrome fills a hidden field it knows, whatever its `autocomplete`) — bots fill it, and the Server Action rejects any submission where it's populated. Zero dependencies, zero JS required, zero CSP changes.
 
 **V2 (when needed): Cloudflare Turnstile.** Added when spam volume exceeds what the honeypot catches. Requires `challenges.cloudflare.com` in `script-src` and `frame-src` CSP directives, a site key, and a secret key. Turnstile requires JS — when added, the honeypot remains as the no-JS fallback.
 
@@ -461,7 +461,7 @@ Every answer but the message is held to one line (`LINE_STRIP` in `src/lib/conta
 
 - **Asked for, never booked.** There is no calendar behind it and no database: the email goes through the enquiry forms' path (`submitVisit` in `contact/actions.ts`: honeypot, rate limit, duplicate guard), its subject starts "Site visit", and the confirmation says a person will call to agree the day. No reply time is promised beyond business hours.
 - **Four answers are required:** name, phone, area and day. The rest says "(optional)" or starts answered (Dubai, Not sure yet).
-- **The days** are the visitor's next three months in Dubai's time, from tomorrow, Sundays shut (`src/lib/visit-dates.ts`). The server works them out again as the request arrives. The page is prerendered, so the calendar is drawn only once its step is reached.
+- **The days** are the visitor's next three months in Dubai's time, from tomorrow, Sundays shut (`src/lib/visit-dates.ts`). The server works them out again as the request arrives. The page is prerendered, so the calendar is drawn only once its step is reached, and one month at a time: with a day picked, Safari's Tab goes to that one radio of a group and no other, so a group holding all three months shut a keyboard out of the other two.
 - **All seven emirates**, and outside Dubai a line saying that what can be installed is confirmed before the visit. Both may change, so the list is one array and the line one string.
 - **One real form.** Every step stays in the HTML, the ones not in hand hidden, so Back finds what was typed, and without JavaScript the steps show one under another and post as any form does. It is sent by hand rather than through the form's own action, which React resets the form after: a send that fails keeps every answer and offers WhatsApp.
 - **The chat launcher stands aside** for the form's own buttons (`data-keep-clear`, `ChatBox.tsx`), which it would cover: from lg only while they are down where it floats, on a phone while they are on screen at all, since the cookie banner moves it up there.

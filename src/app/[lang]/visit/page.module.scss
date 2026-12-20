@@ -174,10 +174,14 @@
   }
 
   .form,
-  .step:not([hidden]) {
+  .step {
     display: flex;
     flex-direction: column;
     gap: $space-8;
+  }
+
+  .step[hidden] {
+    display: none;
   }
 
   .progress {
@@ -253,11 +257,15 @@
     grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
   }
 
+  // Four across, or as many as the longest word in a name leaves room for.
   .emirates {
-    --columns: 4;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(4.25rem, (100% - 3 * #{$space-2}) / 4), 1fr)
+    );
 
     @include bp-md {
-      --columns: 7;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
     }
   }
 
@@ -283,10 +291,12 @@
     align-items: center;
     justify-content: center;
     min-block-size: var(--size-touch-target);
+    padding-inline: $space-1;
     border: 1px solid $brown-500;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-medium;
     text-align: center;
+    overflow-wrap: anywhere;
     transition-property: background-color, color, border-color;
     transition-duration: var(--duration-fast);
 
@@ -319,7 +329,7 @@
     flex-direction: column;
     justify-content: flex-start;
     gap: $space-2;
-    padding: $space-3 $space-1;
+    padding-block: $space-3;
     line-height: $line-height-snug;
 
     svg {
@@ -331,7 +341,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: $space-3;
-    padding: $space-3 $space-4;
+    padding: $space-3;
 
     svg {
       inline-size: $space-6;
@@ -439,6 +449,9 @@
 
   .stop {
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     // Under the track, which is the range's to press.
     margin-block-start: var(--size-touch-target);
     min-block-size: var(--size-touch-target);
@@ -454,6 +467,15 @@
     // On two lines where the four are close, clear of the one beside it.
     &:first-child {
       padding-inline: $space-2;
+    }
+
+    // And where they are closer still, every other one drops a line.
+    @include bp-max(375px) {
+      align-items: flex-start;
+
+      &:nth-child(even) {
+        padding-block-start: $space-10;
+      }
     }
 
     &::before {
@@ -580,10 +602,6 @@
       font-size: var(--font-size-sm);
       text-align: center;
       color: var(--color-text-muted);
-    }
-
-    &[hidden] {
-      display: none;
     }
   }
 

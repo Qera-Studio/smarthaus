@@ -140,8 +140,8 @@ export function VisitForm({
     // A field by its id, or a group by the first choice in it that can be made.
     (
       document.getElementById(target) ??
-      [...form.current!.querySelectorAll<HTMLInputElement>(`[name="${target}"]:enabled`)].find(
-        (input) => !input.closest("[hidden]"),
+      form.current!.querySelector<HTMLInputElement>(
+        `[aria-labelledby="visit-${target}"] [type="radio"]:enabled`,
       )
     )?.focus();
   });
@@ -349,8 +349,8 @@ export function VisitForm({
             onSubmit={submit}
             onChange={(event) => {
               const input = event.target as unknown as HTMLInputElement;
-              // The stage's slider has no name: it answers for itself.
-              if (!input.name) return;
+              // The stage's slider and the calendar answer for themselves.
+              if (!VISIT_FIELDS.includes(input.name as VisitField)) return;
               if (input.name === "phone" && input.selectionStart === input.value.length)
                 input.value = formatPhone(input.value);
               if (input.name === "emirate" && areas.includes(values.community))
@@ -535,7 +535,12 @@ export function VisitForm({
                   {/* Drawn once it is needed, so the days are the visitor's
                       own today and never the day the page was built. */}
                   {place.reached === LAST && (
-                    <Calendar label={fields.date.label} start={start.date} error={errors.date} />
+                    <Calendar
+                      label={fields.date.label}
+                      date={values.date}
+                      error={errors.date}
+                      onPick={(date) => update({ date })}
+                    />
                   )}
                   <Group name="time" label={fields.time.label}>
                     <div className={styles.times}>

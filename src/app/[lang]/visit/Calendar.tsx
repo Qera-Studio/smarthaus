@@ -10,19 +10,23 @@ const MONDAY = Date.UTC(2026, 11, 21);
 const DAY_MS = 86_400_000;
 
 /**
- * The day, as a month at a time of native radios: one group across the three
- * months, so picking a day in one lets go of a day in another. Arrow keys move
- * through the days that can be picked, as in any group of radios.
+ * The day, as a month at a time of native radios. Only the month shown is in
+ * the page: with all three in one group, a day picked in one month was where
+ * Safari's Tab went, so the days of the others could not be reached from a
+ * keyboard. The day itself is a hidden input, since its month may not be the
+ * one shown, and the radios' own name is no field's.
  */
 export function Calendar({
   label,
-  start,
+  date,
   error,
+  onPick,
 }: {
   label: string;
-  /** The day picked already, when a send that failed came back with one. */
-  start: string;
+  /** The day picked, YYYY-MM-DD, or "" until there is one. */
+  date: string;
   error: string | undefined;
+  onPick: (date: string) => void;
 }) {
   const { t } = usePage();
   const v = t.visit;
@@ -31,11 +35,12 @@ export function Calendar({
   const [shown, setShown] = useState(() =>
     Math.max(
       0,
-      months.findIndex(({ first }) => first.slice(0, 7) === start.slice(0, 7)),
+      months.findIndex(({ first }) => first.slice(0, 7) === date.slice(0, 7)),
     ),
   );
-  const say = (options: Intl.DateTimeFormatOptions, date: number | string) =>
-    new Intl.DateTimeFormat(t.intl, { ...options, timeZone: "UTC" }).format(new Date(date));
+  const { first, blanks, days } = months[shown]!;
+  const say = (options: Intl.DateTimeFormatOptions, on: number | string) =>
+    new Intl.DateTimeFormat(t.intl, { ...options, timeZone: "UTC" }).format(new Date(on));
 
   /** An arrow stays in place at either end, so the one pressed keeps focus. */
   const arrow = (by: 1 | -1, name: string) => {
@@ -73,7 +78,7 @@ export function Calendar({
       </div>
       <div className={styles.monthHead}>
         <span className={styles.month} aria-live="polite">
-          {say({ month: "long", year: "numeric" }, months[shown]!.first)}
+          {say({ month: "long", year: "numeric" }, first)}
         </span>
         {arrow(-1, v.previousMonth)}
         {arrow(1, v.nextMonth)}
@@ -83,28 +88,28 @@ export function Calendar({
           <span key={i}>{say({ weekday: v.weekday }, MONDAY + i * DAY_MS)}</span>
         ))}
       </div>
-      {months.map(({ first, blanks, days }, i) => (
-        <div key={first} className={styles.week} hidden={i !== shown}>
-          {/* The first of the month, under its own day of the week. */}
-          {Array.from({ length: blanks }, (_, n) => (
-            <span key={n} />
-          ))}
-          {days.map(({ iso, day, today, open }) => (
-            <label key={iso} className={styles.day} data-today={today || undefined}>
-              <input
-                type="radio"
-                name="date"
-                value={iso}
-                defaultChecked={iso === start}
-                disabled={!open}
-                className="visually-hidden"
-                aria-label={longDate(iso, t.intl) + (today ? v.todayMark : "")}
-              />
-              <span aria-hidden="true">{day}</span>
-            </label>
-          ))}
-        </div>
-      ))}
+      <div key={first} className={styles.week}>
+        {/* The first of the month, under its own day of the week. */}
+        {Array.from({ length: blanks }, (_, n) => (
+          <span key={n} />
+        ))}
+        {days.map(({ iso, day, today, open }) => (
+          <label key={iso} className={styles.day} data-today={today || undefined}>
+            <input
+              type="radio"
+              name="day"
+              value={iso}
+              checked={iso === date}
+              disabled={!open}
+              onChange={() => onPick(iso)}
+              className="visually-hidden"
+              aria-label={longDate(iso, t.intl) + (today ? v.todayMark : "")}
+            />
+            <span aria-hidden="true">{day}</span>
+          </label>
+        ))}
+      </div>
+      <input type="hidden" name="date" value={date} />
       {error && (
         <p id="date-error" className={field.fieldError} role="alert">
           {error}

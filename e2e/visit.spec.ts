@@ -19,8 +19,9 @@ import { line, mailFor, sentMail, uniqueName } from "./mail";
  */
 
 /** The first two days there are to ask for, and the Sunday nearest. */
-const DAYS = visitMonths(new Date()).flatMap(({ days }) => days);
-const [FIRST, SECOND] = DAYS.filter(({ open }) => open).map(({ iso }) => iso) as [string, string];
+const MONTHS = visitMonths(new Date()).map(({ days }) => days.filter(({ open }) => open));
+const DAYS = MONTHS.flat();
+const [FIRST, SECOND] = DAYS.map(({ iso }) => iso) as [string, string];
 
 const card = (page: Page) => page.locator("main form");
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
@@ -54,7 +55,7 @@ async function toVisit(page: Page, name?: string) {
 
 /** The day the visitor asked for may be in the next month shown. */
 async function pickDay(page: Page, iso: string) {
-  const day = tile(page, "date", iso);
+  const day = tile(page, "day", iso);
   if (!(await day.isVisible())) await page.getByRole("button", { name: "Next month" }).click();
   await day.click();
 }
@@ -164,7 +165,7 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await expect(heading(page, "When should we come?")).toBeFocused();
 
   // The arrows step over a Sunday and stay inside the month that shows.
-  const first = page.locator(`[name="date"][value="${FIRST}"]`);
+  const first = page.locator(`[name="day"][value="${FIRST}"]`);
   if (!(await first.isVisible()))
     await page.getByRole("button", { name: "Next month" }).press("Enter");
   await first.focus();
@@ -178,6 +179,95 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   expect(line(mail, "Community")).toBe("Aljada");
   expect(line(mail, "Stage")).toBe("Ready");
 });
+
+// Safari's Tab goes to the one picked radio of a group and to no other. With
+// the three months in one group, every day but those of the month of the day
+// picked was out of a keyboard's reach.
+test("a day of another month can be reached by keyboard once one is picked", async ({ page }) => {
+  const keys = page.keyboard;
+  const held = () =>
+    page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value ?? "");
+  const [second, third] = MONTHS[1]!.map(({ iso }) => iso) as [string, string];
+  await open(page);
+  await toVisit(page);
+  await pickDay(page, FIRST);
+  await page.getByRole("button", { name: "Next month" }).press("Enter");
+  await keys.press("Tab");
+  expect(await held()).toBe(second);
+  await keys.press("ArrowRight");
+  expect(await held()).toBe(third);
+  await expect(page.locator('input[name="date"]')).toHaveValue(third);
+  // Back in the first month, the day picked there before is let go of.
+  await page.getByRole("button", { name: "Previous month" }).press("Enter");
+  await expect(card(page).getByRole("radiogroup", { name: "Preferred date" })).toBeVisible();
+  await expect(tile(page, "day", FIRST).locator("input")).not.toBeChecked();
+});
+
+/** WCAG 1.4.12's text spacing, the letters left joined in Arabic. */
+const spacing = (arabic: boolean) => `* {
+  line-height: 1.5 !important;
+  word-spacing: 0.16em !important;
+  ${arabic ? "" : "letter-spacing: 0.12em !important;"}
+}`;
+
+/** Every name drawn on a tile that runs out of it, and every two stages that touch. */
+const collisions = (page: Page) =>
+  page.locator("main form").evaluate((form) => {
+    const words = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const rects: DOMRect[] = [];
+      while (text.nextNode()) {
+        range.selectNodeContents(text.currentNode);
+        rects.push(...range.getClientRects());
+      }
+      return rects.filter(({ width }) => width > 1);
+    };
+    const out = [...form.querySelectorAll("label:has([type=radio])")].flatMap((label) => {
+      const box = label.getBoundingClientRect();
+      return words(label).some(({ left, right }) => left < box.left || right > box.right)
+        ? [label.textContent!.trim()]
+        : [];
+    });
+    const stops = [...form.querySelectorAll("button[aria-pressed]")];
+    const met = stops.flatMap((stop, i) =>
+      stops
+        .slice(i + 1)
+        .filter((other) =>
+          words(stop).some((a) =>
+            words(other).some(
+              (b) =>
+                a.left < b.right + 4 &&
+                b.left < a.right + 4 &&
+                a.top < b.bottom - 1 &&
+                b.top < a.bottom - 1,
+            ),
+          ),
+        )
+        .map((other) => `${stop.textContent} / ${other.textContent}`),
+    );
+    return [...out, ...met];
+  });
+
+// 320px is a small phone, and a desktop page at 400% zoom (1.4.10).
+for (const path of ["/visit", "/ar/visit"]) {
+  for (const width of [320, 360, 402]) {
+    test(`at ${width}px every choice keeps its name to itself at ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, path);
+      // Every step at once: the names are what is looked at, not the way there.
+      await page
+        .locator("main form > [hidden]")
+        .evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+      expect(await collisions(page)).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+      await page.addStyleTag({ content: spacing(path.startsWith("/ar")) });
+      expect(await collisions(page)).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+}
 
 test.describe("a connection that drops", () => {
   // The browser says so itself for the send that was cut off, each in its words.
@@ -199,7 +289,7 @@ test.describe("a connection that drops", () => {
     );
     await submit(page).click();
     await expect(card(page).getByRole("alert")).toContainText("That didn’t send.");
-    await expect(page.locator(`[name="date"][value="${SECOND}"]`)).toBeChecked();
+    await expect(page.locator(`[name="day"][value="${SECOND}"]`)).toBeChecked();
     await expect(page.locator('[name="time"][value="Evening"]')).toBeChecked();
     await expect(page.locator("#name")).toHaveValue(name);
     expect(await mailFor(name)).toEqual([]);
@@ -232,7 +322,7 @@ test("every choice is still made after going all the way back and on again", asy
     ["emirate", "Ajman"],
     ["propertyType", "Penthouse"],
     ["automation", "Wired"],
-    ["date", FIRST],
+    ["day", FIRST],
   ])
     await expect(page.locator(`[name="${name}"][value="${value}"]`)).toBeChecked();
   await expect(page.locator('[name="stage"]')).toHaveValue("Under construction");
@@ -397,6 +487,23 @@ test.describe("without JavaScript", () => {
     const mail = await sentMail(name);
     expect(line(mail, "Day")).toContain(`(${FIRST})`);
     expect(line(mail, "Time")).toMatch(/^Afternoon/);
+  });
+
+  test("every step is laid out as it is with it, one thing under another", async ({ page }) => {
+    for (const path of ["/visit", "/ar/visit"]) {
+      await page.goto(path);
+      const beside = await page.locator("main form > div:has(> [data-heading])").evaluateAll(
+        (steps) =>
+          steps.flatMap((step) => {
+            const parts = [...step.children]
+              .map((part) => part.getBoundingClientRect())
+              .filter(({ height }) => height > 0);
+            return parts.filter((part, i) => i > 0 && part.top < parts[i - 1]!.bottom);
+          }).length,
+      );
+      expect([path, beside]).toEqual([path, 0]);
+      expect(await collisions(page)).toEqual([]);
+    }
   });
 
   test("a slip comes back with its words beside it and everything else still there", async ({

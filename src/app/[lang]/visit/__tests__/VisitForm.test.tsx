@@ -114,7 +114,7 @@ async function toVisit() {
 }
 async function toSend() {
   await toVisit();
-  pick("date", "2026-12-10");
+  pick("day", "2026-12-10");
   pick("time", "Morning");
 }
 const OK: ContactState = {
@@ -388,12 +388,12 @@ describe("the day and the time", () => {
 
   it("is asked for: no day is picked for the visitor", async () => {
     await toVisit();
-    expect(document.querySelectorAll('[name="date"]:checked')).toHaveLength(0);
+    expect(document.querySelectorAll('[name="day"]:checked')).toHaveLength(0);
     await press("Book my site visit");
     expect(alerts()).toEqual([t.formErrors.dateMissing]);
     expect(submitVisit).not.toHaveBeenCalled();
     // The first day there is, not the first of the month, which has gone.
-    expect(radio("date", "2026-12-10")).toHaveFocus();
+    expect(radio("day", "2026-12-10")).toHaveFocus();
     expect(screen.getByRole("radiogroup", { name: "Preferred date" })).toHaveAccessibleDescription(
       t.formErrors.dateMissing,
     );
@@ -425,10 +425,17 @@ describe("the day and the time", () => {
 
   it("holds one day across the months", async () => {
     await toVisit();
-    pick("date", "2026-12-10");
+    pick("day", "2026-12-10");
     fireEvent.click(month(v.nextMonth));
-    pick("date", "2027-01-05");
-    expect(document.querySelectorAll('[name="date"]:checked')).toHaveLength(1);
+    // Only the month shown is in the page, so a group of radios with nothing
+    // picked is what a keyboard comes to: Safari passes over any other.
+    expect(document.querySelectorAll('[name="day"]:checked')).toHaveLength(0);
+    expect(radio("day", "2026-12-10")).toBeNull();
+    expect(screen.getByDisplayValue("2026-12-10")).toHaveAttribute("type", "hidden");
+    pick("day", "2027-01-05");
+    expect(document.querySelector('[name="date"]')).toHaveValue("2027-01-05");
+    fireEvent.click(month(v.previousMonth));
+    expect(document.querySelectorAll('[name="day"]:checked')).toHaveLength(0);
     const asked = rows().find(([label]) => label === "Preferred date")!;
     expect(asked[1]!.replace(",", "")).toBe("Tuesday 5 January 2027");
   });
@@ -532,6 +539,8 @@ describe("sending it", () => {
       stage: "",
       automation: "Not sure yet",
       date: "2026-12-10",
+      // The calendar's own radio, which the server has no field for.
+      day: "2026-12-10",
       time: "Morning",
       [LOCALE_FIELD]: "en",
       [HONEYPOT_FIELD]: "",
@@ -588,7 +597,7 @@ describe("sending it", () => {
     await press("Save");
     // Back where it was sent from, with the day's own error still to be seen.
     expect(heading()).toHaveTextContent("When should we come?");
-    expect(radio("date", "2026-12-10")).toBeChecked();
+    expect(radio("day", "2026-12-10")).toBeChecked();
   });
 
   // Edit, spoil an answer, and step away again without Save.
@@ -619,7 +628,7 @@ describe("sending it", () => {
         "href",
         `https://wa.me/${SITE_SETTINGS.contact.whatsapp}?text=${encodeURIComponent(VISIT_PAGE.failedMessage)}`,
       );
-      expect(radio("date", "2026-12-10")).toBeChecked();
+      expect(radio("day", "2026-12-10")).toBeChecked();
       expect(radio("time", "Morning")).toBeChecked();
       expect(input("name")).toHaveValue("Amal Haddad");
       expect(trackLead).not.toHaveBeenCalled();
@@ -678,7 +687,7 @@ describe("on an Arabic page", () => {
     await press(ar.visit.next);
     fireEvent.click(screen.getByText(ar.visit.propertyTypes.Villa, { selector: "label" }));
     await press(ar.visit.next);
-    pick("date", "2026-12-10");
+    pick("day", "2026-12-10");
     await act(async () => {
       fireEvent.submit(document.querySelector("form")!);
     });
