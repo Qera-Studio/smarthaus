@@ -20,8 +20,10 @@ export function checkVisit(
   const phone = normalisePhone(values.phone);
   const email = values.email.trim();
   const found: VisitErrors = {
-    ...(values.name.trim() === "" && { name: e.nameMissing }),
-    ...(!UAE_PHONE.test(phone) && { phone: phone === "" ? e.phoneMissing : e.phoneInvalid }),
+    ...(values.name.trim() === "" && { name: e.visitNameMissing }),
+    // One of the two is enough to answer somebody on, whichever it is.
+    ...(phone === "" && email === "" && { phone: e.reachMissing }),
+    ...(phone !== "" && !UAE_PHONE.test(phone) && { phone: e.phoneInvalid }),
     ...(email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && { email: e.emailInvalid }),
     ...(values.community.trim() === "" && { community: e.communityMissing }),
     ...(!canVisitOn(values.date, now) && {

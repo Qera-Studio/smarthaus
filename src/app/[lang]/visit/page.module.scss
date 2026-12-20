@@ -77,33 +77,16 @@
     }
   }
 
-  .sectionHead {
+  // Its answers, with the way back to change them at the end of the first.
+  .section {
     display: flex;
-    align-items: center;
-    gap: $space-2;
-    font-size: var(--font-size-sm);
-    font-weight: $font-weight-semibold;
-
-    svg {
-      inline-size: $space-4;
-    }
-
-    &[data-current] > span::after {
-      content: "";
-      display: inline-block;
-      inline-size: 6px;
-      block-size: 6px;
-      margin-inline-start: $space-2;
-      vertical-align: middle;
-      border-radius: var(--radius-full);
-      background-color: currentcolor;
-    }
+    align-items: flex-start;
+    gap: $space-4;
   }
 
   .rows {
     display: grid;
     gap: $space-2;
-    margin-block-start: $space-2;
   }
 
   .row {
@@ -114,6 +97,8 @@
 
     dd {
       overflow-wrap: anywhere;
+      // An address breaks where one is broken.
+      white-space: pre-line;
     }
   }
 
@@ -162,8 +147,7 @@
     }
   }
 
-  .card,
-  .summary {
+  .card {
     svg {
       fill: none;
       stroke: currentcolor;
@@ -273,7 +257,7 @@
     --columns: 2;
 
     @include bp-md {
-      --columns: 3;
+      --columns: 4;
     }
   }
 
@@ -391,6 +375,12 @@
     }
   }
 
+  // Over the phone and the email, and nearer to them than to what is above.
+  .reach {
+    grid-column: 1 / -1;
+    margin-block-end: -$space-4;
+  }
+
   .suggested {
     display: flex;
     flex-wrap: wrap;
@@ -413,20 +403,17 @@
 
   // --- The stage ------------------------------------------------------------
 
-  // Four equal columns with a stop in the middle of each, so the track runs
-  // from the first column's middle to the last one's. The range lies over the
-  // track, its own dot's width longer at each end, so its stops are the drawn
-  // ones. On a phone the row takes back the card's padding for its words.
+  // From edge to edge, as the fields above and below it are (Shivanshu,
+  // 2026-12-20). A native range keeps its dot inside its ends, so the stops
+  // stand half a dot in from them, a third of the rest apart, and the two
+  // outer columns are cut to put the inner stops in their own columns' middles.
   // A drawing, so it keeps its colours under forced colours, and its ground.
   .slider {
     --dot: 22px;
+    --along: calc((100% - var(--dot)) * var(--at, 0) / 3);
     position: relative;
     background-color: var(--color-bg-surface);
     forced-color-adjust: none;
-
-    @include bp-max($bp-md) {
-      margin-inline: -$space-3;
-    }
 
     @for $i from 1 through 3 {
       &[data-at="#{$i}"] {
@@ -437,7 +424,9 @@
 
   .stops {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns:
+      calc(100% / 6 + var(--dot) / 3) minmax(0, 1fr)
+      minmax(0, 1fr) calc(100% / 6 + var(--dot) / 3);
 
     // The track, and over it how far along it is.
     &::before,
@@ -445,14 +434,14 @@
       content: "";
       position: absolute;
       inset-block-start: calc(var(--size-touch-target) / 2 - 1px);
-      inset-inline: 12.5%;
+      inset-inline: 0;
       block-size: 2px;
       background-color: $brown-500;
     }
 
     &::after {
       inset-inline-end: auto;
-      inline-size: calc(25% * var(--at, 0));
+      inline-size: calc(var(--along) + var(--dot) / 2);
       background-color: var(--color-text-primary);
       transition-property: inline-size;
       transition-duration: var(--duration-fast);
@@ -476,9 +465,25 @@
     color: var(--color-text-muted);
     @include focus-ring;
 
-    // On two lines where the four are close, clear of the one beside it.
+    // The outer two start and end where the track does. Their columns are
+    // narrow, so a word too long for one reaches in past it.
+    &:first-child,
+    &:last-child {
+      min-inline-size: min-content;
+      inline-size: 100%;
+    }
+
     &:first-child {
-      padding-inline: $space-2;
+      --mark: 0 auto;
+      justify-content: flex-start;
+      text-align: start;
+    }
+
+    &:last-child {
+      --mark: auto 0;
+      justify-self: end;
+      justify-content: flex-end;
+      text-align: end;
     }
 
     // And where they are closer still, every other one drops a line.
@@ -494,7 +499,8 @@
       content: "";
       position: absolute;
       inset-block-start: calc(var(--size-touch-target) / -2 - 4px);
-      inset-inline: calc(50% - 4px);
+      inset-inline: var(--mark, calc(50% - 4px) auto);
+      inline-size: 8px;
       block-size: 8px;
       border: 1px solid $brown-500;
       border-radius: var(--radius-full);
@@ -515,7 +521,7 @@
   .thumb {
     position: absolute;
     inset-block-start: calc((var(--size-touch-target) - var(--dot)) / 2);
-    inset-inline-start: calc(12.5% + 25% * var(--at, 0) - var(--dot) / 2);
+    inset-inline-start: var(--along);
     inline-size: var(--dot);
     block-size: var(--dot);
     border: 2px solid $brown-500;
@@ -539,7 +545,8 @@
   .range {
     position: absolute;
     inset-block-start: 0;
-    inset-inline: calc(12.5% - var(--dot) / 2);
+    inset-inline: 0;
+    inline-size: 100%;
     block-size: var(--size-touch-target);
     opacity: 0;
     appearance: none;

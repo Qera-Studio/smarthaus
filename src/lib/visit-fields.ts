@@ -6,10 +6,10 @@
  * src/content/ui.ts.
  */
 
-/** Every emirate the form offers. Dubai is chosen until the visitor says otherwise. */
+/** Every emirate the form offers. Dubai is first, and chosen until the visitor says otherwise. */
 export const EMIRATES = [
-  "Abu Dhabi",
   "Dubai",
+  "Abu Dhabi",
   "Sharjah",
   "Ajman",
   "Umm Al Quwain",
@@ -18,14 +18,7 @@ export const EMIRATES = [
 ] as const;
 export type Emirate = (typeof EMIRATES)[number];
 
-export const PROPERTY_TYPES = [
-  "Villa",
-  "Townhouse",
-  "Apartment",
-  "Penthouse",
-  "Commercial",
-  "Other",
-] as const;
+export const PROPERTY_TYPES = ["Villa", "Townhouse", "Apartment", "Penthouse"] as const;
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
 /** In the order a home goes through them: the slider's four stops. */

@@ -122,6 +122,25 @@ for (const [width, height] of [
   });
 }
 
+test("an email alone is enough to be answered on", async ({ page }) => {
+  const name = uniqueName("By email");
+  await open(page);
+  await page.getByLabel("Name").fill(name);
+  await page.locator("#email").fill("amal@example.com");
+  await next(page).click();
+  await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
+  for (let i = 0; i < 2; i += 1) await next(page).click();
+  await pickDay(page, FIRST);
+  await submit(page).click();
+  await expect(page.getByText(/^You asked for/)).toContainText(
+    "We’ll email you at amal@example.com during business hours",
+  );
+  await expectNoHorizontalOverflow(page);
+  const mail = await sentMail(name);
+  expect(line(mail, "Phone")).toBe("not given");
+  expect(line(mail, "Email")).toBe("amal@example.com");
+});
+
 test("by keyboard alone, with Enter to go on and the arrows to choose", async ({ page }, info) => {
   test.skip(info.project.name !== "Desktop Chrome", "a hardware keyboard");
   const name = uniqueName("Keys");
@@ -139,6 +158,8 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   // One stop for the emirates, at the one that is chosen.
   await keys.press("Tab");
   await on('[name="emirate"][value="Dubai"]');
+  await keys.press("ArrowRight");
+  await on('[name="emirate"][value="Abu Dhabi"]');
   await keys.press("ArrowRight");
   await on('[name="emirate"][value="Sharjah"]');
   await expect(page.getByRole("status").filter({ hasText: "Outside Dubai" })).toBeVisible();
@@ -247,7 +268,9 @@ test.describe("with the cookie banner up", () => {
     await page.getByLabel("Name").fill("Amal Haddad");
     await page.getByLabel("Phone").fill("0501234567");
     await next(page).press("Enter");
-    const first = tile(page, "emirate", "Abu Dhabi");
+    // Off the first, so that it can be tapped.
+    await page.locator('[name="emirate"][value="Dubai"]').press("ArrowRight");
+    const first = tile(page, "emirate", "Dubai");
     // Beside the chat, below the line the page scrolls a focus up to.
     await first.evaluate((el) => {
       const chat = document.querySelector("[data-chat] button")!.getBoundingClientRect();
@@ -374,7 +397,7 @@ test("every choice is still made after going all the way back and on again", asy
   await pickDay(page, FIRST);
   const back = card(page).getByRole("button", { name: "Back", exact: true });
   for (let i = 0; i < 3; i += 1) await back.click();
-  await expect(heading(page, "First, who should we call?")).toBeFocused();
+  await expect(heading(page, "First, how do we reach you?")).toBeFocused();
   for (let i = 0; i < 3; i += 1) await next(page).click();
   for (const [name, value] of [
     ["emirate", "Ajman"],
@@ -403,6 +426,63 @@ test("the stage answers a press anywhere along its line, the first stop included
     await expect(slider).toHaveAttribute("aria-valuetext", said);
   }
 });
+
+// Shivanshu, 2026-12-20: it starts and ends where the fields over it do.
+for (const path of ["/visit", "/ar/visit"]) {
+  for (const width of [320, 390, 1440]) {
+    test(`the stage's line runs from edge to edge at ${width}px, its dot on each stop, at ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, path);
+      await page
+        .locator("main form > [hidden]")
+        .evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+      const stops = card(page).locator("button[aria-pressed]");
+      const measure = () =>
+        page.getByRole("slider").evaluate((range) => {
+          const box = (el: Element) => el.getBoundingClientRect();
+          const rtl = document.documentElement.dir === "rtl";
+          const tiles = [...document.querySelectorAll("label:has([name=automation])")].map(box);
+          const start = rtl ? tiles[0]!.right : tiles[0]!.left;
+          const end = rtl ? tiles.at(-1)!.left : tiles.at(-1)!.right;
+          const line = box(range);
+          const dot = box(range.nextElementSibling!);
+          const marks = [...range.previousElementSibling!.children].map((stop) => {
+            const mark = getComputedStyle(stop, "::before");
+            return box(stop).left + parseFloat(mark.left) + 4;
+          });
+          // From the side the page reads from.
+          const at = (x: number) => Math.abs(x - start);
+          return {
+            width: Math.abs(end - start),
+            line: [rtl ? line.right : line.left, rtl ? line.left : line.right].map(at),
+            dot: [rtl ? dot.right : dot.left, rtl ? dot.left : dot.right].map(at),
+            marks: marks.map(at),
+          };
+        });
+      for (let i = 0; i < 4; i += 1) {
+        await stops.nth(i).click();
+        await expect(stops.nth(i)).toHaveAttribute("aria-pressed", "true");
+        // The dot glides there.
+        await expect
+          .poll(async () => {
+            const { width: w, line, dot, marks } = await measure();
+            const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+            const middle = (dot[0]! + dot[1]!) / 2;
+            return {
+              line: near(line[0]!, 0) && near(line[1]!, w),
+              inside: dot[0]! >= -1 && dot[1]! <= w + 1,
+              // The outer marks are at the line's own ends, under the dot.
+              onMark: Math.abs(marks[i]! - middle) <= (i === 1 || i === 2 ? 1 : 7.5),
+              flush: i === 0 ? near(dot[0]!, 0) : i === 3 ? near(dot[1]!, w) : true,
+            };
+          })
+          .toEqual({ line: true, inside: true, onMark: true, flush: true });
+      }
+    });
+  }
+}
 
 for (const [path, language] of [
   ["/visit", "en"],
@@ -477,9 +557,24 @@ test("the answers are beside the card on a wide screen, and a closed row on a na
     await answers.getByText("Your details (3)").click();
   }
   await expect(answers.getByText("Amal").locator("visible=true")).toHaveCount(1);
-  if (wide) return;
+  if (wide) {
+    // Written as an address is, its second line under its first.
+    await page.locator("#email").fill("amal@example.com");
+    await next(page).click();
+    await page.getByLabel("Community or area").fill("DAMAC Hills");
+    await page.getByLabel("Villa or unit number").fill("25");
+    await page.getByLabel("Street or building").fill("Golf Place");
+    const address = answers.getByText(/DAMAC Hills/).locator("visible=true");
+    expect(await address.innerText()).toBe("25, Golf Place,\nDAMAC Hills, Dubai");
+    const lines = await address.evaluate((el) =>
+      [...el.getClientRects()].filter(({ width }) => width > 1).map(({ top }) => Math.round(top)),
+    );
+    expect(new Set(lines).size).toBe(2);
+    await expect(answers.getByText(/^0\d/)).toHaveCount(0);
+    return;
+  }
   await answers.getByRole("button", { name: "Edit About you" }).click();
-  await expect(heading(page, "First, who should we call?")).toBeFocused();
+  await expect(heading(page, "First, how do we reach you?")).toBeFocused();
   await card(page).getByRole("button", { name: "Save" }).click();
   await expect(heading(page, "Where is the property?")).toBeFocused();
 });
@@ -525,7 +620,7 @@ test.describe("without JavaScript", () => {
     const name = uniqueName("NoJS visit");
     await page.goto("/visit");
     for (const said of [
-      "First, who should we call?",
+      "First, how do we reach you?",
       "Where is the property?",
       "Tell us about the property",
       "When should we come?",
@@ -573,7 +668,7 @@ test.describe("without JavaScript", () => {
     await page.getByLabel("Preferred date").fill(SECOND);
     await send(page);
     await expect(page.locator("#phone-error")).toHaveText(
-      "Add a phone number so we can call you back.",
+      "Add a phone number or an email so we can confirm the visit.",
     );
     await expect(page.locator("#community-error")).toBeVisible();
     await expect(page.getByLabel("Name")).toHaveValue("Amal Haddad");

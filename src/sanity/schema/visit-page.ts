@@ -6,7 +6,10 @@ import { obj, seoField, singleton, str, txt, type SchemaField } from "./primitiv
 
 const step = (name: string, title: string): SchemaField =>
   obj(name, title, [
-    str("name", "Short name, in the list of answers"),
+    str("name", "Short name", {
+      description:
+        "Read out on the step's Edit link. The address's is also its label in the list of answers.",
+    }),
     str("heading", "Heading"),
     str("hint", "Line beside the step number"),
   ]);
@@ -22,7 +25,7 @@ export const visitPage = singleton("visitPage", "Site visit page", [
   str("title", "Heading"),
   txt("standfirst", "Standfirst"),
   obj("steps", "Steps", [
-    step("about", "1. Who to call"),
+    step("about", "1. How to reach them"),
     step("address", "2. Where it is"),
     step("property", "3. The property"),
     step("visit", "4. The day"),
@@ -41,7 +44,7 @@ export const visitPage = singleton("visitPage", "Site visit page", [
   ]),
   txt("confirmNote", "Note under the times", {
     description:
-      "Says that a person calls to confirm: nothing on this page books a visit by itself.",
+      "Says that a person confirms the day: nothing on this page books a visit by itself.",
   }),
   txt("privacyLead", "Privacy notice, before the link", {
     description:

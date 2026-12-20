@@ -2,7 +2,7 @@
 // are Shivanshu's design of 2026-12-20. The visit's facts are confirmed: free,
 // about 90 minutes, a technician and a technical lead, a fixed and itemised
 // price after it. The day is asked for, never booked, and no reply time is
-// promised: a person calls to confirm.
+// promised: a person confirms it, by phone or by email.
 import type { VisitPage } from "../../src/sanity/types";
 
 export const VISIT_PAGE: VisitPage = {
@@ -19,7 +19,7 @@ export const VISIT_PAGE: VisitPage = {
   steps: {
     about: {
       name: "About you",
-      heading: "First, who should we call?",
+      heading: "First, how do we reach you?",
       hint: "About a minute in total",
     },
     address: {
@@ -50,7 +50,7 @@ export const VISIT_PAGE: VisitPage = {
     date: { label: "Preferred date" },
     time: { label: "Preferred time" },
   },
-  confirmNote: "We’ll call to confirm the day and the exact time before anyone comes over.",
+  confirmNote: "We’ll confirm the day and the exact time with you before anyone comes over.",
   privacyLead:
     "We use these details to arrange and carry out your site visit and nothing else. Read how we handle",
   submit: "Book my site visit",

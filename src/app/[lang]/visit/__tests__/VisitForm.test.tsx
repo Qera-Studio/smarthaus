@@ -128,7 +128,7 @@ const OK: ContactState = {
 describe("the first step", () => {
   it("is the one that shows, with the answers most visitors would give already given", () => {
     mount();
-    expect(heading()).toHaveTextContent("First, who should we call?");
+    expect(heading()).toHaveTextContent("First, how do we reach you?");
     expect(screen.getByText("Step 1 of 4")).toBeVisible();
     for (const name of ["emirate", "automation", "time"] as const)
       expect(radio(name, VISIT_START[name])).toBeChecked();
@@ -144,18 +144,59 @@ describe("the first step", () => {
   it("says which fields can be left empty", () => {
     mount();
     expect(screen.getByLabelText("Company (optional)")).toBe(input("organisation"));
-    expect(screen.getByLabelText("Email (optional)")).toBe(input("email"));
     expect(screen.getByLabelText("Name")).toBe(input("name"));
+  });
+
+  it("says before the phone and the email that one of them is enough", () => {
+    mount();
+    // Neither is optional by itself, so neither says it is.
     expect(screen.getByLabelText("Phone (UAE mobile)")).toBe(input("phone"));
+    expect(screen.getByLabelText("Email")).toBe(input("email"));
+    for (const name of ["phone", "email"])
+      expect(input(name)).toHaveAccessibleDescription(v.reachHint);
+    expect(screen.getByText(v.reachHint)).toHaveProperty(
+      "nextElementSibling",
+      input("phone").closest("div[class]")!.parentElement,
+    );
+  });
+
+  it("goes on with an email and no number, and lists the one there is", async () => {
+    mount();
+    type("name", "Amal Haddad");
+    type("email", "amal@example.com");
+    await press("Next");
+    expect(heading()).toHaveTextContent("Where is the property?");
+    expect(rows().slice(0, 2)).toEqual([
+      ["Name", "Amal Haddad"],
+      ["Email", "amal@example.com"],
+    ]);
+  });
+
+  it("drops the want of a number once an email is begun, but never a wrong number's error", async () => {
+    mount();
+    type("name", "Amal");
+    await press("Next");
+    expect(alerts()).toEqual([t.formErrors.reachMissing]);
+    expect(input("phone")).toHaveFocus();
+    expect(input("phone")).toHaveAccessibleDescription(
+      `${t.formErrors.reachMissing} ${v.reachHint}`,
+    );
+    type("email", "amal@example.com");
+    expect(alerts()).toEqual([]);
+    type("phone", "12");
+    await press("Next");
+    expect(alerts()).toEqual([t.formErrors.phoneInvalid]);
+    type("email", "amal@example.org");
+    expect(alerts()).toEqual([t.formErrors.phoneInvalid]);
   });
 
   it("stays, says what is missing beside each field, and puts the cursor in the first", async () => {
     mount();
     await press("Next");
-    expect(heading()).toHaveTextContent("First, who should we call?");
-    expect(alerts()).toEqual([t.formErrors.nameMissing, t.formErrors.phoneMissing]);
+    expect(heading()).toHaveTextContent("First, how do we reach you?");
+    expect(alerts()).toEqual([t.formErrors.visitNameMissing, t.formErrors.reachMissing]);
     expect(input("name")).toHaveFocus();
-    expect(input("name")).toHaveAccessibleDescription(t.formErrors.nameMissing);
+    expect(input("name")).toHaveAccessibleDescription(t.formErrors.visitNameMissing);
     expect(input("name")).toBeInvalid();
     expect(input("email")).not.toBeInvalid();
   });
@@ -164,7 +205,7 @@ describe("the first step", () => {
     mount();
     await press("Next");
     type("name", "Amal");
-    expect(alerts()).toEqual([t.formErrors.phoneMissing]);
+    expect(alerts()).toEqual([t.formErrors.reachMissing]);
     expect(input("name")).not.toBeInvalid();
   });
 
@@ -204,7 +245,7 @@ describe("going on and back", () => {
   it("finds everything as it was on the way back", async () => {
     await toAddress();
     await press("Back");
-    expect(heading()).toHaveTextContent("First, who should we call?");
+    expect(heading()).toHaveTextContent("First, how do we reach you?");
     expect(heading()).toHaveFocus();
     expect(input("name")).toHaveValue("Amal Haddad");
     expect(input("phone")).toHaveValue("050 123 4567");
@@ -481,8 +522,41 @@ describe("the answers beside the form", () => {
 
   it("show only the steps reached: nothing is said of a question not yet asked", async () => {
     await toAddress();
-    expect(rows()).toContainEqual(["Emirate", "Dubai"]);
+    expect(rows()).toContainEqual(["Address", "Dubai"]);
     expect(rows().flat()).not.toContain("Automation type");
+  });
+
+  // Shivanshu, 2026-12-20: "25, Golf Place," over "DAMAC Hills, Dubai".
+  it("write the address as one, on two lines, whatever of it is there", async () => {
+    await toAddress();
+    const address = () => rows().find(([label]) => label === "Address")![1];
+    expect(address()).toBe("Dubai");
+    type("community", "DAMAC Hills ");
+    expect(address()).toBe("DAMAC Hills, Dubai");
+    type("street", "Golf Place");
+    expect(address()).toBe("Golf Place,\nDAMAC Hills, Dubai");
+    type("unit", "25");
+    expect(address()).toBe("25, Golf Place,\nDAMAC Hills, Dubai");
+    type("street", " ");
+    pick("emirate", "Abu Dhabi");
+    // The area was one of Dubai's own, so it goes with the emirate.
+    expect(address()).toBe("25,\nDAMAC Hills, Abu Dhabi");
+    for (const label of ["Emirate", "Community or area", "Villa or unit number"])
+      expect(rows().flat()).not.toContain(label);
+  });
+
+  it("have no titles over them: an Edit says which step it goes back to, to a screen reader", async () => {
+    await toVisit();
+    expect(list()).not.toHaveTextContent(/0\d/);
+    expect(within(list()).queryByText("About you", { ignore: ".visually-hidden" })).toBeNull();
+    const edits = within(list()).getAllByRole("button");
+    expect(edits.map((button) => button.textContent)).toEqual([
+      "Edit About you",
+      "Edit Address",
+      "Edit Property",
+    ]);
+    for (const button of edits)
+      expect(button.querySelector(".visually-hidden")!.textContent).toMatch(/^ \S/);
   });
 
   it("count themselves on the closed row a phone has", async () => {
@@ -493,7 +567,7 @@ describe("the answers beside the form", () => {
   it("go back to a step to change it, and return on Save to where the visitor was", async () => {
     await toVisit();
     await edit("About you");
-    expect(heading()).toHaveTextContent("First, who should we call?");
+    expect(heading()).toHaveTextContent("First, how do we reach you?");
     expect(screen.getByText("Editing, then back to step 4")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     type("name", "Amal Saeed");
@@ -525,7 +599,7 @@ describe("the answers beside the form", () => {
     await edit("About you");
     type("phone", "12");
     await press("Save");
-    expect(heading()).toHaveTextContent("First, who should we call?");
+    expect(heading()).toHaveTextContent("First, how do we reach you?");
     expect(alerts()).toEqual([t.formErrors.phoneInvalid]);
   });
 
@@ -572,10 +646,21 @@ describe("sending it", () => {
     expect(heading()).toHaveFocus();
     const said = screen.getByText(/^You asked for/);
     expect(said.textContent!.replace(/\u00a0/g, " ")).toMatch(
-      /^You asked for Thursday,? 10 December 2026, in the morning \(9am to 12pm\)\. We’ll call you on \+971 50 123 4567 during business hours to confirm it\. Nothing is fixed until we have spoken\.$/,
+      /^You asked for Thursday,? 10 December 2026, in the morning \(9am to 12pm\)\. We’ll call you on \+971 50 123 4567 during business hours to confirm it\. Nothing is fixed until we have agreed it with you\.$/,
     );
     expect(heading()).toHaveAccessibleDescription(said.textContent!);
     expect(screen.getByRole("link", { name: t.backHome })).toHaveAttribute("href", "/");
+  });
+
+  it("says it will email, where there is no number to call", async () => {
+    submitVisit.mockResolvedValue({ ...OK, phone: "", email: "amal@example.com" });
+    await toSend();
+    await press("Book my site visit");
+    const said = screen.getByText(/^You asked for/);
+    expect(said).toHaveTextContent(
+      "We’ll email you at amal@example.com during business hours to confirm it.",
+    );
+    expect(said).not.toHaveTextContent("call you");
   });
 
   it("is one lead, and the answers stay to be read but not changed", async () => {
@@ -583,7 +668,7 @@ describe("sending it", () => {
     await toSend();
     await press("Book my site visit");
     expect(trackLead.mock.calls).toEqual([["visit_form"]]);
-    expect(rows()).toContainEqual(["Community or area", "Palm Jumeirah"]);
+    expect(rows()).toContainEqual(["Address", "Palm Jumeirah, Dubai"]);
     expect(within(list()).queryByRole("button")).toBeNull();
   });
 
@@ -625,7 +710,7 @@ describe("sending it", () => {
     await edit("Site visit");
     await press("Book my site visit");
     expect(submitVisit).not.toHaveBeenCalled();
-    expect(heading()).toHaveTextContent("First, who should we call?");
+    expect(heading()).toHaveTextContent("First, how do we reach you?");
     expect(alerts()).toEqual([t.formErrors.phoneInvalid]);
     expect(input("phone")).toHaveFocus();
   });

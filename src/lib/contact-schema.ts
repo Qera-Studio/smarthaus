@@ -36,12 +36,14 @@ function build(e: Ui["formErrors"]) {
   const oneLine = (value: string) => value.replace(LINE_STRIP, "");
 
   // Stripped first, so the trim, the missing check and the cap all see the name as kept.
-  const name = z
-    .string()
-    .overwrite(oneLine)
-    .trim()
-    .min(1, { message: e.nameMissing })
-    .max(MAX_LENGTH.name, { message: e.nameLong(MAX_LENGTH.name) });
+  const nameOr = (message: string) =>
+    z
+      .string()
+      .overwrite(oneLine)
+      .trim()
+      .min(1, { message })
+      .max(MAX_LENGTH.name, { message: e.nameLong(MAX_LENGTH.name) });
+  const name = nameOr(e.nameMissing);
 
   const phone = z
     .string()
@@ -137,12 +139,17 @@ function build(e: Ui["formErrors"]) {
 
   /**
    * The site-visit form (/visit, checklist 40). Four answers are required: who,
-   * on what number, whereabouts and which day. The rest is asked on the call
-   * when it is left out.
+   * how to reach them (a phone number or an email, Shivanshu, 2026-12-20),
+   * whereabouts and which day. The rest is asked later when it is left out.
    */
-  const visitSchema = z.object({
-    name,
-    phone,
+  const visitAnswers = z.object({
+    name: nameOr(e.visitNameMissing),
+    phone: z
+      .union([z.string(), z.null()])
+      .transform((value) => normalisePhone(value ?? "") || undefined)
+      .refine((value) => value === undefined || UAE_PHONE.test(value), {
+        message: e.phoneInvalid,
+      }),
     email: optionalEmail,
     organisation: shortText,
     emirate: z.enum(EMIRATES, { message: e.choiceInvalid }),
@@ -161,12 +168,20 @@ function build(e: Ui["formErrors"]) {
     date: z
       .union([z.string(), z.null()])
       .transform((value) => value ?? "")
-      .refine((value) => value !== "", { message: e.dateMissing, abort: true })
+      .refine((value) => value !== "", { message: e.dateMissing })
       // The calendar's own days, worked out again as the request arrives, so a
-      // page left open past midnight cannot ask for a day that has gone.
-      .refine((value) => canVisitOn(value, new Date()), { message: e.dateInvalid }),
+      // page left open past midnight cannot ask for a day that has gone. Not
+      // `abort` on the one above, which would pass over the check below too.
+      .refine((value) => value === "" || canVisitOn(value, new Date()), {
+        message: e.dateInvalid,
+      }),
     time: z.enum(TIMES, { message: e.choiceInvalid }),
   });
+  const visitSchema = visitAnswers.refine(
+    ({ phone, email }) => phone !== undefined || email !== undefined,
+    // Whatever else was refused: the visitor hears of every slip at once.
+    { path: ["phone"], message: e.reachMissing, when: () => true },
+  );
 
   return { contactSchema, shortContactSchema, heroLeadSchema, visitSchema };
 }

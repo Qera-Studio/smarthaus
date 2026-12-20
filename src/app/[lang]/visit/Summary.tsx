@@ -5,12 +5,14 @@ import styles from "./page.module.scss";
 export type SummarySection = {
   /** The step's number, from 1. */
   step: number;
+  /** Not shown: it says which step an Edit goes back to. */
   name: string;
-  rows: { field: VisitField; label: string; value: string }[];
+  /** The address is one answer of four fields. */
+  rows: { field: VisitField | "address"; label: string; value: string }[];
 };
 
 /** Typed left to right in Arabic too: a number and an address are. */
-const LATIN: readonly VisitField[] = ["phone", "email"];
+const LATIN: readonly SummarySection["rows"][number]["field"][] = ["phone", "email"];
 
 /**
  * The visitor's answers so far. Beside the card from lg; below it a closed row
@@ -38,20 +40,6 @@ export function Summary({
     <ol className={styles.sections}>
       {sections.map(({ step: n, name, rows }) => (
         <li key={n} className={styles.section}>
-          <div className={styles.sectionHead} data-current={n === step || undefined}>
-            {n < reached && n !== step && (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12l5 5 9-10" />
-              </svg>
-            )}
-            <span>{`0${n} ${name}`}</span>
-            {onEdit && n !== step && (
-              <button type="button" className={styles.textButton} onClick={() => onEdit(n)}>
-                {v.edit}
-                <span className="visually-hidden"> {name}</span>
-              </button>
-            )}
-          </div>
           <dl className={styles.rows}>
             {rows.map(({ field, label, value }) => (
               <div key={field} className={styles.row}>
@@ -62,6 +50,12 @@ export function Summary({
               </div>
             ))}
           </dl>
+          {onEdit && n !== step && (
+            <button type="button" className={styles.textButton} onClick={() => onEdit(n)}>
+              {v.edit}
+              <span className="visually-hidden"> {name}</span>
+            </button>
+          )}
         </li>
       ))}
     </ol>

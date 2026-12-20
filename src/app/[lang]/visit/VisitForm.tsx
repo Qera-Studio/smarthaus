@@ -164,11 +164,15 @@ export function VisitForm({
   /** Takes the form as it stands, and lets go of the errors on what changed. */
   function update(patch: Partial<VisitValues> = {}) {
     const now = { ...read(form.current!), ...patch };
+    const same = (name: VisitField) => now[name] === values[name];
     setValues(now);
     setErrors((old) =>
       Object.fromEntries(
-        Object.entries(old).filter(
-          ([name]) => now[name as VisitField] === values[name as VisitField],
+        Object.entries(old).filter(([name]) =>
+          // An empty phone number is refused for want of an email as well.
+          name === "phone" && now.phone === ""
+            ? same("phone") && same("email")
+            : same(name as VisitField),
         ),
       ),
     );
@@ -222,8 +226,6 @@ export function VisitForm({
     switch (name) {
       case "phone":
         return displayPhone(value);
-      case "emirate":
-        return v.emirates[value as Emirate];
       case "propertyType":
         return v.propertyTypes[value as PropertyType];
       case "stage":
@@ -238,15 +240,31 @@ export function VisitForm({
         return value.trim();
     }
   };
+  // Written as an address is, on two lines, rather than a row for each part.
+  const address = [
+    [values.unit, values.street],
+    [values.community, v.emirates[values.emirate as Emirate]],
+  ]
+    .map((line) =>
+      line
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(v.comma),
+    )
+    .filter(Boolean)
+    .join(`${v.comma.trimEnd()}\n`);
   const sections: SummarySection[] = VISIT_STEPS.slice(0, place.reached).flatMap(
     ({ id, fields: names }, i) => {
-      const rows = names
-        .filter((name) => values[name].trim() !== "")
-        .map((name) => ({
-          field: name,
-          label: fields[name].label,
-          value: said(name, values[name]),
-        }));
+      const rows: SummarySection["rows"] =
+        id === "address"
+          ? [{ field: id, label: copy.steps.address.name, value: address }]
+          : names
+              .filter((name) => values[name].trim() !== "")
+              .map((name) => ({
+                field: name,
+                label: fields[name].label,
+                value: said(name, values[name]),
+              }));
       return rows.length > 0 ? [{ step: i + 1, name: copy.steps[id].name, rows }] : [];
     },
   );
@@ -254,7 +272,7 @@ export function VisitForm({
   /** A text field, its words from the Studio. */
   const text = (
     name: "name" | "organisation" | "phone" | "email" | "community" | "unit" | "street",
-    { prefix, optional = false, ...input }: TextProps = {},
+    { prefix, optional = false, hint, ...input }: TextProps = {},
   ) => (
     <Field
       id={name}
@@ -275,7 +293,9 @@ export function VisitForm({
         placeholder={fields[name].placeholder}
         className={field.input}
         aria-invalid={errors[name] ? true : undefined}
-        aria-describedby={describedBy(name, errors[name])}
+        aria-describedby={
+          [describedBy(name, errors[name]), hint].filter(Boolean).join(" ") || undefined
+        }
       />
     </Field>
   );
@@ -389,12 +409,17 @@ export function VisitForm({
               <div className={field.fields}>
                 {text("name", { autoComplete: "name", maxLength: MAX_LENGTH.name })}
                 {text("organisation", { autoComplete: "organization", optional: true })}
+                {/* Before the two it is about, neither of them marked. */}
+                <p id="visit-reach" className={`${styles.hint} ${styles.reach}`}>
+                  {v.reachHint}
+                </p>
                 {text("phone", {
                   type: "tel",
                   dir: "ltr",
                   inputMode: "tel",
                   autoComplete: "tel",
                   maxLength: MAX_LENGTH.phone,
+                  hint: "visit-reach",
                   prefix: (
                     <span className={field.prefix} aria-hidden="true">
                       +971
@@ -406,7 +431,7 @@ export function VisitForm({
                   dir: "ltr",
                   autoComplete: "email",
                   maxLength: MAX_LENGTH.email,
-                  optional: true,
+                  hint: "visit-reach",
                 })}
               </div>,
             )}
@@ -632,6 +657,8 @@ export function VisitForm({
 type TextProps = Omit<ComponentPropsWithoutRef<"input">, "prefix"> & {
   prefix?: ReactNode;
   optional?: boolean;
+  /** The id of a line that says more about it, read out with its error. */
+  hint?: string;
 };
 
 /** The step Save returns to: where the visitor was before the first Edit. */
@@ -681,7 +708,7 @@ function Group({
 function Asked({ state }: { state: Extract<ContactState, { status: "ok" }> }) {
   const { t } = usePage();
   const v = t.visit;
-  const { name, phone, date, time } = state;
+  const { name, phone, email, date, time } = state;
   return (
     <div className={styles.asked}>
       <span className={styles.askedTick} aria-hidden="true">
@@ -698,7 +725,7 @@ function Asked({ state }: { state: Extract<ContactState, { status: "ok" }> }) {
             longDate(date, t.intl),
             v.times[time].said,
             v.times[time].hours,
-            displayPhone(phone),
+            phone ? v.doneByCall(displayPhone(phone)) : v.doneByEmail(email!),
           )}
         </p>
       )}

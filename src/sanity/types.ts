@@ -93,9 +93,9 @@ export type ContactPage = {
 
 /** One of the site-visit form's four steps. */
 export type VisitStep = {
-  /** Its name in the list of answers: "About you". */
+  /** Its name, read out on its Edit link: "About you". The address's is its label in the list too. */
   name: string;
-  /** The step's own heading: "First, who should we call?" */
+  /** The step's own heading: "First, how do we reach you?" */
   heading: string;
   /** The short line opposite "Step 1 of 4". */
   hint: string;

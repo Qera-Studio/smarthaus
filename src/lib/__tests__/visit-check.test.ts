@@ -2,7 +2,14 @@ import { ui } from "../../content/ui";
 import { schemasFor } from "../contact-schema";
 import { LOCALES } from "../locale";
 import { checkVisit } from "../visit-check";
-import { VISIT_FIELDS, VISIT_START, VISIT_STEPS, type VisitValues } from "../visit-fields";
+import {
+  EMIRATES,
+  PROPERTY_TYPES,
+  VISIT_FIELDS,
+  VISIT_START,
+  VISIT_STEPS,
+  type VisitValues,
+} from "../visit-fields";
 
 /**
  * The browser's look over a step. The server's schema is the one that counts,
@@ -45,8 +52,8 @@ describe("checkVisit", () => {
 
   it("asks for each of the four in its own words", () => {
     expect(checkVisit(VISIT_FIELDS, VISIT_START, NOW, e)).toEqual({
-      name: e.nameMissing,
-      phone: e.phoneMissing,
+      name: e.visitNameMissing,
+      phone: e.reachMissing,
       community: e.communityMissing,
       date: e.dateMissing,
     });
@@ -64,10 +71,20 @@ describe("checkVisit", () => {
 
   it("takes spaces alone for nothing", () => {
     expect(check({ name: "   ", community: "\t", phone: "  ", email: " " })).toEqual({
-      name: e.nameMissing,
-      phone: e.phoneMissing,
+      name: e.visitNameMissing,
+      phone: e.reachMissing,
       community: e.communityMissing,
     });
+  });
+
+  // Shivanshu, 2026-12-20: one of the two, whichever the visitor would rather.
+  it("is content with a phone number or an email, and checks whichever was given", () => {
+    expect(check({ phone: "", email: "amal@haddad.ae" })).toEqual({});
+    expect(check({ phone: "050 123 4567", email: "" })).toEqual({});
+    expect(check({ phone: "050 123 4567", email: "amal@haddad.ae" })).toEqual({});
+    expect(check({ phone: "", email: "amal" })).toEqual({ email: e.emailInvalid });
+    // A number that is wrong is a slip, whatever is beside it.
+    expect(check({ phone: "12", email: "amal@haddad.ae" })).toEqual({ phone: e.phoneInvalid });
   });
 
   it("tells a number that is missing from one that is wrong", () => {
@@ -94,6 +111,12 @@ describe("checkVisit", () => {
       { email: "amal" },
       { email: "amal@haddad" },
       { email: " amal@haddad.ae " },
+      { phone: "", email: "amal@haddad.ae" },
+      { phone: " ", email: " " },
+      { phone: "", email: "amal" },
+      { phone: "---", email: "" },
+      { phone: "12", email: "amal@haddad.ae" },
+      { name: "", phone: "", email: "", community: "", date: "" },
       { community: "" },
       { date: "" },
       { date: "2026-12-13" },
@@ -131,6 +154,25 @@ describe("visitSchema", () => {
       date: "2026-12-10",
       time: "Any time",
     });
+  });
+
+  it("keeps an email alone, and says nothing of the number", () => {
+    const { phone, email } = visitSchema.parse({ ...GOOD, phone: "", email: "amal@haddad.ae" });
+    expect([phone, email]).toEqual([undefined, "amal@haddad.ae"]);
+  });
+
+  it("hears a payload with neither field in it as having given neither", () => {
+    expect(served({ phone: null, email: null } as unknown as Partial<VisitValues>)).toEqual({
+      phone: e.reachMissing,
+    });
+  });
+
+  it("offers four kinds of home, and Dubai before the other emirates", () => {
+    expect(PROPERTY_TYPES).toEqual(["Villa", "Townhouse", "Apartment", "Penthouse"]);
+    for (const gone of ["Commercial", "Other"])
+      expect(served({ propertyType: gone })).toEqual({ propertyType: e.choiceInvalid });
+    expect(EMIRATES[0]).toBe("Dubai");
+    expect(EMIRATES).toHaveLength(7);
   });
 
   it("takes a group nobody touched, which posts nothing at all", () => {

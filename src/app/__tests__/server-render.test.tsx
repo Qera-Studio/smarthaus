@@ -11,6 +11,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { FAQ_PAGE } from "../../../sanity/seed/faq-page";
 import { renderMarkup } from "../../__tests__/helpers/server";
+import { ui } from "../../content/ui";
 
 // The real notFound, so a 404 is the error Next turns into the 404 page.
 jest.mock("next/navigation", () => ({
@@ -70,8 +71,10 @@ describe("the site-visit page", () => {
   });
 
   // Nobody is asked twice, and nobody is asked for more than the visit needs.
-  it("marks every field but the four that are needed as one that can be left", async () => {
+  // The phone and the email share a line that says one of them is enough.
+  it("marks every field that can be left, and neither the phone nor the email", async () => {
     const html = await render();
+    expect(html).toContain(ui("en").visit.reachHint);
     const labels = [...html.matchAll(/<label for="(\w+)"[^>]*>(.*?)<\/label>/g)].map((m) => [
       m[1]!,
       /\(optional\)/.test(m[2]!),
@@ -80,8 +83,8 @@ describe("the site-visit page", () => {
       name: false,
       phone: false,
       community: false,
+      email: false,
       organisation: true,
-      email: true,
       unit: true,
       street: true,
     });

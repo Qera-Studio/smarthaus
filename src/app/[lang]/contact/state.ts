@@ -26,8 +26,15 @@ export type SubmittedValues = FieldErrors;
 
 export type ContactState =
   | { status: "idle" }
-  /** Values echoed back for the confirmation copy; the day and time are a site visit's. */
-  | { status: "ok"; name: string; phone: string; date?: string; time?: VisitTime }
+  /** Values echoed back for the confirmation copy; the email, day and time are a site visit's. */
+  | {
+      status: "ok";
+      name: string;
+      phone: string;
+      email?: string | undefined;
+      date?: string;
+      time?: VisitTime;
+    }
   /** `values` refills the form: an error must never cost the visitor their typing. */
   | { status: "invalid"; fieldErrors: FieldErrors; values: SubmittedValues }
   /** The send itself failed. Distinct from "invalid": nothing the user typed is wrong. */

@@ -77,6 +77,29 @@ describe("submitVisit", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("takes an email in place of a number, and says which of the two there is", async () => {
+    expect(await submit({ phone: "", email: "amal@example.com" })).toEqual({
+      status: "ok",
+      name: "Amal Haddad",
+      phone: "",
+      email: "amal@example.com",
+      date: DAY,
+      time: "Morning",
+    });
+    const { text, replyTo } = email();
+    expect(text).toMatch(/^Phone: +not given$/m);
+    expect(text).toMatch(/^Email: +amal@example\.com$/m);
+    expect(replyTo).toBe("amal@example.com");
+  });
+
+  it("sends nothing nobody could be answered on", async () => {
+    expect(await submit({ phone: "" })).toMatchObject({
+      status: "invalid",
+      fieldErrors: { phone: ui("en").formErrors.reachMissing },
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("says in the subject that it is a visit, and who for", async () => {
     await submit();
     expect(email().subject).toBe("Site visit — Amal Haddad");
@@ -142,7 +165,7 @@ describe("submitVisit", () => {
   it("says first that nothing is booked, so nobody reads a day as agreed", async () => {
     await submit();
     expect(email().text.split("\n")[0]).toBe(
-      "A site visit was asked for. Nothing is booked until you call to agree the day and time.",
+      "A site visit was asked for. Nothing is booked until you have agreed the day and time with them.",
     );
   });
 

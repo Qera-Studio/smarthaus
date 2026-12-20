@@ -98,7 +98,8 @@ export async function submitVisit(_prev: ContactState, formData: FormData): Prom
 
 /**
  * What the schemas produce. The short form omits the optional half; the hero's
- * field gives an email alone, so there the name and the phone are absent.
+ * field gives an email alone, so there the name and the phone are absent; a
+ * site visit has a phone number, an email or both.
  */
 type Enquiry = {
   name?: string | undefined;
@@ -189,8 +190,8 @@ async function handle(
     return { status: "failed", values };
   }
 
-  const { name = "", phone = "", date, time } = parsed.data;
-  return { status: "ok", name, phone, ...(date && time ? { date, time } : {}) };
+  const { name = "", phone = "", email, date, time } = parsed.data;
+  return { status: "ok", name, phone, ...(date && time ? { email, date, time } : {}) };
 }
 
 /**
@@ -238,7 +239,7 @@ function detailLines(data: Enquiry, locale: Locale): string[] {
     ];
   }
   return [
-    "A site visit was asked for. Nothing is booked until you call to agree the day and time.",
+    "A site visit was asked for. Nothing is booked until you have agreed the day and time with them.",
     "",
     line("Day", `${longDate(data.date, "en-GB")} (${data.date})`),
     line("Time", `${data.time}, ${ui("en").visit.times[data.time].hours}`),

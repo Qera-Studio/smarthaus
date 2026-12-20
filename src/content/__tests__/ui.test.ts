@@ -28,7 +28,9 @@ const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
   step: [[2, 4]],
   editing: [[4]],
   doneTitle: [["Amal"], [""]],
-  doneBody: [["Tuesday 22 December 2026", "in the morning", "9am to 12pm", "+971 50 123 4567"]],
+  doneBody: [["Tuesday 22 December 2026", "in the morning", "9am to 12pm", "We’ll call you."]],
+  doneByCall: [["+971 50 123 4567"]],
+  doneByEmail: [["amal@example.com"]],
   tab: [["Cameras", "Lighting"]],
   pairs: [
     ["Lighting and Cameras", false],
@@ -210,6 +212,8 @@ describe("how Arabic is written", () => {
     // full stop or the words beside it into its own direction.
     expect(ar.form.thanks("Amal")).toContain("⁨Amal⁩");
     expect(ar.form.callBack("+971 4 000 0000")).toContain("⁨+971 4 000 0000⁩");
+    expect(ar.visit.doneByCall("+971 50 123 4567")).toContain("⁨+971 50 123 4567⁩");
+    expect(ar.visit.doneByEmail("amal@example.com")).toContain("⁨amal@example.com⁩");
     expect(ar.form.thanks(undefined)).not.toContain("⁨");
     expect(ar.form.callBack(undefined)).not.toContain("⁨");
   });

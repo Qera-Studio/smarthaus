@@ -85,7 +85,4 @@ export const PROPERTY_DRAWINGS: Readonly<Record<PropertyType, string>> = {
   Townhouse: "M2 21h20M3 21v-9l4.5-4 4.5 4v9M12 21v-9l4.5-4 4.5 4v9",
   Apartment: "M5 21V3h14v18M3 21h18M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1",
   Penthouse: "M6 21V9h12v12M4 21h16M8 9V5h8v4M10 13h1M13 13h1M10 17h1M13 17h1",
-  Commercial: "M3 21h18M4 21V8h16v13M9 8V4h6v4M8 12h2M14 12h2M8 16h2M14 16h2",
-  Other:
-    "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
 };

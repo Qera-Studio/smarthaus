@@ -122,6 +122,8 @@ const en = {
     messageLong: (max: string) =>
       `Keep the message to ${max} characters or fewer. We can cover the rest on the call.`,
     // The site-visit form's own.
+    visitNameMissing: "Add your name so we know who we are visiting.",
+    reachMissing: "Add a phone number or an email so we can confirm the visit.",
     communityMissing: "Which community or area is it in?",
     dateMissing: "Pick a day for the visit.",
     dateInvalid: "That day can no longer be picked. Choose another.",
@@ -151,6 +153,10 @@ const en = {
     // Read after the word on the button, so each one names what it acts on.
     edit: "Edit",
     clear: "Clear",
+    // Over the phone and the email, neither of which is optional by itself.
+    reachHint: "Phone or email: one is enough.",
+    // Between the parts of an address, as one is written.
+    comma: ", ",
     suggested: "Suggested areas",
     // While any emirate but Dubai is chosen.
     outsideDubai: "Outside Dubai, we will confirm what we can install before we visit.",
@@ -168,8 +174,6 @@ const en = {
       Townhouse: "Townhouse",
       Apartment: "Apartment",
       Penthouse: "Penthouse",
-      Commercial: "Commercial",
-      Other: "Other",
     } as Record<PropertyType, string>,
     stages: {
       // Short enough to stand beside three others on a phone.
@@ -214,9 +218,14 @@ const en = {
     // The confirmation. A day asked for, never a visit booked.
     doneTitle: (name: string) =>
       name ? `Your site visit is pencilled in, ${name}.` : "Your site visit is pencilled in.",
-    doneBody: (day: string, time: string, hours: string, phone: string) =>
-      `You asked for ${day}, ${time} (${hours}). We’ll call you on ${phone} during business hours to confirm it. Nothing is fixed until we have spoken.`,
-    doneChange: "Need to change something? Just tell us when we call.",
+    doneBody: (day: string, time: string, hours: string, next: string) =>
+      `You asked for ${day}, ${time} (${hours}). ${next} Nothing is fixed until we have agreed it with you.`,
+    // The sentence in the middle of it: a call, or an email without a number.
+    doneByCall: (phone: string) =>
+      `We’ll call you on ${phone} during business hours to confirm it.`,
+    doneByEmail: (email: string) =>
+      `We’ll email you at ${email} during business hours to confirm it.`,
+    doneChange: "Need to change something? Just tell us when we get in touch.",
   },
 
   // Solution pages.
@@ -474,6 +483,8 @@ const ar: Ui = {
     communityLong: (max: number) => `اجعل اسم المنطقة ${max} حرفًا أو أقل.`,
     messageLong: (max: string) =>
       `اجعل الرسالة ${max} حرف أو أقل. ويمكننا استكمال الباقي خلال المكالمة.`,
+    visitNameMissing: "أضف اسمك لنعرف من سنزور.",
+    reachMissing: "أضف رقم هاتف أو بريدًا إلكترونيًا لنؤكد لك الزيارة.",
     communityMissing: "في أي مجمّع سكني أو منطقة يقع العقار؟",
     dateMissing: "اختر يومًا للزيارة.",
     dateInvalid: "لم يعد اختيار هذا اليوم ممكنًا. اختر يومًا آخر.",
@@ -498,6 +509,8 @@ const ar: Ui = {
     save: "حفظ",
     edit: "تعديل",
     clear: "مسح",
+    reachHint: "الهاتف أو البريد الإلكتروني: يكفي أحدهما.",
+    comma: "، ",
     suggested: "مناطق مقترحة",
     outsideDubai: "خارج دبي، سنؤكد لك ما يمكننا تركيبه قبل أن نزورك.",
     emirates: {
@@ -514,8 +527,6 @@ const ar: Ui = {
       Townhouse: "تاون هاوس",
       Apartment: "شقة",
       Penthouse: "بنتهاوس",
-      Commercial: "تجاري",
-      Other: "غير ذلك",
     },
     stages: {
       "Under construction": "قيد الإنشاء",
@@ -573,9 +584,13 @@ const ar: Ui = {
       name
         ? `شكرًا لك يا \u2068${name}\u2069، سجّلنا طلب زيارتك مبدئيًا.`
         : "سجّلنا طلب زيارتك مبدئيًا.",
-    doneBody: (day: string, time: string, hours: string, phone: string) =>
-      `طلبت زيارة يوم ${day}، ${time} (${hours}). وسنتصل بك على الرقم \u2068${phone}\u2069 خلال ساعات العمل لتأكيدها. ولا يُحدَّد شيء قبل أن نتحدث معك.`,
-    doneChange: "هل تريد تغيير شيء؟ أخبرنا عندما نتصل بك.",
+    doneBody: (day: string, time: string, hours: string, next: string) =>
+      `طلبت زيارة يوم ${day}، ${time} (${hours}). ${next} ولا يُحدَّد شيء قبل أن نتفق عليه معك.`,
+    doneByCall: (phone: string) =>
+      `وسنتصل بك على الرقم \u2068${phone}\u2069 خلال ساعات العمل لتأكيدها.`,
+    doneByEmail: (email: string) =>
+      `وسنراسلك على البريد الإلكتروني \u2068${email}\u2069 خلال ساعات العمل لتأكيدها.`,
+    doneChange: "هل تريد تغيير شيء؟ أخبرنا عندما نتواصل معك.",
   },
 
   worksWith: {
