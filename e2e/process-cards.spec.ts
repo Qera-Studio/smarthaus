@@ -74,10 +74,16 @@ test("are on no solution page any more", async ({ page }) => {
   await expect(page.locator("[data-motion]")).toHaveCount(0);
 });
 
+// Scanned at rest. The drawings play for most of five seconds, which is as long
+// as the scan waits for a page to settle: begun a moment into that wait, they
+// outlasted it on a slow runner; begun after it, they were scanned mid-run.
 test("passes axe", async ({ page }) => {
   await withConsentDecided(page);
   await page.goto("/");
+  await expectHydrated(page);
   await page.locator(CARDS).scrollIntoViewIfNeeded();
+  await expect(page.locator(`${CARDS} [data-motion="in"]`)).not.toHaveCount(0);
+  await expect.poll(() => runsLeft(page.locator(CARDS)), { timeout: 8_000 }).toBe(0);
   await expectAccessible(page, { include: CARDS });
 });
 
