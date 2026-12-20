@@ -239,6 +239,23 @@ describe("going on and back", () => {
     }
   });
 
+  // Safari's arrows move through a group without the page following them.
+  it("keeps the choice a key came to on the screen, and leaves the rest alone", () => {
+    const scrolled = jest.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      mount();
+      fireEvent.keyUp(radio("emirate", "Ajman"), { key: "ArrowRight" });
+      expect(scrolled.mock.instances).toEqual([radio("emirate", "Ajman")]);
+      expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+      fireEvent.keyUp(input("name"), { key: "a" });
+      fireEvent.click(radio("emirate", "Sharjah"));
+      expect(scrolled).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
   it("moves on with Enter, as any form does: its one submit button is the step's", async () => {
     mount();
     expect(document.querySelectorAll("form button[type=submit]")).toHaveLength(1);

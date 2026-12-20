@@ -292,7 +292,7 @@ export function VisitForm({
         name={name}
         value={value}
         defaultChecked={start[name] === value}
-        className="visually-hidden"
+        className={styles.radio}
       />
       {children}
     </label>
@@ -343,6 +343,7 @@ export function VisitForm({
         {done ? (
           <Asked state={state} />
         ) : (
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys are the radios', heard once for all of them
           <form
             ref={form}
             action={formAction}
@@ -356,6 +357,12 @@ export function VisitForm({
               if (input.name === "emirate" && areas.includes(values.community))
                 form.current!.querySelector<HTMLInputElement>("#community")!.value = "";
               update();
+            }}
+            // Safari moves through a group by its arrows without scrolling, so
+            // a choice could be under what floats over the page's foot.
+            onKeyUp={({ target }) => {
+              if ((target as HTMLElement).matches("[type=radio]"))
+                (target as HTMLElement).scrollIntoView({ block: "nearest" });
             }}
             className={styles.form}
             data-way={place.way}

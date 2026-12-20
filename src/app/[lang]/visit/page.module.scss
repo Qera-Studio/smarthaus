@@ -325,6 +325,18 @@
     }
   }
 
+  // The radio lies over its whole tile, unseen. As a pixel in its corner it
+  // was all the page scrolled clear of the chat for a keyboard, the rest of
+  // the tile left under it; and a tap, which reached it through its label,
+  // scrolled the page too.
+  .radio {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+  }
+
   .emirates .tile {
     flex-direction: column;
     justify-content: flex-start;

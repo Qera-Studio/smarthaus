@@ -102,7 +102,7 @@ export function Calendar({
               checked={iso === date}
               disabled={!open}
               onChange={() => onPick(iso)}
-              className="visually-hidden"
+              className={styles.radio}
               aria-label={longDate(iso, t.intl) + (today ? v.todayMark : "")}
             />
             <span aria-hidden="true">{day}</span>

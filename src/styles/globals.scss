@@ -33,8 +33,8 @@
     // (CI, 2026-12-13).
     --room-start: #{$space-4};
     --room-end: calc(
-      var(--nav-float-inset) + var(--nav-bar-block-size) + var(--scroll-top-block-size) +
-        var(--chat-launcher-block-size) + #{$space-2} + #{$space-4}
+      var(--nav-float-inset) * 3 + var(--nav-bar-block-size) + var(--scroll-top-block-size) +
+        var(--chat-launcher-block-size) + #{$space-2}
     );
     scroll-padding-block-start: var(--room-start);
     scroll-padding-block-end: calc(var(--room-end) + var(--consent-block-size, 0px));

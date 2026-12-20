@@ -2,6 +2,7 @@ import { ui } from "../src/content/ui";
 import { longDate, visitMonths } from "../src/lib/visit-dates";
 import { expect, test, type Page } from "./fixtures";
 import {
+  bannerHere,
   expectAccessible,
   expectHydrated,
   expectNoEmDash,
@@ -201,6 +202,63 @@ test("a day of another month can be reached by keyboard once one is picked", asy
   await page.getByRole("button", { name: "Previous month" }).press("Enter");
   await expect(card(page).getByRole("radiogroup", { name: "Preferred date" })).toBeVisible();
   await expect(tile(page, "day", FIRST).locator("input")).not.toBeChecked();
+});
+
+/** How much of the choice in hand can be seen, from none of it to all: 0 to 1. */
+const inSight = (page: Page) =>
+  page.evaluate(() => {
+    const tile = document.activeElement!.closest("label")!;
+    const { left, top, width, height } = tile.getBoundingClientRect();
+    const at = [0.1, 0.3, 0.5, 0.7, 0.9];
+    const seen = at.flatMap((x) =>
+      at.map((y) => document.elementFromPoint(left + x * width, top + y * height)),
+    );
+    return seen.filter((el) => el?.closest("label") === tile).length / seen.length;
+  });
+
+// WCAG 2.4.11. Below lg the cookie banner lifts the chat launcher up over the
+// card, and some of the days a keyboard came to were wholly under it.
+test.describe("with the cookie banner up", () => {
+  for (const path of ["/visit", "/ar/visit"]) {
+    test(`every day a keyboard comes to can be seen at ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await open(page, path);
+      await bannerHere(page);
+      // The last step by its own button, whose words are the language's.
+      const on = card(page).locator("[data-keep-clear] [type=submit]");
+      await page.locator("#name").fill("Amal Haddad");
+      await page.locator("#phone").fill("0501234567");
+      await on.press("Enter");
+      await page.locator("#community").fill("Al Barari");
+      for (let i = 0; i < 2; i += 1) await on.press("Enter");
+      const days = card(page).locator('[name="day"]:enabled');
+      await days.first().focus();
+      for (let i = (await days.count()) - 1; i >= 0; i -= 1) {
+        await expect.poll(() => inSight(page)).toBe(1);
+        await page.keyboard.press("ArrowRight");
+      }
+    });
+  }
+
+  test("a tap on a choice leaves the page where it is", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a finger");
+    await open(page);
+    await bannerHere(page);
+    await page.getByLabel("Name").fill("Amal Haddad");
+    await page.getByLabel("Phone").fill("0501234567");
+    await next(page).press("Enter");
+    const first = tile(page, "emirate", "Abu Dhabi");
+    // Beside the chat, below the line the page scrolls a focus up to.
+    await first.evaluate((el) => {
+      const chat = document.querySelector("[data-chat] button")!.getBoundingClientRect();
+      scrollBy(0, el.getBoundingClientRect().top - chat.top - 4);
+    });
+    const { x, y, width } = (await first.boundingBox())!;
+    const before = await page.evaluate(() => window.scrollY);
+    await page.touchscreen.tap(x + width / 2, y + 20);
+    await expect(first.locator("input")).toBeChecked();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  });
 });
 
 /** WCAG 1.4.12's text spacing, the letters left joined in Arabic. */
