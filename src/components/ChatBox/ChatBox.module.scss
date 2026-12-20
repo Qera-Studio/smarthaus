@@ -12,23 +12,12 @@
     inset-inline-end: $space-6;
     inset-block-end: calc(
       var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
-        var(--scroll-top-block-size) + #{$space-2}
+        var(--consent-lift, 0px) + var(--scroll-top-block-size) + #{$space-2}
     );
     z-index: var(--z-sticky);
 
     @include bp-lg {
       inset-block-end: calc(#{$space-6} + var(--scroll-top-block-size) + #{$space-2});
-    }
-  }
-
-  @include bp-max($bp-lg) {
-    :global(body):has([data-consent-banner]) .whatsapp,
-    :global(body):has([data-consent-banner]) .launcher {
-      inset-block-end: calc(
-        var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
-          var(--consent-block-size, 22rem) + var(--nav-float-inset) + var(--scroll-top-block-size) +
-          #{$space-2}
-      );
     }
   }
 

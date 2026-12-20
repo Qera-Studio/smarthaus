@@ -17,7 +17,7 @@ async function atTheEnd(page: Page, path: string) {
   await expect
     .poll(() =>
       page.evaluate(() =>
-        getComputedStyle(document.documentElement).getPropertyValue("--consent-block-size"),
+        document.documentElement.style.getPropertyValue("--consent-card-block-size"),
       ),
     )
     .not.toBe("");
@@ -202,3 +202,89 @@ for (const path of ["/about", "/ar/about"])
     expect(Math.abs(end.wordmarkGap - end.padding)).toBeLessThan(1);
     expect(end.under).toEqual([]);
   });
+
+// The WhatsApp square in the server's HTML, which is what a phone shows until
+// the scripts have run, and with the chat off for good. The banner is in that
+// HTML too, shown or not, and the square left room for it either way: it hung
+// in the middle of the screen until the scripts took the banner out, and with
+// JavaScript off it stayed there (checklist 193).
+test.describe("before the scripts have run, on a phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "the phone's own layout");
+
+  const SQUARE = "aside[data-chat] a[href*='wa.me']";
+
+  /** From the square's foot down to the nav bar's head. */
+  const aboveTheNav = (page: Page) =>
+    page.evaluate((square) => {
+      const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return Math.round(top("header[data-site-nav]").top - top(square).bottom);
+    }, SQUARE);
+
+  /** Room between them for back-to-top and its gaps, and for no banner. It was
+   *  433px. That it is the very place it keeps is the last test here. */
+  const CORNER = 80;
+
+  /** The page with every script of ours held back. */
+  async function scriptless(page: Page, path: string) {
+    await page.route("**/_next/static/**/*.js", () => {});
+    await page.goto(path, { waitUntil: "commit" });
+    await expect(page.locator(SQUARE)).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute("data-hydrated");
+  }
+
+  for (const path of ["/contact", "/ar/about"]) {
+    test(`the WhatsApp square is in its corner for a visitor who has answered, on ${path}`, async ({
+      page,
+    }) => {
+      await withConsentDecided(page);
+      await scriptless(page, path);
+      await expect(page.locator("[data-consent-banner]")).toBeHidden();
+      expect(await aboveTheNav(page)).toBeLessThan(CORNER);
+    });
+
+    test(`and clear of the banner's place for one about to be asked, on ${path}`, async ({
+      page,
+    }) => {
+      await scriptless(page, path);
+      const gap = await page.evaluate((square) => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        return box("[data-consent-banner]").top - box(square).bottom;
+      }, SQUARE);
+      // Back-to-top goes between the two.
+      expect(gap).toBeGreaterThan(40);
+    });
+  }
+
+  test.describe("with JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the WhatsApp square is in its corner", async ({ page }) => {
+      await page.goto("/contact");
+      await expect(page.locator("[data-consent-banner]")).toBeHidden();
+      const square = (await page.locator(SQUARE).boundingBox())!;
+      const nav = (await page.locator("header[data-site-nav]").boundingBox())!;
+      expect(nav.y - square.y - square.height).toBeLessThan(CORNER);
+    });
+  });
+});
+
+test("with a choice on file, the WhatsApp square stays where it was before the scripts ran", async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("chat-off"), "the chat takes its place");
+  await withConsentDecided(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/contact", { waitUntil: "commit" });
+  const square = page.locator("aside[data-chat] a[href*='wa.me']");
+  await expect(square).toBeVisible();
+  const before = await square.boundingBox();
+  release();
+  await expectHydrated(page);
+  await expect(page.locator("[data-consent-banner]")).toHaveCount(0);
+  expect(await square.boundingBox()).toEqual(before);
+});

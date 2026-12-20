@@ -41,11 +41,27 @@
     --consent-block-size: 0px;
 
     @media (min-height: $bp-short) {
-      --consent-block-size: var(--consent-card-block-size);
+      --consent-block-size: var(--consent-card-block-size, 0px);
+
+      // Below lg the banner spans the foot of the screen, and what floats in the
+      // corner there, back-to-top and the chat, stands above it by this much. No
+      // value while there is no banner to stand above.
+      @include bp-max($bp-lg) {
+        --consent-lift: calc(var(--consent-card-block-size) + var(--nav-float-inset));
+
+        // Before the card has measured itself, for a visitor it is about to ask,
+        // so the corner is clear of its place from the first paint. 22rem is above
+        // every height measured. Not for a visitor who has answered, or with
+        // JavaScript off: the banner is in the HTML then but never shown, and the
+        // WhatsApp square hung in the middle of the screen (checklist 193).
+        &[data-consent="ask"]:has([data-consent-banner]) {
+          --consent-card-block-size: 22rem;
+        }
+      }
     }
 
     scroll-padding-block-start: var(--room-start);
-    scroll-padding-block-end: calc(var(--room-end) + var(--consent-block-size, 0px));
+    scroll-padding-block-end: calc(var(--room-end) + var(--consent-block-size));
 
     @include bp-lg {
       --room-start: calc(var(--nav-float-inset) + var(--nav-capsule-block-size) + #{$space-4});
@@ -60,12 +76,11 @@
     // (found 2026-12-13). The room the page kept before the chat came.
     &:has([data-hero]):has([data-chat][data-shy]) {
       scroll-padding-block-end: calc(
-        var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size, 0px) +
-          #{$space-4}
+        var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size) + #{$space-4}
       );
 
       @include bp-lg {
-        scroll-padding-block-end: calc(var(--consent-block-size, 0px) + #{$space-4});
+        scroll-padding-block-end: calc(var(--consent-block-size) + #{$space-4});
       }
     }
 
