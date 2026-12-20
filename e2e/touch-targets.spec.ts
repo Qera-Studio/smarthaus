@@ -92,7 +92,7 @@ test("the capsule's logo link is at least 24px either way", async ({ page }) => 
   expect(box.height).toBeGreaterThanOrEqual(24);
 });
 
-for (const path of ["/contact", "/", "/blog", "/ar/contact"]) {
+for (const path of ["/contact", "/visit", "/", "/blog", "/ar/contact"]) {
   test(`every field on ${path} is set in 16px type and at least 24px tall`, async ({ page }) => {
     // Under 16px a phone zooms the page into the field on every tap (checklist
     // 86, critique 3). The honeypot is left out: no visitor ever meets it.

@@ -113,7 +113,7 @@ describe("HeroLead, once sent", () => {
     );
     expect(screen.getByRole("link", { name: "Tell us more about your home" })).toHaveAttribute(
       "href",
-      "/contact",
+      "/visit",
     );
     expect(screen.queryByRole("textbox")).toBeNull();
   });

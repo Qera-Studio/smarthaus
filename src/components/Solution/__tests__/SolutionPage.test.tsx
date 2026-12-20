@@ -162,11 +162,11 @@ describe("SolutionPage", () => {
       expect(picture).toHaveAttribute("alt", CAMERAS.features.image.alt);
     });
 
-    it("end on the dark box: its line, then its button to the contact page", async () => {
+    it("end on the dark box: its line, then its button to the site-visit page", async () => {
       await render();
       const features = section(CAMERAS.features.heading);
       const button = within(features).getByRole("link", { name: CAMERAS.features.ctaLabel });
-      expect(button).toHaveAttribute("href", "/contact");
+      expect(button).toHaveAttribute("href", "/visit");
       const box = button.parentElement!.parentElement!;
       expect(box.firstElementChild).toHaveTextContent(CAMERAS.features.ctaText);
     });
@@ -399,7 +399,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     const picture = features.querySelector("img")!;
     expect(decodeURIComponent(picture.getAttribute("src")!)).toContain(page.features.image.src);
     const button = within(features).getByRole("link", { name: page.features.ctaLabel });
-    expect(button).toHaveAttribute("href", "/contact");
+    expect(button).toHaveAttribute("href", "/visit");
     expect(button.parentElement!.parentElement).toHaveTextContent(page.features.ctaText);
   });
 

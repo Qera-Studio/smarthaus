@@ -91,6 +91,49 @@ export type ContactPage = {
   form: ContactFormCopy;
 };
 
+/** One of the site-visit form's four steps. */
+export type VisitStep = {
+  /** Its name in the list of answers: "About you". */
+  name: string;
+  /** The step's own heading: "First, who should we call?" */
+  heading: string;
+  /** The short line opposite "Step 1 of 4". */
+  hint: string;
+};
+
+/**
+ * /visit. The name, email and phone fields are the contact page's, so one
+ * label is one label on every form.
+ */
+export type VisitPage = {
+  /** When the document was last published, from Sanity. */
+  updatedAt?: string;
+  seo: Seo;
+  title: string;
+  standfirst: string;
+  steps: { about: VisitStep; address: VisitStep; property: VisitStep; visit: VisitStep };
+  fields: {
+    company: FormField;
+    emirate: { label: string };
+    community: FormField;
+    unit: FormField;
+    street: FormField;
+    propertyType: { label: string };
+    stage: { label: string };
+    automation: { label: string };
+    date: { label: string };
+    time: { label: string };
+  };
+  /** Under the times: the day is asked for, and a person confirms it. */
+  confirmNote: string;
+  /** What the details are for, up to the link the consent document words. */
+  privacyLead: string;
+  submit: string;
+  sending: string;
+  /** The WhatsApp message pre-filled after a failed send. */
+  failedMessage: string;
+};
+
 export type HeroCard = {
   id: string;
   title: string;

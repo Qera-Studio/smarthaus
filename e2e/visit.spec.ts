@@ -1,0 +1,434 @@
+import { ui } from "../src/content/ui";
+import { longDate, visitMonths } from "../src/lib/visit-dates";
+import { expect, test, type Page } from "./fixtures";
+import {
+  expectAccessible,
+  expectHydrated,
+  expectNoEmDash,
+  expectNoHorizontalOverflow,
+  withConsentDecided,
+} from "./checks";
+import { line, mailFor, sentMail, uniqueName } from "./mail";
+
+/**
+ * The site-visit page (checklist 40): four steps on one card, sent as one
+ * email. What each step asks and refuses is unit tested
+ * (src/app/[lang]/visit/__tests__); this is what only a browser can say: that
+ * a visit can be asked for on every device, by keyboard, without JavaScript
+ * and over a connection that drops, and that nothing is in the way of it.
+ */
+
+/** The first two days there are to ask for, and the Sunday nearest. */
+const DAYS = visitMonths(new Date()).flatMap(({ days }) => days);
+const [FIRST, SECOND] = DAYS.filter(({ open }) => open).map(({ iso }) => iso) as [string, string];
+
+const card = (page: Page) => page.locator("main form");
+const heading = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
+const next = (page: Page) => card(page).getByRole("button", { name: "Next", exact: true });
+const submit = (page: Page) => card(page).getByRole("button", { name: "Book my site visit" });
+/** A native radio under the tile drawn for it: the tile is what is pressed. */
+const tile = (page: Page, name: string, value: string) =>
+  card(page).locator(`label:has([name="${name}"][value="${value}"])`);
+
+async function open(page: Page, path = "/visit") {
+  await page.goto(path);
+  await expectHydrated(page);
+}
+async function toAddress(page: Page, name = "Amal Haddad") {
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Phone").fill("0501234567");
+  await next(page).click();
+  await expect(heading(page, "Where is the property?")).toBeFocused();
+}
+async function toProperty(page: Page, name?: string) {
+  await toAddress(page, name);
+  await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
+  await next(page).click();
+  await expect(heading(page, "Tell us about the property")).toBeFocused();
+}
+async function toVisit(page: Page, name?: string) {
+  await toProperty(page, name);
+  await next(page).click();
+  await expect(heading(page, "When should we come?")).toBeFocused();
+}
+
+/** The day the visitor asked for may be in the next month shown. */
+async function pickDay(page: Page, iso: string) {
+  const day = tile(page, "date", iso);
+  if (!(await day.isVisible())) await page.getByRole("button", { name: "Next month" }).click();
+  await day.click();
+}
+
+async function bookOne(page: Page) {
+  const name = uniqueName("Visit");
+  await open(page);
+  const sound = async () => {
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+  };
+  await sound();
+
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Phone").pressSequentially("0501234567");
+  await expect(page.getByLabel("Phone")).toHaveValue("050 123 4567");
+  await next(page).click();
+
+  await expect(heading(page, "Where is the property?")).toBeInViewport();
+  await sound();
+  await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
+  await expect(page.getByLabel("Community or area")).toHaveValue("Palm Jumeirah");
+  await next(page).click();
+
+  await expect(heading(page, "Tell us about the property")).toBeInViewport();
+  await tile(page, "propertyType", "Villa").click();
+  await card(page).getByRole("button", { name: "Renovation" }).click();
+  await sound();
+  await next(page).click();
+
+  await expect(heading(page, "When should we come?")).toBeInViewport();
+  await pickDay(page, FIRST);
+  await tile(page, "time", "Morning").click();
+  await sound();
+  await submit(page).click();
+
+  const done = page.getByRole("heading", { level: 2, name: /^Your site visit is pencilled in/ });
+  await expect(done).toBeFocused();
+  await expect(done).toBeInViewport();
+  await expect(page.getByText(/^You asked for/)).toContainText("+971 50 123 4567");
+  await sound();
+  await expectNoEmDash(page.locator("main"));
+
+  const mail = await sentMail(name);
+  expect(mail.subject).toBe(`Site visit — ${name}`);
+  expect(line(mail, "Day")).toContain(`(${FIRST})`);
+  expect(line(mail, "Phone")).toBe("+971501234567");
+  expect(line(mail, "Stage")).toBe("Renovation");
+}
+
+test("a visit can be asked for from start to finish", async ({ page }) => {
+  await bookOne(page);
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+] as const) {
+  test(`and at ${width} by ${height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== "Desktop Chrome", "a size, not a device");
+    await page.setViewportSize({ width, height });
+    await bookOne(page);
+  });
+}
+
+test("by keyboard alone, with Enter to go on and the arrows to choose", async ({ page }, info) => {
+  test.skip(info.project.name !== "Desktop Chrome", "a hardware keyboard");
+  const name = uniqueName("Keys");
+  const keys = page.keyboard;
+  const on = (selector: string) => expect(page.locator(selector)).toBeFocused();
+  await open(page);
+  await page.getByLabel("Name").focus();
+  await keys.type(name);
+  await keys.press("Tab");
+  await keys.press("Tab");
+  await keys.type("0501234567");
+  await keys.press("Enter");
+  await expect(heading(page, "Where is the property?")).toBeFocused();
+
+  // One stop for the emirates, at the one that is chosen.
+  await keys.press("Tab");
+  await on('[name="emirate"][value="Dubai"]');
+  await keys.press("ArrowRight");
+  await on('[name="emirate"][value="Sharjah"]');
+  await expect(page.getByRole("status").filter({ hasText: "Outside Dubai" })).toBeVisible();
+  await keys.press("Tab");
+  await on("#community");
+  await keys.type("Alj");
+  await keys.press("Tab");
+  await expect(page.getByRole("button", { name: "Aljada" })).toBeFocused();
+  await keys.press("Enter");
+  await on("#community");
+  await expect(page.locator("#community")).toHaveValue("Aljada");
+  await keys.press("Enter");
+  await expect(heading(page, "Tell us about the property")).toBeFocused();
+
+  await keys.press("Tab");
+  await keys.press("Space");
+  await expect(page.locator('[name="propertyType"][value="Villa"]')).toBeChecked();
+  const slider = page.getByRole("slider");
+  await slider.focus();
+  await keys.press("ArrowRight");
+  await keys.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Ready");
+  await next(page).focus();
+  await keys.press("Space");
+  await expect(heading(page, "When should we come?")).toBeFocused();
+
+  // The arrows step over a Sunday and stay inside the month that shows.
+  const first = page.locator(`[name="date"][value="${FIRST}"]`);
+  if (!(await first.isVisible()))
+    await page.getByRole("button", { name: "Next month" }).press("Enter");
+  await first.focus();
+  await keys.press("Space");
+  await expect(first).toBeChecked();
+  await submit(page).focus();
+  await keys.press("Enter");
+  await expect(page.getByRole("heading", { level: 2, name: /pencilled in/ })).toBeFocused();
+  const mail = await sentMail(name);
+  expect(line(mail, "Emirate")).toBe("Sharjah");
+  expect(line(mail, "Community")).toBe("Aljada");
+  expect(line(mail, "Stage")).toBe("Ready");
+});
+
+test.describe("a connection that drops", () => {
+  // The browser says so itself for the send that was cut off, each in its words.
+  test.use({
+    consoleAllow: [
+      /Failed to load resource|due to access control checks|Web Inspector blocked .*\/visit/,
+    ],
+  });
+
+  test("costs no answer, and the visit goes when it is sent again", async ({ page }) => {
+    const name = uniqueName("Dropped");
+    await open(page);
+    await toVisit(page, name);
+    await pickDay(page, SECOND);
+    await tile(page, "time", "Evening").click();
+
+    await page.route("**/visit", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue(),
+    );
+    await submit(page).click();
+    await expect(card(page).getByRole("alert")).toContainText("That didn’t send.");
+    await expect(page.locator(`[name="date"][value="${SECOND}"]`)).toBeChecked();
+    await expect(page.locator('[name="time"][value="Evening"]')).toBeChecked();
+    await expect(page.locator("#name")).toHaveValue(name);
+    expect(await mailFor(name)).toEqual([]);
+
+    await page.unroute("**/visit");
+    await submit(page).click();
+    await expect(page.getByRole("heading", { level: 2, name: /pencilled in/ })).toBeVisible();
+    const mail = await sentMail(name);
+    expect(line(mail, "Day")).toContain(`(${SECOND})`);
+    expect(line(mail, "Time")).toMatch(/^Evening/);
+  });
+});
+
+test("every choice is still made after going all the way back and on again", async ({ page }) => {
+  await open(page);
+  await toAddress(page);
+  await tile(page, "emirate", "Ajman").click();
+  await page.getByLabel("Community or area").fill("Al Zorah");
+  await next(page).click();
+  await tile(page, "propertyType", "Penthouse").click();
+  await tile(page, "automation", "Wired").click();
+  await card(page).getByRole("button", { name: "Being built" }).click();
+  await next(page).click();
+  await pickDay(page, FIRST);
+  const back = card(page).getByRole("button", { name: "Back", exact: true });
+  for (let i = 0; i < 3; i += 1) await back.click();
+  await expect(heading(page, "First, who should we call?")).toBeFocused();
+  for (let i = 0; i < 3; i += 1) await next(page).click();
+  for (const [name, value] of [
+    ["emirate", "Ajman"],
+    ["propertyType", "Penthouse"],
+    ["automation", "Wired"],
+    ["date", FIRST],
+  ])
+    await expect(page.locator(`[name="${name}"][value="${value}"]`)).toBeChecked();
+  await expect(page.locator('[name="stage"]')).toHaveValue("Under construction");
+});
+
+test("the stage answers a press anywhere along its line, the first stop included", async ({
+  page,
+}) => {
+  await open(page);
+  await toProperty(page);
+  const slider = page.getByRole("slider");
+  await slider.scrollIntoViewIfNeeded();
+  const { width, height } = (await slider.boundingBox())!;
+  for (const [at, said] of [
+    [0.02, "Being built"],
+    [0.98, "Existing property"],
+    [0.35, "Renovation"],
+  ] as const) {
+    await slider.click({ position: { x: width * at, y: height / 2 } });
+    await expect(slider).toHaveAttribute("aria-valuetext", said);
+  }
+});
+
+for (const [path, language] of [
+  ["/visit", "en"],
+  ["/ar/visit", "ar"],
+] as const) {
+  test(`the stages' names stand clear of each other at ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await open(page, path);
+    const t = ui(language).visit;
+    await page.locator("#name").fill("Amal");
+    await page.locator("#phone").fill("0501234567");
+    await card(page).getByRole("button", { name: t.next }).click();
+    await page.locator("#community").fill("Al Barari");
+    await card(page).getByRole("button", { name: t.next }).click();
+    await page.getByRole("slider").scrollIntoViewIfNeeded();
+    // The words themselves, not their buttons, which share the row equally.
+    const names = await card(page)
+      .locator("button[aria-pressed]")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          const { left, right } = range.getBoundingClientRect();
+          return { left, right };
+        }),
+      );
+    expect(names).toHaveLength(4);
+    names.sort((a, b) => a.left - b.left);
+    for (let i = 1; i < names.length; i += 1)
+      expect(names[i]!.left - names[i - 1]!.right).toBeGreaterThanOrEqual(4);
+    await expectNoHorizontalOverflow(page);
+  });
+}
+
+for (const banner of [true, false])
+  test(`nothing floats over the button that goes on, the cookie banner ${banner ? "up" : "answered"}`, async ({
+    page,
+  }) => {
+    if (!banner) await withConsentDecided(page);
+    await open(page);
+    await toProperty(page);
+    await expect(page.locator("[data-consent-banner]")).toBeVisible({ visible: banner });
+    const launcher = page.locator("[data-chat] button").first();
+    const scrollTo = (top: number) =>
+      page.evaluate((to) => window.scrollTo({ top: to, behavior: "instant" }), top);
+    // The button exactly where the launcher floats, wherever that is here.
+    const { y } = (await launcher.boundingBox())!;
+    const at = await next(page).evaluate((el) => el.getBoundingClientRect().top + scrollY);
+    await scrollTo(at - y);
+    await expect(launcher).toBeHidden();
+    // So a press there is the form's.
+    await next(page).click();
+    await expect(heading(page, "When should we come?")).toBeFocused();
+    // And it is back once the button is out of its way.
+    await scrollTo(100_000);
+    await expect(launcher).toBeVisible();
+  });
+
+test("the answers are beside the card on a wide screen, and a closed row on a narrow one", async ({
+  page,
+}) => {
+  await open(page);
+  const answers = page.getByRole("region", { name: "Your details so far" });
+  const wide = page.viewportSize()!.width >= 1024;
+  await page.getByLabel("Name").fill("Amal");
+  if (!wide) {
+    // Not on the first step: it would push the field being typed in down.
+    await expect(answers).toBeHidden();
+    await page.getByLabel("Phone").fill("0501234567");
+    await next(page).click();
+    await expect(answers.getByText("Amal").locator("visible=true")).toHaveCount(0);
+    await answers.getByText("Your details (3)").click();
+  }
+  await expect(answers.getByText("Amal").locator("visible=true")).toHaveCount(1);
+  if (wide) return;
+  await answers.getByRole("button", { name: "Edit About you" }).click();
+  await expect(heading(page, "First, who should we call?")).toBeFocused();
+  await card(page).getByRole("button", { name: "Save" }).click();
+  await expect(heading(page, "Where is the property?")).toBeFocused();
+});
+
+test.describe("with motion", () => {
+  const sliding = (page: Page) =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((a) => a instanceof CSSAnimation && a.animationName.includes("visit-step"))
+          .length,
+    );
+
+  test("a step slides in, and nothing moves as the page loads", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(page);
+    expect(await sliding(page)).toBe(0);
+    await page.evaluate(() => {
+      document.addEventListener("animationstart", ({ animationName }) => {
+        if (animationName.includes("visit-step"))
+          document.documentElement.dataset["slid"] = animationName;
+      });
+    });
+    await toAddress(page);
+    await expect(page.locator("html")).toHaveAttribute("data-slid", /visit-step/);
+  });
+
+  test("but not for a visitor who asked for less of it", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await toAddress(page);
+    expect(await sliding(page)).toBe(0);
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  const send = (page: Page) =>
+    card(page).getByRole("button", { name: "Book my site visit" }).click();
+
+  test("the steps all show, one under another, and the visit is asked for", async ({ page }) => {
+    const name = uniqueName("NoJS visit");
+    await page.goto("/visit");
+    for (const said of [
+      "First, who should we call?",
+      "Where is the property?",
+      "Tell us about the property",
+      "When should we come?",
+    ])
+      await expect(heading(page, said)).toBeVisible();
+    await expect(page.getByRole("slider")).toBeHidden();
+    await page.getByLabel("Name").fill(name);
+    await page.getByLabel("Phone").fill("050 123 4567");
+    await page.getByLabel("Community or area").fill("Al Barari");
+    await tile(page, "time", "Afternoon").click();
+    await page.getByLabel("Preferred date").fill(FIRST);
+    await send(page);
+    await expect(page.getByRole("heading", { level: 2, name: /pencilled in/ })).toBeVisible();
+    await expect(page.getByText(/^You asked for/)).toContainText(
+      longDate(FIRST, "en-GB").slice(-4),
+    );
+    const mail = await sentMail(name);
+    expect(line(mail, "Day")).toContain(`(${FIRST})`);
+    expect(line(mail, "Time")).toMatch(/^Afternoon/);
+  });
+
+  test("a slip comes back with its words beside it and everything else still there", async ({
+    page,
+  }) => {
+    await page.goto("/visit");
+    await page.getByLabel("Name").fill("Amal Haddad");
+    await tile(page, "emirate", "Fujairah").click();
+    await page.getByLabel("Preferred date").fill(SECOND);
+    await send(page);
+    await expect(page.locator("#phone-error")).toHaveText(
+      "Add a phone number so we can call you back.",
+    );
+    await expect(page.locator("#community-error")).toBeVisible();
+    await expect(page.getByLabel("Name")).toHaveValue("Amal Haddad");
+    await expect(page.locator('[name="emirate"][value="Fujairah"]')).toBeChecked();
+    await expect(page.locator('input[type="date"]')).toHaveValue(SECOND);
+  });
+});
+
+// Row 186: in Arabic the prefix stood at one end of the row and the digits
+// began at the other, so one number read as two things.
+for (const path of ["/ar/visit", "/ar/contact", "/ar", "/ar/about", "/ar/solutions/cameras"]) {
+  test(`the phone number reads as one number at ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const field = page.locator("main #phone");
+    await field.scrollIntoViewIfNeeded();
+    const digits = (await field.boundingBox())!;
+    const prefix = (await field.locator("xpath=preceding-sibling::span").boundingBox())!;
+    const gap = digits.x - (prefix.x + prefix.width);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(16);
+    expect(await field.evaluate((el) => getComputedStyle(el).direction)).toBe("ltr");
+  });
+}

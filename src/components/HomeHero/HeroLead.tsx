@@ -46,7 +46,7 @@ export function HeroLead({ cta }: { cta: string }) {
   if (state.status === "ok") {
     return (
       <p className={styles.leadDone} role="status">
-        {t.heroLead.done} <Link href="/contact">{t.heroLead.more}</Link>.
+        {t.heroLead.done} <Link href="/visit">{t.heroLead.more}</Link>.
       </p>
     );
   }

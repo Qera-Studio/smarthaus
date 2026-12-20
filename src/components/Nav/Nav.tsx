@@ -90,7 +90,7 @@ export async function Nav() {
         </ul>
       }
       cta={
-        <Link href="/contact" className={styles.cta}>
+        <Link href="/visit" className={styles.cta}>
           {t.bookVisit}
         </Link>
       }

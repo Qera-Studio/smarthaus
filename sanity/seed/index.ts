@@ -14,11 +14,13 @@ import { LEGAL } from "./legal";
 import { PRICING_PAGE } from "./pricing-page";
 import { SITE_SETTINGS } from "./site-settings";
 import { SOLUTION_PAGES } from "./solutions";
+import { VISIT_PAGE } from "./visit-page";
 
 export const SEED: readonly SeedEntry[] = [
   { id: "siteSettings", type: "siteSettings", value: SITE_SETTINGS },
   { id: "homePage", type: "homePage", value: HOME_PAGE },
   { id: "contactPage", type: "contactPage", value: CONTACT_PAGE },
+  { id: "visitPage", type: "visitPage", value: VISIT_PAGE },
   { id: "aboutPage", type: "aboutPage", value: ABOUT_PAGE },
   { id: "pricingPage", type: "pricingPage", value: PRICING_PAGE },
   { id: "faqPage", type: "faqPage", value: FAQ_PAGE },

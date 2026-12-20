@@ -132,7 +132,7 @@ for (const [slug, solution] of Object.entries(SOLUTION_PAGES)) {
         .toBeGreaterThan(0);
       await expect(
         page.locator(FEATURES).getByRole("link", { name: "Book a site visit" }),
-      ).toHaveAttribute("href", "/contact");
+      ).toHaveAttribute("href", "/visit");
       // Nothing here led to the packages but the menu (Shivanshu, 2026-12-20).
       await expect(
         page.locator(FEATURES).getByRole("link", { name: "See the packages" }),
@@ -200,7 +200,7 @@ test.describe(PAGE, () => {
     const button = page
       .locator("[data-ground=dark]")
       .getByRole("link", { name: "Book a site visit" });
-    await expect(button).toHaveAttribute("href", "/contact");
+    await expect(button).toHaveAttribute("href", "/visit");
     await expect(button).toBeVisible();
   });
 

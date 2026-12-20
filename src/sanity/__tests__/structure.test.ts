@@ -93,6 +93,7 @@ describe("the Studio sidebar", () => {
       "Homepage",
       "About",
       "Contact",
+      "Site visit",
       "Packages",
       "FAQ",
       "Solution pages",

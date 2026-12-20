@@ -11,7 +11,7 @@ test.use({ javaScriptEnabled: false });
 
 test("an empty contact form posts and comes back naming both required fields", async ({ page }) => {
   await page.goto("/contact");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await page.waitForLoadState("load");
   await expect(page.locator("#name-error")).toHaveText(
     "Add your name so we know who we're calling.",
@@ -30,7 +30,7 @@ test("a valid contact form posts, confirms, and the lead email is written", asyn
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Phone").fill("0543755150");
   await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await page.waitForLoadState("load");
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);
   expect(line(await sentMail(name), "Phone")).toBe("+971543755150");

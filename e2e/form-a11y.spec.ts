@@ -26,7 +26,7 @@ test("states the phone format in its label, and no hint line until a value is wr
 });
 
 test("an empty submission summarises every problem once, as the only alert", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   const summary = form(page).getByRole("alert");
   await expect(summary).toHaveCount(1);
   await expect(summary).toContainText("Check these before sending:");
@@ -38,7 +38,7 @@ test("an empty submission summarises every problem once, as the only alert", asy
 });
 
 test("each summary link takes the visitor to its field", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await form(page)
     .getByRole("alert")
     .getByRole("link", { name: /Add a phone number/ })
@@ -47,14 +47,14 @@ test("each summary link takes the visitor to its field", async ({ page }) => {
 });
 
 test("focus lands on the first field in error, which reads its message", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   const name = form(page).getByLabel("Name");
   await expect(name).toBeFocused();
   await expect(name).toHaveAccessibleDescription("Add your name so we know who we're calling.");
 });
 
 test("passes axe with the summary and the field errors showing", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await expect(form(page).getByRole("alert")).toBeVisible();
   await expectAccessible(page);
 });
@@ -77,7 +77,7 @@ test("while sending, the button stays focusable and busy, and a second press sen
     await route.continue();
   });
 
-  const submit = page.getByRole("button", { name: "Book a site visit" });
+  const submit = page.getByRole("button", { name: "Send your message" });
   await submit.click();
   const sending = page.getByRole("button", { name: "Sending" });
   await expect(sending).toHaveAttribute("aria-busy", "true");

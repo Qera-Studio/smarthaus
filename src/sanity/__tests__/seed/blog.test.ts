@@ -61,12 +61,12 @@ const LINKS: Record<string, string[]> = {
     "/solutions/curtains",
     "/solutions/audio",
     "/blog/wifi-is-not-enough",
-    "/contact",
+    "/visit",
     "/faq",
   ],
-  "home-automation-cost-dubai": ["/contact", "/packages"],
+  "home-automation-cost-dubai": ["/visit", "/packages"],
   "room-control-systems": ["/solutions/wall-controller"],
-  "garage-doors-and-gates": ["/solutions/garage", "/contact"],
+  "garage-doors-and-gates": ["/solutions/garage", "/visit"],
 };
 
 const links = (post: Post) =>

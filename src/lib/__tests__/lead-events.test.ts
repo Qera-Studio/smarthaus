@@ -3,6 +3,7 @@ import {
   isWhatsAppPress,
   trackAiAsk,
   trackLead,
+  trackVisitStep,
   trackWhatsApp,
   type LeadSource,
 } from "../lead-events";
@@ -33,7 +34,7 @@ afterEach(() => {
 });
 
 describe("trackLead", () => {
-  it.each<LeadSource>(["contact_form", "home_form", "hero_email"])(
+  it.each<LeadSource>(["contact_form", "home_form", "hero_email", "visit_form"])(
     "tells Clarity a lead was sent from %s, tagging the session with the form",
     (source) => {
       withTools();
@@ -73,6 +74,33 @@ describe("trackLead", () => {
     trackLead("home_form");
     expect(clarity).toHaveBeenCalledWith("event", "lead_sent");
     expect(gtag).not.toHaveBeenCalled();
+  });
+});
+
+describe("trackVisitStep", () => {
+  it("names the step in the event, so a funnel can be made of them", () => {
+    withTools();
+    trackVisitStep(2);
+    trackVisitStep(4);
+    expect(clarity.mock.calls).toEqual([
+      ["event", "visit_step_2"],
+      ["event", "visit_step_4"],
+    ]);
+    expect(gtag.mock.calls).toEqual([
+      ["event", "visit_step_2"],
+      ["event", "visit_step_4"],
+    ]);
+  });
+
+  it("is not a lead: nothing has been sent yet", () => {
+    withTools();
+    trackVisitStep(3);
+    const said = JSON.stringify([clarity.mock.calls, gtag.mock.calls]);
+    expect(said).not.toMatch(/lead/);
+  });
+
+  it("does nothing, and throws nothing, when neither tool is loaded", () => {
+    expect(() => trackVisitStep(2)).not.toThrow();
   });
 });
 

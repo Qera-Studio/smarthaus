@@ -1,0 +1,673 @@
+@use "../../../styles/variables" as *;
+@use "../../../styles/mixins" as *;
+
+// The site-visit page (checklist 40). Its head, its text fields and their
+// errors are the contact page's styles; what is here is the card, the steps
+// and the choices that are tapped rather than typed.
+
+@layer blocks {
+  .body {
+    display: grid;
+    gap: $space-4;
+
+    @include bp-lg {
+      // The answers beside the card, which keeps to the end of the column.
+      grid-template-columns: minmax(17.5rem, 1fr) minmax(0, 52.5rem);
+      align-items: start;
+      gap: $space-6;
+    }
+  }
+
+  // --- The answers so far ---------------------------------------------------
+
+  // Below lg a closed row, and none on the first step: a list growing above
+  // the card would push it down the screen under the finger filling it in.
+  .summary {
+    min-inline-size: 0;
+
+    @include bp-max($bp-lg) {
+      &:not([data-started]) {
+        display: none;
+      }
+    }
+
+    @include bp-lg {
+      grid-column: 1;
+    }
+  }
+
+  .folded {
+    border-block-end: 1px solid $brown-200;
+
+    summary {
+      padding-block: $space-3;
+      font-size: var(--font-size-sm);
+      font-weight: $font-weight-medium;
+    }
+
+    ol {
+      padding-block: $space-3 $space-6;
+    }
+
+    @include bp-lg {
+      display: none;
+    }
+  }
+
+  .beside {
+    display: none;
+    // Its Edit links stay by the answers on a wide screen.
+    max-inline-size: 22.5rem;
+
+    @include bp-lg {
+      display: block;
+    }
+  }
+
+  .sections {
+    display: grid;
+    gap: $space-6;
+    list-style: none;
+  }
+
+  .section,
+  .row {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: visit-row var(--duration-slow) var(--ease-out);
+    }
+  }
+
+  .sectionHead {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-semibold;
+
+    svg {
+      inline-size: $space-4;
+    }
+
+    &[data-current] > span::after {
+      content: "";
+      display: inline-block;
+      inline-size: 6px;
+      block-size: 6px;
+      margin-inline-start: $space-2;
+      vertical-align: middle;
+      border-radius: var(--radius-full);
+      background-color: currentcolor;
+    }
+  }
+
+  .rows {
+    display: grid;
+    gap: $space-2;
+    margin-block-start: $space-2;
+  }
+
+  .row {
+    dt {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+    }
+
+    dd {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // Edit, beside an answer, and Clear, beside a question.
+  .textButton {
+    min-block-size: var(--size-touch-target);
+    margin-block: -$space-3;
+    margin-inline-start: auto;
+    padding-inline: $space-1;
+    border: 0;
+    background-color: transparent;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-medium;
+    text-decoration-line: underline;
+    text-underline-offset: 3px;
+    @include focus-ring;
+  }
+
+  // --- The card -------------------------------------------------------------
+
+  .card {
+    // What the contact page's fields take from where they stand.
+    --field-ground: var(--color-bg-surface);
+    --field-label-ink: var(--color-text-muted);
+    --field-label-weight: #{$font-weight-regular};
+    --field-focus-line: var(--color-border-focus);
+
+    min-inline-size: 0;
+    padding: $space-5;
+    border: 1px solid $brown-200;
+    background-color: var(--color-bg-surface);
+    // Holds a step in as it slides. Not `hidden`, which would scroll.
+    overflow: clip;
+    scroll-margin-block-start: $space-4;
+
+    @include bp-md {
+      padding: $space-6 $space-8 $space-8;
+    }
+
+    @include bp-lg {
+      grid-column: 2;
+    }
+
+    svg {
+      flex: none;
+    }
+  }
+
+  .card,
+  .summary {
+    svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .form,
+  .step:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: $space-8;
+  }
+
+  .progress {
+    p {
+      display: flex;
+      justify-content: space-between;
+      gap: $space-3;
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+    }
+
+    div {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: $space-1;
+      margin-block-start: $space-2;
+    }
+
+    div span {
+      block-size: 2px;
+      background-color: var(--color-border);
+      transition-property: background-color;
+      transition-duration: var(--duration-slow);
+
+      &[data-on] {
+        background-color: var(--color-text-primary);
+      }
+    }
+  }
+
+  // A step comes in from the way it lies: the end going on, the start going
+  // back. The first is simply there, so nothing moves as the page loads.
+  .form[data-way] .step {
+    --from: #{$space-16};
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: visit-step var(--duration-slow) var(--ease-out);
+    }
+  }
+
+  .form[data-way="back"] .step {
+    --from: -#{$space-16};
+  }
+
+  .heading {
+    @include heading(group);
+
+    // It takes the focus as a step opens, to be read out; it is not a control.
+    &:focus {
+      outline: 0;
+    }
+  }
+
+  // --- Choices --------------------------------------------------------------
+
+  .group {
+    min-inline-size: 0;
+  }
+
+  .groupHead {
+    display: flex;
+    align-items: center;
+    margin-block-end: $space-3;
+  }
+
+  .emirates,
+  .types,
+  .systems,
+  .times,
+  .week {
+    display: grid;
+    gap: $space-2;
+    grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  }
+
+  .emirates {
+    --columns: 4;
+
+    @include bp-md {
+      --columns: 7;
+    }
+  }
+
+  .types {
+    --columns: 2;
+
+    @include bp-md {
+      --columns: 3;
+    }
+  }
+
+  .systems {
+    --columns: 3;
+  }
+
+  // Turned over when it is chosen: ink under linen. The colours are kept under
+  // forced colours, which would otherwise draw every tile the same.
+  .tile,
+  .day {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--size-touch-target);
+    border: 1px solid $brown-500;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-medium;
+    text-align: center;
+    forced-color-adjust: none;
+    transition-property: background-color, color, border-color;
+    transition-duration: var(--duration-fast);
+
+    &:hover {
+      border-color: var(--color-text-primary);
+    }
+
+    &:has(:checked) {
+      --quiet: #{$brown-200};
+      border-color: var(--color-text-primary);
+      background-color: var(--color-text-primary);
+      color: var(--color-text-inverse);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-border-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .emirates .tile {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: $space-2;
+    padding: $space-3 $space-1;
+    line-height: $line-height-snug;
+
+    svg {
+      inline-size: $space-12;
+    }
+  }
+
+  .types .tile {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-3;
+    padding: $space-3 $space-4;
+
+    svg {
+      inline-size: $space-6;
+    }
+  }
+
+  .times .tile {
+    justify-content: space-between;
+    gap: $space-3;
+    min-block-size: $space-12;
+    padding-inline: $space-4;
+
+    span {
+      font-weight: $font-weight-regular;
+      color: var(--quiet, var(--color-text-muted));
+      white-space: nowrap;
+    }
+  }
+
+  .hint {
+    max-inline-size: 60ch;
+    font-size: var(--font-size-sm);
+    line-height: $line-height-normal;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+
+    .group > &:not(:empty) {
+      margin-block-start: $space-3;
+    }
+
+    a {
+      color: inherit;
+      text-underline-offset: 3px;
+      @include focus-ring;
+    }
+  }
+
+  .suggested {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+    margin-block-start: $space-4;
+
+    button {
+      min-block-size: var(--size-touch-target);
+      padding-inline: $space-3;
+      border: 1px solid $brown-500;
+      background-color: transparent;
+      font-size: var(--font-size-sm);
+      @include focus-ring;
+
+      &:hover {
+        border-color: var(--color-text-primary);
+      }
+    }
+  }
+
+  // --- The stage ------------------------------------------------------------
+
+  // Four equal columns with a stop in the middle of each, so the track runs
+  // from the first column's middle to the last one's. The range lies over the
+  // track, its own dot's width longer at each end, so its stops are the drawn
+  // ones. On a phone the row takes back the card's padding for its words.
+  .slider {
+    --dot: 22px;
+    position: relative;
+    forced-color-adjust: none;
+
+    @include bp-max($bp-md) {
+      margin-inline: -$space-3;
+    }
+
+    @for $i from 1 through 3 {
+      &[data-at="#{$i}"] {
+        --at: #{$i};
+      }
+    }
+  }
+
+  .stops {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    // The track, and over it how far along it is.
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: calc(var(--size-touch-target) / 2 - 1px);
+      inset-inline: 12.5%;
+      block-size: 2px;
+      background-color: $brown-500;
+    }
+
+    &::after {
+      inset-inline-end: auto;
+      inline-size: calc(25% * var(--at, 0));
+      background-color: var(--color-text-primary);
+      transition-property: inline-size;
+      transition-duration: var(--duration-fast);
+    }
+  }
+
+  .stop {
+    position: relative;
+    // Under the track, which is the range's to press.
+    margin-block-start: var(--size-touch-target);
+    min-block-size: var(--size-touch-target);
+    padding-inline: 0;
+    border: 0;
+    background-color: transparent;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-medium;
+    line-height: $line-height-snug;
+    color: var(--color-text-muted);
+    @include focus-ring;
+
+    // On two lines where the four are close, clear of the one beside it.
+    &:first-child {
+      padding-inline: $space-2;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block-start: calc(var(--size-touch-target) / -2 - 4px);
+      inset-inline: calc(50% - 4px);
+      block-size: 8px;
+      border: 1px solid $brown-500;
+      border-radius: var(--radius-full);
+      background-color: var(--color-bg-surface);
+    }
+
+    &[data-passed]::before {
+      border-color: var(--color-text-primary);
+      background-color: var(--color-text-primary);
+    }
+
+    &[aria-pressed="true"] {
+      color: var(--color-text-primary);
+    }
+  }
+
+  // Hollow until a stage is chosen, then filled.
+  .thumb {
+    position: absolute;
+    inset-block-start: calc((var(--size-touch-target) - var(--dot)) / 2);
+    inset-inline-start: calc(12.5% + 25% * var(--at, 0) - var(--dot) / 2);
+    inline-size: var(--dot);
+    block-size: var(--dot);
+    border: 2px solid $brown-500;
+    border-radius: var(--radius-full);
+    background-color: var(--color-bg-surface);
+    pointer-events: none;
+    transition-property: inset-inline-start;
+    transition-duration: var(--duration-fast);
+
+    [data-at] > & {
+      border-color: var(--color-text-primary);
+      background-color: var(--color-text-primary);
+    }
+
+    .range:focus-visible + & {
+      outline: 2px solid var(--color-border-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .range {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: calc(12.5% - var(--dot) / 2);
+    block-size: var(--size-touch-target);
+    opacity: 0;
+    appearance: none;
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      inline-size: var(--dot);
+      block-size: var(--size-touch-target);
+    }
+
+    &::-moz-range-thumb {
+      inline-size: var(--dot);
+      block-size: var(--size-touch-target);
+      border: 0;
+    }
+  }
+
+  // --- The day --------------------------------------------------------------
+
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-8 $space-12;
+
+    > * {
+      flex: 1 1 15rem;
+    }
+
+    > .calendar {
+      flex: 0 1 21rem;
+    }
+  }
+
+  .monthHead {
+    display: flex;
+    align-items: center;
+  }
+
+  .month {
+    margin-inline-end: auto;
+    font-weight: $font-weight-medium;
+  }
+
+  .arrow {
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-touch-target);
+    block-size: var(--size-touch-target);
+    border: 0;
+    background-color: transparent;
+    @include focus-ring;
+
+    &[aria-disabled] {
+      opacity: 0.35;
+    }
+
+    svg {
+      inline-size: $space-5;
+      scale: calc(var(--way, 1) * var(--inline-sign)) 1;
+    }
+
+    &[data-by="-1"] {
+      --way: -1;
+    }
+  }
+
+  .week {
+    --columns: 7;
+    gap: $space-1;
+
+    &[aria-hidden] {
+      font-size: var(--font-size-sm);
+      text-align: center;
+      color: var(--color-text-muted);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .day {
+    border-color: transparent;
+
+    &:has(:disabled) {
+      border-color: transparent;
+      opacity: 0.35;
+    }
+
+    &[data-today] {
+      text-decoration-line: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  // --- The foot, and the answer ---------------------------------------------
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .back {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-block-size: var(--size-touch-target);
+    margin-inline-end: auto;
+    padding-inline-end: $space-2;
+    border: 0;
+    background-color: transparent;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-semibold;
+    @include focus-ring;
+
+    svg {
+      inline-size: $space-5;
+      scale: var(--inline-sign) 1;
+    }
+  }
+
+  .asked {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-4;
+    padding-block: $space-3;
+
+    p {
+      max-inline-size: 60ch;
+      text-wrap: pretty;
+    }
+  }
+
+  .askedTick {
+    display: grid;
+    place-items: center;
+    inline-size: $space-12;
+    block-size: $space-12;
+    border-radius: var(--radius-full);
+    background-color: var(--color-text-primary);
+    color: var(--color-text-inverse);
+    forced-color-adjust: none;
+
+    svg {
+      inline-size: $space-6;
+    }
+  }
+
+  // Without JavaScript every step shows, and what only a script can work goes.
+  @media (scripting: none) {
+    .step[hidden] {
+      display: flex;
+    }
+
+    .form [data-js] {
+      display: none;
+    }
+  }
+
+  @keyframes visit-step {
+    from {
+      opacity: 0;
+      translate: calc(var(--from) * var(--inline-sign)) 0;
+    }
+  }
+
+  @keyframes visit-row {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+}

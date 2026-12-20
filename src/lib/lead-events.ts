@@ -9,14 +9,24 @@
  * Only that it happened and from which form: never what was typed.
  */
 
-/** The contact page's form, the homepage's short one, the hero's email field, or a chat's first message. */
-export type LeadSource = "contact_form" | "home_form" | "hero_email" | "chat";
+/** The contact page's form, the homepage's short one, the hero's email field, the site-visit form, or a chat's first message. */
+export type LeadSource = "contact_form" | "home_form" | "hero_email" | "visit_form" | "chat";
 
 /** A form's lead was sent. `generate_lead` is GA4's own name, so it can be a key event. */
 export function trackLead(source: LeadSource) {
   window.clarity?.("set", "lead_source", source);
   window.clarity?.("event", "lead_sent");
   window.gtag?.("event", "generate_lead", { lead_source: source });
+}
+
+/**
+ * A step of the site-visit form, the first time it is shown. Opening /visit is
+ * the first, so only the later ones are told; sending it is trackLead's. The
+ * number is in the name, since a Clarity funnel is made of pages and events.
+ */
+export function trackVisitStep(step: number) {
+  window.clarity?.("event", `visit_step_${step}`);
+  window.gtag?.("event", `visit_step_${step}`);
 }
 
 /** A press on a WhatsApp link: the conversation goes on off the site. */

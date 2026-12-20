@@ -21,7 +21,7 @@ async function sendFullForm(page: Page, name: string) {
   await form.getByLabel("Phone").fill("054 375 5150");
   await form.getByLabel("Email").fill("lead@example.com");
   await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.getByRole("status")).toBeVisible();
 }
 
@@ -82,7 +82,7 @@ test.describe("the full contact form's email", () => {
     const form = contactForm(page);
     await form.getByLabel("Name").fill(name);
     await form.getByLabel("Phone").fill("12345");
-    await page.getByRole("button", { name: "Book a site visit" }).click();
+    await page.getByRole("button", { name: "Send your message" }).click();
     await expect(form.getByRole("alert").first()).toBeVisible();
     expect(await mailFor(name)).toEqual([]);
   });

@@ -21,6 +21,7 @@ const SOLUTION_CARD = /-1817x2272\.jpg\?w=1200&h=630&fit=crop&auto=format$/;
 const INDEXABLE = [
   "/",
   "/contact",
+  "/visit",
   "/about",
   "/accessibility",
   "/blog",

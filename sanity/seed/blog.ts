@@ -396,7 +396,7 @@ const GARAGE_AND_GATES: Post = {
     ),
     h2("Start with the door, not the app"),
     p(
-      "Most motorised doors and gates can be connected. A door that is opened by hand needs a motor first, and some older motors cannot be connected at all. That is worth knowing before anything is bought, and [the visit](/contact) is the time to find out, when someone can look at the motor, the track and the wiring.",
+      "Most motorised doors and gates can be connected. A door that is opened by hand needs a motor first, and some older motors cannot be connected at all. That is worth knowing before anything is bought, and [the visit](/visit) is the time to find out, when someone can look at the motor, the track and the wiring.",
     ),
     p(
       "Dubai is hard on moving parts. Heat, sand and dust wear tracks, rollers and seals, and a door that already sticks or strains will not improve because it now has an app. If it needs servicing, service it first.",
@@ -494,7 +494,7 @@ const COST: Post = {
     ),
     h2("From the visit to a fixed price"),
     p(
-      "[The site visit](/contact) is free, with no obligation, whether or not you go ahead. We look at the rooms, the wiring, the AC units and the curtains, and ask how the house is used. The price that follows is fixed and itemised: every device and every line of work, with what each costs, so you can compare it line by line with any other quote.",
+      "[The site visit](/visit) is free, with no obligation, whether or not you go ahead. We look at the rooms, the wiring, the AC units and the curtains, and ask how the house is used. The price that follows is fixed and itemised: every device and every line of work, with what each costs, so you can compare it line by line with any other quote.",
     ),
     image({
       src: "/blog/home-automation-cost-dubai-visit.jpg",
@@ -611,7 +611,7 @@ const EXISTING_VILLA: Post = {
     ),
     li("What an earlier installer left behind, and how well it was documented."),
     p(
-      "A floor plan shows none of this, and neither does a phone call. At [the site visit](/contact), a technician and a technical lead go through the house with you, room by room. What is sound is kept, and anything that needs a new cable is named before you commit.",
+      "A floor plan shows none of this, and neither does a phone call. At [the site visit](/visit), a technician and a technical lead go through the house with you, room by room. What is sound is kept, and anything that needs a new cable is named before you commit.",
     ),
     h2("Which rooms to do first"),
     p(

@@ -1,0 +1,34 @@
+import type { Ui } from "../content/ui";
+import { normalisePhone, UAE_PHONE } from "./phone";
+import { canVisitOn } from "./visit-dates";
+import type { VisitField, VisitValues } from "./visit-fields";
+
+export type VisitErrors = Partial<Record<VisitField, string>>;
+
+/**
+ * What the browser checks as a visitor presses Next, so a step is put right
+ * while it is still in front of them. The server checks everything again by
+ * its own schema, which is the one that counts (contact-schema.ts); the words
+ * are the same ones, so the two never say a thing two ways.
+ */
+export function checkVisit(
+  fields: readonly VisitField[],
+  values: VisitValues,
+  now: Date,
+  e: Ui["formErrors"],
+): VisitErrors {
+  const phone = normalisePhone(values.phone);
+  const email = values.email.trim();
+  const found: VisitErrors = {
+    ...(values.name.trim() === "" && { name: e.nameMissing }),
+    ...(!UAE_PHONE.test(phone) && { phone: phone === "" ? e.phoneMissing : e.phoneInvalid }),
+    ...(email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && { email: e.emailInvalid }),
+    ...(values.community.trim() === "" && { community: e.communityMissing }),
+    ...(!canVisitOn(values.date, now) && {
+      date: values.date === "" ? e.dateMissing : e.dateInvalid,
+    }),
+  };
+  return Object.fromEntries(
+    Object.entries(found).filter(([f]) => fields.includes(f as VisitField)),
+  );
+}

@@ -7,12 +7,15 @@ import { headers } from "next/headers";
 import { Resend } from "resend";
 import type { z } from "zod";
 
+import { ui } from "../../../content/ui";
 import { LOCALE_FIELD } from "../../../lib/contact-fields";
 import { schemasFor, HONEYPOT_FIELD } from "../../../lib/contact-schema";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "../../../lib/locale";
 import { getLegalDocument } from "../../../sanity/content";
 import { enquiryDedupe, enquiryKey } from "../../../lib/dedupe";
 import { clientKey, enquiryLimiter, sharedLimitAllows } from "../../../lib/rate-limit";
+import { longDate } from "../../../lib/visit-dates";
+import { VISIT_FIELDS, VISIT_HONEYPOT_FIELD, type VisitTime } from "../../../lib/visit-fields";
 import { submittedValues } from "./state";
 import type { ContactState, FieldErrors } from "./state";
 
@@ -82,6 +85,22 @@ export async function submitHeroLead(
 }
 
 /**
+ * The site-visit form (/visit). The same checks and the same one email as the
+ * enquiry forms, with its own schema and its own honeypot: this form asks for
+ * a real company, which is the other forms' trap.
+ */
+export async function submitVisit(_prev: ContactState, formData: FormData): Promise<ContactState> {
+  return handle(
+    formData,
+    (data, locale) =>
+      schemasFor(locale).visitSchema.safeParse(
+        Object.fromEntries(VISIT_FIELDS.map((field) => [field, data.get(field)])),
+      ),
+    VISIT_HONEYPOT_FIELD,
+  );
+}
+
+/**
  * What the schemas produce. The short form omits the optional half; the hero's
  * field gives an email alone, so there the name and the phone are absent.
  */
@@ -92,15 +111,26 @@ type Enquiry = {
   community?: string | undefined;
   message?: string | undefined;
   interest?: string | undefined;
+  organisation?: string | undefined;
+  emirate?: string | undefined;
+  unit?: string | undefined;
+  street?: string | undefined;
+  propertyType?: string | undefined;
+  stage?: string | undefined;
+  automation?: string | undefined;
+  /** YYYY-MM-DD. Only a site visit has a day and a time. */
+  date?: string | undefined;
+  time?: VisitTime | undefined;
 };
 
 /** The site's language the visitor wrote from, named for whoever answers. */
 const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { en: "English", ar: "Arabic" };
 
-/** The parts both actions share: honeypot, error shaping, delivery. */
+/** The parts every action shares: honeypot, error shaping, delivery. */
 async function handle(
   formData: FormData,
   parse: (data: FormData, locale: Locale) => z.ZodSafeParseResult<Enquiry>,
+  honeypot = HONEYPOT_FIELD,
 ): Promise<ContactState> {
   // The page's language, for the messages and the lead's language line. Only
   // one of LOCALES is believed; anything else is English.
@@ -108,7 +138,7 @@ async function handle(
   const locale = isLocale(sent) ? sent : DEFAULT_LOCALE;
   // Honeypot first, before validation. A bot gets the success shape and no
   // signal that it was caught — an error would tell it which field to skip.
-  if (String(formData.get(HONEYPOT_FIELD) ?? "").trim() !== "") {
+  if (String(formData.get(honeypot) ?? "").trim() !== "") {
     return { status: "ok", name: "", phone: "" };
   }
 
@@ -160,7 +190,8 @@ async function handle(
     return { status: "failed", values };
   }
 
-  return { status: "ok", name: parsed.data.name ?? "", phone: parsed.data.phone ?? "" };
+  const { name = "", phone = "", date, time } = parsed.data;
+  return { status: "ok", name, phone, ...(date && time ? { date, time } : {}) };
 }
 
 /**
@@ -190,6 +221,44 @@ async function policyVersion(): Promise<string> {
   }
 }
 
+/** An enquiry's own lines in the email, or a site visit's. */
+function detailLines(data: Enquiry, locale: Locale): string[] {
+  const line = (label: string, value: string | undefined) =>
+    `${label}:`.padEnd(11) + (value ?? "not given");
+  const who = [line("Name", data.name), line("Phone", data.phone), line("Email", data.email)];
+  const language = line("Language", LANGUAGE_NAMES[locale]);
+  if (!data.date || !data.time) {
+    return [
+      ...who,
+      line("Community", data.community),
+      line("Interest", data.interest),
+      language,
+      "",
+      "Message:",
+      data.message ?? "not given",
+    ];
+  }
+  return [
+    "A site visit was asked for. Nothing is booked until you call to agree the day and time.",
+    "",
+    line("Day", `${longDate(data.date, "en-GB")} (${data.date})`),
+    line("Time", `${data.time}, ${ui("en").visit.times[data.time].hours}`),
+    "",
+    ...who,
+    line("Company", data.organisation),
+    "",
+    line("Emirate", data.emirate),
+    line("Community", data.community),
+    line("Unit", data.unit),
+    line("Street", data.street),
+    "",
+    line("Property", data.propertyType),
+    line("Stage", data.stage),
+    line("System", data.automation),
+    language,
+  ];
+}
+
 async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.LEAD_EMAIL;
@@ -197,19 +266,11 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
 
   const policy = await policyVersion();
   const lines = [
-    `Name:      ${data.name ?? "not given"}`,
-    `Phone:     ${data.phone ?? "not given"}`,
-    `Email:     ${data.email ?? "not given"}`,
-    `Community: ${data.community ?? "not given"}`,
-    `Interest:  ${data.interest ?? "not given"}`,
-    `Language:  ${LANGUAGE_NAMES[locale]}`,
-    "",
-    "Message:",
-    data.message ?? "not given",
+    ...detailLines(data, locale),
     "",
     // For whoever reads the inbox, which is the record of every lead: what
     // these details may be used for, under which policy and since when. The
-    // same for all three forms, since none asks about marketing.
+    // same for every form, since none asks about marketing.
     "Use these details to answer this enquiry only. The visitor was not asked about marketing, so send none.",
     `Privacy policy at the time: ${policy}`,
     `Sent at: ${new Date().toISOString()}`,
@@ -219,7 +280,8 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
     from: `Smarthaus enquiries <${from}>`,
     to,
     // The hero's field gives no name, so its lead is known by its address.
-    subject: `New enquiry — ${data.name ?? data.email}`,
+    // A visit says so first, so the inbox shows them, and they can be counted.
+    subject: `${data.date ? "Site visit" : "New enquiry"} — ${data.name ?? data.email}`,
     text: lines.join("\n"),
     // So a reply from the inbox goes to the lead, not to the send-only address.
     // Only set when they gave one; the schema makes email optional.

@@ -2,10 +2,13 @@ import { z } from "zod";
 import { ui, type Ui } from "../content/ui";
 import { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH } from "./contact-fields";
 import { LOCALES, type Locale } from "./locale";
+import { normalisePhone, UAE_PHONE } from "./phone";
+import { canVisitOn } from "./visit-dates";
+import { AUTOMATIONS, EMIRATES, PROPERTY_TYPES, STAGES, TIMES, VISIT_MAX } from "./visit-fields";
 
 // Re-exported so the server side reads the whole contract from one place.
-// The browser imports ./contact-fields directly and never loads Zod.
-export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH };
+// The browser imports ./contact-fields and ./phone directly and never loads Zod.
+export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH, normalisePhone, UAE_PHONE };
 
 /**
  * The enquiry form's contract. The server is the only validator that matters —
@@ -14,35 +17,6 @@ export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH };
  * Error strings live here rather than in the component so the message a field
  * shows and the message the server produced cannot drift apart.
  */
-
-/**
- * A UAE number, written the way people actually write it: `+971 54 375 5150`,
- * `0543755150`, `971-54-375-5150`, `00971…`.
- *
- * Canonicalises to E.164 rather than merely stripping punctuation. The value
- * that survives here is what gets logged, what a future Resend email carries,
- * and what the confirmation reads back to the visitor — so `0543755150` and
- * `+971 54 375 5150` must not become two different records of one number.
- */
-export const normalisePhone = (value: string) =>
-  value
-    .replace(/[\s\-().]/g, "")
-    // 00971… and 971… are both the international form written without the +.
-    .replace(/^00/, "+")
-    .replace(/^971/, "+971")
-    // Local trunk prefix: 0 5x… is the same subscriber as +971 5x….
-    .replace(/^0(?=5)/, "+971")
-    // Bare subscriber number: 5x xxx xxxx, no trunk zero and no country code.
-    // The form prints "+971" beside the input, so this is the form the UI
-    // itself invites — rejecting it made the visible prefix a trap.
-    .replace(/^(?=5\d{8}$)/, "+971");
-
-/**
- * E.164 only, because normalisePhone has already converted the local form.
- * Deliberately not a general matcher: this business installs in the UAE, and a
- * +44 number in the field is far more likely a typo than a real lead.
- */
-export const UAE_PHONE = /^\+9715\d{8}$/;
 
 /**
  * Control and direction characters a name never needs (Compliance C5,
@@ -146,7 +120,48 @@ function build(e: Ui["formErrors"]) {
       }),
   });
 
-  return { contactSchema, shortContactSchema, heroLeadSchema };
+  /** A choice that can be left unmade: an unpicked group posts nothing. */
+  const optionalChoice = <T extends string>(options: readonly T[]) =>
+    optionalText.pipe(z.enum(options, { message: e.choiceInvalid }).optional());
+
+  const shortText = optionalText.refine(
+    (value) => value === undefined || value.length <= VISIT_MAX,
+    { message: e.tooLong(VISIT_MAX) },
+  );
+
+  /**
+   * The site-visit form (/visit, checklist 40). Four answers are required: who,
+   * on what number, whereabouts and which day. The rest is asked on the call
+   * when it is left out.
+   */
+  const visitSchema = z.object({
+    name,
+    phone,
+    email: optionalEmail,
+    organisation: shortText,
+    emirate: z.enum(EMIRATES, { message: e.choiceInvalid }),
+    community: z
+      .string()
+      .trim()
+      .min(1, { message: e.communityMissing })
+      .max(MAX_LENGTH.community, { message: e.communityLong(MAX_LENGTH.community) }),
+    unit: shortText,
+    street: shortText,
+    propertyType: optionalChoice(PROPERTY_TYPES),
+    stage: optionalChoice(STAGES),
+    automation: z.enum(AUTOMATIONS, { message: e.choiceInvalid }),
+    // A field not in the payload at all is null: no day was picked.
+    date: z
+      .union([z.string(), z.null()])
+      .transform((value) => value ?? "")
+      .refine((value) => value !== "", { message: e.dateMissing, abort: true })
+      // The calendar's own days, worked out again as the request arrives, so a
+      // page left open past midnight cannot ask for a day that has gone.
+      .refine((value) => canVisitOn(value, new Date()), { message: e.dateInvalid }),
+    time: z.enum(TIMES, { message: e.choiceInvalid }),
+  });
+
+  return { contactSchema, shortContactSchema, heroLeadSchema, visitSchema };
 }
 
 const BY_LOCALE = Object.fromEntries(

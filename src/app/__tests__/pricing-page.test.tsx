@@ -58,7 +58,7 @@ describe("the pricing page", () => {
     const after = cards[0]!.parentElement!.nextElementSibling as HTMLElement;
     const button = within(after).getByRole("link");
     expect(button).toHaveTextContent(PRICING_PAGE.tierCta);
-    expect(button).toHaveAttribute("href", "/contact");
+    expect(button).toHaveAttribute("href", "/visit");
     // The row's, and the closing band's at the foot of the page.
     expect(screen.getAllByRole("link", { name: "Book a site visit" })).toHaveLength(2);
   });
@@ -125,7 +125,7 @@ describe("the pricing page", () => {
     if (!section) throw new Error("the closing prompt is not in a section");
     const links = within(section).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Book a site visit", "/contact"],
+      ["Book a site visit", "/visit"],
       ["Read the full FAQ", "/faq"],
     ]);
   });
@@ -150,7 +150,7 @@ describe("the pricing page", () => {
       if (!section) throw new Error("the closing prompt is not in a section");
       const links = within(section).getAllByRole("link");
       expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-        ["Book a site visit", "/contact"],
+        ["Book a site visit", "/visit"],
       ]);
     } finally {
       jest

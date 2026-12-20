@@ -1494,7 +1494,7 @@ test("from lg the nav's button over the dark hero is the light one, brown-100", 
   // ground (Shivanshu, 2026-11-14). Once the bar shrinks it is dark again.
   test.skip((page.viewportSize()?.width ?? 0) < 1024, "below lg the bar is the floating capsule");
   await page.evaluate(() => scrollTo(0, 0));
-  const cta = page.locator('header a[href="/contact"]');
+  const cta = page.locator('header a[href="/visit"]');
   await expect(cta).toHaveCSS("background-color", "rgb(240, 233, 221)");
   await expect(cta).toHaveCSS("color", "rgb(20, 17, 14)");
 });

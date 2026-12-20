@@ -11,6 +11,7 @@ import { trackLead } from "../../../lib/lead-events";
 import { usePage } from "../../../lib/use-page";
 import type { ConsentCopy, ContactFormCopy } from "../../../sanity/types";
 import { submitEnquiry, submitShortEnquiry } from "./actions";
+import { describedBy, Field } from "./Field";
 import { INITIAL_STATE, type ContactState, type FieldErrors } from "./state";
 import styles from "./page.module.scss";
 
@@ -25,18 +26,6 @@ import styles from "./page.module.scss";
 /** Fields that can carry an error, in DOM order — the first one gets focus. */
 // Visual order, so the first field focused is the first one the eye meets.
 const FOCUS_ORDER = ["name", "email", "phone", "community", "interest", "message"] as const;
-
-/**
- * A field's error, when it has one, as its aria-describedby.
- *
- * No standing hint lines under the fields (2026-10-06, at Shivanshu's call).
- * The phone format WCAG 3.3.2 asks for upfront is in the field's label
- * instead; the message limit needs no notice, since maxLength stops the field
- * at it, and the server's error covers anything that gets past.
- */
-function describedBy(id: string, error: string | undefined) {
-  return error ? `${id}-error` : undefined;
-}
 
 /**
  * Every problem at once, above the form, as the one announcement
@@ -200,7 +189,7 @@ export function ContactForm({
           />
         </Field>
 
-        <Field id="phone" label={copy.phone.label} error={errors.phone}>
+        <Field id="phone" label={copy.phone.label} error={errors.phone} dir="ltr">
           {/* The prefix is adjacent text, not the input's value: someone typing
               a local 05… number would otherwise produce "+97105…". */}
           <span className={styles.prefix} aria-hidden="true">
@@ -314,7 +303,7 @@ export function ContactForm({
         <Link href={consent.required.helperHref}>{consent.required.helperLinkText}</Link>.
       </p>
 
-      <Submit label={copy.submit} sending={copy.sending} />
+      <Submit label={short ? t.bookVisit : copy.submit} sending={copy.sending} />
     </form>
   );
 }
@@ -329,42 +318,6 @@ function Submit({ label, sending }: { label: string; sending: string }) {
       <Button type="submit" loading={pending}>
         {pending ? sending : label}
       </Button>
-    </div>
-  );
-}
-
-function Field({
-  id,
-  label,
-  error,
-  optional = false,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string | undefined;
-  /** Says so beside the label: three of the fields can be left empty, and
-      nothing said which until 2026-12-20 (Shivanshu). */
-  optional?: boolean;
-  children: React.ReactNode;
-}) {
-  const { t } = usePage();
-  return (
-    <div className={styles.field}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-        {optional && <span className={styles.optional}> {t.form.optional}</span>}
-      </label>
-      {/* The focus ring lives on this wrapper, not the input: the phone row is
-          two elements that read as one control, and two rings look like a bug. */}
-      <div className={styles.control} data-invalid={error ? "true" : undefined}>
-        {children}
-      </div>
-      {error && (
-        <p id={`${id}-error`} className={styles.fieldError}>
-          {error}
-        </p>
-      )}
     </div>
   );
 }

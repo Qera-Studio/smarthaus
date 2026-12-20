@@ -15,6 +15,7 @@ import type {
   PricingPage,
   SiteSettings,
   SolutionPage,
+  VisitPage,
 } from "./types";
 import type { Picture } from "./localize";
 import { FIXED_DOCUMENTS } from "./schema";
@@ -31,6 +32,7 @@ const one = <T>(id: string) =>
 
 export const getSettings = one<SiteSettings>("siteSettings");
 export const getContactPage = one<ContactPage>("contactPage");
+export const getVisitPage = one<VisitPage>("visitPage");
 export const getHomePage = one<HomePage>("homePage");
 export const getAboutPage = one<AboutPage>("aboutPage");
 export const getPricingPage = one<PricingPage>("pricingPage");
@@ -92,6 +94,7 @@ export const ROUTES: readonly { path: string; load: () => Promise<Routed> }[] = 
   { path: "/", load: () => getHomePage("en") },
   { path: "/about", load: () => getAboutPage("en") },
   { path: "/contact", load: () => getContactPage("en") },
+  { path: "/visit", load: () => getVisitPage("en") },
   { path: "/packages", load: () => getPricingPage("en") },
   {
     path: "/faq",

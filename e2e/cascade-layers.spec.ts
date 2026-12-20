@@ -63,7 +63,7 @@ for (const path of ["/", "/this-page-does-not-exist", "/loader-preview"]) {
     const cta =
       path === "/this-page-does-not-exist"
         ? page.locator("[data-not-found='cta'] a").first()
-        : page.locator('header a[href="/contact"]');
+        : page.locator('header a[href="/visit"]');
     await expect(cta).toHaveCSS("color", overDarkHero ? "rgb(20, 17, 14)" : "rgb(240, 233, 221)");
   });
 }

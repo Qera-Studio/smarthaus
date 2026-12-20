@@ -8,14 +8,15 @@ import type { ContactPage } from "../../src/sanity/types";
 
 export const CONTACT_PAGE: ContactPage = {
   seo: {
-    title: "Book a site visit in Dubai | Smarthaus",
+    title: "Contact our smart home team in Dubai | Smarthaus",
     absolute: true,
     description:
-      "Book a site visit with Smarthaus. Tell us about your home and we will call you back during business hours. Dubai, U.A.E.",
+      "Call, WhatsApp or email our team in Dubai, or send us your question and we will call you back during business hours. Our office is in Al Barsha First.",
     index: true,
   },
-  title: "Book a site visit",
-  standfirst: "Tell us a little about your home and we’ll call you back during business hours.",
+  title: "Contact our team in Dubai",
+  standfirst:
+    "Ask us anything about your home, or about a system you already have. Call, message or write to us, or send your question here and we’ll call you back during business hours.",
   formHeading: "Your details",
   channelsHeading: "Get in touch",
   channels: {
@@ -68,9 +69,9 @@ export const CONTACT_PAGE: ContactPage = {
     community: { label: "Community", placeholder: "eg. Dubai Hills" },
     interest: { label: "What are you looking for?" },
     message: { label: "Message", placeholder: "enter message" },
-    submit: "Book a site visit",
+    submit: "Send your message",
     sending: "Sending",
     failedMessage: "Hi, I tried the enquiry form on your site and it did not send.",
-    sentMessage: "Hi, I just booked a site visit through your website.",
+    sentMessage: "Hi, I just sent you my details through your website.",
   },
 };

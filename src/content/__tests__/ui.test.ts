@@ -22,6 +22,13 @@ const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
   nameLong: [[120]],
   communityLong: [[80]],
   messageLong: [["2,000"]],
+  tooLong: [[120]],
+  // The site-visit form's.
+  details: [[1], [6]],
+  step: [[2, 4]],
+  editing: [[4]],
+  doneTitle: [["Amal"], [""]],
+  doneBody: [["Tuesday 22 December 2026", "in the morning", "9am to 12pm", "+971 50 123 4567"]],
   tab: [["Cameras", "Lighting"]],
   pairs: [
     ["Lighting and Cameras", false],
@@ -108,7 +115,13 @@ const phrases = (value: unknown, path = ""): [string, Phrase][] =>
 
 const ARABIC = /[؀-ۿ]/;
 /** The Arabic table's own Latin: the brand's name, and the toggle's English. */
-const LATIN_IN_ARABIC = new Set(["intl", "otherLanguage.name", "otherLanguage.locale"]);
+const LATIN_IN_ARABIC = new Set([
+  "intl",
+  "otherLanguage.name",
+  "otherLanguage.locale",
+  // How long a day's name is, for Intl: never shown.
+  "visit.weekday",
+]);
 /** Examples of what to type, a number and an address: the same in either language. */
 const EXAMPLES = new Set(["chat.capture.placeholderWhatsapp", "chat.capture.placeholderEmail"]);
 

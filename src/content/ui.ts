@@ -6,6 +6,7 @@
 // Sanity Arabic is. A Server Component reads it with
 // ui(await requestLocale()), a client component with usePage().
 import type { Locale } from "../lib/locale";
+import type { Automation, Emirate, PropertyType, Stage, VisitTime } from "../lib/visit-fields";
 
 /** Days as schema.org names them, which is how the Studio stores them. */
 type Days = {
@@ -106,6 +107,7 @@ const en = {
       "If you’d rather not wait, message us directly. In the meantime, here is what we install.",
     seeInstall: "See what we install",
     company: "Company",
+    website: "Website",
     // The interest field's first option, until one is picked (checklist 86).
     chooseOne: "Choose one",
   },
@@ -120,6 +122,12 @@ const en = {
     communityLong: (max: number) => `Keep the community to ${max} characters or fewer.`,
     messageLong: (max: string) =>
       `Keep the message to ${max} characters or fewer. We can cover the rest on the call.`,
+    // The site-visit form's own.
+    communityMissing: "Which community or area is it in?",
+    dateMissing: "Pick a day for the visit.",
+    dateInvalid: "That day can no longer be picked. Choose another.",
+    choiceInvalid: "Pick one of the options.",
+    tooLong: (max: number) => `Keep this to ${max} characters or fewer.`,
   },
   // The enquiry form's choices, by their stored value (INTERESTS).
   interests: {
@@ -129,6 +137,88 @@ const en = {
     "I'm a designer or project manager": "I'm a designer or project manager",
     "Something else": "Something else",
   } as Record<string, string>,
+
+  // The site-visit form (/visit): its controls, and its choices by their
+  // stored value (src/lib/visit-fields.ts).
+  visit: {
+    // The visit as a service, for a search engine.
+    service: "Smart home site visit",
+    soFar: "Your details so far",
+    details: (count: number) => `Your details (${count})`,
+    step: (n: number, of: number) => `Step ${n} of ${of}`,
+    editing: (n: number) => `Editing, then back to step ${n}`,
+    next: "Next",
+    save: "Save",
+    // Read after the word on the button, so each one names what it acts on.
+    edit: "Edit",
+    clear: "Clear",
+    suggested: "Suggested areas",
+    // While any emirate but Dubai is chosen.
+    outsideDubai: "Outside Dubai, we will confirm what we can install before we visit.",
+    emirates: {
+      "Abu Dhabi": "Abu Dhabi",
+      Dubai: "Dubai",
+      Sharjah: "Sharjah",
+      Ajman: "Ajman",
+      "Umm Al Quwain": "Umm Al Quwain",
+      "Ras Al Khaimah": "Ras Al Khaimah",
+      Fujairah: "Fujairah",
+    } as Record<Emirate, string>,
+    propertyTypes: {
+      Villa: "Villa",
+      Townhouse: "Townhouse",
+      Apartment: "Apartment",
+      Penthouse: "Penthouse",
+      Commercial: "Commercial",
+      Other: "Other",
+    } as Record<PropertyType, string>,
+    stages: {
+      // Short enough to stand beside three others on a phone.
+      "Under construction": "Being built",
+      Renovation: "Renovation",
+      Ready: "Ready",
+      "Existing property": "Existing property",
+    } as Record<Stage, string>,
+    stageUnset: "Not chosen yet",
+    stageHint: "Drag the dot to where your property is today.",
+    stageNotes: {
+      "Under construction": "Being built: the structure is going up and walls are still open.",
+      Renovation: "Renovation: an existing home with walls or ceilings being opened up.",
+      Ready: "Ready: finished, but nobody has moved in yet.",
+      "Existing property": "Existing property: finished and lived in.",
+    } as Record<Stage, string>,
+    automations: {
+      Wired: "Wired",
+      Wireless: "Wireless",
+      "Not sure yet": "Not sure yet",
+    } as Record<Automation, string>,
+    // General advice, by whether the walls are open. Never a promise about a home.
+    guide: {
+      unknown:
+        "General guide: wired often suits homes with open walls, wireless suits finished homes. We’ll advise you on the visit.",
+      open: "General guide: while walls are open, wired is often the better fit. We’ll advise you on the visit.",
+      finished:
+        "General guide: in a finished home, wireless avoids opening up walls. We’ll advise you on the visit.",
+    },
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    // After a day's full date, for a screen reader.
+    todayMark: ", today",
+    // How the calendar's columns are headed: "Mon", or Arabic's one letter.
+    weekday: "short" as "short" | "narrow",
+    times: {
+      Morning: { label: "Morning", hours: "9am\u00a0to\u00a012pm", said: "in the morning" },
+      Afternoon: { label: "Afternoon", hours: "12pm\u00a0to\u00a03pm", said: "in the afternoon" },
+      Evening: { label: "Evening", hours: "3pm\u00a0to\u00a06pm", said: "in the evening" },
+      "Any time": { label: "Any time", hours: "9am\u00a0to\u00a06pm", said: "at any time" },
+    } as Record<VisitTime, { label: string; hours: string; said: string }>,
+    // The confirmation. A day asked for, never a visit booked.
+    doneTitle: (name: string) =>
+      name ? `Your site visit is pencilled in, ${name}.` : "Your site visit is pencilled in.",
+    doneBody: (day: string, time: string, hours: string, phone: string) =>
+      `You asked for ${day}, ${time} (${hours}). We’ll call you on ${phone} during business hours to confirm it. Nothing is fixed until we have spoken.`,
+    doneChange: "Need to change something? Just tell us when we call.",
+  },
 
   // Solution pages.
   worksWith: {
@@ -260,6 +350,7 @@ const en = {
       "/designers": "For interior designers",
       "/developers": "For developers",
       "/faq": "Questions and answers",
+      "/visit": "Book a site visit",
       "/contact": "Contact us",
       "/about": "About Smarthaus",
     } as Record<string, string>,
@@ -371,6 +462,7 @@ const ar: Ui = {
     ratherNotWait: "إن كنت تفضّل ألّا تنتظر، راسلنا مباشرة. وإلى ذلك الحين، هذا ما نركّبه.",
     seeInstall: "تعرّف على ما نركّبه",
     company: "الشركة",
+    website: "الموقع الإلكتروني",
     chooseOne: "اختر واحدًا",
   },
   formErrors: {
@@ -384,6 +476,11 @@ const ar: Ui = {
     communityLong: (max: number) => `اجعل اسم المنطقة ${max} حرفًا أو أقل.`,
     messageLong: (max: string) =>
       `اجعل الرسالة ${max} حرف أو أقل. ويمكننا استكمال الباقي خلال المكالمة.`,
+    communityMissing: "في أي مجمّع سكني أو منطقة يقع العقار؟",
+    dateMissing: "اختر يومًا للزيارة.",
+    dateInvalid: "لم يعد اختيار هذا اليوم ممكنًا. اختر يومًا آخر.",
+    choiceInvalid: "اختر أحد الخيارات.",
+    tooLong: (max: number) => `اجعل النص ${max} حرفًا أو أقل.`,
   },
   interests: {
     "Smart home for my villa": "منزل ذكي لفيلتي",
@@ -391,6 +488,94 @@ const ar: Ui = {
     Both: "كلاهما",
     "I'm a designer or project manager": "أنا مصمم أو مدير مشروع",
     "Something else": "شيء آخر",
+  },
+
+  visit: {
+    service: "زيارة معاينة للمنزل الذكي",
+    soFar: "بياناتك حتى الآن",
+    details: (count: number) => `بياناتك (${count})`,
+    step: (n: number, of: number) => `الخطوة ${n} من ${of}`,
+    editing: (n: number) => `تعديل، ثم العودة إلى الخطوة ${n}`,
+    next: "التالي",
+    save: "حفظ",
+    edit: "تعديل",
+    clear: "مسح",
+    suggested: "مناطق مقترحة",
+    outsideDubai: "خارج دبي، سنؤكد لك ما يمكننا تركيبه قبل أن نزورك.",
+    emirates: {
+      "Abu Dhabi": "أبوظبي",
+      Dubai: "دبي",
+      Sharjah: "الشارقة",
+      Ajman: "عجمان",
+      "Umm Al Quwain": "أم القيوين",
+      "Ras Al Khaimah": "رأس الخيمة",
+      Fujairah: "الفجيرة",
+    },
+    propertyTypes: {
+      Villa: "فيلا",
+      Townhouse: "تاون هاوس",
+      Apartment: "شقة",
+      Penthouse: "بنتهاوس",
+      Commercial: "تجاري",
+      Other: "غير ذلك",
+    },
+    stages: {
+      "Under construction": "قيد الإنشاء",
+      Renovation: "قيد التجديد",
+      Ready: "جاهز",
+      "Existing property": "عقار قائم",
+    },
+    stageUnset: "لم يُحدَّد بعد",
+    stageHint: "اسحب النقطة إلى المرحلة التي وصل إليها عقارك اليوم.",
+    stageNotes: {
+      "Under construction": "قيد الإنشاء: الهيكل يُبنى والجدران ما زالت مفتوحة.",
+      Renovation: "قيد التجديد: منزل قائم تُفتح جدرانه أو أسقفه.",
+      Ready: "جاهز: اكتمل البناء، ولم يسكنه أحد بعد.",
+      "Existing property": "عقار قائم: مكتمل ومسكون.",
+    },
+    automations: {
+      Wired: "سلكي",
+      Wireless: "لاسلكي",
+      "Not sure yet": "لست متأكدًا بعد",
+    },
+    guide: {
+      unknown:
+        "إرشاد عام: النظام السلكي يناسب غالبًا المنازل ذات الجدران المفتوحة، واللاسلكي يناسب المنازل المكتملة. وسننصحك خلال الزيارة.",
+      open: "إرشاد عام: ما دامت الجدران مفتوحة، فالنظام السلكي هو الأنسب غالبًا. وسننصحك خلال الزيارة.",
+      finished:
+        "إرشاد عام: في المنزل المكتمل، يُغني النظام اللاسلكي عن فتح الجدران. وسننصحك خلال الزيارة.",
+    },
+    previousMonth: "الشهر السابق",
+    nextMonth: "الشهر التالي",
+    todayMark: "، اليوم",
+    weekday: "narrow",
+    times: {
+      Morning: {
+        label: "صباحًا",
+        hours: "من\u00a09\u00a0صباحًا إلى\u00a012\u00a0ظهرًا",
+        said: "صباحًا",
+      },
+      Afternoon: {
+        label: "بعد الظهر",
+        hours: "من\u00a012\u00a0ظهرًا إلى\u00a03\u00a0عصرًا",
+        said: "بعد الظهر",
+      },
+      Evening: {
+        label: "مساءً",
+        hours: "من\u00a03\u00a0عصرًا إلى\u00a06\u00a0مساءً",
+        said: "مساءً",
+      },
+      "Any time": {
+        label: "أي وقت",
+        hours: "من\u00a09\u00a0صباحًا إلى\u00a06\u00a0مساءً",
+        said: "في أي وقت",
+      },
+    },
+    doneTitle: (name: string) =>
+      name ? `شكرًا \u2068${name}\u2069، سجّلنا طلب زيارتك مبدئيًا.` : "سجّلنا طلب زيارتك مبدئيًا.",
+    doneBody: (day: string, time: string, hours: string, phone: string) =>
+      `طلبت زيارة يوم ${day}، ${time} (${hours}). وسنتصل بك على \u2068${phone}\u2069 خلال ساعات العمل لتأكيدها. ولا يُحدَّد شيء قبل أن نتحدث معك.`,
+    doneChange: "هل تريد تغيير شيء؟ أخبرنا عندما نتصل بك.",
   },
 
   worksWith: {
@@ -528,6 +713,7 @@ const ar: Ui = {
       "/designers": "للمصممين الداخليين",
       "/developers": "للمطورين العقاريين",
       "/faq": "الأسئلة الشائعة",
+      "/visit": "احجز زيارة معاينة",
       "/contact": "تواصل معنا",
       "/about": "عن Smarthaus",
     } as Record<string, string>,

@@ -1,0 +1,698 @@
+"use client";
+
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
+
+import { Button } from "../../../components/Button";
+import { LocaleLink as Link } from "../../../components/LocaleLink";
+import { AREAS, EMIRATE_OUTLINES, PROPERTY_DRAWINGS } from "../../../content/visit";
+import { whatsappLink } from "../../../lib/contact";
+import { LOCALE_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
+import { trackLead, trackVisitStep } from "../../../lib/lead-events";
+import { displayPhone, formatPhone } from "../../../lib/phone";
+import { usePage } from "../../../lib/use-page";
+import { checkVisit } from "../../../lib/visit-check";
+import { longDate } from "../../../lib/visit-dates";
+import {
+  AUTOMATIONS,
+  EMIRATES,
+  PROPERTY_TYPES,
+  TIMES,
+  VISIT_FIELDS,
+  VISIT_HONEYPOT_FIELD,
+  VISIT_MAX,
+  VISIT_START,
+  VISIT_STEPS,
+  type Automation,
+  type Emirate,
+  type PropertyType,
+  type Stage,
+  type VisitField,
+  type VisitTime,
+  type VisitValues,
+} from "../../../lib/visit-fields";
+import type { ConsentCopy, ContactFormCopy, VisitPage } from "../../../sanity/types";
+import { submitVisit } from "../contact/actions";
+import { describedBy, Field } from "../contact/Field";
+import field from "../contact/page.module.scss";
+import { INITIAL_STATE, type ContactState, type FieldErrors } from "../contact/state";
+import { Calendar } from "./Calendar";
+import styles from "./page.module.scss";
+import { StageSlider } from "./StageSlider";
+import { Summary, type SummarySection } from "./Summary";
+
+/**
+ * The site-visit form (checklist 40, Shivanshu's design of 2026-12-20): four
+ * short steps on one card, the answers gathering beside it.
+ *
+ * One real <form>. Every step stays in the page with the ones not in hand
+ * hidden, so Back finds what was typed, and the inputs are uncontrolled: the
+ * form holds the answers, and `values` is a reading of it for what is drawn
+ * from them. Without JavaScript the steps all show, one under another, and the
+ * form posts as any form does.
+ *
+ * It is sent by hand rather than through the form's own action, which React
+ * resets the form after and answers a dropped connection with the error page:
+ * a send that fails must leave every answer where it was.
+ */
+
+const LAST = VISIT_STEPS.length;
+const SUGGESTED = 6;
+
+/** Where the visitor is: the step in hand, and the furthest one shown. */
+type Place = {
+  step: number;
+  reached: number;
+  /** The step to go back to, while an earlier one is being changed. */
+  from?: number | undefined;
+  /** Which way the step came in; none for the first, which is simply there. */
+  way?: "on" | "back";
+};
+
+/** The first step holding a field that was refused. */
+const stepWith = (errors: FieldErrors) =>
+  VISIT_STEPS.findIndex(({ fields }) => fields.some((name) => errors[name])) + 1;
+
+const read = (form: HTMLFormElement) => {
+  const data = new FormData(form);
+  return Object.fromEntries(
+    VISIT_FIELDS.map((name) => [name, String(data.get(name) ?? "")]),
+  ) as VisitValues;
+};
+
+export function VisitForm({
+  copy,
+  contact,
+  privacy,
+  whatsapp,
+}: {
+  copy: VisitPage;
+  /** The name, email and phone fields, worded as on every other form. */
+  contact: Pick<ContactFormCopy, "name" | "email" | "phone">;
+  privacy: ConsentCopy["form"]["required"];
+  /** The WhatsApp number, digits only, from the site settings. */
+  whatsapp: string;
+}) {
+  const { locale, t } = usePage();
+  const v = t.visit;
+  // The answer to a form posted before, or without, JavaScript.
+  const [posted, formAction] = useActionState(submitVisit, INITIAL_STATE);
+  const [answer, setAnswer] = useState<ContactState>();
+  const state = answer ?? posted;
+
+  const [start] = useState<VisitValues>(() => ({
+    ...VISIT_START,
+    ...("values" in posted ? posted.values : {}),
+  }));
+  const [values, setValues] = useState(start);
+  const [errors, setErrors] = useState<FieldErrors>(
+    posted.status === "invalid" ? posted.fieldErrors : {},
+  );
+  const [place, setPlace] = useState<Place>(() => {
+    const step = posted.status === "failed" ? LAST : stepWith(errors) || 1;
+    return { step, reached: step };
+  });
+  const [isPending, startTransition] = useTransition();
+
+  const form = useRef<HTMLFormElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  // What takes the focus once the next render is on the page.
+  const aim = useRef<VisitField | "heading">(undefined);
+
+  useEffect(() => {
+    const target = aim.current;
+    aim.current = undefined;
+    if (!target) return;
+    if (target === "heading") {
+      card.current!.querySelector<HTMLElement>("div:not([hidden]) > [data-heading]")!.focus({
+        preventScroll: true,
+      });
+      // The last step's foot is further down the page than the next one's head.
+      if (card.current!.getBoundingClientRect().top < 0) card.current!.scrollIntoView();
+      return;
+    }
+    // A field by its id, or a group by the first choice in it that can be made.
+    (
+      document.getElementById(target) ??
+      [...form.current!.querySelectorAll<HTMLInputElement>(`[name="${target}"]:enabled`)].find(
+        (input) => !input.closest("[hidden]"),
+      )
+    )?.focus();
+  });
+
+  useEffect(() => {
+    if (state.status === "ok") trackLead("visit_form");
+  }, [state]);
+
+  function go(step: number, from?: number) {
+    if (step > place.reached) trackVisitStep(step);
+    setPlace({
+      step,
+      from,
+      reached: Math.max(step, place.reached),
+      way: step > place.step ? "on" : "back",
+    });
+    aim.current = "heading";
+  }
+
+  /** Takes the form as it stands, and lets go of the errors on what changed. */
+  function update(patch: Partial<VisitValues> = {}) {
+    const now = { ...read(form.current!), ...patch };
+    setValues(now);
+    setErrors((old) =>
+      Object.fromEntries(
+        Object.entries(old).filter(
+          ([name]) => now[name as VisitField] === values[name as VisitField],
+        ),
+      ),
+    );
+  }
+
+  function refuse(found: FieldErrors) {
+    setErrors(found);
+    const step = stepWith(found);
+    if (step !== place.step) go(step, place.from ?? place.step);
+    aim.current = VISIT_FIELDS.find((name) => found[name]);
+  }
+
+  function send(data: FormData) {
+    setAnswer(undefined);
+    startTransition(async () => {
+      let reply: ContactState;
+      try {
+        reply = await submitVisit(INITIAL_STATE, data);
+      } catch {
+        reply = { status: "failed", values: {} };
+      }
+      if (reply.status === "invalid") return refuse(reply.fieldErrors);
+      if (reply.status === "ok") aim.current = "heading";
+      setAnswer(reply);
+    });
+  }
+
+  function submit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isPending) return;
+    const now = read(event.currentTarget);
+    setValues(now);
+    const sending = place.step === LAST && !place.from;
+    const found = checkVisit(
+      // Every step is looked over before it is sent: one can be changed and
+      // left again without its Save.
+      sending ? VISIT_FIELDS : VISIT_STEPS[place.step - 1]!.fields,
+      now,
+      new Date(),
+      t.formErrors,
+    );
+    if (Object.keys(found).length > 0) return refuse(found);
+    setErrors({});
+    if (sending) send(new FormData(event.currentTarget));
+    else go(place.from ?? place.step + 1);
+  }
+
+  const done = state.status === "ok";
+  const fields = { ...contact, ...copy.fields, organisation: copy.fields.company };
+  const said = (name: VisitField, value: string): string => {
+    switch (name) {
+      case "phone":
+        return displayPhone(value);
+      case "emirate":
+        return v.emirates[value as Emirate];
+      case "propertyType":
+        return v.propertyTypes[value as PropertyType];
+      case "stage":
+        return v.stages[value as Stage];
+      case "automation":
+        return v.automations[value as Automation];
+      case "date":
+        return longDate(value, t.intl);
+      case "time":
+        return `${v.times[value as VisitTime].label}, ${v.times[value as VisitTime].hours}`;
+      default:
+        return value.trim();
+    }
+  };
+  const sections: SummarySection[] = VISIT_STEPS.slice(0, place.reached).flatMap(
+    ({ id, fields: names }, i) => {
+      const rows = names
+        .filter((name) => values[name].trim() !== "")
+        .map((name) => ({
+          field: name,
+          label: fields[name].label,
+          value: said(name, values[name]),
+        }));
+      return rows.length > 0 ? [{ step: i + 1, name: copy.steps[id].name, rows }] : [];
+    },
+  );
+
+  /** A text field, its words from the Studio. */
+  const text = (
+    name: "name" | "organisation" | "phone" | "email" | "community" | "unit" | "street",
+    { prefix, optional = false, ...input }: TextProps = {},
+  ) => (
+    <Field
+      id={name}
+      label={fields[name].label}
+      error={errors[name]}
+      optional={optional}
+      announce
+      dir={prefix ? "ltr" : undefined}
+    >
+      {prefix}
+      <input
+        type="text"
+        maxLength={VISIT_MAX}
+        {...input}
+        id={name}
+        name={name}
+        defaultValue={start[name]}
+        placeholder={fields[name].placeholder}
+        className={field.input}
+        aria-invalid={errors[name] ? true : undefined}
+        aria-describedby={describedBy(name, errors[name])}
+      />
+    </Field>
+  );
+
+  /** One choice in a group: a native radio, and the tile it is drawn as. */
+  const choice = (
+    name: "emirate" | "propertyType" | "automation" | "time",
+    value: string,
+    children: ReactNode,
+  ) => (
+    <label key={value} className={styles.tile}>
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        defaultChecked={start[name] === value}
+        className="visually-hidden"
+      />
+      {children}
+    </label>
+  );
+
+  /** A question that can be left out can be taken back, once it is answered. */
+  function clear(name: "propertyType" | "stage") {
+    form
+      .current!.querySelectorAll<HTMLInputElement>(`[name="${name}"]:checked`)
+      .forEach((input) => (input.checked = false));
+    update({ [name]: "" });
+    aim.current = name;
+  }
+
+  const areas = AREAS[locale][values.emirate as Emirate];
+  const typed = values.community.trim().toLowerCase();
+  const suggested = areas.some((area) => area.toLowerCase() === typed)
+    ? []
+    : areas.filter((area) => area.toLowerCase().includes(typed)).slice(0, SUGGESTED);
+
+  const open = values.stage === "Under construction" || values.stage === "Renovation";
+  const step = (n: number, body: ReactNode) => {
+    const { id } = VISIT_STEPS[n - 1]!;
+    return (
+      <div key={id} className={styles.step} hidden={n !== place.step}>
+        <h2
+          className={styles.heading}
+          tabIndex={-1}
+          data-heading=""
+          aria-describedby="visit-progress"
+        >
+          {copy.steps[id].heading}
+        </h2>
+        {body}
+      </div>
+    );
+  };
+
+  return (
+    <div className={styles.body}>
+      <Summary
+        sections={sections}
+        step={done ? 0 : place.step}
+        reached={done ? LAST + 1 : place.reached}
+        onEdit={done ? undefined : (to) => go(to, leaving(place, to))}
+      />
+      <div ref={card} className={styles.card} data-clarity-mask="true">
+        {done ? (
+          <Asked state={state} />
+        ) : (
+          <form
+            ref={form}
+            action={formAction}
+            onSubmit={submit}
+            onChange={(event) => {
+              const input = event.target as unknown as HTMLInputElement;
+              // The stage's slider has no name: it answers for itself.
+              if (!input.name) return;
+              if (input.name === "phone" && input.selectionStart === input.value.length)
+                input.value = formatPhone(input.value);
+              if (input.name === "emirate" && areas.includes(values.community))
+                form.current!.querySelector<HTMLInputElement>("#community")!.value = "";
+              update();
+            }}
+            className={styles.form}
+            data-way={place.way}
+            noValidate
+          >
+            <div className={styles.progress} data-js="">
+              <p>
+                <span id="visit-progress">{v.step(place.step, LAST)}</span>
+                <span>
+                  {place.from
+                    ? v.editing(place.from)
+                    : copy.steps[VISIT_STEPS[place.step - 1]!.id].hint}
+                </span>
+              </p>
+              <div aria-hidden="true">
+                {VISIT_STEPS.map(({ id }, i) => (
+                  <span key={id} data-on={i < place.step || undefined} />
+                ))}
+              </div>
+            </div>
+
+            {step(
+              1,
+              <div className={field.fields}>
+                {text("name", { autoComplete: "name", maxLength: MAX_LENGTH.name })}
+                {text("organisation", { autoComplete: "organization", optional: true })}
+                {text("phone", {
+                  type: "tel",
+                  dir: "ltr",
+                  inputMode: "tel",
+                  autoComplete: "tel",
+                  maxLength: MAX_LENGTH.phone,
+                  prefix: (
+                    <span className={field.prefix} aria-hidden="true">
+                      +971
+                    </span>
+                  ),
+                })}
+                {text("email", {
+                  type: "email",
+                  dir: "ltr",
+                  autoComplete: "email",
+                  maxLength: MAX_LENGTH.email,
+                  optional: true,
+                })}
+              </div>,
+            )}
+
+            {step(
+              2,
+              <>
+                <Group name="emirate" label={fields.emirate.label}>
+                  <div className={styles.emirates}>
+                    {EMIRATES.map((emirate) =>
+                      choice(
+                        "emirate",
+                        emirate,
+                        <>
+                          <svg viewBox="0 0 48 40" aria-hidden="true">
+                            <path d={EMIRATE_OUTLINES[emirate]} />
+                          </svg>
+                          {v.emirates[emirate]}
+                        </>,
+                      ),
+                    )}
+                  </div>
+                  <p className={styles.hint} role="status">
+                    {values.emirate !== "Dubai" && v.outsideDubai}
+                  </p>
+                </Group>
+                <div>
+                  {text("community", {
+                    autoComplete: "address-level3",
+                    maxLength: MAX_LENGTH.community,
+                  })}
+                  {suggested.length > 0 && (
+                    <div
+                      className={styles.suggested}
+                      role="group"
+                      aria-label={v.suggested}
+                      data-js=""
+                    >
+                      {suggested.map((area) => (
+                        <button
+                          key={area}
+                          type="button"
+                          onClick={(event) => {
+                            form.current!.querySelector<HTMLInputElement>("#community")!.value =
+                              area;
+                            update();
+                            // The button goes with the choice. From a keyboard
+                            // the field takes the focus; from a finger it would
+                            // only bring the phone's keyboard up.
+                            if (event.detail === 0) aim.current = "community";
+                          }}
+                        >
+                          {area}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className={field.fields}>
+                  {text("unit", { optional: true })}
+                  {text("street", { autoComplete: "address-line1", optional: true })}
+                </div>
+              </>,
+            )}
+
+            {step(
+              3,
+              <>
+                <Group
+                  name="propertyType"
+                  label={fields.propertyType.label}
+                  optional
+                  onClear={values.propertyType ? () => clear("propertyType") : undefined}
+                >
+                  <div className={styles.types}>
+                    {PROPERTY_TYPES.map((type) =>
+                      choice(
+                        "propertyType",
+                        type,
+                        <>
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d={PROPERTY_DRAWINGS[type]} />
+                          </svg>
+                          {v.propertyTypes[type]}
+                        </>,
+                      ),
+                    )}
+                  </div>
+                </Group>
+                {/* A question only a script can ask, and nobody has to answer. */}
+                <div data-js="">
+                  <Group
+                    name="stage"
+                    role="group"
+                    label={fields.stage.label}
+                    optional
+                    onClear={values.stage ? () => clear("stage") : undefined}
+                  >
+                    <StageSlider
+                      labelledBy="visit-stage"
+                      stage={values.stage as Stage | ""}
+                      onPick={(stage) => update({ stage })}
+                    />
+                  </Group>
+                </div>
+                <Group name="automation" label={fields.automation.label}>
+                  <div className={styles.systems}>
+                    {AUTOMATIONS.map((kind) => choice("automation", kind, v.automations[kind]))}
+                  </div>
+                  <p className={styles.hint}>
+                    {values.stage === "" ? v.guide.unknown : open ? v.guide.open : v.guide.finished}
+                  </p>
+                </Group>
+              </>,
+            )}
+
+            {step(
+              4,
+              <>
+                <div className={styles.when}>
+                  {/* First, so its day is the one read if both are sent. */}
+                  <noscript>
+                    <Field id="date" label={fields.date.label} error={errors.date}>
+                      <input
+                        id="date"
+                        name="date"
+                        type="date"
+                        defaultValue={start.date}
+                        className={field.input}
+                      />
+                    </Field>
+                  </noscript>
+                  {/* Drawn once it is needed, so the days are the visitor's
+                      own today and never the day the page was built. */}
+                  {place.reached === LAST && (
+                    <Calendar label={fields.date.label} start={start.date} error={errors.date} />
+                  )}
+                  <Group name="time" label={fields.time.label}>
+                    <div className={styles.times}>
+                      {TIMES.map((time) =>
+                        choice(
+                          "time",
+                          time,
+                          <>
+                            {v.times[time].label} <span>{v.times[time].hours}</span>
+                          </>,
+                        ),
+                      )}
+                    </div>
+                    <p className={styles.hint}>{copy.confirmNote}</p>
+                  </Group>
+                </div>
+                <p className={styles.hint}>
+                  {copy.privacyLead} <Link href={privacy.helperHref}>{privacy.helperLinkText}</Link>
+                  .
+                </p>
+                {state.status === "failed" && (
+                  <p className={field.fieldError} role="alert">
+                    {state.reason === "rate-limited" ? t.form.rateLimited : t.form.failed}{" "}
+                    <a
+                      className={field.inlineLink}
+                      href={whatsappLink(whatsapp, copy.failedMessage)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t.messageWhatsApp}
+                      <span className="visually-hidden">{t.newTab}</span>
+                    </a>{" "}
+                    {t.form.pickUp}
+                  </p>
+                )}
+              </>,
+            )}
+
+            {/* The honeypot: see ContactForm, whose own this form cannot use. */}
+            <div className={field.honeypot} aria-hidden="true">
+              <label htmlFor={VISIT_HONEYPOT_FIELD}>{t.form.website}</label>
+              <input
+                id={VISIT_HONEYPOT_FIELD}
+                name={VISIT_HONEYPOT_FIELD}
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </div>
+            <input type="hidden" name={LOCALE_FIELD} value={locale} />
+
+            <div className={styles.nav} data-js="" data-keep-clear="">
+              {place.step > 1 && !place.from && (
+                <button type="button" className={styles.back} onClick={() => go(place.step - 1)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 12H5M11 6l-6 6 6 6" />
+                  </svg>
+                  {t.back}
+                </button>
+              )}
+              {/* One button, whatever the step: Enter in a field presses it. */}
+              <Button type="submit" loading={isPending}>
+                {isPending
+                  ? copy.sending
+                  : place.from
+                    ? v.save
+                    : place.step === LAST
+                      ? copy.submit
+                      : v.next}
+              </Button>
+            </div>
+            <noscript>
+              <Button type="submit">{copy.submit}</Button>
+            </noscript>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type TextProps = Omit<ComponentPropsWithoutRef<"input">, "prefix"> & {
+  prefix?: ReactNode;
+  optional?: boolean;
+};
+
+/** The step Save returns to: where the visitor was before the first Edit. */
+function leaving(place: Place, to: number) {
+  const from = place.from ?? place.step;
+  return from === to ? undefined : from;
+}
+
+/** A question answered by a choice: its words, then the choices. */
+function Group({
+  name,
+  label,
+  role = "radiogroup",
+  optional = false,
+  onClear,
+  children,
+}: {
+  name: VisitField;
+  label: string;
+  role?: "radiogroup" | "group";
+  optional?: boolean;
+  /** Takes the answer back, once there is one. */
+  onClear?: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  const { t } = usePage();
+  return (
+    <div role={role} aria-labelledby={`visit-${name}`} className={styles.group}>
+      <div className={styles.groupHead}>
+        <span id={`visit-${name}`} className={field.label}>
+          {label}
+          {optional && <span className={field.optional}> {t.form.optional}</span>}
+        </span>
+        {onClear && (
+          <button type="button" className={styles.textButton} onClick={onClear}>
+            {t.visit.clear}
+            <span className="visually-hidden"> {label}</span>
+          </button>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** What the visitor sees once the visit is asked for. */
+function Asked({ state }: { state: Extract<ContactState, { status: "ok" }> }) {
+  const { t } = usePage();
+  const v = t.visit;
+  const { name, phone, date, time } = state;
+  return (
+    <div className={styles.asked}>
+      <span className={styles.askedTick} aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 12l5 5 9-10" />
+        </svg>
+      </span>
+      <h2 className={styles.heading} tabIndex={-1} data-heading="" aria-describedby="visit-asked">
+        {v.doneTitle(name.trim().split(/\s+/)[0]!)}
+      </h2>
+      {date && time && (
+        <p id="visit-asked">
+          {v.doneBody(
+            longDate(date, t.intl),
+            v.times[time].said,
+            v.times[time].hours,
+            displayPhone(phone),
+          )}
+        </p>
+      )}
+      <p className={styles.hint}>{v.doneChange}</p>
+      <Button href="/">{t.backHome}</Button>
+    </div>
+  );
+}

@@ -83,7 +83,7 @@ describe("the nav on an Arabic page", () => {
     const { container } = await renderServer(<Nav />);
     expect(within(container).getAllByRole("link", { name: t.bookVisit })[0]).toHaveAttribute(
       "href",
-      "/ar/contact",
+      "/ar/visit",
     );
   });
 });

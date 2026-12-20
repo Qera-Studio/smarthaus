@@ -107,7 +107,7 @@ export async function SolutionPage({
                 <Button href="/packages" variant="outline">
                   {ui(locale).seePackages}
                 </Button>
-                <Button href="/contact" variant="inverse">
+                <Button href="/visit" variant="inverse">
                   {features.ctaLabel}
                 </Button>
               </div>
