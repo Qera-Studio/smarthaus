@@ -42,9 +42,15 @@ async function toAddress(page: Page, name = "Amal Haddad") {
   await next(page).click();
   await expect(heading(page, "Where is the property?")).toBeFocused();
 }
-/** What is left of an address once its area is picked: all of it is asked for. */
+/**
+ * What is left of an address once its area is picked: all of it is asked for.
+ * The unit by its keys, as a visitor does. Picking an area sets the form's
+ * 200ms to move on by itself, a key calls that off, and fill() presses none: on
+ * a busy machine the step had opened the next by itself before Next was
+ * pressed, which then skipped one.
+ */
 async function fillHome(page: Page) {
-  await page.locator("#unit").fill("Villa 24");
+  await page.locator("#unit").pressSequentially("Villa 24");
   await page.locator("#street").fill("Golf Place");
 }
 async function toProperty(page: Page, name?: string) {
@@ -68,6 +74,8 @@ async function pickDay(page: Page, iso: string) {
 }
 
 async function bookOne(page: Page) {
+  // Five accessibility scans: 12s here on WebKit, and CI takes twice as long.
+  test.setTimeout(90_000);
   const name = uniqueName("Visit");
   await open(page);
   const sound = async () => {
