@@ -532,21 +532,44 @@ test.describe("below lg", () => {
   });
 });
 
-test("@zoom at 200%, the solutions scroll inside the menu rather than run off screen", async ({
-  page,
-}) => {
-  await withConsentDecided(page);
-  await page.goto("/");
-  await expectHydrated(page);
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await trigger(page).click();
-  await expect(header(page)).toHaveAttribute("data-sub", "true");
-  const bar = (await header(page).boundingBox())!;
-  expect(bar.y).toBeGreaterThanOrEqual(0);
-  const back = page.getByRole("button", { name: "Back" });
-  const scroller = back.locator("..");
-  const [scroll, client] = await scroller.evaluate((el) => [el.scrollHeight, el.clientHeight]);
-  expect(scroll).toBeGreaterThan(client);
-  await scroller.getByRole("link", { name: "Curtains" }).focus();
-  await expect(scroller.getByRole("link", { name: "Curtains" })).toBeInViewport();
+test.describe("the solutions at 200% zoom @zoom", () => {
+  /** The solutions, once the menu has stopped growing: they fade in last. */
+  const openAt = async (page: Page, height: number) => {
+    await page.setViewportSize({ width: 720, height });
+    await withConsentDecided(page);
+    await page.goto("/");
+    await expectHydrated(page);
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await trigger(page).click();
+    await expect(header(page)).toHaveAttribute("data-sub", "true");
+    const scroller = page.getByRole("button", { name: "Back" }).locator("..");
+    await expect(scroller).toHaveCSS("opacity", "1");
+    const bar = (await header(page).boundingBox())!;
+    expect(bar.y).toBeGreaterThanOrEqual(0);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(height);
+    const [scroll, client] = await scroller.evaluate((el) => [el.scrollHeight, el.clientHeight]);
+    return { scroller, scroll: scroll!, client: client! };
+  };
+
+  // A 1440 by 900 laptop at 200% is a page 720 by 450. This ran at 900 tall
+  // until 2026-12-20, where the menu fits whole: it only ever saw the solutions
+  // overflow while the menu was still growing, and failed once it was read late.
+  test("they scroll inside the menu rather than run off screen", async ({ page }) => {
+    const { scroller, scroll, client } = await openAt(page, 450);
+    expect(scroll).toBeGreaterThan(client);
+    const last = scroller.getByRole("link", { name: "Curtains" });
+    await expect(last).not.toBeInViewport();
+    await last.focus();
+    // Whole, but for the half pixel a scroll may round off.
+    await expect(last).toBeInViewport({ ratio: 0.95 });
+  });
+
+  test("on a screen with room for them all, none is cut and nothing scrolls", async ({ page }) => {
+    const { scroller, scroll, client } = await openAt(page, 900);
+    expect(scroll).toBe(client);
+    for (const link of await scroller.locator("ul a").all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+    await expect(scroller.locator("ul a")).toHaveCount(8);
+  });
 });
