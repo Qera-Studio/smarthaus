@@ -55,9 +55,7 @@ export function StageSlider({
         <span className={styles.thumb} aria-hidden="true" />
         <input type="hidden" name="stage" value={stage} />
       </div>
-      <p className={styles.hint} aria-live="polite">
-        {stage === "" ? v.stageHint : v.stageNotes[stage]}
-      </p>
+      <p className={styles.hint}>{v.stageHint}</p>
     </>
   );
 }

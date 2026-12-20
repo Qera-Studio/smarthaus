@@ -114,7 +114,7 @@ const en = {
     nameMissing: "Add your name so we know who we're calling.",
     nameLong: (max: number) => `Keep the name to ${max} characters or fewer.`,
     phoneMissing: "Add a phone number so we can call you back.",
-    phoneInvalid: "Check the number. It should start with +971 or 05.",
+    phoneInvalid: "Please enter a valid number.",
     emailMissing: "Add your email so we can reply.",
     emailInvalid: "Check the email address.",
     interestMissing: "Choose what you are looking for so the right person calls you back.",
@@ -123,8 +123,10 @@ const en = {
       `Keep the message to ${max} characters or fewer. We can cover the rest on the call.`,
     // The site-visit form's own.
     visitNameMissing: "Add your name so we know who we are visiting.",
-    reachMissing: "Add a phone number or an email so we can confirm the visit.",
-    communityMissing: "Which community or area is it in?",
+    reachMissing: "Please enter a phone number or email.",
+    communityMissing: "Please enter the community or area.",
+    unitMissing: "Please enter the villa or unit number.",
+    streetMissing: "Please enter the street or building.",
     dateMissing: "Pick a day for the visit.",
     dateInvalid: "That day can no longer be picked. Choose another.",
     choiceInvalid: "Pick one of the options.",
@@ -184,25 +186,11 @@ const en = {
     } as Record<Stage, string>,
     stageUnset: "Not chosen yet",
     stageHint: "Drag the dot to where your property is today.",
-    stageNotes: {
-      "Under construction": "Being built: the structure is going up and walls are still open.",
-      Renovation: "Renovation: an existing home with walls or ceilings being opened up.",
-      Ready: "Ready: finished, but nobody has moved in yet.",
-      "Existing property": "Existing property: finished and lived in.",
-    } as Record<Stage, string>,
     automations: {
       Wired: "Wired",
       Wireless: "Wireless",
       "Not sure yet": "Not sure yet",
     } as Record<Automation, string>,
-    // General advice, by whether the walls are open. Never a promise about a home.
-    guide: {
-      unknown:
-        "General guide: wired often suits homes with open walls, wireless suits finished homes. We’ll advise you on the visit.",
-      open: "General guide: while walls are open, wired is often the better fit. We’ll advise you on the visit.",
-      finished:
-        "General guide: in a finished home, wireless avoids opening up walls. We’ll advise you on the visit.",
-    },
     previousMonth: "Previous month",
     nextMonth: "Next month",
     // After a day's full date, for a screen reader.
@@ -476,7 +464,7 @@ const ar: Ui = {
     nameMissing: "أضف اسمك لنعرف بمن نتصل.",
     nameLong: (max: number) => `اجعل الاسم ${max} حرفًا أو أقل.`,
     phoneMissing: "أضف رقم هاتف لنعاود الاتصال بك.",
-    phoneInvalid: "تحقّق من الرقم. يجب أن يبدأ بـ ‎+971 أو 05.",
+    phoneInvalid: "يُرجى إدخال رقم هاتف صحيح.",
     emailMissing: "أضف بريدك الإلكتروني لنردّ عليك.",
     emailInvalid: "تحقّق من عنوان البريد الإلكتروني.",
     interestMissing: "اختر ما تبحث عنه ليتصل بك الشخص المناسب.",
@@ -484,8 +472,10 @@ const ar: Ui = {
     messageLong: (max: string) =>
       `اجعل الرسالة ${max} حرف أو أقل. ويمكننا استكمال الباقي خلال المكالمة.`,
     visitNameMissing: "أضف اسمك لنعرف من سنزور.",
-    reachMissing: "أضف رقم هاتف أو بريدًا إلكترونيًا لنؤكد لك الزيارة.",
-    communityMissing: "في أي مجمّع سكني أو منطقة يقع العقار؟",
+    reachMissing: "يُرجى إدخال رقم هاتف أو بريد إلكتروني.",
+    communityMissing: "يُرجى إدخال المجمّع السكني أو المنطقة.",
+    unitMissing: "يُرجى إدخال رقم الفيلا أو الوحدة.",
+    streetMissing: "يُرجى إدخال الشارع أو المبنى.",
     dateMissing: "اختر يومًا للزيارة.",
     dateInvalid: "لم يعد اختيار هذا اليوم ممكنًا. اختر يومًا آخر.",
     choiceInvalid: "اختر أحد الخيارات.",
@@ -536,23 +526,10 @@ const ar: Ui = {
     },
     stageUnset: "لم يُحدَّد بعد",
     stageHint: "اسحب النقطة إلى المرحلة التي وصل إليها عقارك اليوم.",
-    stageNotes: {
-      "Under construction": "قيد الإنشاء: الهيكل يُبنى والجدران ما زالت مفتوحة.",
-      Renovation: "قيد التجديد: منزل قائم تُفتح جدرانه أو أسقفه.",
-      Ready: "جاهز: اكتمل البناء، ولم يسكنه أحد بعد.",
-      "Existing property": "عقار قائم: مكتمل ومأهول.",
-    },
     automations: {
       Wired: "سلكي",
       Wireless: "لاسلكي",
       "Not sure yet": "لست متأكدًا بعد",
-    },
-    guide: {
-      unknown:
-        "إرشاد عام: النظام السلكي يناسب غالبًا المنازل ذات الجدران المفتوحة، واللاسلكي يناسب المنازل المكتملة. وسننصحك خلال الزيارة.",
-      open: "إرشاد عام: ما دامت الجدران مفتوحة، فالنظام السلكي هو الأنسب غالبًا. وسننصحك خلال الزيارة.",
-      finished:
-        "إرشاد عام: في المنزل المكتمل، يُغني النظام اللاسلكي عن فتح الجدران. وسننصحك خلال الزيارة.",
     },
     previousMonth: "الشهر السابق",
     nextMonth: "الشهر التالي",

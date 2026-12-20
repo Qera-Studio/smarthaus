@@ -35,14 +35,10 @@ export const LINE_STRIP = /[\p{Cc}\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2
 function build(e: Ui["formErrors"]) {
   const oneLine = (value: string) => value.replace(LINE_STRIP, "");
 
-  // Stripped first, so the trim, the missing check and the cap all see the name as kept.
-  const nameOr = (message: string) =>
-    z
-      .string()
-      .overwrite(oneLine)
-      .trim()
-      .min(1, { message })
-      .max(MAX_LENGTH.name, { message: e.nameLong(MAX_LENGTH.name) });
+  // Stripped first, so the trim, the missing check and the cap all see the answer as kept.
+  const needed = (message: string, max: number, long: string) =>
+    z.string().overwrite(oneLine).trim().min(1, { message }).max(max, { message: long });
+  const nameOr = (message: string) => needed(message, MAX_LENGTH.name, e.nameLong(MAX_LENGTH.name));
   const name = nameOr(e.nameMissing);
 
   const phone = z
@@ -135,12 +131,11 @@ function build(e: Ui["formErrors"]) {
   const optionalChoice = <T extends string>(options: readonly T[]) =>
     optionalText.pipe(z.enum(options, { message: e.choiceInvalid }).optional());
 
-  const shortText = boundedLine(VISIT_MAX, e.tooLong(VISIT_MAX));
-
   /**
-   * The site-visit form (/visit, checklist 40). Four answers are required: who,
-   * how to reach them (a phone number or an email, Shivanshu, 2026-12-20),
-   * whereabouts and which day. The rest is asked later when it is left out.
+   * The site-visit form (/visit, checklist 40). What is required: who, how to
+   * reach them (a phone number or an email), the whole address, since nobody
+   * can visit a home without it (both Shivanshu, 2026-12-20), and which day.
+   * The rest is asked later when it is left out.
    */
   const visitAnswers = z.object({
     name: nameOr(e.visitNameMissing),
@@ -151,16 +146,15 @@ function build(e: Ui["formErrors"]) {
         message: e.phoneInvalid,
       }),
     email: optionalEmail,
-    organisation: shortText,
+    organisation: boundedLine(VISIT_MAX, e.tooLong(VISIT_MAX)),
     emirate: z.enum(EMIRATES, { message: e.choiceInvalid }),
-    community: z
-      .string()
-      .overwrite(oneLine)
-      .trim()
-      .min(1, { message: e.communityMissing })
-      .max(MAX_LENGTH.community, { message: e.communityLong(MAX_LENGTH.community) }),
-    unit: shortText,
-    street: shortText,
+    community: needed(
+      e.communityMissing,
+      MAX_LENGTH.community,
+      e.communityLong(MAX_LENGTH.community),
+    ),
+    unit: needed(e.unitMissing, VISIT_MAX, e.tooLong(VISIT_MAX)),
+    street: needed(e.streetMissing, VISIT_MAX, e.tooLong(VISIT_MAX)),
     propertyType: optionalChoice(PROPERTY_TYPES),
     stage: optionalChoice(STAGES),
     automation: z.enum(AUTOMATIONS, { message: e.choiceInvalid }),

@@ -321,6 +321,18 @@
     font-weight: $font-weight-medium;
   }
 
+  // Small, with an asterisk that is drawn and never read out (Shivanshu,
+  // 2026-12-20). A browser without the second form reads it as "star".
+  .fieldError {
+    padding-block-start: $space-2;
+    font-size: $font-size-xs;
+
+    &::before {
+      content: "* ";
+      content: "* " / "";
+    }
+  }
+
   .formError {
     margin-block-end: $space-6;
     max-inline-size: 52ch;

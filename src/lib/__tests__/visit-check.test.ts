@@ -31,6 +31,8 @@ const GOOD: VisitValues = {
   name: "Amal Haddad",
   phone: "050 123 4567",
   community: "Palm Jumeirah",
+  unit: "Villa 24",
+  street: "Golf Place",
   date: "2026-12-10",
 };
 const e = ui("en").formErrors;
@@ -46,17 +48,22 @@ const served = (over: Partial<VisitValues>, locale: "en" | "ar" = "en") => {
 };
 
 describe("checkVisit", () => {
-  it("passes the four answers that are required, and everything else left out", () => {
+  it("passes the answers that are required, and everything else left out", () => {
     expect(check()).toEqual({});
   });
 
-  it("asks for each of the four in its own words", () => {
+  it("asks for each of them in its own words", () => {
     expect(checkVisit(VISIT_FIELDS, VISIT_START, NOW, e)).toEqual({
       name: e.visitNameMissing,
       phone: e.reachMissing,
       community: e.communityMissing,
+      unit: e.unitMissing,
+      street: e.streetMissing,
       date: e.dateMissing,
     });
+    // Six slips, six sentences: none can be taken for another's.
+    const said = Object.values(checkVisit(VISIT_FIELDS, VISIT_START, NOW, e));
+    expect(new Set(said).size).toBe(said.length);
   });
 
   it("looks only at the step in hand", () => {
@@ -64,16 +71,19 @@ describe("checkVisit", () => {
       Object.keys(checkVisit(fields, VISIT_START, NOW, e)),
     );
     expect(about).toEqual(["name", "phone"]);
-    expect(address).toEqual(["community"]);
+    expect(address).toEqual(["community", "unit", "street"]);
     expect(property).toEqual([]);
     expect(visit).toEqual(["date"]);
   });
 
   it("takes spaces alone for nothing", () => {
-    expect(check({ name: "   ", community: "\t", phone: "  ", email: " " })).toEqual({
+    const blank = { name: "   ", community: "\t", unit: " ", street: "\u00a0" };
+    expect(check({ ...blank, phone: "  ", email: " " })).toEqual({
       name: e.visitNameMissing,
       phone: e.reachMissing,
       community: e.communityMissing,
+      unit: e.unitMissing,
+      street: e.streetMissing,
     });
   });
 
@@ -116,8 +126,11 @@ describe("checkVisit", () => {
       { phone: "", email: "amal" },
       { phone: "---", email: "" },
       { phone: "12", email: "amal@haddad.ae" },
-      { name: "", phone: "", email: "", community: "", date: "" },
+      { name: "", phone: "", email: "", community: "", unit: "", street: "", date: "" },
       { community: "" },
+      { unit: "" },
+      { street: "" },
+      { unit: " ", street: "\t" },
       { date: "" },
       { date: "2026-12-13" },
       { date: "tomorrow" },
@@ -146,8 +159,8 @@ describe("visitSchema", () => {
       organisation: undefined,
       emirate: "Dubai",
       community: "Palm Jumeirah",
-      unit: undefined,
-      street: undefined,
+      unit: "Villa 24",
+      street: "Golf Place",
       propertyType: undefined,
       stage: undefined,
       automation: "Not sure yet",

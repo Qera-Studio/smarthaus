@@ -31,23 +31,21 @@ jest.mock("../../../../lib/lead-events", () => ({
 
 // A Wednesday, noon in Dubai. Only the date is held: the timers run.
 const NOW = new Date("2026-12-09T08:00:00Z");
+const TIMERS = [
+  "nextTick",
+  "queueMicrotask",
+  "setImmediate",
+  "clearImmediate",
+  "setTimeout",
+  "clearTimeout",
+  "setInterval",
+  "clearInterval",
+  "requestAnimationFrame",
+  "cancelAnimationFrame",
+  "performance",
+] as const;
 beforeAll(() => {
-  jest.useFakeTimers({
-    now: NOW,
-    doNotFake: [
-      "nextTick",
-      "queueMicrotask",
-      "setImmediate",
-      "clearImmediate",
-      "setTimeout",
-      "clearTimeout",
-      "setInterval",
-      "clearInterval",
-      "requestAnimationFrame",
-      "cancelAnimationFrame",
-      "performance",
-    ],
-  });
+  jest.useFakeTimers({ now: NOW, doNotFake: [...TIMERS] });
 });
 afterAll(() => {
   jest.useRealTimers();
@@ -106,6 +104,8 @@ async function toAddress() {
 async function toProperty() {
   await toAddress();
   type("community", "Palm Jumeirah");
+  type("unit", "Villa 24");
+  type("street", "Golf Place");
   await press("Next");
 }
 async function toVisit() {
@@ -261,6 +261,8 @@ describe("going on and back", () => {
     await press("Back");
     await press("Next");
     type("community", "Al Barari");
+    type("unit", "7");
+    type("street", "Sumac Street");
     await press("Next");
     expect(trackVisitStep.mock.calls).toEqual([[2], [3]]);
   });
@@ -363,11 +365,24 @@ describe("the address", () => {
     expect(status).toBeEmptyDOMElement();
   });
 
-  it("needs the area and nothing else", async () => {
+  // Shivanshu, 2026-12-20: nobody can visit a home without its address.
+  it("needs the area, the number and the street, each in its own words", async () => {
     await toAddress();
     await press("Next");
-    expect(alerts()).toEqual([t.formErrors.communityMissing]);
+    expect(alerts()).toEqual([
+      t.formErrors.communityMissing,
+      t.formErrors.unitMissing,
+      t.formErrors.streetMissing,
+    ]);
     expect(input("community")).toHaveFocus();
+    type("community", "Al Barari");
+    type("street", "  ");
+    await press("Next");
+    expect(alerts()).toEqual([t.formErrors.unitMissing, t.formErrors.streetMissing]);
+    expect(input("unit")).toHaveFocus();
+    // None of the three is called optional.
+    for (const label of ["Community or area", "Villa or unit number", "Street or building"])
+      expect(screen.getByLabelText(label)).toBeVisible();
   });
 });
 
@@ -402,7 +417,6 @@ describe("the property", () => {
     await toProperty();
     fireEvent.change(slider(), { target: { value: "2" } });
     expect(slider()).toHaveAttribute("aria-valuetext", "Ready");
-    expect(screen.getByText(v.stageNotes.Ready)).toBeVisible();
     expect(rows()).toContainEqual(["Property stage", "Ready"]);
     expect(screen.getByRole("button", { name: "Ready", pressed: true })).toBeVisible();
     expect(screen.getAllByRole("button", { pressed: false })).toHaveLength(3);
@@ -426,16 +440,16 @@ describe("the property", () => {
     expect(screen.queryByRole("button", { pressed: true })).toBeNull();
   });
 
-  it("advises by whether the walls are open, and promises nothing", async () => {
+  // Shivanshu, 2026-12-20: a line about the stage chosen, and one of general
+  // advice, served no purpose. The one line left never changes.
+  it("says nothing more of a stage once it is chosen", async () => {
     await toProperty();
-    expect(screen.getByText(v.guide.unknown)).toBeVisible();
-    for (const open of ["Being built", "Renovation"]) {
-      await press(open);
-      expect(screen.getByText(v.guide.open)).toBeVisible();
-    }
-    for (const finished of ["Ready", "Existing property"]) {
-      await press(finished);
-      expect(screen.getByText(v.guide.finished)).toBeVisible();
+    const said = () =>
+      Array.from(heading().parentElement!.querySelectorAll("p")).map((p) => p.textContent);
+    expect(said()).toEqual([v.stageHint]);
+    for (const stage of Object.values(v.stages)) {
+      await press(stage);
+      expect(said()).toEqual([v.stageHint]);
     }
   });
 });
@@ -612,6 +626,413 @@ describe("the answers beside the form", () => {
   });
 });
 
+// Shivanshu, 2026-12-20: once the last thing a step asks for is in, the next
+// one opens without a press of Next. What may not do it is Compliance's list.
+describe("moving on by itself", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW });
+  });
+  afterEach(() => {
+    jest.useFakeTimers({ now: NOW, doNotFake: [...TIMERS] });
+  });
+
+  const beat = () => act(() => jest.advanceTimersByTime(200));
+  /** The last digit of a number, from the keyboard. */
+  const lastDigit = (number: string) =>
+    fireEvent.input(input("phone"), {
+      target: { value: number },
+      data: number.at(-1),
+      inputType: "insertText",
+    });
+  /** Leaves a field: for empty space, or with whatever was pressed instead. */
+  const leaveFor = (name: string, at: Element | null = document.body) => {
+    act(() => input(name).focus());
+    if (at) fireEvent.pointerDown(at);
+    act(() => input(name).blur());
+  };
+  const ABOUT = "First, how do we reach you?";
+  const ADDRESS = "Where is the property?";
+  const PROPERTY = "Tell us about the property";
+  const VISIT = "When should we come?";
+  const tap = (name: string, value: string) => {
+    fireEvent.pointerDown(radio(name, value));
+    fireEvent.click(radio(name, value));
+  };
+  const fillAddress = () => {
+    type("community", "DAMAC Hills");
+    type("unit", "25");
+    type("street", "Golf Place");
+  };
+
+  it("is said before the first field, and nowhere else", async () => {
+    mount();
+    const advice = screen.getByText("The next step opens by itself");
+    expect(advice).toBeVisible();
+    expect(advice.compareDocumentPosition(input("name"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    type("name", "Amal");
+    type("phone", "0501234567");
+    await press("Next");
+    expect(screen.queryByText("The next step opens by itself")).toBeNull();
+  });
+
+  it.each(["050 123 4567", "50 123 4567", "+971 50 123 4567"])(
+    "opens the second step on the last digit of %s, a beat after it",
+    (number) => {
+      mount();
+      type("name", "Amal");
+      lastDigit(number.slice(0, -1));
+      beat();
+      expect(heading()).toHaveTextContent(ABOUT);
+      // A number half typed is not yet a wrong one.
+      fireEvent.keyDown(input("phone"), { key: "7" });
+      lastDigit(number);
+      expect(heading()).toHaveTextContent(ABOUT);
+      beat();
+      expect(heading()).toHaveTextContent(ADDRESS);
+      expect(heading()).toHaveFocus();
+      expect(trackVisitStep.mock.calls).toEqual([[2]]);
+    },
+  );
+
+  it("waits for a name, and does not ask for it yet", () => {
+    mount();
+    lastDigit("0501234567");
+    beat();
+    expect(heading()).toHaveTextContent(ABOUT);
+    expect(alerts()).toEqual([]);
+    type("name", "Amal");
+    leaveFor("name");
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+  });
+
+  // Either can put in the name, the number and the email all at once.
+  it.each([
+    ["pasted", { data: null, inputType: "insertFromPaste" }],
+    ["filled in by the browser", { data: "0501234567", inputType: "insertText" }],
+    ["filled in with nothing said of how", {}],
+  ])("leaves a number that was %s to be looked at", async (_how, event) => {
+    mount();
+    type("name", "Amal");
+    fireEvent.input(input("phone"), { target: { value: "0501234567" }, ...event });
+    beat();
+    expect(heading()).toHaveTextContent(ABOUT);
+    await press("Next");
+    expect(heading()).toHaveTextContent(ADDRESS);
+  });
+
+  it("stays for a mistyped email, and says so", () => {
+    mount();
+    type("name", "Amal");
+    type("email", "amal@");
+    lastDigit("0501234567");
+    beat();
+    expect(heading()).toHaveTextContent(ABOUT);
+    expect(alerts()).toEqual([t.formErrors.emailInvalid]);
+    type("email", "amal@example.com");
+    leaveFor("email");
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+  });
+
+  it.each(["Tab", "Enter", "8"])("is called off by a press of %s during the beat", (key) => {
+    mount();
+    type("name", "Amal");
+    lastDigit("0501234567");
+    act(() => jest.advanceTimersByTime(100));
+    fireEvent.keyDown(input("phone"), { key });
+    beat();
+    expect(heading()).toHaveTextContent(ABOUT);
+  });
+
+  it("moves once when Enter goes on during the beat", async () => {
+    mount();
+    type("name", "Amal");
+    lastDigit("0501234567");
+    fireEvent.keyDown(input("phone"), { key: "Enter" });
+    await press("Next");
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+    expect(trackVisitStep.mock.calls).toEqual([[2]]);
+  });
+
+  it("goes on from an email that is left for empty space, or by closing a phone's keyboard", () => {
+    for (const at of [document.body, null]) {
+      const { unmount } = mount();
+      type("name", "Amal");
+      type("email", "amal@example.com");
+      leaveFor("email", at);
+      expect(heading()).toHaveTextContent(ABOUT);
+      beat();
+      expect(heading()).toHaveTextContent(ADDRESS);
+      unmount();
+    }
+  });
+
+  it("does not when it is left for anything that can be pressed", async () => {
+    await toAddress();
+    fillAddress();
+    const controls = [
+      input("unit"),
+      screen.getByText("Street or building"),
+      radio("emirate", "Ajman").closest("label")!,
+      screen.getByRole("button", { name: "Back" }),
+      screen.getByRole("button", { name: "Next" }).firstElementChild ??
+        screen.getByRole("button", { name: "Next" }),
+      within(list()).getByRole("button", { name: "Edit About you" }),
+      screen.getByText(/^Your details/),
+    ];
+    for (const control of controls) {
+      leaveFor("street", control);
+      beat();
+      expect(heading()).toHaveTextContent(ADDRESS);
+    }
+    leaveFor("street");
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+  });
+
+  // It can hold the focus, to be read out as its step opens, and is no control.
+  it("goes on from a press on the step's own heading, which takes the focus", async () => {
+    await toAddress();
+    fillAddress();
+    act(() => input("street").focus());
+    fireEvent.pointerDown(heading());
+    act(() => heading().focus());
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+  });
+
+  it("does not for a press inside the chat, whatever it lands on", async () => {
+    await toAddress();
+    fillAddress();
+    const chat = document.body.appendChild(document.createElement("div"));
+    chat.dataset["chat"] = "";
+    const words = chat.appendChild(document.createElement("p"));
+    leaveFor("street", words);
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+    chat.remove();
+  });
+
+  it("does not when Tab leaves it, even for the browser's own bar", async () => {
+    await toAddress();
+    fillAddress();
+    act(() => input("street").focus());
+    fireEvent.keyDown(input("street"), { key: "Tab" });
+    act(() => input("street").blur());
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+  });
+
+  it("nor when the focus goes to another field, or the visitor to another tab", async () => {
+    await toAddress();
+    fillAddress();
+    act(() => input("street").focus());
+    act(() => input("unit").focus());
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+    // The window has lost the focus, and the field has kept it.
+    act(() => input("street").focus());
+    fireEvent.blur(input("street"));
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+  });
+
+  it("goes on from whichever of the address comes last, a tapped area among them", async () => {
+    await toAddress();
+    type("unit", "25");
+    type("street", "Golf Place");
+    leaveFor("street");
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+    expect(alerts()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+  });
+
+  it("but not from an area chosen by keyboard, whose focus is still in use", async () => {
+    await toAddress();
+    type("unit", "25");
+    type("street", "Golf Place");
+    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 0 });
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+    expect(input("community")).toHaveFocus();
+  });
+
+  it("goes on from the third step's last question and no other, the one chosen already too", async () => {
+    await toProperty();
+    tap("propertyType", "Villa");
+    beat();
+    await press("Renovation");
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+    tap("automation", "Not sure yet");
+    beat();
+    expect(heading()).toHaveTextContent(VISIT);
+  });
+
+  it("never for an arrow or a space, which click a tile as a press does", async () => {
+    await toProperty();
+    for (const key of ["ArrowLeft", " "]) {
+      fireEvent.keyDown(radio("automation", "Not sure yet"), { key });
+      fireEvent.click(radio("automation", "Wireless"), { detail: 0 });
+      beat();
+    }
+    expect(radio("automation", "Wireless")).toBeChecked();
+    expect(heading()).toHaveTextContent(PROPERTY);
+  });
+
+  it("starts its beat again at a second tile", async () => {
+    await toProperty();
+    tap("automation", "Wired");
+    act(() => jest.advanceTimersByTime(150));
+    tap("automation", "Wireless");
+    act(() => jest.advanceTimersByTime(150));
+    expect(heading()).toHaveTextContent(PROPERTY);
+    act(() => jest.advanceTimersByTime(50));
+    expect(heading()).toHaveTextContent(VISIT);
+    expect(radio("automation", "Wireless")).toBeChecked();
+  });
+
+  it("never leaves a step come back to until something in it is changed", async () => {
+    await toProperty();
+    await press("Back");
+    leaveFor("street");
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+    type("street", "Golf Vista");
+    leaveFor("street");
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+    await press("Next");
+    await press("Back");
+    tap("automation", "Not sure yet");
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+    tap("automation", "Wired");
+    beat();
+    expect(heading()).toHaveTextContent(VISIT);
+  });
+
+  it("goes back to where the visitor was, from an answer changed on the way", async () => {
+    await toVisit();
+    await edit("About you");
+    lastDigit("0551234567");
+    beat();
+    expect(heading()).toHaveTextContent(VISIT);
+    expect(rows()).toContainEqual(["Phone (UAE mobile)", "+971 55 123 4567"]);
+  });
+
+  it("never sends the form: the last step waits for its button", async () => {
+    await toSend();
+    tap("time", "Morning");
+    fireEvent.pointerDown(document.body);
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(heading()).toHaveTextContent(VISIT);
+    expect(submitVisit).not.toHaveBeenCalled();
+  });
+
+  // A finger already on its way to Next would press the next step's instead.
+  it("holds Next for a moment after it, and never after a press of Next", async () => {
+    // jsdom stamps an event with the real date; a browser, with this clock.
+    const clock = jest
+      .spyOn(Event.prototype, "timeStamp", "get")
+      .mockImplementation(() => performance.now());
+    try {
+      await toProperty();
+      await press("Back");
+      await press("Next");
+      expect(heading()).toHaveTextContent(PROPERTY);
+      tap("automation", "Wired");
+      beat();
+      expect(heading()).toHaveTextContent(VISIT);
+      const button = screen.getByRole("button", { name: "Book my site visit" });
+      await press("Book my site visit");
+      expect(alerts()).toEqual([]);
+      expect(button).toBeEnabled();
+      act(() => jest.advanceTimersByTime(700));
+      await press("Book my site visit");
+      expect(alerts()).toEqual([t.formErrors.dateMissing]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("does nothing once the page is left", () => {
+    const { unmount } = mount();
+    type("name", "Amal");
+    lastDigit("0501234567");
+    unmount();
+    beat();
+    expect(trackVisitStep).not.toHaveBeenCalled();
+  });
+});
+
+// Shivanshu, 2026-12-20: the card changes length into a step, not at a stroke.
+describe("the card's height", () => {
+  const animate = jest.fn();
+  const cancel = jest.fn();
+  let heights: number[];
+  let calm: boolean;
+  beforeEach(() => {
+    animate.mockReset();
+    cancel.mockReset();
+    heights = [];
+    calm = false;
+    Object.assign(Element.prototype, { animate, getAnimations: () => [{ cancel }] });
+    jest
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(() => heights.shift() ?? 0);
+    window.matchMedia = jest.fn(() => ({ matches: calm }) as MediaQueryList);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    for (const name of ["animate", "getAnimations"])
+      delete (Element.prototype as unknown as Record<string, unknown>)[name];
+    delete (window as Partial<Window>).matchMedia;
+  });
+
+  it("goes from the step left to the step opened, in under 400ms", async () => {
+    heights = [560, 790];
+    await toAddress();
+    expect(animate).toHaveBeenCalledTimes(1);
+    const [frames, { duration }] = animate.mock.calls[0]!;
+    expect(frames).toEqual({ height: ["560px", "790px"] });
+    expect(duration).toBeLessThan(400);
+    expect(animate.mock.instances[0]).toBe(document.querySelector("form")!.parentElement);
+    // One still running would be what the new height was read through.
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not move for an answer, or for a step that stays", async () => {
+    heights = [560, 790];
+    await toAddress();
+    heights = [790, 900];
+    type("community", "Al Barari");
+    await press("Next");
+    expect(animate).toHaveBeenCalledTimes(1);
+  });
+
+  it("shrinks into the confirmation as well", async () => {
+    submitVisit.mockResolvedValue(OK);
+    await toSend();
+    heights = [700, 380];
+    await press("Book my site visit");
+    expect(animate.mock.calls.at(-1)![0]).toEqual({ height: ["700px", "380px"] });
+  });
+
+  it("changes at once for a visitor who asked for less motion", async () => {
+    calm = true;
+    heights = [560, 790];
+    await toAddress();
+    expect(heading()).toHaveTextContent("Where is the property?");
+    expect(animate).not.toHaveBeenCalled();
+  });
+});
+
 describe("sending it", () => {
   it("posts every answer, the page's language, and the trap empty", async () => {
     submitVisit.mockResolvedValue(OK);
@@ -625,8 +1046,8 @@ describe("sending it", () => {
       email: "",
       emirate: "Dubai",
       community: "Palm Jumeirah",
-      unit: "",
-      street: "",
+      unit: "Villa 24",
+      street: "Golf Place",
       stage: "",
       automation: "Not sure yet",
       date: "2026-12-10",
@@ -668,7 +1089,7 @@ describe("sending it", () => {
     await toSend();
     await press("Book my site visit");
     expect(trackLead.mock.calls).toEqual([["visit_form"]]);
-    expect(rows()).toContainEqual(["Address", "Palm Jumeirah, Dubai"]);
+    expect(rows()).toContainEqual(["Address", "Villa 24, Golf Place,\nPalm Jumeirah, Dubai"]);
     expect(within(list()).queryByRole("button")).toBeNull();
   });
 
@@ -786,6 +1207,8 @@ describe("on an Arabic page", () => {
     await press(ar.visit.next);
     fireEvent.click(screen.getByRole("button", { name: "نخلة جميرا" }));
     fireEvent.click(screen.getByText(ar.visit.emirates.Dubai, { selector: "label" }));
+    type("unit", "فيلا 24");
+    type("street", "جولف بليس");
     await press(ar.visit.next);
     fireEvent.click(screen.getByText(ar.visit.propertyTypes.Villa, { selector: "label" }));
     await press(ar.visit.next);

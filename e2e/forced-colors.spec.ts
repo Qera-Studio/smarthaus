@@ -164,6 +164,8 @@ test.describe("forced colours @forced-colors", () => {
       for (const el of [picked, other, card.getByRole("heading", { level: 2 })])
         await expectReadable(el);
       await card.getByRole("button", { name: "Palm Jumeirah" }).click();
+      await page.locator("#unit").fill("Villa 24");
+      await page.locator("#street").fill("Golf Place");
       await card.getByRole("button", { name: "Next", exact: true }).click();
       for (const el of [tile("Villa"), tile("Not sure yet"), card.getByText("Renovation")])
         await expectReadable(el);

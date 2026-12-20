@@ -97,6 +97,11 @@
   // is made. Not applied at lg and above: there the banner is 560px on the
   // start edge and this button is on the end edge, so they never meet.
   @include bp-max($bp-lg) {
+    // The site-visit form's Next would end under it.
+    :global(body):has([data-keep-clear]) .button {
+      display: none;
+    }
+
     :global(body):has([data-consent-banner]) .button {
       // Sits on top of the banner's own measured height plus one float inset.
       //

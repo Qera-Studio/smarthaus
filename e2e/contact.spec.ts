@@ -131,9 +131,7 @@ test("a badly formatted number is rejected on format, not presence", async ({ pa
 
   await page.getByRole("button", { name: "Send your message" }).click();
 
-  await expect(page.locator("#phone-error")).toHaveText(
-    "Check the number. It should start with +971 or 05.",
-  );
+  await expect(page.locator("#phone-error")).toHaveText("Please enter a valid number.");
   await expect(form(page).getByLabel("Phone")).toBeFocused();
 });
 

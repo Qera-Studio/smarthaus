@@ -37,6 +37,8 @@ function visit(over: Record<string, string> = {}): FormData {
     name: "Amal Haddad",
     phone: "050 123 4567",
     community: "Palm Jumeirah",
+    unit: "Villa 24",
+    street: "Golf Place",
     date: DAY,
     time: "Morning",
     [HONEYPOT_FIELD]: "",
@@ -122,11 +124,24 @@ describe("submitVisit", () => {
     expect(text).toContain("Unit:      Villa 24Phone:");
   });
 
-  it("treats an area made only of what is stripped as missing", async () => {
-    expect(await submit({ community: "\u200F\n\u202E" })).toMatchObject({
-      status: "invalid",
-      fieldErrors: { community: ui("en").formErrors.communityMissing },
-    });
+  // Shivanshu, 2026-12-20: nobody can visit a home without its address. The
+  // browser asks first; this is what a post that never met it is told.
+  it.each([
+    ["community", "communityMissing"],
+    ["unit", "unitMissing"],
+    ["street", "streetMissing"],
+  ] as const)("refuses a visit with no %s, spaces and marks included", async (name, message) => {
+    for (const nothing of ["", "   ", "\u200F\n\u202E"]) {
+      expect(await submit({ [name]: nothing })).toMatchObject({
+        status: "invalid",
+        fieldErrors: { [name]: ui("en").formErrors[message] },
+      });
+    }
+    // Left out of the post altogether, which no form of ours does.
+    const data = visit();
+    data.delete(name);
+    expect(await submitVisit(INITIAL_STATE, data)).toMatchObject({ status: "invalid" });
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("puts every answer in the email, the day in words and as a date", async () => {
@@ -172,7 +187,7 @@ describe("submitVisit", () => {
   it("says what was left out, so a blank is never taken for a fault", async () => {
     await submit();
     const { text } = email();
-    for (const label of ["Email", "Company", "Unit", "Street", "Property", "Stage"])
+    for (const label of ["Email", "Company", "Property", "Stage"])
       expect(text).toMatch(new RegExp(`^${label}: +not given$`, "m"));
   });
 
@@ -214,7 +229,7 @@ describe("submitVisit", () => {
 
   describe("what comes back when it does not go", () => {
     it("is every answer that was given, with the fields that need another look", async () => {
-      const result = await submit({ phone: "12", street: "Golf Place", date: "2020-01-01" });
+      const result = await submit({ phone: "12", street: "Sumac Street", date: "2020-01-01" });
       expect(result).toEqual({
         status: "invalid",
         fieldErrors: {
@@ -224,7 +239,7 @@ describe("submitVisit", () => {
         values: expect.objectContaining({
           name: "Amal Haddad",
           phone: "12",
-          street: "Golf Place",
+          street: "Sumac Street",
           community: "Palm Jumeirah",
           time: "Morning",
         }),
@@ -235,8 +250,8 @@ describe("submitVisit", () => {
     it("is a failure, with the answers, when the email is refused", async () => {
       const spy = jest.spyOn(console, "error").mockImplementation(() => {});
       send.mockResolvedValue({ data: null, error: { name: "rate_limit", message: "no" } });
-      const result = await submit({ unit: "Villa 24" });
-      expect(result).toMatchObject({ status: "failed", values: { unit: "Villa 24", date: DAY } });
+      const result = await submit({ unit: "Villa 7" });
+      expect(result).toMatchObject({ status: "failed", values: { unit: "Villa 7", date: DAY } });
       expect(spy).toHaveBeenCalled();
       spy.mockRestore();
     });

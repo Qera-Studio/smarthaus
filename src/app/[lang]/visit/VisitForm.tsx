@@ -3,6 +3,7 @@
 import {
   useActionState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useTransition,
@@ -16,7 +17,7 @@ import { AREAS, EMIRATE_OUTLINES, PROPERTY_DRAWINGS } from "../../../content/vis
 import { whatsappLink } from "../../../lib/contact";
 import { HONEYPOT_FIELD, LOCALE_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
 import { trackLead, trackVisitStep } from "../../../lib/lead-events";
-import { displayPhone, formatPhone } from "../../../lib/phone";
+import { displayPhone, formatPhone, normalisePhone, UAE_PHONE } from "../../../lib/phone";
 import { usePage } from "../../../lib/use-page";
 import { checkVisit } from "../../../lib/visit-check";
 import { longDate } from "../../../lib/visit-dates";
@@ -64,6 +65,15 @@ import { Summary, type SummarySection } from "./Summary";
 
 const LAST = VISIT_STEPS.length;
 const SUGGESTED = 6;
+
+// A step that is complete opens the next one by itself: long enough after the
+// answer for a tile to be seen to turn. With the card's new height it ends
+// inside the half second in which a layout shift is put down to the visitor.
+const BEAT_MS = 200;
+const MORPH_MS = 280;
+/** How long Next is deaf after that: a finger may be on its way to it. */
+const DEAF_MS = 700;
+const CONTROL = "a, button, input, label, select, summary, textarea, [data-chat]";
 
 /** Where the visitor is: the step in hand, and the furthest one shown. */
 type Place = {
@@ -124,6 +134,47 @@ export function VisitForm({
   const card = useRef<HTMLDivElement>(null);
   // What takes the focus once the next render is on the page.
   const aim = useRef<VisitField | "heading">(undefined);
+  // The card's height as a step is left, for the next one to grow from.
+  const tall = useRef<number>(undefined);
+  // The move to come, when the last one was made, and what may stand in its
+  // way: a step come back to and not changed, or what was pressed last.
+  const soon = useRef<number>(undefined);
+  const moved = useRef(-DEAF_MS);
+  const untouched = useRef(false);
+  const pressed = useRef<Element | "Tab">(null);
+
+  // What is pressed says what a visitor is doing, where the focus does not:
+  // Safari gives a button none. Any key or press is second thoughts.
+  useEffect(() => {
+    const heard = (event: Event) => {
+      clearTimeout(soon.current);
+      pressed.current =
+        event.type === "pointerdown"
+          ? (event.target as Element)
+          : (event as KeyboardEvent).key === "Tab"
+            ? "Tab"
+            : null;
+    };
+    const types = ["pointerdown", "pointercancel", "keydown"];
+    types.forEach((type) => document.addEventListener(type, heard, true));
+    return () => {
+      clearTimeout(soon.current);
+      types.forEach((type) => document.removeEventListener(type, heard, true));
+    };
+  }, []);
+
+  // The card grows or shrinks into its next step rather than jumping to it.
+  useLayoutEffect(() => {
+    const from = tall.current;
+    tall.current = undefined;
+    if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = card.current!;
+    el.getAnimations().forEach((running) => running.cancel());
+    el.animate(
+      { height: [`${from}px`, `${el.offsetHeight}px`] },
+      { duration: MORPH_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+  });
 
   useEffect(() => {
     const target = aim.current;
@@ -150,6 +201,9 @@ export function VisitForm({
     if (state.status === "ok") trackLead("visit_form");
   }, [state]);
 
+  const slips = (names: readonly VisitField[], now: VisitValues) =>
+    checkVisit(names, now, new Date(), t.formErrors);
+
   function go(step: number, from?: number) {
     if (step > place.reached) trackVisitStep(step);
     setPlace({
@@ -158,11 +212,55 @@ export function VisitForm({
       reached: Math.max(step, place.reached),
       way: step > place.step ? "on" : "back",
     });
+    untouched.current = step <= place.reached;
     aim.current = "heading";
+    tall.current = card.current!.offsetHeight;
+  }
+
+  /**
+   * Opens the next step by itself, once this one wants for nothing (Shivanshu,
+   * 2026-12-20). Never the last, which only its button sends. Step 1 says so
+   * before its first field (WCAG 3.2.2). One that stays says what is wrong in
+   * it, and not yet what is missing.
+   */
+  function moveOn() {
+    if (place.step === LAST) return;
+    clearTimeout(soon.current);
+    soon.current = window.setTimeout(() => {
+      if (untouched.current) return;
+      const now = read(form.current!);
+      const found = Object.entries(slips(VISIT_STEPS[place.step - 1]!.fields, now));
+      if (found.length > 0) {
+        const wrong = found.filter(([name]) => now[name as VisitField].trim() !== "");
+        setErrors((old) => ({ ...old, ...Object.fromEntries(wrong) }));
+        return;
+      }
+      moved.current = performance.now();
+      setErrors({});
+      go(place.from ?? place.step + 1);
+    }, BEAT_MS);
+  }
+
+  /** A typed answer is finished once it is left for nothing else on the page. */
+  function leave({ target, relatedTarget }: React.FocusEvent<HTMLInputElement>) {
+    const at = pressed.current;
+    if (
+      // Not any focus: a press on the heading, or on <main>, gives them it.
+      (relatedTarget as Element | null)?.closest(CONTROL) ||
+      // Tab can leave the page altogether, for the browser's own bar.
+      at === "Tab" ||
+      // Another tab or app: the field still has the focus when they are back.
+      document.activeElement === target ||
+      target.closest("[hidden]") ||
+      (at !== target && at?.closest(CONTROL))
+    )
+      return;
+    moveOn();
   }
 
   /** Takes the form as it stands, and lets go of the errors on what changed. */
   function update(patch: Partial<VisitValues> = {}) {
+    untouched.current = false;
     const now = { ...read(form.current!), ...patch };
     const same = (name: VisitField) => now[name] === values[name];
     setValues(now);
@@ -195,25 +293,23 @@ export function VisitForm({
         reply = { status: "failed", values: {} };
       }
       if (reply.status === "invalid") return refuse(reply.fieldErrors);
-      if (reply.status === "ok") aim.current = "heading";
+      if (reply.status === "ok") {
+        aim.current = "heading";
+        tall.current = card.current!.offsetHeight;
+      }
       setAnswer(reply);
     });
   }
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isPending) return;
+    if (isPending || event.timeStamp - moved.current < DEAF_MS) return;
     const now = read(event.currentTarget);
     setValues(now);
     const sending = place.step === LAST && !place.from;
-    const found = checkVisit(
-      // Every step is looked over before it is sent: one can be changed and
-      // left again without its Save.
-      sending ? VISIT_FIELDS : VISIT_STEPS[place.step - 1]!.fields,
-      now,
-      new Date(),
-      t.formErrors,
-    );
+    // Every step is looked over before it is sent: one can be changed and
+    // left again without its Save.
+    const found = slips(sending ? VISIT_FIELDS : VISIT_STEPS[place.step - 1]!.fields, now);
     if (Object.keys(found).length > 0) return refuse(found);
     setErrors({});
     if (sending) send(new FormData(event.currentTarget));
@@ -290,6 +386,7 @@ export function VisitForm({
         id={name}
         name={name}
         defaultValue={start[name]}
+        onBlur={leave}
         placeholder={fields[name].placeholder}
         className={field.input}
         aria-invalid={errors[name] ? true : undefined}
@@ -312,6 +409,15 @@ export function VisitForm({
         name={name}
         value={value}
         defaultChecked={start[name] === value}
+        // The last question of its step. A press and not a key, whose arrows
+        // click too, and a press on the one chosen already as well.
+        onClick={
+          name === "automation"
+            ? ({ target }) => {
+                if (target === pressed.current) moveOn();
+              }
+            : undefined
+        }
         className={styles.radio}
       />
       {children}
@@ -333,7 +439,6 @@ export function VisitForm({
     ? []
     : areas.filter((area) => area.toLowerCase().includes(typed)).slice(0, SUGGESTED);
 
-  const open = values.stage === "Under construction" || values.stage === "Renovation";
   const step = (n: number, body: ReactNode) => {
     const { id } = VISIT_STEPS[n - 1]!;
     return (
@@ -377,6 +482,15 @@ export function VisitForm({
               if (input.name === "emirate" && areas.includes(values.community))
                 form.current!.querySelector<HTMLInputElement>("#community")!.value = "";
               update();
+              // Typed, and not pasted or filled in by the browser, which may
+              // have given an email that is still to be looked at.
+              const { data } = event.nativeEvent as InputEvent;
+              if (
+                input.name === "phone" &&
+                data?.length === 1 &&
+                UAE_PHONE.test(normalisePhone(input.value))
+              )
+                moveOn();
             }}
             // Safari moves through a group by its arrows without scrolling, so
             // a choice could be under what floats over the page's foot.
@@ -482,6 +596,7 @@ export function VisitForm({
                             // the field takes the focus; from a finger it would
                             // only bring the phone's keyboard up.
                             if (event.detail === 0) aim.current = "community";
+                            else moveOn();
                           }}
                         >
                           {area}
@@ -491,8 +606,8 @@ export function VisitForm({
                   )}
                 </div>
                 <div className={field.fields}>
-                  {text("unit", { optional: true })}
-                  {text("street", { autoComplete: "address-line1", optional: true })}
+                  {text("unit")}
+                  {text("street", { autoComplete: "address-line1" })}
                 </div>
               </>,
             )}
@@ -541,9 +656,6 @@ export function VisitForm({
                   <div className={styles.systems}>
                     {AUTOMATIONS.map((kind) => choice("automation", kind, v.automations[kind]))}
                   </div>
-                  <p className={styles.hint}>
-                    {values.stage === "" ? v.guide.unknown : open ? v.guide.open : v.guide.finished}
-                  </p>
                 </Group>
               </>,
             )}
@@ -594,7 +706,7 @@ export function VisitForm({
                   .
                 </p>
                 {state.status === "failed" && (
-                  <p className={field.fieldError} role="alert">
+                  <p className={field.formError} role="alert">
                     {state.reason === "rate-limited" ? t.form.rateLimited : t.form.failed}{" "}
                     <a
                       className={field.inlineLink}

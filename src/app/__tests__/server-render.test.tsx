@@ -72,7 +72,7 @@ describe("the site-visit page", () => {
 
   // Nobody is asked twice, and nobody is asked for more than the visit needs.
   // The phone and the email share a line that says one of them is enough.
-  it("marks every field that can be left, and neither the phone nor the email", async () => {
+  it("marks the one field that can be left, and neither the phone nor the email", async () => {
     const html = await render();
     expect(html).toContain(ui("en").visit.reachHint);
     const labels = [...html.matchAll(/<label for="(\w+)"[^>]*>(.*?)<\/label>/g)].map((m) => [
@@ -85,8 +85,8 @@ describe("the site-visit page", () => {
       community: false,
       email: false,
       organisation: true,
-      unit: true,
-      street: true,
+      unit: false,
+      street: false,
     });
   });
 

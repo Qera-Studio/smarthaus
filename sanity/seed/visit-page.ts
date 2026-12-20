@@ -20,7 +20,8 @@ export const VISIT_PAGE: VisitPage = {
     about: {
       name: "About you",
       heading: "First, how do we reach you?",
-      hint: "About a minute in total",
+      // The advice WCAG 3.2.2 asks for, before the first field.
+      hint: "The next step opens by itself",
     },
     address: {
       name: "Address",

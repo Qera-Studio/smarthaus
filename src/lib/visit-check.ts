@@ -26,6 +26,8 @@ export function checkVisit(
     ...(phone !== "" && !UAE_PHONE.test(phone) && { phone: e.phoneInvalid }),
     ...(email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && { email: e.emailInvalid }),
     ...(values.community.trim() === "" && { community: e.communityMissing }),
+    ...(values.unit.trim() === "" && { unit: e.unitMissing }),
+    ...(values.street.trim() === "" && { street: e.streetMissing }),
     ...(!canVisitOn(values.date, now) && {
       date: values.date === "" ? e.dateMissing : e.dateInvalid,
     }),

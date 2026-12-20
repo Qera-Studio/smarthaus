@@ -76,9 +76,7 @@ describe("contact schema", () => {
     input.phone = phone;
     const result = contactSchema.safeParse(input);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(
-      "Check the number. It should start with +971 or 05.",
-    );
+    expect(result.error?.issues[0]?.message).toBe("Please enter a valid number.");
   });
 
   it.each([
@@ -313,9 +311,7 @@ describe("length caps", () => {
     const spaced = "+971 54 375 5150".padEnd(32, " ");
     expect(spaced).toHaveLength(32);
     expect(issue("phone", "+971  54  375  5150            ")).toBeUndefined();
-    expect(issue("phone", `+971${"5".repeat(29)}`)).toBe(
-      "Check the number. It should start with +971 or 05.",
-    );
+    expect(issue("phone", `+971${"5".repeat(29)}`)).toBe("Please enter a valid number.");
   });
 
   it("applies the name, phone, email and message caps to the short form too", () => {

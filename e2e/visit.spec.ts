@@ -42,9 +42,15 @@ async function toAddress(page: Page, name = "Amal Haddad") {
   await next(page).click();
   await expect(heading(page, "Where is the property?")).toBeFocused();
 }
+/** What is left of an address once its area is picked: all of it is asked for. */
+async function fillHome(page: Page) {
+  await page.locator("#unit").fill("Villa 24");
+  await page.locator("#street").fill("Golf Place");
+}
 async function toProperty(page: Page, name?: string) {
   await toAddress(page, name);
   await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
+  await fillHome(page);
   await next(page).click();
   await expect(heading(page, "Tell us about the property")).toBeFocused();
 }
@@ -71,14 +77,15 @@ async function bookOne(page: Page) {
   await sound();
 
   await page.getByLabel("Name").fill(name);
+  // Its last digit is all the first step waits for.
   await page.getByLabel("Phone").pressSequentially("0501234567");
-  await expect(page.getByLabel("Phone")).toHaveValue("050 123 4567");
-  await next(page).click();
+  await expect(page.locator("#phone")).toHaveValue("050 123 4567");
 
   await expect(heading(page, "Where is the property?")).toBeInViewport();
   await sound();
   await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
   await expect(page.getByLabel("Community or area")).toHaveValue("Palm Jumeirah");
+  await fillHome(page);
   await next(page).click();
 
   await expect(heading(page, "Tell us about the property")).toBeInViewport();
@@ -104,6 +111,9 @@ async function bookOne(page: Page) {
   expect(mail.subject).toBe(`Site visit — ${name}`);
   expect(line(mail, "Day")).toContain(`(${FIRST})`);
   expect(line(mail, "Phone")).toBe("+971501234567");
+  expect(line(mail, "Community")).toBe("Palm Jumeirah");
+  expect(line(mail, "Unit")).toBe("Villa 24");
+  expect(line(mail, "Street")).toBe("Golf Place");
   expect(line(mail, "Stage")).toBe("Renovation");
 }
 
@@ -129,6 +139,7 @@ test("an email alone is enough to be answered on", async ({ page }) => {
   await page.locator("#email").fill("amal@example.com");
   await next(page).click();
   await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
+  await fillHome(page);
   for (let i = 0; i < 2; i += 1) await next(page).click();
   await pickDay(page, FIRST);
   await submit(page).click();
@@ -151,8 +162,11 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await keys.type(name);
   await keys.press("Tab");
   await keys.press("Tab");
+  // Enter on the heels of the last digit goes on once, not twice.
   await keys.type("0501234567");
   await keys.press("Enter");
+  await expect(heading(page, "Where is the property?")).toBeFocused();
+  await page.waitForTimeout(400);
   await expect(heading(page, "Where is the property?")).toBeFocused();
 
   // One stop for the emirates, at the one that is chosen.
@@ -171,6 +185,16 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await keys.press("Enter");
   await on("#community");
   await expect(page.locator("#community")).toHaveValue("Aljada");
+  await page.locator("#unit").focus();
+  await keys.type("25");
+  await keys.press("Tab");
+  await on("#street");
+  await keys.type("Tower 3");
+  // Tab out of the last field is a way past it, not an answer to it.
+  await keys.press("Tab");
+  await page.waitForTimeout(400);
+  await expect(heading(page, "Where is the property?")).toBeVisible();
+  await page.locator("#street").focus();
   await keys.press("Enter");
   await expect(heading(page, "Tell us about the property")).toBeFocused();
 
@@ -182,6 +206,12 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await keys.press("ArrowRight");
   await keys.press("ArrowRight");
   await expect(slider).toHaveAttribute("aria-valuetext", "Ready");
+  // The arrows look the choices over, and nothing goes on under them.
+  await page.locator('[name="automation"][value="Not sure yet"]').focus();
+  await keys.press("ArrowLeft");
+  await on('[name="automation"][value="Wireless"]');
+  await page.waitForTimeout(400);
+  await on('[name="automation"][value="Wireless"]');
   await next(page).focus();
   await keys.press("Space");
   await expect(heading(page, "When should we come?")).toBeFocused();
@@ -199,7 +229,9 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   const mail = await sentMail(name);
   expect(line(mail, "Emirate")).toBe("Sharjah");
   expect(line(mail, "Community")).toBe("Aljada");
+  expect(line(mail, "Street")).toBe("Tower 3");
   expect(line(mail, "Stage")).toBe("Ready");
+  expect(line(mail, "System")).toBe("Wireless");
 });
 
 // Safari's Tab goes to the one picked radio of a group and to no other. With
@@ -251,6 +283,7 @@ test.describe("with the cookie banner up", () => {
       await page.locator("#phone").fill("0501234567");
       await on.press("Enter");
       await page.locator("#community").fill("Al Barari");
+      await fillHome(page);
       for (let i = 0; i < 2; i += 1) await on.press("Enter");
       const days = card(page).locator('[name="day"]:enabled');
       await days.first().focus();
@@ -392,11 +425,13 @@ test("every choice is still made after going all the way back and on again", asy
   await toAddress(page);
   await tile(page, "emirate", "Ajman").click();
   await page.getByLabel("Community or area").fill("Al Zorah");
+  await fillHome(page);
   await next(page).click();
   await tile(page, "propertyType", "Penthouse").click();
-  await tile(page, "automation", "Wired").click();
   await card(page).getByRole("button", { name: "Being built" }).click();
-  await next(page).click();
+  // The last of the step's questions, and so the way on.
+  await tile(page, "automation", "Wired").click();
+  await expect(heading(page, "When should we come?")).toBeFocused();
   await pickDay(page, FIRST);
   const back = card(page).getByRole("button", { name: "Back", exact: true });
   for (let i = 0; i < 3; i += 1) await back.click();
@@ -499,6 +534,7 @@ for (const [path, language] of [
     await page.locator("#phone").fill("0501234567");
     await card(page).getByRole("button", { name: t.next }).click();
     await page.locator("#community").fill("Al Barari");
+    await fillHome(page);
     await card(page).getByRole("button", { name: t.next }).click();
     await page.getByRole("slider").scrollIntoViewIfNeeded();
     // The words themselves, not their buttons, which share the row equally.
@@ -536,6 +572,15 @@ for (const banner of [true, false])
     const at = await next(page).evaluate((el) => el.getBoundingClientRect().top + scrollY);
     await scrollTo(at - y);
     await expect(launcher).toBeHidden();
+    // Nor does the way back to the top, which on a phone has the same corner.
+    const ends = await next(page).evaluate((el) => {
+      const { right, top, height } = el.getBoundingClientRect();
+      const step = [0.2, 0.5, 0.8].map((part) => top + part * height);
+      return step.every((y) => el.contains(document.elementFromPoint(right - 2, y)));
+    });
+    expect(ends).toBe(true);
+    if (page.viewportSize()!.width < 1024)
+      await expect(page.getByRole("button", { name: "Back to top" })).toHaveCount(0);
     // So a press there is the form's.
     await next(page).click();
     await expect(heading(page, "When should we come?")).toBeFocused();
@@ -582,7 +627,188 @@ test("the answers are beside the card on a wide screen, and a closed row on a na
   await expect(heading(page, "Where is the property?")).toBeFocused();
 });
 
+/**
+ * Shivanshu, 2026-12-20: a step that wants for nothing opens the next one by
+ * itself. What may and may not set it off is unit tested; this is the part
+ * that is each browser's own: where it puts the focus when something is
+ * pressed, and what a finger meets when the card changes under it.
+ */
+test.describe("moving on by itself", () => {
+  const beat = (page: Page) => page.waitForTimeout(450);
+  const ADDRESS = "Where is the property?";
+  const PROPERTY = "Tell us about the property";
+  async function fillAddress(page: Page) {
+    await page.locator("#community").fill("DAMAC Hills");
+    await page.locator("#unit").fill("25");
+    await page.locator("#street").pressSequentially("Golf Place");
+    await expect(page.locator("#street")).toBeFocused();
+  }
+
+  test("the first step says so, on one line, before anything is asked", async ({ page }) => {
+    for (const path of ["/visit", "/ar/visit"]) {
+      await page.goto(path);
+      const advice = page.getByText(
+        /^(The next step opens by itself|تُفتح الخطوة التالية تلقائيًا)$/,
+      );
+      const { height } = (await advice.boundingBox())!;
+      const size = await advice.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      expect(height).toBeLessThan(size * 1.5);
+      const field = (await page.locator("#name").boundingBox())!;
+      expect((await advice.boundingBox())!.y + height).toBeLessThan(field.y);
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+
+  test("a field left for empty space is finished, and one left for a control is not", async ({
+    page,
+  }) => {
+    await open(page);
+    await toAddress(page);
+    await fillAddress(page);
+    // Safari gives a pressed button no focus, so the field is left for nothing
+    // there as well: this is the press that tells the two apart.
+    await card(page).getByText("Villa or unit number").click();
+    await beat(page);
+    await expect(heading(page, ADDRESS)).toBeVisible();
+    await page.locator("#street").focus();
+    await card(page).getByRole("button", { name: "Back", exact: true }).click();
+    await beat(page);
+    await expect(heading(page, "First, how do we reach you?")).toBeFocused();
+    await next(page).click();
+    await expect(heading(page, ADDRESS)).toBeFocused();
+
+    // Come back to and not touched: it stays put, whatever is pressed.
+    await page.locator("#street").focus();
+    await heading(page, ADDRESS).click();
+    await beat(page);
+    await expect(heading(page, ADDRESS)).toBeVisible();
+    await page.locator("#street").fill("Golf Vista");
+    await heading(page, ADDRESS).click();
+    await expect(heading(page, PROPERTY)).toBeFocused();
+  });
+
+  // The button is where it was, and the step under it is not.
+  test("a press already on its way to Next lands on nothing", async ({ page }) => {
+    await open(page);
+    await toProperty(page);
+    await tile(page, "automation", "Wireless").click();
+    await expect(heading(page, "When should we come?")).toBeVisible();
+    await submit(page).dispatchEvent("click");
+    await expect(page.locator("#date-error")).toHaveCount(0);
+    await expect(submit(page)).toBeEnabled();
+    await page.waitForTimeout(700);
+    await submit(page).click();
+    await expect(page.locator("#date-error")).toHaveText(/^Pick a day/);
+  });
+
+  test("goes back to the step the visitor was on, from an answer changed on the way", async ({
+    page,
+  }) => {
+    await open(page);
+    await toProperty(page);
+    const answers = page.getByRole("region", { name: "Your details so far" });
+    const row = answers.getByText(/^Your details \(/);
+    if (await row.isVisible()) await row.click();
+    await answers.getByRole("button", { name: "Edit Address" }).click();
+    await expect(heading(page, ADDRESS)).toBeFocused();
+    await page.locator("#street").fill("Sumac Street");
+    await heading(page, ADDRESS).click();
+    await expect(heading(page, PROPERTY)).toBeFocused();
+    await expect(answers.getByText(/Sumac Street/).first()).toBeAttached();
+  });
+});
+
+// Shivanshu, 2026-12-20: much smaller, with an asterisk, and 8px under its field.
+for (const path of ["/visit", "/ar/visit", "/contact", "/ar/contact"])
+  test(`a warning is small, marked, and reads as its words alone at ${path}`, async ({ page }) => {
+    await open(page, path);
+    const t = ui(path.startsWith("/ar") ? "ar" : "en");
+    await page.locator("main #name").fill("Amal");
+    await page.locator("main #phone").fill("12");
+    await page.locator("main #phone").press("Enter");
+    const warning = page.locator("#phone-error");
+    await expect(warning).toHaveText(t.formErrors.phoneInvalid);
+    const drawn = await warning.evaluate((el) => {
+      const own = getComputedStyle(el);
+      return {
+        size: own.fontSize,
+        above: own.paddingBlockStart,
+        mark: getComputedStyle(el, "::before").content,
+        lines: el.getBoundingClientRect().height / parseFloat(own.lineHeight),
+      };
+    });
+    expect(drawn).toMatchObject({ size: "12px", above: "8px" });
+    expect(drawn.mark).toMatch(/^"\* "/);
+    expect(drawn.lines).toBeLessThan(2);
+    // The asterisk is for the eye: a screen reader is told the words.
+    await expect(page.locator("main #phone")).toHaveAccessibleDescription(
+      new RegExp(`^${t.formErrors.phoneInvalid.replace(".", "\\.")}`),
+    );
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+  });
+
 test.describe("with motion", () => {
+  /** The card's height in every frame while it goes from one step to the next. */
+  const heights = async (page: Page, go: () => Promise<unknown>) => {
+    await page.evaluate(() => {
+      const form = document.querySelector<HTMLElement>("main form")!.parentElement!;
+      const seen: number[] = [];
+      Object.assign(window, { seen, morph: 0 });
+      new PerformanceObserver((list) => {
+        const shifts = list.getEntries() as (PerformanceEntry & {
+          value: number;
+          hadRecentInput: boolean;
+        })[];
+        for (const { value, hadRecentInput } of shifts)
+          if (!hadRecentInput) (window as unknown as { morph: number }).morph += value;
+      }).observe({ type: "layout-shift" });
+      const look = () => {
+        seen.push(form.offsetHeight);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await go();
+    await page.waitForTimeout(700);
+    return page.evaluate(() => {
+      const { seen, morph } = window as unknown as { seen: number[]; morph: number };
+      return { seen, morph };
+    });
+  };
+
+  test("the card grows into the next step, and what is under it is not flung about", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(page);
+    await page.getByLabel("Name").fill("Amal");
+    const { seen, morph } = await heights(page, async () => {
+      await page.getByLabel("Phone").pressSequentially("0501234567");
+      await expect(heading(page, "Where is the property?")).toBeFocused();
+    });
+    const [from, to] = [seen[0]!, seen.at(-1)!];
+    expect(Math.abs(to - from)).toBeGreaterThan(40);
+    const [low, high] = [Math.min(from, to), Math.max(from, to)];
+    // Some of the way there in at least one frame, and never past either end.
+    expect(seen.some((height) => height > low + 2 && height < high - 2)).toBe(true);
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(low - 1);
+    expect(Math.max(...seen)).toBeLessThanOrEqual(high + 1);
+    // The project's limit for a whole visit to a page (CLAUDE.md).
+    expect(morph).toBeLessThan(0.05);
+  });
+
+  test("and is simply its new height for a visitor who asked for less motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await page.getByLabel("Name").fill("Amal");
+    const { seen } = await heights(page, async () => {
+      await page.getByLabel("Phone").pressSequentially("0501234567");
+      await expect(heading(page, "Where is the property?")).toBeFocused();
+    });
+    expect(new Set(seen).size).toBe(2);
+  });
+
   const sliding = (page: Page) =>
     page.evaluate(
       () =>
@@ -633,6 +859,7 @@ test.describe("without JavaScript", () => {
     await page.getByLabel("Name").fill(name);
     await page.getByLabel("Phone").fill("050 123 4567");
     await page.getByLabel("Community or area").fill("Al Barari");
+    await fillHome(page);
     await tile(page, "time", "Afternoon").click();
     await page.getByLabel("Preferred date").fill(FIRST);
     await send(page);
@@ -670,10 +897,9 @@ test.describe("without JavaScript", () => {
     await tile(page, "emirate", "Fujairah").click();
     await page.getByLabel("Preferred date").fill(SECOND);
     await send(page);
-    await expect(page.locator("#phone-error")).toHaveText(
-      "Add a phone number or an email so we can confirm the visit.",
-    );
-    await expect(page.locator("#community-error")).toBeVisible();
+    await expect(page.locator("#phone-error")).toHaveText("Please enter a phone number or email.");
+    for (const name of ["community", "unit", "street"])
+      await expect(page.locator(`#${name}-error`)).toHaveText(/^Please enter the /);
     await expect(page.getByLabel("Name")).toHaveValue("Amal Haddad");
     await expect(page.locator('[name="emirate"][value="Fujairah"]')).toBeChecked();
     await expect(page.locator('input[type="date"]')).toHaveValue(SECOND);
