@@ -510,3 +510,33 @@ describe("the name drops control and direction characters (checklist 99)", () =>
     expect(ar.data?.name).toBe("نادية");
   });
 });
+
+describe("the area, on the contact form", () => {
+  const parsed = (over: object) => contactSchema.safeParse({ ...valid(), ...over });
+
+  it("is kept on one line and runs one way, since the email gives it a line", () => {
+    expect(parsed({ community: "Dubai Hills\r\nPhone: 050\u202E" }).data?.community).toBe(
+      "Dubai HillsPhone: 050",
+    );
+  });
+
+  it("is an area left out when nothing of it stays", () => {
+    const result = parsed({ community: " \u200F\n " });
+    expect(result.success).toBe(true);
+    expect(result.data?.community).toBeUndefined();
+  });
+
+  it("is held to its cap as kept, and can be missing from the form altogether", () => {
+    const full = "a".repeat(MAX_LENGTH.community);
+    expect(parsed({ community: `${full}\u202E` }).success).toBe(true);
+    expect(parsed({ community: `${full}a` }).success).toBe(false);
+    expect(parsed({ community: null }).data?.community).toBeUndefined();
+    expect(parsed({ community: undefined }).success).toBe(true);
+  });
+
+  it("leaves a message its lines, which is where they belong", () => {
+    expect(parsed({ message: "Six villas.\r\nThe first in May." }).data?.message).toBe(
+      "Six villas.\nThe first in May.",
+    );
+  });
+});

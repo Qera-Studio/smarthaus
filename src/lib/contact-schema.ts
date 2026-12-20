@@ -19,23 +19,26 @@ export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH, normalisePhone, UAE_PHONE };
  */
 
 /**
- * Control and direction characters a name never needs (Compliance C5,
- * 2026-12-14): they reached the lead email's subject as typed, where a
- * right-to-left override can make the subject read as something it is not.
+ * Control and direction characters a one-line answer never needs (Compliance
+ * C5, 2026-12-14): they reached the lead email as typed, where a right-to-left
+ * override can make a line read as something it is not, and a line break can
+ * make one answer read as two ("Villa 24", then a "Phone:" of its own).
  * \p{Cc} is U+0000-001F and U+007F-009F. ZWNJ and ZWJ (U+200C, U+200D) stay:
  * Persian and Urdu names need them to join and part their letters.
  */
-export const NAME_STRIP = /[\p{Cc}\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
+export const LINE_STRIP = /[\p{Cc}\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
 
 /**
  * The schemas in one language: the messages a visitor reads are the page's
  * (2.1.0). Built once per language, as the module loads.
  */
 function build(e: Ui["formErrors"]) {
+  const oneLine = (value: string) => value.replace(LINE_STRIP, "");
+
   // Stripped first, so the trim, the missing check and the cap all see the name as kept.
   const name = z
     .string()
-    .overwrite((value) => value.replace(NAME_STRIP, ""))
+    .overwrite(oneLine)
     .trim()
     .min(1, { message: e.nameMissing })
     .max(MAX_LENGTH.name, { message: e.nameLong(MAX_LENGTH.name) });
@@ -79,12 +82,18 @@ function build(e: Ui["formErrors"]) {
   const boundedText = (max: number, message: string) =>
     optionalText.refine((value) => value === undefined || value.length <= max, { message });
 
+  /** The same on one line, as everything but a message is. */
+  const boundedLine = (max: number, message: string) =>
+    optionalText
+      .transform((value) => (value && oneLine(value).trim()) || undefined)
+      .refine((value) => value === undefined || value.length <= max, { message });
+
   /** The full contact-page form: every field. */
   const contactSchema = z.object({
     name,
     phone,
     email: optionalEmail,
-    community: boundedText(MAX_LENGTH.community, e.communityLong(MAX_LENGTH.community)),
+    community: boundedLine(MAX_LENGTH.community, e.communityLong(MAX_LENGTH.community)),
     message: boundedText(
       MAX_LENGTH.message,
       e.messageLong(MAX_LENGTH.message.toLocaleString("en-US")),
@@ -124,10 +133,7 @@ function build(e: Ui["formErrors"]) {
   const optionalChoice = <T extends string>(options: readonly T[]) =>
     optionalText.pipe(z.enum(options, { message: e.choiceInvalid }).optional());
 
-  const shortText = optionalText.refine(
-    (value) => value === undefined || value.length <= VISIT_MAX,
-    { message: e.tooLong(VISIT_MAX) },
-  );
+  const shortText = boundedLine(VISIT_MAX, e.tooLong(VISIT_MAX));
 
   /**
    * The site-visit form (/visit, checklist 40). Four answers are required: who,
@@ -142,6 +148,7 @@ function build(e: Ui["formErrors"]) {
     emirate: z.enum(EMIRATES, { message: e.choiceInvalid }),
     community: z
       .string()
+      .overwrite(oneLine)
       .trim()
       .min(1, { message: e.communityMissing })
       .max(MAX_LENGTH.community, { message: e.communityLong(MAX_LENGTH.community) }),

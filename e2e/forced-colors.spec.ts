@@ -1,3 +1,4 @@
+import { contrast } from "./checks";
 import { test, expect, type Locator } from "./fixtures";
 
 /**
@@ -20,6 +21,18 @@ const style = (locator: Locator, property: string, pseudo?: string) =>
       getComputedStyle(el, pseudoElement ?? null).getPropertyValue(prop!),
     [property, pseudo] as const,
   );
+
+/** The ink against the first ground that is painted behind it: 4.5:1. */
+async function expectReadable(locator: Locator) {
+  const [ink, ground] = await locator.evaluate((el) => {
+    let at: Element | null = el;
+    const painted = (box: Element) => getComputedStyle(box).backgroundColor;
+    while (at && /^rgba\(.*, 0\)$|transparent/.test(painted(at))) at = at.parentElement;
+    return [getComputedStyle(el).color, painted(at ?? document.documentElement)];
+  });
+  const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  expect(contrast(channels(ink!), channels(ground!)), `${ink} on ${ground}`).toBeGreaterThan(4.5);
+}
 
 test.describe("forced colours @forced-colors", () => {
   test("the contact page's location card keeps its edge when its ground goes", async ({ page }) => {
@@ -124,4 +137,35 @@ test.describe("forced colours @forced-colors", () => {
     expect(await style(control, "border-bottom-style")).toBe("solid");
     expect(await style(control, "border-bottom-width")).toBe("1px");
   });
+
+  // Checklist 40. Every choice there is a tile told apart by its ground, which
+  // the system takes away, and the system's own ground may be black.
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`the site visit form shows which choice is made, on a ${colorScheme} ground`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/visit");
+      const card = page.locator("main form");
+      await page.getByLabel("Name").fill("Amal");
+      await page.getByLabel("Phone").fill("0501234567");
+      await card.getByRole("button", { name: "Next", exact: true }).click();
+      const tile = (value: string) => card.locator(`label:has([value="${value}"])`);
+      const [picked, other] = [tile("Dubai"), tile("Sharjah")];
+      await expect(picked.locator("input")).toBeChecked();
+      const [on, off] = [
+        rgb(await style(picked, "background-color")),
+        rgb(await style(other, "background-color")),
+      ];
+      expect(on).not.toBe(off);
+      expect(await style(other, "border-top-style")).toBe("solid");
+
+      // And every word and drawing in the card stands out from what is under it.
+      for (const el of [picked, other, card.getByRole("heading", { level: 2 })])
+        await expectReadable(el);
+      await card.getByRole("button", { name: "Palm Jumeirah" }).click();
+      await card.getByRole("button", { name: "Next", exact: true }).click();
+      for (const el of [tile("Villa"), tile("Not sure yet"), card.getByText("Renovation")])
+        await expectReadable(el);
+    });
 });

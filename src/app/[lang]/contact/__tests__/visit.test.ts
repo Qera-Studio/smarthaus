@@ -82,6 +82,30 @@ describe("submitVisit", () => {
     expect(email().subject).toBe("Site visit — Amal Haddad");
   });
 
+  // The email gives each answer a line of its own, so a break inside one would
+  // read as another answer: a second phone number to ring, say.
+  it("lets no answer write a line of its own, nor turn one round", async () => {
+    const forged = "\r\nPhone:     +971500000000\u202E";
+    await submit({
+      organisation: `Haddad${forged}`,
+      community: `Palm Jumeirah${forged}`,
+      unit: `Villa 24${forged}`,
+      street: `Golf Place${forged}`,
+    });
+    const { text } = email();
+    expect(text.match(/^Phone:/gm)).toHaveLength(1);
+    expect(text).toMatch(/^Phone: {5}\+971501234567$/m);
+    expect(text).not.toContain("\u202E");
+    expect(text).toContain("Unit:      Villa 24Phone:");
+  });
+
+  it("treats an area made only of what is stripped as missing", async () => {
+    expect(await submit({ community: "\u200F\n\u202E" })).toMatchObject({
+      status: "invalid",
+      fieldErrors: { community: ui("en").formErrors.communityMissing },
+    });
+  });
+
   it("puts every answer in the email, the day in words and as a date", async () => {
     await submit({
       organisation: "Haddad Interiors",

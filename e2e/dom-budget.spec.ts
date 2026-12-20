@@ -31,11 +31,14 @@ import { test, expect } from "./fixtures";
  * hardware, whose drawings are drawn in the page so that their parts can move,
  * which put it at 2,161.
  *
+ * 2026-12-20: the site-visit page's, at its count of 857 plus the quarter.
+ *
  * Desktop Chrome only: the markup is the same on every device.
  */
 const BUDGETS = [
   { path: "/", page: 2500, footer: 540 },
   { path: "/contact", page: 830, footer: 540 },
+  { path: "/visit", page: 1070, footer: 540 },
   { path: "/packages", page: 2000, footer: 540 },
 ];
 

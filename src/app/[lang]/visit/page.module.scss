@@ -273,8 +273,9 @@
     --columns: 3;
   }
 
-  // Turned over when it is chosen: ink under linen. The colours are kept under
-  // forced colours, which would otherwise draw every tile the same.
+  // Turned over when it is chosen: ink under linen. Under forced colours the
+  // system draws the tiles, all the same, so the chosen one takes its own
+  // colours for a choice.
   .tile,
   .day {
     position: relative;
@@ -286,7 +287,6 @@
     font-size: var(--font-size-sm);
     font-weight: $font-weight-medium;
     text-align: center;
-    forced-color-adjust: none;
     transition-property: background-color, color, border-color;
     transition-duration: var(--duration-fast);
 
@@ -299,6 +299,14 @@
       border-color: var(--color-text-primary);
       background-color: var(--color-text-primary);
       color: var(--color-text-inverse);
+
+      @media (forced-colors: active) {
+        --quiet: SelectedItemText;
+        forced-color-adjust: none;
+        border-color: SelectedItem;
+        background-color: SelectedItem;
+        color: SelectedItemText;
+      }
     }
 
     &:has(:focus-visible) {
@@ -387,9 +395,11 @@
   // from the first column's middle to the last one's. The range lies over the
   // track, its own dot's width longer at each end, so its stops are the drawn
   // ones. On a phone the row takes back the card's padding for its words.
+  // A drawing, so it keeps its colours under forced colours, and its ground.
   .slider {
     --dot: 22px;
     position: relative;
+    background-color: var(--color-bg-surface);
     forced-color-adjust: none;
 
     @include bp-max($bp-md) {
