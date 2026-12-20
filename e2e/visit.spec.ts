@@ -44,13 +44,11 @@ async function toAddress(page: Page, name = "Amal Haddad") {
 }
 /**
  * What is left of an address once its area is picked: all of it is asked for.
- * The unit by its keys, as a visitor does. Picking an area sets the form's
- * 200ms to move on by itself, a key calls that off, and fill() presses none: on
- * a busy machine the step had opened the next by itself before Next was
- * pressed, which then skipped one.
+ * Filled without a key pressed, as a browser fills it, so nothing calls off the
+ * move the area has set going: it must see the rest was empty when it was pressed.
  */
 async function fillHome(page: Page) {
-  await page.locator("#unit").pressSequentially("Villa 24");
+  await page.locator("#unit").fill("Villa 24");
   await page.locator("#street").fill("Golf Place");
 }
 async function toProperty(page: Page, name?: string) {
@@ -85,9 +83,12 @@ async function bookOne(page: Page) {
   await sound();
 
   await page.getByLabel("Name").fill(name);
-  // Its last digit is all the first step waits for.
   await page.getByLabel("Phone").pressSequentially("0501234567");
-  await expect(page.locator("#phone")).toHaveValue("050 123 4567");
+  await expect(page.getByLabel("Phone")).toHaveValue("050 123 4567");
+  // Nothing goes on while a field is empty, the optional ones included.
+  await page.waitForTimeout(450);
+  await expect(heading(page, "First, how do we reach you?")).toBeVisible();
+  await next(page).click();
 
   await expect(heading(page, "Where is the property?")).toBeInViewport();
   await sound();
@@ -120,7 +121,7 @@ async function bookOne(page: Page) {
   expect(line(mail, "Day")).toContain(`(${FIRST})`);
   expect(line(mail, "Phone")).toBe("+971501234567");
   expect(line(mail, "Community")).toBe("Palm Jumeirah");
-  expect(line(mail, "Unit")).toBe("Villa 24");
+  expect(line(mail, "Home")).toBe("Villa 24");
   expect(line(mail, "Street")).toBe("Golf Place");
   expect(line(mail, "Stage")).toBe("Renovation");
 }
@@ -170,11 +171,8 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await keys.type(name);
   await keys.press("Tab");
   await keys.press("Tab");
-  // Enter on the heels of the last digit goes on once, not twice.
   await keys.type("0501234567");
   await keys.press("Enter");
-  await expect(heading(page, "Where is the property?")).toBeFocused();
-  await page.waitForTimeout(400);
   await expect(heading(page, "Where is the property?")).toBeFocused();
 
   // One stop for the emirates, at the one that is chosen.
@@ -358,6 +356,22 @@ test.describe("with the cookie banner up", () => {
     await expect(first.locator("input")).toBeChecked();
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
+});
+
+// Shivanshu, 2026-12-20: "increase the width of that line and made it wider".
+test("the line over the button runs the card's full width", async ({ page }) => {
+  for (const path of ["/visit", "/ar/visit"]) {
+    await open(page, path);
+    await page
+      .locator("main form > [hidden]")
+      .evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+    const line = card(page).locator('p:has(a[href$="/privacy"])');
+    const [own, whole] = await line.evaluate((el) => [
+      el.getBoundingClientRect().width,
+      el.closest("form")!.getBoundingClientRect().width,
+    ]);
+    expect(own).toBeGreaterThan(whole! - 1);
+  }
 });
 
 /** WCAG 1.4.12's text spacing, the letters left joined in Arabic. */
@@ -650,7 +664,7 @@ test("the answers are beside the card on a wide screen, and a closed row on a na
     await page.locator("#email").fill("amal@example.com");
     await next(page).click();
     await page.getByLabel("Community or area").fill("DAMAC Hills");
-    await page.getByLabel("Villa or unit number").fill("25");
+    await page.getByLabel("Home number").fill("25");
     await page.getByLabel("Street or building").fill("Golf Place");
     const address = answers.getByText(/DAMAC Hills/).locator("visible=true");
     expect(await address.innerText()).toBe("25, Golf Place,\nDAMAC Hills, Dubai");
@@ -668,8 +682,8 @@ test("the answers are beside the card on a wide screen, and a closed row on a na
 });
 
 /**
- * Shivanshu, 2026-12-20: a step that wants for nothing opens the next one by
- * itself. What may and may not set it off is unit tested; this is the part
+ * Shivanshu, 2026-12-20: a step whose every field is filled in opens the next
+ * one by itself. What may and may not set it off is unit tested; this is the part
  * that is each browser's own: where it puts the focus when something is
  * pressed, and what a finger meets when the card changes under it.
  */
@@ -684,19 +698,35 @@ test.describe("moving on by itself", () => {
     await expect(page.locator("#street")).toBeFocused();
   }
 
-  test("the first step says so, on one line, before anything is asked", async ({ page }) => {
-    for (const path of ["/visit", "/ar/visit"]) {
+  /** Everything the first step asks for, the phone number last. */
+  async function fillAbout(page: Page) {
+    await page.locator("#name").fill("Amal");
+    await page.locator("#organisation").fill("Haddad Interiors");
+    await page.locator("#email").fill("amal@example.com");
+    await page.locator("#phone").pressSequentially("0501234567");
+  }
+
+  test("is said on one line, between the first heading and its fields", async ({ page }) => {
+    for (const [path, language] of [
+      ["/visit", "en"],
+      ["/ar/visit", "ar"],
+    ] as const) {
       await page.goto(path);
-      const advice = page.getByText(
-        /^(The next step opens by itself|تُفتح الخطوة التالية تلقائيًا)$/,
-      );
-      const { height } = (await advice.boundingBox())!;
+      const advice = page.getByText(ui(language).visit.opensNext);
+      const { y, height } = (await advice.boundingBox())!;
       const size = await advice.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
       expect(height).toBeLessThan(size * 1.5);
-      const field = (await page.locator("#name").boundingBox())!;
-      expect((await advice.boundingBox())!.y + height).toBeLessThan(field.y);
+      const title = (await card(page).getByRole("heading", { level: 2 }).boundingBox())!;
+      expect(y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(y + height).toBeLessThan((await page.locator("#name").boundingBox())!.y);
       await expectNoHorizontalOverflow(page);
     }
+  });
+
+  test("from the last digit, once every other field is filled in", async ({ page }) => {
+    await open(page);
+    await fillAbout(page);
+    await expect(heading(page, ADDRESS)).toBeFocused();
   });
 
   test("a field left for empty space is finished, and one left for a control is not", async ({
@@ -707,7 +737,7 @@ test.describe("moving on by itself", () => {
     await fillAddress(page);
     // Safari gives a pressed button no focus, so the field is left for nothing
     // there as well: this is the press that tells the two apart.
-    await card(page).getByText("Villa or unit number").click();
+    await card(page).getByText("Home number").click();
     await beat(page);
     await expect(heading(page, ADDRESS)).toBeVisible();
     await page.locator("#street").focus();
@@ -731,6 +761,8 @@ test.describe("moving on by itself", () => {
   test("a press already on its way to Next lands on nothing", async ({ page }) => {
     await open(page);
     await toProperty(page);
+    await tile(page, "propertyType", "Villa").click();
+    await card(page).getByRole("button", { name: "Renovation" }).click();
     await tile(page, "automation", "Wireless").click();
     await expect(heading(page, "When should we come?")).toBeVisible();
     await submit(page).dispatchEvent("click");
@@ -823,6 +855,8 @@ test.describe("with motion", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await open(page);
     await page.getByLabel("Name").fill("Amal");
+    await page.locator("#organisation").fill("Haddad Interiors");
+    await page.locator("#email").fill("amal@example.com");
     const { seen, morph } = await heights(page, async () => {
       await page.getByLabel("Phone").pressSequentially("0501234567");
       await expect(heading(page, "Where is the property?")).toBeFocused();
@@ -842,6 +876,8 @@ test.describe("with motion", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
     await page.getByLabel("Name").fill("Amal");
+    await page.locator("#organisation").fill("Haddad Interiors");
+    await page.locator("#email").fill("amal@example.com");
     const { seen } = await heights(page, async () => {
       await page.getByLabel("Phone").pressSequentially("0501234567");
       await expect(heading(page, "Where is the property?")).toBeFocused();

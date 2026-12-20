@@ -635,7 +635,9 @@ test.describe("enquiry", () => {
     await section.getByLabel("Name").fill("Emma");
     await section.getByLabel("Phone").fill("12345");
     await section.getByRole("button", { name: "Book a site visit" }).click();
-    await expect(section.getByRole("alert")).toContainText("+971");
+    await expect(section.getByRole("alert")).toContainText(
+      "Please enter a valid UAE mobile number",
+    );
   });
 
   test("names one form on the page, so its ids cannot clash", async ({ page }) => {

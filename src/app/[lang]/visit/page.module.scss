@@ -357,8 +357,8 @@
     }
   }
 
+  // The card's full width (Shivanshu, 2026-12-20, of the privacy line).
   .hint {
-    max-inline-size: 60ch;
     font-size: var(--font-size-sm);
     line-height: $line-height-normal;
     color: var(--color-text-secondary);
@@ -375,8 +375,8 @@
     }
   }
 
-  // Over the phone and the email, and nearer to them than to what is above.
-  .reach {
+  // Over the fields it is about, and nearer to them than to what is above.
+  .over {
     grid-column: 1 / -1;
     margin-block-end: -$space-4;
   }

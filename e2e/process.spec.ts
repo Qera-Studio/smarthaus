@@ -11,7 +11,8 @@ import {
 } from "./checks";
 
 /**
- * The "How a job runs" stack: six full-screen sheets, each pinned at the top of
+ * The "How a job runs" stack, under the form on /visit (Shivanshu, 2026-12-20;
+ * on the homepage until then): six full-screen sheets, each pinned at the top of
  * the screen while the next rises from the bottom edge and covers it.
  *
  * What matters is what only a browser shows: that a sheet really holds still
@@ -81,11 +82,11 @@ function sheetAt(page: Page, x: number, y: number) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
 });
 
 test("no sheet's shadow reaches the page beside the stack", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/visit");
   const clip = await page
     .locator("[data-process] > ol")
     .evaluate((el) => getComputedStyle(el).overflowX);
@@ -202,7 +203,7 @@ test("renders six sheets with their headings in order", async ({ page }) => {
   ]);
 });
 
-test("keeps the homepage to one h1 and titles the section with an h2", async ({ page }) => {
+test("keeps the page to one h1 and titles the section with an h2", async ({ page }) => {
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(
     section(page).getByRole("heading", { level: 2, name: "How a job runs" }),
@@ -323,11 +324,37 @@ test("starts where the section above ends: no overlap, and no animation on it", 
   await expect(above).toHaveCSS("animation-name", "none");
 });
 
+test("the last sheet meets the footer, with no light stripe between two darks", async ({
+  page,
+}) => {
+  const [foot, head] = await Promise.all([
+    sheets(page)
+      .last()
+      .evaluate((el) => el.getBoundingClientRect().bottom),
+    page.locator("footer").evaluate((el) => el.getBoundingClientRect().top),
+  ]);
+  expect(Math.abs(head - foot)).toBeLessThanOrEqual(1);
+});
+
+// Six screens below the form, the bar's own button is the way back to it.
+test("the bar's button brings a visitor back up to the form, their answers kept", async ({
+  page,
+}) => {
+  await expectHydrated(page);
+  await page.getByLabel("Name", { exact: true }).fill("Amal Haddad");
+  await scrollTo(page, (await naturalTops(page))[2]!);
+  await expect(page.locator("main form")).not.toBeInViewport();
+  await page.locator('[data-site-nav] a[href="/visit"]').first().click();
+  await expect(page.locator("main form")).toBeInViewport();
+  await expect(page.locator("h1")).toBeInViewport();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Amal Haddad");
+});
+
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("lays the sheets out one after another, with nothing pinned", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/visit");
     const styles = await sheets(page).evaluateAll((all) =>
       all.map((sheet) => getComputedStyle(sheet).position),
     );
@@ -356,28 +383,28 @@ test.describe("a short screen", () => {
   });
 });
 
-// The hardware was held still under the first sheet, which rose at 80% and
-// grew to fill the screen (2026-11-14). Both were removed (Shivanshu,
-// 2026-12-12): the hardware scrolls away as any section does, and the first
-// sheet rises and pins whole, as every later one does.
+// On the homepage the section before was once held still under the first sheet,
+// which rose at 80% and grew to fill the screen. Both were removed (Shivanshu,
+// 2026-12-12): the form scrolls away as any section does, and the first sheet
+// rises and pins whole, as every later one does.
 test.describe("no hold and no snap", () => {
-  const hardware = (page: Page) => page.locator('section[aria-labelledby="hardware"]');
+  const form = (page: Page) => page.locator("main form");
 
   test.beforeEach(async ({ page }) => {
     await withConsentDecided(page);
-    await page.goto("/");
+    await page.goto("/visit");
     await expectHydrated(page);
   });
 
-  test("the hardware scrolls away under the first sheet's rise", async ({ page }) => {
+  test("the form scrolls away under the first sheet's rise", async ({ page }) => {
     const { height } = page.viewportSize()!;
     const [top] = await naturalTops(page);
-    const foot = () => hardware(page).evaluate((el) => el.getBoundingClientRect().bottom);
+    const foot = () => form(page).evaluate((el) => el.getBoundingClientRect().bottom);
     await scrollTo(page, top! - height / 2);
     const before = await foot();
     await scrollTo(page, top! - height / 4);
     expect(Math.abs(before - (await foot()) - height / 4)).toBeLessThanOrEqual(1);
-    await expect(hardware(page)).toHaveCSS("position", "static");
+    await expect(form(page)).toHaveCSS("position", "static");
   });
 
   test("the first sheet rises at its full width, and nothing marks it", async ({ page }) => {

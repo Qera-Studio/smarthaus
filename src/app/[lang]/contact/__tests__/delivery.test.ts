@@ -372,7 +372,7 @@ describe("submitShortEnquiry", () => {
     ["name", "", "Add your name so we know who we're calling."],
     ["name", "   ", "Add your name so we know who we're calling."],
     ["phone", "", "Add a phone number so we can call you back."],
-    ["phone", "+44 20 7946 0000", "Please enter a valid number."],
+    ["phone", "+44 20 7946 0000", "Please enter a valid UAE mobile number."],
     ["email", "not-an-email", "Check the email address."],
   ])("refuses %s=%j with the field's own message", async (key, value, message) => {
     const result = await submitShortEnquiry(initial, shortForm({ [key]: value }));
@@ -1054,7 +1054,7 @@ describe("the visitor's language", () => {
     if (result.status !== "invalid") throw new Error("unreachable");
     expect(result.fieldErrors).toEqual({
       name: "أضف اسمك لنعرف بمن نتصل.",
-      phone: "يُرجى إدخال رقم هاتف صحيح.",
+      phone: "يُرجى إدخال رقم جوال إماراتي صحيح.",
       email: "تحقّق من عنوان البريد الإلكتروني.",
     });
     expect(send).not.toHaveBeenCalled();

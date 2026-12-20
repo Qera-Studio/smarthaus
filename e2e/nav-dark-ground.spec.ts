@@ -160,7 +160,14 @@ async function stops(page: Page) {
   );
   return Array.from({ length: Math.floor((end - 120) / STEP_PX) }, (_, i) => 120 + i * STEP_PX);
 }
-for (const path of ["/", "/packages", "/about", "/solutions/cameras", "/ar/solutions/audio"])
+for (const path of [
+  "/",
+  "/packages",
+  "/about",
+  "/visit",
+  "/solutions/cameras",
+  "/ar/solutions/audio",
+])
   test(`the bar's words and marks hold their contrast over every part of ${path}`, async ({
     page,
     isMobile,
@@ -208,7 +215,7 @@ for (const path of [
     }
   });
 
-/** Somewhere the bar lies wholly over the dark, and somewhere wholly over light. */
+/** Somewhere on /visit the bar lies wholly over the dark, and somewhere wholly over light. */
 async function places(page: Page) {
   return page.evaluate(() => {
     const top = (selector: string) =>
@@ -218,7 +225,7 @@ async function places(page: Page) {
     const barAt = innerWidth >= 1024 ? 0 : nav.top;
     return {
       dark: top("[data-process]") + innerHeight - barAt,
-      light: top('[aria-labelledby="stats"]') + 40 - barAt,
+      light: top("main form") + 40 - barAt,
     };
   });
 }
@@ -227,7 +234,7 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
   page,
   isMobile,
 }) => {
-  await open(page, "/");
+  await open(page, "/visit");
   const { dark } = await places(page);
   const menu = isMobile
     ? page.locator("[data-site-nav] button[aria-controls]")
@@ -260,7 +267,7 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
 // The ring is the real control's, which the copy would cover.
 test("turns whole under the keyboard's focus, so its ring is seen", async ({ page, isMobile }) => {
   test.skip(isMobile, "a phone has no Tab");
-  await open(page, "/");
+  await open(page, "/visit");
   await scrollTo(page, (await places(page)).dark);
   await page.locator('[data-site-nav] nav > ul > li > a[href="/packages"]').focus();
   await expect(bar(page)).toHaveAttribute("data-ground", "dark");
@@ -274,7 +281,7 @@ test("turns whole where CSS cannot follow the scroll", async ({ page, isMobile }
     const real = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
     CSS.supports = (...args: string[]) => !/scroll\(/.test(args.join()) && real(...args);
   });
-  await open(page, "/");
+  await open(page, "/visit");
   await withoutScrollTimelines(page);
   const { dark, light } = await places(page);
   for (const [y, ground] of [
@@ -296,7 +303,7 @@ test("turns whole where CSS cannot follow the scroll", async ({ page, isMobile }
 test("says nothing twice: the copy is hidden from a screen reader and takes no press", async ({
   page,
 }) => {
-  await open(page, "/");
+  await open(page, "/visit");
   await expect(copy(page)).toHaveAttribute("aria-hidden", "true");
   await expect(copy(page)).toHaveAttribute("inert", "");
   await expect(copy(page)).toHaveCSS("pointer-events", "none");
@@ -304,7 +311,7 @@ test("says nothing twice: the copy is hidden from a screen reader and takes no p
 
 // The system draws the bar there, in its own colours.
 test("draws no copy under forced colours @forced-colors", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/visit");
   await scrollTo(page, (await places(page)).dark);
   await expect(copy(page)).toBeHidden();
   await expect(copy(page)).toHaveCSS("display", "none");

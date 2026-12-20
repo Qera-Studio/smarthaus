@@ -5,10 +5,10 @@ import { Words } from "../Words";
 import styles from "./Pricing.module.scss";
 
 /**
- * The four packages, between the Process rail and the care packages.
+ * The four packages, between the care packages and the enquiry form.
  *
- * The page now reads process, then what a system costs, then what keeping it
- * running costs, then the enquiry form. Ravi wants a fixed price and James &
+ * The page reads what keeping a system running takes, then what one costs,
+ * then the enquiry form. Ravi wants a fixed price and James &
  * Emma are comparing five vendors: both need a number before they will fill in
  * a form, and until this section existed the only money on the homepage was
  * Care's two maintenance figures.
@@ -18,10 +18,10 @@ import styles from "./Pricing.module.scss";
  * themselves are PricingTiers, shared with that page; their content is the
  * pricing document in Sanity, from the package deck (2026-11-19).
  *
- * The section sits on the page's own light canvas. The dark ground is the
- * Process rail's alone: this shipped dark first and, directly under the rail,
- * the two read as one long tunnel rather than as two sections. Only the
- * Luxe card is dark now.
+ * The section sits on the page's own light canvas. It shipped dark
+ * first and, directly under the dark Process rail it then followed, the two
+ * read as one long tunnel rather than as two sections. Only the Luxe card is
+ * dark now.
  *
  * No structured data: a starting price is not an offer a crawler should
  * quote as one, since the final price follows the site visit. The unit suite
@@ -33,10 +33,6 @@ export async function Pricing() {
   return (
     // data-pricing is the stable hook for e2e: the module's class names are
     // hashed at build time. Same reason Process carries data-process.
-    //
-    // The section sits on the page's own light canvas. The dark ground belongs
-    // to the Process rail alone, and a second dark block directly below it read
-    // as one long tunnel rather than two sections.
     //
     // data-ground is not on the section: it inherits, so it would claim the
     // light ground is dark and flip the cursor everywhere. PricingTiers puts it

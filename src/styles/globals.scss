@@ -276,7 +276,9 @@ $reveal-word-wait: 400ms;
     display: none;
   }
 
-  main:has([data-studio]) {
+  main:has([data-studio]),
+  // The last sheet meets the footer, and pads its own foot for the bar.
+  main:has(> [data-process]:last-child) {
     padding-block-end: 0;
   }
 }

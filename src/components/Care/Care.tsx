@@ -3,7 +3,7 @@ import { Words } from "../Words";
 import styles from "./Care.module.scss";
 
 /**
- * The annual maintenance section, directly below the Process stack.
+ * The annual maintenance section, directly below the hardware.
  *
  * The lead-in on the left, the one scene on the homepage that names the
  * failure Premium Care is sold against, and the packages on the right under

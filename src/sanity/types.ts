@@ -132,6 +132,8 @@ export type VisitPage = {
   sending: string;
   /** The WhatsApp message pre-filled after a failed send. */
   failedMessage: string;
+  /** The six sheets under the form, "How a job runs". */
+  process: { heading: string; stepLabel: string; pages: ProcessPage[] };
 };
 
 export type HeroCard = {
@@ -205,7 +207,6 @@ export type HomePage = {
   connectivity: { heading: string; lead: string };
   /** Visit, install, maintain: exactly PROCESS_CARD_COUNT steps, in that order. */
   processCards: { heading: string; subtext: string; steps: { title: string; text: string }[] };
-  process: { heading: string; stepLabel: string; pages: ProcessPage[] };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
   enquiry: { title: string; standfirst: string };

@@ -381,7 +381,7 @@ describe("the address", () => {
     expect(alerts()).toEqual([t.formErrors.unitMissing, t.formErrors.streetMissing]);
     expect(input("unit")).toHaveFocus();
     // None of the three is called optional.
-    for (const label of ["Community or area", "Villa or unit number", "Street or building"])
+    for (const label of ["Community or area", "Home number", "Street or building"])
       expect(screen.getByLabelText(label)).toBeVisible();
   });
 });
@@ -555,7 +555,7 @@ describe("the answers beside the form", () => {
     pick("emirate", "Abu Dhabi");
     // The area was one of Dubai's own, so it goes with the emirate.
     expect(address()).toBe("25,\nDAMAC Hills, Abu Dhabi");
-    for (const label of ["Emirate", "Community or area", "Villa or unit number"])
+    for (const label of ["Emirate", "Community or area", "Home number"])
       expect(rows().flat()).not.toContain(label);
   });
 
@@ -626,8 +626,8 @@ describe("the answers beside the form", () => {
   });
 });
 
-// Shivanshu, 2026-12-20: once the last thing a step asks for is in, the next
-// one opens without a press of Next. What may not do it is Compliance's list.
+// Shivanshu, 2026-12-20: once every field of a step is filled in, the next one
+// opens without a press of Next. What may not do it is Compliance's list.
 describe("moving on by itself", () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW });
@@ -658,28 +658,88 @@ describe("moving on by itself", () => {
     fireEvent.pointerDown(radio(name, value));
     fireEvent.click(radio(name, value));
   };
+  /** Everything the first step asks for but the phone number. */
+  const fillAbout = () => {
+    type("name", "Amal");
+    type("organisation", "Haddad Interiors");
+    type("email", "amal@example.com");
+  };
+  /** The two of the third step that start with no answer. */
+  const fillProperty = async () => {
+    tap("propertyType", "Villa");
+    await press("Renovation");
+  };
   const fillAddress = () => {
     type("community", "DAMAC Hills");
     type("unit", "25");
     type("street", "Golf Place");
   };
 
-  it("is said before the first field, and nowhere else", async () => {
+  // WCAG 3.2.2: a form that moves on by itself says so before it does.
+  it("is said once, under the first step's heading and before its first field", async () => {
     mount();
-    const advice = screen.getByText("The next step opens by itself");
+    expect(screen.getByText("About a minute in total")).toBeVisible();
+    const advice = screen.getByText("Fill in each step and the next one opens.");
     expect(advice).toBeVisible();
+    expect(heading().compareDocumentPosition(advice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(advice.compareDocumentPosition(input("name"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     type("name", "Amal");
     type("phone", "0501234567");
     await press("Next");
-    expect(screen.queryByText("The next step opens by itself")).toBeNull();
+    expect(advice).not.toBeVisible();
+  });
+
+  // A browser can fill in a whole address at a stroke, a moment after a press.
+  it("reads the step as it was at the press, not as it was filled in since", async () => {
+    await toAddress();
+    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
+    type("unit", "25");
+    type("street", "Golf Place");
+    beat();
+    expect(heading()).toHaveTextContent(ADDRESS);
+    leaveFor("street");
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+  });
+
+  // Shivanshu, 2026-12-20: "we should let the user choose if they want to enter
+  // it or not". Leaving one out is said with Next, and with nothing else.
+  it.each(["organisation", "email"])(
+    "stays while the first step's %s is empty, optional as it is",
+    async (name) => {
+      mount();
+      fillAbout();
+      type(name, "");
+      lastDigit("0501234567");
+      beat();
+      expect(heading()).toHaveTextContent(ABOUT);
+      leaveFor("phone");
+      beat();
+      expect(heading()).toHaveTextContent(ABOUT);
+      expect(alerts()).toEqual([]);
+      await press("Next");
+      expect(heading()).toHaveTextContent(ADDRESS);
+    },
+  );
+
+  it.each([
+    ["property type", () => press("Renovation")],
+    ["stage", () => tap("propertyType", "Villa")],
+  ])("stays while the %s is not chosen, whatever else is", async (_missing, answer) => {
+    await toProperty();
+    await answer();
+    tap("automation", "Wired");
+    beat();
+    expect(heading()).toHaveTextContent(PROPERTY);
+    await press("Next");
+    expect(heading()).toHaveTextContent(VISIT);
   });
 
   it.each(["050 123 4567", "50 123 4567", "+971 50 123 4567"])(
     "opens the second step on the last digit of %s, a beat after it",
     (number) => {
       mount();
-      type("name", "Amal");
+      fillAbout();
       lastDigit(number.slice(0, -1));
       beat();
       expect(heading()).toHaveTextContent(ABOUT);
@@ -696,6 +756,8 @@ describe("moving on by itself", () => {
 
   it("waits for a name, and does not ask for it yet", () => {
     mount();
+    fillAbout();
+    type("name", "");
     lastDigit("0501234567");
     beat();
     expect(heading()).toHaveTextContent(ABOUT);
@@ -713,7 +775,7 @@ describe("moving on by itself", () => {
     ["filled in with nothing said of how", {}],
   ])("leaves a number that was %s to be looked at", async (_how, event) => {
     mount();
-    type("name", "Amal");
+    fillAbout();
     fireEvent.input(input("phone"), { target: { value: "0501234567" }, ...event });
     beat();
     expect(heading()).toHaveTextContent(ABOUT);
@@ -723,7 +785,7 @@ describe("moving on by itself", () => {
 
   it("stays for a mistyped email, and says so", () => {
     mount();
-    type("name", "Amal");
+    fillAbout();
     type("email", "amal@");
     lastDigit("0501234567");
     beat();
@@ -737,7 +799,7 @@ describe("moving on by itself", () => {
 
   it.each(["Tab", "Enter", "8"])("is called off by a press of %s during the beat", (key) => {
     mount();
-    type("name", "Amal");
+    fillAbout();
     lastDigit("0501234567");
     act(() => jest.advanceTimersByTime(100));
     fireEvent.keyDown(input("phone"), { key });
@@ -747,7 +809,7 @@ describe("moving on by itself", () => {
 
   it("moves once when Enter goes on during the beat", async () => {
     mount();
-    type("name", "Amal");
+    fillAbout();
     lastDigit("0501234567");
     fireEvent.keyDown(input("phone"), { key: "Enter" });
     await press("Next");
@@ -759,8 +821,8 @@ describe("moving on by itself", () => {
   it("goes on from an email that is left for empty space, or by closing a phone's keyboard", () => {
     for (const at of [document.body, null]) {
       const { unmount } = mount();
-      type("name", "Amal");
-      type("email", "amal@example.com");
+      fillAbout();
+      type("phone", "0501234567");
       leaveFor("email", at);
       expect(heading()).toHaveTextContent(ABOUT);
       beat();
@@ -864,9 +926,7 @@ describe("moving on by itself", () => {
 
   it("goes on from the third step's last question and no other, the one chosen already too", async () => {
     await toProperty();
-    tap("propertyType", "Villa");
-    beat();
-    await press("Renovation");
+    await fillProperty();
     beat();
     expect(heading()).toHaveTextContent(PROPERTY);
     tap("automation", "Not sure yet");
@@ -876,6 +936,7 @@ describe("moving on by itself", () => {
 
   it("never for an arrow or a space, which click a tile as a press does", async () => {
     await toProperty();
+    await fillProperty();
     for (const key of ["ArrowLeft", " "]) {
       fireEvent.keyDown(radio("automation", "Not sure yet"), { key });
       fireEvent.click(radio("automation", "Wireless"), { detail: 0 });
@@ -887,6 +948,7 @@ describe("moving on by itself", () => {
 
   it("starts its beat again at a second tile", async () => {
     await toProperty();
+    await fillProperty();
     tap("automation", "Wired");
     act(() => jest.advanceTimersByTime(150));
     tap("automation", "Wireless");
@@ -899,6 +961,7 @@ describe("moving on by itself", () => {
 
   it("never leaves a step come back to until something in it is changed", async () => {
     await toProperty();
+    await fillProperty();
     await press("Back");
     leaveFor("street");
     beat();
@@ -920,6 +983,7 @@ describe("moving on by itself", () => {
   it("goes back to where the visitor was, from an answer changed on the way", async () => {
     await toVisit();
     await edit("About you");
+    fillAbout();
     lastDigit("0551234567");
     beat();
     expect(heading()).toHaveTextContent(VISIT);
@@ -936,7 +1000,10 @@ describe("moving on by itself", () => {
   });
 
   // A finger already on its way to Next would press the next step's instead.
-  it("holds Next for a moment after it, and never after a press of Next", async () => {
+  it.each([
+    ["at once", 0],
+    ["a second late, on a slow phone", 1000],
+  ])("holds Next once the step is drawn, %s, and never after a press of it", async (_, late) => {
     // jsdom stamps an event with the real date; a browser, with this clock.
     const clock = jest
       .spyOn(Event.prototype, "timeStamp", "get")
@@ -946,7 +1013,10 @@ describe("moving on by itself", () => {
       await press("Back");
       await press("Next");
       expect(heading()).toHaveTextContent(PROPERTY);
+      await fillProperty();
       tap("automation", "Wired");
+      // Called as the move is made, so what it takes goes before the drawing.
+      trackVisitStep.mockImplementationOnce(() => jest.advanceTimersByTime(late));
       beat();
       expect(heading()).toHaveTextContent(VISIT);
       const button = screen.getByRole("button", { name: "Book my site visit" });
@@ -963,7 +1033,7 @@ describe("moving on by itself", () => {
 
   it("does nothing once the page is left", () => {
     const { unmount } = mount();
-    type("name", "Amal");
+    fillAbout();
     lastDigit("0501234567");
     unmount();
     beat();

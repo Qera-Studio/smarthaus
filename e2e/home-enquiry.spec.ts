@@ -82,7 +82,7 @@ test("still validates: a bad number names the field", async ({ page }) => {
 
   await section.getByRole("button", { name: "Book a site visit" }).click();
 
-  await expect(section.getByRole("alert")).toContainText("+971");
+  await expect(section.getByRole("alert")).toContainText("Please enter a valid UAE mobile number");
 });
 
 test("the homepage still has exactly one h1", async ({ page }) => {

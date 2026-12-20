@@ -196,7 +196,7 @@ test.describe("with the cookie banner up on a short screen", () => {
       await page.locator("#community").fill("Al Barari");
       await page.locator("#unit").fill("Villa 24");
       await page.locator("#street").fill("Golf Place");
-      let choices = 0;
+      const walked: string[] = [];
       for (const step of [3, 4]) {
         await on.press("Enter");
         const radios = page.locator("main form [type=radio]:enabled");
@@ -211,6 +211,7 @@ test.describe("with the cookie banner up on a short screen", () => {
         for (const name of groups) {
           const group = page.locator(`main form [name="${name}"]:enabled`);
           await group.first().focus();
+          walked.push(name);
           for (let i = await group.count(); i > 0; i -= 1) {
             const where = `step ${step}, ${name}, ${i} from the end`;
             await expect
@@ -222,12 +223,13 @@ test.describe("with the cookie banner up on a short screen", () => {
                 { message: where },
               )
               .toBeGreaterThan(0);
-            choices += 1;
             await page.keyboard.press("ArrowRight");
           }
         }
       }
-      expect(choices, "choices looked at").toBeGreaterThan(20);
+      // By name, not by how many: the days left in a month are fewer each day,
+      // and a count of them failed on the 21st. The stage is a slider.
+      expect(walked).toEqual(["propertyType", "automation", "day", "time"]);
     });
 
   // The walks above hit-test, and a press goes through a banner that stands

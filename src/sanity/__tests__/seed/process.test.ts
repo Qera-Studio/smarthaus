@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { HOME_PAGE } from "../../../../sanity/seed/home-page";
-import { IMAGES_PER_LAYOUT } from "../../schema/home-page";
+import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
+import { IMAGES_PER_LAYOUT } from "../../schema/visit-page";
 import { SLOT_SIZES } from "../../../components/Process/ProcessPage";
 
-import ARABIC_HOME from "../../../../sanity/seed/ar/homePage.json";
+import ARABIC_HOME from "../../../../sanity/seed/ar/visitPage.json";
 
-const PROCESS_PAGES = HOME_PAGE.process.pages;
+const PROCESS_PAGES = VISIT_PAGE.process.pages;
 
 /**
  * The process rail's content is data, and the component reads its images

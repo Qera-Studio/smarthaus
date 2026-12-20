@@ -177,6 +177,8 @@ export function VisitForm({
   });
 
   useEffect(() => {
+    // The step that opened by itself is drawn: Next is held from here.
+    if (moved.current === Infinity) moved.current = performance.now();
     const target = aim.current;
     aim.current = undefined;
     if (!target) return;
@@ -218,24 +220,25 @@ export function VisitForm({
   }
 
   /**
-   * Opens the next step by itself, once this one wants for nothing (Shivanshu,
-   * 2026-12-20). Never the last, which only its button sends. Step 1 says so
-   * before its first field (WCAG 3.2.2). One that stays says what is wrong in
-   * it, and not yet what is missing.
+   * Opens the next step by itself, once every field of this one is filled in,
+   * the optional ones too: whether to leave one out is the visitor's to say,
+   * with Next (Shivanshu, 2026-12-20). Never the last, which only its button
+   * sends. One that stays says what is wrong in it, and not what is missing.
+   * The answers are read as they are now, not once the beat is over: what a
+   * browser fills in meanwhile is still to be looked at.
    */
   function moveOn() {
     if (place.step === LAST) return;
+    const now = read(form.current!);
     clearTimeout(soon.current);
     soon.current = window.setTimeout(() => {
       if (untouched.current) return;
-      const now = read(form.current!);
-      const found = Object.entries(slips(VISIT_STEPS[place.step - 1]!.fields, now));
-      if (found.length > 0) {
-        const wrong = found.filter(([name]) => now[name as VisitField].trim() !== "");
-        setErrors((old) => ({ ...old, ...Object.fromEntries(wrong) }));
-        return;
-      }
-      moved.current = performance.now();
+      const { fields: names } = VISIT_STEPS[place.step - 1]!;
+      const filled = names.filter((name) => now[name].trim() !== "");
+      const wrong = slips(filled, now);
+      setErrors((old) => ({ ...old, ...wrong }));
+      if (filled.length < names.length || Object.keys(wrong).length > 0) return;
+      moved.current = Infinity;
       setErrors({});
       go(place.from ?? place.step + 1);
     }, BEAT_MS);
@@ -521,10 +524,14 @@ export function VisitForm({
             {step(
               1,
               <div className={field.fields}>
+                {/* Nothing opens without JavaScript: every step is there. */}
+                <p className={`${styles.hint} ${styles.over}`} data-js="">
+                  {v.opensNext}
+                </p>
                 {text("name", { autoComplete: "name", maxLength: MAX_LENGTH.name })}
                 {text("organisation", { autoComplete: "organization", optional: true })}
                 {/* Before the two it is about, neither of them marked. */}
-                <p id="visit-reach" className={`${styles.hint} ${styles.reach}`}>
+                <p id="visit-reach" className={`${styles.hint} ${styles.over}`}>
                   {v.reachHint}
                 </p>
                 {text("phone", {

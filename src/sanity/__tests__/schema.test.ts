@@ -3,13 +3,8 @@
  */
 import { faqDataRule, faqRule } from "../schema/faq";
 import { FAQ_DATA_BUDGET } from "../../lib/faq-data";
-import {
-  HARDWARE_ICONS,
-  HERO_LEDE_WORDS,
-  HERO_TITLE_WORDS,
-  IMAGES_PER_LAYOUT,
-  processRule,
-} from "../schema/home-page";
+import { HARDWARE_ICONS, HERO_LEDE_WORDS, HERO_TITLE_WORDS } from "../schema/home-page";
+import { IMAGES_PER_LAYOUT, processRule } from "../schema/visit-page";
 import { ANCHOR_ID, anchor, hasPlaceholder, legalRule } from "../schema/legal";
 import { ABOUT_ICONS, faqPage, pricingPage } from "../schema/pages";
 import {

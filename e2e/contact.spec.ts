@@ -131,7 +131,7 @@ test("a badly formatted number is rejected on format, not presence", async ({ pa
 
   await page.getByRole("button", { name: "Send your message" }).click();
 
-  await expect(page.locator("#phone-error")).toHaveText("Please enter a valid number.");
+  await expect(page.locator("#phone-error")).toHaveText("Please enter a valid UAE mobile number.");
   await expect(form(page).getByLabel("Phone")).toBeFocused();
 });
 

@@ -249,7 +249,7 @@ function detailLines(data: Enquiry, locale: Locale): string[] {
     "",
     line("Emirate", data.emirate),
     line("Community", data.community),
-    line("Unit", data.unit),
+    line("Home", data.unit),
     line("Street", data.street),
     "",
     line("Property", data.propertyType),

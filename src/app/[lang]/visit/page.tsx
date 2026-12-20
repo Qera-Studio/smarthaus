@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Process } from "../../../components/Process";
 import { JsonLd, pageGraph } from "../../../components/Schema";
 import { ui } from "../../../content/ui";
 import { pageMetadata, seoInput } from "../../../lib/metadata";
@@ -18,7 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Where a site visit is asked for (checklist 40). Every "Book a site visit"
  * button leads here; /contact is for everything else. Its head is the contact
- * page's, so the two pages start alike.
+ * page's, so the two pages start alike. Under the form, what happens from the
+ * visit on: the Process sheets (Shivanshu, 2026-12-20, from the homepage).
  */
 export default async function SiteVisitPage() {
   const [page, { form }, { contact: details }, { form: consent }, locale] = await Promise.all([
@@ -50,6 +52,7 @@ export default async function SiteVisitPage() {
           whatsapp={details.whatsapp}
         />
       </div>
+      <Process />
     </>
   );
 }

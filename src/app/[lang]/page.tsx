@@ -5,7 +5,6 @@ import { Hardware } from "../../components/Hardware";
 import { HomeHero } from "../../components/HomeHero";
 import { HomeEnquiry } from "../../components/HomeEnquiry";
 import { Pricing } from "../../components/Pricing";
-import { Process } from "../../components/Process";
 import { ProcessCards } from "../../components/ProcessCards";
 import { Stats } from "../../components/Stats";
 import { JsonLd, pageGraph } from "../../components/Schema";
@@ -39,17 +38,16 @@ export default async function Home() {
       {meta.index ? <JsonLd data={pageGraph(meta, updatedAt)} /> : null}
       <HomeHero />
       {/* What Smarthaus has done, and the standards it connects (under the
-          figures: Shivanshu, 2026-11-16); what the house is made of; how it
-          gets installed; then keeping it running, and the levels (the figures
-          above the hardware: Shivanshu, 2026-11-14). The hardware and the
-          Process stack are two sections side by side: Process no longer holds
-          the hardware still under its first sheet (Shivanshu, 2026-12-12). */}
+          figures: Shivanshu, 2026-11-16); how a job goes; what the house is made
+          of; then keeping it running, and the levels (the figures above the
+          hardware: Shivanshu, 2026-11-14). The Process sheets stood between
+          the hardware and the care until they moved to /visit (Shivanshu,
+          2026-12-20). */}
       <Stats />
       <Connectivity />
       {/* Visit, install, maintain (Shivanshu, 2026-12-20). */}
       <ProcessCards />
       <Hardware />
-      <Process />
       <Care />
       <Pricing />
       <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />

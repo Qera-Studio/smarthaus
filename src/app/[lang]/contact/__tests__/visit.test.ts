@@ -121,7 +121,7 @@ describe("submitVisit", () => {
     expect(text.match(/^Phone:/gm)).toHaveLength(1);
     expect(text).toMatch(/^Phone: {5}\+971501234567$/m);
     expect(text).not.toContain("\u202E");
-    expect(text).toContain("Unit:      Villa 24Phone:");
+    expect(text).toMatch(/^Home: {6}Villa 24Phone:/m);
   });
 
   // Shivanshu, 2026-12-20: nobody can visit a home without its address. The
@@ -166,7 +166,7 @@ describe("submitVisit", () => {
         "Company: Haddad Interiors",
         "Emirate: Dubai",
         "Community: Palm Jumeirah",
-        "Unit: Villa 24",
+        "Home: Villa 24",
         "Street: Golf Place",
         "Property: Villa",
         "Stage: Renovation",

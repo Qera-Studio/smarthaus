@@ -46,7 +46,7 @@ describe("the process cards' fields", () => {
   const steps = field(process, "steps");
   const step = steps.of![0] as SchemaField;
 
-  it("sits between the standards and the sheets, in a tab of its own", () => {
+  it("sits after the standards, in a tab of its own", () => {
     const names = homePage.fields!.map((f) => f.name);
     expect(names.indexOf("processCards")).toBe(names.indexOf("connectivity") + 1);
     expect(process.group).toBe("processCards");
