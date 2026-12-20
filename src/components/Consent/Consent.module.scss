@@ -80,11 +80,12 @@
     //
     // Making the card a flex column gives .inner a definite share to resolve
     // against, so the min-block-size: 0 chain down to .rows works and only the
-    // copy scrolls. The card must NOT scroll itself, or both scroll and the
-    // inner one is unreachable.
+    // copy scrolls. The card must NOT scroll while .rows can, or both scroll and
+    // the inner one is unreachable. It does only where the banner itself is
+    // taller than the cap, at 400% zoom, which cut its answers off.
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: hidden auto;
 
     background-color: var(--consent-bg);
     color: var(--consent-ink);
@@ -177,6 +178,20 @@
       transition-property: opacity, visibility;
       transition-duration: var(--duration-fast), 0s;
       transition-delay: 0s, var(--duration-fast);
+    }
+  }
+
+  // And while the keyboard is in the page, on a short screen: the banner covers
+  // most of it, and no control can be scrolled clear (WCAG 2.4.11). Seen and
+  // pressed through rather than hidden, so Tab still comes to it, which brings
+  // it back. :where() keeps it inside the 0,3,0 cap. The radio is named because
+  // WebKit does not call one its arrow keys have just moved to :focus-visible.
+  @media not all and (min-height: $bp-short) {
+    :global(:where(body:has(:focus-visible, [type="radio"]:focus)))
+      .consent:not(:focus-within, [data-standalone]) {
+      opacity: 0;
+      pointer-events: none;
+      transition-duration: var(--duration-fast);
     }
   }
 

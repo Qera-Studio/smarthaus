@@ -294,6 +294,35 @@ test.describe("with the cookie banner up", () => {
     });
   }
 
+  // On a short screen the banner covers most of the card and stands aside for
+  // the keyboard (checklist 190). WebKit does not call a radio its arrows have
+  // just moved to :focus-visible, and the banner came back over the choice.
+  // Its pointer-events, not its opacity, which fades and reads 0 at first.
+  test("the banner stays aside at every choice the arrows come to", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 360 });
+    await open(page);
+    await bannerHere(page);
+    const banner = page.locator("[data-consent-banner]");
+    const on = card(page).locator("[data-keep-clear] [type=submit]");
+    await page.locator("#name").fill("Amal Haddad");
+    await page.locator("#phone").fill("0501234567");
+    await on.press("Enter");
+    for (const name of ["emirate", "propertyType", "automation", "day"]) {
+      if (name === "propertyType") await page.locator("#community").fill("Al Barari");
+      if (name === "propertyType" || name === "day") await on.press("Enter");
+      const group = card(page).locator(`[name="${name}"]:enabled`);
+      await group.first().focus();
+      for (let i = await group.count(); i > 1; i -= 1) {
+        await page.keyboard.press("ArrowRight");
+        await expect(banner, `${name}, ${i} from the end`).toHaveCSS("pointer-events", "none");
+        await expect.poll(() => inSight(page), `${name}, ${i} from the end`).toBeGreaterThan(0);
+      }
+    }
+    // And it is still there to be answered: its own buttons bring it back.
+    await banner.getByRole("button").last().focus();
+    await expect(banner).toHaveCSS("opacity", "1");
+  });
+
   test("a tap on a choice leaves the page where it is", async ({ page, isMobile }) => {
     test.skip(!isMobile, "a finger");
     await open(page);

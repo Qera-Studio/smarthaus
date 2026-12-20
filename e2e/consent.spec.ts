@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./fixtures";
 import {
   bannerHere as waitForBanner,
   expectAccessible,
+  expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
 } from "./checks";
@@ -417,6 +418,30 @@ test.describe("the choice", () => {
     await page.goto("/");
     await waitForBanner(page);
   });
+
+  // The open phone menu hides the banner, so an Escape there is the menu's.
+  // Both orders: whichever came first is the one that hears the key first.
+  for (const first of ["banner", "menu"] as const)
+    test(`Escape in the phone menu leaves the banner, the ${first} having come first`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "the phone menu is below lg");
+      await page.goto("/contact");
+      await expectHydrated(page);
+      if (first === "banner") await waitForBanner(page);
+      await page.getByRole("button", { name: "Open menu" }).click();
+      const banner = page.locator("[data-consent-banner]");
+      await expect(page.locator("[data-consent-banner]:not([inert])")).toHaveCount(1, {
+        timeout: 15_000,
+      });
+      await expect(banner).toBeHidden();
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+      await expect(banner).toBeVisible();
+      expect(await readCookie(page)).toBeNull();
+    });
 });
 
 test.describe("the preferences panel", () => {

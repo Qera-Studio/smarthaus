@@ -36,6 +36,14 @@
       var(--nav-float-inset) * 3 + var(--nav-bar-block-size) + var(--scroll-top-block-size) +
         var(--chat-launcher-block-size) + #{$space-2}
     );
+    // Nothing keeps clear of the banner on a short screen, which has no room to:
+    // it stands aside for the keyboard there instead (Consent.module.scss).
+    --consent-block-size: 0px;
+
+    @media (min-height: $bp-short) {
+      --consent-block-size: var(--consent-card-block-size);
+    }
+
     scroll-padding-block-start: var(--room-start);
     scroll-padding-block-end: calc(var(--room-end) + var(--consent-block-size, 0px));
 

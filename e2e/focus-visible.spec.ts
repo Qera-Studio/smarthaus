@@ -17,8 +17,10 @@ import { bannerHere, expectHydrated, withConsentDecided } from "./checks";
 
 async function focusReport(page: Page) {
   return page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el || el === document.body) return "end" as const;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || active === document.body) return "end" as const;
+    // A native radio is drawn as the tile round it, which is what is looked for.
+    const el = (active.matches("[type=radio]") && active.closest("label")) || active;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return null;
     const inset = 2;
@@ -145,5 +147,152 @@ test.describe("the comparison table's heading row", () => {
       if (stuck) expect(top, `at ${height}px tall`).toBe(0);
       else expect(top, `at ${height}px tall`).toBeLessThan(-400);
     }
+  });
+});
+
+// With the cookie banner up a short screen has nothing left to scroll a control
+// into: the banner took all but a strip of it, and pushed back-to-top and the
+// chat off its head, still focusable (checklist 190). So there it stands aside
+// while the keyboard is in the page. 320 by 256 is a desktop at 400% zoom, 640
+// by 360 at 200%, 844 by 331 a phone on its side with its browser's bar.
+test.describe("with the cookie banner up on a short screen", () => {
+  test.skip(({ isMobile }) => isMobile, "sets its own screens, once");
+
+  for (const route of ["/packages", "/contact", "/ar/contact", "/visit"])
+    for (const [width, height] of [
+      [320, 256],
+      [640, 360],
+      [844, 331],
+      [911, 420],
+      [1280, 480],
+    ] as const)
+      test(`no stop on ${route} is hidden at ${width} by ${height}, either way`, async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize({ width, height });
+        for (const key of ["Tab", "Shift+Tab"] as const) {
+          await page.goto(route);
+          await expectHydrated(page);
+          await bannerHere(page);
+          const { checked, problems } = await walk(page, key);
+          expect(problems, key).toEqual([]);
+          expect(checked, `${key} stops checked`).toBeGreaterThan(30);
+        }
+      });
+
+  for (const route of ["/visit", "/ar/visit"])
+    test(`every choice on the form at ${route} can be seen with the arrow keys`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 256 });
+      await page.goto(route);
+      await expectHydrated(page);
+      await bannerHere(page);
+      const on = page.locator("main form [data-keep-clear] [type=submit]");
+      await page.locator("#name").fill("Amal Haddad");
+      await page.locator("#phone").fill("0501234567");
+      await on.press("Enter");
+      await page.locator("#community").fill("Al Barari");
+      let choices = 0;
+      for (const step of [3, 4]) {
+        await on.press("Enter");
+        const radios = page.locator("main form [type=radio]:enabled");
+        const groups = await radios.evaluateAll((all) => [
+          ...new Set(
+            (all as HTMLInputElement[])
+              .filter((radio) => radio.closest("label")!.checkVisibility())
+              .map((radio) => radio.name),
+          ),
+        ]);
+        expect(groups.length, `groups in step ${step}`).toBeGreaterThan(0);
+        for (const name of groups) {
+          const group = page.locator(`main form [name="${name}"]:enabled`);
+          await group.first().focus();
+          for (let i = await group.count(); i > 0; i -= 1) {
+            const where = `step ${step}, ${name}, ${i} from the end`;
+            await expect
+              .poll(
+                async () => {
+                  const report = await focusReport(page);
+                  return report && report !== "end" ? report.visible : 0;
+                },
+                { message: where },
+              )
+              .toBeGreaterThan(0);
+            choices += 1;
+            await page.keyboard.press("ArrowRight");
+          }
+        }
+      }
+      expect(choices, "choices looked at").toBeGreaterThan(20);
+    });
+
+  // The walks above hit-test, and a press goes through a banner that stands
+  // aside. This is that it cannot be seen either, and that it is not gone.
+  test("the banner stands aside for the page's controls and comes back for its own", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 360 });
+    await page.goto("/contact");
+    await expectHydrated(page);
+    await bannerHere(page);
+    const banner = page.locator("[data-consent-banner]");
+    await expect(banner).toHaveCSS("opacity", "1");
+
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(page.locator("body > :not([data-consent-banner]) :focus")).toHaveCount(1);
+    await expect(banner).toHaveCSS("opacity", "0");
+
+    // An Escape meant for the page is not an answer to a question unseen.
+    await page.keyboard.press("Escape");
+    await expect(banner).toHaveCSS("opacity", "0");
+
+    // Its own buttons are still the page's last stops, and bring it back.
+    const last = banner.getByRole("button").last();
+    for (let i = 0; i < 100 && !(await last.evaluate((el) => el.matches(":focus"))); i += 1)
+      await page.keyboard.press("Tab");
+    await expect(last).toBeFocused();
+    await expect(banner).toHaveCSS("opacity", "1");
+
+    // A press on the page is not the keyboard, so it stays for a mouse.
+    await page.mouse.click(4, 4);
+    await expect(banner).toHaveCSS("opacity", "1");
+    await banner.getByRole("button", { name: "Decline" }).click();
+    await expect(banner).toHaveCount(0);
+  });
+
+  test("with room for both, the banner stays where it is", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 512 });
+    await page.goto("/contact");
+    await expectHydrated(page);
+    await bannerHere(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(600);
+    await expect(page.locator("[data-consent-banner]")).toHaveCSS("opacity", "1");
+  });
+
+  // The card is capped at the screen, and what did not fit was cut off with no
+  // way to it but the Tab key: at 400% zoom that was every answer.
+  test("a mouse can reach every answer, however little of the banner fits", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.goto("/contact");
+    await expectHydrated(page);
+    await bannerHere(page);
+    const decline = page.locator("[data-consent-banner]").getByRole("button", { name: "Decline" });
+    const card = (await page.locator("[data-consent-banner]").boundingBox())!;
+    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+    await page.mouse.wheel(0, 400);
+    await expect
+      .poll(async () => {
+        const box = (await decline.boundingBox())!;
+        return box.y + box.height <= card.y + card.height;
+      })
+      .toBe(true);
+    const box = (await decline.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator("[data-consent-banner]")).toHaveCount(0);
   });
 });
