@@ -74,7 +74,7 @@ describe("AnnouncementBar.module.scss", () => {
     });
 
     // Wrapped, a phone number split in two on a narrow Arabic phone and the
-    // bar outgrew the height the hero subtracts (checklist 53).
+    // bar outgrew the height the hero subtracts (checklist 178).
     test("keeps each item on one line", () => {
       expect(rule(".item")).toMatch(/white-space:\s*nowrap/);
     });
