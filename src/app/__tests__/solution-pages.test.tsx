@@ -174,7 +174,14 @@ describe("/solutions/[slug]", () => {
     });
   });
 
-  it("names the service the page offers in its own heading and lede, from the business, in Dubai", async () => {
+  it("offers a solution that is not security work across the UAE", async () => {
+    const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params("lighting"))));
+    expect(graph!["@graph"].find((node) => node["@type"] === "Service")).toMatchObject({
+      areaServed: { "@type": "Country", name: "United Arab Emirates" },
+    });
+  });
+
+  it("names the service the page offers in its own heading and lede, from the business, in Dubai for security work", async () => {
     const html = await renderMarkup(await SolutionRoute(params("cameras")));
     const [graph] = jsonLd(html);
     const [page, service] = graph!["@graph"];

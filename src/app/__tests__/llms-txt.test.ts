@@ -151,8 +151,24 @@ describe("llms.txt: the facts block (checklist 94)", () => {
     );
   });
 
-  it("states the area and the hours from the site settings, as the footer shows them", () => {
-    expect(facts()).toContain(`\n- Area: ${SITE_SETTINGS.contact.locality}\n`);
+  it("states the area in the FAQ's whole answer, so the two cannot disagree", () => {
+    const entry = FAQ_PAGE.categories
+      .flatMap((c) => c.entries)
+      .find((e) => e.id === "where-you-work")!;
+    expect(facts()).toContain(`\n- Area: ${entry.answer[0]}\n`);
+  });
+
+  it("follows the area changed in the Studio, what comes after the first sentence included", async () => {
+    const answer = "Across the UAE. Outside Dubai, we confirm what we can install before we visit.";
+    const changed = await buildWith("faqPage", (doc: FaqPage) => {
+      const entries = doc.categories.flatMap((c) => c.entries);
+      entries.find((e) => e.id === "where-you-work")!.answer = [answer];
+      return doc;
+    });
+    expect(changed).toContain(`\n- Area: ${answer}\n`);
+  });
+
+  it("states the hours from the site settings, as the footer shows them", () => {
     expect(facts()).toContain(`\n- Hours: ${formatHours(SITE_SETTINGS.contact.hours)}\n`);
     expect(facts()).toContain("- Hours: Monday to Saturday, 9am to 6pm\n");
   });
@@ -215,6 +231,12 @@ describe("faqSentence", () => {
     expect(faqSentence(faq(["No. It is Maple's, since 2019. Same team."]), "wanted", 1)).toBe(
       "It is Maple's, since 2019.",
     );
+  });
+
+  it("takes the whole first paragraph when no sentence is asked for", () => {
+    expect(faqSentence(faq(["One. Two.", "Three."]), "wanted")).toBe("One. Two.");
+    expect(() => faqSentence(faq([]), "wanted")).toThrow('"wanted"');
+    expect(() => faqSentence(faq(["One."]), "missing")).toThrow('"missing"');
   });
 
   it("reads only the first paragraph", () => {
