@@ -74,7 +74,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
     seo: {
       title: "Cameras and CCTV for Dubai homes",
       description:
-        "Home cameras planned at a site visit, recorded on equipment inside your house, and quiet until something matters. Installed under a SIRA licence.",
+        "Home cameras planned at a site visit, recorded on equipment inside your house, quiet until something matters. Installed in Dubai under a SIRA licence.",
       index: true,
     },
     title: "Cameras & CCTV",
@@ -128,7 +128,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         {
           icon: "shield-check",
           title: "SIRA licensed",
-          text: "Installed under our SIRA security licence.",
+          text: "Installed in Dubai under our SIRA licence.",
         },
       ],
       image: {
@@ -625,7 +625,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
     seo: {
       title: "Smart locks for Dubai homes",
       description:
-        "Smart locks opened by code, fingerprint or phone, with a record of every entry. Fitted to your doors and installed under our SIRA security licence.",
+        "Smart locks opened by code, fingerprint or phone, with a record of every entry. Fitted to your doors in Dubai under our SIRA security licence.",
       index: true,
     },
     title: "Smart locks",
@@ -671,7 +671,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         {
           icon: "shield-check",
           title: "SIRA licensed",
-          text: "Installed under our SIRA security licence.",
+          text: "Installed in Dubai under our SIRA licence.",
         },
       ],
       image: {
