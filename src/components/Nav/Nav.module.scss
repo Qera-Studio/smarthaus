@@ -64,11 +64,11 @@
 
   // The two widths below in Arabic, set in Readex Pro: the link row is
   // narrower and the button wider (measured on /ar at 1440px, macOS Chrome,
-  // 2026-12-05). Without these the capsule took the English sizes until the
+  // 2026-12-20). Without these the capsule took the English sizes until the
   // script measured, and moved on first paint.
   .nav:dir(rtl) {
     --nav-links-row: 182px;
-    --nav-cta-width: 139px;
+    --nav-cta-width: 137px;
   }
 
   .nav {
