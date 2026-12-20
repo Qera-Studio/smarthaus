@@ -56,9 +56,10 @@ describe("the connectivity fields in the Studio", () => {
     ]);
   });
 
-  it("sit after the figures and before the process, as the page draws them", () => {
+  it("sit after the figures and before the process cards, as the page draws them", () => {
     const names = fields.map((f) => f.name);
     expect(names.indexOf("connectivity")).toBe(names.indexOf("stats") + 1);
-    expect(names.indexOf("process")).toBe(names.indexOf("connectivity") + 1);
+    expect(names.indexOf("processCards")).toBe(names.indexOf("connectivity") + 1);
+    expect(names.indexOf("process")).toBe(names.indexOf("processCards") + 1);
   });
 });

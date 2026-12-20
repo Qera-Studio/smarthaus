@@ -98,6 +98,9 @@
     flex: 0 0 100%;
     scroll-snap-align: center;
     text-align: center;
+    // One line, always: wrapped, a number split in two and the bar outgrew
+    // the height the hero subtracts. The sizes below make the room for it.
+    white-space: nowrap;
   }
 
   .link {
@@ -121,7 +124,9 @@
   .arrow {
     display: grid;
     place-items: center;
-    inline-size: var(--size-touch-target);
+    // Narrower than a full touch target, for the line between the two: on a
+    // 360px phone the longest is 197px of the 209px they leave it.
+    inline-size: 2.25rem;
     block-size: var(--size-touch-target);
     border: 0;
     background: none;
@@ -132,6 +137,17 @@
     }
 
     @include focus-ring(var(--brown-100), -2px);
+  }
+
+  // The narrowest phones, and a desktop at 400%: the same line at 12px.
+  @media (max-width: 22rem) {
+    .item {
+      font-size: 0.75rem;
+    }
+
+    .arrow {
+      inline-size: 2rem;
+    }
   }
 
   // The row from md in English, from lg in Arabic. Arabic's three lines run

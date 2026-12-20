@@ -65,10 +65,26 @@ describe("AnnouncementBar.module.scss", () => {
       expect(item).toMatch(/scroll-snap-align:\s*center/);
     });
 
-    test("the arrows are full touch targets", () => {
+    // 36px wide and 44px tall since 2026-12-20: the line between them needed
+    // the 16px, and 24px is the AA minimum (2.5.8).
+    test("the arrows are a touch target, narrowed for the line between them", () => {
       const arrow = rule(".arrow");
-      expect(arrow).toMatch(/inline-size:\s*var\(--size-touch-target\)/);
+      expect(arrow).toMatch(/inline-size:\s*2\.25rem/);
       expect(arrow).toMatch(/block-size:\s*var\(--size-touch-target\)/);
+    });
+
+    // Wrapped, a phone number split in two on a narrow Arabic phone and the
+    // bar outgrew the height the hero subtracts (checklist 53).
+    test("keeps each item on one line", () => {
+      expect(rule(".item")).toMatch(/white-space:\s*nowrap/);
+    });
+
+    test("on the narrowest phones sets that line at 12px, the arrows still over 24px", () => {
+      const at = css.indexOf("@media (max-width: 22rem)");
+      expect(at).toBeGreaterThan(-1);
+      const narrow = css.slice(at, css.indexOf("@media", at + 1));
+      expect(narrow).toMatch(/\.item\s*\{\s*font-size:\s*0\.75rem/);
+      expect(narrow).toMatch(/\.arrow\s*\{\s*inline-size:\s*2rem/);
     });
   });
 

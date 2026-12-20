@@ -24,7 +24,7 @@ import styles from "./Pricing.module.scss";
  * Luxe card is dark now.
  *
  * No structured data: a starting price is not an offer a crawler should
- * quote as one, since the final price follows the site survey. The unit suite
+ * quote as one, since the final price follows the site visit. The unit suite
  * asserts the absence.
  */
 

@@ -2,6 +2,7 @@ import { ui } from "../src/content/ui";
 import { clock } from "../src/lib/hours";
 import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 import {
+  bannerHere,
   expectAccessible,
   expectHydrated,
   expectNoEmDash,
@@ -188,7 +189,7 @@ test.describe("the launcher", () => {
       const button = launcher(page, name);
       await expect(button).toBeVisible();
       await expect(button).toContainText(line);
-      await expect(page.getByRole("region", { name: "Cookie preferences" })).toBeVisible();
+      await bannerHere(page);
       expect(await onTop(button), "something is painted over the launcher").toBe(true);
       const box = (await button.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(40);
@@ -623,7 +624,7 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await visit(page, MONDAY_MORNING);
-    await expect(page.getByRole("region", { name: "Cookie preferences" })).toBeVisible();
+    await bannerHere(page);
     const box = await openBox(page);
     await settled(box);
     await box.getByRole("textbox", { name: en.field }).fill("Hello");

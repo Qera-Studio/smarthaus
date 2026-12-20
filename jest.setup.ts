@@ -10,6 +10,12 @@ if (typeof Element !== "undefined" && typeof Element.prototype.scrollTo !== "fun
   Element.prototype.scrollTo = function scrollTo() {};
 }
 
+// jsdom has no CSS.supports. Most browsers can follow the scroll in CSS, which
+// is what the nav asks, so the answer is yes; a test of one that cannot says no.
+if (typeof CSS !== "undefined" && typeof CSS.supports !== "function") {
+  CSS.supports = () => true;
+}
+
 // Console guard. A React warning in a test is a bug in the component or the
 // test: an act() warning, a key warning, a hydration mismatch, a prop on the
 // wrong element. Each fails the test that caused it instead of scrolling past.

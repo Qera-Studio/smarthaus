@@ -18,7 +18,7 @@ import styles from "./Splash.module.scss";
  *
  * Everything that moves is driven by that script: whether the loader shows
  * at all (`data-splash-busy`, only when the page takes longer than its grace),
- * the bar's length through `--splash-progress` on <html>, the percentage
+ * the bar's length through `--splash-progress` on #splash, the percentage
  * through `#splash-pct`, and the exit through `data-splash` going to
  * `leaving` (the fade) and then `done`, or straight to `done` when it never
  * showed. The progress is real: the share of the checks the page is ready
@@ -43,8 +43,10 @@ import styles from "./Splash.module.scss";
 export function Splash({ label }: { label?: string }) {
   return (
     // An id rather than a module class as the script's hook: module class
-    // names are hashed at build time and the script is a string.
-    <div id="splash" className={styles.splash} aria-hidden="true">
+    // names are hashed at build time and the script is a string. The script
+    // may have written its progress here before React hydrates, so React is
+    // told not to expect the server's attributes.
+    <div id="splash" className={styles.splash} aria-hidden="true" suppressHydrationWarning>
       <SplashReady />
       <div className={styles.centre}>
         <Loader label={label} />

@@ -139,6 +139,7 @@ function renderNav() {
         solutions={<a href="#solutions">Garage</a>}
         cta={<a href="/contact">Book</a>}
         footer={<span>foot</span>}
+        inverse={<span>light copy</span>}
       />
       <button type="button">elsewhere on the page</button>
     </>,
@@ -178,6 +179,7 @@ describe("NavShell: the server's HTML", () => {
         solutions={<a href="#solutions">Garage</a>}
         cta={<a href="/contact">Book</a>}
         footer={<span>foot</span>}
+        inverse={<span>light copy</span>}
       />,
     );
     const page = document.createElement("div");
@@ -699,6 +701,7 @@ describe("NavShell: a new page", () => {
           solutions={<a href="#solutions">{solutions}</a>}
           cta={<a href="/contact">Book</a>}
           footer={<span>foot</span>}
+          inverse={<span>light copy</span>}
         />
         <button type="button">elsewhere on the page</button>
       </>,

@@ -37,7 +37,7 @@ describe("Nav.module.scss: the homepage opening", () => {
   test("arrives only on the homepage, while data-intro is set, with motion allowed", () => {
     const [arrive] = rules(gate, "(prefers-reduced-motion: no-preference)");
     expect(arrive).toMatch(/animation-name: nav-in/);
-    expect(css.match(/animation-name: nav-in/g)).toHaveLength(1);
+    expect(css.match(/animation-name: nav-in;/g)).toHaveLength(1);
   });
 
   test("with the CTAs and the strip, on the opening's shared timings, filling backwards only", () => {
@@ -45,7 +45,13 @@ describe("Nav.module.scss: the homepage opening", () => {
     expect(arrive).toMatch(/animation-delay: var\(--intro-together\)/);
     expect(arrive).toMatch(/animation-duration: var\(--intro-duration\)/);
     expect(arrive).toMatch(/animation-fill-mode: backwards/);
-    expect(css).not.toMatch(/animation-fill-mode: (both|forwards)/);
+    // Only the two layers that follow the scroll fill both ways; they end with
+    // the page, never on their own.
+    expect(css).not.toMatch(/animation-fill-mode: forwards/);
+    const filled = css.match(/[^{}]*\{[^{}]*animation-fill-mode: both[^{}]*/g) ?? [];
+    expect(filled).toHaveLength(1);
+    expect(filled[0]).toMatch(/\.plane, \.inverse \{/);
+    expect(filled[0]).toMatch(/animation-timeline: scroll\(root block\)/);
   });
 
   test("rises from below where it floats at the bottom, drops from above from lg", () => {

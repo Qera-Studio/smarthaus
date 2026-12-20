@@ -38,15 +38,31 @@ describe("not-found", () => {
 
   it("says what happened in one plain line", async () => {
     await renderServer(<NotFound />);
-    expect(screen.getByText("Oops, looks like this page does not exist.")).toBeInTheDocument();
+    expect(screen.getByText("There is no page at this address.")).toBeInTheDocument();
   });
 
-  it("always offers a way home, as the page's only link", async () => {
+  // A dead end with one way out until 2026-12-20 (Shivanshu): now home, and
+  // the three pages a lost visitor most likely wanted.
+  it("offers the way home first, then the packages, the solutions and the contact page", async () => {
     await renderServer(<NotFound />);
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveTextContent("Back to home");
-    expect(links[0]).toHaveAttribute("href", "/");
+    expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual(
+      [
+        ["Back to home", "/"],
+        ["Packages", "/packages"],
+        // /solutions is a coming-soon page that nothing links to: the homepage's
+        // hardware is where every solution has its link.
+        ["Solutions", "/#hardware"],
+        ["Contact", "/contact"],
+      ],
+    );
+  });
+
+  it("sends Solutions to a place the homepage has", () => {
+    const hardware = readFileSync(
+      join(__dirname, "../../components/Hardware/Hardware.tsx"),
+      "utf8",
+    );
+    expect(hardware).toContain('id="hardware"');
   });
 
   it("titles the page and leaves the robots line to the framework", async () => {
@@ -56,16 +72,18 @@ describe("not-found", () => {
     expect(metadata).not.toHaveProperty("robots");
   });
 
-  it("speaks Arabic under /ar, and its way home stays in Arabic", async () => {
+  it("speaks Arabic under /ar, and every way on stays in Arabic", async () => {
     jest.mocked(lang).mockResolvedValue("ar");
     mockPath = "/ar/nothing";
     expect((await generateMetadata()).title).toBe("الصفحة غير موجودة");
     await renderServer(<NotFound />);
-    expect(screen.getByText("يبدو أن هذه الصفحة غير موجودة.")).toBeInTheDocument();
+    expect(screen.getByText("لا توجد صفحة على هذا العنوان.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "العودة إلى الرئيسية" })).toHaveAttribute(
       "href",
       "/ar",
     );
+    const ways = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(ways).toEqual(["/ar", "/ar/packages", "/ar#hardware", "/ar/contact"]);
   });
 
   it("contains no em dash", async () => {
@@ -142,23 +160,36 @@ describe("the 404 for an address no page answers", () => {
 
   it("says what happened in both languages, the Arabic marked as Arabic", () => {
     const lines = Array.from(doc().querySelectorAll('[data-not-found="body"]'));
-    expect(lines.map((line) => [line.textContent, line.getAttribute("lang")])).toEqual([
-      ["Oops, looks like this page does not exist.", null],
-      ["يبدو أن هذه الصفحة غير موجودة.", "ar"],
+    const said = lines.map((line) => {
+      const { lang: language, dir } = line.closest<HTMLElement>("[lang]")!;
+      return [line.textContent, language, dir];
+    });
+    expect(said).toEqual([
+      ["There is no page at this address.", "en", "ltr"],
+      ["لا توجد صفحة على هذا العنوان.", "ar", "rtl"],
     ]);
-    expect(lines[1]!.getAttribute("dir")).toBe("rtl");
   });
 
   it.each(["/ar/nothing", "/nothing"])(
-    "on %s, sends each language home in its own language, as its only links",
+    "on %s, gives each language its own ways on, in its own language",
     (path) => {
       mockPath = path;
       const links = Array.from(doc().querySelectorAll("a"));
       expect(
-        links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("lang")]),
+        links.map((a) => [
+          a.textContent,
+          a.getAttribute("href"),
+          a.closest<HTMLElement>("[lang]")!.lang,
+        ]),
       ).toEqual([
-        ["Back to home", "/", null],
+        ["Back to home", "/", "en"],
+        ["Packages", "/packages", "en"],
+        ["Solutions", "/#hardware", "en"],
+        ["Contact", "/contact", "en"],
         ["العودة إلى الرئيسية", "/ar", "ar"],
+        ["الباقات", "/ar/packages", "ar"],
+        ["الحلول", "/ar#hardware", "ar"],
+        ["تواصل معنا", "/ar/contact", "ar"],
       ]);
     },
   );

@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => document.body.replaceChildren());
 
-/** Cards marked data-motion, as SolutionPage renders them. */
+/** Cards marked data-motion, as ProcessCards renders them. */
 function cards(count: number) {
   return Array.from({ length: count }, () => {
     const li = document.createElement("li");

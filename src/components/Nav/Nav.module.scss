@@ -28,6 +28,27 @@
   initial-value: 0;
 }
 
+// The bar's ink and button over dark ground.
+@mixin light-ink {
+  --nav-ink: var(--color-text-inverse);
+  --nav-link-ink: var(--color-text-inverse);
+  // Brown-100, as the inverse button (Button.module.scss).
+  --nav-cta-bg: var(--color-bg-surface);
+  --nav-cta-ink: var(--color-text-primary);
+}
+
+// The same, with the dark glass over the light one, for the bar and its menu.
+@mixin dark-glass {
+  @include light-ink;
+
+  --nav-shown-bg: var(--brown-700);
+
+  // A picture, which forced colours would keep over the system's own ground.
+  @media not (forced-colors: active) {
+    --nav-glass-over: linear-gradient(var(--glass-dark), var(--glass-dark));
+  }
+}
+
 @layer components {
   // Marks the top of the document. Once it leaves the viewport the nav is
   // "stuck" and picks up the glass. Zero-height so it occupies no space.
@@ -134,6 +155,10 @@
     --nav-cta-bg: var(--color-bg-inverse-strong);
     --nav-cta-ink: var(--color-text-inverse);
     --nav-link-ink: var(--color-text-primary);
+    // The solution whose picture is showing. brown-200, the Figma's fill.
+    --nav-shown-bg: var(--brown-200);
+    // Laid over the glass where the bar and its menu lie over dark ground.
+    --nav-glass-over: none;
     // How long the panel takes to open. The link stagger is derived from it.
     // Off the duration scale deliberately: the scale stops at 600ms and this
     // is the one surface that wants longer, so a bespoke value beats adding a
@@ -441,8 +466,10 @@
 
     @include focus-ring;
 
-    // The primary band's swipe, as Button's solid (Button.module.scss).
-    &:hover {
+    // The primary band's swipe, as Button's solid (Button.module.scss). The
+    // light copy over dark ground swipes with the button under it.
+    &:hover,
+    .nav:has(.cta:hover) .inverse & {
       background-color: transparent;
       background-image: linear-gradient(var(--nav-cta-bg), var(--nav-cta-bg));
       background-repeat: no-repeat;
@@ -1050,6 +1077,7 @@
       visibility: hidden;
 
       @include glass(0);
+      background-image: var(--nav-glass-over);
 
       // This is the CLOSED state, so these are the closing values: the
       // panel waits for its items to leave, then folds up, then hides. The
@@ -1185,6 +1213,7 @@
       z-index: -2;
       pointer-events: none;
       background-color: var(--glass-bg);
+      background-image: var(--nav-glass-over);
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       opacity: 0;
@@ -1261,6 +1290,7 @@
     // Joined, the panel has no glass of its own: the capsule's covers it.
     .nav[data-stuck] .menu {
       background-color: transparent;
+      background-image: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
@@ -1330,9 +1360,8 @@
 
       @include focus-ring;
 
-      // The solution whose picture is showing. brown-200, the Figma's fill.
       &[data-shown] {
-        background-color: var(--brown-200);
+        background-color: var(--nav-shown-bg);
       }
     }
 
@@ -1433,6 +1462,7 @@
       border-radius: 0;
 
       @include glass(0);
+      background-image: var(--nav-glass-over);
     }
 
     .bar {
@@ -1449,7 +1479,9 @@
     }
 
     // Row 2: brand, CTA, toggle. The top margin is the bar's old top padding.
-    .brandMark,
+    // The row's own children only: Nav.tsx gives the mark's svg its wrapper's
+    // class, and a second margin on it hung the mark 4px low (2026-12-19).
+    :is(.nav, .inverse) > .brandMark,
     .toggle,
     .ctaSlot {
       grid-row: 2;
@@ -1685,7 +1717,7 @@
       @include focus-ring;
 
       &[data-shown] {
-        background-color: var(--brown-200);
+        background-color: var(--nav-shown-bg);
       }
     }
 
@@ -1740,51 +1772,246 @@
 
   // From lg the bar at rest has no glass and lies on the hero's dark ground
   // (HomeHero.module.scss), so its ink is the light one and the CTA the light
-  // button. Once it shrinks to the capsule it is glass again and the dark ink
-  // returns. The Solutions panel keeps the dark ink (.menu sets its own). In
-  // :where(), adding no specificity beyond the state's own.
+  // button, with JavaScript or without. Once it shrinks to the capsule, the
+  // light copy below takes over where the ground is dark. The Solutions panel
+  // sets its own ink (.menu). In :where(), adding no specificity beyond the
+  // state's own.
   @include bp-lg {
     :where(:root:has([data-hero])) .nav:not([data-stuck]) {
-      --nav-ink: var(--color-text-inverse);
-      --nav-link-ink: var(--color-text-inverse);
-      // Brown-100, as the inverse button (Button.module.scss).
-      --nav-cta-bg: var(--color-bg-surface);
-      --nav-cta-ink: var(--color-text-primary);
+      @include light-ink;
     }
-  }
 
-  // --- Over a solution's picture --------------------------------------------
-
-  // From lg a solution page's picture runs up under the bar at rest, behind
-  // the logo; the links and the button reach past it onto the page's light
-  // ground. So the logo alone takes the light ink (Shivanshu, 2026-11-15),
-  // until the bar shrinks to its glass. In the opening the picture reaches
-  // the logo's corner only as it lands, so the logo turns over the opening's
-  // last 40%; any earlier and it was light on the page's light ground. The
-  // title rises after (globals.scss).
-  @include bp-lg {
-    :where(:root:has([data-solution-picture])) .nav:not([data-stuck]) .logo {
+    // The full lockup is only ever seen at the top of the page, so there and
+    // over a solution's picture it stays light while it fades out.
+    :where(:root:has([data-hero], [data-solution-picture])) .brandFull {
       --nav-ink: var(--color-text-inverse);
     }
 
-    // The links keep the dark ink, and Solutions and Packages lie on the
-    // picture, where they read at 1.0 to 3.8:1 (2026-12-13). So the row
-    // stands on a plate of the light glass, which holds the ink at 6.5:1 over
-    // black and all but vanishes on the page's own ground (Shivanshu,
-    // 2026-12-13). A tint and a ring of it, not padding, so the row measures
-    // as it always does (measure.ts), and no backdrop-filter: that would make
-    // the list the Solutions panel's containing block, which hangs from the
-    // header. It goes with the picture's reach, once the bar is glass.
-    :where(:root:has([data-solution-picture])) .nav:not([data-stuck]) .list {
-      background-color: var(--glass-light);
-      box-shadow: 0 0 0 $space-3 var(--glass-light);
-    }
-
+    // In a solution's opening the picture reaches the bar only as it lands,
+    // so the logo turns over the opening's last 40%, and the links' light
+    // copy comes with it; any earlier and they were light on the page's light
+    // ground. The title rises after (globals.scss).
     :global(html[data-solution-opening]) .logo {
       transition-property: color;
       transition-duration: calc(var(--solution-open) * 0.4);
       transition-delay: calc(var(--solution-open) * 0.6);
       transition-timing-function: var(--ease-in-out);
+    }
+
+    :global(html[data-solution-opening]) .inverse > * {
+      animation-name: nav-inverse-in;
+      animation-duration: calc(var(--solution-open) * 0.4);
+      animation-delay: calc(var(--solution-open) * 0.6);
+      animation-timing-function: var(--ease-in-out);
+      animation-fill-mode: backwards;
+    }
+  }
+
+  @keyframes nav-inverse-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  // --- Over dark ground -------------------------------------------------------
+
+  // The capsule's glass is a light mid-tone and its ink is dark, which reads at
+  // 1.4 to 2.3:1 over a dark section (checklist 71). So the bar's row is drawn
+  // a second time (.inverse, NavShell), light ink on dark glass, and only the
+  // part of it that lies over something dark is seen: the bar turns along the
+  // section's own edge as it passes under (Shivanshu, 2026-12-19).
+  //
+  // Not a blend mode. Ink that inverts what is behind it (difference) meets
+  // itself at mid-tones: 1:1 at grey 100, and under 4.5:1 on every ground from
+  // grey 29 to 170. The dark glass holds the light ink at 5.2:1 over white, so
+  // it may lie over anything, and over too much does no harm.
+  //
+  // .plane is the page: its clip is the page's dark boxes in the page's own
+  // coordinates (ground.ts), and a scroll timeline moves it exactly as far as
+  // the page scrolls. .inverse takes the same movement back, so the copy never
+  // leaves the bar. Two transforms, which the compositor runs, and no script on
+  // a scroll. It moves under reduced motion too: the edge is the section's own,
+  // and it goes where the visitor scrolls.
+  .plane {
+    @include light-ink;
+
+    position: absolute;
+    // Over the bar's 1px border.
+    inset-inline: -1px;
+    // Nothing, until ground.ts has read the page.
+    clip-path: inset(100%);
+    color: var(--nav-ink);
+    // opacity, not visibility: the mark inside has a visibility of its own.
+    opacity: 0;
+    pointer-events: none;
+
+    // The system draws the bar's ground and ink, and would keep this glass.
+    @media (forced-colors: active) {
+      display: none;
+    }
+  }
+
+  .inverse {
+    position: absolute;
+    inset-inline: 0;
+    display: grid;
+    align-items: center;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-color: var(--glass-dark);
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .plane,
+    .inverse {
+      animation-name: nav-with-page;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+      // Pixel for pixel: longer than any page, so the page's own length does
+      // not come into it. The keyframes' figure, below.
+      animation-range: 0px 100000px;
+    }
+
+    .inverse {
+      animation-name: nav-against-page;
+    }
+  }
+
+  @keyframes nav-with-page {
+    from {
+      transform: translateY(0);
+    }
+
+    to {
+      transform: translateY(-100000px);
+    }
+  }
+
+  @keyframes nav-against-page {
+    from {
+      transform: translateY(0);
+    }
+
+    to {
+      transform: translateY(100000px);
+    }
+  }
+
+  // The copy rolls with the link under it, which has the pointer.
+  @media (prefers-reduced-motion: no-preference) {
+    @for $i from 1 through 3 {
+      .nav:has(.item:nth-child(#{$i}) > .link:is(:hover, :focus)) .inverse li:nth-child(#{$i}) {
+        --roll-char: translateY(-1lh);
+      }
+    }
+  }
+
+  // From lg: the bar's grid again, at the sticky inset below the screen's top.
+  @include bp-lg {
+    .plane {
+      inset-block-start: calc(-1 * (var(--nav-stuck-inset) + 1px));
+    }
+
+    .inverse {
+      inset-block-start: var(--nav-stuck-inset);
+      grid-template-columns:
+        calc(50% - var(--nav-links-half) - var(--nav-end-offset)) auto
+        calc(50% - var(--nav-links-half) + var(--nav-end-offset));
+      gap: var(--nav-gap);
+      padding: calc(var(--nav-padding-stuck) + 1px);
+
+      // The dark glass, cut to the capsule and in and out with its own.
+      &::before {
+        clip-path: inset(0 var(--nav-shift));
+        opacity: 0;
+        transition-property: opacity;
+        transition-duration: var(--nav-glass-fade);
+        transition-timing-function: var(--nav-stuck-ease);
+      }
+
+      > .brandMark {
+        translate: calc(var(--nav-shift) * var(--inline-sign)) 0;
+      }
+
+      > .list {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: center;
+      }
+    }
+
+    .nav[data-stuck] .inverse::before {
+      opacity: 1;
+    }
+
+    // At rest over a solution's picture, which runs up under the bar: the
+    // links over it are light and the ones past its edge dark, with no glass.
+    // The picture's own shade holds them (Solution.module.scss).
+    :where(:root:has([data-solution-picture])) .nav:not([data-stuck]) .plane {
+      opacity: 1;
+    }
+
+    @supports (animation-timeline: scroll()) {
+      .nav[data-stuck]:not([data-ground]) .plane {
+        opacity: 1;
+      }
+    }
+  }
+
+  // Below lg: the capsule's row, at its float inset above the screen's foot.
+  // The plane is as tall as the screen, so its top is the screen's.
+  @include bp-max($bp-lg) {
+    .plane {
+      --nav-foot: calc(var(--nav-float-inset) + env(safe-area-inset-bottom));
+
+      inset-block-end: calc(-1 * (var(--nav-foot) + 1px));
+      block-size: 100dvh;
+    }
+
+    .inverse {
+      inset-block-end: var(--nav-foot);
+      grid-template-columns: 1fr auto 1fr;
+      column-gap: var(--nav-gap);
+      padding-inline: calc(var(--nav-padding) + 1px);
+      padding-block: 1px calc(var(--nav-padding) + 1px);
+
+      > .list {
+        display: none;
+      }
+    }
+
+    @supports (animation-timeline: scroll()) {
+      .nav:not([data-ground]) .plane {
+        opacity: 1;
+      }
+    }
+  }
+
+  // One sheet: a menu open over anything dark, the bar under keyboard focus
+  // there, or any dark ground at all where CSS cannot follow the scroll. The
+  // real bar turns, whole (ground.ts, watchGround). At rest from lg the bar has
+  // no glass to turn, so there only the menu does.
+  .nav[data-ground="dark"] {
+    .menu {
+      @include dark-glass;
+    }
+
+    @include bp-lg {
+      &[data-stuck] {
+        @include dark-glass;
+      }
+    }
+
+    @include bp-max($bp-lg) {
+      @include dark-glass;
     }
   }
 

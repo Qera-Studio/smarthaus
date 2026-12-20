@@ -1,3 +1,5 @@
+import { compile } from "sass";
+import { join } from "node:path";
 import { screen } from "@testing-library/react";
 
 import { PricingComparison } from "../PricingComparison";
@@ -73,14 +75,27 @@ describe("PricingComparison", () => {
     expect(text).not.toMatch(/[—–]/);
   });
 
-  it("titles the comparison with an h2 and names the scroll region", async () => {
+  it("titles the comparison with an h2", async () => {
     await renderServer(<PricingComparison />);
     expect(
       screen.getByRole("heading", { level: 2, name: "What each package includes" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: /feature comparison/i })).toHaveAttribute(
-      "tabindex",
-      "0",
+  });
+
+  // It scrolled sideways on a phone until 2026-12-20, behind a Tab stop of its
+  // own. Now the only stops are the sections and the rows.
+  it("has no scroll region, so nothing to focus but its summaries", async () => {
+    const { container } = await renderServer(<PricingComparison />);
+    expect(container.querySelector("[tabindex]")).toBeNull();
+    expect(container.querySelector('[role="group"]')).toBeNull();
+  });
+
+  it("names every package in the head, which a screen reader never reads twice", async () => {
+    const { container } = await renderServer(<PricingComparison />);
+    const head = container.querySelector(".head")!;
+    expect(head).toHaveAttribute("aria-hidden", "true");
+    expect([...head.children].slice(1).map((cell) => cell.textContent)).toEqual(
+      PRICING_TIERS.map((tier) => tier.name),
     );
   });
 
@@ -113,5 +128,83 @@ describe("PricingComparison", () => {
     } finally {
       jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
     }
+  });
+});
+
+/**
+ * All four packages on every screen (Shivanshu, 2026-12-20). e2e measures what
+ * is drawn; this pins the rules it relies on.
+ */
+describe("the comparison's stylesheet", () => {
+  const css = compile(join(__dirname, "../PricingComparison.module.scss")).css.replace(/\s+/g, " ");
+
+  /** The declarations of the first rule for exactly this selector, from `at`. */
+  function rule(selector: string, at = 0) {
+    const start = css.indexOf(` ${selector} {`, at);
+    if (start < 0) throw new Error(`no rule for ${selector}`);
+    return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+  }
+
+  it("never scrolls sideways", () => {
+    expect(css).not.toMatch(/overflow(-x|-inline)?: (auto|scroll)/);
+    expect(css).not.toMatch(/min-inline-size: (?!0)/);
+  });
+
+  it("gives a package 44px on a phone and the device's name the rest", () => {
+    expect(rule(".comparison")).toMatch(/--compare-col-tier: 2\.75rem;/);
+    expect(rule(".head, .row")).toMatch(
+      /grid-template-columns: minmax\(0, 1fr\) repeat\(4, var\(--compare-col-tier\)\);/,
+    );
+  });
+
+  it("shares the room out from md", () => {
+    const wide = css.indexOf("@media (min-width: 768px) { .head, .row {");
+    expect(wide).toBeGreaterThan(-1);
+    expect(rule(".head, .row", wide)).toMatch(
+      /grid-template-columns: minmax\(12\.5rem, 2fr\) repeat\(4, minmax\(7rem, 1fr\)\);/,
+    );
+  });
+
+  it("holds the head to the top of the screen at every width", () => {
+    expect(rule(".head")).toMatch(/position: sticky;/);
+    expect(rule(".head")).toMatch(/inset-block-start: 0;/);
+  });
+
+  // The head's box reaches up by the nav's clearance and paints: short of it,
+  // it cut the feet off the heading's p and g (2026-12-20).
+  it("leaves the heading's descenders clear of the head's box", () => {
+    expect(rule(".heading")).toMatch(
+      /margin-block-end: max\(32px, var\(--compare-nav-clearance\) \+ 0\.25em\);/,
+    );
+  });
+
+  it("runs an open description across the whole row on a phone, not down the name's column", () => {
+    const phone = css.indexOf("@media (max-width: 767px) { .description {");
+    expect(phone).toBeGreaterThan(-1);
+    expect(rule(".description", phone)).toMatch(/inline-size: 100cqi;/);
+    // What the width is measured against: the table, the row's own width.
+    expect(rule(".table")).toMatch(/container-type: inline-size;/);
+    // And what lets it past the column: nothing clips it sideways.
+    const contents = css.match(/\.(section|feature)::details-content \{[^}]*/g)!;
+    const clipping = contents.filter((block) => block.includes("overflow"));
+    expect(clipping).toHaveLength(2);
+    for (const block of clipping) expect(block).toMatch(/overflow-x: visible; overflow-y: clip;/);
+  });
+
+  it("hyphenates only on the narrowest phones, and only a long word", () => {
+    const narrow = css.indexOf("@container (max-width: 19rem)");
+    expect(narrow).toBeGreaterThan(-1);
+    const name = rule(".featureName", narrow);
+    expect(name).toMatch(/hyphens: auto;/);
+    expect(name).toMatch(/hyphenate-limit-chars: 10 4 4;/);
+    // Safari's own two, which it reads in place of the standard one.
+    expect(name).toMatch(/-webkit-hyphenate-limit-before: 4;/);
+    expect(name).toMatch(/-webkit-hyphenate-limit-after: 4;/);
+    expect(css.match(/hyphens: auto/g)).toHaveLength(1);
+  });
+
+  it("keeps a count level with the first line of its device's name", () => {
+    expect(rule(".head, .row")).toMatch(/align-items: start;/);
+    expect(rule(".cell")).toMatch(/min-block-size: calc\(var\(--type-body\) \* [\d.]+\);/);
   });
 });

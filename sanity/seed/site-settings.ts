@@ -29,8 +29,6 @@ export const SITE_SETTINGS: SiteSettings = {
   identity: {
     legalName: "Maple Technologies Security Systems LLC",
     tradingAs: "Smarthaus",
-    tradeLicence: "897839",
-    siraLicence: "SSP202210037219",
     licensingAuthority: "Dubai, UAE",
   },
   announcement: { call: "call us at", mail: "mail us at", whatsapp: "whatsapp at" },

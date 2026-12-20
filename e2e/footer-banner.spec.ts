@@ -59,12 +59,20 @@ async function measureTheEnd(page: Page) {
     return {
       wordmarkGap: box(footer).bottom - box(footer.querySelector("svg[viewBox*='865']")!).bottom,
       padding: parseFloat(getComputedStyle(footer).paddingBlockEnd),
+      footerHeight: Math.round(box(footer).height),
       under,
     };
   });
 }
 
+// 880 to about 930px tall is where the footer's content, with the banner's
+// room made, is a little taller than the screen: a cap of one screen spilled
+// it, the wordmark down toward the footer's edge and past it, and "Terms" and
+// "Privacy" under the banner (2026-12-20).
 const DESKTOP = [
+  [1280, 880],
+  [1280, 900],
+  [1440, 900],
   [1280, 1000],
   [1440, 1027],
   [1920, 1080],
@@ -115,16 +123,46 @@ for (const [width, height] of [
     expect(Math.abs(withBanner - (await fromFoot()))).toBeLessThan(0.5);
   });
 
-test("on an Arabic page, with the banner at the other edge, the same holds", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "a desktop window's size");
-  await page.setViewportSize({ width: 1280, height: 1000 });
-  const end = await atTheEnd(page, "/ar/about");
-  expect(Math.abs(end.wordmarkGap - end.padding)).toBeLessThan(1);
-  expect(end.under).toEqual([]);
-});
+for (const [width, height] of [
+  [1280, 880],
+  [1440, 900],
+  [1280, 1000],
+] as const)
+  test(`on an Arabic page at ${width}x${height}, with the banner at the other edge, the same holds`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a desktop window's sizes");
+    await page.setViewportSize({ width, height });
+    const end = await atTheEnd(page, "/ar/about");
+    expect(Math.abs(end.wordmarkGap - end.padding)).toBeLessThan(1);
+    expect(end.under).toEqual([]);
+  });
+
+// The wordmark is the footer's last thing, so if it ends inside the footer
+// nothing spills out of its foot onto the page's light ground.
+for (const path of ["/about", "/ar/about"])
+  test(`with a choice on file the footer fills one screen or holds all of its content, on ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a desktop window's sizes");
+    await withConsentDecided(page);
+    await page.goto(path);
+    for (const [width, height] of [
+      [1024, 900],
+      [1280, 880],
+      [1440, 900],
+      [1920, 900],
+      [1440, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const end = await measureTheEnd(page);
+      const at = `${width}x${height}`;
+      expect(Math.abs(end.wordmarkGap - end.padding), at).toBeLessThan(1);
+      expect(end.footerHeight, at).toBeGreaterThanOrEqual(height);
+    }
+  });
 
 for (const path of ["/about", "/ar/about"])
   test(`on a phone the wordmark keeps its foot, and no footer link lies under the banner or the back-to-top button, on ${path}`, async ({

@@ -34,7 +34,6 @@ test("an empty submission summarises every problem once, as the only alert", asy
     "Add your name so we know who we're calling.",
     "Add a phone number so we can call you back.",
     "Choose what you are looking for so the right person calls you back.",
-    "Please confirm you would like us to contact you about your enquiry.",
   ]);
 });
 
@@ -67,9 +66,6 @@ test("while sending, the button stays focusable and busy, and a second press sen
   await form(page).getByLabel("Name").fill(name);
   await form(page).getByLabel("Phone").fill("0543755150");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await form(page)
-    .getByLabel(/I would like Smarthaus to contact me/)
-    .check();
 
   // Hold the server action's reply, so "sending" lasts long enough to press again.
   let release: () => void = () => {};
@@ -139,29 +135,5 @@ test.describe("the form's look, at the client's call (2026-10-06)", () => {
       ),
     );
     expect(Math.round(email!.left - name!.right)).toBe(64);
-  });
-
-  test("draws the tick boxes at 18px, and the whole label still ticks them", async ({ page }) => {
-    const box = form(page).getByRole("checkbox", { name: /I would like Smarthaus/ });
-    const size = await box.evaluate((el) => el.getBoundingClientRect());
-    expect([size.width, size.height]).toEqual([18, 18]);
-    await form(page).getByText("I would like Smarthaus to contact me").click();
-    await expect(box).toBeChecked();
-  });
-
-  test("lines the consent helper up with its label, not with the box", async ({ page }) => {
-    const [label, helper] = await Promise.all(
-      [
-        form(page).getByText("I would like Smarthaus to contact me"),
-        form(page).getByText("We use your details to answer your enquiry"),
-      ].map((locator) =>
-        locator.evaluate((el) => {
-          const range = document.createRange();
-          range.selectNodeContents(el);
-          return range.getClientRects()[0]!.left;
-        }),
-      ),
-    );
-    expect(Math.round(helper! - label!)).toBe(0);
   });
 });

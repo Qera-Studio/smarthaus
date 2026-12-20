@@ -109,6 +109,27 @@ export async function Nav() {
           swipe
         />
       }
+      inverse={
+        <>
+          <span className={styles.brandMark}>
+            <span className={styles.logo}>
+              <Logo variant="mark" size={24} className={styles.brandMark} />
+            </span>
+          </span>
+          <ul className={styles.list}>
+            {NAV_LINKS.map(({ href, label }) => (
+              <li key={href}>
+                <span className={styles.link}>
+                  <RollingText>{t.navLinks[href] ?? label}</RollingText>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <span className={styles.ctaSlot}>
+            <span className={styles.cta}>{t.bookVisit}</span>
+          </span>
+        </>
+      }
       footer={
         <>
           <Logo variant="wordmark" size={18} className={styles.footerMark} />

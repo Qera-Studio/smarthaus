@@ -7,8 +7,9 @@ import { ui } from "../../content/ui";
 /**
  * The structured data, as plain objects so it is testable without rendering.
  * SEO System §9. Every value is a confirmed fact already published on the
- * site: the address, phone, email and licence numbers from the site settings
- * in Sanity, the same document the footer and the legal pages read. sameAs
+ * site: the address, phone and email from the site settings in Sanity, the
+ * same document the footer and the legal pages read. Not the two licence
+ * numbers, which come off the site (Shivanshu, 2026-12-20). sameAs
  * lists only the profiles that are live (not pending in the Studio), and never
  * WhatsApp, a chat link rather than a profile. The opening hours are the
  * footer's (2026-11-20). The price range is the lowest package's starting
@@ -96,16 +97,6 @@ export function siteGraph(
           availableLanguage: [...TEAM_LANGUAGES],
         },
         ...(range ? { priceRange: range } : {}),
-        // State-issued and checkable: the strongest evidence the business is
-        // real and regulated (AGENTS.md, claims audit). Not an endorsement.
-        identifier: [
-          {
-            "@type": "PropertyValue",
-            propertyID: "Dubai trade licence",
-            value: identity.tradeLicence,
-          },
-          { "@type": "PropertyValue", propertyID: "SIRA licence", value: identity.siraLicence },
-        ],
         ...(sameAs.length > 0 ? { sameAs } : {}),
       },
       {

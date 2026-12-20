@@ -9,10 +9,7 @@
  */
 
 export type FieldErrors = Partial<
-  Record<
-    "name" | "phone" | "email" | "community" | "interest" | "message" | "contactConsent",
-    string
-  >
+  Record<"name" | "phone" | "email" | "community" | "interest" | "message", string>
 >;
 
 /**
@@ -21,10 +18,6 @@ export type FieldErrors = Partial<
  * Raw strings exactly as submitted, NOT the parsed output: on an error there is
  * no parsed output, and a phone the normaliser rewrote to +971… should still
  * show the visitor the digits they actually typed.
- *
- * Consent ticks are deliberately absent. Re-ticking a consent box on the
- * visitor's behalf would be recording agreement they did not give on the
- * submission in front of them — Legal §6. They re-tick it themselves.
  */
 export type SubmittedValues = Partial<
   Record<"name" | "phone" | "email" | "community" | "message" | "interest", string>
@@ -46,7 +39,7 @@ export type ContactState =
 
 export const INITIAL_STATE: ContactState = { status: "idle" };
 
-/** Fields worth echoing back. Consent ticks excluded — see SubmittedValues. */
+/** Fields worth echoing back. */
 const ECHOED = ["name", "phone", "email", "community", "message", "interest"] as const;
 
 /**

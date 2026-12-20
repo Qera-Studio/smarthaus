@@ -60,6 +60,12 @@ export const HARDWARE_ICONS = [
   "tv.svg",
 ] as const;
 
+/**
+ * The three process cards. Their drawings are code's, in
+ * src/components/ProcessCards/drawings.json, matched to the steps by order.
+ */
+export const PROCESS_CARD_COUNT = 3;
+
 const group = (name: string, field: SchemaField): SchemaField => ({ ...field, group: name });
 
 export const homePage = singleton(
@@ -149,6 +155,20 @@ export const homePage = singleton(
       "connectivity",
       obj("connectivity", "Standards we connect", [str("heading", "Heading"), txt("lead", "Lead")]),
     ),
+    // Visit, install, maintain, above the hardware (Shivanshu, 2026-12-20).
+    group(
+      "processCards",
+      obj("processCards", "Process cards", [
+        str("heading", "Heading"),
+        txt("subtext", "The line under it"),
+        list(
+          "steps",
+          `Steps (exactly ${PROCESS_CARD_COUNT}: visit, install, maintain, each over its drawing)`,
+          obj("step", "Step", [str("title", "Title"), txt("text", "One or two sentences")]),
+          { validation: (rule) => rule.required().length(PROCESS_CARD_COUNT) },
+        ),
+      ]),
+    ),
     group(
       "process",
       obj("process", "Process", [
@@ -220,6 +240,7 @@ export const homePage = singleton(
     { name: "hardware", title: "Hardware" },
     { name: "stats", title: "Figures" },
     { name: "connectivity", title: "Connectivity" },
+    { name: "processCards", title: "Process cards" },
     { name: "process", title: "Process" },
     { name: "care", title: "Maintenance" },
     { name: "pricing", title: "Packages" },

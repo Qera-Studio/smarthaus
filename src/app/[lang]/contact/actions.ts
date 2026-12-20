@@ -41,11 +41,6 @@ export async function submitEnquiry(
       community: data.get("community"),
       message: data.get("message"),
       interest: data.get("interest"),
-      // An unticked checkbox is absent from FormData, so `get` returns null and
-      // the schema's coercion reads that as false. Passed explicitly rather than
-      // spread so a new form field cannot reach the schema unvalidated.
-      contactConsent: data.get("contactConsent"),
-      marketingConsent: data.get("marketingConsent"),
     }),
   );
 }
@@ -54,7 +49,7 @@ export async function submitEnquiry(
  * The short homepage form. A separate action rather than a `variant` field on
  * the shared one, deliberately: a variant read out of FormData is attacker-
  * controlled, so anyone posting `variant=short` to the full form would skip the
- * required consent tick. Which schema runs is decided here, on the server, by
+ * interest it requires. Which schema runs is decided here, on the server, by
  * which action the component imported.
  */
 export async function submitShortEnquiry(
@@ -97,24 +92,10 @@ type Enquiry = {
   community?: string | undefined;
   message?: string | undefined;
   interest?: string | undefined;
-  /** Absent on the short form, which asks for neither: see consentLine. */
-  contactConsent?: boolean | undefined;
-  marketingConsent?: boolean | undefined;
 };
 
-/**
- * How one consent answer reads in the lead email. Three states, not two: the
- * short homepage form shows a notice instead of ticks (consent deck §6.4), so
- * "not asked" is a different fact from "declined" and the record must not
- * collapse it into either.
- */
 /** The site's language the visitor wrote from, named for whoever answers. */
 const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { en: "English", ar: "Arabic" };
-
-function consentLine(answer: boolean | undefined): string {
-  if (answer === undefined) return "not asked (short form, notice only)";
-  return answer ? "yes, ticked" : "no";
-}
 
 /** The parts both actions share: honeypot, error shaping, delivery. */
 async function handle(
@@ -194,7 +175,7 @@ async function handle(
  * rather than telling the lead their enquiry arrived when it did not.
  */
 /**
- * The privacy policy version the visitor was shown, for the consent record.
+ * The privacy policy's version when the enquiry was sent, for the record.
  * Read through the same cache as the page itself, so it costs no request on a
  * normal send. If Sanity cannot be reached, the lead still goes: losing an
  * enquiry over a footnote would be the worse failure, and the line says why
@@ -226,14 +207,12 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
     "Message:",
     data.message ?? "not given",
     "",
-    // The consent record. The inbox is the system of record for leads, so what
-    // the visitor agreed to, under which policy and when, is kept with the lead
-    // itself rather than nowhere.
-    "Consent, as recorded when this was sent:",
-    `Contact about this enquiry: ${consentLine(data.contactConsent)}`,
-    `Marketing:                  ${consentLine(data.marketingConsent)}`,
-    `Privacy policy shown:       ${policy}`,
-    `Sent at:                    ${new Date().toISOString()}`,
+    // For whoever reads the inbox, which is the record of every lead: what
+    // these details may be used for, under which policy and since when. The
+    // same for all three forms, since none asks about marketing.
+    "Use these details to answer this enquiry only. The visitor was not asked about marketing, so send none.",
+    `Privacy policy at the time: ${policy}`,
+    `Sent at: ${new Date().toISOString()}`,
   ];
 
   const email = {

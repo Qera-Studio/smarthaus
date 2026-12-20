@@ -87,8 +87,6 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
   obj("identity", "Legal identity", [
     plain("legalName", "Legal entity"),
     plain("tradingAs", "Trading as"),
-    plain("tradeLicence", "Trade licence number"),
-    plain("siraLicence", "SIRA licence number"),
     plain("licensingAuthority", "Licensing authority"),
   ]),
   obj("announcement", "Contact strip above the nav", [

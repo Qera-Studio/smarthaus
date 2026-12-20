@@ -1,18 +1,15 @@
 import type { Metadata, Viewport } from "next";
 // First, as in the layout: the reset and base styles, and the 404's own rules.
 import "../styles/globals.scss";
-import { Button } from "../components/Button";
+import { NotFoundWays } from "../components/NotFoundWays";
 import { ParticleText } from "../components/ParticleText";
 import { ui } from "../content/ui";
 import { FONT_VARIABLES } from "../lib/fonts";
 import { SITE_NAME, SITE_VIEWPORT } from "../lib/metadata";
 
-const en = ui("en");
-const ar = ui("ar");
-
 // No `robots`: Next writes the noindex line for a 404 itself.
 export const metadata: Metadata = {
-  title: `${en.notFoundTitle} | ${SITE_NAME}`,
+  title: `${ui("en").notFoundTitle} | ${SITE_NAME}`,
 };
 
 export const viewport: Viewport = SITE_VIEWPORT;
@@ -31,8 +28,9 @@ export const viewport: Viewport = SITE_VIEWPORT;
  * In both languages at once, because nothing tells it which was asked for:
  * it is built once, with no route params, and nothing in the request carries
  * the path. No nav or footer for the same reason, since theirs would be one
- * language's; the two ways home are the way out. Kept bare, in both languages,
- * by Shivanshu's decision of 2026-12-12.
+ * language's. Each language has its own line, its way home and three links
+ * (Shivanshu, 2026-12-20; kept bare, with the two ways home alone, from
+ * 2026-12-12 until then).
  */
 export default function GlobalNotFound() {
   return (
@@ -44,17 +42,9 @@ export default function GlobalNotFound() {
             <div data-not-found="stage">
               <ParticleText text="404" label="404" as="h1" />
             </div>
-            <p data-not-found="body">{en.notFoundBody}</p>
-            <p data-not-found="body" lang="ar" dir="rtl">
-              {ar.notFoundBody}
-            </p>
-            <div data-not-found="cta">
-              <Button href="/" locale="en">
-                {en.backHome}
-              </Button>
-              <Button href="/" locale="ar" lang="ar" variant="outline">
-                {ar.backHome}
-              </Button>
+            <div data-not-found="both">
+              <NotFoundWays locale="en" />
+              <NotFoundWays locale="ar" variant="outline" />
             </div>
           </section>
         </main>

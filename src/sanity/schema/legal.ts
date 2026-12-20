@@ -290,14 +290,13 @@ export const consentCopy = singleton("consentCopy", "Cookie and consent wording"
     txt("expired", "Re-asked: the choice expired"),
     txt("changed", "Re-asked: a tool was added"),
   ]),
-  obj("form", "Enquiry form consent", [
-    obj("required", "Contact consent", [
-      txt("label", "Label"),
-      str("marker", "Required marker"),
-      txt("helperLead", "Helper, before the link"),
-      str("helperLinkText", "Helper link text"),
-      plain("helperHref", "Helper link"),
+  // "required" is the name it had as the contact form's tick box, which went on
+  // 2026-12-20: renaming it would lose the line from a document that has it.
+  obj("form", "Enquiry form", [
+    obj("required", "What the details are for, above the button", [
+      txt("helperLead", "Text, before the link"),
+      str("helperLinkText", "Link text"),
+      plain("helperHref", "Link"),
     ]),
-    obj("marketing", "Marketing consent", [txt("label", "Label")]),
   ]),
 ]);

@@ -381,6 +381,8 @@ export function HardwareStage({ items }: Props) {
 
       <div
         className={styles.stage}
+        // One dark ground to the bar passing over it: the pictures in it slide.
+        data-nav-dark
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         // The browser took the gesture (a vertical scroll): not a swipe.

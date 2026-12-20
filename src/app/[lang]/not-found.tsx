@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ui } from "../../content/ui";
 import { requestLocale } from "../../lib/request-locale";
-import { Button } from "../../components/Button";
+import { NotFoundWays } from "../../components/NotFoundWays";
 import { ParticleText } from "../../components/ParticleText";
 
 // No `robots` here on purpose. Next.js already emits
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NotFound() {
-  const t = ui(await requestLocale());
+  const locale = await requestLocale();
   return (
     <section data-not-found="page">
       {/*
@@ -25,12 +25,7 @@ export default async function NotFound() {
         <ParticleText text="404" label="404" as="h1" />
       </div>
 
-      <p data-not-found="body">{t.notFoundBody}</p>
-
-      {/* The wrapper owns the spacing, not the button: see Button.tsx. */}
-      <div data-not-found="cta">
-        <Button href="/">{t.backHome}</Button>
-      </div>
+      <NotFoundWays locale={locale} />
     </section>
   );
 }

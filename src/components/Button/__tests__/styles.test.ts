@@ -119,8 +119,11 @@ describe("the outline band's hover", () => {
 
   test("the nav's CTA, the same band by hand, swipes alike", () => {
     const nav = compile(join(__dirname, "../../Nav/Nav.module.scss")).css;
-    const at = nav.indexOf(".cta:hover {");
+    const at = nav.indexOf(".cta:hover,");
+    expect(at).toBeGreaterThan(-1);
     const rule = nav.slice(at, nav.indexOf("}", at));
+    // And its light copy over dark ground, which no pointer reaches, with it.
+    expect(rule).toContain(".nav:has(.cta:hover) .inverse .cta {");
     expect(rule).toMatch(/animation-name:\s*nav-cta-swipe/);
     expect(rule).toMatch(/animation-duration:\s*300ms/);
     expect(rule).not.toMatch(/opacity/);

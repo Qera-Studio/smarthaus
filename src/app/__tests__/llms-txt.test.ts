@@ -84,11 +84,9 @@ describe("llms.txt", () => {
     expect(text).toContain(SITE_SETTINGS.contact.email);
   });
 
-  it("states both licence numbers from the settings", () => {
-    expect(text).toContain(`Dubai trade licence: ${SITE_SETTINGS.identity.tradeLicence}`);
-    expect(text).toContain(
-      `(Security Industry Regulatory Agency): ${SITE_SETTINGS.identity.siraLicence}`,
-    );
+  // Off the site since 2026-12-20 (Shivanshu).
+  it("states neither licence number", () => {
+    expect(text).not.toMatch(/897839|SSP\d+|trade licence/i);
   });
 
   it("makes no claim the claims audit forbids", () => {

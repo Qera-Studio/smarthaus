@@ -338,18 +338,40 @@ export const PRICING_PAGE: PricingPage = {
   },
   title: "Smart home packages",
   standfirst:
-    "Four packages, from one bedroom to four, each a clear starting point for a connected home. The final price is fixed after a site survey.",
+    "Four packages, from one bedroom to four, each a clear starting point for a connected home. Audio, garage doors and gates can be added to any of them. The final price is fixed after a site visit.",
   tierCta: "Book a site visit",
   includes: "includes:",
   priceLabel: "Starting from",
   tiers: TIERS,
+  // Shivanshu's own, generated for this page (2026-12-20). No maker and no
+  // model is named: the proposal settles which product a home gets.
+  pictures: [
+    {
+      src: "/packages/keypad.jpg",
+      width: 2047,
+      height: 2560,
+      alt: "A brushed bronze keypad with four buttons on a travertine wall, with a curved stone staircase beyond",
+    },
+    {
+      src: "/packages/smart-lock.jpg",
+      width: 2047,
+      height: 2560,
+      alt: "A dark bronze smart lock with a lever handle on a walnut front door, standing open onto a marble hall",
+    },
+    {
+      src: "/packages/thermostat.jpg",
+      width: 2047,
+      height: 2560,
+      alt: "A round bronze thermostat on a pale plaster wall, with a bedroom beyond",
+    },
+  ],
   compareHeading: "What each package includes",
   comparison: COMPARISON,
   notesHeading: "Package notes",
   // The deck's notes, in its order, in the site's words.
   notes: [
     "Each price is for the whole package as listed.",
-    "The final price follows a site survey, the scope we confirm with you and the approved proposal.",
+    "The final price follows a site visit, the scope we confirm with you and the approved proposal.",
     "Final product models, quantities, compatibility and stock are confirmed in the proposal.",
     "The number of cameras, the recorder, how long footage is kept and how it is recorded are set for each home.",
     "AC control depends on the AC units installed and a compatible control interface.",
@@ -362,7 +384,7 @@ export const PRICING_PAGE: PricingPage = {
       id: "what-moves-the-price",
       question: "What decides the final price?",
       answer: [
-        "Each package price is a starting point. The final price follows the site survey and the scope we confirm with you: the sizes of the curtains and their tracks, the AC units already in the house, the cameras the home needs, and any civil or electrical work, which is quoted separately.",
+        "Each package price is a starting point. The final price follows the site visit and the scope we confirm with you: the sizes of the curtains and their tracks, the AC units already in the house, the cameras the home needs, and any civil or electrical work, which is quoted separately.",
       ],
     },
     {

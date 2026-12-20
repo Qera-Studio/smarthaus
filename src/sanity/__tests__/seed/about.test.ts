@@ -148,12 +148,12 @@ describe("About content", () => {
       for (const id of ids) expect(id).toMatch(/^[a-z]+(-[a-z]+)*$/);
     });
 
-    it("states both licence numbers exactly as the site settings do", () => {
-      // The settings are what the structured data and the legal pages print.
-      const { tradeLicence, siraLicence } = SITE_SETTINGS.identity;
-      for (const licence of [siraLicence, tradeLicence]) {
-        expect(answer("who-is-behind-smarthaus")).toContain(licence);
-      }
+    // The numbers themselves came off the site on 2026-12-20 (Shivanshu).
+    it("names the company and who licenses it, with no licence number", () => {
+      const who = answer("who-is-behind-smarthaus");
+      expect(who).toContain(SITE_SETTINGS.identity.legalName);
+      expect(who).toContain("licensed by SIRA, the Security Industry Regulatory Agency.");
+      expect(who).not.toMatch(/\d/);
     });
 
     it("names the partners that are confirmed", () => {

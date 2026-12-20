@@ -216,6 +216,19 @@ export async function expectHydrated(page: Page) {
 }
 
 /**
+ * The cookie banner has come in and takes presses. It waits a moment after the
+ * page has hydrated, laid out but unseen and inert, and stays inert until it
+ * has been up long enough to be read (ConsentShell). Playwright calls that
+ * waiting banner visible, since it has a box, so "visible" is not the check.
+ */
+export async function bannerHere(page: Page) {
+  await expect(
+    page.locator("[data-consent-banner]:not([inert])"),
+    "the cookie banner never came in",
+  ).toBeVisible({ timeout: 15_000 });
+}
+
+/**
  * A consent choice already on file, so the banner never mounts. For tests
  * whose subject is the page's own layout: the footer makes room above its
  * wordmark while the banner shows (Footer.module.scss), which is right for a
@@ -393,7 +406,9 @@ export async function expectElevateLegible(page: Page, mouse: boolean) {
     ":scope > :is(h2, h3), :scope > p > span, :scope > p:not(:has(span)), :scope > ul > li",
   );
   const rest = await read();
-  expect(rest.length).toBeGreaterThan(8);
+  // On a phone /packages shows the card without its list (2026-12-20): its
+  // name, tagline, home size, the price's label and the price are left.
+  expect(rest.length).toBeGreaterThan((await card.locator("ul").isVisible()) ? 8 : 4);
   expectLegible(rest, "at rest");
   if (!mouse) return;
 

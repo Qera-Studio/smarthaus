@@ -527,19 +527,44 @@ $reveal-word-wait: 400ms;
   }
 
   // The 404 for an address no page answers says it in Arabic too, on an
-  // English page: the line wears the Arabic face, as an Arabic page's body does.
-  [data-not-found="body"]:lang(ar) {
+  // English page: that half wears the Arabic face, as an Arabic page's body does.
+  [data-not-found="ways"]:lang(ar) {
     font-family: var(--font-arabic), var(--font-sans), sans-serif;
   }
 
-  // The band is the Button component; this only places it, and the two ways
-  // home side by side on that 404.
+  // Its two languages, side by side where there is room.
+  [data-not-found="both"] {
+    display: grid;
+    gap: $space-10 $space-16;
+
+    @include bp-md {
+      grid-template-columns: repeat(2, auto);
+    }
+  }
+
+  // The band is the Button component; this only places it.
   [data-not-found="cta"] {
+    margin-block-start: $space-6;
+  }
+
+  [data-not-found="links"] {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: $space-3;
+    gap: $space-2 $space-6;
     margin-block-start: $space-6;
+    list-style: none;
+
+    a {
+      display: inline-block;
+      // 24px of target at least, whatever the line.
+      padding-block: $space-2;
+      color: var(--color-text-primary);
+      text-decoration-line: underline;
+      text-underline-offset: 4px;
+
+      @include focus-ring;
+    }
   }
 }
 

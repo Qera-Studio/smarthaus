@@ -5,11 +5,10 @@
   .comparison {
     // L2 tokens.
     //
-    // The column minimums are named because they are read twice: as the grid
-    // tracks, and summed as the row's minimum width below. The chevron size is
-    // read as the mark and as the description's indent under it.
-    --compare-col-feature: 200px;
-    --compare-col-tier: 112px;
+    // A package's column on a phone is its name's width at 12px, "Elevate"
+    // the longest, and no less than a finger's 44px. From md there is room to
+    // spare and the columns share it.
+    --compare-col-tier: 2.75rem;
     --compare-chevron: 1em;
     // The band the header row must keep clear when stuck, from lg where the
     // nav capsule is sticky at the top. Its stuck bottom edge measures 67px;
@@ -26,90 +25,50 @@
 
   .heading {
     // The head's box reaches up into this margin by the clearance (see .head),
-    // so the margin must be at least that or the box paints over the heading.
-    // max, not a sum: the clearance is the whole gap where it applies, which
-    // keeps the heading close to the table rather than a capsule's height off.
-    margin-block-end: max(#{$space-8}, var(--compare-nav-clearance));
+    // so the margin must be at least that or the box paints over the heading,
+    // and the quarter em is for the feet of its p and g, which hang below the
+    // heading's own box. max, not a sum with the page's own gap: it keeps the
+    // heading close to the table rather than a capsule's height off.
+    margin-block-end: max(#{$space-8}, calc(var(--compare-nav-clearance) + 0.25em));
     @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }
 
-  // --- The scroll region ------------------------------------------------------
-  // LegalTable's treatment. Below md the row is wider than the viewport by
-  // design (see the grid minimums) and this is what scrolls; the page does
-  // not. tabIndex, role and aria-label are in the markup: axe's
-  // scrollable-region-focusable needs a keyboard user to be able to reach it.
-  //
-  // position: relative is load-bearing. Every cell carries a visually-hidden
-  // label, and that mixin is `position: absolute`. With no positioned ancestor
-  // those spans are placed against the document, so the ones in the far
-  // columns sat at x=617 on a 390px viewport and the PAGE grew a horizontal
-  // scrollbar, while the region that clips their parents never saw them. Making
-  // this the containing block puts their boxes inside the region's own
-  // scrollable overflow, where they belong.
-  .scroll {
+  // Every cell carries a visually-hidden label, and that mixin is
+  // `position: absolute`: positioned here, they stay inside the table.
+  // A container, so an open description can run the row's whole width.
+  .table {
     position: relative;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-
-    @include focus-ring($offset: 3px);
-
-    // From md the row fits, so the region stops being a scroll container.
-    // That is what lets the header row below stick to the VIEWPORT: a sticky
-    // element pins to its nearest scrolling ancestor, and `overflow-x: auto`
-    // makes this box one on both axes, so the head was pinning to a box as
-    // tall as the table and never held still. Below md the region has to
-    // scroll sideways, and there is no CSS that pins to the page through a
-    // scroll container, so the header scrolls with the table there.
-    @include bp-md {
-      overflow-x: visible;
-    }
+    container-type: inline-size;
   }
 
   // --- One grid for every row -------------------------------------------------
   // The header row and each feature row lay out on the same tracks, which is
-  // what keeps a tick under its column with no <table>. The fixed minimums are
-  // deliberate: they are what make the row wider than a phone so the region
-  // scrolls rather than the columns crushing to nothing. Above md it fits.
-  //
-  // The minimum width is load-bearing, not belt and braces. A block-level grid
-  // is its container's width whatever its tracks add up to, so at 390px the
-  // row was 342px wide with 648px of tracks overflowing it. The sticky feature
-  // column cannot leave its parent's box, which gave it 142px of travel
-  // against a 200px scroll: it drifted 58px. Sizing the row to its tracks
-  // gives the sticky cell the whole row to hold still in.
-  //
-  // Summed from the tokens rather than max-content: a grid's max-content
-  // width follows its longest cell, so every row would size itself to its own
-  // feature name and the columns would no longer line up.
-  //
-  // No column-gap. The first column is sticky and paints its own ground, and a
-  // gap beside it would be a transparent strip the scrolling cells show through.
+  // what keeps a tick under its column with no <table>. All five columns fit
+  // every screen, so nothing scrolls sideways and the header row can hold to
+  // the top of the screen at every width.
   .head,
   .row {
     display: grid;
-    grid-template-columns:
-      minmax(var(--compare-col-feature), 2fr)
-      repeat(4, minmax(var(--compare-col-tier), 1fr));
-    align-items: center;
-    min-inline-size: calc(var(--compare-col-feature) + 4 * var(--compare-col-tier));
+    grid-template-columns: minmax(0, 1fr) repeat(4, var(--compare-col-tier));
+    // A name on a phone can take two or three lines, and its description
+    // opens under it: the counts stay level with its first line.
+    align-items: start;
+
+    @include bp-md {
+      grid-template-columns: minmax(12.5rem, 2fr) repeat(4, minmax(7rem, 1fr));
+      align-items: center;
+    }
   }
 
-  // The feature column pins to the left edge while the tier columns scroll
-  // under it. Stretched to the row's full height and painted, because a cell
-  // that wraps to two lines would otherwise show above and below a
-  // content-height first column as it slides past.
   .head > :first-child,
   .row > :first-child {
-    position: sticky;
-    inset-inline-start: 0;
-    z-index: 1;
-    align-self: stretch;
-    display: flex;
-    align-items: center;
-    padding-inline-end: $space-4;
-    background-color: var(--color-bg-canvas);
+    padding-inline-end: $space-2;
+
+    @include bp-md {
+      padding-inline-end: $space-4;
+    }
   }
 
   .head {
@@ -127,27 +86,25 @@
     border-block-end-style: solid;
     border-block-end-width: 1px;
     border-block-end-color: var(--color-text-muted);
-    font-size: var(--type-small);
+    // 12px: four names side by side at 44px each. The scale starts at 14.
+    font-size: 0.75rem;
     font-weight: $font-weight-semibold;
     color: var(--color-text-primary);
+
+    @include bp-md {
+      font-size: var(--type-small);
+    }
   }
 
   .headTier {
-    padding-inline: $space-2;
     text-align: center;
   }
 
   // --- Sections ---------------------------------------------------------------
   // Native <details>, open by default. The open/close animation is the FAQ
   // accordion's, restated because a CSS Module's classes are local to its
-  // file, with one change: overflow is clipped on the block axis only.
-  //
-  // The FAQ hides both axes, which for it is harmless. Here the rows inside
-  // are wider than the section (that is what makes the region scroll), and
-  // `overflow: hidden` would both clip them at the section's edge and, being
-  // a scroll container, capture the sticky feature column so it pinned to the
-  // section rather than to the scroll region. `clip` on one axis does neither:
-  // it is not a scroll container, and the inline axis stays visible.
+  // file, with one change: overflow is clipped on the block axis only, since
+  // a description on a phone runs on past the name's column.
   .section {
     interpolate-size: allow-keywords;
 
@@ -271,6 +228,29 @@
     }
   }
 
+  // A 320px phone, or a desktop at 400%: the name's column is 72px there, and
+  // at 16px "Motorised" and "Installation" broke mid-word.
+  @container (max-width: 19rem) {
+    .featureSummary {
+      gap: $space-1;
+      font-size: var(--type-small);
+    }
+
+    // "thermostats" and "configuration" are wider than the column even so.
+    // Only words of ten letters and more: left to itself Safari hyphenates
+    // words that fit ("sen-sors"), so nowhere else does.
+    .featureName {
+      hyphens: auto;
+      hyphenate-limit-chars: 10 4 4;
+      -webkit-hyphenate-limit-before: 4;
+      -webkit-hyphenate-limit-after: 4;
+    }
+
+    .row > :first-child {
+      padding-inline-end: $space-1;
+    }
+  }
+
   .featureChevron {
     flex: none;
     inline-size: var(--compare-chevron);
@@ -293,7 +273,9 @@
   }
 
   .featureName {
+    min-inline-size: 0;
     text-wrap: pretty;
+    overflow-wrap: anywhere;
     transition-property: color;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
@@ -304,10 +286,16 @@
     margin-block-start: $space-2;
     // Under the name, not under the chevron.
     padding-inline-start: calc(var(--compare-chevron) + #{$space-2});
-    font-size: var(--type-small);
+    font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
     text-wrap: pretty;
+
+    // The name's column is 92px on the narrowest phone. The counts end above
+    // the description, so it takes the whole row.
+    @include bp-max($bp-md) {
+      inline-size: 100cqi;
+    }
   }
 
   // --- Cells ------------------------------------------------------------------
@@ -316,6 +304,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    // On a phone the cell starts level with the name, whose type is larger: a
+    // line of the name's height puts the mark on its first line's centre.
+    min-block-size: calc(var(--type-body) * #{$line-height-snug});
     padding-inline: $space-2;
     font-size: var(--type-small);
     line-height: $line-height-snug;

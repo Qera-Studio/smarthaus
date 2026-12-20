@@ -106,8 +106,12 @@ function sample(
           });
         };
         const wantStuck = y > 0;
-        const running = () =>
-          header.getAnimations({ subtree: true }).some((a) => a.playState === "running");
+        // Those on the clock. The light copy over dark ground moves with the
+        // scroll, and an animation on a scroll timeline never stops running.
+        const live = () =>
+          header
+            .getAnimations({ subtree: true })
+            .filter((a) => a.playState === "running" && a.timeline instanceof DocumentTimeline);
         // Two quiet frames in a row, so a transition that starts on the frame
         // after the state flip is not mistaken for a finished one.
         let quiet = 0;
@@ -117,26 +121,23 @@ function sample(
           snap();
           const elapsed = performance.now() - t0;
           const flipped = header.hasAttribute("data-stuck") === wantStuck;
-          quiet = flipped && !running() ? quiet + 1 : 0;
+          quiet = flipped && live().length === 0 ? quiet + 1 : 0;
           if (elapsed >= 600 && quiet >= 2) resolve({ frames, settled: true, why: "" });
           else if (elapsed > 5000) {
             // Say what never settled, so a failure explains itself.
-            const live = header
-              .getAnimations({ subtree: true })
-              .filter((a) => a.playState === "running")
-              .map((a) => {
-                const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
-                const name =
-                  (a as CSSTransition).transitionProperty ??
-                  (a as CSSAnimation).animationName ??
-                  "animation";
-                return `${name} on <${target?.tagName.toLowerCase()} class="${target?.className}">`;
-              });
+            const names = live().map((a) => {
+              const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
+              const name =
+                (a as CSSTransition).transitionProperty ??
+                (a as CSSAnimation).animationName ??
+                "animation";
+              return `${name} on <${target?.tagName.toLowerCase()} class="${target?.className}">`;
+            });
             resolve({
               frames,
               settled: false,
               // The consent region is client-only: present means React hydrated.
-              why: `stuck=${header.hasAttribute("data-stuck")} want=${wantStuck} scrollY=${window.scrollY} hydrated=${document.documentElement.hasAttribute("data-consent-ready")} sentinelTop=${(header.previousElementSibling as HTMLElement | null)?.getBoundingClientRect().top} running=[${live.join(", ")}]`,
+              why: `stuck=${header.hasAttribute("data-stuck")} want=${wantStuck} scrollY=${window.scrollY} hydrated=${document.documentElement.hasAttribute("data-consent-ready")} sentinelTop=${(header.previousElementSibling as HTMLElement | null)?.getBoundingClientRect().top} running=[${names.join(", ")}]`,
             });
           } else requestAnimationFrame(loop);
         };

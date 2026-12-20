@@ -63,9 +63,16 @@ describe("the pricing page", () => {
     expect(screen.getAllByRole("link", { name: "Book a site visit" })).toHaveLength(2);
   });
 
-  it("says the price is a starting point, fixed after a site survey", async () => {
+  it("says the price is a starting point, fixed after a site visit", async () => {
     await renderServer(<PricingPage />);
-    expect(screen.getByText(/The final price is fixed after a site survey/)).toBeInTheDocument();
+    expect(screen.getByText(/The final price is fixed after a site visit/)).toBeInTheDocument();
+  });
+
+  // Shivanshu, 2026-12-20: they are sold with a package, not only alone.
+  it("says what can be added to any package, on the line under the title", async () => {
+    await renderServer(<PricingPage />);
+    const line = screen.getByRole("heading", { level: 1 }).nextElementSibling;
+    expect(line).toHaveTextContent(/Audio, garage doors and gates can be added to any of them/);
   });
 
   it("lists the deck's package notes, numbered, under their own h2", async () => {

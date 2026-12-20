@@ -52,15 +52,9 @@ export const CONSENT_COPY: ConsentCopy = {
   },
   form: {
     required: {
-      label: "I would like Smarthaus to contact me about this enquiry.",
-      marker: "(required)",
       helperLead: "We use your details to answer your enquiry and nothing else. Read how we handle",
       helperLinkText: "them in our Privacy Policy",
       helperHref: "/privacy",
-    },
-    marketing: {
-      label:
-        "Occasionally send me new projects and ideas. No more than a few times a year, and you can stop at any time.",
     },
   },
 };

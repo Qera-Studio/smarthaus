@@ -1,4 +1,4 @@
-import type { PROCESS_DRAWINGS } from "../components/Solution/SolutionPage";
+import type { PROCESS_DRAWINGS } from "../components/ProcessCards/ProcessCards";
 import type { HARDWARE_ICONS } from "../sanity/schema/home-page";
 import type { ABOUT_ICONS } from "../sanity/schema/pages";
 import type { Locale } from "./locale";

@@ -63,7 +63,6 @@ function validForm(overrides: Record<string, string> = {}): FormData {
   data.set("email", "nadia@example.com");
   data.set("message", "Two villas in Al Barari.");
   data.set("interest", INTERESTS[3]);
-  data.set("contactConsent", "on");
   for (const [key, value] of Object.entries(overrides)) data.set(key, value);
   return data;
 }
@@ -152,9 +151,6 @@ describe("enquiry delivery", () => {
     expect(result.values.message).toBe("Two villas in Al Barari.");
     // The raw string, not a normalised one — the visitor sees what they typed.
     expect(result.values.phone).toBe("not a phone");
-    // Consent is never echoed: re-ticking it for them would record agreement
-    // they did not give on this submission.
-    expect(result.values).not.toHaveProperty("contactConsent");
   });
 
   it("hands back what was typed when the send fails", async () => {
@@ -185,13 +181,13 @@ function sentText(): string {
   return send.mock.calls[0][0].text as string;
 }
 
-/** The value printed after a label in the consent block, trimmed. */
+/** The value printed after a label in the lead email, trimmed. */
 function field(text: string, label: string): string | undefined {
   const line = text.split("\n").find((candidate) => candidate.startsWith(`${label}:`));
   return line?.slice(label.length + 1).trim();
 }
 
-describe("the consent record in the lead email", () => {
+describe("the record in the lead email", () => {
   const env = process.env;
 
   beforeEach(() => {
@@ -213,31 +209,49 @@ describe("the consent record in the lead email", () => {
     process.env = env;
   });
 
-  it("records the contact tick as given on the full form", async () => {
+  // No form has a tick box since 2026-12-20 (Shivanshu), so there is no yes or
+  // no to keep: whoever reads the inbox is told what the details may be for.
+  const PURPOSE =
+    "Use these details to answer this enquiry only. The visitor was not asked about marketing, so send none.";
+
+  it("says what the details may be used for, and that nobody was asked about marketing", async () => {
     await submitEnquiry(initial, validForm());
-    expect(field(sentText(), "Contact about this enquiry")).toBe("yes, ticked");
+    expect(sentText().split("\n")).toContain(PURPOSE);
   });
 
-  it("records marketing as declined when the box was left alone", async () => {
+  it("claims no tick, no yes and no consent", async () => {
     await submitEnquiry(initial, validForm());
-    expect(field(sentText(), "Marketing")).toBe("no");
+    expect(sentText()).not.toMatch(/tick|consent|yes/i);
   });
 
-  it("records marketing as given when it was ticked", async () => {
-    await submitEnquiry(initial, validForm({ marketingConsent: "on" }));
-    expect(field(sentText(), "Marketing")).toBe("yes, ticked");
+  it("says the same on the short form", async () => {
+    const form = new FormData();
+    form.set("name", "James Carter");
+    form.set("phone", "+971 50 123 4567");
+    await submitShortEnquiry(initial, form);
+    const text = sentText();
+    expect(text.split("\n")).toContain(PURPOSE);
+    expect(field(text, "Privacy policy at the time")).toBe(PRIVACY_POLICY_VERSION);
   });
 
-  it("never records a marketing yes from anything but the literal 'on'", async () => {
-    // A tampered payload is refused outright rather than recorded as a yes.
-    const result = await submitEnquiry(initial, validForm({ marketingConsent: "true" }));
-    expect(result.status).toBe("invalid");
-    expect(send).not.toHaveBeenCalled();
-  });
+  // A page opened before the boxes went still posts them, and so can anyone.
+  it.each(["on", "true"])(
+    "takes a tick posted as %j for nothing, and still sends",
+    async (value) => {
+      const result = await submitEnquiry(
+        initial,
+        validForm({ contactConsent: value, marketingConsent: value }),
+      );
+      expect(result.status).toBe("ok");
+      const text = sentText();
+      expect(text.split("\n")).toContain(PURPOSE);
+      expect(text).not.toMatch(/tick|consent/i);
+    },
+  );
 
-  it("names the privacy policy version the visitor was shown", async () => {
+  it("names the privacy policy in force when it was sent", async () => {
     await submitEnquiry(initial, validForm());
-    expect(field(sentText(), "Privacy policy shown")).toBe(PRIVACY_POLICY_VERSION);
+    expect(field(sentText(), "Privacy policy at the time")).toBe(PRIVACY_POLICY_VERSION);
   });
 
   it("reads that version from the published policy in Sanity", async () => {
@@ -251,7 +265,7 @@ describe("the consent record in the lead email", () => {
       );
     try {
       await submitEnquiry(initial, validForm());
-      expect(field(sentText(), "Privacy policy shown")).toBe("0.6.0");
+      expect(field(sentText(), "Privacy policy at the time")).toBe("0.6.0");
     } finally {
       jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
     }
@@ -269,7 +283,7 @@ describe("the consent record in the lead email", () => {
     });
     try {
       await submitEnquiry(initial, validForm());
-      expect(field(sentText(), "Privacy policy shown")).toBe("unversioned");
+      expect(field(sentText(), "Privacy policy at the time")).toBe("unversioned");
     } finally {
       jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
     }
@@ -279,7 +293,7 @@ describe("the consent record in the lead email", () => {
     jest.mocked(getDoc).mockRejectedValueOnce(new Error("Sanity is down"));
     const result = await submitEnquiry(initial, validForm());
     expect(result.status).toBe("ok");
-    expect(field(sentText(), "Privacy policy shown")).toBe(
+    expect(field(sentText(), "Privacy policy at the time")).toBe(
       "unknown (content unavailable when sent)",
     );
   });
@@ -290,37 +304,15 @@ describe("the consent record in the lead email", () => {
     expect(field(sentText(), "Sent at")).toBe("2026-09-26T09:15:00.000Z");
   });
 
-  it("keeps the consent block after the message, so a long message cannot bury it", async () => {
+  it("keeps it after the message, so a long message cannot bury it", async () => {
     await submitEnquiry(initial, validForm({ message: "Line one\nLine two\nLine three" }));
     const text = sentText();
-    expect(text.indexOf("Consent, as recorded when this was sent:")).toBeGreaterThan(
-      text.indexOf("Line three"),
-    );
+    expect(text.indexOf(PURPOSE)).toBeGreaterThan(text.indexOf("Line three"));
   });
 
-  it("records 'not asked' for both on the short form, never a yes or a no", async () => {
-    const form = new FormData();
-    form.set("name", "James Carter");
-    form.set("phone", "+971 50 123 4567");
-    await submitShortEnquiry(initial, form);
-    const text = sentText();
-    expect(field(text, "Contact about this enquiry")).toBe("not asked (short form, notice only)");
-    expect(field(text, "Marketing")).toBe("not asked (short form, notice only)");
-    expect(field(text, "Privacy policy shown")).toBe(PRIVACY_POLICY_VERSION);
-  });
-
-  it("ignores consent fields posted to the short form, which never asks for them", async () => {
-    // The short action decides its schema on the server; a forged tick is not
-    // evidence of consent the visitor was never shown a box for.
-    const form = new FormData();
-    form.set("name", "James Carter");
-    form.set("phone", "+971 50 123 4567");
-    form.set("contactConsent", "on");
-    form.set("marketingConsent", "on");
-    await submitShortEnquiry(initial, form);
-    const text = sentText();
-    expect(field(text, "Contact about this enquiry")).toBe("not asked (short form, notice only)");
-    expect(field(text, "Marketing")).toBe("not asked (short form, notice only)");
+  it("keeps the message's own lines, posted as a browser posts them", async () => {
+    await submitEnquiry(initial, validForm({ message: "Line one\r\n\r\nLine three" }));
+    expect(sentText()).toContain("Message:\nLine one\n\nLine three\n");
   });
 });
 
@@ -358,7 +350,7 @@ describe("submitShortEnquiry", () => {
     expect(sentText()).toContain("Phone:     +971501234567");
   });
 
-  it("needs no interest and no consent tick", async () => {
+  it("needs no interest", async () => {
     const result = await submitShortEnquiry(initial, shortForm());
     expect(result.status).toBe("ok");
     expect(sentText()).toContain("Interest:  not given");
@@ -516,7 +508,7 @@ describe("the e2e mail sink", () => {
     expect(email.subject).toBe("New enquiry — Nadia Rahman");
     expect(email.replyTo).toBe("nadia@example.com");
     expect(email.text).toContain("Phone:     +971501234567");
-    expect(email.text).toContain("Contact about this enquiry: yes, ticked");
+    expect(email.text).toContain("Use these details to answer this enquiry only.");
   });
 
   it("writes each email whole before a reader can see it: a name the reader skips, then a rename to .json", async () => {
@@ -604,7 +596,7 @@ describe("the e2e mail sink", () => {
     ).toEqual(["Lead 0", "Lead 1", "Lead 2", "Lead 3", "Lead 4"].map((n) => `New enquiry — ${n}`));
   });
 
-  it("writes the short form's email too, with its 'not asked' consent record", async () => {
+  it("writes the short form's email too, with what the details are for", async () => {
     process.env.PLAYWRIGHT = "1";
     process.env.E2E_MAIL_SINK = dir;
     const form = new FormData();
@@ -612,7 +604,7 @@ describe("the e2e mail sink", () => {
     form.set("phone", "0501234567");
     await submitShortEnquiry(initial, form);
     const [email] = written();
-    expect(email.text).toContain("Marketing:                  not asked (short form, notice only)");
+    expect(email.text).toContain("Use these details to answer this enquiry only.");
     expect(email).not.toHaveProperty("replyTo");
   });
 
@@ -1060,12 +1052,12 @@ describe("the visitor's language", () => {
     expect(result.fieldErrors.phone).toBe("أضف رقم هاتف لنعاود الاتصال بك.");
   });
 
-  it("asks for the consent tick in Arabic", async () => {
+  it("asks for the interest in Arabic", async () => {
     const data = validForm({ [LOCALE_FIELD]: "ar" });
-    data.delete("contactConsent");
+    data.delete("interest");
     const result = await submitEnquiry(initial, data);
     if (result.status !== "invalid") throw new Error("unreachable");
-    expect(result.fieldErrors.contactConsent).toBe("يُرجى تأكيد رغبتك في أن نتواصل معك بشأن طلبك.");
+    expect(result.fieldErrors).toEqual({ interest: "اختر ما تبحث عنه ليتصل بك الشخص المناسب." });
   });
 
   it("still catches a bot on the Arabic site, with nothing sent", async () => {

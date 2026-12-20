@@ -16,7 +16,7 @@ export const CONTACT_PAGE: ContactPage = {
   },
   title: "Book a site visit",
   standfirst: "Tell us a little about your home and we’ll call you back during business hours.",
-  formHeading: "Book a visit",
+  formHeading: "Your details",
   channelsHeading: "Get in touch",
   channels: {
     phone: "Phone",

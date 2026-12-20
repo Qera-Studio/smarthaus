@@ -9,6 +9,7 @@
 // Every component test below delivers the batch that broke it and asserts the
 // NEWEST state wins. Each fails against the code before the fix.
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { BANNER_DELAY_MS } from "@/lib/consent";
 import { latestEntry } from "@/lib/observer";
 import { NavShell } from "@/components/Nav/NavShell";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
@@ -145,6 +146,7 @@ describe("NavShell", () => {
         links={<ul />}
         cta={<a href="/contact">Book</a>}
         footer={<span>foot</span>}
+        inverse={null}
       />,
     );
     const header = document.querySelector("header")!;
@@ -235,10 +237,14 @@ describe("ConsentShell Escape", () => {
     );
   }
 
-  it("dismisses the banner on Escape and stores nothing", async () => {
+  it("dismisses the banner on Escape and stores nothing", () => {
+    jest.useFakeTimers();
     renderBanner();
-    const region = await screen.findByRole("region", { name: "Cookie preferences" });
+    // Once it has arrived: ConsentShell.arrival.test.tsx holds the wait.
+    act(() => jest.advanceTimersByTime(BANNER_DELAY_MS));
+    const region = screen.getByRole("region", { name: "Cookie preferences" });
     fireEvent.keyDown(document, { key: "Escape" });
+    jest.useRealTimers();
     expect(region).not.toBeInTheDocument();
     expect(document.cookie).not.toContain("smarthaus_consent=");
   });

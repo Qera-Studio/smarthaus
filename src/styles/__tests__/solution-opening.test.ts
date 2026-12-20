@@ -244,31 +244,41 @@ describe("the solution opening, in Nav.module.scss", () => {
 
   test("stays within the house's specificity: an attribute on html, then one class", () => {
     // 0,2,1 at most: html, [data-solution-opening], one class. The limit is 0,3,0.
-    // Two: the panel and the logo.
+    // Three: the panel, the logo, and the light copy's parts by one class.
     const uses = [...nav.matchAll(new RegExp(`:global\\(html\\[${OPENING}\\]\\)([^{]*)\\{`, "g"))];
-    expect(uses.length).toBe(2);
-    for (const [, rest] of uses) expect(rest!.trim()).toMatch(/^\.[a-zA-Z]+$/);
+    expect(uses.length).toBe(3);
+    for (const [, rest] of uses) expect(rest!.trim()).toMatch(/^\.[a-zA-Z]+( > \*)?$/);
   });
 });
 
-describe("the logo over a solution's picture, in Nav.module.scss", () => {
+/**
+ * The bar over the picture. Its light copy (Nav.module.scss, "Over dark
+ * ground") has shown over the picture and only there since 2026-12-20; until
+ * then the logo alone turned light, and the links stood on a plate of glass.
+ */
+describe("the bar over a solution's picture, in Nav.module.scss", () => {
   const desktop = () => media(nav, "(min-width: 1024px)");
-  const atRest = ":where(:root:has([data-solution-picture])) .nav:not([data-stuck]) .logo";
+  const atRest = ":where(:root:has([data-solution-picture])) .nav:not([data-stuck]) .plane";
 
   test("keys on the attribute the solution page's picture carries", () => {
     expect(nav).toContain("[data-solution-picture]");
   });
 
-  test("takes the light ink, brown-100, on the bar at rest from lg", () => {
-    expect(rule(desktop(), atRest)).toMatch(/--nav-ink:\s*var\(--color-text-inverse\)/);
+  test("shows the light copy on the bar at rest from lg, scroll or no scroll timeline", () => {
+    expect(rule(desktop(), atRest)).toMatch(/opacity:\s*1/);
+    // At rest the page has not scrolled, so this holds in Firefox too.
+    const supports = nav.slice(nav.indexOf("@supports (animation-timeline: scroll())"));
+    expect(supports.slice(0, supports.indexOf("} }"))).not.toContain("data-solution-picture");
   });
 
-  test("turns the logo alone: the links and the button reach past the picture", () => {
-    expect(rule(desktop(), atRest)).not.toMatch(/--nav-link-ink|--nav-cta/);
+  test("with no glass of its own there: the picture's shade holds the words", () => {
+    expect(rule(desktop(), ".inverse::before")).toMatch(/opacity:\s*0/);
+    expect(rule(desktop(), ".nav[data-stuck] .inverse::before")).toMatch(/opacity:\s*1/);
   });
 
-  test("never on the glass, where light ink is not legible", () => {
-    expect(atRest).toContain(":not([data-stuck])");
+  test("keeps the full lockup light there, since it is only ever at the page's head", () => {
+    const lockup = ":where(:root:has([data-hero], [data-solution-picture])) .brandFull";
+    expect(rule(desktop(), lockup)).toMatch(/--nav-ink:\s*var\(--color-text-inverse\)/);
   });
 
   test("never below lg, where the bar floats on its glass at the foot", () => {
@@ -289,6 +299,16 @@ describe("the logo over a solution's picture, in Nav.module.scss", () => {
     expect(turning).toMatch(/transition-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
     expect(turning).toMatch(/transition-duration:\s*calc\(var\(--solution-open\) \* 0\.4\)/);
     expect(turning).toMatch(/transition-timing-function:\s*var\(--ease-in-out\)/);
+  });
+
+  test("brings the links' light copy with the logo, on the same clock", () => {
+    const arriving = rule(desktop(), `:global(html[${OPENING}]) .inverse > *`);
+    expect(arriving).toMatch(/animation-name:\s*nav-inverse-in/);
+    expect(arriving).toMatch(/animation-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
+    expect(arriving).toMatch(/animation-duration:\s*calc\(var\(--solution-open\) \* 0\.4\)/);
+    // Hidden until then, and its own again once it is in.
+    expect(arriving).toMatch(/animation-fill-mode:\s*backwards/);
+    expect(nav).toMatch(/@keyframes nav-inverse-in \{ from \{ opacity: 0; \} \}/);
   });
 
   // It started with the title until 2026-11-15, when the title moved to the

@@ -573,25 +573,44 @@ test.describe("404 for an address no page answers, in both languages", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(page.locator("h1")).toHaveText("404");
       await expect(page.locator('[data-not-found="body"]')).toHaveText([
-        "Oops, looks like this page does not exist.",
-        "يبدو أن هذه الصفحة غير موجودة.",
+        "There is no page at this address.",
+        "لا توجد صفحة على هذا العنوان.",
       ]);
-      await expect(page.locator('[data-not-found="body"][lang="ar"]')).toHaveAttribute(
+      await expect(page.locator('[data-not-found="ways"][lang="ar"]')).toHaveAttribute(
         "dir",
         "rtl",
       );
-      await expect(page.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
-      await expect(page.getByRole("link", { name: "العودة إلى الرئيسية" })).toHaveAttribute(
-        "href",
-        "/ar",
+      // The way home and three more, in each language (Shivanshu, 2026-12-20).
+      const ways = await page.locator('[data-not-found="ways"]').evaluateAll((both) =>
+        both.map((one) =>
+          [...one.querySelectorAll("a")].map((a) => [
+            // A button's words are in it twice, for the roll.
+            (a.querySelector(".visually-hidden") ?? a).textContent,
+            a.getAttribute("href"),
+          ]),
+        ),
       );
+      expect(ways).toEqual([
+        [
+          ["Back to home", "/"],
+          ["Packages", "/packages"],
+          ["Solutions", "/#hardware"],
+          ["Contact", "/contact"],
+        ],
+        [
+          ["العودة إلى الرئيسية", "/ar"],
+          ["الباقات", "/ar/packages"],
+          ["الحلول", "/ar#hardware"],
+          ["تواصل معنا", "/ar/contact"],
+        ],
+      ]);
       await context.close();
     });
   }
 
   test("sets its Arabic line in the Arabic face", async ({ page }) => {
     await page.goto("/ar/this-page-does-not-exist");
-    await expect(page.locator('[data-not-found="body"][lang="ar"]')).toHaveCSS(
+    await expect(page.locator('[data-not-found="ways"][lang="ar"] p')).toHaveCSS(
       "font-family",
       /Readex/,
     );

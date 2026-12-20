@@ -2,9 +2,11 @@ import { test, expect, type Page } from "./fixtures";
 import { expectHydrated, withConsentDecided } from "./checks";
 
 /**
- * The cookie banner paints with the page, not after hydration
- * (src/lib/consent-boot.ts). Blocking the app's JavaScript bundles leaves
- * exactly the server HTML plus the inline boot script: what a visitor sees in
+ * Whether the cookie banner will come is settled before the page hydrates
+ * (src/lib/consent-boot.ts), and its place is kept from the first paint: laid
+ * out where it will stand, unseen and inert until it fades in
+ * (consent-arrival.spec.ts). Blocking the app's JavaScript bundles leaves
+ * exactly the server HTML plus the inline boot script: what a visitor has in
  * the seconds before hydration on a slow phone, frozen so it can be asserted.
  */
 const banner = (page: Page) => page.getByRole("region", { name: "Cookie preferences" });
@@ -25,15 +27,19 @@ async function blockBundles(page: Page) {
   );
 }
 
-test("a first visit sees the banner before any bundle has run", async ({ page }) => {
+test("a first visit keeps the banner's place before any bundle has run, unseen and out of reach", async ({
+  page,
+}) => {
   await blockBundles(page);
   await page.goto("/contact");
   await expect(page.locator("html")).toHaveAttribute("data-consent", "ask");
   await expect(page.locator("html")).not.toHaveAttribute("data-consent-ready", /.*/);
+  // A box, so it is laid out, and styled, so the stylesheet is live; but with
+  // no opacity and inert, since its buttons cannot work yet.
   await expect(banner(page)).toBeVisible();
-  await expect(banner(page).getByRole("button", { name: "Decline", exact: true })).toBeVisible();
-  // Styled, so the stylesheet is live: the card paints its dark ground.
-  expect(await banner(page).evaluate((el) => getComputedStyle(el).position)).toBe("fixed");
+  await expect(banner(page)).toHaveCSS("position", "fixed");
+  await expect(banner(page)).toHaveCSS("opacity", "0");
+  await expect(banner(page)).toHaveAttribute("inert", "");
 });
 
 test("a visitor with a choice on file never sees it, even before hydration", async ({ page }) => {

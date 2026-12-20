@@ -26,8 +26,6 @@ export type SiteSettings = {
   identity: {
     legalName: string;
     tradingAs: string;
-    tradeLicence: string;
-    siraLicence: string;
     licensingAuthority: string;
   };
   announcement: { call: string; mail: string; whatsapp: string };
@@ -162,6 +160,8 @@ export type HomePage = {
   stats: { heading: string; statement: string; items: Stat[] };
   /** The standards section under the figures; its logos are code's (Connectivity/protocols.ts). */
   connectivity: { heading: string; lead: string };
+  /** Visit, install, maintain: exactly PROCESS_CARD_COUNT steps, in that order. */
+  processCards: { heading: string; subtext: string; steps: { title: string; text: string }[] };
   process: { heading: string; stepLabel: string; pages: ProcessPage[] };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
@@ -248,6 +248,8 @@ export type PricingPage = {
   /** Before each price: "Starting from". */
   priceLabel: string;
   tiers: PricingTier[];
+  /** Three, upright, between the packages and the comparison. */
+  pictures: Picture[];
   compareHeading: string;
   comparison: ComparisonSection[];
   notesHeading: string;
@@ -362,14 +364,8 @@ export type ConsentCopy = {
   };
   state: { on: string; off: string; expired: string; changed: string };
   form: {
-    required: {
-      label: string;
-      marker: string;
-      helperLead: string;
-      helperLinkText: string;
-      helperHref: string;
-    };
-    marketing: { label: string };
+    /** What the details are for, above every enquiry form's button. */
+    required: { helperLead: string; helperLinkText: string; helperHref: string };
   };
 };
 
@@ -443,8 +439,6 @@ export type SolutionPage = {
     ctaText: string;
     ctaLabel: string;
   };
-  /** Visit, install, maintain: exactly PROCESS_STEP_COUNT steps, in that order. */
-  process: { heading: string; subtext: string; steps: { title: string; text: string }[] };
   faqHeading: string;
   faqs: FaqEntry[];
   enquiry: { title: string; standfirst: string };

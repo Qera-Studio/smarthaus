@@ -82,7 +82,7 @@ $shadow-xl: 0 16px 48px rgba(20, 17, 14, 0.16);
 // Light ink is not an option at any alpha on this tint — it tops out around
 // 1.6:1 over the canvas. Anything sitting on this glass stays dark.
 //
-// WHY 0.25, AND THE TRIPWIRE THAT COMES WITH IT
+// WHY 0.25
 //
 // brown-900 ink on brown-300 glass, blended as browsers blend, channel by
 // channel in sRGB (mid-tone is #777; corrected 2026-12-13, when the table's
@@ -95,21 +95,18 @@ $shadow-xl: 0 16px 48px rgba(20, 17, 14, 0.16);
 //   0.20    15.09    16.18      4.81     1.18
 //
 // So no alpha of this tint that still reads as glass clears 4.5:1 over black
-// (0.8 does, as a tan block). Dark ink over a photograph stands on the light
-// glass instead, linen at 65% (--glass-light, _tokens.scss).
+// (0.8 does, as a tan block). The hero cards' tag, dark ink over a photograph,
+// stands on the light glass instead, linen at 65% (--glass-light, _tokens.scss).
 //
 // Counter-intuitively a LOWER alpha reads better on the light canvas: less
 // tint means less is interposed between dark ink and a light ground. The cost
 // is all at the dark end, where the glass no longer lifts the backdrop enough.
 //
 // 0.25 clears AA against the canvas and against mid-tones by a wide margin, and
-// fails only over a near-black backdrop. There is no such backdrop on the site
-// today.
-//
-// TRIPWIRE: the Blender hero is a DUSK scene. When it lands, anything dark
-// enough to sit under this nav puts the ink below 4.5:1. Re-measure then, and
-// if it fails give the hero section its own --glass-alpha rather than raising
-// this one — the light pages do not need it.
+// fails only over a dark backdrop. Over those the nav does not use it alone:
+// the part of the bar that lies over dark ground or a photograph is drawn again
+// in light ink on --glass-dark (_tokens.scss, Nav.module.scss "Over dark
+// ground", checklist 71).
 //
 // Re-run the maths before touching this: each composite channel is
 // alpha * tint + (1 - alpha) * backdrop, in sRGB values. The worst case is

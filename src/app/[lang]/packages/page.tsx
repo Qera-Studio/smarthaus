@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 
 import { Button } from "../../../components/Button";
 import { ClosingCta } from "../../../components/ClosingCta";
@@ -59,6 +60,25 @@ export default async function PricingPage() {
       <div className={styles.visit}>
         <Button href="/contact">{page.tierCta}</Button>
       </div>
+
+      {/* What the parts look like, before the table that lists them
+          (Shivanshu, 2026-12-20). No captions: the third package note says the
+          exact products are settled in the proposal. */}
+      <ul className={styles.pictures}>
+        {page.pictures.map(({ src, alt }) => (
+          <li key={src} className={styles.picture}>
+            <Image
+              src={src}
+              alt={alt}
+              fill
+              // The first runs the full width on a phone, the other two share
+              // the row under it; from md the three share one.
+              sizes="(min-width: 90rem) 30rem, (min-width: 48rem) 33vw, 100vw"
+              className={styles.pictureImage}
+            />
+          </li>
+        ))}
+      </ul>
 
       <PricingComparison />
 

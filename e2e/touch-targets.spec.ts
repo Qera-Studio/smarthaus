@@ -98,7 +98,7 @@ for (const path of ["/contact", "/", "/blog", "/ar/contact"]) {
     // 86, critique 3). The honeypot is left out: no visitor ever meets it.
     await page.goto(path);
     const fields = await page
-      .locator("input:not([type=hidden], [type=checkbox], [tabindex='-1']), select, textarea")
+      .locator("input:not([type=hidden], [tabindex='-1']), select, textarea")
       .evaluateAll((els) =>
         els
           .filter((el) => (el as HTMLElement).offsetParent !== null)

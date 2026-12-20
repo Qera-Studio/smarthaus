@@ -82,11 +82,13 @@ describe("submitHeroLead", () => {
     expect(text).toContain("Message:\nnot given");
   });
 
-  it("records that consent was not asked, the notice-only basis", async () => {
+  it("says what the address may be used for, as the two forms' leads do", async () => {
     await submitHeroLead(initial, form({ email: "james@example.com" }));
     const text: string = send.mock.calls[0][0].text;
-    expect(text).toContain("Contact about this enquiry: not asked (short form, notice only)");
-    expect(text).toContain("Marketing:                  not asked (short form, notice only)");
+    expect(text).toContain(
+      "Use these details to answer this enquiry only. The visitor was not asked about marketing, so send none.",
+    );
+    expect(text).not.toMatch(/tick|consent/i);
   });
 
   it("trims the address before it is sent", async () => {

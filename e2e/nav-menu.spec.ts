@@ -283,7 +283,8 @@ test.describe("from lg", () => {
     const pictures = panel(page).locator("img");
     await expect(pictures.nth(4)).toHaveCSS("opacity", "1");
     await expect(pictures.nth(0)).toHaveCSS("opacity", "0");
-    await expect(panelLinks(page).nth(4)).toHaveCSS("background-color", "rgb(216, 199, 172)");
+    // Over the homepage's dark hero the menu is dark glass, and so is its mark.
+    await expect(panelLinks(page).nth(4)).toHaveCSS("background-color", "rgb(82, 60, 42)");
   });
 
   test("hovered, it opens on the hover's timing, not the keyboard's", async ({ page }) => {

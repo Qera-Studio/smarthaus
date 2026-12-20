@@ -22,9 +22,10 @@ import styles from "./PricingComparison.module.scss";
  * cell reads "Elevate: 13". The header row is visual only and hidden from
  * AT; the cells are the source of truth.
  *
- * Below md the row is wider than the viewport by design and the region
- * scrolls sideways with the feature column pinned; the page never does. The
- * region is focusable and named, which axe requires of any scroll stop.
+ * All four packages fit every screen (Shivanshu, 2026-12-20). On a phone the
+ * package columns are only as wide as their names, the device's name takes the
+ * rest, and an open description runs the row's whole width under it. Until
+ * then the table scrolled sideways there and showed one package at a time.
  *
  * Content is the pricing document in Sanity, from the package deck. This
  * emits no structured data, and the unit suite asserts the absence.
@@ -43,13 +44,7 @@ export async function PricingComparison() {
         {compareHeading}
       </h2>
 
-      <div
-        className={styles.scroll}
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- required by axe scrollable-region-focusable; same as LegalTable
-        tabIndex={0}
-        role="group"
-        aria-label={t.pricingTable}
-      >
+      <div className={styles.table}>
         {/* Visual only. Each cell names its own column for AT, so announcing
             this row as well would read the four names twice. */}
         <div className={styles.head} aria-hidden="true">
@@ -74,11 +69,7 @@ export async function PricingComparison() {
             <div className={styles.rows}>
               {section.rows.map((row) => (
                 <div key={row.id} className={styles.row}>
-                  {/* Column one. The wrapper is the sticky, stretched cell;
-                      the <details> inside it holds the name and, on open,
-                      the description. The cells beside it are centred by the
-                      row's grid, so they stay level with the name however
-                      tall the description is. */}
+                  {/* Column one: the name and, on open, the description. */}
                   <div className={styles.featureCell}>
                     <details className={styles.feature}>
                       <summary className={styles.featureSummary}>

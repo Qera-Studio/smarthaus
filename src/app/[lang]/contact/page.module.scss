@@ -1,10 +1,6 @@
 @use "../../../styles/variables" as *;
 @use "../../../styles/mixins" as *;
 
-// The consent tick box's size. The helper under its label indents by it, so
-// the two are one number.
-$checkbox-size: 18px;
-
 // The contact page.
 //
 // Every block is the same shape: a title on the left, content on the right,
@@ -129,6 +125,11 @@ $checkbox-size: 18px;
     color: var(--color-text-primary);
   }
 
+  .optional {
+    font-weight: $font-weight-regular;
+    color: var(--color-text-secondary);
+  }
+
   // The underline and the focus ring live on the wrapper, not the input: the
   // phone row is a prefix plus an input that must read as one control.
   .control {
@@ -163,6 +164,7 @@ $checkbox-size: 18px;
   }
 
   .input,
+  .message,
   .select {
     flex: 1 1 auto;
     min-inline-size: 0;
@@ -222,6 +224,15 @@ $checkbox-size: 18px;
     &:focus-visible {
       outline: 0;
     }
+  }
+
+  // Three lines to write in, where one line asked for a few words (Shivanshu,
+  // 2026-12-20). It grows with what is typed where the browser can, and
+  // stretches downwards by hand everywhere.
+  .message {
+    min-block-size: 3lh;
+    field-sizing: content;
+    resize: vertical;
   }
 
   .select {
@@ -297,7 +308,7 @@ $checkbox-size: 18px;
 
   .fieldError,
   .formError {
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-normal;
     // Not a red: the palette has no error hue, and CLAUDE.md rules out
     // security-industry red outright. Primary ink against the muted labels is
@@ -348,7 +359,7 @@ $checkbox-size: 18px;
 
   .confirmationBody {
     margin-block-start: $space-3;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-normal;
     color: var(--color-text-secondary);
     text-wrap: pretty;
@@ -651,32 +662,20 @@ $checkbox-size: 18px;
   .faqAnswer {
     max-inline-size: 62ch;
     padding-block-end: $space-6;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
     text-wrap: pretty;
   }
 
-  // --- Consent checkboxes ---------------------------------------------------
-  //
-  // Two of them, above the submit button: one required (contact), one optional
-  // (marketing). Separate controls because Legal §6 requires marketing consent
-  // to be distinct from service consent.
+  // --- What the details are for -----------------------------------------------
 
-  .consents {
-    display: flex;
-    flex-direction: column;
-    gap: $space-4;
-    margin-block-start: $space-6;
-  }
-
-  // The short form's notice-only variant (deck §6.4). Styled as the full form's
-  // consent helper rather than as body copy: it does the same job in the same
-  // place, and the two should not read as different kinds of statement.
-  .shortNotice {
+  // Above every enquiry form's button: a notice, with no tick box
+  // (Shivanshu, 2026-12-20).
+  .notice {
     max-inline-size: 60ch;
     margin-block-start: $space-6;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
 
@@ -686,86 +685,5 @@ $checkbox-size: 18px;
       text-underline-offset: 3px;
       @include focus-ring;
     }
-  }
-
-  .consent {
-    display: flex;
-    flex-direction: column;
-    gap: $space-2;
-  }
-
-  .consentRow {
-    display: flex;
-    align-items: flex-start;
-    gap: $space-3;
-  }
-
-  // A native checkbox, restyled rather than replaced. `appearance: none` drops
-  // the OS control and keeps every behaviour the platform provides: keyboard
-  // operation, the accessibility tree, form semantics, and `:checked` reaching
-  // CSS with no aria bookkeeping. Same reasoning as the <select> above.
-  .checkbox {
-    appearance: none;
-    // 18px visual box, on the client's call (2026-10-06). Under 2.5.8's 24px
-    // on its own, and still passing: the label is tied to the box, so the
-    // whole label line is the target, as e2e/form-a11y.spec.ts checks.
-    inline-size: $checkbox-size;
-    block-size: $checkbox-size;
-    flex: 0 0 auto;
-    // Optically align with the first line of the label rather than its box.
-    margin-block-start: 5px;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-text-secondary);
-    border-radius: 0;
-    background-color: var(--color-bg-surface);
-
-    transition-property: background-color, border-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
-
-    &:checked {
-      background-color: var(--color-bg-inverse-strong);
-      border-color: var(--color-bg-inverse-strong);
-      // The tick. A background image rather than a pseudo-element: an <input>
-      // is a replaced element and cannot host ::before reliably across engines.
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0e9dd' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: center;
-      background-size: 13px 13px;
-    }
-
-    @include focus-ring;
-  }
-
-  .consentLabel {
-    font-size: var(--font-size-sm);
-    line-height: $line-height-relaxed;
-    color: var(--color-text-primary);
-  }
-
-  // Visible text, never colour alone.
-  .requiredMarker {
-    color: var(--color-text-secondary);
-  }
-
-  .consentHelper {
-    // Indented to the label's start edge, so it reads as belonging to it rather
-    // than to the form.
-    padding-inline-start: calc(#{$checkbox-size} + #{$space-3});
-    font-size: var(--font-size-sm);
-    line-height: $line-height-relaxed;
-    color: var(--color-text-secondary);
-  }
-
-  // The invalid state marks the checkbox itself, not the whole form: one field
-  // failed and the design should say which.
-  //
-  // Primary ink, not a red. The palette has no error hue on purpose —
-  // CLAUDE.md rules out security-industry red outright — so this matches the
-  // treatment the text fields already use at line 143: a shift to the darkest
-  // ink against the muted default, with the message carrying the meaning.
-  .consent[data-invalid="true"] .checkbox {
-    border-color: var(--color-text-primary);
   }
 }

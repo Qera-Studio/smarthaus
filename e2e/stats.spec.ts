@@ -131,26 +131,30 @@ test.describe("the figures' roll", () => {
   });
 });
 
-test("sits directly after the hero, then the standards, then the hardware carousel", async ({
+test("sits directly after the hero, then the standards, the process cards and the hardware", async ({
   page,
 }) => {
   // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware.
   // 2026-11-16: the standards section goes between them. 2026-12-12: the
   // hardware is a section of its own again, no longer held by the Process
-  // stack, which follows it.
+  // stack, which follows it. 2026-12-20: the three process cards come above
+  // the hardware, from the solution pages.
   const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => {
-    const hardware = el.nextElementSibling?.nextElementSibling;
+    const cards = el.nextElementSibling?.nextElementSibling;
+    const hardware = cards?.nextElementSibling;
     return {
       before: el.previousElementSibling?.getAttribute("aria-labelledby"),
       next: el.nextElementSibling?.getAttribute("aria-labelledby"),
-      then: hardware?.getAttribute("aria-labelledby"),
+      then: cards?.getAttribute("aria-labelledby"),
+      last: hardware?.getAttribute("aria-labelledby"),
       after: hardware?.nextElementSibling?.hasAttribute("data-process"),
     };
   });
   expect(around).toEqual({
     before: "hero-title",
     next: "connectivity",
-    then: "hardware",
+    then: "process-cards",
+    last: "hardware",
     after: true,
   });
 });

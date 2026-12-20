@@ -5,16 +5,12 @@ import { altFor } from "../picture-alt";
 import { claimProblem } from "../../sanity/claims";
 import { HARDWARE_ICONS } from "../../sanity/schema/home-page";
 import { ABOUT_ICONS } from "../../sanity/schema/pages";
-import DRAWINGS from "../../components/Solution/drawings.json";
-import { PROCESS_DRAWINGS } from "../../components/Solution/SolutionPage";
-
-// SolutionPage's form imports the server action, which wants a TextEncoder
-// jsdom does not have. Only its list of drawings is read here.
-jest.mock("../../app/[lang]/contact/actions", () => ({}));
+import DRAWINGS from "../../components/ProcessCards/drawings.json";
+import { PROCESS_DRAWINGS } from "../../components/ProcessCards/ProcessCards";
 
 /**
  * The alt text of the pictures kept in code: the About and hardware icons,
- * which the Studio picks by file name, and the solution pages' drawings. No
+ * which the Studio picks by file name, and the process cards' drawings. No
  * picture on the site is decoration (Shivanshu, 2026-12-03). What fails
  * quietly: a file added to a list with no words, words that say nothing, a
  * description that repeats another's, and copy that breaks the house rules.

@@ -23,19 +23,8 @@ import styles from "./page.module.scss";
  */
 
 /** Fields that can carry an error, in DOM order — the first one gets focus. */
-// Order matters: the first failing field in this list is the one focused. The
-// consent checkbox is last because it sits below the field grid, so sending a
-// visitor there only happens when nothing above it also failed.
 // Visual order, so the first field focused is the first one the eye meets.
-const FOCUS_ORDER = [
-  "name",
-  "email",
-  "phone",
-  "community",
-  "interest",
-  "message",
-  "contactConsent",
-] as const;
+const FOCUS_ORDER = ["name", "email", "phone", "community", "interest", "message"] as const;
 
 /**
  * A field's error, when it has one, as its aria-describedby.
@@ -86,7 +75,7 @@ function ErrorSummary({ errors }: { errors: FieldErrors }) {
  *
  * The variant picks the server action, and the action picks the schema. It is
  * deliberately NOT a field in the payload: a variant read from FormData is
- * attacker-controlled, and the full form's consent tick is what it would skip.
+ * attacker-controlled, and the full form's interest is what it would skip.
  */
 export function ContactForm({
   variant = "full",
@@ -194,7 +183,7 @@ export function ContactForm({
           />
         </Field>
 
-        <Field id="email" label={copy.email.label} error={errors.email}>
+        <Field id="email" label={copy.email.label} error={errors.email} optional>
           <input
             id="email"
             name="email"
@@ -235,7 +224,7 @@ export function ContactForm({
         </Field>
 
         {!short && (
-          <Field id="community" label={copy.community.label} error={errors.community}>
+          <Field id="community" label={copy.community.label} error={errors.community} optional>
             <input
               id="community"
               name="community"
@@ -280,15 +269,15 @@ export function ContactForm({
           </Field>
         )}
 
-        <Field id="message" label={copy.message.label} error={errors.message}>
-          <input
+        <Field id="message" label={copy.message.label} error={errors.message} optional>
+          <textarea
             id="message"
             name="message"
-            type="text"
+            rows={3}
             maxLength={MAX_LENGTH.message}
             defaultValue={values.message}
             placeholder={copy.message.placeholder}
-            className={styles.input}
+            className={styles.message}
             aria-invalid={errors.message ? true : undefined}
             aria-describedby={describedBy("message", errors.message)}
           />
@@ -315,116 +304,18 @@ export function ContactForm({
       <input type="hidden" name={LOCALE_FIELD} value={locale} />
 
       {/*
-        Consent, above the submit button and below the fields.
-
-        Both start unticked. A pre-ticked consent box is basket sneaking, a
-        named dark pattern, and it also makes the consent worthless: a tick the
-        visitor did not make is not a choice.
-
-        The two are separate fields rather than one because Legal §6 requires
-        marketing consent to be distinct from service consent. Bundling them is
-        exactly what that prohibits.
+        What the details are for, read before anything is sent. A notice and no
+        tick box (Shivanshu, 2026-12-20): an enquiry is answered as a step
+        toward a contract the visitor asked for, as the privacy policy says, so
+        it needs no consent, and nobody is asked about marketing.
       */}
-      {short ? (
-        /*
-          The notice-only variant, consent deck §6.4, which the deck calls the
-          recommended alternative to the tick. No checkbox on the short form:
-          the basis for answering an enquiry is "steps toward a contract", which
-          the privacy policy already states and which needs no consent at all.
-
-          The string is the same one the full form uses as its helper text, so
-          the two surfaces cannot state different purposes for the same data.
-        */
-        <p className={styles.shortNotice}>
-          {consent.required.helperLead}{" "}
-          <Link href={consent.required.helperHref}>{consent.required.helperLinkText}</Link>.
-        </p>
-      ) : (
-        <div className={styles.consents}>
-          <Checkbox
-            id="contactConsent"
-            error={errors.contactConsent}
-            label={
-              <>
-                {consent.required.label}{" "}
-                {/* Visible text, not colour alone — a required marker a
-                    colourblind visitor cannot see is not a marker. */}
-                <span className={styles.requiredMarker}>{consent.required.marker}</span>
-              </>
-            }
-            helper={
-              <>
-                {consent.required.helperLead}{" "}
-                <Link href={consent.required.helperHref}>{consent.required.helperLinkText}</Link>.
-              </>
-            }
-          />
-
-          <Checkbox id="marketingConsent" label={consent.marketing.label} />
-        </div>
-      )}
+      <p className={styles.notice}>
+        {consent.required.helperLead}{" "}
+        <Link href={consent.required.helperHref}>{consent.required.helperLinkText}</Link>.
+      </p>
 
       <Submit label={copy.submit} sending={copy.sending} />
     </form>
-  );
-}
-
-/**
- * One consent checkbox.
- *
- * A native `<input type="checkbox">`, styled — never a styled div. The platform
- * gives keyboard operation, the accessibility tree, form semantics and the
- * `:checked` state for nothing, and the consent brief rules out reimplementing
- * them.
- *
- * The error attaches to this field, not the form. One field failed, and the
- * design should say which rather than red-flashing everything.
- *
- * If counsel takes the notice-only variant for the required box, this component
- * stays and the required instance becomes a line of static text: the label and
- * helper are already nodes, so nothing here needs rebuilding.
- */
-function Checkbox({
-  id,
-  label,
-  helper,
-  error,
-}: {
-  id: string;
-  label: React.ReactNode;
-  helper?: React.ReactNode;
-  error?: string | undefined;
-}) {
-  const helperId = helper ? `${id}-helper` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [helperId, errorId].filter(Boolean).join(" ") || undefined;
-
-  return (
-    <div className={styles.consent} data-invalid={error ? "true" : undefined}>
-      <div className={styles.consentRow}>
-        <input
-          id={id}
-          name={id}
-          type="checkbox"
-          className={styles.checkbox}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-        />
-        <label htmlFor={id} className={styles.consentLabel}>
-          {label}
-        </label>
-      </div>
-      {helper && (
-        <p id={helperId} className={styles.consentHelper}>
-          {helper}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className={styles.fieldError}>
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -446,17 +337,23 @@ function Field({
   id,
   label,
   error,
+  optional = false,
   children,
 }: {
   id: string;
   label: string;
   error?: string | undefined;
+  /** Says so beside the label: three of the fields can be left empty, and
+      nothing said which until 2026-12-20 (Shivanshu). */
+  optional?: boolean;
   children: React.ReactNode;
 }) {
+  const { t } = usePage();
   return (
     <div className={styles.field}>
       <label htmlFor={id} className={styles.label}>
         {label}
+        {optional && <span className={styles.optional}> {t.form.optional}</span>}
       </label>
       {/* The focus ring lives on this wrapper, not the input: the phone row is
           two elements that read as one control, and two rings look like a bug. */}

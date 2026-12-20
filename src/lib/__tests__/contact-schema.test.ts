@@ -24,13 +24,6 @@ const valid = (): any => ({
   community: "Dubai Hills",
   message: "Six villas next year.",
   interest: INTERESTS[0],
-  // "on" is what a ticked checkbox posts. Required, so every valid fixture
-  // carries it — see the contactConsent note in contact-schema.ts for why that
-  // requirement is contested and how it would be relaxed.
-  contactConsent: "on",
-  // Absent rather than "on": marketing is optional and must never be
-  // pre-ticked, so the default fixture is the untouched state.
-  marketingConsent: undefined,
 });
 
 describe("contact schema", () => {
@@ -38,7 +31,7 @@ describe("contact schema", () => {
     expect(contactSchema.safeParse(valid()).success).toBe(true);
   });
 
-  it("accepts an enquiry with only the two required fields", () => {
+  it("accepts an enquiry with only the three required fields", () => {
     const result = contactSchema.safeParse({
       name: "Ravi",
       phone: "0543755150",
@@ -46,7 +39,6 @@ describe("contact schema", () => {
       community: "",
       message: "",
       interest: INTERESTS[2],
-      contactConsent: "on",
     });
     expect(result.success).toBe(true);
   });
@@ -147,67 +139,67 @@ describe("contact schema", () => {
     expect(result.error?.issues[0]?.message).toBe("اختر ما تبحث عنه ليتصل بك الشخص المناسب.");
   });
 
-  describe("consent fields", () => {
-    it("rejects a submission with the contact box unticked", () => {
-      // An unticked box is ABSENT from FormData, which is the case that
-      // matters: the schema must not read a missing key as agreement.
-      const input = valid();
-      delete input.contactConsent;
-      const result = contactSchema.safeParse(input);
-      expect(result.success).toBe(false);
-      expect(result.error?.issues[0]?.message).toBe(
-        "Please confirm you would like us to contact you about your enquiry.",
+  // No tick box on any form (Shivanshu, 2026-12-20): an enquiry is answered as
+  // a step toward a contract, and nobody is asked about marketing.
+  describe("consent, which no form asks for", () => {
+    it("is no part of what a visitor has to give", () => {
+      const result = contactSchema.safeParse(valid());
+      expect(result.success).toBe(true);
+      expect(Object.keys(result.data!).sort()).toEqual([
+        "community",
+        "email",
+        "interest",
+        "message",
+        "name",
+        "phone",
+      ]);
+    });
+
+    // A page opened before the change still posts its ticks.
+    it.each(["on", "true", ""])(
+      "keeps no tick posted as %j, and refuses nothing for it",
+      (value) => {
+        const result = contactSchema.safeParse({
+          ...valid(),
+          contactConsent: value,
+          marketingConsent: value,
+        });
+        expect(result.success).toBe(true);
+        expect(result.data).not.toHaveProperty("contactConsent");
+        expect(result.data).not.toHaveProperty("marketingConsent");
+      },
+    );
+  });
+
+  // The message takes line breaks (Shivanshu, 2026-12-20). A form posts each as
+  // two characters and the browser's own limit counts it as one.
+  describe("a message of several lines", () => {
+    const message = (text: string) => contactSchema.safeParse({ ...valid(), message: text });
+
+    it("keeps its lines, each break one character", () => {
+      expect(message("Two villas.\r\n\r\nOne in Al Barari.").data?.message).toBe(
+        "Two villas.\n\nOne in Al Barari.",
       );
     });
 
-    it("does not accept a stray truthy value as consent", () => {
-      // Only the literal "on" is a tick. A hand-crafted payload saying
-      // "true", "1" or "yes" is not a checkbox a person clicked.
-      for (const value of ["true", "1", "yes", "false"]) {
-        const input = valid();
-        input.contactConsent = value;
-        expect(contactSchema.safeParse(input).success).toBe(false);
-      }
+    it("fits whatever the browser let the visitor type, up to the limit itself", () => {
+      const lines = Array.from({ length: 20 }, () => "x".repeat(99)).join("\n") + "x";
+      expect(lines).toHaveLength(MAX_LENGTH.message);
+      const posted = lines.replace(/\n/g, "\r\n");
+      expect(posted.length).toBeGreaterThan(MAX_LENGTH.message);
+      expect(message(posted).data?.message).toBe(lines);
+      expect(message(`${posted}x`).success).toBe(false);
     });
 
-    it("treats marketing as optional and defaults it to false", () => {
-      // Never required, never gates submission. Legal §6 keeps marketing
-      // consent distinct from service consent, and an absent box is a "no".
-      const input = valid();
-      delete input.marketingConsent;
-      const result = contactSchema.safeParse(input);
-      expect(result.success).toBe(true);
-      expect(result.data?.marketingConsent).toBe(false);
-    });
-
-    it("records marketing consent when it is given", () => {
-      const input = valid();
-      input.marketingConsent = "on";
-      expect(contactSchema.safeParse(input).data?.marketingConsent).toBe(true);
-    });
-
-    it("keeps the two consents independent", () => {
-      // Bundling them is what "no bundled consent" prohibits, so declining
-      // marketing must not affect the enquiry, and vice versa.
-      const marketingOnly = valid();
-      delete marketingOnly.contactConsent;
-      marketingOnly.marketingConsent = "on";
-      expect(contactSchema.safeParse(marketingOnly).success).toBe(false);
-
-      const contactOnly = valid();
-      contactOnly.marketingConsent = undefined;
-      const result = contactSchema.safeParse(contactOnly);
-      expect(result.success).toBe(true);
-      expect(result.data?.contactConsent).toBe(true);
-      expect(result.data?.marketingConsent).toBe(false);
+    it("is absent when it holds nothing but breaks and spaces", () => {
+      expect(message(" \r\n \r\n").data?.message).toBeUndefined();
     });
   });
 });
 
 /**
- * The short form at the foot of the homepage. Four fields, no consent tick: it
- * carries the notice-only variant from consent deck §6.4 instead, resting on
- * the "steps toward a contract" basis the privacy policy already states.
+ * The short form at the foot of the homepage and of each solution page: four
+ * fields, and not the interest the contact page asks for.
  */
 describe("short contact schema", () => {
   const short = () => ({
@@ -241,31 +233,24 @@ describe("short contact schema", () => {
   });
 
   /**
-   * The load-bearing one. The short form omits the consent fields rather than
-   * making them optional, so this schema must not be usable as a way around the
-   * full form's required tick — if these keys ever start parsing here, someone
-   * has merged the two schemas and the contact page's consent has gone soft.
+   * The load-bearing one: the short form omits its missing fields rather than
+   * loosening them, so this schema must not be a way around the interest the
+   * full form requires.
    */
-  it("strips consent and the fields the short form does not ask for", () => {
+  it("strips the fields the short form does not ask for", () => {
     const result = shortContactSchema.safeParse({
       ...short(),
       community: "Dubai Hills",
       interest: INTERESTS[0],
-      contactConsent: "on",
-      marketingConsent: "on",
     });
 
     expect(result.success).toBe(true);
-    expect(result.data).not.toHaveProperty("contactConsent");
-    expect(result.data).not.toHaveProperty("marketingConsent");
     expect(result.data).not.toHaveProperty("community");
     expect(result.data).not.toHaveProperty("interest");
   });
 
-  it("leaves the full form's consent requirement untouched", () => {
-    const withoutConsent = valid();
-    delete withoutConsent.contactConsent;
-    expect(contactSchema.safeParse(withoutConsent).success).toBe(false);
+  it("leaves the full form's interest required", () => {
+    expect(contactSchema.safeParse(short()).success).toBe(false);
   });
 });
 
@@ -425,7 +410,7 @@ describe("the schemas in each language", () => {
       { ...valid(), name: "" },
       { ...valid(), phone: "123" },
       { ...valid(), email: "nope" },
-      { ...valid(), contactConsent: undefined },
+      { ...valid(), interest: undefined },
       { ...valid(), name: "x".repeat(MAX_LENGTH.name + 1) },
       { ...valid(), community: "x".repeat(MAX_LENGTH.community + 1) },
       { ...valid(), message: "x".repeat(MAX_LENGTH.message + 1) },
@@ -447,12 +432,12 @@ describe("the schemas in each language", () => {
           name: "",
           phone: "",
           email: "nope",
-          contactConsent: undefined,
+          interest: undefined,
         }) as any,
       ),
       ...errors(ar.heroLeadSchema.safeParse({ email: "" }) as any),
     };
-    expect(Object.keys(said).sort()).toEqual(["contactConsent", "email", "name", "phone"]);
+    expect(Object.keys(said).sort()).toEqual(["email", "interest", "name", "phone"]);
     for (const message of Object.values(said)) expect(message).toMatch(/[؀-ۿ]/);
   });
 

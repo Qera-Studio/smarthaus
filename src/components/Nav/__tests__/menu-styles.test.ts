@@ -392,8 +392,9 @@ describe("Nav.module.scss: the Solutions menu", () => {
 
     test("marks the solution in hand with brown-200", () => {
       expect(rule(".menuLink[data-shown]", desktop())).toMatch(
-        /background-color:\s*var\(--brown-200\)/,
+        /background-color:\s*var\(--nav-shown-bg\)/,
       );
+      expect(rule(".nav")).toMatch(/--nav-shown-bg:\s*var\(--brown-200\)/);
     });
 
     test("fades the pictures over one another", () => {
@@ -491,7 +492,7 @@ describe("Nav.module.scss: the Solutions menu", () => {
 
     test("marks the solution in hand, as the desktop panel does", () => {
       expect(rule(".subLink[data-shown]", phone())).toMatch(
-        /background-color:\s*var\(--brown-200\)/,
+        /background-color:\s*var\(--nav-shown-bg\)/,
       );
     });
   });

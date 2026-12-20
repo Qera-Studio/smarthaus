@@ -54,12 +54,6 @@ test("a valid submission confirms with the name and number given", async ({ page
   await form(page).getByLabel("Phone").fill("0543755150");
   await form(page).getByLabel("Email").fill("nadia@example.com");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  // Required, and deliberately unticked by default: a pre-ticked consent box is
-  // basket sneaking, and a tick the visitor did not make is not a choice. So a
-  // valid submission has to include this click.
-  await form(page)
-    .getByLabel(/I would like Smarthaus to contact me/)
-    .check();
 
   await page.getByRole("button", { name: "Book a site visit" }).click();
 
@@ -374,25 +368,23 @@ test("the page does not overflow horizontally", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
-test("the consent boxes start unticked and the required one gates submission", async ({ page }) => {
-  const contact = form(page).getByLabel(/I would like Smarthaus to contact me/);
-  const marketing = form(page).getByLabel(/Occasionally send me new projects/);
-
-  // Neither is pre-ticked. Both are named dark patterns if they are: a
-  // pre-ticked box is basket sneaking, and bundled consent is prohibited
-  // outright by Legal §6.
-  await expect(contact).not.toBeChecked();
-  await expect(marketing).not.toBeChecked();
-
-  // Submitting with everything else valid still fails, and says why on the
-  // field rather than flashing the whole form.
-  await form(page).getByLabel("Name").fill("Ravi");
-  await form(page).getByLabel("Phone").fill("0543755150");
-  await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
-  await expect(page.locator("#contactConsent-error")).toHaveText(
-    "Please confirm you would like us to contact you about your enquiry.",
+// Shivanshu, 2026-12-20: both tick boxes came out. An enquiry is answered as a
+// step toward a contract the visitor asked for, as the privacy policy says, so
+// it asks for no consent, and nothing here asks about marketing at all. What
+// the details are for is said before the button instead.
+test("asks for no tick, and says what the details are for before the button", async ({ page }) => {
+  await expect(form(page).getByRole("checkbox")).toHaveCount(0);
+  const notice = form(page).getByText(
+    "We use your details to answer your enquiry and nothing else",
   );
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole("link", { name: /Privacy Policy/ })).toHaveAttribute(
+    "href",
+    "/privacy",
+  );
+  const button = page.getByRole("button", { name: "Book a site visit" });
+  const [said, pressed] = [(await notice.boundingBox())!, (await button.boundingBox())!];
+  expect(said.y + said.height).toBeLessThanOrEqual(pressed.y);
 });
 
 test("the interest starts with none chosen, and sending without one names it", async ({ page }) => {
@@ -404,9 +396,6 @@ test("the interest starts with none chosen, and sending without one names it", a
 
   await form(page).getByLabel("Name").fill("Ravi");
   await form(page).getByLabel("Phone").fill("0543755150");
-  await form(page)
-    .getByLabel(/I would like Smarthaus to contact me/)
-    .check();
   await page.getByRole("button", { name: "Book a site visit" }).click();
 
   const message = "Choose what you are looking for so the right person calls you back.";
@@ -427,24 +416,35 @@ test("a failed attempt keeps the interest the visitor chose", async ({ page }) =
   await expect(interest).toHaveValue("Both");
 });
 
-test("the marketing box never gates submission", async ({ page }) => {
-  // Marketing consent has to be separable from the enquiry: requiring it would
-  // be exactly the bundling Legal §6 prohibits.
+// Shivanshu, 2026-12-20: three of the six fields can be left empty, and nothing
+// said which. Said in words, not by a colour or a star.
+test("marks the three fields that can be left empty, and sends without them", async ({ page }) => {
+  const labels = form(page).locator("label").filter({ hasText: "(optional)", visible: true });
+  await expect(labels).toHaveText([
+    "Email (optional)",
+    "Community (optional)",
+    "Message (optional)",
+  ]);
   await form(page).getByLabel("Name").fill("Aditya");
   await form(page).getByLabel("Phone").fill("0543755150");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await form(page)
-    .getByLabel(/I would like Smarthaus to contact me/)
-    .check();
-  // Marketing left untouched.
   await page.getByRole("button", { name: "Book a site visit" }).click();
-
   await expect(page.getByRole("status")).toBeVisible();
 });
 
-test("the required marker is visible text, not colour alone", async ({ page }) => {
-  // A required marker a colourblind visitor cannot perceive is not a marker.
-  await expect(form(page).getByText("(required)")).toBeVisible();
+// A line at the foot of the form asked for a sentence and was one line high.
+test("gives the message three lines, and takes a line break", async ({ page }) => {
+  const message = form(page).getByLabel("Message");
+  const { height, line } = await message.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    line: parseFloat(getComputedStyle(el).lineHeight),
+  }));
+  expect(height).toBeGreaterThanOrEqual(line * 3);
+  await message.click();
+  await page.keyboard.type("Four bedrooms");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Palm Jumeirah");
+  await expect(message).toHaveValue("Four bedrooms\nPalm Jumeirah");
 });
 
 // Validation is server-only. The form once imported three plain constants

@@ -12,10 +12,9 @@ import {
 /**
  * The /packages page (/pricing until 2026-12-12): four cards, then the comparison.
  *
- * What the unit suite cannot see is here: that the sticky feature column and
- * the sideways scroll only exist in a real layout, that the page itself never
- * scrolls sideways, and that axe is happy with a focusable scroll region full
- * of nested <details>.
+ * What the unit suite cannot see is here: that all four packages fit a phone
+ * side by side, in the cards and in the table, that the page itself never
+ * scrolls sideways, and that axe is happy with a table of nested <details>.
  *
  * Keyed on [data-pricing-comparison]: the module's class names are hashed.
  */
@@ -44,8 +43,10 @@ for (const [from, to] of [
   });
 }
 
-// Shivanshu, 2026-12-12: a summary and the top five or six, the rest in the table.
-test("shows each card's first six lines and counts the rest", async ({ page }) => {
+// Shivanshu, 2026-12-12: a summary and the top five or six, the rest in the
+// table. On a phone the four stand two by two, and the table has them all.
+test("shows each card's first six lines and counts the rest", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone's cards leave the lists to the table");
   for (const tier of PRICING_PAGE.tiers) {
     const name = page.getByRole("heading", { level: 2, name: tier.name, exact: true });
     const card = page.locator("li").filter({ has: name });
@@ -108,7 +109,8 @@ test("lines each part of the four cards up on one row", async ({ page }) => {
 });
 
 // At the list's own gap it read as one more line of it (Shivanshu, 2026-12-19).
-test("stands the count of the rest clear of the list", async ({ page }) => {
+test("stands the count of the rest clear of the list", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone's cards leave the lists to the table");
   for (const card of await page.locator("[data-tone]").all()) {
     const { between, under } = await card.evaluate((el) => {
       const items = [...el.querySelectorAll("li")].map((li) => li.getBoundingClientRect());
@@ -209,7 +211,7 @@ test("prints each package's starting price on its card", async ({ page }) => {
 
 // Centred until 2026-12-19 (Shivanshu), as the homepage's were.
 for (const path of ["/packages", "/ar/packages"]) {
-  test(`sets every card's lines at the start: ${path}`, async ({ page }) => {
+  test(`sets every card's lines at the start: ${path}`, async ({ page, isMobile }) => {
     await page.goto(path);
     for (const card of await page.locator("[data-tone]").all()) {
       const { pad, starts } = await card.evaluate((el) => {
@@ -218,14 +220,17 @@ for (const path of ["/packages", "/ar/packages"]) {
         const from = (r: DOMRect) => (rtl ? box.right - r.right : r.left - box.left);
         return {
           pad: parseFloat(getComputedStyle(el).paddingInlineStart) + 1,
-          starts: Array.from(el.querySelectorAll(":scope > :is(h2, p), li"), (text) => {
-            const range = document.createRange();
-            range.selectNodeContents(text);
-            return { tick: text.matches("li"), from: from(range.getBoundingClientRect()) };
-          }),
+          starts: [...el.querySelectorAll(":scope > :is(h2, p), li")]
+            .filter((text) => text.checkVisibility())
+            .map((text) => {
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              return { tick: text.matches("li"), from: from(range.getBoundingClientRect()) };
+            }),
         };
       });
-      expect(starts.length).toBeGreaterThan(10);
+      // Name, tagline, home and price, and from md the label, the list and the count.
+      expect(starts.length).toBeGreaterThanOrEqual(isMobile ? 4 : 12);
       // A list line stands after its tick; everything else on the padding.
       for (const { tick, from } of starts) {
         if (tick) expect(from - pad).toBeLessThan(32);
@@ -272,48 +277,113 @@ test("collapses a whole section from its summary", async ({ page }) => {
 });
 
 /**
- * The scroll region scrolls; the page does not. Both halves matter: a table
- * that fits by crushing its columns passes the second and fails the visitor,
- * and one that overflows the document passes neither.
+ * All four packages in one view on a phone (Shivanshu, 2026-12-20). The table
+ * scrolled sideways inside itself until then, and showed two at a time. The
+ * 320px phone is also a 1280px window at 400% (WCAG 1.4.10).
  */
-test("scrolls the comparison sideways at phone width, not the page", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await comparison(page).scrollIntoViewIfNeeded();
+for (const path of ["/packages", "/ar/packages"])
+  for (const width of [320, 360, 402]) {
+    test(`fits all four packages side by side in the table at ${width}px: ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expectNoHorizontalOverflow(page);
+      const rows = await comparison(page)
+        .locator("details details")
+        .evaluateAll((names) =>
+          names.map((name) => {
+            const row = name.parentElement!.parentElement!;
+            return {
+              name: name.querySelector("summary")!.textContent,
+              cells: [...row.children].slice(1).map((cell) => {
+                const { left, right } = cell.getBoundingClientRect();
+                // What it draws, its words for a screen reader left out.
+                return { left, right, spills: cell.scrollWidth > cell.clientWidth };
+              }),
+              // Nothing in a name's column runs under the first count.
+              over: name.querySelector("summary")!.scrollWidth > name.clientWidth,
+            };
+          }),
+        );
+      expect(rows).toHaveLength(PRICING_PAGE.comparison.flatMap(({ rows }) => rows).length);
+      for (const { name, cells, over } of rows) {
+        expect(cells, `${name}`).toHaveLength(4);
+        expect(over, `${name} runs past its column`).toBe(false);
+        for (const cell of cells) {
+          expect(cell.left, `${name}`).toBeGreaterThanOrEqual(0);
+          expect(cell.right, `${name}`).toBeLessThanOrEqual(width);
+          expect(cell.spills, `${name}: a count runs past its column`).toBe(false);
+        }
+      }
+    });
+  }
 
-  await expectNoHorizontalOverflow(page);
-
-  const region = comparison(page).getByRole("group", { name: /feature comparison/i });
-  const regionOverflows = await region.evaluate((el) => el.scrollWidth > el.clientWidth);
-  expect(regionOverflows).toBe(true);
-});
-
-test("pins the feature column while the tier columns scroll", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await comparison(page).scrollIntoViewIfNeeded();
-
-  const region = comparison(page).getByRole("group", { name: /feature comparison/i });
-  const firstCell = comparison(page).locator("details details").first();
-  const regionLeft = (await region.boundingBox())!.x;
-
-  const before = (await firstCell.boundingBox())!.x;
-  await region.evaluate((el) => {
-    el.scrollLeft = 200;
-  });
-  const after = (await firstCell.boundingBox())!.x;
-
-  // Sticky: it did not move with the scroll, and it sits at the region's edge.
-  expect(Math.abs(after - before)).toBeLessThan(2);
-  expect(after - regionLeft).toBeLessThan(2);
+// The names stay over their columns while the table scrolls past, on a phone
+// too now that the table is no scroll container of its own.
+test("holds the package names at the top of a phone's screen", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "from lg they hold under the nav, below");
+  const row = comparison(page).locator("details details").nth(12);
+  await row.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const head = comparison(page).locator("[aria-hidden='true']").first();
+  expect(Math.round((await head.boundingBox())!.y)).toBe(0);
+  for (const { name } of PRICING_PAGE.tiers) {
+    await expect(head.getByText(name, { exact: true })).toBeInViewport();
+  }
 });
 
 /**
+ * A phone's four cards, two by two (Shivanshu, 2026-12-20): one above another
+ * they ran to three screens, and no two prices were ever on one. In a pair the
+ * prices stand level whichever name or line wraps.
+ */
+for (const path of ["/packages", "/ar/packages"])
+  for (const width of [320, 402]) {
+    test(`stands a phone's cards two by two, their prices level, at ${width}px: ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 874 });
+      await page.goto(path);
+      const cards = await page.locator("[data-tone]").evaluateAll((all) =>
+        all.map((card) => {
+          const { top, bottom, left, right } = card.getBoundingClientRect();
+          const price = [...card.querySelectorAll("p, span")].findLast((el) =>
+            /\d{2},\d{3}/.test(el.textContent ?? ""),
+          )!;
+          const range = document.createRange();
+          range.selectNodeContents(price);
+          const amount = range.getBoundingClientRect();
+          return {
+            top,
+            bottom,
+            price: amount.bottom,
+            inside: amount.left >= left && amount.right <= right,
+            list: card.querySelector("ul")!.checkVisibility(),
+          };
+        }),
+      );
+      expect(cards).toHaveLength(4);
+      for (const [one, two] of [cards.slice(0, 2), cards.slice(2)]) {
+        expect(Math.abs(one!.top - two!.top)).toBeLessThan(1);
+        expect(Math.abs(one!.price - two!.price)).toBeLessThan(1);
+      }
+      expect(cards[2]!.top).toBeGreaterThan(cards[0]!.bottom);
+      for (const card of cards) {
+        expect(card.inside, "a price runs past its card").toBe(true);
+        expect(card.list, "the list is the table's").toBe(false);
+      }
+      // One screen of the phone this is drawn for.
+      if (width === 402) expect(cards[3]!.bottom - cards[0]!.top).toBeLessThan(874);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+/**
  * The header row holds still against the viewport once the table is scrolled
- * past, under the nav capsule at desktop and at the top edge where the nav is
- * at the bottom. Desktop and tablet only: below md the region is a horizontal
- * scroll container, and nothing inside one can pin to the page.
+ * past, under the nav capsule at desktop.
  */
 test("freezes the header row under the nav while the table scrolls", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "Desktop Chrome", "the region scrolls sideways on phones");
+  test.skip(testInfo.project.name !== "Desktop Chrome", "a phone's is above");
 
   const head = comparison(page).locator("[aria-hidden='true']").first();
   const midTable = await comparison(page)

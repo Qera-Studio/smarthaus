@@ -4,13 +4,15 @@ import { CONSENT_COOKIE, CONSENT_MAX_AGE_DAYS, CONSENT_VERSION } from "./consent
  * The first thing the page runs: before first paint, decide whether the
  * cookie banner is needed, and say so on <html>.
  *
- * Why it exists: the banner used to appear only once React had hydrated. On a
- * first visit on a phone it is the largest thing on screen, so it became the
+ * Why it exists: the banner used to mount only once React had hydrated. On a
+ * first visit on a phone it was the largest thing on screen, so it became the
  * page's LCP element at about 4s under throttling (measured 2026-09-27, /contact
- * 4.1s). The banner is now in the server HTML, and this decides before paint
- * whether it shows:
+ * 4.1s). It is now in the server HTML, laid out where it will stand from the
+ * first paint, and this decides before paint whether there is one:
  *
- * - `data-consent="ask"`: no valid choice on file, show the banner now.
+ * - `data-consent="ask"`: no valid choice on file. The banner takes its place
+ *   at once, unseen and inert, and ConsentShell fades it in BANNER_DELAY_MS
+ *   after the page is live (Shivanshu, 2026-12-20).
  * - `data-consent="decided"`: a current choice, or a Do Not Track / Global
  *   Privacy Control signal. The banner stays hidden, so a returning visitor
  *   never sees it flash.

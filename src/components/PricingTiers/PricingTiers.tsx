@@ -40,7 +40,9 @@ export async function PricingTiers({
   headingLevel: "h2" | "h3";
   /**
    * Each package's starting price on its card: /packages only, never the
-   * homepage (Shivanshu, 2026-12-19, checklist 147).
+   * homepage (Shivanshu, 2026-12-19, checklist 147). On a phone the cards
+   * there stand two by two without their lists, which the comparison table
+   * under them has in full (Shivanshu, 2026-12-20).
    */
   prices?: boolean;
 }) {
@@ -52,7 +54,7 @@ export async function PricingTiers({
   const Heading = headingLevel;
 
   return (
-    <ul className={styles.tiers}>
+    <ul className={styles.tiers} data-prices={prices || undefined}>
       {tiers.map((tier) => (
         // data-ground on the two dark cards only, brown-950 and the standards
         // ground, where the default brown-900 cursor dot is invisible. See globals.scss. It
