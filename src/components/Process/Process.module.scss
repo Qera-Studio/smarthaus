@@ -28,7 +28,7 @@
 
 // Below this viewport height the copy and a picture no longer share one
 // screen, so the sheets stop pinning.
-$stack-min-block: 32rem;
+$stack-min-block: $bp-short;
 
 // How far the page scrolls with a sheet pinned whole before the next begins
 // to rise over it (Shivanshu, 2026-12-15: the next lifted as soon as the last

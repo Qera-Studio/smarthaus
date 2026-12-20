@@ -171,6 +171,11 @@ $bp-lg: 1024px;
 $bp-xl: 1280px;
 $bp-2xl: 1536px;
 
+// A screen shorter than this, a phone on its side or a desktop at 200% zoom and
+// past it, has no room for a layer that stays put over the page: the Process
+// sheets stop pinning and the comparison table's heading row stops sticking.
+$bp-short: 32rem;
+
 // --- L1: Layout -------------------------------------------------------------
 
 // Compile-time forms of the layout customs below, for any media query that

@@ -15,6 +15,10 @@
     // the two global tokens sum to 76px, erring high for the same reason
     // --nav-bar-block-size does. 0 below lg, where the nav is at the bottom.
     --compare-nav-clearance: 0px;
+    // The header row's own height, which a focused control keeps clear of on
+    // top of the page's scroll padding: 43px measured on a phone and 46px from
+    // md, rounded up.
+    --compare-head-block: 3rem;
 
     margin-block-start: clamp(#{$space-16}, 8vw, #{$space-24});
 
@@ -72,8 +76,6 @@
   }
 
   .head {
-    position: sticky;
-    inset-block-start: 0;
     z-index: 2;
     // Stuck, the row sits under the nav capsule, and the rows scrolling past
     // must not show in the band between the two. So the head's PAINTED box
@@ -94,6 +96,20 @@
     @include bp-md {
       font-size: var(--type-small);
     }
+
+    // Not on a short screen, where the row and the bars above and below it left
+    // no strip to show a focused control in (WCAG 2.4.11).
+    @media (min-height: $bp-short) {
+      position: sticky;
+      inset-block-start: 0;
+    }
+  }
+
+  // Shift+Tab brings a control in at the screen's head, under the stuck row,
+  // which hid it whole.
+  .sectionSummary,
+  .featureSummary {
+    scroll-margin-block-start: var(--compare-head-block);
   }
 
   .headTier {
