@@ -308,7 +308,10 @@ test.describe("with the cookie banner up", () => {
     await page.locator("#phone").fill("0501234567");
     await on.press("Enter");
     for (const name of ["emirate", "propertyType", "automation", "day"]) {
-      if (name === "propertyType") await page.locator("#community").fill("Al Barari");
+      if (name === "propertyType") {
+        await page.locator("#community").fill("Al Barari");
+        await fillHome(page);
+      }
       if (name === "propertyType" || name === "day") await on.press("Enter");
       const group = card(page).locator(`[name="${name}"]:enabled`);
       await group.first().focus();

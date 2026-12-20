@@ -194,6 +194,8 @@ test.describe("with the cookie banner up on a short screen", () => {
       await page.locator("#phone").fill("0501234567");
       await on.press("Enter");
       await page.locator("#community").fill("Al Barari");
+      await page.locator("#unit").fill("Villa 24");
+      await page.locator("#street").fill("Golf Place");
       let choices = 0;
       for (const step of [3, 4]) {
         await on.press("Enter");
