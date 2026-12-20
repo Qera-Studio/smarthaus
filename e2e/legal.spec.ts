@@ -320,6 +320,33 @@ for (const path of ["/privacy", "/terms"]) {
   });
 }
 
+// A label kept on one line once took 622px of the column's 720, and pushed why we
+// need the information out of sight (2026-12-20). On a phone the table scrolls,
+// so there the next column has to show, or nothing says there is one.
+for (const path of ["/privacy", "/ar/privacy"]) {
+  test(`${path}: a table's labels leave room for the columns after them`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto(path);
+    const tables = await page.locator("main table:has(thead)").evaluateAll((found) =>
+      found.map((table) => {
+        const scroller = table.parentElement!;
+        const label = table.querySelector("tbody th")!.getBoundingClientRect().width;
+        return {
+          label: label / scroller.clientWidth,
+          hidden: scroller.scrollWidth - scroller.clientWidth,
+        };
+      }),
+    );
+    expect(tables).toHaveLength(4);
+    for (const { label, hidden } of tables) {
+      expect(label).toBeLessThan(isMobile ? 0.6 : 0.4);
+      if (!isMobile) expect(hidden).toBe(0);
+    }
+  });
+}
+
 test.describe("/privacy says what the build does", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/privacy");

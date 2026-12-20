@@ -528,6 +528,18 @@
     }
   }
 
+  // Tables with a header row. A long label wraps: kept on one line, it pushed
+  // the columns after it out of sight, on a desktop too (found 2026-12-20). The
+  // least width keeps the cells readable on a phone, where the wrapper scrolls.
+  .table:has(thead) {
+    min-inline-size: 36rem;
+
+    tbody th {
+      inline-size: 30%;
+      white-space: normal;
+    }
+  }
+
   // Two-column key/value tables only (no thead). Scoped by :not(:has(thead))
   // so the multi-column tables, where even columns are correct, keep theirs.
   .table:not(:has(thead)) {
