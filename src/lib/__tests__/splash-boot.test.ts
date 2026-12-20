@@ -85,6 +85,17 @@ describe("whether this load gets the splash", () => {
     expect(state()).toBe("skip");
   });
 
+  it("holds a later load at parsing until the HTML is all in, and only then skips", async () => {
+    sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
+    boot({ loadPending: true });
+    expect(state()).toBe("parsing");
+    await wait(SPLASH_MAX_MS * 2);
+    expect(state()).toBe("parsing");
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    expect(state()).toBe("skip");
+    expect(html.style.getPropertyValue("--splash-progress")).toBe("");
+  });
+
   it("leaves it hidden when storage is blocked, rather than showing it on every load", () => {
     jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("SecurityError");

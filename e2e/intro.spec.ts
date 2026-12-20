@@ -17,22 +17,55 @@ const OPENING = /hero-in|hero-word|hero-arrive|nav-in|bar-in/;
 const OPENING_MS = 7_000;
 
 /** Records when each opening animation starts, by keyframes and element. */
-type Start = { name: string; at: number; frame: number; el: string };
+type Start = { name: string; at: number | null; frame: number; el: string };
+type Read = Start & { at: number };
 
 /**
- * Every animation start, with its time and the frame it started in. The frame
- * is a requestAnimationFrame count: animation events are sent in a frame's
- * update, before its rAF callbacks, so starts in one frame share a count. Time
- * alone held "together" to 100ms, which a single slow frame on CI broke
- * (100.08ms, 102.06ms, 115ms; 2026-11-21).
+ * Every animation start, with its time and the frame its event came in. The
+ * time is where the page's timeline puts the start, the animation's startTime
+ * plus its delay, not the event's timeStamp: a stalled main thread sends every
+ * start that came due in the stall in one update, at one timeStamp, while the
+ * timeline still plays each where it belongs (the subtitle and the email
+ * field, 267ms apart, both sent at 1221ms after a 718ms stall on CI's iPhone,
+ * 2026-12-14).
+ *
+ * So every opening animation is read off document.getAnimations() each
+ * frame, from while it waits out its delay: a stall that outlasts a word
+ * finishes it before its event is sent, and a finished animation, filling
+ * backwards only, is gone from getAnimations() by then (CI, 2026-12-14). One
+ * held paused at its start has no startTime yet, and is read again next frame.
+ *
+ * The frame is a requestAnimationFrame count: animation events are sent in a
+ * frame's update, before its rAF callbacks, so starts in one frame share a
+ * count. Time alone held "together" to 100ms, which a single slow frame on CI
+ * broke (100.08ms, 102.06ms, 115ms; 2026-11-21).
  */
 async function recordStarts(page: Page) {
-  await page.addInitScript(() => {
+  await page.addInitScript((source) => {
+    const opening = new RegExp(source);
     const starts: Start[] = [];
-    (window as unknown as { __starts: typeof starts }).__starts = starts;
+    const targets: Element[] = [];
+    const due = new Map<Element, Map<string, number>>();
+    const read = (animations: Animation[]) => {
+      for (const animation of animations) {
+        const name = (animation as CSSAnimation).animationName ?? "";
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        if (!opening.test(name) || !target || animation.startTime === null) continue;
+        if (!due.has(target)) due.set(target, new Map());
+        due
+          .get(target)!
+          .set(name, Number(animation.startTime) + Number(animation.effect!.getTiming().delay));
+      }
+    };
+    (window as unknown as { __starts: () => Start[] }).__starts = () =>
+      starts.map((start, i) => ({
+        ...start,
+        at: due.get(targets[i]!)?.get(start.name) ?? null,
+      }));
     let frame = 0;
     const tick = () => {
       frame += 1;
+      read(document.getAnimations());
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -40,35 +73,57 @@ async function recordStarts(page: Page) {
       "animationstart",
       (event) => {
         const el = event.target as HTMLElement;
-        const name = event.animationName;
         starts.push({
-          name,
-          at: event.timeStamp,
+          name: event.animationName,
+          at: null,
           frame,
           el: `${el.tagName}.${el.className}|${el.parentElement?.tagName}`,
         });
+        targets.push(el);
+        read(el.getAnimations());
       },
       true,
     );
-  });
+  }, OPENING.source);
 }
 
-const starts = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { __starts: Start[] }).__starts.filter((s) =>
-      /hero-in|hero-word|hero-arrive|nav-in|bar-in/.test(s.name),
-    ),
+/**
+ * Freezes the main thread for `ms` once the opening's clock has started, as
+ * CI's iPhone did for 718ms (2026-12-14): every start that comes due in it is
+ * sent in the one update after it.
+ */
+async function stallAsItStarts(page: Page, ms: number) {
+  await page.addInitScript((ms) => {
+    const wait = () => {
+      const fade = document.querySelector("h1 span")?.getAnimations()[0];
+      if (!fade || fade.startTime === null) return void requestAnimationFrame(wait);
+      const until = performance.now() + ms;
+      while (performance.now() < until) continue;
+    };
+    requestAnimationFrame(wait);
+  }, ms);
+}
+
+/** The opening's starts, each read off the timeline. */
+async function starts(page: Page) {
+  const list = await page.evaluate(() =>
+    (window as unknown as { __starts: () => Start[] })
+      .__starts()
+      .filter((s) => /hero-in|hero-word|hero-arrive|nav-in|bar-in/.test(s.name)),
   );
+  expect(list.filter((s) => s.at === null)).toEqual([]);
+  return list as Read[];
+}
 
 /** The first start whose element class matches. */
-function firstOf(list: Start[], el: RegExp) {
+function firstOf(list: Read[], el: RegExp) {
   const found = list.find((s) => el.test(s.el));
   if (!found) throw new Error(`no opening animation on ${el}`);
   return found;
 }
 
 /** The time of the first start whose element class matches. */
-const startOf = (list: Start[], el: RegExp) => firstOf(list, el).at;
+const startOf = (list: Read[], el: RegExp) => firstOf(list, el).at;
 
 const running = (page: Page) =>
   page.evaluate(
@@ -98,29 +153,77 @@ test.describe("the homepage opening", () => {
     expect(lede.at(-1)! - lede[0]!).toBeGreaterThan(600);
   });
 
-  test("plays in order: title, subtitle, the email field with the strip and nav, then the proofs", async ({
+  // And through a freeze, as on CI's iPhone (2026-12-14): the order is the
+  // timeline's, whenever the events are sent. 1.5s outlasts the email field's
+  // and the proofs' delays, and the first title words' whole fade, on any
+  // machine.
+  for (const stall of [0, 1_500]) {
+    test(`plays in order: title, subtitle, the email field with the strip and nav, then the proofs${stall ? ", through a stalled main thread" : ""}`, async ({
+      page,
+    }) => {
+      await recordStarts(page);
+      if (stall) await stallAsItStarts(page, stall);
+      await page.goto("/");
+      await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
+      const list = await starts(page);
+
+      const title = startOf(list, /word.*\|H1$/);
+      const lede = startOf(list, /word.*\|P$/);
+      // The email field took the CTAs' place and step (2026-11-14).
+      const ctas = startOf(list, /leadForm/);
+      const proof = startOf(list, /proof/);
+
+      expect(lede).toBeGreaterThan(title);
+      expect(ctas).toBeGreaterThan(lede);
+      // Sent a frame apart at worst: counted in frames, so one slow frame
+      // cannot pull them apart.
+      const ctasFrame = firstOf(list, /leadForm/).frame;
+      for (const together of [/track/, /^HEADER\./, /^ASIDE\./]) {
+        expect(Math.abs(firstOf(list, together).frame - ctasFrame)).toBeLessThanOrEqual(1);
+      }
+      expect(proof).toBeGreaterThan(ctas);
+    });
+  }
+
+  // A slow device parses the page in passes, and each piece's clock started
+  // when its pass was styled: on CI's phones the nav and the bar started two
+  // frames before the CTAs (2026-12-12). A seen tab now holds the opening at
+  // `parsing` until the HTML is all in (splash-boot.ts).
+  test("runs on one clock where a slow device parses the page in passes", async ({
     page,
+    browserName,
   }) => {
-    await recordStarts(page);
-    await page.goto("/");
-    await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
-    const list = await starts(page);
-
-    const title = startOf(list, /word.*\|H1$/);
-    const lede = startOf(list, /word.*\|P$/);
-    // The email field took the CTAs' place and step (2026-11-14).
-    const ctas = startOf(list, /leadForm/);
-    const proof = startOf(list, /proof/);
-
-    // Starts are recorded after each delay, a frame apart at worst: counted in
-    // frames, so one slow frame cannot pull them apart.
-    expect(lede).toBeGreaterThan(title);
-    expect(ctas).toBeGreaterThan(lede);
-    const ctasFrame = firstOf(list, /leadForm/).frame;
-    for (const together of [/track/, /^HEADER\./, /^ASIDE\./]) {
-      expect(Math.abs(firstOf(list, together).frame - ctasFrame)).toBeLessThanOrEqual(1);
-    }
-    expect(proof).toBeGreaterThan(ctas);
+    test.skip(browserName !== "chromium", "the CPU throttle is Chromium's");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const clocks = () =>
+      page.evaluate(
+        (source) =>
+          document
+            .getAnimations()
+            .filter((a) => new RegExp(source).test((a as CSSAnimation).animationName ?? ""))
+            .map((a) => ({
+              on: ((a.effect as KeyframeEffect).target as Element).getAttribute("class") ?? "",
+              at: a.startTime,
+            })),
+        OPENING.source,
+      );
+    await expect
+      .poll(async () => {
+        const list = await clocks();
+        return (
+          list.every((c) => c.at !== null) &&
+          [/leadForm/, /track/, /_nav\b/, /_bar\b/].every((on) => list.some((c) => on.test(c.on)))
+        );
+      })
+      .toBe(true);
+    // Within half a frame, not to the microsecond: the strip's start is
+    // stamped up to 0.03ms off the rest's within one frame, while a start a
+    // pass later was 16.6ms off or more.
+    const list = await clocks();
+    const at = list.map((c) => c.at as number);
+    expect(Math.max(...at) - Math.min(...at), JSON.stringify(list)).toBeLessThan(8);
   });
 
   test("everything is in, at full opacity, within about four seconds", async ({ page }) => {

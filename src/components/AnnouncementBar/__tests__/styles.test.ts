@@ -121,10 +121,13 @@ describe("AnnouncementBar.module.scss", () => {
       expect(css).toMatch(/@keyframes bar-in\s*\{\s*from\s*\{\s*opacity:\s*0;?\s*\}\s*\}/);
     });
 
-    test("waits while the splash covers the page", () => {
-      expect(rule(":where(:root[data-intro][data-splash=show]) .bar", motion())).toMatch(
-        /animation-play-state:\s*paused/,
-      );
+    test("waits while the splash covers the page, or a seen tab's HTML is still coming in", () => {
+      expect(
+        rule(
+          ":where(:root[data-intro]:is([data-splash=show], [data-splash=parsing])) .bar",
+          motion(),
+        ),
+      ).toMatch(/animation-play-state:\s*paused/);
     });
   });
 });
