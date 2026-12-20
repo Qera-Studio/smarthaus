@@ -717,9 +717,9 @@ export function ChatBox({
               />
               {/* The forms' honeypot: out of sight, the tree and the tab order. */}
               <div className="visually-hidden" aria-hidden="true">
-                <label htmlFor={`${ids}-company`}>{t.form.company}</label>
+                <label htmlFor={`${ids}-extra`}>{t.form.leaveEmpty}</label>
                 <input
-                  id={`${ids}-company`}
+                  id={`${ids}-extra`}
                   name={HONEYPOT_FIELD}
                   type="text"
                   tabIndex={-1}

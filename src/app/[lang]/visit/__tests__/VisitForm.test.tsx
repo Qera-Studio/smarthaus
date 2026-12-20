@@ -9,8 +9,8 @@ import { SITE_SETTINGS } from "../../../../../sanity/seed/site-settings";
 import { VISIT_PAGE } from "../../../../../sanity/seed/visit-page";
 import { AREAS } from "../../../../content/visit";
 import { ui } from "../../../../content/ui";
-import { LOCALE_FIELD } from "../../../../lib/contact-fields";
-import { VISIT_HONEYPOT_FIELD, VISIT_START } from "../../../../lib/visit-fields";
+import { HONEYPOT_FIELD, LOCALE_FIELD } from "../../../../lib/contact-fields";
+import { VISIT_START } from "../../../../lib/visit-fields";
 import type { ContactState } from "../../contact/state";
 import { VisitForm } from "../VisitForm";
 
@@ -534,7 +534,7 @@ describe("sending it", () => {
       date: "2026-12-10",
       time: "Morning",
       [LOCALE_FIELD]: "en",
-      [VISIT_HONEYPOT_FIELD]: "",
+      [HONEYPOT_FIELD]: "",
     });
   });
 

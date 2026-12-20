@@ -280,7 +280,7 @@ export function ContactForm({
         accessibility tree and the tab order, so no real user ever meets it.
       */}
       <div className={styles.honeypot} aria-hidden="true">
-        <label htmlFor={HONEYPOT_FIELD}>{t.form.company}</label>
+        <label htmlFor={HONEYPOT_FIELD}>{t.form.leaveEmpty}</label>
         <input
           id={HONEYPOT_FIELD}
           name={HONEYPOT_FIELD}

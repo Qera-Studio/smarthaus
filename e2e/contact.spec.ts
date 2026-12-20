@@ -142,7 +142,7 @@ test("the honeypot rejects silently, with no error shown", async ({ page }) => {
   await form(page).getByLabel("Phone").fill("0543755150");
   // A real visitor can never reach this field: it is visually hidden, out of
   // the tab order, and aria-hidden. Only a form-filling bot sets it.
-  await page.locator('input[name="company"]').fill("Spam Co");
+  await page.locator('main input[name="extra"]').fill("Spam Co");
 
   await page.getByRole("button", { name: "Send your message" }).click();
 
@@ -154,7 +154,7 @@ test("the honeypot rejects silently, with no error shown", async ({ page }) => {
 });
 
 test("the honeypot is hidden from everyone who is not a bot", async ({ page }) => {
-  const honeypot = page.locator('input[name="company"]');
+  const honeypot = page.locator('main input[name="extra"]');
   await expect(honeypot).toHaveAttribute("tabindex", "-1");
   await expect(honeypot).toHaveAttribute("autocomplete", "off");
   // Clipped to a 1px box rather than display:none, which a bot would skip.

@@ -45,13 +45,6 @@ export type VisitTime = (typeof TIMES)[number];
 /** The longest a company, a unit or a street can be. */
 export const VISIT_MAX = 120;
 
-/**
- * This form's honeypot. Not the enquiry form's `company`: this form asks for a
- * real company, and a browser filling that in could fill the trap beside it,
- * which would throw the visit away and tell the visitor it had been sent.
- */
-export const VISIT_HONEYPOT_FIELD = "website";
-
 /** The fields each step asks for, in the order the eye meets them. */
 export const VISIT_STEPS = [
   { id: "about", fields: ["name", "organisation", "phone", "email"] },

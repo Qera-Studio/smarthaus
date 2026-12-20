@@ -106,8 +106,7 @@ const en = {
     ratherNotWait:
       "If you’d rather not wait, message us directly. In the meantime, here is what we install.",
     seeInstall: "See what we install",
-    company: "Company",
-    website: "Website",
+    leaveEmpty: "Leave this empty",
     // The interest field's first option, until one is picked (checklist 86).
     chooseOne: "Choose one",
   },
@@ -461,8 +460,7 @@ const ar: Ui = {
         : "عادةً ما نتصل بك خلال ساعات العمل.",
     ratherNotWait: "إن كنت تفضّل ألّا تنتظر، راسلنا مباشرة. وإلى ذلك الحين، هذا ما نركّبه.",
     seeInstall: "تعرّف على ما نركّبه",
-    company: "الشركة",
-    website: "الموقع الإلكتروني",
+    leaveEmpty: "اترك هذا الحقل فارغًا",
     chooseOne: "اختر واحدًا",
   },
   formErrors: {

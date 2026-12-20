@@ -23,7 +23,7 @@ import styles from "./HomeHero.module.scss";
  * Shivanshu's call, 2026-11-14): the policy is one link away in the footer.
  *
  * Its ids are its own: the homepage also carries the enquiry form, with
- * id="email" and the honeypot's id="company".
+ * id="email" and the honeypot's id="extra".
  */
 export function HeroLead({ cta }: { cta: string }) {
   const [state, formAction, isPending] = useActionState(submitHeroLead, INITIAL_STATE);
@@ -107,14 +107,8 @@ export function HeroLead({ cta }: { cta: string }) {
       {/* The honeypot, as the contact form's: hidden from sight, from the
           accessibility tree and from the tab order, and never display:none. */}
       <div className="visually-hidden" aria-hidden="true">
-        <label htmlFor="hero-company">{t.form.company}</label>
-        <input
-          id="hero-company"
-          name={HONEYPOT_FIELD}
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-        />
+        <label htmlFor="hero-extra">{t.form.leaveEmpty}</label>
+        <input id="hero-extra" name={HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" />
       </div>
     </form>
   );

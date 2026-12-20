@@ -511,7 +511,7 @@ describe("ChatBox, the message field", () => {
     expect(trap).toHaveAttribute("tabindex", "-1");
     expect(trap).toHaveAttribute("autocomplete", "off");
     expect(trap.closest('[aria-hidden="true"]')).toHaveClass("visually-hidden");
-    expect(document.querySelector(`label[for="${trap.id}"]`)).toHaveTextContent("Company");
+    expect(document.querySelector(`label[for="${trap.id}"]`)).toHaveTextContent("Leave this empty");
 
     fireEvent.change(trap, { target: { value: "Acme" } });
     await write("Hello");

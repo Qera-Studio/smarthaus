@@ -15,7 +15,7 @@ import { getLegalDocument } from "../../../sanity/content";
 import { enquiryDedupe, enquiryKey } from "../../../lib/dedupe";
 import { clientKey, enquiryLimiter, sharedLimitAllows } from "../../../lib/rate-limit";
 import { longDate } from "../../../lib/visit-dates";
-import { VISIT_FIELDS, VISIT_HONEYPOT_FIELD, type VisitTime } from "../../../lib/visit-fields";
+import { VISIT_FIELDS, type VisitTime } from "../../../lib/visit-fields";
 import { submittedValues } from "./state";
 import type { ContactState, FieldErrors } from "./state";
 
@@ -86,17 +86,13 @@ export async function submitHeroLead(
 
 /**
  * The site-visit form (/visit). The same checks and the same one email as the
- * enquiry forms, with its own schema and its own honeypot: this form asks for
- * a real company, which is the other forms' trap.
+ * enquiry forms, with its own schema.
  */
 export async function submitVisit(_prev: ContactState, formData: FormData): Promise<ContactState> {
-  return handle(
-    formData,
-    (data, locale) =>
-      schemasFor(locale).visitSchema.safeParse(
-        Object.fromEntries(VISIT_FIELDS.map((field) => [field, data.get(field)])),
-      ),
-    VISIT_HONEYPOT_FIELD,
+  return handle(formData, (data, locale) =>
+    schemasFor(locale).visitSchema.safeParse(
+      Object.fromEntries(VISIT_FIELDS.map((field) => [field, data.get(field)])),
+    ),
   );
 }
 
@@ -130,7 +126,6 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { en: "English", ar: "A
 async function handle(
   formData: FormData,
   parse: (data: FormData, locale: Locale) => z.ZodSafeParseResult<Enquiry>,
-  honeypot = HONEYPOT_FIELD,
 ): Promise<ContactState> {
   // The page's language, for the messages and the lead's language line. Only
   // one of LOCALES is believed; anything else is English.
@@ -138,7 +133,7 @@ async function handle(
   const locale = isLocale(sent) ? sent : DEFAULT_LOCALE;
   // Honeypot first, before validation. A bot gets the success shape and no
   // signal that it was caught — an error would tell it which field to skip.
-  if (String(formData.get(honeypot) ?? "").trim() !== "") {
+  if (String(formData.get(HONEYPOT_FIELD) ?? "").trim() !== "") {
     return { status: "ok", name: "", phone: "" };
   }
 

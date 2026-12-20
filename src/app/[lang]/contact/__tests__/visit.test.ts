@@ -20,7 +20,7 @@ import { ui } from "../../../../content/ui";
 import { HONEYPOT_FIELD, LOCALE_FIELD } from "../../../../lib/contact-fields";
 import { enquiryDedupe } from "../../../../lib/dedupe";
 import { longDate, visitMonths } from "../../../../lib/visit-dates";
-import { VISIT_HONEYPOT_FIELD, VISIT_START } from "../../../../lib/visit-fields";
+import { VISIT_START } from "../../../../lib/visit-fields";
 import { submitVisit } from "../actions";
 import { INITIAL_STATE } from "../state";
 
@@ -39,7 +39,7 @@ function visit(over: Record<string, string> = {}): FormData {
     community: "Palm Jumeirah",
     date: DAY,
     time: "Morning",
-    [VISIT_HONEYPOT_FIELD]: "",
+    [HONEYPOT_FIELD]: "",
     [LOCALE_FIELD]: "en",
     ...over,
   };
@@ -180,26 +180,13 @@ describe("submitVisit", () => {
     });
   });
 
-  describe("the trap for bots", () => {
-    it("is this form's own field: one that is filled in is thanked and dropped", async () => {
-      expect(await submit({ [VISIT_HONEYPOT_FIELD]: "https://spam.example" })).toEqual({
-        status: "ok",
-        name: "",
-        phone: "",
-      });
-      expect(send).not.toHaveBeenCalled();
+  it("thanks a bot that fills in the trap, and drops what it sent", async () => {
+    expect(await submit({ [HONEYPOT_FIELD]: "https://spam.example" })).toEqual({
+      status: "ok",
+      name: "",
+      phone: "",
     });
-
-    // A browser that fills in "company" for a designer must not cost them the
-    // visit, and tell them it was sent.
-    it("is not the enquiry form's, which a real company could fill", async () => {
-      const result = await submit({
-        organisation: "Haddad Interiors",
-        [HONEYPOT_FIELD]: "Haddad Interiors",
-      });
-      expect(result).toMatchObject({ status: "ok", name: "Amal Haddad" });
-      expect(send).toHaveBeenCalledTimes(1);
-    });
+    expect(send).not.toHaveBeenCalled();
   });
 
   describe("what comes back when it does not go", () => {

@@ -14,7 +14,7 @@ import { Button } from "../../../components/Button";
 import { LocaleLink as Link } from "../../../components/LocaleLink";
 import { AREAS, EMIRATE_OUTLINES, PROPERTY_DRAWINGS } from "../../../content/visit";
 import { whatsappLink } from "../../../lib/contact";
-import { LOCALE_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
+import { HONEYPOT_FIELD, LOCALE_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
 import { trackLead, trackVisitStep } from "../../../lib/lead-events";
 import { displayPhone, formatPhone } from "../../../lib/phone";
 import { usePage } from "../../../lib/use-page";
@@ -26,7 +26,6 @@ import {
   PROPERTY_TYPES,
   TIMES,
   VISIT_FIELDS,
-  VISIT_HONEYPOT_FIELD,
   VISIT_MAX,
   VISIT_START,
   VISIT_STEPS,
@@ -575,12 +574,12 @@ export function VisitForm({
               </>,
             )}
 
-            {/* The honeypot: see ContactForm, whose own this form cannot use. */}
+            {/* The honeypot: see ContactForm. */}
             <div className={field.honeypot} aria-hidden="true">
-              <label htmlFor={VISIT_HONEYPOT_FIELD}>{t.form.website}</label>
+              <label htmlFor={HONEYPOT_FIELD}>{t.form.leaveEmpty}</label>
               <input
-                id={VISIT_HONEYPOT_FIELD}
-                name={VISIT_HONEYPOT_FIELD}
+                id={HONEYPOT_FIELD}
+                name={HONEYPOT_FIELD}
                 type="text"
                 tabIndex={-1}
                 autoComplete="off"
