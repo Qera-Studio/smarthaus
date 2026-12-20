@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
-import { expectAccessible, expectNoEmDash } from "./checks";
+import { expectAccessible, expectHydrated, expectNoEmDash, withConsentDecided } from "./checks";
 
 // Every legal page shares one layout, so they share one suite. The ToC
 // assertions run only on desktop — below lg the rail is not rendered at all
@@ -346,6 +346,79 @@ for (const path of ["/privacy", "/ar/privacy"]) {
     }
   });
 }
+
+// The list is a little taller than its space on a laptop's screen, and keeping
+// its current entry in view used to scroll the page as well: End stopped some
+// 530px short of the foot, and going backwards from the top the footer's last
+// link took focus off the screen (WCAG 2.4.7, checklist 192).
+test.describe("a contents list taller than its space", () => {
+  test.use({ viewport: { width: 1366, height: 657 } });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "Desktop Chrome", "desktop layout only");
+    await withConsentDecided(page);
+    await page.goto("/privacy");
+    await expectHydrated(page);
+    const spare = await page
+      .locator("nav ol:has([data-active])")
+      .evaluate((list) => list.scrollHeight - list.clientHeight);
+    expect(spare, "the list no longer scrolls here, so this proves nothing").toBeGreaterThan(0);
+  });
+
+  /** Once the last entry is marked and has come into the list, and the page
+   *  has stopped: how far the page is from its foot. */
+  async function settled(page: Page) {
+    const last = page.locator("nav ol:has([data-active]) a").last();
+    await expect(last).toHaveAttribute("data-active", "true");
+    await expect
+      .poll(() =>
+        last.evaluate((link) => {
+          const list = link.closest("ol")!.getBoundingClientRect();
+          const entry = link.getBoundingClientRect();
+          return entry.top >= list.top - 1 && entry.bottom <= list.bottom + 1;
+        }),
+      )
+      .toBe(true);
+    let at = -1;
+    await expect
+      .poll(
+        async () => {
+          const before = at;
+          at = await page.evaluate(() => window.scrollY);
+          return at === before;
+        },
+        { intervals: [400] },
+      )
+      .toBe(true);
+    return page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
+    );
+  }
+
+  // In one step, so that the last entry is marked with the page already at its
+  // foot. The End key glides there, and on some runs the entry was marked early
+  // enough on the way to hide the fault.
+  test("the page stays at its foot, and the list comes to its last entry", async ({ page }) => {
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+    );
+    expect(await settled(page)).toBeLessThan(2);
+  });
+
+  test("End reaches the foot of the page", async ({ page }) => {
+    await page.keyboard.press("End");
+    expect(await settled(page)).toBeLessThan(2);
+  });
+
+  test("backwards from the top, the link that takes focus is on the screen", async ({ page }) => {
+    // Past what floats over the page and comes after the footer, the chat.
+    const link = page.locator("footer a:focus");
+    for (let i = 0; i < 5 && !(await link.count()); i += 1) await page.keyboard.press("Shift+Tab");
+    await settled(page);
+    await expect(link).toHaveCount(1);
+    await expect(link).toBeInViewport({ ratio: 1 });
+  });
+});
 
 test.describe("/privacy says what the build does", () => {
   test.beforeEach(async ({ page }) => {
