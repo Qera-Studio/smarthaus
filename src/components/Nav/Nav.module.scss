@@ -1758,6 +1758,54 @@
         var(--nav-expand-duration) * 0.9 + var(--link-index, 3) * var(--nav-stagger-step)
       );
     }
+
+    // A very short screen: 1280 by 1024 at 400% zoom is a page 320 by 256, and
+    // the menu must work there (WCAG 1.4.10). The links alone stand 303px with
+    // the bar and its gutters, so they scroll as the solutions do, and the two
+    // have all the room above the bar. Two drawings are left out to make it:
+    // the picture, a second way to the link under it, and the lockup, which
+    // the page's footer has too.
+    @media (max-height: 20rem) {
+      .nav {
+        --nav-sub-max: calc(
+          100svh - var(--nav-bar-block-size) - 2 *
+            var(--nav-float-inset) - env(safe-area-inset-bottom)
+        );
+      }
+
+      // As wide as the panel, as the solutions are: at the words' own width it
+      // cut their focus rings and scrolled only under a finger on them.
+      .main {
+        align-self: stretch;
+      }
+
+      .panelLinks {
+        max-block-size: var(--nav-sub-max);
+        overflow-y: auto;
+      }
+
+      .subMedia,
+      .panelFooter {
+        display: none;
+      }
+
+      // Tighter, so the fourth solution shows at the edge: three alone fitted
+      // to the pixel, and looked like all there were.
+      .subInner {
+        gap: $space-1;
+      }
+
+      .back {
+        margin-block-start: $space-1;
+      }
+
+      // The last link's focus ring. Inside the scrollers, not on them: they
+      // are the 0fr children.
+      .list,
+      .subBody {
+        padding-block-end: $space-1;
+      }
+    }
   }
 
   // There is deliberately NO tablet band. Everything from 0 to 1023px is the
