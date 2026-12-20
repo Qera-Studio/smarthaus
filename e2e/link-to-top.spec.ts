@@ -238,6 +238,19 @@ for (const [lang, prefix] of [
   });
 }
 
+// Safari gives a tapped link no focus and starts the next Tab from where the
+// tap was, so the link itself decides there (iPhone 17 is WebKit).
+test("a tap on a footer link leaves the next Tab at the new page's start", async ({ page }) => {
+  await withConsentDecided(page);
+  await open(page, "/packages");
+  const link = page.locator('footer a[href="/contact"]').first();
+  await link.scrollIntoViewIfNeeded();
+  await press(page, link);
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect.poll(() => at(page)).toBe(0);
+  await expectTabStartsMain(page);
+});
+
 test("a link inside main to another page leaves the next Tab in the new page's main", async ({
   page,
 }) => {
@@ -272,4 +285,36 @@ test("a nav link keeps the keyboard where it was", async ({ page }) => {
   await expect(page.locator("[data-hero]")).toBeVisible();
   await expect(logo).toBeFocused();
   await expect(page.locator("main")).not.toHaveAttribute("tabindex");
+});
+
+test("on a phone, the menu's link to the page already open closes the menu as it goes up", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the phone menu");
+  await withConsentDecided(page);
+  await open(page, "/visit");
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const link = page.locator('[data-site-nav] a[href="/visit"]:visible').first();
+  await expect(link).toBeInViewport();
+  await press(page, link);
+  await expect.poll(() => at(page)).toBe(0);
+  await expect(page.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+});
+
+test("focus on a control in the stuck bar leaves the page where it is", async ({ page }) => {
+  await withConsentDecided(page);
+  await open(page, "/packages");
+  const before = await down(page);
+  // html's scroll padding keeps focus clear of the bar, and the bar lies in
+  // it: the browser took the bar's own controls for hidden under it, and
+  // scrolled the page 300px up to show what was already on screen.
+  for (const control of await page.locator("[data-site-nav] :is(a, button):visible").all()) {
+    await control.focus();
+    expect(await at(page), await control.evaluate((el) => el.outerHTML.slice(0, 80))).toBe(before);
+  }
 });

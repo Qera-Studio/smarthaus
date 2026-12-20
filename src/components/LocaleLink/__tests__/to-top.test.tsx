@@ -114,7 +114,24 @@ describe("the keyboard after a press below the page's start", () => {
     expect(main).not.toHaveAttribute("tabindex");
   });
 
-  it("leaves focus alone when nothing had it, as after a press in Safari", () => {
+  // Safari gives a pressed link no focus, so the link itself decides.
+  it.each([
+    ["in the footer, goes to main", "footer", "main"],
+    ["in the nav, leaves it where it was", "nav", "body"],
+  ] as const)("with nothing focused, as after a press in Safari, a link %s", (_, where, to) => {
+    mockPath = "/visit";
+    render(
+      <>
+        <nav>{where === "nav" && <LocaleLink href="/contact">Go</LocaleLink>}</nav>
+        <main data-testid="main" />
+        <footer>{where === "footer" && <LocaleLink href="/contact">Go</LocaleLink>}</footer>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Go" }));
+    expect(document.activeElement).toBe(to === "main" ? screen.getByTestId("main") : document.body);
+  });
+
+  it("does nothing when the document has no focus to speak of", () => {
     mockPath = "/visit";
     render(
       <>
@@ -124,8 +141,9 @@ describe("the keyboard after a press below the page's start", () => {
         </footer>
       </>,
     );
+    const active = jest.spyOn(document, "activeElement", "get").mockReturnValue(null);
     fireEvent.click(screen.getByRole("link", { name: "Go" }));
-    expect(document.activeElement).toBe(document.body);
+    active.mockRestore();
     expect(screen.getByTestId("main")).not.toHaveAttribute("tabindex");
   });
 });

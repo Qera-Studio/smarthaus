@@ -345,6 +345,11 @@ export function NavShell({
     if (!header) return;
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
+      // A link to the page already open changes no path, so the close above
+      // never came: the page went to its top under a phone menu still open.
+      // Only that link: one to another page closes the menu with the page.
+      const link = target.closest("a");
+      if (link && link.pathname === location.pathname && !link.hash) setOpen(false);
       if (target.closest("[data-menu-panel] a")) {
         setMenu(false);
         return;
