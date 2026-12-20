@@ -166,15 +166,6 @@
     font-size: var(--type-small);
   }
 
-  // --- Category heading -----------------------------------------------------
-  // .prose in LegalPage already numbers and styles the <h2>, so this only adds
-  // the standfirst that introduces a group of questions.
-
-  .categoryIntro {
-    margin-block-start: $space-4;
-    color: var(--color-text-secondary);
-  }
-
   // --- Reduced motion -------------------------------------------------------
   // The chevron's rotation is real movement, so it is zeroed rather than
   // argued about. The colour fades go with it for consistency.
