@@ -17,10 +17,25 @@ const OPENING = /hero-in|hero-word|hero-arrive|nav-in|bar-in/;
 const OPENING_MS = 7_000;
 
 /** Records when each opening animation starts, by keyframes and element. */
+type Start = { name: string; at: number; frame: number; el: string };
+
+/**
+ * Every animation start, with its time and the frame it started in. The frame
+ * is a requestAnimationFrame count: animation events are sent in a frame's
+ * update, before its rAF callbacks, so starts in one frame share a count. Time
+ * alone held "together" to 100ms, which a single slow frame on CI broke
+ * (100.08ms, 102.06ms, 115ms; 2026-11-21).
+ */
 async function recordStarts(page: Page) {
   await page.addInitScript(() => {
-    const starts: { name: string; at: number; el: string }[] = [];
+    const starts: Start[] = [];
     (window as unknown as { __starts: typeof starts }).__starts = starts;
+    let frame = 0;
+    const tick = () => {
+      frame += 1;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
     document.addEventListener(
       "animationstart",
       (event) => {
@@ -29,6 +44,7 @@ async function recordStarts(page: Page) {
         starts.push({
           name,
           at: event.timeStamp,
+          frame,
           el: `${el.tagName}.${el.className}|${el.parentElement?.tagName}`,
         });
       },
@@ -39,17 +55,20 @@ async function recordStarts(page: Page) {
 
 const starts = (page: Page) =>
   page.evaluate(() =>
-    (window as unknown as { __starts: { name: string; at: number; el: string }[] }).__starts.filter(
-      (s) => /hero-in|hero-word|hero-arrive|nav-in|bar-in/.test(s.name),
+    (window as unknown as { __starts: Start[] }).__starts.filter((s) =>
+      /hero-in|hero-word|hero-arrive|nav-in|bar-in/.test(s.name),
     ),
   );
 
 /** The first start whose element class matches. */
-function startOf(list: { at: number; el: string; name: string }[], el: RegExp) {
+function firstOf(list: Start[], el: RegExp) {
   const found = list.find((s) => el.test(s.el));
   if (!found) throw new Error(`no opening animation on ${el}`);
-  return found.at;
+  return found;
 }
+
+/** The time of the first start whose element class matches. */
+const startOf = (list: Start[], el: RegExp) => firstOf(list, el).at;
 
 const running = (page: Page) =>
   page.evaluate(
@@ -91,15 +110,16 @@ test.describe("the homepage opening", () => {
     const lede = startOf(list, /word.*\|P$/);
     // The email field took the CTAs' place and step (2026-11-14).
     const ctas = startOf(list, /leadForm/);
-    const strip = startOf(list, /track/);
-    const nav = startOf(list, /^HEADER\./);
-    const bar = startOf(list, /^ASIDE\./);
     const proof = startOf(list, /proof/);
 
-    // Starts are recorded after each delay, a frame apart at worst.
+    // Starts are recorded after each delay, a frame apart at worst: counted in
+    // frames, so one slow frame cannot pull them apart.
     expect(lede).toBeGreaterThan(title);
     expect(ctas).toBeGreaterThan(lede);
-    for (const together of [strip, nav, bar]) expect(Math.abs(together - ctas)).toBeLessThan(100);
+    const ctasFrame = firstOf(list, /leadForm/).frame;
+    for (const together of [/track/, /^HEADER\./, /^ASIDE\./]) {
+      expect(Math.abs(firstOf(list, together).frame - ctasFrame)).toBeLessThanOrEqual(1);
+    }
     expect(proof).toBeGreaterThan(ctas);
   });
 
