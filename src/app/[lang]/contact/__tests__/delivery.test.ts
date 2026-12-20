@@ -37,7 +37,7 @@ jest.mock("node:fs/promises", () => {
 });
 
 // Imported after the mock is registered, since the action pulls in Resend.
-import { submitEnquiry, submitShortEnquiry } from "../actions";
+import { submitEnquiry, submitHeroLead, submitShortEnquiry, submitVisit } from "../actions";
 import { LEGAL } from "../../../../../sanity/seed/legal";
 import { getDoc } from "../../../../sanity/fetch";
 import { HONEYPOT_FIELD, INTERESTS } from "../../../../lib/contact-schema";
@@ -412,6 +412,25 @@ describe("submitShortEnquiry", () => {
     expect(result).toEqual({ status: "ok", name: "", phone: "" });
     expect(send).not.toHaveBeenCalled();
   });
+
+  // A browser's autofill filled it once, and nothing said an enquiry was lost.
+  it.each([
+    ["contact", submitEnquiry],
+    ["short", submitShortEnquiry],
+    ["hero", submitHeroLead],
+    ["visit", submitVisit],
+  ] as const)(
+    "logs that the %s form's was filled, and nothing that was typed",
+    async (form, submit) => {
+      const logged = jest.spyOn(console, "info").mockImplementation(() => {});
+      await submit(initial, validForm({ [HONEYPOT_FIELD]: "Rahman Interiors" }));
+      expect(logged.mock.calls).toEqual([[JSON.stringify({ event: "honeypot", form })]]);
+      logged.mockClear();
+      await submit(initial, validForm({ [HONEYPOT_FIELD]: "" }));
+      expect(logged).not.toHaveBeenCalled();
+      logged.mockRestore();
+    },
+  );
 
   it("treats a whitespace-only honeypot as empty, so autofill spaces do not eat a lead", async () => {
     const result = await submitShortEnquiry(initial, shortForm({ [HONEYPOT_FIELD]: "   " }));

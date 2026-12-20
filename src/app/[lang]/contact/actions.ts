@@ -36,7 +36,7 @@ export async function submitEnquiry(
   _prev: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
-  return handle(formData, (data, locale) =>
+  return handle("contact", formData, (data, locale) =>
     schemasFor(locale).contactSchema.safeParse({
       name: data.get("name"),
       phone: data.get("phone"),
@@ -59,7 +59,7 @@ export async function submitShortEnquiry(
   _prev: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
-  return handle(formData, (data, locale) =>
+  return handle("short", formData, (data, locale) =>
     schemasFor(locale).shortContactSchema.safeParse({
       name: data.get("name"),
       phone: data.get("phone"),
@@ -79,7 +79,7 @@ export async function submitHeroLead(
   _prev: ContactState,
   formData: FormData,
 ): Promise<ContactState> {
-  return handle(formData, (data, locale) =>
+  return handle("hero", formData, (data, locale) =>
     schemasFor(locale).heroLeadSchema.safeParse({ email: data.get("email") }),
   );
 }
@@ -89,7 +89,7 @@ export async function submitHeroLead(
  * enquiry forms, with its own schema.
  */
 export async function submitVisit(_prev: ContactState, formData: FormData): Promise<ContactState> {
-  return handle(formData, (data, locale) =>
+  return handle("visit", formData, (data, locale) =>
     schemasFor(locale).visitSchema.safeParse(
       Object.fromEntries(VISIT_FIELDS.map((field) => [field, data.get(field)])),
     ),
@@ -124,6 +124,7 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { en: "English", ar: "A
 
 /** The parts every action shares: honeypot, error shaping, delivery. */
 async function handle(
+  form: "contact" | "short" | "hero" | "visit",
   formData: FormData,
   parse: (data: FormData, locale: Locale) => z.ZodSafeParseResult<Enquiry>,
 ): Promise<ContactState> {
@@ -133,7 +134,10 @@ async function handle(
   const locale = isLocale(sent) ? sent : DEFAULT_LOCALE;
   // Honeypot first, before validation. A bot gets the success shape and no
   // signal that it was caught — an error would tell it which field to skip.
+  // The log has the form's name and nothing that was sent: enough to see a
+  // trap that people are falling into.
   if (String(formData.get(HONEYPOT_FIELD) ?? "").trim() !== "") {
+    console.info(JSON.stringify({ event: "honeypot", form }));
     return { status: "ok", name: "", phone: "" };
   }
 
