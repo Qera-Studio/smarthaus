@@ -55,3 +55,31 @@ describe("the site visit's name in Arabic", () => {
     expect(said.filter(([, , arabic]) => arabic !== ui("ar").bookVisit)).toEqual([]);
   });
 });
+
+/**
+ * A home that is lived in is "مأهول" (row 187). "مسكون", which two answers
+ * said until 2026-12-20, also means haunted when it is said of a house.
+ */
+const HAUNTED = /مسكون/;
+
+describe("a home that is lived in, in Arabic", () => {
+  it.each(SEED.map(({ id }) => id))("never reads as haunted in %s", (id) => {
+    const found = Object.entries(arabicFile(id)).filter(([, text]) => HAUNTED.test(String(text)));
+    expect(found).toEqual([]);
+  });
+
+  it("never does in the code's own words", () => {
+    const source = readFileSync(join(process.cwd(), "src/content/ui.ts"), "utf8");
+    expect(source.split("\n").filter((line) => HAUNTED.test(line))).toEqual([]);
+  });
+
+  it.each(["solution-cameras", "solution-lighting"])(
+    "is said in the answer on %s about the homes we work in",
+    (id) => {
+      const said = Object.values(arabicFile(id)).filter((text) =>
+        String(text).includes("فمعظم المنازل التي نعمل فيها"),
+      );
+      expect(said).toEqual([expect.stringContaining("مأهولة بالفعل")]);
+    },
+  );
+});
