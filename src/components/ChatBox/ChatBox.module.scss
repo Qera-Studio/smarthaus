@@ -48,6 +48,17 @@
     translate: 0 $space-2;
   }
 
+  // And for the open phone menu, whose links it lay over and took the taps of.
+  // Hidden, not unmounted, so a message half typed is kept. The WhatsApp square
+  // stays: it is clear of the links, which are centred.
+  @include bp-max($bp-lg) {
+    :global(body):has(:global(header)[data-open]) .launcher {
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 $space-2;
+    }
+  }
+
   // Before the script runs, or while the chat is off: back-to-top's square
   // and colour, with WhatsApp's mark.
   .whatsapp {
