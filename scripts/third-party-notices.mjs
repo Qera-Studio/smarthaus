@@ -11,10 +11,11 @@
 // ponytail: a package's whole tree is listed, server-only parts included; read
 // the client chunks instead if the file ever has to be exact.
 //
-// Fonts are not in node_modules (next/font fetches them at build), so their
-// OFL texts are kept beside this script, as google/fonts publishes them. So are
-// SPDX's texts of MIT, ISC and Apache-2.0, for packages that ship no licence
-// file: each licence asks for a copy of its text, and a link is not a copy.
+// Fonts are not in node_modules: they are in src/fonts/ (row 199), with their
+// OFL texts beside them, as google/fonts publishes them. SPDX's texts of MIT,
+// ISC and Apache-2.0 are kept beside this script, for packages that ship no
+// licence file: each licence asks for a copy of its text, and a link is not a
+// copy.
 //
 // Usage: node scripts/third-party-notices.mjs [--check]
 //   --check  write nothing; exit 1 if the file differs from what would be made
@@ -35,9 +36,11 @@ export const BROWSER_ROOTS = [
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
+const FONT_DIR = path.join(HERE, "..", "src", "fonts");
+
 export const FONTS = [
-  { name: "Manrope", file: path.join(HERE, "notices", "manrope-OFL.txt") },
-  { name: "Readex Pro", file: path.join(HERE, "notices", "readex-pro-OFL.txt") },
+  { name: "Manrope", file: path.join(FONT_DIR, "manrope-OFL.txt") },
+  { name: "Readex Pro", file: path.join(FONT_DIR, "readex-pro-OFL.txt") },
 ];
 
 export const OUTPUT = "public/third-party-notices.txt";

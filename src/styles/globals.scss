@@ -10,6 +10,28 @@
 // Global base styles — Smarthaus
 // ============================================================================
 
+// The faces' fallbacks (src/lib/fonts.ts): local Arial sized to each face, so
+// the swap moves nothing. The metrics are next/font/google's for these
+// families, kept as they were when the faces were self-hosted (row 199).
+// Unlayered, as next/font's own were.
+@font-face {
+  font-family: "Manrope Fallback";
+  src: local(Arial);
+  ascent-override: 103.31%;
+  descent-override: 29.07%;
+  line-gap-override: 0%;
+  size-adjust: 103.19%;
+}
+
+@font-face {
+  font-family: "Readex Pro Fallback";
+  src: local(Arial);
+  ascent-override: 92.3%;
+  descent-override: 23.07%;
+  line-gap-override: 0%;
+  size-adjust: 108.34%;
+}
+
 @layer base {
   // The ground lives on html, not body: body is capped at --content-max, and a
   // background there would stop at the cap and leave bare edges on wide screens.
@@ -145,8 +167,8 @@
     scroll-behavior: smooth;
   }
 
-  // Arabic pages (2.1.0): the Arabic in Readex Pro, and the Latin inside it
-  // in Manrope, since Readex Pro is loaded for its Arabic alone. Body only,
+  // Arabic pages (2.1.0): in Readex Pro, whose Latin faces draw the Latin
+  // inside them too; Manrope only for what Readex Pro lacks. Body only,
   // not every :lang(ar): an English page's toggle says العربية in the
   // system's Arabic rather than fetch 23KB of font for one word.
   body:lang(ar) {

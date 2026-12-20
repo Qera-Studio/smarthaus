@@ -693,7 +693,7 @@ Built in 2.1.0 (Shivanshu, 2026-12-04). This replaced "no `/en` prefix at V1", a
 
 ### Faces
 
-`src/lib/fonts.ts` defines both faces for the two documents that wear them, the layout and the global 404. Readex Pro is never preloaded and has no adjusted fallback (next/font's is local Arial with no unicode-range, which would take an Arabic page's Latin from Manrope). It is used only where Arabic is written: an Arabic page's `body`, and the global 404's Arabic line (`src/styles/__tests__/fonts.test.ts`).
+`src/lib/fonts.ts` defines both faces for the two documents that wear them, the layout and the global 404. They are self-hosted through next/font/local (row 199), since next/font/google wrote an @font-face for every subset Google serves: the five faces the site uses, Google's own files with Google's ranges, in `src/fonts/` beside their OFL texts (Manrope's Latin and Latin Extended, Readex Pro's Arabic, Latin and Latin Extended). Only Manrope's Latin is preloaded. Both fallbacks are local Arial with next/font/google's metrics, written in `globals.scss`, since next/font/local measures its own and they differ. Readex Pro is used only where Arabic is written: an Arabic page's `body`, and the global 404's Arabic line. `src/styles/__tests__/fonts.test.ts` holds the faces, the preload and the fallbacks.
 
 ### Search
 
