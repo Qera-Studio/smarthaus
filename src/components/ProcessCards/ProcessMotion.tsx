@@ -28,7 +28,9 @@ export function ProcessMotion() {
           }
         }
       },
-      { threshold: MOTION_THRESHOLD },
+      // Zero as well: a box counts as intersecting only from the lowest
+      // threshold, so with the half alone a card under half on screen was off it.
+      { threshold: [0, MOTION_THRESHOLD] },
     );
     for (const card of cards) seen.observe(card);
 

@@ -470,6 +470,38 @@ test.describe("the drawings' run", () => {
     }
   });
 
+  // Until 2026-12-20 a card under half on screen counted as gone, so its
+  // drawing stopped short and began again each time the scroll crossed the half.
+  test("plays on at the screen's edge, and starts over only once the card has left", async ({
+    page,
+  }) => {
+    const card = page.locator(`${CARDS} li`).first();
+    /** Scrolls until this share of the card, from its head, is on screen. */
+    const show = (share: number) =>
+      card.evaluate(async (el, part) => {
+        const box = el.getBoundingClientRect();
+        const top = scrollY + box.top - innerHeight + box.height * part;
+        window.scrollTo({ top, behavior: "instant" });
+        // Two frames: the observer has looked again by the second.
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      }, share);
+    await show(0.6);
+    await expect(card).toHaveAttribute("data-motion", "in");
+    // Counts every part of the drawing cut short mid-run.
+    await card.evaluate((el) => {
+      let cut = 0;
+      el.dataset["cut"] = "0";
+      el.addEventListener("animationcancel", () => (el.dataset["cut"] = String(++cut)));
+    });
+    for (const share of [0.3, 0.6, 0.3, 0.6]) {
+      await show(share);
+      await expect(card).toHaveAttribute("data-motion", "in");
+    }
+    await expect(card).toHaveAttribute("data-cut", "0");
+    await show(-0.1);
+    await expect(card).toHaveAttribute("data-motion", "");
+  });
+
   test("plays it again when the card comes back on screen", async ({ page }) => {
     const card = page.locator(`${CARDS} li`).first();
     await card.scrollIntoViewIfNeeded();
