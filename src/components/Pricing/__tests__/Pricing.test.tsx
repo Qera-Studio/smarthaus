@@ -303,9 +303,33 @@ describe("the cards' stylesheet", () => {
       expect(image).toMatch(/&::before \{[^}]*mix-blend-mode: multiply;/);
       expect(image).toMatch(/&::after \{[^}]*mix-blend-mode: lighten;/);
       // Against each other, and not in step.
-      expect(image).toMatch(/animation-duration: 26s;/);
-      expect(image).toMatch(/animation-duration: 18s;\s*animation-direction: reverse;/);
-      expect(scss).toMatch(/@keyframes tier-turn \{\s*to \{\s*rotate: 1turn;/);
+      expect(image).toMatch(/animation-duration: var\(--tier-dark-turn, 26s\);/);
+      expect(image).toMatch(
+        /animation-duration: var\(--tier-light-turn, 18s\);\s*animation-direction: reverse;/,
+      );
+      expect(scss).toMatch(
+        /@keyframes tier-turn \{\s*50% \{\s*scale: var\(--tier-swell, 1\);\s*\}\s*to \{\s*rotate: 1turn;/,
+      );
+    });
+
+    // Shivanshu, 2026-12-21: faster, more aggressive, more dramatic, and on the
+    // homepage alone. Contrast is measured in e2e (expectElevateLegible).
+    it("turns faster on the homepage, its pools darker and swelling", () => {
+      const home = readFileSync(join(__dirname, "../Pricing.module.scss"), "utf8");
+      const turns = ["dark", "light"].map((sheet) => [
+        Number(home.match(`--tier-${sheet}-turn: (\\d+)s;`)![1]),
+        Number(scss.match(`--tier-${sheet}-turn, (\\d+)s`)![1]),
+      ]);
+      for (const [here, there] of turns) expect(here! * 4).toBeLessThan(there!);
+      // expectElevateLegible reads every 13s, 18 times: turns that share few
+      // moments, or the readings would fall on the same few again and again.
+      const [dark, light] = turns.map(([here]) => here!);
+      const read = new Set(
+        Array.from({ length: 18 }, (_, i) => `${(i * 13) % dark!} ${(i * 13) % light!}`),
+      );
+      expect(read.size).toBe(18);
+      expect(Number(home.match(/--tier-swell: ([\d.]+);/)![1])).toBeGreaterThan(1);
+      expect(home).toMatch(/--tier-dark: var\(--brown-800\);/);
     });
 
     it("keeps both sheets in the card, behind its words, and out of the pointer's way", () => {

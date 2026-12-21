@@ -23,6 +23,15 @@
     --tier-break: #{$space-10};
     --tier-more: #{$space-6};
     --tier-last: span 2;
+    // Elevate's gradient under a mouse, faster and starker here (Shivanshu,
+    // 2026-12-21): its pools go nearly to black and up to leather, and swell as
+    // they turn. Leather at 75% took a line at 1024px down to 4.4:1; at 66% no
+    // line goes under 4.5:1 at any moment of the 20s the two take to meet.
+    --tier-dark-turn: 5s;
+    --tier-light-turn: 4s;
+    --tier-dark: var(--brown-800);
+    --tier-light: color-mix(in srgb, var(--brown-500) 66%, transparent);
+    --tier-swell: 1.5;
   }
 
   // --- Intro ------------------------------------------------------------------

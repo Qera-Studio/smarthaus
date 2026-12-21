@@ -152,7 +152,8 @@
       // dark half and never shows brighter than its own colour. Between them
       // the light copy holds 4.5:1 at every turn, whichever pools meet under
       // it. Paused at rest and faded out, so coming back carries on from
-      // there. A mouse only, never under reduced motion.
+      // there. A mouse only, never under reduced motion. The homepage's turn is
+      // faster and starker, by the --tier values it sets.
       isolation: isolate;
       overflow: clip;
 
@@ -169,7 +170,7 @@
         transition-duration: var(--duration-slower);
         transition-timing-function: var(--ease-in-out);
         animation-name: tier-turn;
-        animation-duration: 26s;
+        animation-duration: var(--tier-dark-turn, 26s);
         animation-timing-function: linear;
         animation-iteration-count: infinite;
         animation-play-state: paused;
@@ -177,13 +178,13 @@
 
       &::before {
         background-image:
-          radial-gradient(34% 26% at 34% 32%, var(--brown-400), transparent),
+          radial-gradient(34% 26% at 34% 32%, var(--tier-dark, var(--brown-400)), transparent),
           radial-gradient(
             30% 34% at 72% 56%,
-            color-mix(in srgb, var(--brown-500) 90%, transparent),
+            var(--tier-dark, color-mix(in srgb, var(--brown-500) 90%, transparent)),
             transparent
           ),
-          radial-gradient(30% 24% at 38% 74%, var(--brown-300), transparent);
+          radial-gradient(30% 24% at 38% 74%, var(--tier-dark, var(--brown-300)), transparent);
         mix-blend-mode: multiply;
       }
 
@@ -193,16 +194,16 @@
         background-image:
           radial-gradient(
             34% 22% at 62% 72%,
-            color-mix(in srgb, var(--brown-600) 80%, transparent),
+            var(--tier-light, color-mix(in srgb, var(--brown-600) 80%, transparent)),
             transparent
           ),
           radial-gradient(
             22% 26% at 30% 40%,
-            color-mix(in srgb, var(--brown-600) 65%, transparent),
+            var(--tier-light, color-mix(in srgb, var(--brown-600) 65%, transparent)),
             transparent
           );
         mix-blend-mode: lighten;
-        animation-duration: 18s;
+        animation-duration: var(--tier-light-turn, 18s);
         animation-direction: reverse;
       }
 
@@ -371,8 +372,12 @@
   }
 }
 
-// Elevate's two sheets of pools, once round.
+// Elevate's two sheets of pools, once round, swelling on the homepage.
 @keyframes tier-turn {
+  50% {
+    scale: var(--tier-swell, 1);
+  }
+
   to {
     rotate: 1turn;
   }
