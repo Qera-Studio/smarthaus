@@ -60,7 +60,7 @@ export async function PricingComparison() {
                   </div>
 
                   {row.values.map((value, i) => (
-                    <Cell key={tiers[i]?.id ?? i} tier={tiers[i]?.name} value={value} />
+                    <Cell key={tiers[i]?.id ?? i} tier={tiers[i]?.name} value={value} t={t} />
                   ))}
                 </div>
               ))}
@@ -76,9 +76,17 @@ export async function PricingComparison() {
  * One cell, two elements, for main-thread time across some 240 cells: the mark
  * is the wrapper's ::before (data-value), the words a hidden label.
  */
-function Cell({ tier, value }: { tier: string | undefined; value: CellValue }) {
+function Cell({
+  tier,
+  value,
+  t,
+}: {
+  tier: string | undefined;
+  value: CellValue;
+  t: Pick<ReturnType<typeof ui>, "included" | "notIncluded">;
+}) {
   const mark = value.note ? undefined : value.included ? "yes" : "no";
-  const words = value.note ? "" : value.included ? "Included" : "Not included";
+  const words = value.note ? "" : value.included ? t.included : t.notIncluded;
   return (
     <div className={styles.cell} data-value={mark}>
       <span className="visually-hidden">

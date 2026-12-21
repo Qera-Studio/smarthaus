@@ -7,6 +7,7 @@ import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { renderServer } from "../../../__tests__/helpers/server";
 import { getDoc } from "../../../sanity/fetch";
 
+const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
 const COMPARISON = PRICING_PAGE.comparison;
 const PRICING_TIERS = PRICING_PAGE.tiers;
 
@@ -56,6 +57,19 @@ describe("PricingComparison", () => {
     // The deck's counts: lighting keypads, then CCTV cameras, by package.
     expect(text).toContain("Starter: 3Aura: 6Elevate: 13Luxe: 20");
     expect(text).toContain("Starter: 1Aura: 1Elevate: 1Luxe: 4");
+  });
+
+  it("says included and not included in Arabic on an Arabic page", async () => {
+    lang.mockResolvedValue("ar");
+    try {
+      const { container } = await renderServer(<PricingComparison />);
+      const text = container.textContent ?? "";
+      expect(text).toContain(": مشمول");
+      expect(text).toContain(": غير مشمول");
+      expect(text).not.toMatch(/Included|Not included/);
+    } finally {
+      lang.mockResolvedValue("en");
+    }
   });
 
   it("gives every cell of a row one package, in the cards' order", async () => {

@@ -79,6 +79,8 @@ const en = {
   villa: { stop: "Stop the villa moving", start: "Let the villa move" },
   rings: { stop: "Stop the rings moving", start: "Let the rings move" },
   feature: "Feature",
+  included: "Included",
+  notIncluded: "Not included",
 
   // The hero's email field and the enquiry form.
   heroLead: {
@@ -435,6 +437,8 @@ const ar: Ui = {
   villa: { stop: "أوقف حركة الفيلا", start: "دع الفيلا تتحرّك" },
   rings: { stop: "أوقف حركة الحلقات", start: "دع الحلقات تتحرّك" },
   feature: "الميزة",
+  included: "مشمول",
+  notIncluded: "غير مشمول",
 
   heroLead: {
     label: "البريد الإلكتروني",
