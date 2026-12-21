@@ -361,14 +361,12 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-normal;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
 
     .group > & {
       margin-block-start: $space-3;
     }
 
     a {
-      color: inherit;
       text-underline-offset: 3px;
     }
   }
@@ -453,7 +451,6 @@
     // Under the track, which is the range's to press.
     margin-block-start: var(--size-touch-target);
     min-block-size: var(--size-touch-target);
-    padding-inline: 0;
     border: 0;
     background-color: transparent;
     font-size: var(--font-size-sm);

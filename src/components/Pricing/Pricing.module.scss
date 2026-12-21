@@ -27,7 +27,6 @@
   .heading {
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   .standfirst {
@@ -36,7 +35,6 @@
     font-size: var(--type-body-lg);
     line-height: $line-height-snug;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- Comparison link --------------------------------------------------------

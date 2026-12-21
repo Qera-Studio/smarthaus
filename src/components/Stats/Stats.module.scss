@@ -43,7 +43,6 @@
   .heading {
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   // Regular, against the title's medium, and 24px at every width (Shivanshu,
@@ -108,8 +107,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: $space-10 $space-6;
-    margin: 0;
-    padding: 0;
     list-style: none;
 
     @include bp-lg {

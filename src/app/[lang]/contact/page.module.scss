@@ -41,7 +41,6 @@
     font-size: var(--type-body-lg);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- The section pattern --------------------------------------------------
@@ -75,7 +74,6 @@
   .sectionTitle {
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   .sectionBody {
@@ -96,7 +94,6 @@
     font-size: var(--type-body);
     line-height: $line-height-normal;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- Form -----------------------------------------------------------------
@@ -172,10 +169,8 @@
   .select {
     flex: 1 1 auto;
     min-inline-size: 0;
-    padding: 0;
     background-color: transparent;
     border: 0;
-    font-family: inherit;
     font-size: var(--type-field);
     line-height: $line-height-normal;
     min-block-size: var(--size-target-min);
@@ -677,7 +672,6 @@
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- What the details are for -----------------------------------------------
@@ -692,7 +686,6 @@
     color: var(--color-text-secondary);
 
     a {
-      color: inherit;
       text-decoration-line: underline;
       text-underline-offset: 3px;
     }

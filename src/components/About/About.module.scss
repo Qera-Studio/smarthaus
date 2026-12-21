@@ -22,7 +22,6 @@ $mission-travel: 10%;
   // photograph (2026-12-12): the page's words come first.
   .openingTitle {
     @include heading(page);
-    text-wrap: balance;
   }
 
   .openingLead {
@@ -84,8 +83,6 @@ $mission-travel: 10%;
     display: grid;
     grid-auto-rows: 1fr;
     gap: $space-3;
-    margin: 0;
-    padding: 0;
     list-style: none;
 
     @include bp-md {
@@ -113,7 +110,6 @@ $mission-travel: 10%;
   }
 
   .approachIcon {
-    display: block;
     inline-size: $space-8;
     block-size: $space-8;
     object-fit: contain;
@@ -121,7 +117,6 @@ $mission-travel: 10%;
 
   .approachStep {
     @include heading(card);
-    text-wrap: balance;
   }
 
   // Body size in the softer ink (2026-12-12; it was 12px at 70%, small grey
@@ -132,7 +127,6 @@ $mission-travel: 10%;
     font-size: var(--font-size-base);
     line-height: $line-height-normal;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- Mission and Vision ------------------------------------------------------
@@ -233,7 +227,6 @@ $mission-travel: 10%;
   .title,
   .titleSmall {
     @include heading(section);
-    color: inherit;
   }
 
   // The way on to every question: under the answers on a phone, and from lg at
@@ -260,7 +253,6 @@ $mission-travel: 10%;
   .lead {
     font-size: var(--type-h4);
     line-height: $line-height-snug;
-    text-wrap: pretty;
   }
 
   .body {
@@ -269,7 +261,6 @@ $mission-travel: 10%;
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // On the veiled photograph: brown-100 at 85%, which is 4.7:1 even where the

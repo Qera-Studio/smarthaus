@@ -36,7 +36,6 @@
     place-items: center;
     inline-size: var(--scroll-top-block-size);
     block-size: var(--scroll-top-block-size);
-    padding: 0;
 
     // Square, no shadow, no border — the brand's architectural edges. Matches
     // every other control on the site; see the commit that took the radius off

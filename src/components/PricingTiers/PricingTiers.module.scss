@@ -262,7 +262,6 @@
 
   .tierName {
     @include heading(card);
-    color: inherit;
   }
 
   .tierDescription {
@@ -274,9 +273,7 @@
     // clear of 4.5:1. Elevate's picture lifts it to 90% (data-tone="image").
     font-size: var(--type-body);
     line-height: $line-height-snug;
-    color: inherit;
     opacity: 0.7;
-    text-wrap: pretty;
   }
 
   // The deck's line under the name, at the description's strength.
@@ -284,7 +281,6 @@
     font-size: var(--type-body);
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
-    color: inherit;
     opacity: 0.7;
   }
 
@@ -293,7 +289,6 @@
   .price {
     display: grid;
     margin-block-start: $space-2;
-    color: inherit;
   }
 
   .priceLabel {
@@ -316,7 +311,6 @@
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
-    color: inherit;
   }
 
   // No auto margin: the parent grid's last row is 1fr and already takes the
@@ -334,7 +328,6 @@
     list-style: none;
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
-    color: inherit;
 
     li {
       // The tick sits in the first column, the text in the second, so a line

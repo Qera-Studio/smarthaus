@@ -328,7 +328,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink-muted);
-    text-wrap: pretty;
   }
 
   // The re-ask line. Sits above the body, and only ever appears for the two
@@ -566,7 +565,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink-muted);
-    text-wrap: pretty;
   }
 
   // The Clarity session-recording disclosure.
@@ -585,7 +583,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink);
-    text-wrap: pretty;
   }
 
   .rowMeta {
@@ -622,7 +619,6 @@
     inline-size: 52px;
     block-size: 30px;
     flex: 0 0 auto;
-    margin: 0;
     border-radius: 0;
     border-style: solid;
     border-width: 1px;
@@ -649,7 +645,6 @@
       inset-inline-start: 3px;
       inline-size: 22px;
       block-size: 22px;
-      box-sizing: border-box;
       border-radius: 0;
       border-style: solid;
       border-width: 1px;
@@ -789,7 +784,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink-muted);
-    text-wrap: pretty;
   }
 
   // Back to the banner. Styled like .customise, which is the control it

@@ -36,7 +36,6 @@
     margin-block-end: max(#{$space-8}, calc(var(--compare-nav-clearance) + 0.25em));
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   // Every cell carries a visually-hidden label, and that mixin is
@@ -303,7 +302,6 @@
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
 
     // The name's column is 92px on the narrowest phone. The counts end above
     // the description, so it takes the whole row.

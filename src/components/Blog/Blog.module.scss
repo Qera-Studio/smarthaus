@@ -134,7 +134,6 @@
 
   .title {
     @include heading(page);
-    text-wrap: balance;
   }
 
   // Who, what and when, in three columns: the first two share what the date
@@ -237,7 +236,6 @@
     }
 
     a {
-      color: inherit;
       text-decoration-line: underline;
       text-underline-offset: 0.2em;
     }
@@ -409,7 +407,6 @@
 
   // The link covers the card, so the card is one target named by its title.
   .cardLink {
-    color: inherit;
     text-decoration-line: none;
 
     &::after {
@@ -598,7 +595,6 @@
     padding-inline: $space-3;
     border-radius: 0;
     background-color: transparent;
-    font-family: inherit;
     font-size: var(--type-field);
     color: var(--color-text-primary);
   }
@@ -642,7 +638,6 @@
     place-items: center;
     inline-size: var(--size-touch-target);
     block-size: var(--size-touch-target);
-    padding: 0;
     border-style: none;
     background-color: transparent;
     color: var(--color-text-primary);
@@ -746,11 +741,9 @@
 
   .clear {
     min-block-size: var(--size-touch-target);
-    padding: 0;
     border-style: none;
     background-color: transparent;
     font: inherit;
-    color: inherit;
     text-decoration-line: underline;
     text-underline-offset: 0.2em;
   }

@@ -417,7 +417,6 @@
   .link {
     // Solutions is a button that opens its menu (NavLink, menu): drawn as the
     // links are, so the capsule measured round them (measure.ts) is unchanged.
-    padding: 0;
     border: 0;
     background-color: transparent;
     font-size: var(--nav-link-size);
