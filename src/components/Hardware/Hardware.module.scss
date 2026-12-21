@@ -13,12 +13,13 @@ $open-row-narrow: 17rem;
 // of each change (Shivanshu, 2026-12-21).
 $turn: 4s;
 
-// One change in two beats, 0.8s in all (Shivanshu, 2026-12-21): the open
-// row's words fade first, then everything else moves together on one curve
-// that covers most of its way at once and settles slowly, the hero's arrival.
+// One change, 1.5s on one clock (Shivanshu, 2026-12-21): the rows, the names,
+// the picture and the new words start softly together, are 80% of the way at
+// 0.6s and take the other 0.9s over the last 20%. It was 0.2s of stillness and
+// then 80% inside 150ms, which read as a snap. The old words fade as it starts.
 $fade: 0.2s;
-$change: 0.6s;
-$settle: cubic-bezier(0.16, 1, 0.3, 1);
+$change: 1.5s;
+$settle: cubic-bezier(0.2, 0, 0, 1);
 
 @layer components {
   .hardware {
@@ -193,16 +194,15 @@ $settle: cubic-bezier(0.16, 1, 0.3, 1);
     z-index: 1;
   }
 
-  // The two beats. First the open row's words fade where they stand. Then the
-  // rows fold, the names grow or give way, the new picture slides over the
-  // last, up when its row is below the last, down when above, and the new
-  // words rise into place. Never under reduced motion, nor on load.
+  // The change, all of it from the same moment: the rows fold, the names grow
+  // or give way, the new picture slides over the last, up when its row is
+  // below the last, down when above, and the new words rise into place, while
+  // the old ones fade. Never under reduced motion, nor on load.
   @media (prefers-reduced-motion: no-preference) {
     .name,
     .title,
     .row::details-content {
       transition-duration: $change;
-      transition-delay: $fade;
       transition-timing-function: $settle;
     }
 
@@ -216,9 +216,7 @@ $settle: cubic-bezier(0.16, 1, 0.3, 1);
     [data-from] .row[open] :is(.copy, .image) {
       animation-name: hardware-in;
       animation-duration: $change;
-      animation-delay: $fade;
       animation-timing-function: $settle;
-      animation-fill-mode: backwards;
     }
 
     [data-from] .row[open] .image {
