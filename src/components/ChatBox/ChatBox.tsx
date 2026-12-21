@@ -31,10 +31,9 @@ import styles from "./ChatBox.module.scss";
 import { WhatsAppCorner, useStandAside } from "./ChatCorner";
 
 /**
- * The chat box (docs/updates/2.1.0.md, "A live chat box in business hours";
- * redesigned from Shivanshu's brief, 2026-12-12). The corner holds a launcher
- * that says a real person is there, or when they are back, in Dubai's time;
- * before the script runs, the WhatsApp link.
+ * The chat box (docs/runbooks/chat-box.md). The corner holds a launcher that
+ * says a real person is there, or when they are back, in Dubai's time; before
+ * the script runs, the WhatsApp link.
  *
  * The visitor writes; the server relays to the on-duty staff member's
  * WhatsApp (lib/chat.ts), and the box polls for their reply and its receipt.
@@ -241,9 +240,8 @@ export function ChatBox({
     return () => document.removeEventListener("keydown", escape);
   }, [open, toggle]);
 
-  // Focus goes into the box on opening: to the field, or on a touch screen to
-  // the heading, so the keyboard does not cover the box; and back to the
-  // launcher on closing.
+  // Focus goes to the field on opening, or on a touch screen to the heading so
+  // the keyboard does not cover the box; back to the launcher on closing.
   useEffect(() => {
     if (open) (finePointer() ? field.current : heading.current)?.focus();
     else if (wasOpen.current) launcher.current?.focus();

@@ -16,17 +16,13 @@
 //
 // Usage: node scripts/test-ratio.mjs [--root <dir>] [--min <n>] [--base <ref>] [--json]
 //
-// Without --base: exits 1 when the ratio is below --min (default 2.5, from 3 on
-// 2026-12-18: tests are for edge cases, quirks and bugs, not for a number).
+// Without --base: exits 1 when the ratio is below --min (default 2.5).
 //
 // With --base <git ref> (what CI and pre-push run): the tree passes when it is
 // at or above --min, OR when both of these hold against the base:
 //   1. new code carries its own tests: test lines added >= min x code lines added;
 //   2. the overall ratio did not fall.
-// Why not the absolute check alone: the repo started at 0.43:1, and a gate that
-// is red on every PR until the backlog is paid blocks the very PRs that pay it.
-// A permanently red gate hides real regressions (docs/project-guide.md, the JS budget note).
-// Once the tree reaches --min, rule 0 applies and the ratchet no longer matters.
+// The ratchet let a tree below --min be paid up without a permanently red gate.
 
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";

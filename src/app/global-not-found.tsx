@@ -16,21 +16,12 @@ export const viewport: Viewport = SITE_VIEWPORT;
 
 /**
  * The 404 for an address no page answers (/fr, /ar/x, /solutions/a/b, an
- * unknown solution), with the real 404 status and fully in the server HTML,
- * so it reads without JavaScript. Next serves it before any layout, with
- * `experimental.globalNotFound` in next.config.ts: the site's root layout is
- * under [lang], and a notFound() thrown there while a page is rendered on
- * request escapes server rendering, leaving an empty error shell (found
- * 2026-12-04). That is still what an unknown article's address gets: its
- * 404 in its own language, inside the site, once the JavaScript has run
- * (src/app/[lang]/not-found.tsx).
+ * unknown solution), served before any layout (next.config.ts) and whole in
+ * the server HTML. An unknown article still gets src/app/[lang]/not-found.tsx,
+ * once the JavaScript has run.
  *
- * In both languages at once, because nothing tells it which was asked for:
- * it is built once, with no route params, and nothing in the request carries
- * the path. No nav or footer for the same reason, since theirs would be one
- * language's. Each language has its own line, its way home and three links
- * (Shivanshu, 2026-12-20; kept bare, with the two ways home alone, from
- * 2026-12-12 until then).
+ * In both languages at once, and with no nav or footer, because it is built
+ * once and nothing in the request tells it which language was asked for.
  */
 export default function GlobalNotFound() {
   return (

@@ -3,24 +3,18 @@ import nextJest from "next/jest.js";
 
 const createJestConfig = nextJest({ dir: "./" });
 
-// Coverage is judged by scripts/coverage-gate.mjs, not by coverageThreshold:
-// a fixed global threshold would be red on every PR until the backlog is paid,
-// and the gate also holds each touched file to its own bar. See AGENTS.md
-// "Testing policy".
+// Coverage is judged by scripts/coverage-gate.mjs, not coverageThreshold,
+// which cannot hold changed lines to their own bar.
 const config: Config = {
   coverageProvider: "v8",
   testEnvironment: "jsdom",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
-  // The key must match next/jest's own CSS Modules key character for character.
-  // Jest takes the first mapper whose pattern matches, next/jest's comes first,
-  // and a different key would sit behind it and never run. Same key, same slot,
-  // our value. src/__tests__/strict-style-proxy.test.ts fails if this drifts.
+  // The key must match next/jest's CSS Modules key exactly, or theirs, first,
+  // shadows it. src/__tests__/strict-style-proxy.test.ts fails if this drifts.
   moduleNameMapper: {
     "^.+\\.module\\.(css|sass|scss)$": "<rootDir>/__mocks__/strictStyleProxy.js",
   },
-  // A space and a number before a dot or a slash is macOS Finder's duplicate
-  // ("a.test 2.ts", "Partners 14.tsx", a folder "Hero 2"). A copied test would
-  // otherwise run twice and count twice.
+  // macOS Finder's duplicates ("a.test 2.ts", "Hero 2/") would run twice.
   testPathIgnorePatterns: [
     "<rootDir>/node_modules/",
     "<rootDir>/e2e/",
@@ -28,8 +22,7 @@ const config: Config = {
     // Fixtures that deliberately fail; scripts/__tests__/console-guard.test.ts
     // runs them one at a time in a child process.
     "/guard-fixtures/",
-    // Shared setup a suite imports, not a suite itself. Still under
-    // __tests__, so the ratio counts it as test code.
+    // Shared setup a suite imports, not a suite; the ratio counts it as test code.
     "/__tests__/helpers/",
     " \\d+[./]",
   ],

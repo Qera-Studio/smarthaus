@@ -3,12 +3,10 @@
 // deploy (the `cf:build` script, and the deploy workflow).
 //
 // OpenNext copies every .env file it finds (.env, .env.<mode>, .env.local and
-// .env.<mode>.local) into .open-next/cloudflare/next-env.mjs, and that file
-// ships inside the Worker. On a machine with .env.local, every server secret
-// would go up with the code (found 2026-12-14, on the first local build). CI
-// keeps no .env file, and the Worker's secrets are set with
-// `wrangler secret put`, so a deploy built in CI embeds nothing. This fails one
-// built anywhere else. Only NEXT_PUBLIC_ names may be in it: those are in the
+// .env.<mode>.local) into .open-next/cloudflare/next-env.mjs, which ships in
+// the Worker, so a local build would upload every server secret. CI has no
+// .env file (secrets are `wrangler secret put`); this fails a build made
+// anywhere else. Only NEXT_PUBLIC_ names may be in it: those are in the
 // browser's bundle anyway. It prints names, never values.
 //
 // Usage: node scripts/worker-env-guard.mjs [--file <path>]

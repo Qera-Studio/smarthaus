@@ -1,11 +1,7 @@
 import "@testing-library/jest-dom";
 
-// jsdom has no Element.scrollTo; every browser this site supports does.
-// HardwareStage scrolls its tab strip on every slide change, mount included,
-// so any test that renders it would throw without this. A no-op, not a fake:
-// a test that cares what was scrolled replaces it with its own spy. Suites
-// that run in the node environment have no Element at all, hence the first
-// check.
+// jsdom has no Element.scrollTo, which HardwareStage calls on mount. A no-op:
+// a test that cares spies on it. Node-environment suites have no Element.
 if (typeof Element !== "undefined" && typeof Element.prototype.scrollTo !== "function") {
   Element.prototype.scrollTo = function scrollTo() {};
 }
@@ -22,11 +18,8 @@ if (typeof CSS !== "undefined" && typeof CSS.supports !== "function") {
   CSS.supports = () => true;
 }
 
-// Console guard. A React warning in a test is a bug in the component or the
-// test: an act() warning, a key warning, a hydration mismatch, a prop on the
-// wrong element. Each fails the test that caused it instead of scrolling past.
-//
-// A test that expects a log says so, and asserts on it:
+// Console guard: a React warning in a test is a bug, so it fails the test that
+// caused it. A test that expects a log says so, and asserts on it:
 //   const spy = jest.spyOn(console, "error").mockImplementation(() => {});
 //   ...
 //   expect(spy).toHaveBeenCalledWith(...);
@@ -61,10 +54,9 @@ afterEach(() => {
   }
 });
 
-// Content. Pages and components read Sanity through getDoc, which Jest cannot
-// reach (next-sanity is ESM, and a unit test must not depend on the network).
-// Every suite gets the seed instead: the same content the ci dataset holds,
-// in the shape getDoc returns. src/sanity/__tests__/fetch.test.ts unmocks it.
+// Every suite reads the seed instead of Sanity (ESM Jest cannot load, and no
+// network in a unit test): the ci dataset's content, in getDoc's shape.
+// src/sanity/__tests__/fetch.test.ts unmocks it.
 jest.mock("./src/sanity/fetch", () => {
   const { seedDoc, seedDocs } = jest.requireActual("./sanity/seed");
   return {

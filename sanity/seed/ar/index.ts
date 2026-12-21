@@ -1,4 +1,4 @@
-// The seed's Arabic (2.1.0): one JSON file per document, from the path of
+// The seed's Arabic: one JSON file per document, from the path of
 // every string of copy to its Arabic. Rich text is listed string by string
 // (a span's text, a table's caption, columns and cells), so its Arabic keeps
 // the English text's blocks, keys, marks and links exactly, and only the words

@@ -1,11 +1,8 @@
 #!/usr/bin/env node
-// Writes public/third-party-notices.txt (checklist 101, Legal System §16): the
-// licence texts of the code and fonts the site sends to a browser. The
-// production build strips every licence comment from the chunks, so this file
-// is where the notices travel instead. `pnpm build` runs it before `next
-// build`, and every build goes through `pnpm build` (CI, Playwright,
-// Lighthouse, and OpenNext for the Worker), so the file is made from the
-// node_modules each build installed and is never committed.
+// Writes public/third-party-notices.txt (Legal System §16): the licence texts
+// of the code and fonts the site sends to a browser, since the production build
+// strips every licence comment from the chunks. Every build runs it through
+// `pnpm build`, from the node_modules it installed; never committed.
 //
 // What reaches the browser: the dependency trees of BROWSER_ROOTS (the site's
 // own pages, and the Studio at /studio), read from node_modules through each
@@ -14,11 +11,9 @@
 // ponytail: a package's whole tree is listed, server-only parts included; read
 // the client chunks instead if the file ever has to be exact.
 //
-// Fonts are not in node_modules: they are in src/fonts/ (row 199), with their
-// OFL texts beside them, as google/fonts publishes them. SPDX's texts of MIT,
-// ISC and Apache-2.0 are kept beside this script, for packages that ship no
-// licence file: each licence asks for a copy of its text, and a link is not a
-// copy.
+// Fonts are in src/fonts/, with their OFL texts beside them. SPDX's texts of
+// MIT, ISC and Apache-2.0 are kept beside this script, for packages that ship
+// no licence file: each licence asks for a copy of its text, not a link.
 //
 // Usage: node scripts/third-party-notices.mjs
 

@@ -5,10 +5,8 @@
  *   pnpm sanity:seed            # writes sanity/seed/out/seed.ndjson
  *   pnpm exec sanity dataset import sanity/seed/out/seed.ndjson ci --replace
  *
- * Production was seeded once, on 2026-11-11. After that the Studio is the
- * source of truth for production, and this seed is only the ci dataset and the
- * unit tests' content: re-importing it into production would overwrite every
- * edit made since.
+ * Never into production, whose source of truth is the Studio: an import
+ * would overwrite every edit made there.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -30,9 +28,8 @@ it("writes the seed as NDJSON", () => {
   expect(docs).toHaveLength(SEED.length);
 });
 
-// The blog's documents alone, for the one import production has had since it
-// was seeded (2026-11-14): new documents only, and without --replace, so no
-// document that already exists there can be touched.
+// The blog's documents alone, for production's one blog import: new documents
+// only, without --replace, so nothing that exists there can be touched.
 //
 //   pnpm exec sanity dataset import sanity/seed/out/blog.ndjson production
 it("writes the blog's documents on their own", () => {

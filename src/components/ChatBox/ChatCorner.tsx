@@ -10,18 +10,13 @@ import styles from "./ChatBox.module.scss";
 export type Aside = { "data-shy"?: true; inert?: true };
 
 /**
- * The hero's pause button (HomeHero) sits in this corner on the home page's
- * first screen, so the launcher, or the WhatsApp link in its place, stands
- * aside while that button is on screen: faded, and inert, out of the tab
- * order (Design, 2026-12-13, after CI found the launcher over it). Until the
- * observer answers for this page it is unknown, and the corner stands aside
- * only if the page has a hero (the stylesheet), so the server's HTML shows
- * nothing over the button before hydration. `held` keeps it shown, while the
- * launcher holds the focus closing the box gave it. The site-visit form's own
- * buttons (data-keep-clear) get the same; from lg only while they are down
- * where the launcher floats, since they are on screen most of the time there.
- * Below lg it floats higher while the cookie banner is up, so anywhere is in
- * the way.
+ * The launcher, or the WhatsApp link in its place, stands aside (faded, and
+ * inert) while the hero's pause button or the visit form's buttons
+ * (data-keep-clear) are on screen, since it floats over them. From lg the
+ * form's count only once down where it floats; below lg it floats higher over
+ * the cookie banner, so anywhere is in the way. Until the observer answers the
+ * stylesheet decides, so the server HTML covers nothing. `held` keeps it shown
+ * while the launcher holds the focus closing the box gave it.
  */
 export function useStandAside(held: boolean): Aside {
   const { href } = usePage();
@@ -54,7 +49,7 @@ export function useStandAside(held: boolean): Aside {
 export function WhatsAppCorner({ whatsapp, aside }: { whatsapp: string; aside: Aside }) {
   const { t } = usePage();
   return (
-    // Masked in Clarity, as the contact form is: what is typed here names people.
+    // Masked in Clarity, as the chat box's landmark is.
     <aside aria-label={t.chat.region} data-clarity-mask="true" data-chat {...aside}>
       <WhatsAppLink number={whatsapp} className={styles.whatsapp} label={t.messageWhatsApp}>
         {/* Named, as every picture on the site is; lazy, so React does not

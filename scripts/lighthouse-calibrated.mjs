@@ -1,18 +1,11 @@
 #!/usr/bin/env node
 /**
- * Lighthouse CI with the CPU slowdown calibrated to the machine it runs on.
- *
- * Why: measured throttling slows the real CPU by a fixed factor, so the same
- * factor emulates a different phone on different hardware. On 2026-09-28 the
- * same commit measured Total Blocking Time of 83ms on a GitHub runner that
- * benchmarks ~3,300 and 322ms on one that benchmarks ~2,490: a gate that
- * passed or failed by which machine it drew.
- *
- * So every run emulates one target phone: first one quick run to read this
- * machine's benchmarkIndex, then the real run with a slowdown of
- * benchmark / TARGET_BENCHMARK. The target is what the slower runner emulates
- * at Lighthouse's default 4x (2,490 / 4), decided by Shivanshu as the
- * strictest consistent bar. Thresholds stay in lighthouserc.json.
+ * Lighthouse CI with the CPU slowdown calibrated to the machine it runs on: a
+ * fixed factor emulates a different phone on different hardware, so one commit
+ * passed or failed by which GitHub runner it drew. One quick run reads this
+ * machine's benchmarkIndex, then the real run slows it by
+ * benchmark / TARGET_BENCHMARK: the slower runner at Lighthouse's default 4x
+ * (Shivanshu: the strictest consistent bar). Thresholds stay in lighthouserc.json.
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
@@ -33,12 +26,8 @@ export function cpuMultiplier(benchmark, target = TARGET_BENCHMARK) {
 }
 
 /**
- * The highest benchmarkIndex among the reports in a .lighthouseci folder.
- *
- * Highest, not average: the first run on a cold machine scores low (measured
- * 2,074 against 2,490 for the real runs on the same runner), and a low reading
- * means a smaller slowdown and a faster phone than the target. Erring high
- * errs strict.
+ * The highest benchmarkIndex among the reports in a .lighthouseci folder: a
+ * cold machine's first run scores low, which would emulate a faster phone.
  */
 export function highestBenchmark(dir) {
   const reports = readdirSync(dir).filter((name) => /^lhr-.*\.json$/.test(name));

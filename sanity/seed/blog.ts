@@ -1,16 +1,12 @@
-// The blog: the articles page and its articles, the first four as published.
+// The blog: the articles page and its articles.
 //
-// "One Home, Five Vendors" is Shivanshu's text (2026-11-14). The other three
-// were drafted the same day for his review, approved as written (2026-11-19)
-// and in search since 2026-11-20. Anything they say about Smarthaus itself is
-// from the confirmed list in docs/project-guide.md (claims audit): the visit, the fixed
-// itemised price, work in homes already lived in, the record left behind.
-// Everything else is general advice and names no figure.
+// "One Home, Five Vendors" is Shivanshu's text; the others were drafted for his
+// review and approved as written. Anything they say about Smarthaus itself is
+// from the confirmed list in docs/project-guide.md (claims audit): the visit,
+// the fixed itemised price, work in homes already lived in, the record left
+// behind. Everything else is general advice and names no figure.
 //
-// Every picture is the client's approved AI image (2026-12-13), so none is
-// marked as stock; installation day's is cropped to its bottom 16:9. The
-// living room inside "One Home, Five Vendors" was its main picture until the
-// villa replaced it the same day.
+// Every picture is the client's approved AI image, so none is marked as stock.
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -303,11 +299,8 @@ const WIFI: Post = {
   },
 };
 
-// Two more, drafted for Shivanshu's review (2026-12-13) on the topics Search
-// Console shows people already reach the site for: "room control system
-// dubai" and "uae", and "automatic garage doors in dubai" (docs/updates/
-// 2.1.0.md, read 2026-12-12). Held to the same limits as the three above;
-// the pairings they describe are the solution pages' confirmed Works with.
+// On the queries Search Console shows people reach the site for. Held to the
+// same limits; their pairings are the solution pages' confirmed Works with.
 const ROOM_CONTROL: Post = {
   title: "Room control systems: how a villa works one room at a time",
   slug: "room-control-systems",
@@ -437,12 +430,8 @@ const GARAGE_AND_GATES: Post = {
   },
 };
 
-// Row 132 (SEO's report, 2026-12-19): the first of two articles a month on
-// the queries that sell, drafted for Shivanshu's read. Its figures are the
-// package deck's, as the pricing seed holds them; blog.test.ts compares the
-// two, so a price change in the deck fails until the article follows it.
-// The packages close it, and the introduction gives the range (Shivanshu,
-// 2026-12-19).
+// Its figures are the package deck's, as the pricing seed holds them;
+// blog.test.ts fails if a price changes in one and not the other.
 const COST: Post = {
   title: "What home automation costs in Dubai",
   slug: "home-automation-cost-dubai",
@@ -538,11 +527,9 @@ const COST: Post = {
   },
 };
 
-// Approved as written by Shivanshu on 2026-12-19, who confirmed its three
-// claims the same day: what an older house can change (room in the conduits,
-// the depth of the switch boxes, space in the electrical panel), a cable to
-// each speaker set into a ceiling or a wall, and the order to do rooms in (the
-// network, rooms about to be painted, everyday rooms, the rest).
+// Its three claims confirmed by Shivanshu (2026-12-19): what an older house
+// can change (conduits, switch-box depth, panel space), a cable to each
+// built-in speaker, and the order to do rooms in.
 const EXISTING_VILLA: Post = {
   title: "Fitting a smart home into a villa you already live in",
   slug: "smart-home-in-an-existing-villa",

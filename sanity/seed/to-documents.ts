@@ -7,7 +7,7 @@
 // Strict both ways: a seed value with no field to hold it, or a required field
 // with no value, throws, naming the path.
 //
-// Arabic (2.1.0) comes beside it as one map per document, from each piece of
+// Arabic comes beside it as one map per document, from each piece of
 // copy's path to its Arabic (sanity/seed/ar/): the English seed stays the one
 // source of the document's shape, its ids, links and numbers, and the Arabic
 // fills only the copy. A path the map lacks, or one it has that is not copy,

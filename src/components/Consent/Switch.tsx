@@ -9,12 +9,9 @@ type SwitchProps = {
   checked: boolean;
   onChange?: (next: boolean) => void;
   /**
-   * Renders visibly on, and genuinely not operable.
-   *
-   * Used by the Essential row. The design brief is explicit that a switch which
-   * looks interactive and silently refuses is a dark pattern in control form,
-   * so this uses the real `disabled` attribute rather than swallowing the
-   * change event.
+   * Visibly on and genuinely not operable (the Essential row): the real
+   * `disabled`, since a switch that looks live and silently refuses is a dark
+   * pattern.
    */
   disabled?: boolean;
   /** Extra description, for the row body copy. */
@@ -22,32 +19,14 @@ type SwitchProps = {
 };
 
 /**
- * The consent toggle.
+ * The consent toggle: a native `<input type="checkbox" role="switch">` styled
+ * with `appearance: none`, so keyboard, accessibility tree and `:checked` come
+ * from the platform. `role="switch"` so a screen reader says on/off; no
+ * `aria-checked`, which the native state already sets.
  *
- * A native `<input type="checkbox" role="switch">` with `appearance: none`,
- * not a styled `<div>` — which the brief rules out and the accessibility floor
- * requires. Going native means `:checked` and `:disabled` reach CSS for free,
- * and keyboard operation, the accessibility tree, form semantics and
- * find-in-page all come from the platform rather than from a keydown handler.
- *
- * This is the same reasoning the contact page's `<select>` records (see
- * page.module.scss) and the FAQ accordion's use of `<details>`: style the
- * platform control, do not rebuild it.
- *
- * `role="switch"` on a checkbox is valid ARIA and is the right role here —
- * these are on/off states, not list selections, so a screen reader should
- * announce "on"/"off" rather than "checked"/"unchecked".
- *
- * There is no `aria-checked`: the native `checked` state already populates it,
- * and setting both is how the two drift apart.
- */
-/**
- * A toggle made before hydration is kept. The switch is server-rendered on
- * /cookie-preferences, so a visitor on a slow phone can flip it before React
- * arrives; the browser flips the checkbox, and React, which believes its own
- * state, would then set it back. Measured: pressed on, rendered off, on both
- * engines. At mount the DOM still holds the visitor's value, so a disagreement
- * there is theirs, and it is reported through onChange like any other change.
+ * A toggle made before hydration is kept: React would otherwise set back a
+ * checkbox the visitor flipped on a slow phone. At mount a disagreement with
+ * the DOM is the visitor's, reported through onChange.
  */
 export function Switch({
   id,
@@ -74,10 +53,7 @@ export function Switch({
       className={styles.switch}
       checked={checked}
       disabled={disabled}
-      // A disabled control is dropped from the tab order but stays in the
-      // accessibility tree, which is what "information, not a choice" needs.
-      // aria-disabled is added as well so assistive tech announces the reason
-      // rather than simply skipping it.
+      // aria-disabled too, so assistive tech announces it rather than skipping it.
       aria-disabled={disabled || undefined}
       aria-labelledby={labelId}
       aria-describedby={describedBy}

@@ -1,6 +1,5 @@
 // Seed for the three legalPage documents: Portable Text made from the
-// hand-written pages by extract-legal.run.tsx on 2026-11-11, wording
-// unchanged. The drafting notes and placeholder registers that sat beside them
+// hand-written pages by extract-legal.run.tsx, wording unchanged. The drafting notes and placeholder registers that sat beside them
 // in markdown are kept, unpublished, in docs/legal/.
 import type { LegalDocument } from "../../src/sanity/types";
 import accessibility from "./legal/accessibility.json";

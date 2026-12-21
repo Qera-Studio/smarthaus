@@ -4,15 +4,12 @@
 //   node scripts/bake-connectivity-ground.mjs
 //
 // Each ground is Figma's export, bg.svg in its folder under public/landing/: six
-// ellipses under a Gaussian blur of 100px. Painted as an SVG, WebKit redraws
-// those blurs at 3x on a phone as the section scrolls in, long enough to drop
-// the frames the scroll reveal watches for (found 2026-11-16). A blur scales up
-// without showing it, so half the frame's size is enough.
+// ellipses under a 100px blur. As an SVG, WebKit redraws the blurs at 3x on a
+// phone as the section scrolls in, dropping frames. Half size is enough.
 //
-// It also writes the same picture turned for a tall card, the Elevate package's
-// (Shivanshu, 2026-12-15), so the whole gradient shows: ground-portrait.webp
-// with its light corner at the top left, and ground-portrait-right.webp at the
-// top right. The card takes the one whose light is away from its words.
+// Also the picture turned for the Elevate package's tall card:
+// ground-portrait.webp (light corner top left) and ground-portrait-right.webp
+// (top right). The card takes the one whose light is away from its words.
 //
 // Drawn by Chromium, not sharp: librsvg's blur put the mean 6 levels darker and
 // single pixels 77 off, where Chromium and WebKit agree with each other.
