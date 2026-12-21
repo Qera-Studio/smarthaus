@@ -54,17 +54,21 @@ test("its buttons lead to the two forms, in the page's language", async ({ page 
   await expect(page).toHaveURL(/\/ar\/visit$/);
 });
 
-for (const path of ["/", "/ar"]) {
-  // On a phone at its own width, on a desktop at each width the layout turns.
+// A solution's title takes two lines on the narrowest phone, so its words sit
+// lower on the picture than the other pages'.
+for (const path of ["/", "/ar", "/solutions/cameras"]) {
+  // On a phone at every width of one, on a desktop at each the layout turns.
   test(`${path}: every word holds its contrast on the ground`, async ({ page, isMobile }) => {
-    for (const width of isMobile ? [null] : [1440, 1024, 768, 640]) {
-      if (width) await page.setViewportSize({ width, height: 900 });
+    for (const width of isMobile ? [320, 360, 402] : [1440, 1024, 768, 640]) {
+      await page.setViewportSize({ width, height: 900 });
       await open(page, path);
       const read = await wordsOnPicture(page, card(page), "h2, p, a[data-variant='outline']");
-      expectLegible(await read(), `${width ?? "the phone's width"}`);
+      expectLegible(await read(), `${width}`);
     }
   });
+}
 
+for (const path of ["/", "/ar"]) {
   test(`${path}: two buttons side by side at the start of the card's foot`, async ({ page }) => {
     await open(page, path);
     const box = (await card(page).boundingBox())!;
@@ -94,13 +98,77 @@ test("is 1220 by the drawing's 594, centred, on a desktop", async ({ page, isMob
   expect(Math.round(text.width)).toBe(900);
 });
 
-test("runs edge to edge on a phone, as tall as it needs", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "the phone's card");
-  await open(page, "/");
-  const box = (await card(page).boundingBox())!;
-  expect(box.x).toBe(0);
-  expect(box.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
-  expect(box.height).toBeLessThan(450);
+// Shivanshu, 2026-12-21, from his phone: smaller text, and a lot more room
+// between the words and the buttons, so it reads as a tall card.
+test.describe("on a phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "the phone's card");
+
+  /** Where the card's parts stand, from its own head, and what shows of it. */
+  const measure = (page: Page) =>
+    card(page).evaluate((el) => {
+      const own = el.getBoundingClientRect();
+      const from = (part: string, edge: "top" | "bottom") =>
+        el.querySelector(part)!.getBoundingClientRect()[edge] - own.top;
+      return {
+        x: own.x,
+        width: own.width,
+        height: own.height,
+        head: from("h2", "top"),
+        words: from("p", "bottom"),
+        buttons: from("a", "top"),
+        foot: own.height - from("a", "bottom"),
+        text: getComputedStyle(el.querySelector("p")!).fontSize,
+      };
+    });
+
+  for (const path of [...PAGES, "/ar", "/ar/solutions/cameras"]) {
+    test(`${path}: edge to edge and four by five, its words above and its buttons below`, async ({
+      page,
+    }) => {
+      for (const width of [320, 360, 402]) {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, path);
+        const at = await measure(page);
+        expect([at.x, at.width], `${width}`).toEqual([0, width]);
+        expect(at.width / at.height, `${width}`).toBeCloseTo(4 / 5, 2);
+        expect(Math.round(at.head), `${width}`).toBe(48);
+        expect(Math.round(at.foot), `${width}`).toBe(56);
+        // It was 64px at every width.
+        expect(at.buttons - at.words, `${width}`).toBeGreaterThan(100);
+        expect(at.text).toBe("16px");
+      }
+    });
+  }
+
+  test("more words make it taller, and none of them is cut or touches a button", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, "/");
+    const before = await measure(page);
+    await card(page)
+      .locator("p")
+      .evaluate((el) => {
+        el.textContent = `${el.textContent} `.repeat(6);
+      });
+    const after = await measure(page);
+    expect(after.height).toBeGreaterThan(before.height);
+    expect(Math.round(after.buttons - after.words)).toBe(64);
+    expect(Math.round(after.foot)).toBe(56);
+  });
+});
+
+test("keeps its line at 20px, and only the height it needs, from a tablet up", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the tablet's card");
+  await page.setViewportSize({ width: 768, height: 900 });
+  for (const path of ["/", "/ar"]) {
+    await open(page, path);
+    await expect(card(page).locator("p")).toHaveCSS("font-size", "20px");
+    expect((await card(page).boundingBox())!.height).toBeLessThan(300);
+  }
 });
 
 test("its ground runs from light at the words' start to brown at the end", async ({ page }) => {

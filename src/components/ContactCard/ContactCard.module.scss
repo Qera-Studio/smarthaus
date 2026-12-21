@@ -4,6 +4,9 @@
 // The card in Figma (5221:550): 594px tall, its text 900px at most.
 $card-block: 37.125rem;
 $text-max: 56.25rem;
+// Four by five of the widest phone, about 410px. A window between that and a
+// tablet stays this tall.
+$phone-block-max: 32rem;
 
 @layer components {
   // Centred in the page's column, and edge to edge on a phone, as the
@@ -13,6 +16,10 @@ $text-max: 56.25rem;
     flex-direction: column;
     justify-content: space-between;
     gap: $space-16;
+    // On a phone a tall card, four wide to five high, its words at the head and
+    // its buttons at the foot (Shivanshu, 2026-12-21). The least it is, so more
+    // words make it taller.
+    min-block-size: min(125vw, $phone-block-max);
     max-inline-size: $card-max;
     // The section before it closes 96px clear, on every page that has it.
     margin-block-end: $space-24;
@@ -44,6 +51,7 @@ $text-max: 56.25rem;
     }
 
     @include bp-md {
+      min-block-size: auto;
       margin-inline: auto;
       padding-inline: $space-8;
     }
@@ -62,11 +70,15 @@ $text-max: 56.25rem;
   .text {
     max-inline-size: $text-max;
     margin-block-start: $space-3;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-base);
     font-weight: $font-weight-medium;
     line-height: normal;
     color: var(--brown-800);
     text-wrap: pretty;
+
+    @include bp-md {
+      font-size: var(--font-size-lg);
+    }
   }
 
   .actions {
