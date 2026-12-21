@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./fixtures";
 import {
+  clearOver,
   expectAccessible,
   expectLegible,
   expectNoEmDash,
@@ -59,7 +60,7 @@ test("its buttons lead to the two forms, in the page's language", async ({ page 
 for (const path of ["/", "/ar", "/solutions/cameras"]) {
   // On a phone at every width of one, on a desktop at each the layout turns.
   test(`${path}: every word holds its contrast on the ground`, async ({ page, isMobile }) => {
-    for (const width of isMobile ? [320, 360, 402] : [1440, 1024, 768, 640]) {
+    for (const width of isMobile ? [320, 360, 375, 402, 440] : [1440, 1024, 768, 700]) {
       await page.setViewportSize({ width, height: 900 });
       await open(page, path);
       const read = await wordsOnPicture(page, card(page), "h2, p, a[data-variant='outline']");
@@ -76,7 +77,8 @@ for (const path of ["/", "/ar"]) {
       .getByRole("link")
       .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
     expect(visit!.top).toBe(contact!.top);
-    for (const button of [visit!, contact!]) expect(Math.round(button.height)).toBe(31);
+    // A little larger than the drawing's 31px (Shivanshu, 2026-12-21).
+    for (const button of [visit!, contact!]) expect(Math.round(button.height)).toBe(39);
     const between = path === "/" ? contact!.left - visit!.right : visit!.left - contact!.right;
     expect(Math.round(between)).toBe(16);
     const start = path === "/" ? visit!.left - box.x : box.x + box.width - visit!.right;
@@ -85,6 +87,33 @@ for (const path of ["/", "/ar"]) {
     expect(Math.round(start)).toBe(Math.round(inset));
   });
 }
+
+// The narrowest phone has 272px for the two, in either language.
+for (const path of ["/", "/ar"]) {
+  test(`${path}: both buttons keep to one line each, inside the card, at 320px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone's card");
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, path);
+    const box = (await card(page).boundingBox())!;
+    for (const link of await card(page).getByRole("link").all()) {
+      const at = (await link.boundingBox())!;
+      expect(Math.round(at.height)).toBe(39);
+      expect(at.x).toBeGreaterThanOrEqual(box.x + 23.5);
+      expect(at.x + at.width).toBeLessThanOrEqual(box.x + box.width - 23.5);
+    }
+  });
+}
+
+// He asked for 70%, which reads 3.8:1 at worst: 80% is the least that holds
+// 4.5:1 wherever the card stands (the contrast test above).
+test("sets its line in the title's ink at 80%", async ({ page }) => {
+  await open(page, "/");
+  await expect(card(page).locator("h2")).toHaveCSS("color", "rgb(20, 17, 14)");
+  await expect(card(page).locator("p")).toHaveCSS("color", "rgba(20, 17, 14, 0.8)");
+});
 
 test("is 1220 by the drawing's 594, centred, on a desktop", async ({ page, isMobile }) => {
   test.skip(isMobile, "the desktop's card");
@@ -167,7 +196,10 @@ test("keeps its line at 20px, and only the height it needs, from a tablet up", a
   for (const path of ["/", "/ar"]) {
     await open(page, path);
     await expect(card(page).locator("p")).toHaveCSS("font-size", "20px");
-    expect((await card(page).boundingBox())!.height).toBeLessThan(300);
+    // The card's own gap between the words and the buttons, with nothing added.
+    const words = (await card(page).locator("p").boundingBox())!;
+    const button = (await card(page).getByRole("link").first().boundingBox())!;
+    expect(Math.round(button.y - words.y - words.height)).toBe(64);
   }
 });
 
@@ -178,6 +210,8 @@ test("its ground runs from light at the words' start to brown at the end", async
     ["/ar", 0.98, 0.1],
   ] as const) {
     await open(page, path);
+    // Without the chat, the WhatsApp square floats over an Arabic card's dark side.
+    await clearOver(card(page));
     const shot = await card(page).screenshot({ scale: "css" });
     const [start, end] = await page.evaluate(
       async ({ b64, at }) => {

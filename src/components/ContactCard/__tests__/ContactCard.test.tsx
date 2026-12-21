@@ -37,7 +37,7 @@ describe("ContactCard", () => {
       ["Book a site visit", "/visit", "outline"],
       ["Contact us", "/contact", "solid"],
     ]);
-    links.forEach((a) => expect(a).toHaveAttribute("data-size", "xs"));
+    links.forEach((a) => expect(a).toHaveAttribute("data-size", "sm"));
   });
 
   it("says both in Arabic on an Arabic page", async () => {

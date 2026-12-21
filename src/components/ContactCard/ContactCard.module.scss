@@ -73,7 +73,9 @@ $phone-block-max: 32rem;
     font-size: var(--font-size-base);
     font-weight: $font-weight-medium;
     line-height: normal;
-    color: var(--brown-800);
+    // The title's ink, fainter (Shivanshu, 2026-12-21). He asked for 70%: 80% is
+    // the least that holds 4.5:1 on the ground (e2e/contact-card.spec.ts).
+    color: rgba($brown-900, 0.8);
     text-wrap: pretty;
 
     @include bp-md {

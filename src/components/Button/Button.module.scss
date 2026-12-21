@@ -45,8 +45,7 @@
     // Tighter padding, same face. The band drops below 44px, so an invisible ::before,
     // centred and never smaller than the touch target, keeps the tap area
     // where e2e/touch-targets.spec.ts requires it.
-    &[data-size="sm"],
-    &[data-size="xs"] {
+    &[data-size="sm"] {
       position: relative;
       padding-block: $space-2;
       padding-inline: $space-4;
@@ -61,16 +60,6 @@
         // Back by half along the inline axis, which is rightwards in Arabic.
         translate: calc(-50% * var(--inline-sign)) -50%;
       }
-    }
-
-    // 31px with its border, as drawn.
-    &[data-size="xs"] {
-      padding-block: 6px;
-      padding-inline: $space-3;
-      font-size: $font-size-xs;
-      font-weight: $font-weight-medium;
-      line-height: 1.4;
-      letter-spacing: 0.02em;
     }
 
     // --- Variants -----------------------------------------------------------

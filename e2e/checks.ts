@@ -298,7 +298,7 @@ export function contrast(a: number[], b: number[]) {
 export const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
 
 /** Hides whatever is fixed or sticky over `box`, so a picture of it is all its own. */
-const clearOver = (box: Locator) =>
+export const clearOver = (box: Locator) =>
   box.evaluate((el) => {
     for (const other of document.querySelectorAll<HTMLElement>("body *"))
       if (!el.contains(other) && /fixed|sticky/.test(getComputedStyle(other).position))

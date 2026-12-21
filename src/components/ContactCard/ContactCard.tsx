@@ -24,10 +24,10 @@ export async function ContactCard({ title, text }: { title: string; text: string
         </p>
       </div>
       <div className={styles.actions}>
-        <Button href="/visit" variant="outline" size="xs">
+        <Button href="/visit" variant="outline" size="sm">
           {t.bookVisit}
         </Button>
-        <Button href="/contact" size="xs">
+        <Button href="/contact" size="sm">
           {t.chat.links["/contact"]}
         </Button>
       </div>

@@ -67,7 +67,7 @@ describe("Button", () => {
     expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("data-size", "md");
   });
 
-  it.each(["sm", "xs"] as const)("marks the %s size on both arms", (size) => {
+  it.each(["md", "sm"] as const)("marks the %s size on both arms", (size) => {
     const { rerender } = render(
       <Button href="/a" size={size}>
         Go
