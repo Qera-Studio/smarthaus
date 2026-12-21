@@ -428,10 +428,10 @@ inaccurate policy is a misrepresentation — worse than none.
 **Two files carry the same text and both must change together** — the markdown
 is the review trail, the Sanity document is what actually ships:
 
-| File                                               | Line (at time of writing) |
-| -------------------------------------------------- | ------------------------- |
-| `docs/legal/privacy-policy-drafting.md` (archived) | §3.3                      |
-| The privacy policy in Sanity (`legal-privacy`)     | §3 "Cookies and tracking" |
+| File                                                                 | Line (at time of writing) |
+| -------------------------------------------------------------------- | ------------------------- |
+| `git show 45dc6be4:docs/legal/privacy-policy-drafting.md` (archived) | §3.3                      |
+| The privacy policy in Sanity (`legal-privacy`)                       | §3 "Cookies and tracking" |
 
 Editing only the markdown leaves the false claim live on the site. Editing only
 the Sanity document breaks the counsel-review trail.
