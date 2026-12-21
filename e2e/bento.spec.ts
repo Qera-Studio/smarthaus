@@ -195,6 +195,26 @@ for (const { lang, path, visit, heading, lead } of LANGUAGES) {
       }
     });
 
+    // Its words took more lines when they stopped before the emblem, and it was
+    // this tall for them. They are wider since and it is not to shrink
+    // (Shivanshu, 2026-12-21). Measured then, in English and Arabic.
+    test("keep the SIRA card the height it had on a phone", async ({ page, isMobile }) => {
+      test.skip(!isMobile, "the phone's card");
+      for (const [width, before] of [
+        [320, 251],
+        [360, 229],
+        [402, 206],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, path);
+        const own = (await card(page, LICENCE).boundingBox())!;
+        expect(Math.abs(own.height - before), `${width}: ${own.height}px`).toBeLessThanOrEqual(2);
+        // And no taller than that for want of room: the words fit inside it.
+        const text = (await card(page, LICENCE).locator("p").boundingBox())!;
+        expect(own.y + own.height - (text.y + text.height), `${width}`).toBeGreaterThan(23);
+      }
+    });
+
     // Shivanshu, 2026-12-21: the card's full width, over the emblem. A line's
     // mean hides one bright stroke under one letter, so each is held against
     // the brightest pixel in its box, words hidden, at every phone's width.

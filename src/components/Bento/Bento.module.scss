@@ -205,6 +205,12 @@ $figure: 15.25rem;
       var(--brown-800) 50%
     );
     color: var(--brown-50);
+    // On a phone as tall as its words made it when they stopped before the
+    // emblem, about 250px at 320 and 206 at 402 (Shivanshu, 2026-12-21): wider
+    // words take fewer lines, and the card keeps its size.
+    @include bp-max($bp-md) {
+      min-block-size: calc(26.75rem - 55vw);
+    }
 
     // From md both end before the emblem. On a phone they run over it, the
     // card's full width (Shivanshu, 2026-12-21).

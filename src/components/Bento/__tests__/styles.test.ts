@@ -128,6 +128,16 @@ describe("Bento.module.scss", () => {
       expect(svg.length).toBeLessThan(60_000);
     });
 
+    // Shivanshu, 2026-12-21: wider words, not a smaller card. The narrower the
+    // phone, the more lines they took before; e2e/bento.spec.ts has the heights.
+    test("keeps its card's old height on a phone, and the row's from md", () => {
+      expect(rule(".licence", within("max-width: 767px"))).toMatch(
+        /min-block-size:\s*calc\(26\.75rem - 55vw\)/,
+      );
+      expect(rule(".licence")).not.toMatch(/min-block-size/);
+      expect(rule(".card", md)).toMatch(/min-block-size:\s*17\.1875rem/);
+    });
+
     // Shivanshu, 2026-12-21: over it on a phone, clear of it from md.
     test("has the title and the text end before it from md, and never below", () => {
       const ends = /\.licence \.title,\s*\.licence \.text \{\s*max-inline-size: min\(45rem, 72%\)/;
