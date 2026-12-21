@@ -77,6 +77,14 @@ jest.mock("./src/sanity/fetch", () => {
 // English, unless a test sets jest.mocked(lang).mockResolvedValue("ar").
 jest.mock("next/root-params", () => ({ lang: jest.fn(async () => "en") }), { virtual: true });
 
+// The app router, which only Next's own tree provides: a push that goes
+// nowhere. One object, as Next's is, so an effect that names it runs once. A
+// test that cares where it was sent mocks its own.
+jest.mock("next/navigation", () => {
+  const router = { push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() };
+  return { ...jest.requireActual("next/navigation"), useRouter: () => router };
+});
+
 // The Studio's click-to-edit overlay, mounted by the root layout in draft
 // mode only. ESM that Jest cannot load; e2e/preview.spec.ts covers the real one.
 jest.mock("next-sanity/visual-editing", () => ({ VisualEditing: () => null }));

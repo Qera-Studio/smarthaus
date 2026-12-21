@@ -419,9 +419,9 @@ $reveal-word-wait: 400ms;
 
 // --- The solution opening ---------------------------------------------------
 //
-// SolutionsMenu.tsx: a solution's picture in the nav's menu grows into its
-// page's, half the screen, in one native view transition (Shivanshu,
-// 2026-11-15), over the page it was opened from, which gives way only near
+// lib/solution-opening.ts: a solution's picture, in the nav's menu, the hero
+// strip or the hardware rows, grows into its page's, half the screen, in one
+// native view transition (Shivanshu, 2026-11-15 and 2026-12-21), over the page it was opened from, which gives way only near
 // the end; the title and its line rise in once the picture has landed. Here
 // and not in a module, which refuses a selector without a class of its own.
 // Never under reduced motion: the menu does not start one.
@@ -463,7 +463,7 @@ $reveal-word-wait: 400ms;
   }
 
   ::view-transition-group(solution-copy),
-  ::view-transition-group(solution-nav),
+  :root:not([data-solution-opening="card"])::view-transition-group(solution-nav),
   ::view-transition-new(solution-nav) {
     animation-name: none;
   }
@@ -476,8 +476,52 @@ $reveal-word-wait: 400ms;
 
   // And the bar stays above the picture. The layers stack in the order the
   // old screen paints them, and there the picture is inside the bar.
-  ::view-transition-group(solution-nav) {
+  ::view-transition-group(solution-nav),
+  ::view-transition-group(solution-chat) {
     z-index: var(--z-sticky);
+  }
+
+  // From a picture on the page there is no panel to hide, and the page has
+  // most often been scrolled: the new bar, with no glass, lay on its text. So
+  // at every width the bar stays as it was, above the picture, and changes
+  // for the new one in one step as the page gives way (66%, below). So does
+  // the chat box, or the picture covered it for as long as it grew.
+  :root[data-solution-leaving="card"] [data-site-nav],
+  :root[data-solution-opening="card"] [data-site-nav] {
+    view-transition-name: solution-nav;
+  }
+
+  // Its one child, the button or the box: a name may be on one element only.
+  :root[data-solution-leaving="card"] [data-chat] > *,
+  :root[data-solution-opening="card"] [data-chat] > * {
+    view-transition-name: solution-chat;
+  }
+
+  :root[data-solution-opening="card"] {
+    &::view-transition-group(solution-nav),
+    &::view-transition-group(solution-chat) {
+      animation-duration: calc(var(--solution-open) * 0.66);
+      animation-timing-function: step-end;
+    }
+
+    &::view-transition-old(solution-nav),
+    &::view-transition-old(solution-chat),
+    &::view-transition-new(solution-nav),
+    &::view-transition-new(solution-chat) {
+      animation-duration: var(--solution-open);
+      animation-timing-function: step-start;
+    }
+
+    &::view-transition-old(solution-nav),
+    &::view-transition-old(solution-chat) {
+      animation-name: solution-page-out;
+      opacity: 1;
+    }
+
+    &::view-transition-new(solution-nav),
+    &::view-transition-new(solution-chat) {
+      animation-name: solution-page-in;
+    }
   }
 
   // The page it was opened from stays whole under the growing picture

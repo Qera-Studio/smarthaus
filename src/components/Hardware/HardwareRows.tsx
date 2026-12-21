@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import styles from "./Hardware.module.scss";
 import { latestEntry } from "@/lib/observer";
+import { openPressed, warmPressed } from "@/lib/solution-opening";
 import { usePage } from "@/lib/use-page";
 
 /** How near the rows come, a screen either way, before every picture loads. */
@@ -41,6 +43,8 @@ const BESIDE = "(min-width: 1024px)";
  *   page moves with it in the same frame; the pressed one still glides open.
  * - **The shut rows' pictures load as the section nears.** To the browser a
  *   lazy picture in a shut row is never near the screen.
+ * - **The open row's picture grows into its page** as its button is pressed
+ *   (lib/solution-opening.ts).
  */
 /** Opens a row, the browser shutting the open one, saying which way it lies. */
 function openRow(list: HTMLElement, row: HTMLDetailsElement) {
@@ -53,6 +57,7 @@ function openRow(list: HTMLElement, row: HTMLDetailsElement) {
 export function HardwareRows({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const { t } = usePage();
+  const router = useRouter();
   const [turns, setTurns] = useState(false);
   const [inView, setInView] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -122,7 +127,15 @@ export function HardwareRows({ children }: { children: ReactNode }) {
     // Delegated, not a control: the controls are the native <summary> rows
     // inside, whose click is also the keyboard's Enter and Space.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegation to native <summary>; see above
-    <div ref={root} className={styles.rows} data-timer={timer} onClick={onClick}>
+    <div
+      ref={root}
+      className={styles.rows}
+      data-timer={timer}
+      onClick={onClick}
+      onClickCapture={(event) => openPressed(event.nativeEvent, router.push)}
+      onPointerOver={(event) => warmPressed(event.nativeEvent)}
+      onFocus={(event) => warmPressed(event.nativeEvent)}
+    >
       {turns && (
         <button
           type="button"

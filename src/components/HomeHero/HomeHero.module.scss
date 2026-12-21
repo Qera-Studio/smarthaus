@@ -897,6 +897,13 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
+  // As a card's picture leaves to be its page's (lib/solution-opening.ts), its
+  // words stay behind.
+  :global(html[data-solution-leaving]) :is(.label, .tag) {
+    opacity: 0;
+    transition: none;
+  }
+
   // No hover to bring it: shown, still, at the foot.
   @media (hover: none) {
     .tag {

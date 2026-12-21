@@ -1124,7 +1124,7 @@
       }
     }
 
-    // A solution's opening (SolutionsMenu.tsx) grows its picture out of the
+    // A solution's opening (lib/solution-opening.ts) grows its picture out of the
     // panel: on the page it opens, the panel is gone at once rather than
     // folding up beside the picture. The old screen's snapshot keeps it until
     // that screen gives way (globals.scss).
@@ -1838,15 +1838,16 @@
     // In a solution's opening the picture reaches the bar only as it lands,
     // so the logo turns over the opening's last 40%, and the links' light
     // copy comes with it; any earlier and they were light on the page's light
-    // ground. The title rises after (globals.scss).
-    :global(html[data-solution-opening]) .logo {
+    // ground. The title rises after (globals.scss). Not from a picture on the
+    // page, where the bar changes only once the picture is nearly there.
+    :global(html[data-solution-opening=""]) .logo {
       transition-property: color;
       transition-duration: calc(var(--solution-open) * 0.4);
       transition-delay: calc(var(--solution-open) * 0.6);
       transition-timing-function: var(--ease-in-out);
     }
 
-    :global(html[data-solution-opening]) .inverse > * {
+    :global(html[data-solution-opening=""]) .inverse > * {
       animation-name: nav-inverse-in;
       animation-duration: calc(var(--solution-open) * 0.4);
       animation-delay: calc(var(--solution-open) * 0.6);

@@ -4,7 +4,8 @@ import { getImageProps } from "next/image";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { solutionLinks } from "../Nav";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
-import { LEAVING, OPENING, OPENING_WAIT_MS, SWIPE_MIN_PX, SolutionsMenu } from "../SolutionsMenu";
+import { LEAVING, OPENING, OPENING_WAIT_MS } from "../../../lib/solution-opening";
+import { SWIPE_MIN_PX, SolutionsMenu } from "../SolutionsMenu";
 
 const mockPreload = jest.fn();
 jest.mock("react-dom", () => ({

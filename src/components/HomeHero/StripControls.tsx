@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { isRtl } from "@/lib/locale";
+import { openPressed, warmPressed } from "@/lib/solution-opening";
 import { usePage } from "@/lib/use-page";
 import { glideFrames, planGlide, type GlidePlan } from "./glide";
 
@@ -108,6 +110,7 @@ export function StripControls({
 }) {
   const [paused, setPaused] = useState(false);
   const { t } = usePage();
+  const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   // The pause button pressed mid-glide stops it; a later fling is a new one.
@@ -422,9 +425,10 @@ export function StripControls({
     if (row?.getAnimations().some((animation) => animation.playState === "finished"))
       document.documentElement.removeAttribute("data-intro");
 
-    // A drag ends on a card's link; the click it produces is not a click.
+    // A drag ends on a card's link; the click it produces is not a click. Any
+    // other opens the card's page out of its picture.
     const onClick = (event: MouseEvent) => {
-      if (!dragged) return;
+      if (!dragged) return openPressed(event, router.push);
       dragged = false;
       event.preventDefault();
       event.stopPropagation();
@@ -484,6 +488,8 @@ export function StripControls({
     el.addEventListener("focusin", onFocusIn);
     el.addEventListener("scroll", settle);
     el.addEventListener("click", onClick, true);
+    el.addEventListener("pointerover", warmPressed);
+    el.addEventListener("focusin", warmPressed);
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("dragstart", onDragStart);
     row?.addEventListener("animationend", onOpened);
@@ -503,10 +509,12 @@ export function StripControls({
       el.removeEventListener("scroll", settle);
       stopFollowing();
       el.removeEventListener("click", onClick, true);
+      el.removeEventListener("pointerover", warmPressed);
+      el.removeEventListener("focusin", warmPressed);
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("dragstart", onDragStart);
     };
-  }, []);
+  }, [router]);
 
   return (
     <>

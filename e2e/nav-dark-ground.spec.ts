@@ -194,6 +194,10 @@ for (const path of [
 // half on the picture, where the light copy shows on the picture's own shade,
 // and half past its edge. Every solution, and in Arabic, where the picture and
 // the row change sides. In dark ink alone it read at 1.0 to 3.8:1.
+//
+// A page can be opened with any of its three pictures, and keeps it: the
+// menu's, its hero strip card's and its hardware row's (Shivanshu, 2026-12-21).
+// So all 24 are measured, the homepage's two put in the page's own frame.
 for (const path of [
   ...["cameras", "lighting", "audio", "ac", "garage", "smart-lock", "wall-controller", "curtains"],
 ].flatMap((slug) => [`/solutions/${slug}`, `/ar/solutions/${slug}`]))
@@ -202,16 +206,32 @@ for (const path of [
     isMobile,
   }) => {
     test.skip(isMobile, "below lg the bar floats at the screen's foot, in its glass");
+    test.setTimeout(120_000);
+    await open(page, path.startsWith("/ar") ? "/ar" : "/");
+    const others = await page
+      .locator(`:is([data-hero-strip] ul:not([data-copy]) li, details):has(a[href="${path}"]) img`)
+      .evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src));
+    expect(others, "a card of the strip and a hardware row lead here").toHaveLength(2);
     await open(page, path);
     for (const width of [1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await scrollTo(page, 0);
-      await expect
-        .poll(async () => (await read(page)).ratio, { message: `at ${width}px` })
-        .toBeGreaterThanOrEqual(4.5);
-      const { dark, light } = await read(page);
-      expect(dark, `at ${width}px nothing lies past the picture`).toBeGreaterThan(0);
-      expect(light, `at ${width}px nothing lies on the picture`).toBeGreaterThan(0);
+      for (const picture of [null, ...others]) {
+        const at = `${picture ?? "its own picture"} at ${width}px`;
+        await page.locator("[data-solution-picture] img").evaluate(async (el, src) => {
+          const image = el as HTMLImageElement;
+          image.dataset.own ??= image.src;
+          image.srcset = "";
+          image.src = (src ?? image.dataset.own!).replace(/w=\d+/, "w=1920");
+          await image.decode();
+        }, picture);
+        await expect
+          .poll(async () => (await read(page)).ratio, { message: at })
+          .toBeGreaterThanOrEqual(4.5);
+        const { dark, light } = await read(page);
+        expect(dark, `nothing lies past ${at}`).toBeGreaterThan(0);
+        expect(light, `nothing lies on ${at}`).toBeGreaterThan(0);
+      }
     }
   });
 
