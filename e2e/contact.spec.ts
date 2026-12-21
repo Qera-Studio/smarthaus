@@ -412,20 +412,94 @@ test("a failed attempt keeps the interest the visitor chose", async ({ page }) =
   await expect(interest).toHaveValue("Both");
 });
 
-// Shivanshu, 2026-12-20: three of the six fields can be left empty, and nothing
-// said which. Said in words, not by a colour or a star.
-test("marks the three fields that can be left empty, and sends without them", async ({ page }) => {
+// Shivanshu, 2026-12-20: nothing said which of the fields can be left empty.
+// Said in words, not by a colour or a star.
+test("marks the two fields that can be left empty, and sends without them", async ({ page }) => {
   const labels = form(page).locator("label").filter({ hasText: "(optional)", visible: true });
-  await expect(labels).toHaveText([
-    "Email (optional)",
-    "Community (optional)",
-    "Message (optional)",
-  ]);
+  await expect(labels).toHaveText(["Email (optional)", "Message (optional)"]);
   await form(page).getByLabel("Name").fill("Aditya");
   await form(page).getByLabel("Phone").fill("0543755150");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.getByRole("status")).toBeVisible();
+});
+
+// Shivanshu, 2026-12-21: no community, the interest in its place beside the
+// phone, and the third row all the message's.
+test.describe("the fields and their order", () => {
+  const ORDER = ["name", "email", "phone", "interest", "message"];
+
+  for (const path of ["/contact", "/ar/contact"]) {
+    test(`stand in two columns over a full-width message, or in one, at ${path}`, async ({
+      page,
+    }) => {
+      for (const width of [320, 390, 767, 768, 1024, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        const boxes = await page.evaluate((order) => {
+          const box = (el: Element) => {
+            const { left, right, top, bottom } = el.getBoundingClientRect();
+            return { left, right, top, bottom };
+          };
+          const fields = order.map((id) => document.getElementById(id)!.parentElement!);
+          const grid = fields[0]!.parentElement!.parentElement!;
+          return { grid: box(grid), fields: fields.map(box) };
+        }, ORDER);
+        const { grid } = boxes;
+        const [name, email, phone, interest, message] = boxes.fields as [
+          (typeof boxes.fields)[0],
+          (typeof boxes.fields)[0],
+          (typeof boxes.fields)[0],
+          (typeof boxes.fields)[0],
+          (typeof boxes.fields)[0],
+        ];
+        const spansRow = (box: typeof grid) =>
+          Math.abs(box.left - grid.left) < 1 && Math.abs(box.right - grid.right) < 1;
+        const at = `${path} at ${width}px`;
+
+        expect(spansRow(message), `${at}: the message has its row`).toBe(true);
+        if (width < 768) {
+          expect(boxes.fields.every(spansRow), `${at}: one column`).toBe(true);
+          const tops = boxes.fields.map((box) => box.top);
+          expect(tops, `${at}: in order`).toEqual([...tops].sort((a, b) => a - b));
+        } else {
+          for (const [first, second] of [
+            [name, email],
+            [phone, interest],
+          ] as const) {
+            expect(Math.abs(first.bottom - second.bottom), `${at}: one row`).toBeLessThan(1);
+            const inOrder = path.startsWith("/ar")
+              ? second.right < first.left
+              : first.right < second.left;
+            expect(inOrder, `${at}: side by side, in reading order`).toBe(true);
+          }
+          expect(name.bottom, `${at}: the phone under the name`).toBeLessThan(phone.top);
+          expect(phone.bottom, `${at}: the message under both`).toBeLessThan(message.top);
+        }
+      }
+    });
+
+    test(`take Tab in the order they are read at ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expectHydrated(page);
+      await page.locator("#name").focus();
+      const walked = ["name"];
+      for (let press = 1; press < ORDER.length; press += 1) {
+        await page.keyboard.press("Tab");
+        walked.push(await page.evaluate(() => document.activeElement!.id));
+      }
+      expect(walked).toEqual(ORDER);
+    });
+
+    test(`ask for no community at ${path}, which the site visit still does`, async ({ page }) => {
+      const community = page.locator('[id*="community" i], [name*="community" i]');
+      await page.goto(path);
+      await expect(page.locator("#interest")).toHaveCount(1);
+      await expect(community).toHaveCount(0);
+      await page.goto(path.replace("contact", "visit"));
+      await expect(page.locator('#community[name="community"]')).toHaveCount(1);
+    });
+  }
 });
 
 // A line at the foot of the form asked for a sentence and was one line high.

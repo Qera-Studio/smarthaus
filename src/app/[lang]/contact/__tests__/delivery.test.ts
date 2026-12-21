@@ -101,6 +101,29 @@ describe("enquiry delivery", () => {
     expect(payload.text).toContain("+971501234567");
   });
 
+  // The form stopped asking for a community (Shivanshu, 2026-12-21), so the
+  // email has no line for one, whatever is posted: a page opened before the
+  // change still sends it, and the lead goes all the same.
+  it.each<Record<string, string>>([{}, { community: "Al Barari\r\nPhone: 050" }])(
+    "says nothing of a community, posted as %j",
+    async (over) => {
+      expect((await submitEnquiry(initial, validForm(over))).status).toBe("ok");
+      const text: string = send.mock.calls[0][0].text;
+      expect(text).not.toMatch(/community/i);
+      // The whole of what the visitor gave, line by line, in the form's order.
+      expect(text.split("\n").slice(0, 8)).toEqual([
+        "Name:      Nadia Rahman",
+        "Phone:     +971501234567",
+        "Email:     nadia@example.com",
+        expect.stringMatching(/^Interest: {2}\S/),
+        "Language:  English",
+        "",
+        "Message:",
+        "Two villas in Al Barari.",
+      ]);
+    },
+  );
+
   it("omits reply-to when no email was given", async () => {
     const form = validForm();
     form.delete("email");
@@ -180,7 +203,7 @@ describe("enquiry delivery", () => {
    * Losing a filled form on a bad phone number is how an enquiry is abandoned.
    */
   it("hands back what was typed when validation fails", async () => {
-    const form = validForm({ phone: "not a phone", community: "Al Barari" });
+    const form = validForm({ phone: "not a phone", interest: "Both" });
 
     const result = await submitEnquiry(initial, form);
 
@@ -188,7 +211,7 @@ describe("enquiry delivery", () => {
     if (result.status !== "invalid") throw new Error("unreachable");
 
     expect(result.values.name).toBe("Nadia Rahman");
-    expect(result.values.community).toBe("Al Barari");
+    expect(result.values.interest).toBe("Both");
     expect(result.values.message).toBe("Two villas in Al Barari.");
     // The raw string, not a normalised one — the visitor sees what they typed.
     expect(result.values.phone).toBe("not a phone");
@@ -564,10 +587,10 @@ describe("the send rate limit", () => {
   it("hands back what was typed when it refuses", async () => {
     pinnedIp = "203.0.113.51";
     for (let i = 0; i < 5; i += 1) await submitEnquiry(initial, nth(i));
-    const refused = await submitEnquiry(initial, validForm({ community: "Al Barari" }));
+    const refused = await submitEnquiry(initial, validForm({ interest: "Both" }));
     if (refused.status !== "failed") throw new Error("unreachable");
     expect(refused.values.name).toBe("Nadia Rahman");
-    expect(refused.values.community).toBe("Al Barari");
+    expect(refused.values.interest).toBe("Both");
   });
 
   it("counts the hero's field against the same ceiling: every form fills one inbox", async () => {

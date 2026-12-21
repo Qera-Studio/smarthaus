@@ -91,7 +91,6 @@ function build(e: Ui["formErrors"]) {
     name,
     phone,
     email: optionalEmail,
-    community: boundedLine(MAX_LENGTH.community, e.communityLong(MAX_LENGTH.community)),
     message: boundedText(
       MAX_LENGTH.message,
       e.messageLong(MAX_LENGTH.message.toLocaleString("en-US")),

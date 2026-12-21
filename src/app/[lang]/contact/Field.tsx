@@ -22,6 +22,7 @@ export function Field({
   label,
   error,
   optional = false,
+  wide = false,
   announce = false,
   dir,
   children,
@@ -29,9 +30,11 @@ export function Field({
   id: string;
   label: string;
   error?: string | undefined;
-  /** Says so beside the label: three of the fields can be left empty, and
-      nothing said which until 2026-12-20 (Shivanshu). */
+  /** Says so beside the label: nothing said which fields can be left
+      empty until 2026-12-20 (Shivanshu). */
   optional?: boolean;
+  /** Has a row to itself where the fields stand in two columns. */
+  wide?: boolean;
   /** The error is announced as it appears, where no summary above the form
       says it (the site-visit form). */
   announce?: boolean;
@@ -42,7 +45,7 @@ export function Field({
 }) {
   const { t } = usePage();
   return (
-    <div className={styles.field}>
+    <div className={wide ? `${styles.field} ${styles.wide}` : styles.field}>
       <label htmlFor={id} className={styles.label}>
         {label}
         {optional && <span className={styles.optional}> {t.form.optional}</span>}

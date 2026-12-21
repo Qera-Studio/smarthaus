@@ -29,8 +29,6 @@
   "form.email.placeholder": "أدخل البريد الإلكتروني",
   "form.phone.label": "الهاتف (جوال إماراتي)",
   "form.phone.placeholder": "أدخل رقم الهاتف",
-  "form.community.label": "المنطقة السكنية",
-  "form.community.placeholder": "مثال: دبي هيلز",
   "form.interest.label": "ما الذي تبحث عنه؟",
   "form.message.label": "الرسالة",
   "form.message.placeholder": "أدخل رسالتك",

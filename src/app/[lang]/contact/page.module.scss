@@ -116,6 +116,11 @@
     min-inline-size: 0;
   }
 
+  // The message, under the two columns (Shivanshu, 2026-12-21).
+  .wide {
+    grid-column: 1 / -1;
+  }
+
   // The site-visit form (/visit) wears these fields on its card, and sets
   // three things of its own: the ground an autofilled field is painted in, the
   // label's quieter ink, and a line that thickens under the field in hand.

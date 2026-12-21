@@ -33,7 +33,6 @@ export const contactPage = singleton("contactPage", "Contact page", [
     field("name", "Name field"),
     field("email", "Email field"),
     field("phone", "Phone field"),
-    field("community", "Community field"),
     obj("interest", "Interest field", [str("label", "Label")]),
     field("message", "Message field"),
     str("submit", "Send button"),

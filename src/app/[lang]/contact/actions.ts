@@ -41,7 +41,6 @@ export async function submitEnquiry(
       name: data.get("name"),
       phone: data.get("phone"),
       email: data.get("email"),
-      community: data.get("community"),
       message: data.get("message"),
       interest: data.get("interest"),
     }),
@@ -210,7 +209,6 @@ function detailLines(data: Enquiry, locale: Locale): string[] {
   if (!data.date || !data.time) {
     return [
       ...who,
-      line("Community", data.community),
       line("Interest", data.interest),
       language,
       "",

@@ -64,7 +64,6 @@ export type ContactFormCopy = {
   name: FormField;
   email: FormField;
   phone: FormField;
-  community: FormField;
   interest: { label: string };
   message: FormField;
   submit: string;

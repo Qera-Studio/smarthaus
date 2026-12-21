@@ -80,6 +80,8 @@ describe("submitHeroLead", () => {
     expect(text).toContain("Phone:     not given");
     expect(text).toContain("Email:     james@example.com");
     expect(text).toContain("Message:\nnot given");
+    // Only a site visit is asked for its community (Shivanshu, 2026-12-21).
+    expect(text).not.toMatch(/community/i);
   });
 
   it("says what the address may be used for, as the other forms' leads do", async () => {

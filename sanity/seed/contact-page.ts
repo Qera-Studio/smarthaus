@@ -64,7 +64,6 @@ export const CONTACT_PAGE: ContactPage = {
     name: { label: "Name", placeholder: "enter full name" },
     email: { label: "Email", placeholder: "enter email" },
     phone: { label: "Phone (UAE mobile)", placeholder: "enter phone number" },
-    community: { label: "Community", placeholder: "eg. Dubai Hills" },
     interest: { label: "What are you looking for?" },
     message: { label: "Message", placeholder: "enter message" },
     submit: "Send your message",

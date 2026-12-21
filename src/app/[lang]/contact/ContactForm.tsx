@@ -25,7 +25,7 @@ import styles from "./page.module.scss";
 
 /** Fields that can carry an error, in DOM order — the first one gets focus. */
 // Visual order, so the first field focused is the first one the eye meets.
-const FOCUS_ORDER = ["name", "email", "phone", "community", "interest", "message"] as const;
+const FOCUS_ORDER = ["name", "email", "phone", "interest", "message"] as const;
 
 /**
  * Every problem at once, above the form, as the one announcement
@@ -195,21 +195,6 @@ export function ContactForm({
           />
         </Field>
 
-        <Field id="community" label={copy.community.label} error={errors.community} optional>
-          <input
-            id="community"
-            name="community"
-            type="text"
-            autoComplete="address-level2"
-            maxLength={MAX_LENGTH.community}
-            defaultValue={values.community}
-            placeholder={copy.community.placeholder}
-            className={styles.input}
-            aria-invalid={errors.community ? true : undefined}
-            aria-describedby={describedBy("community", errors.community)}
-          />
-        </Field>
-
         <Field id="interest" label={copy.interest.label} error={errors.interest}>
           <select
             // A select reads defaultValue only as it mounts, so the choice a
@@ -237,7 +222,7 @@ export function ContactForm({
           </select>
         </Field>
 
-        <Field id="message" label={copy.message.label} error={errors.message} optional>
+        <Field id="message" label={copy.message.label} error={errors.message} optional wide>
           <textarea
             id="message"
             name="message"

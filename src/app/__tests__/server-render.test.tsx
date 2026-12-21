@@ -9,6 +9,7 @@
  * things in a real browser; this pins them where a regression shows in seconds.
  */
 import { renderToStaticMarkup } from "react-dom/server";
+import { lang } from "next/root-params";
 import { FAQ_PAGE } from "../../../sanity/seed/faq-page";
 import { renderMarkup } from "../../__tests__/helpers/server";
 import { ui } from "../../content/ui";
@@ -135,6 +136,28 @@ describe("the contact page", () => {
     const html = await renderMarkup(<ContactPage />);
     expect(html).toContain("No. If you decide not to go ahead, you keep the report.");
     expect(html).not.toMatch(/\bfree\b|\bowe\b|paid visit|credited in full/i);
+  });
+});
+
+// Shivanshu, 2026-12-21: the enquiry form no longer asks where the home is; the
+// site visit, which cannot happen without it, still does.
+describe("the community, in both languages", () => {
+  const named = (html: string) =>
+    [...html.matchAll(/<(?:input|select|textarea|label)\b[^>]*\b(?:name|id|for)="(\w+)"/g)].map(
+      (m) => m[1]!,
+    );
+
+  afterEach(() => jest.mocked(lang).mockResolvedValue("en"));
+
+  it.each(["en", "ar"])("is asked for on /visit and not on /contact, in %s", async (locale) => {
+    jest.mocked(lang).mockResolvedValue(locale);
+    const { default: ContactPage } = await import("../[lang]/contact/page");
+    const { default: VisitPage } = await import("../[lang]/visit/page");
+    const contact = await renderMarkup(<ContactPage />);
+    expect(named(contact)).toContain("interest");
+    expect(named(contact)).not.toContain("community");
+    expect(contact).not.toMatch(/community|المنطقة السكنية/i);
+    expect(named(await renderMarkup(<VisitPage />))).toContain("community");
   });
 });
 
