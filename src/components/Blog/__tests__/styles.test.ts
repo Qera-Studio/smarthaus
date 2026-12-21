@@ -1,7 +1,7 @@
 import { compile } from "sass";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ONE_ROW_MIN_PX } from "../one-row";
+import { ONE_ROW_MIN_PX, THREE_MIN_PX } from "../one-row";
 
 /**
  * The blog stylesheet's contract, on the compiled CSS. jsdom applies no CSS
@@ -200,18 +200,50 @@ describe("Blog.module.scss", () => {
         expect(at).toBeGreaterThan(-1);
         const row = css.slice(at, css.indexOf("\n  }", at));
         expect(row).toMatch(new RegExp(`\\[dir=${dir}\\] \\.cardMeta \\{\\s*display: flex;`));
-        expect(row).toMatch(new RegExp(`\\[dir=${dir}\\] \\.dotRead \\{\\s*display: block;`));
-        expect(row).toMatch(
-          new RegExp(`\\[dir=${dir}\\] \\.open \\{\\s*margin-inline-start: auto;`),
-        );
+        // Level with them: the line it stood on of its own, 4px down, is gone.
+        expect(row).toMatch(new RegExp(`\\[dir=${dir}\\] \\.open \\{\\s*margin-block-start: 0;`));
         // One direction a query: the other language's row is not in it.
         expect(row).not.toMatch(new RegExp(`dir=${dir === "ltr" ? "rtl" : "ltr"}`));
       },
     );
 
-    test("keeps two lines below each language's width, the dot before the time hidden", () => {
+    // Shivanshu, 2026-12-21: the three on one row wherever the card holds them,
+    // the arrow under them at the end where it does not fit beside.
+    describe("between the two", () => {
+      const at = css.indexOf(`@container (min-width: ${THREE_MIN_PX / 16}rem) {`);
+      const between = css.slice(at, css.indexOf("\n  }", at));
+
+      test("is a line of text, so a row too long for its card breaks between two of them", () => {
+        expect(at).toBeGreaterThan(-1);
+        expect(between).toMatch(/\.cardMeta \{\s*display: block;\s*white-space: nowrap;/);
+        expect(between).toMatch(/\.dotRead \{\s*display: inline;/);
+        // The only places it may break, and the dot goes with the space.
+        const dot = rule(".dot");
+        expect(dot).toMatch(/white-space:\s*normal/);
+        expect(dot).toMatch(/word-spacing:\s*16px/);
+        expect(dot).toMatch(/background-size:\s*2px 2px/);
+        expect(dot).not.toMatch(/background-color/);
+      });
+
+      test("puts the arrow on a line of its own under them, at its end in either direction", () => {
+        expect(between).toMatch(
+          /\.open \{\s*display: block;\s*margin-block-start: 4px;\s*margin-inline-start: auto;/,
+        );
+        expect(between).not.toMatch(/dir=/);
+      });
+
+      // Cascade order: the one row's rules must come after, to win.
+      test("comes before the one row, and starts under a 360px phone's card, over a 320px one's", () => {
+        for (const px of Object.values(ONE_ROW_MIN_PX)) {
+          expect(css.indexOf(`@container (min-width: ${px / 16}rem) {`)).toBeGreaterThan(at);
+        }
+        expect(THREE_MIN_PX).toBeGreaterThan(320 - 48);
+        expect(THREE_MIN_PX).toBeLessThan(360 - 48);
+      });
+    });
+
+    test("keeps two lines on the narrowest cards, the dot before the time hidden", () => {
       expect(ONE_ROW_MIN_PX).toEqual({ en: 368, ar: 416 });
-      expect(css).not.toMatch(/@container \(min-width: 20\.5rem\)/);
       expect(rule(".dotRead")).toMatch(/display:\s*none/);
       expect(rule(".cardText")).toMatch(/container-type:\s*inline-size/);
     });
