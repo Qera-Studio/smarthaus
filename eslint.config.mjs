@@ -8,7 +8,10 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     // Full jsx-a11y recommended rules (eslint-config-next only ships a subset).
-    // Plugin is already registered by eslint-config-next, so only spread rules.
+    // Plugin is already registered by eslint-config-next, so only spread rules,
+    // and only on the files it registers it for: it leaves out .cjs, and a rule
+    // whose plugin is missing stops the whole run.
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
     rules: jsxA11y.flatConfigs.recommended.rules,
   },
   {
