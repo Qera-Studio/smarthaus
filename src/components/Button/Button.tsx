@@ -41,8 +41,10 @@ type Variant = "solid" | "inverse" | "outline" | "soft";
  * - `md` — the default band, every existing call site.
  * - `sm` — tighter padding, for a secondary action inside a compact card (the
  *   Maple banner). The tap area stays at --size-touch-target regardless.
+ * - `xs` — 31px tall and 12px type, as Figma draws the contact card's pair
+ *   (Shivanshu, 2026-12-21). The same tap area.
  */
-type Size = "md" | "sm";
+type Size = "md" | "sm" | "xs";
 
 /**
  * `href` decides the element: present renders a Link, absent a button.

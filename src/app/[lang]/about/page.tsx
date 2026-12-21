@@ -6,7 +6,7 @@ import { ValuesHover } from "../../../components/About/ValuesHover";
 import styles from "../../../components/About/About.module.scss";
 import { FaqAccordion } from "../../../components/Faq";
 import faq from "../../../components/Faq/Faq.module.scss";
-import { HomeEnquiry } from "../../../components/HomeEnquiry";
+import { ContactCard } from "../../../components/ContactCard";
 import { Button } from "../../../components/Button";
 import { ui } from "../../../content/ui";
 import { JsonLd, pageGraph } from "../../../components/Schema";
@@ -132,9 +132,9 @@ export default async function AboutPage() {
         </Pattern>
       </section>
 
-      {/* The homepage's own enquiry, then a short FAQ in the contact page's
+      {/* The homepage's own contact card, then a short FAQ in the contact page's
           pattern below it (Shivanshu, 2026-10-07). */}
-      <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />
+      <ContactCard title={enquiry.title} text={enquiry.standfirst} />
 
       <section className={styles.ruled} aria-labelledby="about-faqs" data-about-faqs="">
         <Pattern

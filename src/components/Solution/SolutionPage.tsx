@@ -7,7 +7,7 @@ import { getPosts, getSettings, getSolutionPage } from "../../sanity/content";
 import { byTags, RelatedArticles } from "../Blog";
 import { Button } from "../Button";
 import { FaqAccordion } from "../Faq";
-import { HomeEnquiry } from "../HomeEnquiry";
+import { ContactCard } from "../ContactCard";
 import { WorksWith } from "../WorksWith";
 import { solutionIcon } from "./icons";
 import styles from "./Solution.module.scss";
@@ -135,7 +135,7 @@ export async function SolutionPage({
           </div>
         </section>
 
-        <HomeEnquiry title={page.enquiry.title} standfirst={page.enquiry.standfirst} />
+        <ContactCard title={page.enquiry.title} text={page.enquiry.standfirst} />
 
         <RelatedArticles
           heading={page.articlesHeading}
