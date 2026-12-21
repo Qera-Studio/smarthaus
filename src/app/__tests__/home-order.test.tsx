@@ -30,6 +30,7 @@ jest.mock("../../components/Connectivity", () => ({
   Connectivity: mockSection("connectivity"),
 }));
 jest.mock("../../components/Hardware", () => ({ Hardware: mockSection("hardware") }));
+jest.mock("../../components/Bento", () => ({ Bento: mockSection("bento") }));
 jest.mock("../../components/ProcessCards", () => ({ ProcessCards: mockSection("process-cards") }));
 // Not on this page since 2026-12-20 (Shivanshu): it is /visit's. Stubbed so
 // that bringing it back shows in the order below.
@@ -72,6 +73,8 @@ describe("Home page", () => {
       // The three process cards above the hardware (Shivanshu, 2026-12-20).
       "process-cards",
       "hardware",
+      // The six cards under the hardware (Shivanshu, 2026-12-21).
+      "bento",
       "care",
       "pricing",
       "contact-card",
@@ -85,7 +88,7 @@ describe("Home page", () => {
     const { container } = await renderServer(<Home />);
     const sections = order(container);
     expect(sections.indexOf("pricing")).toBe(sections.indexOf("care") + 1);
-    expect(sections.indexOf("care")).toBe(sections.indexOf("hardware") + 1);
+    expect(sections.indexOf("care")).toBe(sections.indexOf("bento") + 1);
   });
 
   it("leaves the partner cards off the page", async () => {
@@ -106,6 +109,12 @@ describe("Home page", () => {
     expect(sections.indexOf("connectivity")).toBe(sections.indexOf("stats") + 1);
     expect(sections.indexOf("process-cards")).toBe(sections.indexOf("connectivity") + 1);
     expect(sections.indexOf("hardware")).toBe(sections.indexOf("process-cards") + 1);
+  });
+
+  it("puts the six cards directly after the hardware", async () => {
+    const { container } = await renderServer(<Home />);
+    const sections = order(container);
+    expect(sections.indexOf("bento")).toBe(sections.indexOf("hardware") + 1);
   });
 
   it("keeps the articles last, directly above the footer, under the contact card", async () => {
