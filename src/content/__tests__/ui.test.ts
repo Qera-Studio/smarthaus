@@ -37,6 +37,7 @@ const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
     ["Lighting", true],
   ],
   said: [["Cameras", "Lights on arrival", "a camera sees a car", "the lights come on", "Body."]],
+  explore: [["Garage"]],
   minRead: [[1], [2], [4], [5]],
   moreIncludes: [[3], [5], [7], [11]],
   minutes: [[1], [2], [4], [5]],

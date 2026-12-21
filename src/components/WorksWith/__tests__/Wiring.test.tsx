@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { stubBrowser, type FakeBrowser } from "../../../__tests__/helpers/browser";
 import { Wiring, type WiringNode } from "../Wiring";
 
+let mockPath = "/";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
+
 /**
  * The diagram's client island (Shivanshu, 2026-11-16). jsdom draws no CSS, so
  * the geometry is styles.test.ts's and e2e/works-with.spec.ts's; what is
@@ -37,6 +40,7 @@ let browser: FakeBrowser;
 
 beforeEach(() => {
   browser = stubBrowser();
+  mockPath = "/";
 });
 
 function draw(nodes = NODES) {
@@ -199,6 +203,21 @@ describe("Wiring", () => {
         "href",
         "/solutions/garage",
       );
+    });
+
+    // Row 205: the link said "Explore المرآب" on every Arabic page (WCAG 3.1.2).
+    it("names the link in the page's own language", () => {
+      mockPath = "/ar/solutions/cameras";
+      render(
+        <Wiring
+          centre={{ id: "cameras", name: "الكاميرات" }}
+          nodes={[node("garage", "المرآب", "عند البوابة")]}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "المرآب، يعمل مع الكاميرات" }));
+      const link = within(shown() as HTMLElement).getByRole("link", { name: "استكشف المرآب" });
+      expect(link).toHaveAttribute("href", "/ar/solutions/garage");
+      expect(link).not.toHaveTextContent("Explore");
     });
 
     // Shivanshu, 2026-11-16: the link pinned to the card's bottom left.

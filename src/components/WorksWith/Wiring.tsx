@@ -214,7 +214,7 @@ export function Wiring({ centre, nodes }: Props) {
             {/* Pinned to the card's foot, whatever is above it (Shivanshu, 2026-11-16). */}
             <div className={styles.cta}>
               <Button href={node.href} variant="inverse" size="sm">
-                Explore {node.name}
+                {t.worksWith.explore(node.name)}
               </Button>
             </div>
           </Variant>

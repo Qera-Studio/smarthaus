@@ -220,6 +220,7 @@ const en = {
     pause: "Pause the animation",
     when: "When",
     then: "Then",
+    explore: (name: string) => `Explore ${name}`,
     // A pairing read whole, for a screen reader; trigger and action arrive lower-cased.
     said: (other: string, title: string, trigger: string, action: string, body: string) =>
       `${other}: ${title}. When ${trigger}, then ${action}. ${body}`,
@@ -569,6 +570,7 @@ const ar: Ui = {
     pause: "أوقف الحركة",
     when: "عندما",
     then: "عندها",
+    explore: (name: string) => `استكشف ${name}`,
     said: (other: string, title: string, trigger: string, action: string, body: string) =>
       `${other}: ${title}. عندما ${trigger}، عندها ${action}. ${body}`,
   },
