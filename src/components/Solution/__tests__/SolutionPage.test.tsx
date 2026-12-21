@@ -159,6 +159,41 @@ describe("SolutionPage", () => {
       expect(picture).toHaveAttribute("alt", CAMERAS.features.image.alt);
     });
 
+    // Shivanshu, 2026-12-21: the two take turns (TurningPictures).
+    it("have a second picture under the first, asked for late, with its own words", async () => {
+      await render();
+      const second = CAMERAS.features.secondImage!;
+      const [first, under, ...rest] = Array.from(
+        section(CAMERAS.features.heading).querySelectorAll("img"),
+      );
+      expect(rest).toEqual([]);
+      expect(first).toHaveAttribute("alt", CAMERAS.features.image.alt);
+      expect(under).toHaveAttribute("alt", second.alt);
+      expect(second.alt).not.toBe(CAMERAS.features.image.alt);
+      expect(decodeURIComponent(under!.getAttribute("src")!)).toContain(second.src);
+      expect(first).toHaveAttribute("data-top", "");
+      expect(under).not.toHaveAttribute("data-top");
+      expect(under).toHaveAttribute("loading", "lazy");
+      // Asked for at one size, so the two are cropped from the same file width.
+      expect(under).toHaveAttribute("sizes", first!.getAttribute("sizes"));
+    });
+
+    it("keep one still picture, and no button over it, where there is no second", async () => {
+      const features = { ...CAMERAS.features, secondImage: undefined };
+      const actual =
+        jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
+      mockedGetDoc.mockImplementation(
+        async (id: string) =>
+          (id === "solution-cameras" ? { ...CAMERAS, features } : actual.seedDoc(id)) as never,
+      );
+      await render();
+      const box = section(CAMERAS.features.heading);
+      const pictures = box.querySelectorAll("img");
+      expect(pictures).toHaveLength(1);
+      expect(pictures[0]).toHaveAttribute("alt", features.image.alt);
+      expect(within(box).queryByRole("button")).toBeNull();
+    });
+
     it("end on the dark box: its line, then its button to the site-visit page", async () => {
       await render();
       const features = section(CAMERAS.features.heading);

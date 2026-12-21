@@ -228,6 +228,30 @@ describe("Solution.module.scss", () => {
       expect(rule(".featureImage img")).toMatch(/object-fit:\s*cover/);
     });
 
+    // Shivanshu, 2026-12-21: "no controls, no progress bar, nothing".
+    test("lays a button over the pictures that draws nothing", () => {
+      const stop = rule(".stop");
+      expect(stop).toMatch(/position:\s*absolute/);
+      expect(stop).toMatch(/inset:\s*0/);
+      expect(stop).toMatch(/background:\s*none/);
+      expect(stop).toMatch(/border:\s*0/);
+      expect(stop).toMatch(/-webkit-tap-highlight-color:\s*transparent/);
+    });
+
+    test("keeps the pictures' order, and the button over them, inside their box", () => {
+      expect(rule(".featureImage")).toMatch(/isolation:\s*isolate/);
+      const layer = (selector: string) => Number(/z-index:\s*(\d+)/.exec(rule(selector))![1]);
+      expect(rule(".featureImage img")).not.toMatch(/z-index/);
+      expect(layer(".featureImage [data-top]")).toBeGreaterThan(0);
+      expect(layer(".stop")).toBeGreaterThan(layer(".featureImage [data-top]"));
+    });
+
+    test("draws the button's ring round the pictures, where they cannot hide it", () => {
+      expect(rule(".featureImage:has(:focus-visible)")).toMatch(
+        /outline:\s*2px solid var\(--color-border-focus\)/,
+      );
+    });
+
     test("pins each feature's words to its foot, the icon at its head", () => {
       const feature = rule(".feature");
       expect(feature).toMatch(/flex-direction:\s*column/);
