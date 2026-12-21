@@ -163,6 +163,12 @@ describe("Hardware.module.scss", () => {
       expect(Math.max(...frames)).toBeLessThanOrEqual(1);
     });
 
+    // WebKit drew the last frame of 31 changes in 120 back where the slide
+    // began, a flash of the old picture; held at its end, none (2026-12-21).
+    test("holds the new picture and words at their end, so no last frame jumps back", () => {
+      expect(coming()).toMatch(/animation-fill-mode:\s*both/);
+    });
+
     test("grows a name and darkens it, at every width", () => {
       expect(rule(".name,\n  .title")).toMatch(
         /transition-property:\s*padding, font-size, opacity/,

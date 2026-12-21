@@ -218,6 +218,9 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
       animation-name: hardware-in;
       animation-duration: $change;
       animation-timing-function: $settle;
+      // Held at its end: without it WebKit draws the last frame of some
+      // changes back where the slide began (31 of 120, 2026-12-21).
+      animation-fill-mode: both;
     }
 
     [data-from] .row[open] .image {
