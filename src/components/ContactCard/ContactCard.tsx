@@ -14,7 +14,7 @@ import styles from "./ContactCard.module.scss";
 export async function ContactCard({ title, text }: { title: string; text: string }) {
   const t = ui(await requestLocale());
   return (
-    <section className={styles.card} aria-labelledby="contact-card">
+    <section className={styles.card} aria-labelledby="contact-card" data-contact-card="">
       <div>
         <h2 className={styles.heading} id="contact-card" data-reveal="" data-reveal-words="">
           <Words text={title} />

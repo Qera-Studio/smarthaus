@@ -22,6 +22,14 @@ describe("ContactCard", () => {
     expect(heading.nextElementSibling).toHaveTextContent("Ask us.");
   });
 
+  // Nav/ground.ts finds it by this. Its ink stays dark, so it is not one of the
+  // sections that say data-ground="dark" and take the light ring and cursor.
+  it("is marked for the bar, which turns light over it, and not as a dark section", async () => {
+    await draw();
+    expect(card()).toHaveAttribute("data-contact-card");
+    expect(card()).not.toHaveAttribute("data-ground");
+  });
+
   it("offers the site visit, outlined, then contact, solid", async () => {
     await draw();
     const links = within(card()).getAllByRole("link");

@@ -69,6 +69,7 @@ describe("darkBoxes", () => {
   it.each([
     ["the homepage's hero", "<section data-hero></section>"],
     ["a solution's picture", "<div data-solution-picture></div>"],
+    ["the contact card", "<section data-contact-card></section>"],
     ["a dark section or card", '<section data-ground="dark"></section>'],
     ["a solid button", '<a data-variant="solid">Book</a>'],
     ["a soft button", '<a data-variant="soft">Book</a>'],

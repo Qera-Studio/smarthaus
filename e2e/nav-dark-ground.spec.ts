@@ -190,6 +190,40 @@ for (const path of [
     expect(seen.light, "the light copy never showed").toBeGreaterThan(0);
   });
 
+// The contact card's ground is a mid-brown, darkest in the middle of the screen,
+// where the bar is. Its title, blurred there under the glass, brought the dark
+// ink to 3.9:1 on Arabic pages, over 40px of scroll the stops above can step
+// over. So the title's own way under the bar is read closely.
+for (const path of [
+  "/about",
+  "/solutions/smart-lock",
+  "/ar/solutions/audio",
+  "/ar/solutions/cameras",
+])
+  test(`the bar holds its contrast as the contact card's title passes under it on ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    await open(page, path);
+    for (const width of isMobile ? [null] : [1024, 1440]) {
+      if (width) await page.setViewportSize({ width, height: 800 });
+      await scrollTo(page, 200);
+      const from = await page.locator("#contact-card").evaluate((title) => {
+        const bar = document.querySelector("[data-site-nav]")!.getBoundingClientRect();
+        return title.getBoundingClientRect().top + scrollY - bar.bottom;
+      });
+      for (let y = from; y < from + 150; y += 15) {
+        await scrollTo(page, y);
+        const { ratio, at, light } = await read(page);
+        expect(ratio, `${at}, ${y - from}px in, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+          floor(isMobile),
+        );
+        expect(light, "the light copy shows over the card").toBeGreaterThan(0);
+      }
+    }
+  });
+
 // At rest from lg the bar has no glass of its own. On a solution page it lies
 // half on the picture, where the light copy shows on the picture's own shade,
 // and half past its edge. Every solution, and in Arabic, where the picture and

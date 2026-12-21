@@ -12,10 +12,13 @@
 
 /**
  * Sections, cards and buttons that paint a dark ground. The Process sheets pin
- * and cover one another, so their list is one stretch of dark.
+ * and cover one another, so their list is one stretch of dark. The contact
+ * card's ground is a mid-brown, and its own ink dark: with its title blurred
+ * under the bar the menu's words read at 3.9:1, on neither side of dark.
  */
 const GROUNDS = [
   "[data-hero]",
+  "[data-contact-card]",
   "[data-process] > ol",
   "[data-solution-picture]",
   '[data-ground="dark"]',
