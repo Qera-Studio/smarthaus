@@ -10,11 +10,8 @@ import {
 } from "./checks";
 
 /**
- * "The work so far", above the hardware. What only a browser shows:
- * the line across the column, filling in one character at a time as it rises
- * up the screen, with the title read and not shown (Shivanshu, 2026-12-21),
- * and under it the four figures, two by two on a phone and from lg one row from
- * edge to edge, with nothing round them (2026-12-12).
+ * "The work so far", above the hardware: the line filling in a character at a time as
+ * it rises, its title read and not shown (Shivanshu, 2026-12-21), and the four figures.
  */
 
 const section = (page: Page) => page.getByRole("region", { name: "The work so far" });
@@ -31,10 +28,8 @@ const boxes = async (page: Page) =>
   );
 
 /**
- * Scrolls the line to a point of its pass through the screen: 0 as its top
- * meets the foot of the screen, 0.5 with its middle on the screen's middle.
- * The fill runs from 0.1 to 0.5 of that pass. Two frames let the scroll
- * timeline catch up.
+ * Scrolls the line to a point of its pass through the screen (0 at the foot, 0.5 in
+ * the middle; the fill runs 0.1 to 0.5), then two frames for the timeline.
  */
 const place = async (page: Page, progress: number) => {
   await statement(page).evaluate((el, at) => {
@@ -55,15 +50,19 @@ test.beforeEach(async ({ page }) => {
 test.describe("the figures' roll", () => {
   const first = (page: Page) => section(page).locator("[data-stat-value]").first();
   const roll = (page: Page) => first(page).getAttribute("data-roll");
+  /** At the top, hydrated, the figure waiting at zero. */
+  async function atZero(page: Page) {
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectHydrated(page);
+    await expect.poll(() => roll(page)).toBe("0+");
+  }
 
   test("waits at zero off screen, rolls up on arrival, and leaves the real figure", async ({
     page,
   }) => {
-    await page.goto("/");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expectHydrated(page);
     // beforeEach came here once already, on the page before this one.
-    await expect.poll(() => roll(page)).toBe("0+");
+    await atZero(page);
     await expect(first(page)).toHaveText("150+");
 
     await first(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
@@ -75,10 +74,7 @@ test.describe("the figures' roll", () => {
   });
 
   test("while it rolls, only the drawn digits show", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expectHydrated(page);
-    await expect.poll(() => roll(page)).toBe("0+");
+    await atZero(page);
     const style = await first(page).evaluate((el) => ({
       ink: getComputedStyle(el).color,
       drawn: getComputedStyle(el, "::after").content,
@@ -90,10 +86,7 @@ test.describe("the figures' roll", () => {
   });
 
   test("the running digits are hazy and blurred, and end in focus", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expectHydrated(page);
-    await expect.poll(() => roll(page)).toBe("0+");
+    await atZero(page);
     await first(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect(first(page)).toHaveAttribute("data-rolling", "");
     const blur = await first(page).evaluate((el) => {
@@ -111,10 +104,7 @@ test.describe("the figures' roll", () => {
   });
 
   test("a print of the page gets the real figures", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expectHydrated(page);
-    await expect.poll(() => roll(page)).toBe("0+");
+    await atZero(page);
     await page.emulateMedia({ media: "print" });
     await expect(first(page)).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
   });
@@ -134,11 +124,8 @@ test.describe("the figures' roll", () => {
 test("sits directly after the hero, then the standards, the process cards and the hardware", async ({
   page,
 }) => {
-  // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware.
-  // 2026-11-16: the standards section goes between them. 2026-12-12: the
-  // hardware is a section of its own again. 2026-12-20: the three process
-  // cards come above it, from the solution pages, and the Process sheets that
-  // followed it are /visit's. 2026-12-21: the bento follows the hardware.
+  // Shivanshu's order: above the hardware (2026-11-14), the standards between
+  // (2026-11-16), the process cards above it (2026-12-20), the bento after (2026-12-21).
   const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => {
     const cards = el.nextElementSibling?.nextElementSibling;
     const hardware = cards?.nextElementSibling;

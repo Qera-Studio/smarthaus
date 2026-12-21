@@ -1,11 +1,8 @@
 import { test, expect, type Page } from "./fixtures";
 import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 
-/**
- * What every footer link promises, on every device: where it goes, how it
- * opens, and what it tells a screen reader. The geometry lives in
- * footer.spec.ts, which runs on the desktop project only.
- */
+// Where every footer link goes, how it opens and what it tells a screen reader; footer.spec.ts has
+// the geometry.
 
 const footer = (page: Page) => page.locator("footer");
 
@@ -118,10 +115,7 @@ test.describe("the newsletter field", () => {
   });
 });
 
-/**
- * The install links went to the coming-soon /solutions until 2026-12-12; now
- * they are the nav's solutions, each to its own page, and every one answers.
- */
+// To the coming-soon /solutions until 2026-12-12; now each solution's own page.
 test("the install links land on the solution pages, which answer", async ({ page }) => {
   const install = footer(page).getByRole("list", { name: "What we install" }).getByRole("link");
   const items = SITE_SETTINGS.solutionsMenu.items;

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, type Page } from "./fixtures";
 import { PRICING_PAGE } from "../sanity/seed/pricing-page";
 import {
   expectAccessible,
@@ -11,22 +11,13 @@ import {
 } from "./checks";
 
 /**
- * The /packages page (/pricing until 2026-12-12): four cards, then the comparison.
- *
- * What the unit suite cannot see is here: that all four packages fit a phone
- * side by side, in the cards and in the table, that the page itself never
- * scrolls sideways, and that axe is happy with a table of nested <details>.
- *
- * Keyed on [data-pricing-comparison]: the module's class names are hashed.
+ * The /packages page (/pricing until 2026-12-12): four cards, then the comparison,
+ * keyed on [data-pricing-comparison] since the module's class names are hashed.
  */
+const comparison = (page: Page) => page.locator("[data-pricing-comparison]");
 
-const comparison = (page: import("@playwright/test").Page) =>
-  page.locator("[data-pricing-comparison]");
-
-// Consent decided first. On a phone the banner covers the lower half of the
-// screen, and on CI's iPhone 17 it sat over the first FAQ question, so the tap
-// landed on the banner and the <details> never opened (2026-09-26, screenshot
-// in the run). These tests are about the page; the banner has its own suite.
+// Consent decided first: on CI's iPhone 17 the banner sat over the first FAQ question
+// and took the tap (2026-09-26). The banner has its own suite.
 test.beforeEach(async ({ page }) => {
   await withConsentDecided(page);
   await page.goto("/packages");
@@ -89,11 +80,8 @@ test("shows the four packages with no button of their own, and one under them", 
   await expect(page).toHaveURL("/visit");
 });
 
-/**
- * The subgrid is what makes the set read as one comparison rather than four
- * cards: without it each card stacks independently, and its name, its price
- * and its list land at four different heights.
- */
+// The subgrid makes the four read as one comparison: without it each part of each
+// card lands at its own height.
 test("lines each part of the four cards up on one row", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const parts = await page
@@ -142,7 +130,7 @@ for (const path of ["/packages", "/ar/packages"]) {
 
 // Shivanshu, 2026-12-19: the gradient moves while a mouse is on the card.
 test.describe("the Elevate card's ground", () => {
-  const sheets = (page: import("@playwright/test").Page) =>
+  const sheets = (page: Page) =>
     page.locator('[data-tone="image"]').evaluate((el) =>
       ["::before", "::after"].map((sheet) => {
         const { visibility, opacity, animationPlayState } = getComputedStyle(el, sheet);
@@ -212,22 +200,16 @@ for (const path of ["/packages", "/ar/packages"]) {
   });
 }
 
-/**
- * The deck's four starting prices, each said to be one (shown from 2026-11-19,
- * Shivanshu). Only here since 2026-12-19: the homepage's cards show none
- * (checklist 147, e2e/pricing.spec.ts).
- */
+// The deck's four starting prices (shown from 2026-11-19, Shivanshu). Only here since
+// 2026-12-19: the homepage's cards show none (checklist 147, e2e/pricing.spec.ts).
 test("prints each package's starting price on its card", async ({ page }) => {
   const prices = await page
     .locator("[data-tone]")
     .getByText(/^AED\s[\d,]+$/)
     .allTextContents();
-  expect(prices.map((p) => p.replace(/\s/g, " "))).toEqual([
-    "AED 16,000",
-    "AED 25,000",
-    "AED 42,000",
-    "AED 68,000",
-  ]);
+  expect(prices.map((p) => p.replace(/\s/g, " "))).toEqual(
+    ["16,000", "25,000", "42,000", "68,000"].map((price) => `AED ${price}`),
+  );
   await expect(page.locator("[data-tone]").getByText("Starting from", { exact: true })).toHaveCount(
     4,
   );
@@ -290,9 +272,7 @@ test("reveals a row's description on click and hides it again", async ({ page })
 });
 
 test("collapses a whole section from its summary", async ({ page }) => {
-  // Hydrated first. On CI's iPhone 17 a click before it left the section open
-  // once (2026-11-01, passed on retry), as rate-limit.spec.ts saw a tap
-  // dropped mid-hydration.
+  // Hydrated first: on CI's iPhone 17 a click before it left the section open (2026-11-01).
   await expectHydrated(page);
   const section = comparison(page).locator("details:not(details details)").first();
   await section.locator("> summary").click();
@@ -300,11 +280,8 @@ test("collapses a whole section from its summary", async ({ page }) => {
   await expect(section.locator("details details").first()).toBeHidden();
 });
 
-/**
- * All four packages in one view on a phone (Shivanshu, 2026-12-20). The table
- * scrolled sideways inside itself until then, and showed two at a time. The
- * 320px phone is also a 1280px window at 400% (WCAG 1.4.10).
- */
+// All four in one view on a phone (Shivanshu, 2026-12-20), not two at a time in a
+// scroller. 320px is also a 1280px window at 400% (WCAG 1.4.10).
 for (const path of ["/packages", "/ar/packages"])
   for (const width of [320, 360, 402]) {
     test(`fits all four packages side by side in the table at ${width}px: ${path}`, async ({
@@ -356,11 +333,8 @@ test("holds the package names at the top of a phone's screen", async ({ page, is
   }
 });
 
-/**
- * A phone's four cards, two by two (Shivanshu, 2026-12-20): one above another
- * they ran to three screens, and no two prices were ever on one. In a pair the
- * prices stand level whichever name or line wraps.
- */
+// A phone's four cards two by two (Shivanshu, 2026-12-20): stacked they ran to three
+// screens. In a pair the prices stand level whichever name or line wraps.
 for (const path of ["/packages", "/ar/packages"])
   for (const width of [320, 402]) {
     test(`stands a phone's cards two by two, their prices level, at ${width}px: ${path}`, async ({
@@ -402,10 +376,7 @@ for (const path of ["/packages", "/ar/packages"])
     });
   }
 
-/**
- * The header row holds still against the viewport once the table is scrolled
- * past, under the nav capsule at desktop.
- */
+// The header row holds still under the nav capsule once the table is scrolled past.
 test("freezes the header row under the nav while the table scrolls", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "Desktop Chrome", "a phone's is above");
 
@@ -416,9 +387,8 @@ test("freezes the header row under the nav while the table scrolls", async ({ pa
     .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   await page.evaluate((y) => window.scrollTo(0, y), midTable);
 
-  // The painted box starts at the viewport's top edge, so nothing scrolling
-  // past shows between the capsule and the row; the text sits below the
-  // capsule. 76 = --nav-float-inset + --nav-bar-block-size.
+  // Painted from the screen's top edge, so nothing shows between capsule and row; the
+  // text below the capsule. 76 = --nav-float-inset + --nav-bar-block-size.
   const box = (await head.boundingBox())!;
   expect(Math.round(box.y)).toBe(0);
   const textTop = await head.evaluate((el) => {

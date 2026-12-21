@@ -1,9 +1,6 @@
 import { test, expect } from "./fixtures";
 
-/**
- * The security headers every route serves (Security System §8), on the pages
- * a visitor lands on and on the endpoints that are not pages at all.
- */
+// The security headers every route serves (Security System §8), pages and endpoints alike.
 
 const ROUTES = ["/", "/contact", "/privacy", "/this-page-does-not-exist", "/api/csp-report"];
 
@@ -176,10 +173,8 @@ test.describe("files crawlers and researchers read", () => {
   });
 });
 
-// Safari posts each violation as one Reporting API report labelled
-// application/csp-report. The endpoint refused that shape with a 400 until
-// 2026-09-28, so every Safari report was lost. The pages violate nothing, so
-// the test provokes one: a picture from a host img-src does not allow.
+// Safari posts each violation as a Reporting API report labelled application/csp-report, which
+// the endpoint refused until 2026-09-28. The test provokes one with a picture img-src refuses.
 test.describe("every CSP report the browser sends", () => {
   test.use({ consoleAllow: [/evil\.example/] });
 

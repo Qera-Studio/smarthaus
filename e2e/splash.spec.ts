@@ -7,14 +7,8 @@ import {
 import { expect, test, type Page } from "./fixtures";
 
 /**
- * The loading splash, on the first full load in a tab (src/lib/splash-boot.ts).
- *
- * Every other spec starts with the splash marked as seen (e2e/fixtures.ts);
- * this one opts back in, so each test here is a visitor's first load.
- *
- * What a loader is for, held here in a real browser: it covers the page until
- * the page is ready on this device, and no longer; it shows itself only when
- * that takes a while, and it never holds the page past its cap.
+ * The loading splash, on the first full load in a tab (src/lib/splash-boot.ts). Every
+ * other spec starts with it seen (e2e/fixtures.ts); here each test is a first load.
  */
 test.use({ splash: true });
 
@@ -101,9 +95,8 @@ async function left(page: Page): Promise<Leave> {
 test("covers the page from the first paint on a first load, then gets out of the way", async ({
   page,
 }) => {
-  // Every frame while it says `show`, from before the page's own script: was
-  // the splash there, covering the screen? A fast load is over before a test
-  // could look, so the page records it itself.
+  // Every frame while it says `show`, recorded by the page: a fast load is over before
+  // a test could look.
   await page.addInitScript(() => {
     const w = window as unknown as { __frames?: { covered: number; bare: number } };
     const frames = (w.__frames = { covered: 0, bare: 0 });
@@ -169,15 +162,13 @@ test.describe("on a slow load", () => {
     await watch(page);
     await page.goto("/contact", { waitUntil: "commit" });
     await expect(html(page)).toHaveAttribute("data-splash-busy", "");
-    // The mark and the count come in, and the count is partway, not a clock
-    // that has run out.
+    // The mark and the count come in, the count partway, not a clock run out.
     await expect(page.locator("#splash-pct").locator("..")).toHaveCSS("opacity", "1");
     await expect
       .poll(async () => Number(await page.locator("#splash-pct").textContent()))
       .toBeGreaterThan(0);
     expect(Number(await page.locator("#splash-pct").textContent())).toBeLessThan(100);
-    // The bar draws the same share, from the loader's own element: on <html>
-    // it restyled the whole page every frame.
+    // The same share, from the loader's own element: on <html> it restyled the page.
     const bar = await splash(page).evaluate((el) => ({
       scale: parseFloat(getComputedStyle(el.querySelector('[class*="_fill"]')!).scale),
       root: document.documentElement.style.getPropertyValue("--splash-progress"),
@@ -217,8 +208,7 @@ test("never holds the page past its cap, whatever will not load", async ({ page 
   const leave = await left(page);
   expect(leave.busy).toBe(true);
   expect(leave.state).toBe("leaving");
-  // Timed from the boot script, where the cap starts: from navigation start
-  // it would also count a loaded runner's wait for the HTML.
+  // From the boot script, where the cap starts, not a loaded runner's wait for the HTML.
   const held = leave.at - leave.showAt!;
   expect(held).toBeGreaterThanOrEqual(SPLASH_MAX_MS);
   expect(held).toBeLessThan(SPLASH_MAX_MS + 1000);
@@ -304,11 +294,8 @@ test.describe("without JavaScript", () => {
 });
 
 test("sits above the cookie banner, the nav and back to top", async ({ page }) => {
-  // Compared by layer rather than by what is on top at one instant: the
-  // splash's z-index does not depend on its state, so the answer does not
-  // depend on catching it up, which a fast load never lets a test do. Waited
-  // for the fixed layers to arrive: early in a long page the banner and back
-  // to top are not in the document yet (Desktop Chrome on CI, PR #65).
+  // By layer, not by what is on top at one instant, which a fast load never lets a
+  // test catch; once the fixed layers have arrived (Desktop Chrome on CI, PR #65).
   await page.goto("/", { waitUntil: "commit" });
   const layers = () =>
     page.evaluate(() => {

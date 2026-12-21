@@ -2,18 +2,10 @@ import { expectHydrated, withConsentDecided } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
 /**
- * The desktop bar shrinks into its capsule without shifting anything
- * (Nav.module.scss, "The shrink, without layout"). Until 2026-12-12 the shrink
- * animated the bar's width and margins, so the logo and the button took a new
- * place in layout on every frame: Clarity measured the site's CLS at 0.39, and
- * three trips past the top of /about scored 0.148 at 1280px and 0.157 at
- * 1440px here, against the project's 0.05 (CLAUDE.md). Now the bar's box holds
- * still and the shrink is drawn, by transforms and clips.
- *
- * Layout-shift entries are Chromium's alone, and below lg the bar never
- * shrinks, so this runs on Desktop Chrome only.
+ * The desktop bar shrinks into its capsule without shifting anything. Until 2026-12-12
+ * it animated its width and margins: Clarity measured CLS at 0.39, and three trips past
+ * the top of /about scored 0.148 at 1280px and 0.157 at 1440px, against 0.05.
  */
-
 test.skip(
   ({ isMobile, browserName }) => Boolean(isMobile) || browserName !== "chromium",
   "layout shifts are measured by Chromium, and the capsule is the desktop's",

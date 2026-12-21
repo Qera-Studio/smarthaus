@@ -11,12 +11,8 @@ import {
 } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
-/**
- * The six cards under the homepage's hardware (Shivanshu's design,
- * 2026-12-21), drawn: three rows from lg, mirrored in Arabic, two across from
- * md and one on a phone; every word on its own ground, the SIRA emblem
- * included, which axe cannot measure; and the demo's card one link.
- */
+// The six cards under the homepage's hardware (Shivanshu's design, 2026-12-21), drawn: every word
+// on its own ground, the SIRA emblem included, which axe cannot measure.
 
 const LANGUAGES = [
   {
@@ -195,9 +191,7 @@ for (const { lang, path, visit, heading, lead } of LANGUAGES) {
       }
     });
 
-    // Its words took more lines when they stopped before the emblem, and it was
-    // this tall for them. They are wider since and it is not to shrink
-    // (Shivanshu, 2026-12-21). Measured then, in English and Arabic.
+    // The height its words once needed, kept as they widened (Shivanshu, 2026-12-21), both languages.
     test("keep the SIRA card the height it had on a phone", async ({ page, isMobile }) => {
       test.skip(!isMobile, "the phone's card");
       for (const [width, before] of [
@@ -215,9 +209,8 @@ for (const { lang, path, visit, heading, lead } of LANGUAGES) {
       }
     });
 
-    // Shivanshu, 2026-12-21: the card's full width, over the emblem. A line's
-    // mean hides one bright stroke under one letter, so each is held against
-    // the brightest pixel in its box, words hidden, at every phone's width.
+    // Shivanshu, 2026-12-21. A line's mean hides one bright stroke under a letter, so each line is
+    // held against the brightest pixel in its box.
     test("run the SIRA card's words over the emblem on a phone, legible on its brightest line", async ({
       page,
       isMobile,

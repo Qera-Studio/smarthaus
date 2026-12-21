@@ -1,14 +1,8 @@
 import { expect, test, type Page } from "./fixtures";
 import { expectHydrated, expectLegible, withConsentDecided, wordsOnPicture } from "./checks";
 
-/**
- * The standards section under the figures (Figma 4914:839, 2026-11-16), drawn.
- * Its ground is Figma's export, baked to ground.webp and painted by the
- * stylesheet, so what can
- * only be seen in a real engine is held here, on every device: the picture
- * paints, and the copy holds its contrast on it, which axe cannot measure
- * through a picture.
- */
+// The standards section (Figma 4914:839, 2026-11-16) on its baked ground.webp: that the picture
+// paints, and the copy holds its contrast on it, which axe cannot measure through a picture.
 
 const section = (page: Page) => page.locator('section[aria-labelledby="connectivity"]');
 
@@ -43,10 +37,7 @@ async function frame(page: Page, path = "/") {
   await page.waitForTimeout(300);
 }
 
-/**
- * How far the red channel runs across the section as painted, 0 to 255,
- * measured in the page: no image library in the specs.
- */
+/** How far the red channel runs across the section as painted, 0 to 255. */
 async function spread(page: Page): Promise<number> {
   const png = await page.screenshot({
     clip: (await section(page).boundingBox())!,
@@ -69,11 +60,8 @@ async function spread(page: Page): Promise<number> {
   }, png.toString("base64"));
 }
 
-/**
- * Each mark's cell and the picture as drawn inside it: `object-fit` leaves the
- * image's box wider or taller than what shows, so the art is worked out from
- * the file's own shape. `start` counts from the page's start edge.
- */
+// Each mark's cell and its art as drawn, worked out from the file's shape, since `object-fit`
+// leaves the box larger than what shows. `start` counts from the page's start edge.
 async function drawnMarks(page: Page) {
   const list = section(page).getByRole("list");
   await list.scrollIntoViewIfNeeded();

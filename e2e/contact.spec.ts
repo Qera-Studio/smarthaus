@@ -7,25 +7,14 @@ import {
   expectNoHorizontalOverflow,
 } from "./checks";
 
-/**
- * The contact page — the site's only conversion event.
- *
- * What matters here is the form's behaviour under the three outcomes that are
- * invisible to a DOM assertion: a valid submission confirms with the details
- * the visitor typed, an invalid one names the specific field and puts focus
- * there, and a bot filling the honeypot is neither told nor delivered.
- */
+// The contact page, the site's only conversion event: a valid send confirms what was typed, an
+// invalid one names the field and focuses it, and a bot filling the honeypot is neither told nor sent.
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/contact");
 });
 
-/**
- * Every locator is scoped to main. The footer carries its own (disabled) email
- * field on every page, so an unscoped getByLabel("Email") is ambiguous — and
- * "the page has two email inputs" is a fact about the layout, not a bug to
- * design the page around.
- */
+// Scoped to main: the footer carries its own email field on every page.
 const form = (page: import("@playwright/test").Page) => page.locator("main");
 
 test("responds with one h1 and is indexable", async ({ page }) => {
@@ -44,10 +33,7 @@ test("passes axe accessibility checks", async ({ page }) => {
 });
 
 test("no em dashes in the copy, including the collapsed FAQ answers", async ({ page }) => {
-  // The same house rule the legal and placeholder pages assert. textContent,
-  // not innerText: a closed <details> hides its answer from the rendered text,
-  // so innerText alone would let an em dash through in exactly the copy most
-  // likely to be pasted in from elsewhere.
+  // textContent, so a closed <details> answer is read too.
   await expectNoEmDash(page.locator("main"));
 });
 
@@ -191,9 +177,8 @@ test("the page quotes no price", async ({ page }) => {
 });
 
 test("the FAQ states the confirmed founding year, and not what a visit costs", async ({ page }) => {
-  // 2019, Maple Technologies' year: the same team, ownership and operations
-  // as Smarthaus (Shivanshu, 2026-11-19). Read from the DOM, not innerText: a
-  // closed <details> correctly excludes its answer from the rendered text.
+  // 2019, Maple Technologies' year, the same team as Smarthaus (Shivanshu, 2026-11-19). From the
+  // DOM, not innerText, which leaves out a closed <details> answer.
   const copy = (await page.locator("details p").allTextContents()).join(" ");
   expect(copy).toContain("SIRA-licensed Dubai company operating since 2019");
   expect(copy).toContain("No. If you decide not to go ahead, you keep the report.");
@@ -201,9 +186,7 @@ test("the FAQ states the confirmed founding year, and not what a visit costs", a
   expect(copy).not.toContain("[YEAR]");
 });
 
-// The hours under Get in touch (2026-12-12), and the FAQs' button to every
-// question, after them since 2026-12-19. Location's heading stands alone again, its address in the dark
-// card beside the photo (checklist 149, below).
+// The hours under Get in touch (2026-12-12), and the FAQs' button after them (2026-12-19).
 test.describe("what the sections carry beside their headings", () => {
   test("the opening hours, under Get in touch", async ({ page }) => {
     await expect(page.locator("section[aria-labelledby='get-in-touch'] h2 + *")).toHaveText(
@@ -221,9 +204,7 @@ test.describe("what the sections carry beside their headings", () => {
   });
 });
 
-// Restored 2026-12-19 (checklist 149, Shivanshu): the address and the way
-// there in one dark card, beside the Dubai picture from md and under it on a
-// phone, as it was before 2026-12-12.
+// Restored 2026-12-19 (checklist 149, Shivanshu), as it was before 2026-12-12.
 test.describe("the location card", () => {
   const section = (page: import("@playwright/test").Page) =>
     page.locator("section[aria-labelledby='location']");
@@ -299,10 +280,8 @@ test("the directions link opens safely off-site", async ({ page }) => {
   await expect(link).toHaveAttribute("target", "_blank");
 });
 
-// The email is the longest of the three and the one that broke: in a half-width
-// section it had 464px of row for 484px of text and wrapped mid-domain, so the
-// address read "contact@mapletech.a / e". Height against line-height rather than
-// a screenshot, because the failure is a second line and nothing else.
+// The email once had 464px of row for 484px of text and read "contact@mapletech.a / e". Height
+// against line-height, as the failure is a second line and nothing else.
 test("every contact channel stays on one line", async ({ page }) => {
   const values = page.locator("section[aria-labelledby='get-in-touch'] li a");
   await expect(values).toHaveCount(3);
@@ -317,9 +296,7 @@ test("every contact channel stays on one line", async ({ page }) => {
   }
 });
 
-// Every section on the page pairs a title on the left with its content on the
-// right. The channels sit there as three columns, label over value, with the
-// labels on one line and the values on another (2026-10-04).
+// Every section pairs a title on the left with its content on the right (2026-10-04).
 test("puts the contact channels in the right column, three across, label over value", async ({
   page,
   isMobile,
@@ -364,10 +341,8 @@ test("the page does not overflow horizontally", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
-// Shivanshu, 2026-12-20: both tick boxes came out. An enquiry is answered as a
-// step toward a contract the visitor asked for, as the privacy policy says, so
-// it asks for no consent, and nothing here asks about marketing at all. What
-// the details are for is said before the button instead.
+// Shivanshu, 2026-12-20: an enquiry is a step toward a contract the visitor asked for (the
+// privacy policy), so it asks for no consent and nothing about marketing.
 test("asks for no tick, and says what the details are for before the button", async ({ page }) => {
   await expect(form(page).getByRole("checkbox")).toHaveCount(0);
   const notice = form(page).getByText(
@@ -401,9 +376,7 @@ test("the interest starts with none chosen, and sending without one names it", a
 });
 
 test("a failed attempt keeps the interest the visitor chose", async ({ page }) => {
-  // React resets the form after its action, and a select returns to the option
-  // it mounted with: without a fresh one, the choice would be lost and asked
-  // for again on the next send.
+  // React resets the form after its action, and a select returns to the option it mounted with.
   const interest = form(page).getByLabel("What are you looking for?");
   await interest.selectOption("Both");
   await form(page).getByLabel("Phone").fill("0543755150");
@@ -517,10 +490,8 @@ test("gives the message three lines, and takes a line break", async ({ page }) =
   await expect(message).toHaveValue("Four bedrooms\nPalm Jumeirah");
 });
 
-// Validation is server-only. The form once imported three plain constants
-// from the Zod schema module, which shipped and ran all of Zod in the
-// browser at load (src/lib/contact-fields.ts). Nothing the browser runs may
-// contain it; Zod's class names survive minification as strings.
+// Validation is server-only: three constants imported from the schema once shipped all of Zod
+// (src/lib/contact-fields.ts). Its class names survive minification as strings.
 test.describe("the browser's share of the form", () => {
   for (const path of ["/contact", "/"]) {
     test(`${path} loads no Zod`, async ({ page }) => {

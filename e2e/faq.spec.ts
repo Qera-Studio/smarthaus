@@ -1,12 +1,8 @@
 import { test, expect } from "./fixtures";
 import { expectAccessible, expectHydrated, expectNoEmDash, withConsentDecided } from "./checks";
 
-/**
- * /faq — the smoke suite AGENTS.md requires of every real page, plus the two
- * things specific to this one: the answers must be in the HTML whether or not
- * a disclosure is open, and the page is in search with its FAQPage data now
- * that every answer is confirmed (2026-11-19).
- */
+// /faq: the smoke suite, every answer in the HTML open or not, and in search with FAQPage data
+// since every answer was confirmed (2026-11-19).
 test.describe("/faq", () => {
   test("responds 200 with one h1", async ({ page }) => {
     const response = await page.goto("/faq");
@@ -24,25 +20,19 @@ test.describe("/faq", () => {
 
   test("answers are in the DOM while collapsed", async ({ page }) => {
     await page.goto("/faq");
-    // The reason for <details> over a JS accordion: a closed answer is still
-    // text a crawler and a screen reader can reach. If this ever fails, the
-    // page has 41 answers nobody outside a mouse can read.
+    // Why <details>: a closed answer is still text a crawler and a screen reader can reach.
     const answer = page.getByText(/^Anywhere in the UAE\.$/);
     await expect(answer).toBeAttached();
   });
 
-  // Located by element, not by role. Chromium exposes no ARIA role for a bare
-  // <summary>, so getByRole("button") matches nothing here — the disclosure is
-  // still announced and operated correctly, it simply is not reachable through
-  // the role selector. See the "announced as a control" test below, which is
-  // what guards the accessible name.
+  // By element: Chromium gives a bare <summary> no role getByRole("button") can match. The
+  // "announced as a control" test below guards its accessible name.
   const disclosure = (page: import("@playwright/test").Page) =>
     page.locator("details").filter({ hasText: "Where do you work?" }).first();
 
   test("a question opens and closes on click", async ({ page }) => {
-    // Consent decided, as in pricing-page.spec: on CI's iPhone 17 the banner
-    // sat over this question and took the tap (2026-09-27, screenshot in the
-    // run). The banner has its own suite; this is about the disclosure.
+    // Consent decided: on CI's iPhone 17 the banner sat over this question and took the tap
+    // (2026-09-27).
     await withConsentDecided(page);
     await page.goto("/faq");
     const question = disclosure(page);
@@ -57,9 +47,8 @@ test.describe("/faq", () => {
 
   test("is keyboard operable", async ({ page }) => {
     await page.goto("/faq");
-    // 2.1.3 Keyboard (No Exception) is adopted — see docs/project-guide.md. <summary> is
-    // focusable and Enter-activated natively; this asserts nothing has been
-    // styled or wrapped in a way that breaks it.
+    // 2.1.3 Keyboard (No Exception) is adopted (docs/project-guide.md): nothing may style or wrap
+    // <summary> out of its native focus and Enter.
     const question = disclosure(page);
     const summary = question.locator("summary");
     await summary.focus();
@@ -80,10 +69,8 @@ test.describe("/faq", () => {
     // so it cannot leak into the name.
     await expect(summary).toHaveAccessibleName("Where do you work?");
 
-    // And the open/closed state is exposed, which is the whole reason for using
-    // <details> rather than a div with a click handler. Read from the AX tree
-    // rather than from the DOM attribute: the attribute is on <details>, while
-    // what matters is what the control reports.
+    // The open state, the reason for <details> over a div, from the AX tree: what the control
+    // reports, not the attribute on <details>.
     const expanded = async () =>
       summary.evaluate((el) => (el.parentElement as HTMLDetailsElement).open);
     expect(await expanded()).toBe(false);
@@ -92,16 +79,10 @@ test.describe("/faq", () => {
   });
 
   test("arriving from the footer link lands at the top of the page", async ({ page }) => {
-    // The page opts into the legal shell's smooth scrolling, which also applies
-    // to the scroll reset a route change performs: arriving from a scrolled
-    // page ANIMATED downward-to-upward and settled short of the top (measured:
-    // scrollY 75), which left the nav in its scrolled capsule on a page the
-    // reader had not scrolled. globals.scss now arms the smoothing only while a
-    // :target is active.
+    // The legal shell's smooth scrolling once animated a route change's reset and settled short of
+    // the top (scrollY 75), the nav in its capsule; globals.scss arms it only under a :target.
     await page.goto("/solutions");
-    // This asserts a client-side route change, so tap only once the client
-    // router is live: on CI's WebKit runner a tap before hydration went
-    // nowhere and the test timed out waiting for /faq.
+    // A client-side route change: on CI's WebKit a tap before hydration went nowhere.
     await expectHydrated(page);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.getByRole("link", { name: "FAQs" }).click();
@@ -124,9 +105,7 @@ test.describe("/faq", () => {
         .textContent()
         .then((t) => t?.trim());
 
-    // Put a later section's heading above the reading line and the rail must
-    // already name it. Before the fix the line sat at 35% of the viewport, so
-    // the rail read a whole section behind what was on screen.
+    // A heading above the reading line is named: the line once sat at 35%, a section behind.
     for (const [id, label] of [
       ["what-it-costs", "Cost"],
       ["your-existing-home", "Your home"],
@@ -151,10 +130,8 @@ test.describe("/faq", () => {
     await page.goto("/faq");
     await expect(page.locator("nav", { hasText: "On this page" })).toBeVisible();
 
-    // The final sections are short, so their headings never climb to the
-    // reading line — the document runs out of scroll first. Without the
-    // end-of-page case the rail stranded on the second-to-last section even
-    // with the reader past the final question.
+    // The last sections' headings never reach the reading line: without the end-of-page case the
+    // rail stranded on the second-to-last.
     await page.evaluate(() =>
       window.scrollTo({
         top: document.documentElement.scrollHeight,
@@ -173,10 +150,7 @@ test.describe("/faq", () => {
 
   test("no em dashes in the copy, including the collapsed answers", async ({ page }) => {
     await page.goto("/faq");
-    // The house rule the legal, placeholder and contact pages all assert.
-    // textContent, not innerText: a closed <details> hides its answer from the
-    // rendered text, and on this page 41 of the 41 answers start closed — which
-    // is exactly the copy an em dash would slip through in.
+    // textContent, not innerText: every answer here starts closed.
     await expectNoEmDash(page.locator("main"));
   });
 
@@ -186,11 +160,9 @@ test.describe("/faq", () => {
       "content",
       /noindex/,
     );
-    // The two flip together (isFaqPublishable in src/sanity/content.ts). They
-    // inverted on 2026-11-19, when the last pending answer was confirmed. Its
-    // FAQPage carries the five questions ticked for it (2026-12-04): all forty
-    // are about 11.5 KB against SEO System §9's 4 KB, which metadata.spec.ts
-    // holds the page to.
+    // The two flip together (isFaqPublishable in src/sanity/content.ts), inverted on 2026-11-19. Its
+    // FAQPage carries the five ticked questions (2026-12-04): all forty are 11.5 KB against SEO
+    // System §9's 4 KB (metadata.spec.ts).
     const blocks = await page
       .locator('script[type="application/ld+json"]')
       .evaluateAll((els) => els.map((el) => el.textContent ?? ""));

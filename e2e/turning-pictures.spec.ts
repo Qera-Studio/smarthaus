@@ -12,11 +12,9 @@ import {
 import { expect, test, type Page } from "./fixtures";
 
 /**
- * The two pictures that take turns in every solution page's features
- * (Shivanshu, 2026-12-21: "no controls, no progress bar, nothing, just image
- * changing, new one comes from right to left, always"): 5s each, the slide
- * 1.5s of it, 80% of the way at 0.4s. TurningPictures.test.tsx has the clock's
- * edges; this is what a browser draws, and what a visitor can stop.
+ * The two pictures that take turns in every solution page's features (Shivanshu,
+ * 2026-12-21: "just image changing, new one comes from right to left, always"): 5s
+ * each, the slide 1.5s of it. TurningPictures.test.tsx has the clock's edges.
  */
 
 const PAGE = "/solutions/cameras";
@@ -25,8 +23,7 @@ const { image, secondImage } = SOLUTION_PAGES.cameras!.features;
 const FIRST = image.alt;
 const SECOND = secondImage!.alt;
 const { stop: STOP, start: START } = ui("en").pictures;
-// Shivanshu's numbers, said again here: the component's own cannot be imported
-// into a spec, since it brings its stylesheet.
+// Shivanshu's numbers again: the component's would bring its stylesheet into a spec.
 const TURN_MS = 5000;
 const SLIDE_MS = 1500;
 
@@ -62,10 +59,7 @@ const count = async (page: Page) => (await slides(page)).length;
 const toPictures = (page: Page) =>
   frame(page).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
 
-/**
- * Opens a page with its island live. The page's clock runs on as it always
- * does, and `pass` winds it forward, so a test does not sit through every turn.
- */
+/** Opens a page with its island live; `pass` winds its clock on past the turns. */
 async function load(page: Page, path = PAGE) {
   await watch(page);
   await page.clock.install();
@@ -105,9 +99,8 @@ async function expectATurn(page: Page) {
 }
 
 /**
- * Brings the next slide, holds it, and reads where both pictures stand at
- * moments of it, in shares of the frame's width from its left edge. Then lets
- * it end. Set by hand rather than timed, so a slow runner reads the same.
+ * Brings the next slide, held, and reads both pictures at moments of it in shares of
+ * the frame's width; set by hand, not timed, so a slow runner reads the same.
  */
 async function readSlide(page: Page, moments: number[]) {
   await page.evaluate(() => void ((window as unknown as Watched).__hold = true));

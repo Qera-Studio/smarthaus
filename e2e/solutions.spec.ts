@@ -11,10 +11,8 @@ import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../sanity/seed/solutions";
 
 /**
- * A solution's page (Figma 4903:4464, 2026-11-15), and the opening that
- * takes a visitor there from the nav's Solutions menu: the menu's picture
- * grows into the page's, half the screen, in one view transition. Read from
- * the ci dataset, which holds the seed's cameras page.
+ * A solution's page (Figma 4903:4464, 2026-11-15), and the opening from the Solutions
+ * menu, its picture grown into the page's in one view transition. The ci dataset's.
  */
 
 const PAGE = "/solutions/cameras";
@@ -32,6 +30,8 @@ const zone = (page: Page) => header(page).locator("[data-menu-zone]");
 const trigger = (page: Page) => zone(page).locator("> button");
 const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 
+type Transition = { ready?: boolean; error?: string; finished?: boolean };
+
 /**
  * Records every view transition the page starts, and how it ends, from before
  * the page's own scripts run. A transition that fails to start rejects ready.
@@ -39,11 +39,11 @@ const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 async function watchTransitions(page: Page) {
   await page.addInitScript(() => {
     const start = document.startViewTransition?.bind(document);
-    const log: { ready?: boolean; error?: string; finished?: boolean }[] = [];
+    const log: Transition[] = [];
     (window as unknown as { __transitions: typeof log }).__transitions = log;
     if (!start) return;
     document.startViewTransition = ((arg: Parameters<typeof start>[0]) => {
-      const entry: (typeof log)[number] = {};
+      const entry: Transition = {};
       log.push(entry);
       const transition = start(arg);
       transition.ready.then(
@@ -71,14 +71,7 @@ async function watchTransitions(page: Page) {
 }
 
 const transitions = (page: Page) =>
-  page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          __transitions: { ready?: boolean; error?: string; finished?: boolean }[];
-        }
-      ).__transitions,
-  );
+  page.evaluate(() => (window as unknown as { __transitions: Transition[] }).__transitions);
 
 /** What the opening must leave behind: no names, no attribute. */
 async function expectSettled(page: Page) {
@@ -93,11 +86,7 @@ async function expectSettled(page: Page) {
   expect(named).toBe(0);
 }
 
-/**
- * Every solution's page (Shivanshu, 2026-11-15: all eight), each read from
- * its own document. Cameras has its own describe below; these hold what every
- * page must do.
- */
+// Every solution's page (Shivanshu, 2026-11-15: all eight); cameras has more below.
 for (const [slug, solution] of Object.entries(SOLUTION_PAGES)) {
   const path = `/solutions/${slug}`;
 
@@ -292,10 +281,8 @@ test.describe("its layout, from lg", () => {
   });
 
   /**
-   * Every box in the grid, against the grid's own corner, and the pitch of a
-   * column and a row: a box and the 1px line after it. The columns are a
-   * fifth of a width that is not a whole number of pixels, so positions are
-   * compared to within a pixel and a half.
+   * Every box against the grid's corner, and the pitch of a column and a row (a box
+   * and the 1px line after it). Columns are a fifth of a fractional width: hence 1.5px.
    */
   async function grid(page: Page) {
     return page.evaluate(() => {
@@ -319,17 +306,8 @@ test.describe("its layout, from lg", () => {
   test("lays the nine features round the picture, five by three", async ({ page }) => {
     const { boxes, column, row } = await grid(page);
     expect(boxes).toHaveLength(11);
-    const cells = [
-      [0, 0],
-      [1, 0],
-      [2, 0],
-      [3, 0],
-      [4, 0],
-      [2, 1],
-      [3, 1],
-      [4, 1],
-      [2, 2],
-    ];
+    // Column and row of each feature: the first row whole, then round the picture.
+    const cells = [0, 1, 2, 3, 4, 7, 8, 9, 12].map((n) => [n % 5, Math.floor(n / 5)]);
     cells.forEach(([col, line], index) => {
       near(boxes[index]!.x, 1 + col! * column);
       near(boxes[index]!.y, 1 + line! * row);
@@ -474,15 +452,11 @@ test.describe("the logo over the picture, from lg", () => {
     await expect(logo(page)).toHaveCSS("color", ESPRESSO);
   });
 
-  // The shade across the picture's top (Solution.module.scss). Without it the
-  // logo read about 2:1 on audio, garage and the wall controller (2026-11-15).
-  // A logo is exempt from 1.4.3 and 1.4.11, so this holds it to the 3:1 of a
-  // graphic by choice. axe cannot see through a picture, so it is measured:
-  // the ground under the logo's box, the bar hidden, against brown-100.
-  // Hidden by opacity, not visibility: the lockups set visibility: visible
-  // for their cross-fade, which beats a hidden parent, so the logo's own
-  // light pixels were measured as ground (found 2026-12-04, at 2.6:1 on a
-  // ground that measures 5.3:1 alone).
+  // The shade across the picture's top (Solution.module.scss): without it the logo read
+  // about 2:1 on audio, garage and the wall controller (2026-11-15). Held to a graphic's
+  // 3:1 by choice, measured since axe cannot see through a picture. The bar is hidden by
+  // opacity: the lockups' visibility: visible beat a hidden parent, and the logo's own
+  // pixels were measured as ground (2026-12-04, 2.6:1 on a ground of 5.3:1).
   for (const slug of Object.keys(SOLUTION_PAGES)) {
     test(`stands 3:1 or better on its ground: ${slug}`, async ({ page }) => {
       await page.goto(`/solutions/${slug}`);

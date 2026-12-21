@@ -2,13 +2,13 @@ import { test, expect, type Locator } from "./fixtures";
 import { withConsentDecided } from "./checks";
 
 /**
- * Touch targets on phones: 44x44 CSS px (Accessibility System §9, best
- * practice over WCAG 2.5.8's 24px floor). Measured by hit testing, not by box
- * size: 21px out from a control's centre in each direction, the control is
- * still what a finger lands on. That counts an invisible ::before that grows
- * the tap area, which is how the smaller controls reach it.
+ * Touch targets on phones: 44x44 CSS px (Accessibility System §9). By hit testing, 21px
+ * out from a control's centre each way, so an invisible ::before that grows it counts.
  */
 test.skip(({ isMobile }) => !isMobile, "touch targets are a phone concern");
+
+/** Every probe lands on the control. */
+const REACHED = [true, true, true, true];
 
 async function tapArea(control: Locator) {
   await control.scrollIntoViewIfNeeded();
@@ -37,12 +37,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the menu toggle is a 44px target", async ({ page }) => {
   await page.goto("/");
-  expect(await tapArea(page.getByRole("button", { name: "Open menu" }))).toEqual([
-    true,
-    true,
-    true,
-    true,
-  ]);
+  expect(await tapArea(page.getByRole("button", { name: "Open menu" }))).toEqual(REACHED);
 });
 
 test("each footer social chip is a 44px target that does not overlap its neighbour", async ({
@@ -53,7 +48,7 @@ test("each footer social chip is a 44px target that does not overlap its neighbo
   await expect(chips).toHaveCount(6);
   for (const chip of await chips.all()) {
     const label = await chip.getAttribute("aria-label");
-    expect(await tapArea(chip), label!).toEqual([true, true, true, true]);
+    expect(await tapArea(chip), label!).toEqual(REACHED);
   }
   // Neighbours meet rather than overlap: 44px centre to centre, or more.
   const centres = await chips.evaluateAll((els) =>
@@ -72,12 +67,7 @@ test("each hardware row's name is a 44px target, its whole width", async ({ page
   const names = page.locator("section:has(#hardware) summary");
   expect(await names.count()).toBe(8);
   for (const name of await names.all()) {
-    expect(await tapArea(name), (await name.textContent()) ?? "row").toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(await tapArea(name), (await name.textContent()) ?? "row").toEqual(REACHED);
   }
 });
 

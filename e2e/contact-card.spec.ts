@@ -8,13 +8,8 @@ import {
   wordsOnPicture,
 } from "./checks";
 
-/**
- * The contact card in place of the short enquiry form (Shivanshu, 2026-12-21,
- * his Figma 5221:550), on the homepage, /about and every solution page. Held
- * here is what only a browser shows: its measurements, that its ground paints
- * and turns over in Arabic, and its words' contrast on it, which axe cannot
- * measure through a picture.
- */
+// The contact card in place of the short form (Shivanshu, 2026-12-21, Figma 5221:550), drawn: its
+// ground paints and mirrors in Arabic, and its words hold contrast on it, which axe cannot measure.
 
 const PAGES = ["/", "/about", "/solutions/cameras"];
 const card = (page: Page) => page.locator('section[aria-labelledby="contact-card"]');

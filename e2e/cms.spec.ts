@@ -1,12 +1,8 @@
 import { test, expect } from "./fixtures";
 
-/**
- * The site's content comes from Sanity (the ci dataset, here), and a visitor
- * must never know it: no request from the browser to any Sanity host, every
- * picture through our own image optimiser, the publish webhook closed to
- * anyone without the secret, and the draft preview's looser policy only for a
- * request that carries the draft cookie.
- */
+// Content comes from Sanity (the ci dataset here), and a visitor must never know it: no browser
+// request to a Sanity host, the webhook closed without the secret, and the draft preview's looser
+// policy only with the draft cookie.
 
 const PAGES = [
   "/",

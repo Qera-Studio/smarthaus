@@ -2,16 +2,10 @@ import { contrast, expectHydrated, withConsentDecided, withoutScrollTimelines } 
 import { expect, test, type Page } from "./fixtures";
 
 /**
- * The floating bar over dark ground (checklist 71, Shivanshu, 2026-12-19). Its
- * dark ink read at 1.4 to 2.3:1 over a dark section, so the part of the bar
- * that lies over one is drawn again in light ink on dark glass, cut along the
- * section's own edge (Nav/ground.ts, Nav.module.scss "Over dark ground"). On a
- * phone or a touch screen the whole bar turns instead, in one layer.
- *
- * axe sees none of it: the ground is a picture, a blur and a clip. So this
- * reads the pixels. At each stop every word in the bar is hidden and what is
- * painted behind it measured, against whichever ink shows at that very pixel:
- * the light copy's where the cut shows it, the real words' everywhere else.
+ * The floating bar over dark ground (checklist 71, Shivanshu, 2026-12-19): over a dark
+ * section it is drawn again in light ink, cut along the section's edge (Nav/ground.ts);
+ * on a touch screen the whole bar turns. axe sees none of it, so this reads the pixels
+ * under every word against whichever ink shows at that very pixel.
  */
 
 const bar = (page: Page) => page.locator("[data-site-nav]");
@@ -28,11 +22,9 @@ async function scrollTo(page: Page, y: number) {
   // frame or two after the scroll.
   if (y > 100) await expect(bar(page)).toHaveAttribute("data-stuck", /.*/);
   else await expect(bar(page)).not.toHaveAttribute("data-stuck", /.*/);
-  // On a phone the whole bar turns, and stays dark for a moment after the dark
-  // has gone (LIGHT_HOLD_MS), so what it says is read once it has settled. It
-  // says nothing for its first moment on a page, so an unset ground is no answer.
-  // The frames are the observer's and React's, however slow the machine: on
-  // GitHub's the bar turned between the reading of its ink and of its glass.
+  // On a phone the bar holds dark a moment after the dark (LIGHT_HOLD_MS) and says
+  // nothing at first, so it is read once settled, in frames however slow the machine:
+  // on GitHub's it turned between the reading of its ink and of its glass.
   await page.evaluate(async () => {
     const bar = document.querySelector<HTMLElement>("[data-site-nav]")!;
     const copy = getComputedStyle(document.querySelector("[data-nav-inverse]")!);
@@ -64,10 +56,8 @@ async function scrollTo(page: Page, y: number) {
 }
 
 /**
- * The lowest contrast anywhere under the bar's words, and how many pixels of
- * each ink were read. Two pictures of the bar: one with its words hidden, and
- * one with their boxes painted, green for dark ink and magenta for light, so
- * the cut decides which is which, pixel by pixel.
+ * The lowest contrast under the bar's words, and the pixels of each ink read: one
+ * picture with the words hidden, one with their boxes green (dark) and magenta (light).
  */
 async function read(page: Page) {
   const box = (await bar(page).boundingBox())!;
@@ -146,22 +136,15 @@ async function read(page: Page) {
   return { ...worst, ...found.pixels };
 }
 
-/**
- * Text wants 4.5:1. Below lg the bar holds no words but its button's, which
- * stand on the button's own ground, so what is read there is the logo and the
- * menu icon, and a drawing wants 3:1 (WCAG 1.4.11).
- */
+/** Text wants 4.5:1; below lg only the logo and the menu icon are read: 3:1 (1.4.11). */
 const floor = (isMobile: boolean) => (isMobile ? 3 : 4.5);
 
 async function open(page: Page, path: string) {
   await withConsentDecided(page);
   await page.goto(path);
   await expectHydrated(page);
-  // Playwright's WebKit leaves the blur out of a screenshot, so the page's
-  // words and small icons stood sharp under the glass, where Safari melts them
-  // into it. Both Chromium devices read them blurred. The words a stylesheet
-  // draws as well: the homepage's figures roll in an ::after of its own colour,
-  // under the bar at 812px, and a slow runner read them there at 2.6:1.
+  // Playwright's WebKit leaves the blur out of a screenshot, so the page's words stood
+  // sharp under the glass (the figures' ::after read 2.6:1 at 812px); Safari melts them.
   if (page.context().browser()?.browserType().name() === "webkit") {
     await page.addStyleTag({
       content: `main *, main *::before, main *::after { color: transparent !important; }
@@ -211,10 +194,8 @@ for (const path of [
     expect(seen.light, "the light copy never showed").toBeGreaterThan(0);
   });
 
-// The contact card's ground is a mid-brown, darkest in the middle of the screen,
-// where the bar is. Its title, blurred there under the glass, brought the dark
-// ink to 3.9:1 on Arabic pages, over 40px of scroll the stops above can step
-// over. So the title's own way under the bar is read closely.
+// The contact card's title, blurred under the glass, brought the dark ink to 3.9:1 on
+// Arabic pages over 40px the stops above can step over: read closely here.
 for (const path of [
   "/about",
   "/solutions/smart-lock",
@@ -245,14 +226,9 @@ for (const path of [
     }
   });
 
-// At rest from lg the bar has no glass of its own. On a solution page it lies
-// half on the picture, where the light copy shows on the picture's own shade,
-// and half past its edge. Every solution, and in Arabic, where the picture and
-// the row change sides. In dark ink alone it read at 1.0 to 3.8:1.
-//
-// A page can be opened with any of its three pictures, and keeps it: the
-// menu's, its hero strip card's and its hardware row's (Shivanshu, 2026-12-21).
-// So all 24 are measured, the homepage's two put in the page's own frame.
+// At rest from lg the bar lies half on a solution's picture, half past it; in dark ink
+// alone it read 1.0 to 3.8:1. A page keeps whichever of its three pictures opened it
+// (Shivanshu, 2026-12-21), so all 24 are measured in both languages.
 for (const path of [
   ...["cameras", "lighting", "audio", "ac", "garage", "smart-lock", "wall-controller", "curtains"],
 ].flatMap((slug) => [`/solutions/${slug}`, `/ar/solutions/${slug}`]))
@@ -345,10 +321,8 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
   await expect(bar(page)).toHaveAttribute("data-ground", "light");
 });
 
-// On an iPhone the light copy came off the bar in a fast scroll, and both bars
-// showed at once until it stopped (Shivanshu, 2026-12-21, checklist 232). The
-// phone scrolls ahead of the page's drawing, which no emulator does, so this
-// holds what makes it impossible: one bar is drawn there, at every frame.
+// On an iPhone both bars showed at once in a fast scroll (checklist 232, 2026-12-21),
+// which no emulator repeats, so this holds what makes it impossible: one bar per frame.
 test("a phone's bar is one layer through a fast scroll, and turns whole", async ({
   page,
   isMobile,

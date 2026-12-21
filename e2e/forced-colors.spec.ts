@@ -1,18 +1,10 @@
 import { contrast } from "./checks";
 import { test, expect, type Locator } from "./fixtures";
 
-/**
- * Forced colours @forced-colors: the OS replaces every author colour (Windows
- * High Contrast and its successors). Anything that shows state or shape by
- * background colour alone disappears. Launch-gate Security item and
- * Accessibility §4. Runs only in the forced-colors project.
- */
+// Forced colours replace every author colour, so state or shape shown by background alone
+// disappears (Accessibility §4). Runs only in the forced-colors project.
 
-/**
- * The colour channels without alpha. Forced colours keeps an author's alpha,
- * so white at 45% and solid white are different strings and the same thing
- * to the eye on a white canvas: that is exactly how the knob used to vanish.
- */
+// Without alpha, which forced colours keeps: white at 45% on white is how the knob used to vanish.
 const rgb = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).join(",");
 
 const style = (locator: Locator, property: string, pseudo?: string) =>
@@ -104,10 +96,8 @@ test.describe("forced colours @forced-colors", () => {
   });
 
   test("the shrunk bar is outlined at the capsule, not across the page", async ({ page }) => {
-    // A transparent border is drawn under forced colours, and the bar's box
-    // keeps its full width while the capsule shrinks inside it (Nav.module.scss,
-    // "The shrink, without layout"). So the box carries no border here, and
-    // the frame's two halves, which slide in with the capsule, are the outline.
+    // A transparent border is drawn here, and the bar's box keeps its width as the capsule shrinks
+    // (Nav.module.scss), so the frame's two sliding halves are the outline.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/about");
     await page.evaluate(() => window.scrollTo(0, 400));

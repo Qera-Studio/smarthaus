@@ -4,13 +4,9 @@ import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../sanity/seed/solutions";
 
 /**
- * "Works with", under every solution page's hero (Shivanshu, 2026-11-16),
- * drawn. The geometry is CSS, so where things land can only be checked in a
- * real engine: the middle square at the left edge, only the pairs as tabs in
- * a column beside it, each wire square-cornered with one turn at most, the
- * whole symmetrical about the middle, the link at each card's bottom left,
- * nothing wider than a 360px screen. Then what a keyboard and the pause
- * button do, and what reduced motion leaves out.
+ * "Works with", under every solution page's hero (Shivanshu, 2026-11-16). Its geometry
+ * is CSS, so where things land is checked in a real engine; then the keyboard, the
+ * pause button and reduced motion.
  */
 
 const SECTION = 'section[aria-labelledby="works-with"]';
@@ -25,15 +21,8 @@ const LINEN = "rgb(240, 233, 221)"; // brown-100
 async function drawing(page: Page) {
   return section(page).evaluate((el) => {
     const box = (n: Element) => {
-      const r = n.getBoundingClientRect();
-      return {
-        left: r.left,
-        right: r.right,
-        top: r.top,
-        bottom: r.bottom,
-        w: r.width,
-        h: r.height,
-      };
+      const { left, right, top, bottom, width: w, height: h } = n.getBoundingClientRect();
+      return { left, right, top, bottom, w, h };
     };
     // The middle is a label: the first icon's box.
     const centre = el.querySelector("[data-icon]")!.parentElement!;

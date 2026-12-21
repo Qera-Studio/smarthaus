@@ -3,17 +3,10 @@ import { NAV_OVER_HERO, expectHydrated, withConsentDecided } from "./checks";
 import { NAV_LINKS } from "../src/lib/nav-links";
 
 /**
- * From lg the nav at rest lies on the homepage's dark hero, in light ink. axe
- * cannot judge it: the hero's glass is drawn at a negative stacking level
- * beneath the page, and axe does not look under the page, so it measures the
- * ink against the page's light ground and fails it at 1.1:1 (the Arabic About
- * link, 2026-12-05), or skips the link altogether (the English links roll one
- * letter to a span, too short for it; one-word Arabic links read to it as an
- * icon's ligature). So expectAccessible leaves these links' contrast to this
- * spec, which measures what is painted under each one, in both languages. Over
- * everything else, at rest and stuck, e2e/nav-dark-ground.spec.ts measures it.
+ * From lg the nav at rest lies on the homepage's dark hero, in light ink. axe cannot
+ * judge it: the glass is drawn beneath the page, so axe failed the Arabic About link at
+ * 1.1:1 (2026-12-05) or skipped the links. This measures what is painted under each.
  */
-
 test.skip(({ isMobile }) => Boolean(isMobile), "the nav lies on the hero only from lg");
 
 const linear = (v: number) => {

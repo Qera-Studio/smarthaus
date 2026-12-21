@@ -2,17 +2,10 @@ import { test, expect, type Page } from "./fixtures";
 import { bannerHere, expectHydrated, withConsentDecided } from "./checks";
 
 /**
- * Focus is never hidden behind a fixed or sticky bar (WCAG 2.4.11 Focus Not
- * Obscured, Accessibility System §5). Walk a page with Tab and with Shift+Tab
- * and, at every stop, hit-test the focused element: at its centre and four
- * inset points, is it the thing on top? 2.4.11 (AA) fails only when none of
- * them is: the element is entirely hidden. Partly hidden is 2.4.12 (AAA), not
- * adopted, and not asserted.
- *
- * Both ways, because each finds its own faults: forwards a control comes in at
- * the screen's foot, backwards at its head, under whatever is stuck there. The
- * comparison table's heading row hid controls on an ordinary desktop, and only
- * backwards (checklist 189).
+ * Focus is never wholly hidden behind a fixed or sticky bar (WCAG 2.4.11, AA): every Tab stop is
+ * hit-tested at its centre and four inset points. Partly hidden is 2.4.12 (AAA), not adopted.
+ * Both ways: a control comes in at the foot going forwards and at the head going back, where the
+ * comparison table's heading row hid controls on an ordinary desktop (checklist 189).
  */
 
 async function focusReport(page: Page) {
@@ -65,13 +58,9 @@ async function walk(page: Page, key: "Tab" | "Shift+Tab") {
 }
 
 /**
- * Chromium only. Playwright's WebKit, in phone emulation, does not reliably
- * scroll a Tab-focused element into view at all (measured 2026-09-27: the
- * message field left at y=700 in a 681px viewport, with no banner and no bar
- * in the way), so a failure there cannot be told apart from the emulator.
- * Whether real Safari with a keyboard behaves is a manual check: done on real
- * devices before launch (Shivanshu, 2026-11-20), and again in 2.1.0's
- * responsiveness sweep (docs/updates/2.1.0.md).
+ * Chromium only: WebKit's phone emulation does not reliably scroll Tab focus into view (2026-09-27,
+ * a field left at y=700 in a 681px viewport). Real Safari was checked by hand on devices
+ * (Shivanshu, 2026-11-20, and 2.1.0's sweep).
  */
 test.skip(
   ({ browserName }) => browserName === "webkit",
@@ -90,10 +79,8 @@ for (const route of ["/privacy", "/contact", "/faq", "/", "/packages", "/ar/pack
       expect(checked, `${key} stops checked`).toBeGreaterThan(30);
     });
 
-// The comparison table's heading row sticks to the screen's head, over the
-// controls of the rows below it. Backwards from the footer, the way a control
-// comes in under it: on a desktop and a phone with nothing else in the way, and
-// on a short screen, where the row does not stick at all.
+// The comparison table's sticky heading row covers the controls below it. Walked backwards from
+// the footer, as a control comes in under it; on a short screen the row does not stick at all.
 test.describe("the comparison table's heading row", () => {
   test.skip(({ isMobile }) => isMobile, "sets its own screens, once");
 
@@ -150,11 +137,9 @@ test.describe("the comparison table's heading row", () => {
   });
 });
 
-// With the cookie banner up a short screen has nothing left to scroll a control
-// into: the banner took all but a strip of it, and pushed back-to-top and the
-// chat off its head, still focusable (checklist 190). So there it stands aside
-// while the keyboard is in the page. 320 by 256 is a desktop at 400% zoom, 640
-// by 360 at 200%, 844 by 331 a phone on its side with its browser's bar.
+// With the banner up, a short screen had no room left to scroll a control into (checklist 190), so
+// the banner stands aside while the keyboard is in the page. 320x256 is a desktop at 400% zoom,
+// 640x360 at 200%, 844x331 a phone on its side.
 test.describe("with the cookie banner up on a short screen", () => {
   test.skip(({ isMobile }) => isMobile, "sets its own screens, once");
 

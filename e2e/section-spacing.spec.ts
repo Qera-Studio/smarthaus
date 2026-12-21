@@ -1,29 +1,18 @@
 import { test, expect, type Page } from "./fixtures";
 
 /**
- * Every homepage section after the hero sits 96px clear of its neighbours,
- * above and below, at every width (2026-10-04, at Shivanshu's call: the
- * process stack was touching the carousel).
- *
- * A section whose top is a rule has its 96px above as a margin outside the
- * rule, and its padding above is the gap under the rule.
+ * Every homepage section after the hero sits 96px clear of its neighbours at every width
+ * (Shivanshu, 2026-10-04). A ruled section's 96px above is a margin outside the rule.
  */
-
-// Two framed blocks on their own grounds are the exceptions, their padding the
-// frame's own: the standards section, 64px clear of its neighbours by margin
-// (Shivanshu, 2026-11-16), and the contact card (2026-12-21), clear by the
-// pricing's own 96px above and its margin below. Both are held to that below,
-// and one missing from the page fails.
+// The exceptions: two framed blocks, the standards section 64px clear by margin
+// (Shivanshu, 2026-11-16) and the contact card (2026-12-21) by its margin below.
 const FRAMED = "connectivity";
 const CARD = "contact-card";
 
-// The articles close the page under the contact card (2026-12-04), as at a
-// solution page's foot: the card's own 96px below is the gap between them,
-// so they pad nothing above, then 96px below, before the footer.
+// The articles close the page under the contact card (2026-12-04), its 96px between.
 const ARTICLES = "related-articles";
 
-// The six cards (2026-12-21) have nothing of their own below lg, between their
-// neighbours' 96px, and add 64 from lg: 160px as drawn, the most on the page.
+// The six cards (2026-12-21) add 64px from lg: 160px as drawn, 96 below lg.
 const CARDS = "bento";
 
 const measure = (page: Page) =>

@@ -3,14 +3,9 @@ import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * The Solutions menu (Figma 4678:50257, built 2026-10-28).
- *
- * From lg it is a panel under the bar, exactly the scrolled capsule's width
- * and place, so a menu open while the bar shrinks never changes size: under
- * the tall bar it floats 8px below with its own frame, and once the bar has
- * shrunk the two join into one box. Below lg a tap on Solutions slides the
- * links out and the eight solutions in, with Back to return; a swipe on the
- * picture moves through them.
+ * The Solutions menu (Figma 4678:50257, built 2026-10-28). From lg a panel the
+ * scrolled capsule's width and place, so it never changes size as the bar shrinks;
+ * below lg the solutions slide in for the links, with Back, and swipe on the picture.
  */
 
 const header = (page: Page) => page.locator("header");
@@ -20,6 +15,12 @@ const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 const panelLinks = (page: Page) => panel(page).locator("ul a");
 const activeIndex = (links: ReturnType<typeof panelLinks>) =>
   links.evaluateAll((all) => all.findIndex((a) => a.hasAttribute("data-shown")));
+
+async function openHome(page: Page, path = "/") {
+  await withConsentDecided(page);
+  await page.goto(path);
+  await expectHydrated(page);
+}
 
 /** The panel fully open: its last item has finished arriving. */
 async function expectOpen(page: Page) {
@@ -38,10 +39,8 @@ async function box(page: Page, selector: string) {
 }
 
 /**
- * The bar as drawn from lg: from its frame's start half to its end half. The
- * header's own box keeps its rest width while the capsule shrinks inside it
- * (Nav.module.scss, "The shrink, without layout"), so the capsule is what the
- * halves draw, not the header's box.
+ * The bar as drawn from lg, its frame's start half to its end half: the header's box
+ * keeps its rest width as the capsule shrinks (Nav.module.scss, "The shrink, without layout").
  */
 async function drawnBar(page: Page) {
   return header(page).evaluate((el) => {
@@ -56,9 +55,7 @@ test.describe("from lg", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test.beforeEach(async ({ page }) => {
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openHome(page);
   });
 
   /**
@@ -238,12 +235,10 @@ test.describe("from lg", () => {
     expect(Math.abs(after.width - before.width)).toBeLessThan(1);
     expect(Math.abs(after.x - before.x)).toBeLessThan(1);
     await expect(header(page)).toHaveAttribute("data-menu", /^(hover|focus)$/);
-    // No frame between the two: both edges are transparent. The bar's frame
-    // is its two halves.
+    // No frame between the two, and no shadow across the seam: the bar's would show
+    // through the panel's glass as a band. The bar's frame is its two halves.
     for (const half of await header(page).locator("[data-nav-frame]").all()) {
       await expect(half).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
-      // And no shadow across the seam: the bar's own would show through the
-      // panel's glass as a band.
       await expect(half).toHaveCSS("box-shadow", "none");
     }
     await expect(panel(page)).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
@@ -389,9 +384,7 @@ test.describe("from lg on a touch screen", () => {
   test.use({ viewport: { width: 1440, height: 900 }, hasTouch: true });
 
   test("a tap opens it, and a second tap leaves it open on the same page", async ({ page }) => {
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openHome(page);
     await trigger(page).tap();
     await expectOpen(page);
     await trigger(page).tap();
@@ -444,9 +437,7 @@ test.describe("below lg", () => {
   }
 
   test.beforeEach(async ({ page }) => {
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openHome(page);
   });
 
   test("tapping Solutions shows the eight in place of the links, without leaving", async ({
@@ -513,10 +504,8 @@ test.describe("below lg", () => {
   test("a list left at its foot opens next time at its start", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await openSolutions(page);
-    // The hand goes to Close before the list moves. On CI's Linux WebKit a
-    // tap leaves the emulated mouse where it landed, and the scroll below
-    // slid Smart lock under it, which a mouse rightly picks (PR #105,
-    // 2026-12-21); an iPhone has no mouse to rest there.
+    // The hand goes to Close first: on CI's Linux WebKit a tap leaves the emulated
+    // mouse where it landed, and the scroll slid Smart lock under it (PR #105, 2026-12-21).
     const close = page.getByRole("button", { name: "Close menu" });
     await close.hover();
     await sub(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
@@ -539,19 +528,15 @@ test.describe("below lg", () => {
     await openSolutions(page);
     const pic = (await picture(page).boundingBox())!;
     const y = pic.y + pic.height / 2;
+    const touch = (clientX: number) => ({
+      pointerType: "touch",
+      clientX,
+      clientY: y,
+      isPrimary: true,
+    });
     const swipe = async (from: number, to: number) => {
-      await picture(page).dispatchEvent("pointerdown", {
-        pointerType: "touch",
-        clientX: from,
-        clientY: y,
-        isPrimary: true,
-      });
-      await picture(page).dispatchEvent("pointerup", {
-        pointerType: "touch",
-        clientX: to,
-        clientY: y,
-        isPrimary: true,
-      });
+      await picture(page).dispatchEvent("pointerdown", touch(from));
+      await picture(page).dispatchEvent("pointerup", touch(to));
     };
     await swipe(pic.x + pic.width - 20, pic.x + 20);
     expect(await activeIndex(subLinks(page))).toBe(1);
@@ -590,9 +575,7 @@ test.describe("the solutions at 200% zoom @zoom", () => {
   /** The solutions, once the menu has stopped growing: they fade in last. */
   const openAt = async (page: Page, height: number) => {
     await page.setViewportSize({ width: 720, height });
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openHome(page);
     await page.getByRole("button", { name: "Open menu" }).click();
     await trigger(page).click();
     await expect(header(page)).toHaveAttribute("data-sub", "true");
@@ -628,12 +611,8 @@ test.describe("the solutions at 200% zoom @zoom", () => {
   });
 });
 
-/**
- * A 1280 by 1024 screen at 400% zoom is a page 320 by 256, where WCAG 1.4.10
- * asks that nothing is lost. Until 2026-12-20 the menu kept 14rem of it for
- * itself: the solutions had 32px, and the links' top was off the screen (row
- * 179).
- */
+// A 1280 by 1024 screen at 400% zoom is a page 320 by 256 (WCAG 1.4.10). Until 2026-12-20
+// the menu kept 14rem of it: the solutions had 32px, the links' top off screen (row 179).
 test.describe("the menu at 400% zoom @zoom", () => {
   test.use({ viewport: { width: 320, height: 256 }, hasTouch: true });
 
@@ -656,11 +635,9 @@ test.describe("the menu at 400% zoom @zoom", () => {
     });
 
   /**
-   * A finger drawn up (down, if negative) over the open menu, at most 120px,
-   * inside the list. CDP's touch events, the way Playwright's own tap goes:
-   * Input.synthesizeScrollGesture moved nothing on CI's Linux Chromium (PR
-   * #105, 2026-12-21). Each event's time is set, and the finger rests 100ms
-   * before it lifts, so nothing is thrown on past it however busy the runner.
+   * A finger drawn up (down, if negative), at most 120px, by CDP's touch events:
+   * Input.synthesizeScrollGesture moved nothing on CI's Linux Chromium (PR #105,
+   * 2026-12-21). Timed events and a 100ms rest before the lift, so nothing is flung.
    */
   async function drag(page: Page, by: number) {
     const cdp = await page.context().newCDPSession(page);
@@ -685,9 +662,7 @@ test.describe("the menu at 400% zoom @zoom", () => {
 
     /** The menu on its links, at rest. */
     async function openMenu(page: Page) {
-      await withConsentDecided(page);
-      await page.goto(lang === "ar" ? "/ar" : "/");
-      await expectHydrated(page);
+      await openHome(page, lang === "ar" ? "/ar" : "/");
       await page.getByRole("button", { name: t.nav.openMenu }).tap();
       await expect(header(page).locator("nav ul > li").last()).toHaveCSS("opacity", "1");
     }

@@ -1,14 +1,9 @@
 import { test, expect } from "./fixtures";
 
 /**
- * The Sanity Studio at /studio (src/app/studio/[[...tool]]/page.tsx). Editors
- * only, so this checks what keeps it apart from the site: its own CSP, no
- * site chrome, no third-party script, and no way into a search index.
- *
- * Nothing here waits on Sanity's API. The Studio talks to it from the browser,
- * and a test that needs it up would fail on Sanity's outages, not on ours.
+ * The Sanity Studio at /studio: its own CSP, no site chrome, no third-party script and
+ * no way into search. Nothing waits on Sanity's API, so its outages fail nothing here.
  */
-
 const directives = (policy: string) =>
   Object.fromEntries(
     policy
@@ -86,9 +81,7 @@ test.describe("the Studio's CSP", () => {
 });
 
 test.describe("the Studio page", () => {
-  // Sanity's Studio asks its own font host for Inter, which refuses this
-  // origin's preflight, and the Studio falls back to a system face. Editors
-  // only, and Sanity's to change (2.1.0, section 9).
+  // Sanity's font host refuses this origin's preflight for Inter; Sanity's to change.
   test.use({ consoleAllow: [/design-system-static\.sanity\.io\/\S+\.woff2/] });
   test("stands alone: only main is drawn, no nav, footer, bar or banner", async ({ page }) => {
     await page.goto("/studio");

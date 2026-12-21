@@ -1,17 +1,12 @@
 import { test, expect } from "./fixtures";
 
 /**
- * What the built HTML tells crawlers and social cards, per route. The unit
- * suite checks the helper; this checks what Next actually emits, since its
- * shallow metadata merge is where og:url "/" leaked onto every page before.
- *
- * Desktop Chrome only: the head is the same markup on every device.
+ * What the built HTML tells crawlers and social cards, per route: what Next emits, since
+ * its shallow metadata merge once leaked og:url "/" onto every page.
  */
 const SITE = "https://smarthaus.ae";
-// An article's own head (one og:image, its picture) is in e2e/blog.spec.ts. A
-// solution page has one too, its menu picture, since that stopped being stock
-// (2026-12-13), and so have About and Contact (2026-12-19); every other page
-// has the site's two cards.
+// Pages with a card of their own (an article's is e2e/blog.spec.ts'): the solution
+// pages (2026-12-13), About and Contact (2026-12-19). Every other has the site's two.
 const OWN_CARD: Record<string, RegExp> = {
   "/about": /-2560x1440\.jpg\?w=1200&h=630&fit=crop&auto=format$/,
   "/contact":
@@ -117,8 +112,7 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
       expect(services[0]!.name).toBe((await page.locator("h1").textContent())?.trim());
       expect(services[0]!.provider).toEqual({ "@id": `${SITE}/#organization` });
     } else if (route === "/visit") {
-      // The visit is the service, named in the page's words rather than its
-      // heading, which is an invitation ("Let us visit you").
+      // Named in the page's words: its heading is an invitation ("Let us visit you").
       expect(services).toHaveLength(1);
       await expect(page.locator("main")).toContainText(services[0]!.name!, { ignoreCase: true });
       expect(services[0]!.provider).toEqual({ "@id": `${SITE}/#organization` });

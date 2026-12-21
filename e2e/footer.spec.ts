@@ -1,28 +1,11 @@
 import { test, expect, type Locator } from "./fixtures";
 import { expectNoHorizontalOverflow, withConsentDecided } from "./checks";
 
-/**
- * The footer's two load-bearing behaviours, both of which are invisible to a
- * DOM assertion and easy to break silently:
- *
- *   1. Only the gap flexes. The top and bottom halves keep their natural
- *      height at any viewport, and the spacer between them absorbs the slack.
- *   2. The ground bleeds past the 1440px body cap to both viewport edges,
- *      without creating horizontal overflow.
- */
+// The footer's two load-bearing behaviours, invisible to a DOM assertion: only the gap between its
+// halves flexes, and its ground bleeds past the 1440px cap to both edges without overflow.
 
-/**
- * These are viewport-geometry tests: they drive the window to specific sizes
- * and assert the resulting layout. On a mobile device profile that is not
- * meaningful — Playwright's mobile contexts carry their own isMobile and
- * deviceScaleFactor, so a setViewportSize to 1800px does not produce an
- * 1800px layout viewport (it measured 1784px), and the emulated device is
- * being asked to behave like a desktop window it will never be. The
- * behaviours under test are not device-specific, so they run once.
- *
- * The mobile profiles still cover the footer through smoke.spec.ts, and
- * through the mobile-specific case below, which sets its own phone viewport.
- */
+// Viewport geometry, once: a mobile profile set to 1800px measured a 1784px layout viewport. The
+// phones cover the footer through smoke.spec.ts and the phone case below.
 test.skip(
   ({ isMobile }) => Boolean(isMobile),
   "viewport-geometry assertions; runs on the desktop project only",
@@ -80,25 +63,14 @@ test("the ground bleeds past the content cap without horizontal overflow", async
 
   await expectNoHorizontalOverflow(page);
 
-  // The footer box itself stops at the 1440px cap — that is expected. What
-  // must be true is that its painted ground still reaches both edges.
-  //
-  // Scrolled into view first, and the box read AFTER the scroll. The clip below
-  // is viewport-relative while boundingBox is viewport-relative too, so the two
-  // only agree once the footer is actually on screen. Before the homepage had
-  // content, it always was; the moment the page grew past one viewport the
-  // midpoint landed outside the capture and the screenshot threw "clipped area
-  // is empty" rather than failing an assertion.
+  // The box stops at the 1440px cap; its painted ground must reach both edges. Read AFTER scrolling
+  // it into view: off screen the clip threw "clipped area is empty" instead of failing.
   await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
   const footer = (await page.getByRole("contentinfo").boundingBox())!;
   expect(Math.round(footer.width)).toBe(1440);
 
-  // Compare the rendered pixels — a 1x1 capture at each viewport edge and one
-  // inside the footer, all of which must be byte-identical because all three
-  // are flat brown-950.
-  // Clamped to the viewport at both ends: the midpoint is the ideal sample, but
-  // a footer taller than the viewport would put it past the bottom edge and the
-  // capture would throw again.
+  // 1x1 captures at each edge and inside, byte-identical as all are flat brown-950. Clamped to the
+  // viewport: a footer taller than it would put the midpoint past the bottom edge.
   const y = Math.round(Math.min(Math.max(footer.y + footer.height / 2, 1), 898));
   const px = (x: number) => page.screenshot({ clip: { x, y, width: 1, height: 1 } });
   const [left, right, inside] = await Promise.all([px(1), px(1798), px(900)]);
@@ -106,11 +78,8 @@ test("the ground bleeds past the content cap without horizontal overflow", async
   expect(left.equals(inside)).toBe(true);
   expect(right.equals(inside)).toBe(true);
 
-  // And the ground is the FOOTER for hit testing, not just paint. It used to
-  // be a box-shadow, which paints but is not hit-testable, so the pointer in
-  // the gutter was over <html> and kept the dark cursor dot on the dark
-  // ground. The bleed is a pseudo-element now, so a hit test at the edge
-  // resolves to the footer and inherits its light dot.
+  // And the FOOTER for hit testing: as a box-shadow the gutter hit <html>, and the dark cursor dot
+  // stayed on the dark ground.
   const edge = await page.evaluate((y) => {
     const el = document.elementFromPoint(1, y);
     const footer = el?.closest("footer");
@@ -120,13 +89,7 @@ test("the ground bleeds past the content cap without horizontal overflow", async
   expect(edge.cursor).toContain("F8F5F0");
 });
 
-/**
- * Ask your AI (Shivanshu, 2026-12-12): from lg it starts where the link
- * columns start, its foot level with the contact block's, so its heading
- * shares the Pages heading's start edge and its marks sit level with the
- * social chips (its top level with the contact heading's before that, the
- * same day). Start, not left: the right edge on an Arabic page.
- */
+// Ask your AI (Shivanshu, 2026-12-12). Start, not left: the right edge on an Arabic page.
 const HEADINGS = {
   "/about": { pages: "Pages", contact: "Talk to us", ask: "Ask your AI about Smarthaus" },
   "/ar/about": { pages: "الصفحات", contact: "تحدّث إلينا", ask: "اسأل مساعدك الذكي عن Smarthaus" },
@@ -260,9 +223,8 @@ test("an Ask your AI square fills with the ink under the pointer and under keybo
 });
 
 test("the Ask your AI marks are drawn the social icons' size", async ({ page }) => {
-  // Shivanshu, 2026-12-12: the same size as the social links' icons. Both draw
-  // on 20 in 24 of a 16px box, so 13.3px across their longer side: a drawn
-  // icon's own box, not its 16px frame, WhatsApp's glyph among them.
+  // Shivanshu, 2026-12-12: the social icons' size. Both draw on 20 in 24 of a 16px box, 13.3px
+  // across their longer side, measured on the drawn icon, not its frame.
   await page.goto("/about");
   const footer = page.getByRole("contentinfo");
   const longest = (paths: Locator) =>

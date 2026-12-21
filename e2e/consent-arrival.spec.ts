@@ -7,25 +7,16 @@ import {
 import { bannerHere, expectAccessible, expectHydrated } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
-/**
- * The cookie banner's arrival (Shivanshu, 2026-12-20: "after 2-3s of landing on
- * the website"). It is laid out from the first paint, unseen and inert, then
- * fades in. What is held here is what a late banner can get wrong: it must not
- * become the page's largest paint, sit over whatever the keyboard is on, or
- * take a press or a key meant for the page under it.
- *
- * ConsentShell.arrival.test.tsx has the timers; this has the browser.
- */
+// The banner's late arrival (Shivanshu, 2026-12-20: "after 2-3s of landing"): it must not become
+// the largest paint, cover the keyboard's focus, or take a press or key meant for the page.
+// ConsentShell.arrival.test.tsx has the timers.
 
 const banner = (page: Page) => page.locator("[data-consent-banner]");
 const choice = async (page: Page) =>
   (await page.context().cookies()).find(({ name }) => name === CONSENT_COOKIE);
 
-/**
- * The banner's own two timers, kept back so that what is asserted of each step
- * is asserted during it, however slow the machine: the first lets it fade in,
- * the second lets it take presses. Every other timer on the page runs.
- */
+// The banner's two timers (fade in, then take presses) held back, so each step is asserted during
+// it however slow the machine. Every other timer runs.
 async function holdBack(page: Page) {
   await page.addInitScript(
     (own) => {
@@ -82,9 +73,8 @@ test("comes in on its own, no sooner than the delay after the page is live", asy
   expect(at["inert"]! - at["data-waiting"]!).toBeGreaterThan(BANNER_GUARD_MS);
 });
 
-// Chromium's measure, which is Google's. Safari's counts an element from the
-// paint that shows it, so there the banner is a first visit's largest on
-// /contact, whose own words are few. Nothing loads in that time.
+// Chromium's measure, Google's: Safari's counts from the paint that shows the banner, the largest
+// on /contact, whose own words are few.
 test("is never the page's largest paint", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Safari counts a late arrival as a paint of its own");
   await page.goto("/contact");

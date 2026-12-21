@@ -11,13 +11,8 @@ import {
   wordsOnPicture,
 } from "./checks";
 
-/**
- * /about: its opening, the approach, the mission and the vision on their
- * photograph, then the values. What only a browser shows: that the photograph
- * moves with the scroll (and does not under reduced motion), that the two
- * statements sit at its foot with a rule between them, and that the values open
- * one at a time by click, keyboard and, on a mouse, hover.
- */
+// /about where only a browser shows it: the photographs' drift, the statements on their photograph,
+// and the values opening one at a time by click, keyboard and hover.
 
 const region = (page: Page, name: string) => page.getByRole("region", { name });
 const rows = (page: Page) => region(page, "Values").locator("details");
@@ -46,9 +41,8 @@ test("sets out every section in order, ending on the FAQ", async ({ page }) => {
   );
 });
 
-// The layer's vertical offset inside its frame, in px, read two frames after
-// any scroll so the scroll-driven style has caught up: read straight after a
-// jump it was sometimes the old position (iPhone 17 on CI, 2026-10-07).
+// The layer's offset in its frame, two frames after a scroll: read at once it was sometimes the
+// old position (iPhone 17 on CI, 2026-10-07).
 const shift = async (page: Page, which: "mission" | "opening") => {
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
@@ -122,8 +116,7 @@ for (const [size, which] of [
   }) => {
     test.skip(isMobile && size !== null, "a phone has its own width");
     if (size) await page.setViewportSize(size);
-    // Its whole pass, from its head at the screen's foot to its foot at the
-    // screen's head: the layer overhangs its frame at every step of it.
+    // Its whole pass across the screen: the layer overhangs its frame at every step.
     for (let step = 0; step <= 10; step += 1) {
       const layers = page.locator(`[data-parallax="${which}"]`);
       const covered = await layers.evaluateAll(async (all, part) => {
@@ -150,10 +143,8 @@ for (const [size, which] of [
 test.describe("mission and vision", () => {
   const dark = (page: Page) => page.locator("[data-about-dark]");
 
-  // Edge to edge up to 1440px and no wider: past that the photograph stands in
-  // the middle, the page's own ground on both sides (Shivanshu, 2026-12-21, in
-  // place of the whole screen at every width). At 1470 the page's gutter is
-  // part of the way from its 24px to nothing.
+  // Past 1440px it stands centred on the page's ground (Shivanshu, 2026-12-21, in place of the
+  // whole screen). At 1470 the gutter is part of the way from its 24px to nothing.
   for (const path of ["/about", "/ar/about"]) {
     test(`${path}: runs the screen's width up to 1440px, and stands centred past it`, async ({
       page,
@@ -180,9 +171,7 @@ test.describe("mission and vision", () => {
       }
     });
 
-    // contrast.test.ts holds the words over a picture as light as white. This is
-    // the photograph itself, under the letters, from one end of its travel to
-    // the other.
+    // contrast.test.ts holds the words over white; this is the photograph itself, through its travel.
     test(`${path}: every word holds its contrast on the photograph at 1920`, async ({
       page,
       isMobile,
@@ -210,9 +199,8 @@ test.describe("mission and vision", () => {
     });
   }
 
-  // Both float on the photograph, pinned to its foot (Shivanshu, 2026-12-19),
-  // in place of a block of their own under it. The veil is what keeps the words
-  // legible: contrast.test.ts holds them over a picture as light as white.
+  // On the photograph, in place of a block under it (Shivanshu, 2026-12-19); the veil keeps the
+  // words legible (contrast.test.ts).
   test("pins the two to the foot of the photograph, 48px from its edge", async ({ page }) => {
     const { gap, band, photo } = await dark(page).evaluate((el) => {
       const last = [...el.querySelectorAll("p")].at(-1)!.getBoundingClientRect();
@@ -398,10 +386,8 @@ test.describe("approach", () => {
     }
   });
 
-  // Built like the solution pages' feature cards (Shivanshu, 2026-12-21), in
-  // place of the icon, the title and the words read down from the top together
-  // (2026-12-12): the icon in its square at the top start corner, mirrored in
-  // Arabic, and the title and its words pinned to the foot.
+  // Built like the solution pages' feature cards (Shivanshu, 2026-12-21), in place of everything
+  // read down from the top (2026-12-12).
   for (const path of ["/about", "/ar/about"]) {
     test(`${path}: an icon in a square at the head of each card, its words at the foot`, async ({
       page,
@@ -559,12 +545,9 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("still opens values on click, one at a time", async ({ page }) => {
-    // The click is dispatched to the summary rather than driven through the
-    // mouse. What is under test is the browser's own toggle and the `name`
-    // group, which a dispatched click runs exactly as a real one; hit-testing
-    // is the JavaScript-on click test's job. With JavaScript off an idle page
-    // paints no frames, and Playwright's mouse click, which waits on frames to
-    // judge the row still, hung under parallel load (Galaxy S24, 2026-10-07).
+    // Dispatched, which runs the browser's toggle and `name` group as a real click does: with
+    // JavaScript off an idle page paints no frames, and Playwright's mouse click, waiting on
+    // them, hung under parallel load (Galaxy S24, 2026-10-07).
     const summary = (index: number) => rows(page).nth(index).locator("summary");
     await summary(0).dispatchEvent("click");
     await expect(rows(page).nth(0)).toHaveAttribute("open", "");

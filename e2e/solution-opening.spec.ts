@@ -3,14 +3,9 @@ import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * Whichever picture opens a solution's page stays as its picture (Shivanshu,
- * 2026-12-21): a card of the homepage's hero strip, or the open row of its
- * hardware. The card's own photograph grows into the page's in one view
- * transition, and is kept for as long as the visit lasts: through back and
- * forward, and never past another way in, a reload or a new tab, which have
- * the Solutions menu's (e2e/solutions.spec.ts, e2e/page-fade.spec.ts).
- *
- * What the pictures do to the nav's words is e2e/nav-dark-ground.spec.ts's.
+ * Whichever picture opens a solution's page, a hero strip card or a hardware row,
+ * grows into it in one view transition and stays its picture through back and forward,
+ * never past another way in (Shivanshu, 2026-12-21).
  */
 
 const picture = (page: Page) => page.locator("[data-solution-picture] img");
@@ -54,10 +49,7 @@ async function expectSettled(page: Page) {
   expect(named).toBe(0);
 }
 
-/**
- * The strip stopped where it is, so a card holds still under the press. Under
- * reduced motion it never moves, and has no button to stop it.
- */
+/** The strip stopped, so a card holds still under the press (under reduced motion, no button). */
 async function strip(page: Page, lang: "en" | "ar") {
   await page.locator("[data-hero-strip]").scrollIntoViewIfNeeded();
   const pause = page.getByRole("button", { name: ui(lang).pauseImages });
@@ -132,8 +124,7 @@ for (const lang of ["en", "ar"] as const) {
         await expect(picture(page)).toHaveAttribute("alt", alt);
         expect(await file(picture(page))).toBe(src);
 
-        // One opening, all the way, with nothing left named; and the picture
-        // it left is the page's own, not a layer that goes with it.
+        // One opening, nothing left named, and the picture the page's own, not a layer.
         await expect.poll(async () => (await transitions(page)).finished).toBe(1);
         expect(await transitions(page)).toEqual({ started: 1, finished: 1, errors: [] });
         await expectSettled(page);
