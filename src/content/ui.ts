@@ -78,6 +78,9 @@ const en = {
   hardware: { pause: "Pause automatic advance" },
   // The solution pages' two pictures (TurningPictures).
   pictures: { stop: "Stop the pictures changing", start: "Let the pictures change" },
+  // The homepage's two looping drawings (Bento/LoopingDrawing).
+  villa: { stop: "Stop the villa moving", start: "Let the villa move" },
+  rings: { stop: "Stop the rings moving", start: "Let the rings move" },
   feature: "Feature",
 
   // The hero's email field and the enquiry form.
@@ -433,6 +436,8 @@ const ar: Ui = {
   protocols: "المعايير التي نركّبها",
   hardware: { pause: "أوقف التقدّم التلقائي" },
   pictures: { stop: "أوقف تبدّل الصور", start: "دع الصور تتبدّل" },
+  villa: { stop: "أوقف حركة الفيلا", start: "دع الفيلا تتحرّك" },
+  rings: { stop: "أوقف حركة الحلقات", start: "دع الحلقات تتحرّك" },
   feature: "الميزة",
 
   heroLead: {

@@ -1,5 +1,6 @@
 import AR from "../sanity/seed/ar/homePage.json";
 import { HOME_PAGE } from "../sanity/seed/home-page";
+import { ui } from "../src/content/ui";
 import {
   expectHydrated,
   expectLegible,
@@ -17,8 +18,20 @@ import { expect, test, type Page } from "./fixtures";
  */
 
 const LANGUAGES = [
-  { lang: "en", path: "/", visit: "/visit", heading: HOME_PAGE.bento.heading },
-  { lang: "ar", path: "/ar", visit: "/ar/visit", heading: AR["bento.heading"] },
+  {
+    lang: "en",
+    path: "/",
+    visit: "/visit",
+    heading: HOME_PAGE.bento.heading,
+    lead: HOME_PAGE.bento.lead,
+  },
+  {
+    lang: "ar",
+    path: "/ar",
+    visit: "/ar/visit",
+    heading: AR["bento.heading"],
+    lead: AR["bento.lead"],
+  },
 ] as const;
 const [PRIVACY, TEAM, RESPONSE, LICENCE, LOCK_IN, DEMO] = [0, 1, 2, 3, 4, 5];
 
@@ -43,13 +56,11 @@ const boxes = (page: Page) =>
       }),
     );
 
-for (const { lang, path, visit, heading } of LANGUAGES) {
+for (const { lang, path, visit, heading, lead } of LANGUAGES) {
   const rtl = lang === "ar";
 
   test.describe(`the six cards, ${lang}`, () => {
-    test("sit between the hardware and the care, under a heading that is read", async ({
-      page,
-    }) => {
+    test("sit between the hardware and the care, under a title and its line", async ({ page }) => {
       await open(page, path);
       await expect(page.getByRole("region", { name: heading, exact: true })).toHaveCount(1);
       const around = await section(page).evaluate((el) =>
@@ -58,9 +69,20 @@ for (const { lang, path, visit, heading } of LANGUAGES) {
         ),
       );
       expect(around).toEqual(["hardware", "care"]);
-      // Its place in the page: read, and one pixel wide.
-      const title = await section(page).getByRole("heading", { level: 2 }).boundingBox();
-      expect(title!.width).toBeLessThanOrEqual(1);
+      const title = section(page).getByRole("heading", { level: 2 });
+      await expect(title).toHaveText(heading);
+      await expect(section(page).getByText(lead)).toBeVisible();
+      // At the start, on the column's own edge, as the hardware's is.
+      const starts = await page.evaluate((rtl) => {
+        const edge = (id: string) => {
+          const { left, right } = document
+            .querySelector(`section[aria-labelledby="${id}"] h2`)!
+            .getBoundingClientRect();
+          return Math.round(rtl ? right : left);
+        };
+        return [edge("bento"), edge("hardware")];
+      }, rtl);
+      expect(starts[0]).toBe(starts[1]);
     });
 
     test("are three rows from lg, each two cards of one height that fill the column", async ({
@@ -120,8 +142,7 @@ for (const { lang, path, visit, heading } of LANGUAGES) {
       await open(page, path);
       const all = await boxes(page);
       const list = (await section(page).getByRole("list").boundingBox())!;
-      for (const whole of [PRIVACY, LICENCE])
-        expect(all[whole]!.width).toBeCloseTo(list.width, 0);
+      for (const whole of [PRIVACY, LICENCE]) expect(all[whole]!.width).toBeCloseTo(list.width, 0);
       expect(all[TEAM]!.y).toBeCloseTo(all[RESPONSE]!.y, 0);
       expect(all[LOCK_IN]!.y).toBeCloseTo(all[DEMO]!.y, 0);
       expect(all[TEAM]!.x < all[RESPONSE]!.x).toBe(!rtl);
@@ -210,6 +231,36 @@ for (const { lang, path, visit, heading } of LANGUAGES) {
       const box = (await demo.boundingBox())!;
       await demo.click({ position: { x: box.width / 2, y: box.height - 40 } });
       await expect(page).toHaveURL(new RegExp(`${visit}$`));
+    });
+
+    // Both loop for good, so each stops at a press (WCAG 2.2.2).
+    test("move the villa and the lock's rings, and stop each at a press", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await open(page, path);
+      for (const [at, words] of [
+        [PRIVACY, ui(lang).villa],
+        [LOCK_IN, ui(lang).rings],
+      ] as const) {
+        const own = card(page, at);
+        await own.scrollIntoViewIfNeeded();
+        const drawing = own.getByRole("img");
+        await expect(drawing).not.toHaveAttribute("src", /-still\.svg$/);
+        await own.getByRole("button", { name: words.stop }).click();
+        await expect(drawing).toHaveAttribute("src", /-still\.svg$/);
+        // The other goes on.
+        await expect(section(page).locator('img[src$="-still.svg"]')).toHaveCount(1);
+        await own.getByRole("button", { name: words.start }).click();
+        await expect(drawing).not.toHaveAttribute("src", /-still\.svg$/);
+      }
+    });
+
+    test("hold both drawings still under reduced motion, with nothing to stop", async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, path);
+      await expect(section(page).locator('img[src$="-still.svg"]')).toHaveCount(2);
+      await expect(section(page).getByRole("button")).toHaveCount(0);
     });
 
     test("ring the whole of the demo's card, inside its edge, for a keyboard", async ({

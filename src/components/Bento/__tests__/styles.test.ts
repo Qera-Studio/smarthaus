@@ -27,6 +27,23 @@ function rule(selector: string, sheet = base) {
 }
 
 describe("Bento.module.scss", () => {
+  describe("the section", () => {
+    test("adds 64px to its neighbours' 96 from lg, for 160 as drawn, and nothing below", () => {
+      expect(rule(".bento", lg)).toMatch(/padding-block:\s*64px/);
+      expect(base).not.toMatch(/\.bento\s*\{/);
+    });
+
+    test("sets its title and its line as the hardware's above it, value for value", () => {
+      const hardware = compile(join(__dirname, "../../Hardware/Hardware.module.scss")).css;
+      for (const [own, theirs] of [
+        [".lead", ".lead"],
+        [".heading", ".leadHeading"],
+        [".line", ".leadBody"],
+      ] as const)
+        expect(rule(own)).toBe(rule(theirs, hardware));
+    });
+  });
+
   describe("the grid", () => {
     test("is one column on a phone, 16px between the cards", () => {
       expect(rule(".grid")).toMatch(/gap:\s*16px/);
@@ -74,9 +91,11 @@ describe("Bento.module.scss", () => {
   });
 
   describe("the words", () => {
-    test("the title takes the heading system's weight and leading, at the design's size", () => {
+    test("the title takes the heading system's weight, 8px under the design's size", () => {
       expect(rule(".title")).toMatch(/font-weight:\s*(500|var\(--)/);
-      expect(rule(".title")).toMatch(/font-size:\s*clamp\([^;]*4\.45vw, 4rem\)/);
+      expect(rule(".title")).toMatch(/font-size:\s*calc\(clamp\(\S+ 4\.45vw, 4rem\) - 0\.5rem\)/);
+      // "team" beside the 1 is a title too.
+      expect(rule(".word")).toMatch(/font-size:\s*calc\(var\(--type-h1\) - 0\.5rem\)/);
     });
 
     test("the digits are Manrope in both languages, fading into their card", () => {
@@ -109,11 +128,40 @@ describe("Bento.module.scss", () => {
       expect(svg.length).toBeLessThan(60_000);
     });
 
+    test("has the title and the text both end before it", () => {
+      expect(css.replace(/\s+/g, " ")).toMatch(
+        /\.licence \.title, \.licence \.text \{ max-inline-size: min\(45rem, 72%\)/,
+      );
+    });
+
     test("takes no press and stands further out on a phone, clear of the words", () => {
       expect(emblem()).toMatch(/pointer-events:\s*none/);
       const out = (sheet: string) =>
         Number(rule(".licence::after", sheet).match(/inset-inline-end:\s*-([\d.]+)rem/)![1]);
       expect(out(base)).toBeGreaterThan(out(md));
+    });
+  });
+
+  describe("the drawings", () => {
+    test("the lock's stop is its whole card, whose edge would cut a ring round the drawing", () => {
+      expect(rule(".lockIn .lock")).toMatch(/position:\s*static/);
+      expect(rule(".villa")).not.toMatch(/position:/);
+    });
+
+    test("the padlock stands at three quarters on the middle of its disc, in both copies", () => {
+      for (const file of ["encrypted-link.svg", "encrypted-link-still.svg"]) {
+        const svg = readFileSync(join(process.cwd(), "public/bento", file), "utf8");
+        const [x, y] = svg.match(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="42\.99"/)!.slice(1) as [
+          string,
+          string,
+        ];
+        const [, lock] = svg.split(
+          `<g transform="translate(${x} ${y}) scale(.75) translate(-${x} -${y})">`,
+        );
+        // The lock alone: its body, shackle and keyhole, and nothing after it.
+        expect(lock!.match(/<(polygon|polyline|line)\b/g)!.length).toBeLessThan(20);
+        expect(lock!.trim().endsWith("</g>\n</svg>")).toBe(true);
+      }
     });
   });
 

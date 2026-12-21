@@ -52,7 +52,7 @@ describe("the six cards' fields", () => {
   });
 
   it("are the heading and the six cards, in the drawn order, every one required", () => {
-    expect(bento.fields!.map((f) => f.name)).toEqual(["heading", ...CARDS]);
+    expect(bento.fields!.map((f) => f.name)).toEqual(["heading", "lead", ...CARDS]);
     expect(rules(bento)).toContain("required");
     for (const f of bento.fields!) expect([f.name, rules(f)]).toEqual([f.name, rules(bento)]);
   });
@@ -71,8 +71,7 @@ describe("the six cards' fields", () => {
         expect([f.name, rules(f).includes("required")]).toEqual([f.name, true]);
   });
 
-  it("tell an editor which titles are read and not shown", () => {
-    expect(field(bento, "heading").title).toMatch(/not shown/);
+  it("tell an editor which titles are read in place of a figure", () => {
     expect(field(field(bento, "team"), "title").title).toMatch(/screen reader/);
     expect(field(field(bento, "response"), "title").title).toMatch(/screen reader/);
   });
@@ -88,6 +87,14 @@ describe("the six cards' words", () => {
   const lines = CARDS.flatMap((card) => Object.values(copy[card]));
 
   it("are his, line by line", () => {
+    expect([copy.heading, copy.lead]).toEqual([
+      "What you can hold us to",
+      "Six things that stay true from the first call to long after the installation.",
+    ]);
+    expect([AR["bento.heading"], AR["bento.lead"]]).toEqual([
+      "ما نلتزم به معك",
+      "ستة أمور تبقى ثابتة من أول مكالمة وحتى ما بعد التركيب بوقت طويل.",
+    ]);
     expect(copy.privacy).toEqual({
       title: "Privacy matters",
       text: "Footage stays on equipment in your house. We never photograph finished homes, publish addresses or share plans.",
@@ -116,7 +123,7 @@ describe("the six cards' words", () => {
   });
 
   it("pass the claims audit in both languages, with no em dash and no exclamation mark", () => {
-    for (const line of [copy.heading, ...lines, ...ar.map(([, value]) => value)]) {
+    for (const line of [copy.heading, copy.lead, ...lines, ...ar.map(([, value]) => value)]) {
       expect([line, claimProblem(line)]).toEqual([line, null]);
       expect(line).not.toMatch(/[\u2014!]/);
     }
@@ -131,6 +138,11 @@ describe("the six cards' words", () => {
       expect(line).not.toMatch(/AED|SSP|\d{3,}|Fibaro|TIS|Aqara|LifeSmart/);
   });
 
+  it("promise as many things as there are cards", () => {
+    expect(copy.lead).toMatch(/^Six /);
+    expect(CARDS).toHaveLength(6);
+  });
+
   it("never call the visit free, in either language", () => {
     for (const line of [...lines, ...ar.map(([, value]) => value)])
       expect(line).not.toMatch(/\bfree\b|مجان/i);
@@ -139,6 +151,7 @@ describe("the six cards' words", () => {
   it("have Arabic for every line but the digits, in Arabic script", () => {
     const english = [
       "bento.heading",
+      "bento.lead",
       ...CARDS.flatMap((card) =>
         Object.keys(copy[card])
           .filter((name) => name !== "figure")

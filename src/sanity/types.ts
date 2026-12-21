@@ -207,6 +207,7 @@ export type HomePage = {
   /** Six cards under the hardware; the `title` beside a figure is read, not shown. */
   bento: {
     heading: string;
+    lead: string;
     privacy: { title: string; text: string };
     team: { figure: string; word: string; title: string; text: string };
     response: { figure: string; title: string; text: string };

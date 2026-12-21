@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { seedDoc } from "../../../../sanity/seed";
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { renderServer } from "../../../__tests__/helpers/server";
+import { ui } from "../../../content/ui";
 import { altFor } from "../../../lib/picture-alt";
 import { Bento, BENTO_DRAWINGS } from "../Bento";
 
@@ -18,6 +19,7 @@ import { Bento, BENTO_DRAWINGS } from "../Bento";
  */
 
 const COPY = HOME_PAGE.bento;
+const WORDS = ui("en");
 const TITLES = [
   COPY.privacy.title,
   COPY.team.title,
@@ -30,18 +32,31 @@ const section = () => screen.getByRole("region", { name: COPY.heading });
 const cards = () => within(section()).getAllByRole("listitem");
 const card = (title: string) => cards().find((item) => within(item).queryByText(title))!;
 
+beforeAll(() => {
+  // A visitor whose system allows motion: the drawings loop, with their stops.
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+});
+
 describe("Bento", () => {
   describe("in English", () => {
     beforeEach(async () => {
       await renderServer(<Bento />);
     });
 
-    it("is a region named by one h2, which is read and not shown", () => {
+    it("is a region named by its one h2, shown, with its line under it", () => {
       expect(section().tagName).toBe("SECTION");
       const headings = within(section()).getAllByRole("heading", { level: 2 });
       expect(headings).toHaveLength(1);
       expect(headings[0]).toHaveTextContent(COPY.heading);
-      expect(headings[0]).toHaveClass("visually-hidden");
+      expect(headings[0]).not.toHaveClass("visually-hidden");
+      expect(headings[0]!.nextElementSibling).toHaveTextContent(COPY.lead);
     });
 
     it("is one list of six cards, in the drawn order, each under an h3", () => {
@@ -56,9 +71,12 @@ describe("Bento", () => {
     });
 
     it("says every line the homepage document holds for it", () => {
-      const lines = [COPY.privacy, COPY.team, COPY.response, COPY.licence, COPY.demo].map(
-        ({ text }) => text,
-      );
+      const lines = [
+        COPY.lead,
+        ...[COPY.privacy, COPY.team, COPY.response, COPY.licence, COPY.demo].map(
+          ({ text }) => text,
+        ),
+      ];
       for (const line of lines) expect(within(section()).getByText(line).tagName).toBe("P");
       expect(section().querySelectorAll("p")).toHaveLength(lines.length);
     });
@@ -84,6 +102,11 @@ describe("Bento", () => {
       for (const [title, file] of drawn) {
         const picture = within(card(title)).getByRole("img", { name: altFor(file) });
         expect(picture).toHaveAttribute("src", `/bento/${file}`);
+        // Each loops, so each has a stop of its own name (WCAG 2.2.2).
+        const [own, other] =
+          file === "privacy.svg" ? [WORDS.villa, WORDS.rings] : [WORDS.rings, WORDS.villa];
+        expect(within(card(title)).getByRole("button", { name: own.stop })).toBeInTheDocument();
+        expect(own.stop).not.toBe(other.stop);
         // Its size is in the HTML, so the card never jumps as it arrives.
         expect(Number(picture.getAttribute("width"))).toBeGreaterThan(0);
         expect(Number(picture.getAttribute("height"))).toBeGreaterThan(0);
@@ -95,9 +118,14 @@ describe("Bento", () => {
 
     it("keeps each drawing in its file, out of the page's own elements", () => {
       expect(section().querySelector("svg")).toBeNull();
-      expect(section().querySelectorAll("*").length).toBeLessThan(60);
+      expect(section().querySelectorAll("*").length).toBeLessThan(75);
       for (const file of [...BENTO_DRAWINGS, "sira.svg"]) {
         expect(existsSync(join(process.cwd(), "public/bento", file))).toBe(true);
+      }
+      // The copy each shows without JavaScript, under reduced motion and once stopped.
+      for (const file of BENTO_DRAWINGS) {
+        const still = file.replace(".svg", "-still.svg");
+        expect(existsSync(join(process.cwd(), "public/bento", still))).toBe(true);
       }
     });
 
@@ -121,10 +149,16 @@ describe("Bento", () => {
       expect(dark).toEqual([null, "dark", "dark", "dark", null, null]);
     });
 
-    it("comes in card by card with the homepage's scroll reveal", () => {
+    it("comes in with the scroll reveal: the title by word, its line, then card by card", () => {
+      const heading = within(section()).getByRole("heading", { level: 2 });
+      expect(heading).toHaveAttribute("data-reveal-words");
+      expect(heading.querySelectorAll("span")).toHaveLength(COPY.heading.split(" ").length);
+      expect(within(section()).getByText(COPY.lead)).toHaveAttribute("data-reveal", "");
       for (const item of cards()) expect(item).toHaveAttribute("data-reveal", "");
-      // The words come with their card, never on their own.
-      expect(section().querySelectorAll("[data-reveal], [data-reveal-words]")).toHaveLength(6);
+      // A card's words come with it, never on their own.
+      expect(section().querySelectorAll("li [data-reveal], li [data-reveal-words]")).toHaveLength(
+        0,
+      );
     });
   });
 
@@ -153,6 +187,8 @@ describe("Bento", () => {
 
     it("describes both drawings and names the demo's link in Arabic", async () => {
       const copy = await arabic();
+      expect(screen.getByRole("button", { name: ui("ar").villa.stop })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: ui("ar").rings.stop })).toBeInTheDocument();
       for (const file of BENTO_DRAWINGS) {
         expect(altFor(file, "ar")).not.toBe(altFor(file));
         expect(screen.getByRole("img", { name: altFor(file, "ar") })).toBeInTheDocument();

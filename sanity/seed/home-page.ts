@@ -314,7 +314,8 @@ export const HOME_PAGE: HomePage = {
   },
   // Six cards under the hardware (Shivanshu, 2026-12-21): his words.
   bento: {
-    heading: "Why Smarthaus",
+    heading: "What you can hold us to",
+    lead: "Six things that stay true from the first call to long after the installation.",
     privacy: {
       title: "Privacy matters",
       text: "Footage stays on equipment in your house. We never photograph finished homes, publish addresses or share plans.",

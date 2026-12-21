@@ -11,7 +11,38 @@ $middle: 353fr;
 $figure: 15.25rem;
 
 @layer components {
-  // The hardware above and the care below bring the room between them.
+  // The hardware above and the care below bring 96px each; from lg this adds
+  // the rest of the 160px between what is drawn (Shivanshu, 2026-12-21).
+  .bento {
+    @include bp-lg {
+      padding-block: $space-16;
+    }
+  }
+
+  // --- The title and its line (Hardware's, same values) -----------------------
+
+  .lead {
+    max-inline-size: 80ch;
+    margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
+  }
+
+  .heading {
+    @include heading(section);
+    color: var(--color-text-primary);
+    text-wrap: balance;
+  }
+
+  .line {
+    max-inline-size: 62ch;
+    margin-block-start: $space-4;
+    font-size: var(--type-body-lg);
+    line-height: $line-height-snug;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+
+  // --- The cards --------------------------------------------------------------
+
   .grid {
     display: grid;
     gap: $space-4;
@@ -71,11 +102,12 @@ $figure: 15.25rem;
     }
   }
 
-  // 64px at the design's width, larger than any role in the heading system,
-  // whose weight, leading and tracking it keeps.
+  // 56px at the design's width, 8px under it at every one (Shivanshu,
+  // 2026-12-21). Larger than any role in the heading system, whose weight,
+  // leading and tracking it keeps.
   .title {
     @include heading(page);
-    font-size: clamp(#{$font-size-2xl}, 4.45vw, 4rem);
+    font-size: calc(clamp(#{$font-size-2xl}, 4.45vw, 4rem) - 0.5rem);
     text-wrap: balance;
   }
 
@@ -116,7 +148,6 @@ $figure: 15.25rem;
     align-self: center;
     inline-size: 18.75rem;
     max-inline-size: 100%;
-    block-size: auto;
   }
 
   // --- One team, and eight hours ----------------------------------------------
@@ -157,7 +188,7 @@ $figure: 15.25rem;
   }
 
   .word {
-    font-size: var(--type-h1);
+    font-size: calc(var(--type-h1) - 0.5rem);
     font-weight: $font-weight-medium;
     line-height: 1;
     letter-spacing: -0.02em;
@@ -175,8 +206,13 @@ $figure: 15.25rem;
     );
     color: var(--brown-50);
 
+    // Both end before the emblem.
+    .title,
     .text {
       max-inline-size: min(45rem, 72%);
+    }
+
+    .text {
       color: var(--brown-200);
     }
 
@@ -210,6 +246,12 @@ $figure: 15.25rem;
 
   .lockIn {
     justify-content: space-between;
+
+    // The drawing runs past the card, so its button is the card's size: a ring
+    // round the drawing would be cut.
+    .lock {
+      position: static;
+    }
   }
 
   // Its corner lines run off the card, so it lies past the start and the foot:
@@ -217,8 +259,6 @@ $figure: 15.25rem;
   // A cqi is a hundredth of the card inside its padding.
   .lock {
     inline-size: 123cqi;
-    max-inline-size: none;
-    block-size: auto;
     margin-block: 0 (-$space-8);
     margin-inline-start: calc(-9.4cqi - #{$space-3});
 

@@ -130,7 +130,8 @@ export const homePage = singleton(
     group(
       "bento",
       obj("bento", "Six cards", [
-        str("heading", "Heading, read to a screen reader and not shown"),
+        str("heading", "Heading"),
+        txt("lead", "Lead"),
         obj("privacy", "Privacy, beside the villa", [str("title", "Title"), txt("text", "Text")]),
         obj("team", "One team", [
           plain("figure", "Figure"),

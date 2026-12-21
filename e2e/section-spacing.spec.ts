@@ -22,6 +22,10 @@ const CARD = "contact-card";
 // so they pad nothing above, then 96px below, before the footer.
 const ARTICLES = "related-articles";
 
+// The six cards (2026-12-21) have nothing of their own below lg, between their
+// neighbours' 96px, and add 64 from lg: 160px as drawn, the most on the page.
+const CARDS = "bento";
+
 const measure = (page: Page) =>
   page.locator("main > section:not([data-hero])").evaluateAll((all) =>
     all.map((el) => {
@@ -39,7 +43,7 @@ const measure = (page: Page) =>
 test("pads every section after the hero by 96px above and below", async ({ page }) => {
   await page.goto("/");
   const all = await measure(page);
-  const sections = all.filter(({ label }) => ![FRAMED, CARD, ARTICLES].includes(label));
+  const sections = all.filter(({ label }) => ![FRAMED, CARD, ARTICLES, CARDS].includes(label));
   expect(sections.length).toBeGreaterThanOrEqual(4);
   for (const { label, above, below } of sections) {
     expect({ above, below }, label).toEqual({ above: 96, below: 96 });
@@ -59,6 +63,34 @@ test("stands the framed standards section 64px clear of its neighbours", async (
   const framed = (await measure(page)).filter((section) => section.label === FRAMED);
   expect(framed).toHaveLength(1);
   expect(framed[0]!.margins).toEqual([64, 64]);
+});
+
+test("gives the six cards 160px from lg and 96 below it", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const own = (await measure(page)).filter((section) => section.label === CARDS);
+  const room = isMobile ? 0 : 64;
+  expect(own).toEqual([{ label: CARDS, above: room, below: room, margins: [0, 0] }]);
+  // As drawn: from the last picture above to the title, and from the last card
+  // to the title below it. A title's box starts up to 10px over its letters.
+  const drawn = await page.evaluate(() => {
+    const section = (label: string) =>
+      document.querySelector(`section[aria-labelledby="${label}"]`)!;
+    const box = (el: Element) => el.getBoundingClientRect();
+    const seen = [...section("hardware").querySelectorAll("img, h3, p, a")].filter((el) =>
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+    );
+    return [
+      box(section("bento").querySelector("h2")!).top -
+        Math.max(...seen.map((el) => box(el).bottom)),
+      box(section("care").querySelector("h2")!).top -
+        box(section("bento").querySelector("ul")!).bottom,
+    ];
+  });
+  const least = isMobile ? 96 : 160;
+  for (const gap of drawn) {
+    expect(gap).toBeGreaterThanOrEqual(least - 10);
+    expect(gap).toBeLessThan(least + 40);
+  }
 });
 
 test("draws the process sheets square, as every surface on the site is", async ({ page }) => {

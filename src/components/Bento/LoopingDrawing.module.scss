@@ -17,5 +17,10 @@
     background: none;
     border: 0;
     -webkit-tap-highlight-color: transparent;
+
+    // Inside its edge, which a card may cut.
+    &:focus-visible {
+      outline-offset: -6px;
+    }
   }
 }
