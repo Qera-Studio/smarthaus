@@ -1,4 +1,4 @@
-import { darkBoxes, groundPath, trackGround, watchGround } from "../ground";
+import { darkBoxes, groundPath, LIGHT_HOLD_MS, trackGround, watchGround } from "../ground";
 
 /**
  * Where the page is dark, for the bar that passes over it (checklist 71).
@@ -388,6 +388,10 @@ describe("trackGround", () => {
 describe("watchGround", () => {
   const observer = () => FakeIntersection.all.at(-1)!;
   const look = () => FakeResize.all[0]!.fire();
+  const hold = (ms = LIGHT_HOLD_MS) => jest.advanceTimersByTime(ms);
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
 
   it("looks only at the strip of screen the bar lies on", () => {
     watch(header, jest.fn());
@@ -433,7 +437,7 @@ describe("watchGround", () => {
     expect(observer().options.rootMargin).toBe("-12px -200px -728px -200px");
   });
 
-  it("says dark while anything dark is under it, and light once the last has gone", () => {
+  it("says dark at once while anything dark is under it, and light once the last has gone", () => {
     const [one, two] = [
       add("<div data-solution-picture></div>"),
       add("<div data-solution-picture></div>"),
@@ -444,15 +448,66 @@ describe("watchGround", () => {
     expect(observer().targets).toEqual([one, two]);
     const tell = (target: Element, isIntersecting: boolean) =>
       observer().callback([{ target, isIntersecting }]);
-    tell(one, false);
-    expect(said).toHaveBeenLastCalledWith("light");
     tell(one, true);
     expect(said).toHaveBeenLastCalledWith("dark");
     tell(two, true);
     tell(one, false);
+    hold();
     expect(said).toHaveBeenLastCalledWith("dark");
     tell(two, false);
+    hold();
     expect(said).toHaveBeenLastCalledWith("light");
+  });
+
+  // Pictures and dark buttons pass under a phone's bar one after another in a
+  // fast scroll. The dark glass holds its ink over anything, so the bar stays
+  // in it until the light has lasted.
+  it("does not say light for a gap between two dark boxes going past", () => {
+    const box = add("<div data-solution-picture></div>");
+    const said = jest.fn();
+    watch(header, said);
+    look();
+    const tell = (isIntersecting: boolean) =>
+      observer().callback([{ target: box, isIntersecting }]);
+    tell(true);
+    for (let pass = 0; pass < 5; pass += 1) {
+      tell(false);
+      hold(LIGHT_HOLD_MS - 1);
+      tell(true);
+    }
+    hold(LIGHT_HOLD_MS * 2);
+    expect(said).not.toHaveBeenCalledWith("light");
+    tell(false);
+    hold(LIGHT_HOLD_MS - 1);
+    expect(said).not.toHaveBeenCalledWith("light");
+    hold(1);
+    expect(said).toHaveBeenLastCalledWith("light");
+  });
+
+  it("says nothing once it has been let go, a light it was holding included", () => {
+    const box = add("<div data-solution-picture></div>");
+    const said = jest.fn();
+    const stop = watch(header, said);
+    look();
+    observer().callback([{ target: box, isIntersecting: false }]);
+    stop();
+    hold(LIGHT_HOLD_MS * 2);
+    expect(said).not.toHaveBeenCalled();
+  });
+
+  // A phone's browser folds its own bars away in a scroll: the screen grows,
+  // and the site's bar goes down with its foot, but nothing on the page moves.
+  it("looks again as the screen changes size, and not after it is let go", () => {
+    const stop = watch(header, jest.fn());
+    look();
+    window.innerHeight = 880;
+    lay(header, { left: 200, right: 800, top: 92, height: 60 });
+    window.dispatchEvent(new Event("resize"));
+    expect(observer().options.rootMargin).toBe("-92px -200px -728px -200px");
+    stop();
+    const looks = FakeIntersection.all.length;
+    window.dispatchEvent(new Event("resize"));
+    expect(FakeIntersection.all).toHaveLength(looks);
   });
 
   it("looks again as the menu or the page grows, keeping nothing from the last look", () => {
@@ -468,6 +523,7 @@ describe("watchGround", () => {
     expect(first.disconnected).toBe(true);
     expect(observer().targets).toEqual([two]);
     observer().callback([{ target: two, isIntersecting: false }]);
+    hold();
     // The box that was under it before the look is gone with it.
     expect(said).toHaveBeenLastCalledWith("light");
   });

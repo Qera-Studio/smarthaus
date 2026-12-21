@@ -5,7 +5,8 @@ import { expect, test, type Page } from "./fixtures";
  * The floating bar over dark ground (checklist 71, Shivanshu, 2026-12-19). Its
  * dark ink read at 1.4 to 2.3:1 over a dark section, so the part of the bar
  * that lies over one is drawn again in light ink on dark glass, cut along the
- * section's own edge (Nav/ground.ts, Nav.module.scss "Over dark ground").
+ * section's own edge (Nav/ground.ts, Nav.module.scss "Over dark ground"). On a
+ * phone or a touch screen the whole bar turns instead, in one layer.
  *
  * axe sees none of it: the ground is a picture, a blur and a clip. So this
  * reads the pixels. At each stop every word in the bar is hidden and what is
@@ -27,6 +28,25 @@ async function scrollTo(page: Page, y: number) {
   // frame or two after the scroll.
   if (y > 100) await expect(bar(page)).toHaveAttribute("data-stuck", /.*/);
   else await expect(bar(page)).not.toHaveAttribute("data-stuck", /.*/);
+  // On a phone the whole bar turns, and stays dark for a moment after the dark
+  // has gone (LIGHT_HOLD_MS), so what it says is read once it has settled. It
+  // says nothing for its first moment on a page, so an unset ground is no answer.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const bar = document.querySelector("[data-site-nav]")!;
+        let settled = 0;
+        const again = () => {
+          clearTimeout(settled);
+          settled = window.setTimeout(() => (turns.disconnect(), done()), 250);
+        };
+        const turns = new MutationObserver(again);
+        turns.observe(bar, { attributes: true, attributeFilter: ["data-ground"] });
+        const copy = getComputedStyle(document.querySelector("[data-nav-inverse]")!);
+        if ((bar as HTMLElement).dataset.ground || copy.display === "none") again();
+        else done();
+      }),
+  );
   // The bar's own fades and its shrink, and anything the stop set off.
   await expect
     .poll(() =>
@@ -295,7 +315,12 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
     : page.locator("[data-menu-zone] > button");
 
   await scrollTo(page, dark);
-  await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+  // A phone's bar is always one sheet; from lg it is only while a menu is open.
+  const alone = async () =>
+    isMobile
+      ? await expect(bar(page)).toHaveAttribute("data-ground", "dark")
+      : await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+  await alone();
   if (isMobile) await menu.tap();
   else await menu.hover();
   await expect(bar(page)).toHaveAttribute("data-ground", "dark");
@@ -307,7 +332,8 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
 
   if (isMobile) await menu.tap();
   else await page.mouse.move(5, 500);
-  await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+  await expect(bar(page)).not.toHaveAttribute(isMobile ? "data-open" : "data-ground", /.*/);
+  await alone();
 
   // Nothing dark under it here, nor under as much as the open menu covers.
   await page.goto("/faq");
@@ -316,6 +342,53 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
   if (isMobile) await menu.tap();
   else await menu.hover();
   await expect(bar(page)).toHaveAttribute("data-ground", "light");
+});
+
+// On an iPhone the light copy came off the bar in a fast scroll, and both bars
+// showed at once until it stopped (Shivanshu, 2026-12-21, checklist 232). The
+// phone scrolls ahead of the page's drawing, which no emulator does, so this
+// holds what makes it impossible: one bar is drawn there, at every frame.
+test("a phone's bar is one layer through a fast scroll, and turns whole", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "with a mouse the bar turns along the section's own edge");
+  await open(page, "/");
+  await expect(copy(page)).toBeHidden();
+  const seen = await page.evaluate(async () => {
+    const [bar, copy] = ["[data-site-nav]", "[data-nav-inverse]"].map((selector) =>
+      document.querySelector<HTMLElement>(selector)!,
+    );
+    const end = document.querySelector("footer")!.offsetTop - innerHeight;
+    const frames = { drawn: 0, copies: 0, grounds: [] as string[] };
+    for (const to of [end, 0, end]) {
+      const from = scrollY;
+      const start = performance.now();
+      for (let at = 0; at < 1;) {
+        await new Promise((frame) => requestAnimationFrame(frame));
+        at = Math.min(1, (performance.now() - start) / 600);
+        window.scrollTo({ top: from + (to - from) * at, behavior: "instant" });
+        frames.drawn += 1;
+        if (copy!.getClientRects().length) frames.copies += 1;
+        const ground = bar!.dataset.ground!;
+        if (ground !== frames.grounds.at(-1)) frames.grounds.push(ground);
+      }
+    }
+    return frames;
+  });
+  expect(seen.drawn).toBeGreaterThan(10);
+  expect(seen.copies, "frames with a second bar").toBe(0);
+  // Never without a colour, and never flickering through the page's many edges.
+  expect(new Set(seen.grounds)).not.toContain(undefined);
+  expect(seen.grounds.length, seen.grounds.join(", ")).toBeLessThan(12);
+  const { dark, light } = await page.goto("/visit").then(() => places(page));
+  for (const [y, ground] of [
+    [dark, "dark"],
+    [light, "light"],
+  ] as const) {
+    await scrollTo(page, y);
+    await expect(bar(page)).toHaveAttribute("data-ground", ground);
+  }
 });
 
 // The hardware's rows on the homepage: on a phone the open one holds its

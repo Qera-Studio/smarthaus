@@ -99,6 +99,12 @@ export function NavShell({
   // The bar and a menu open or still folding, or the bar under keyboard focus,
   // take one colour between them (ground.ts, watchGround).
   const [whole, setWhole] = useState(false);
+  // The light copy can follow the page's scroll here. Not on a phone or a touch
+  // screen: an iPhone scrolls ahead of the page's own drawing, so in a fast
+  // scroll the copy came off the bar and both showed at once (Shivanshu,
+  // 2026-12-21). Nor where CSS has no scroll timeline (Firefox). There the bar
+  // is always whole. Unknown (null) until measured, as isDesktop is.
+  const [follows, setFollows] = useState<boolean | null>(null);
   const [ground, setGround] = useState<"dark" | "light">();
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -194,6 +200,11 @@ export function NavShell({
     const mq = window.matchMedia("(min-width: 1024px)");
     const sync = () => {
       setIsDesktop(mq.matches);
+      setFollows(
+        mq.matches &&
+          window.matchMedia("(pointer: fine)").matches &&
+          CSS.supports("animation-timeline: scroll()"),
+      );
       if (mq.matches) setOpen(false);
       else setMenu(false);
     };
@@ -395,16 +406,18 @@ export function NavShell({
     return () => window.clearTimeout(timer);
   }, [sheet]);
 
-  // A sheet takes the dark glass when anything dark is under it, as the whole
-  // bar always does where CSS cannot follow the scroll (Firefox).
+  // A sheet takes the dark glass when anything dark is under it. A bar that is
+  // always whole keeps its colour while it looks again: losing it for a frame,
+  // as the page left its top, was a flash.
+  const sheeted = follows === false || whole;
   useEffect(() => {
-    if (!whole && CSS.supports("animation-timeline: scroll()")) return;
+    if (!sheeted) return;
     const stop = watchGround(headerRef.current!, setGround);
     return () => {
       stop();
-      setGround(undefined);
+      if (follows) setGround(undefined);
     };
-  }, [whole, menu, stuck, pathname]);
+  }, [sheeted, follows, menu, stuck, pathname]);
 
   // The capsule's geometry uses the widths this platform renders: measure.ts.
   useEffect(() => trackNavWidths(headerRef.current!, linksRef.current!, ctaRef.current!), []);
@@ -425,7 +438,7 @@ export function NavShell({
         data-menu={menu || undefined}
         data-sub={sub || undefined}
         // Also the light focus ring and cursor (globals.scss).
-        data-ground={ground}
+        data-ground={sheeted ? ground : undefined}
         onFocus={(event) => setKeyed(event.target.matches(":focus-visible"))}
         onBlur={() => setKeyed(false)}
         // A faded-out bar is still focusable and still in the accessibility
@@ -545,22 +558,14 @@ export function NavShell({
         </div>
 
         {/*
-          The bar once more in light ink on dark glass, seen only where the
-          page under it is dark. Two layers moving against each other with the
+          From lg, the bar once more in light ink on dark glass, seen only where
+          the page under it is dark. Two layers moving against each other with the
           scroll: the outer one is the page, cut to its dark boxes; the inner
           one takes the movement back, so the copy stays on the bar. Drawing
           only: every control is the real one under it.
         */}
         <div ref={planeRef} className={styles.plane} data-nav-inverse aria-hidden="true" inert>
-          <div className={styles.inverse}>
-            {inverse}
-            {/* The closed burger: an open menu hides this copy. */}
-            <span className={styles.toggle}>
-              <svg className={styles.burger} viewBox="0 0 24 24" focusable="false">
-                <path d="M4 8h16M4 12h16M4 16h16" />
-              </svg>
-            </span>
-          </div>
+          <div className={styles.inverse}>{inverse}</div>
         </div>
       </header>
     </>
