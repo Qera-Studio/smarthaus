@@ -478,6 +478,8 @@ export type SolutionPage = {
     /** Names from SOLUTION_ICONS. Exactly FEATURE_COUNT of them. */
     items: { icon: string; title: string; text: string }[];
     image: Picture;
+    /** Shown in turn with the first. Without it the first stands alone. */
+    secondImage?: Picture;
     ctaText: string;
     ctaLabel: string;
   };

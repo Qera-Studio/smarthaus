@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { seedDoc } from "../../../../sanity/seed";
 import { arabicFile } from "../../../../sanity/seed/ar";
 import { POSTS } from "../../../../sanity/seed/blog";
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
@@ -155,6 +156,29 @@ describe("the seeded solution pages", () => {
       expect(page.features.image.src).toMatch(
         new RegExp(`^/solutions/${id}/features\\.(?:png|jpg)$`),
       );
+    });
+
+    it("has a second picture beside the first, its own file at its own size", () => {
+      const { image, secondImage } = page.features;
+      expect(secondImage?.src).toBe(`/solutions/${id}/features-2.jpg`);
+      const file = join(PUBLIC, secondImage!.src);
+      expect(pixelSize(file)).toEqual({ width: secondImage!.width, height: secondImage!.height });
+      expect(readFileSync(file).equals(readFileSync(join(PUBLIC, image.src)))).toBe(false);
+      // One box draws them both, so one shape: the swap never moves the page.
+      expect(secondImage!.width / secondImage!.height).toBe(image.width / image.height);
+      expect(secondImage!.stock).toBeFalsy();
+    });
+
+    it("describes the second in both languages, in words of its own", () => {
+      for (const locale of ["en", "ar"]) {
+        const { features } = seedDoc(`solution-${id}`, locale) as SolutionPage;
+        const [first, second] = [features.image.alt, features.secondImage!.alt];
+        expect(second.split(" ").length).toBeGreaterThanOrEqual(6);
+        expect(second).not.toBe(first);
+        expect(/[\u0600-\u06FF]/.test(second)).toBe(locale === "ar");
+        expect(MAKERS.test(second)).toBe(false);
+        expect(claimProblem(second)).toBeNull();
+      }
     });
 
     it("wears each icon once", () => {

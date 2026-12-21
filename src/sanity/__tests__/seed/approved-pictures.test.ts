@@ -14,7 +14,7 @@ import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
  * Photography constraint): the hero strip, the hardware, the
  * Solutions menu, the solution features and the Process sheets, the
  * articles' pictures, inside them too, and About's and Contact's own
- * (2026-12-19). They arrived as 6 to 113MB PNGs and were converted once to
+ * (2026-12-19), and the features' second pictures (2026-12-21). They arrived as 6 to 113MB PNGs and were converted once to
  * JPEG; this holds a later replacement to the same budget, so a raw export
  * cannot slip back in.
  */
@@ -22,7 +22,10 @@ const APPROVED = [
   ...HOME_PAGE.hero.cards.map((card) => card.image),
   ...HOME_PAGE.hardware.items.map((item) => item.image),
   ...SITE_SETTINGS.solutionsMenu.items.map((item) => item.image),
-  ...Object.values(SOLUTION_PAGES).map((page) => page.features.image),
+  ...Object.values(SOLUTION_PAGES).flatMap(({ features }) => [
+    features.image,
+    features.secondImage!,
+  ]),
   ...VISIT_PAGE.process.pages.flatMap((page) => page.images),
   ...POSTS.flatMap((post) => [
     post.image,
@@ -40,8 +43,8 @@ const MAX_BYTES = 700_000;
 const MAX_EDGE = 2560;
 
 describe("the approved pictures", () => {
-  it("are the forty-seven of 2026-12-13, and row 132's articles' six, About's and Contact's of 2026-12-19", () => {
-    expect(APPROVED).toHaveLength(55);
+  it("are the forty-seven of 2026-12-13, and row 132's articles' six, About's and Contact's of 2026-12-19, and the solution pages' second eight of 2026-12-21", () => {
+    expect(APPROVED).toHaveLength(63);
   });
 
   it("use no file twice", () => {

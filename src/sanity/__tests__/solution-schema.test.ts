@@ -4,7 +4,7 @@
 import { COLLECTIONS, FIXED_DOCUMENTS, schemaTypes, SINGLETONS } from "../schema";
 import { BLOG_TAGS } from "../schema/blog";
 import { faqEntry } from "../schema/faq";
-import type { SchemaField } from "../schema/primitives";
+import { figure, type SchemaField } from "../schema/primitives";
 import { FEATURE_COUNT, SOLUTION_ICONS, solutionPage } from "../schema/solution";
 import { ROUTES, SOLUTION_SLUGS, solutionPath } from "../content";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
@@ -109,12 +109,13 @@ describe("the solution page's type", () => {
 });
 
 describe("the features", () => {
-  it("hold their heading, its line, the nine, the picture and the dark box's words", () => {
+  it("hold their heading, its line, the nine, the two pictures and the dark box's words", () => {
     expect(features.fields!.map((f) => f.name)).toEqual([
       "heading",
       "standfirst",
       "items",
       "image",
+      "secondImage",
       "ctaText",
       "ctaLabel",
     ]);
@@ -150,6 +151,22 @@ describe("the features", () => {
     const image = field(features, "image");
     expect(image.type).toBe("figure");
     expect(image.options).toEqual({ hotspot: true });
+  });
+
+  it("can put a second beside them, of the same kind, which a page can do without", () => {
+    const image = field(features, "image");
+    const second = field(features, "secondImage");
+    expect({ ...second, name: "", title: "" }).toEqual(
+      expect.objectContaining({ type: image.type, options: image.options }),
+    );
+    expect(rules(image)).toEqual([["required", []]]);
+    expect(rules(second)).toEqual([]);
+  });
+
+  it("need words for a second picture once there is one, in both languages", () => {
+    const alt = field(figure, "alt");
+    expect(alt.type).toBe("localeString");
+    expect(rules(alt)).toEqual([["required", []]]);
   });
 });
 

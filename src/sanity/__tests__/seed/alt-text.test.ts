@@ -30,7 +30,7 @@ const label = ({ doc, path }: Found) => `${doc}${path}`;
 
 describe("the seed's pictures", () => {
   it("are all found: the walk reaches every page's pictures", () => {
-    // About (1), the menu (8), the solution pages (8), the hero strip, the
+    // About (1), the menu (8), the solution pages (16), the hero strip, the
     // Process sheets, the hardware slides and the blog: forty-seven in all,
     // since the partner cards' two logos and About's towers went in 2.1.0.
     expect(ALL.length).toBeGreaterThanOrEqual(47);
@@ -68,8 +68,9 @@ describe("the seed's pictures", () => {
 
   it("never names a maker in a menu or feature picture: none is confirmed for them", () => {
     const written = ALL.filter(
-      (p) => p.src.startsWith("/hero/navBar/") || /^\/solutions\/[^/]+\/features\./.test(p.src),
+      (p) => p.src.startsWith("/hero/navBar/") || p.src.startsWith("/solutions/"),
     );
+    expect(written).toHaveLength(24);
     for (const { alt } of written) expect(alt).not.toMatch(/eufy|sifly|google|nest|amazon|echo/i);
   });
 });

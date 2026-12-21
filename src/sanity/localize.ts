@@ -37,6 +37,15 @@ export function pictureFromRef(ref: string): Omit<Picture, "alt" | "stock"> {
 
 type Node = { [key: string]: unknown; _type?: string };
 
+/**
+ * The pictures a page can do without. The Studio's Remove takes the image out
+ * and leaves its words behind, so one with nothing uploaded was taken away: it
+ * is left out here, where a picture the page needs still throws.
+ */
+const OPTIONAL_PICTURES = new Set(["secondImage"]);
+const wasRemoved = (key: string, value: unknown) =>
+  OPTIONAL_PICTURES.has(key) && !(value as { asset?: { _ref?: string } } | null)?.asset?._ref;
+
 /** A field's copy in a language, or its English while the Arabic is missing. */
 function inLocale(node: Node, locale: Locale): unknown {
   const own = node[locale];
@@ -81,7 +90,7 @@ export function localize(value: unknown, locale: Locale = "en"): unknown {
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(node)) {
     if (key === "_updatedAt") out.updatedAt = child;
-    else if (!key.startsWith("_")) out[key] = localize(child, locale);
+    else if (!key.startsWith("_") && !wasRemoved(key, child)) out[key] = localize(child, locale);
   }
   return out;
 }
