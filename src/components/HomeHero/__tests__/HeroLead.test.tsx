@@ -109,7 +109,7 @@ describe("HeroLead, once sent", () => {
     await send("james@example.com");
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(
-      "Thank you. We will reply by email to arrange your site visit. Tell us more about your home.",
+      "Thank you. We will reply by email within 6 hours to arrange your site visit. Tell us more about your home.",
     );
     expect(screen.getByRole("link", { name: "Tell us more about your home" })).toHaveAttribute(
       "href",
@@ -118,13 +118,12 @@ describe("HeroLead, once sent", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("promises no response time", async () => {
+  it("promises 6 hours and no other time", async () => {
     submitHeroLead.mockResolvedValue({ status: "ok", name: "", phone: "" });
     mount();
     await send("james@example.com");
-    expect((await screen.findByRole("status")).textContent).not.toMatch(
-      /within|minutes|\bhour|today/i,
-    );
+    const said = (await screen.findByRole("status")).textContent!;
+    expect(said.match(/within \d+ \w+|minutes|today|business/gi)).toEqual(["within 6 hours"]);
   });
 
   it("says what to fix, ties it to the field, and puts the visitor back in it", async () => {

@@ -1,5 +1,5 @@
-// The confirmation a visitor sees after a successful send. The terms say no
-// response time is guaranteed, so the copy must not promise one.
+// The confirmation a visitor sees after a successful send. It promises a reply
+// within 6 hours, and that alone (Shivanshu, 2026-12-21).
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ContactForm } from "../ContactForm";
 import { CONSENT_COPY } from "../../../../../sanity/seed/consent-copy";
@@ -35,17 +35,17 @@ describe("the confirmation", () => {
     submitShortEnquiry.mockReset();
   });
 
-  it("says we will usually call, on the number given, during business hours", async () => {
+  it("says we will call or message, on the number given, within 6 hours", async () => {
     submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
     render(<ContactForm {...FORM} />);
     await submit();
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(
-      "Thanks, Nadia. We’ll usually call you on +971501234567 during business hours.",
+      "Thanks, Nadia. We’ll call or message you on +971501234567 within 6 hours.",
     );
   });
 
-  it("never promises a call without 'usually'", async () => {
+  it("never promises a call alone, since six hours can fall at night", async () => {
     submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
     render(<ContactForm {...FORM} />);
     await submit();
@@ -53,14 +53,16 @@ describe("the confirmation", () => {
     expect(status.textContent).not.toMatch(/We’ll call you/);
   });
 
-  it("promises no response time", async () => {
-    // "Within the hour" was withdrawn on 2026-10-02: the terms guarantee no
-    // response time, and the confirmation is where a visitor holds us to one.
+  it("promises 6 hours and no other time, and no business hours to wait for", async () => {
+    // "Within the hour" was withdrawn on 2026-10-02. Six hours is the one time
+    // Shivanshu has confirmed (2026-12-21), for every website enquiry.
     submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
     render(<ContactForm {...FORM} />);
     await submit();
     const status = await screen.findByRole("status");
-    expect(status.textContent).not.toMatch(/within|minutes|\bhour\b/i);
+    expect(status.textContent!.match(/within[^.]*|minutes|business|usually/gi)).toEqual([
+      "within 6 hours",
+    ]);
   });
 
   it("reads naturally without a name or number, as after a caught bot", async () => {
@@ -69,7 +71,7 @@ describe("the confirmation", () => {
     render(<ContactForm {...FORM} />);
     await submit();
     const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent("Thanks. We’ll usually call you during business hours.");
+    expect(status).toHaveTextContent("Thanks. We’ll reply within 6 hours.");
   });
 
   it("keeps the name and number it repeats out of session recordings", async () => {
@@ -105,7 +107,7 @@ describe("the confirmation", () => {
     expect(submitShortEnquiry).toHaveBeenCalledTimes(1);
     expect(submitEnquiry).not.toHaveBeenCalled();
     const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent("We’ll usually call you on +971501234567");
+    expect(status).toHaveTextContent("We’ll call or message you on +971501234567 within 6 hours.");
   });
 });
 

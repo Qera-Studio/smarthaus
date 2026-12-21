@@ -10,12 +10,12 @@ export const CONTACT_PAGE: ContactPage = {
     title: "Contact our smart home team in Dubai | Smarthaus",
     absolute: true,
     description:
-      "Call, WhatsApp or email our team in Dubai, or send us your question and we will call you back during business hours. Our office is in Al Barsha First.",
+      "Call, WhatsApp or email our team in Dubai, or send us your question and we will reply within 6 hours. Our office is in Al Barsha First.",
     index: true,
   },
   title: "Contact our team in Dubai",
   standfirst:
-    "Ask us anything about your home, or about a system you already have. Call, message or write to us, or send your question here and we’ll call you back during business hours.",
+    "Ask us anything about your home, or about a system you already have. Call, message or write to us, or send your question here and we’ll reply within 6 hours.",
   formHeading: "Your details",
   channelsHeading: "Get in touch",
   channels: {

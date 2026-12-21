@@ -170,7 +170,7 @@ test("an email alone is enough to be answered on", async ({ page }) => {
   await pickDay(page, FIRST);
   await submit(page).click();
   await expect(page.getByText(/^You asked for/)).toContainText(
-    "We’ll email you at amal@example.com during business hours",
+    "We’ll email you at amal@example.com within 6 hours",
   );
   await expectNoHorizontalOverflow(page);
   const mail = await sentMail(name);

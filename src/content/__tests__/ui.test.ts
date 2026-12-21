@@ -219,7 +219,7 @@ describe("how Arabic is written", () => {
     expect(ar.form.callBack(undefined)).not.toContain("⁨");
   });
 
-  it("names the visit it confirms, which after the business hours would read as them", () => {
+  it("names the visit it confirms, which after the 6 hours would read as them", () => {
     for (const said of [ar.visit.doneByCall("1"), ar.visit.doneByEmail("a@b.ae")])
       expect(said).toMatch(/لتأكيد الزيارة\.$/);
   });

@@ -80,7 +80,7 @@ const en = {
   heroLead: {
     label: "Email",
     placeholder: "Enter email",
-    done: "Thank you. We will reply by email to arrange your site visit.",
+    done: "Thank you. We will reply by email within 6 hours to arrange your site visit.",
     more: "Tell us more about your home",
     rateLimited: "That is a lot of tries in a short time. Please wait a few minutes and try again.",
     failed: "That did not send. Please try again in a moment.",
@@ -97,8 +97,8 @@ const en = {
     thanks: (name: string | undefined) => (name ? `Thanks, ${name}.` : "Thanks."),
     callBack: (phone: string | undefined) =>
       phone
-        ? `We’ll usually call you on ${phone} during business hours.`
-        : "We’ll usually call you during business hours.",
+        ? `We’ll call or message you on ${phone} within 6 hours.`
+        : "We’ll reply within 6 hours.",
     ratherNotWait:
       "If you’d rather not wait, message us directly. In the meantime, here is what we install.",
     seeInstall: "See what we install",
@@ -207,9 +207,8 @@ const en = {
       `You asked for ${day}, ${time} (${hours}). ${next} Nothing is fixed until we have agreed it with you.`,
     // The sentence in the middle of it: a call, or an email without a number.
     doneByCall: (phone: string) =>
-      `We’ll call you on ${phone} during business hours to confirm it.`,
-    doneByEmail: (email: string) =>
-      `We’ll email you at ${email} during business hours to confirm it.`,
+      `We’ll call or message you on ${phone} within 6 hours to confirm it.`,
+    doneByEmail: (email: string) => `We’ll email you at ${email} within 6 hours to confirm it.`,
     doneChange: "Need to change something? Just tell us when we get in touch.",
   },
 
@@ -430,7 +429,7 @@ const ar: Ui = {
   heroLead: {
     label: "البريد الإلكتروني",
     placeholder: "بريدك الإلكتروني",
-    done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني لترتيب زيارة المعاينة.",
+    done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني خلال 6 ساعات لترتيب زيارة المعاينة.",
     more: "أخبرنا المزيد عن منزلك",
     rateLimited: "وصلتنا محاولات كثيرة في وقت قصير. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
     failed: "لم يُرسَل الطلب. يُرجى المحاولة مرة أخرى بعد قليل.",
@@ -447,8 +446,8 @@ const ar: Ui = {
     thanks: (name: string | undefined) => (name ? `شكرًا لك يا \u2068${name}\u2069.` : "شكرًا لك."),
     callBack: (phone: string | undefined) =>
       phone
-        ? `عادةً ما نتصل بك على الرقم \u2068${phone}\u2069 خلال ساعات العمل.`
-        : "عادةً ما نتصل بك خلال ساعات العمل.",
+        ? `سنتصل بك أو نراسلك على الرقم \u2068${phone}\u2069 خلال 6 ساعات.`
+        : "سنردّ عليك خلال 6 ساعات.",
     ratherNotWait: "إن كنت تفضّل ألّا تنتظر، راسلنا مباشرة. وإلى ذلك الحين، هذا ما نركّبه.",
     seeInstall: "تعرّف على ما نركّبه",
     leaveEmpty: "اترك هذا الحقل فارغًا",
@@ -558,9 +557,9 @@ const ar: Ui = {
     doneBody: (day: string, time: string, hours: string, next: string) =>
       `طلبت زيارة يوم ${day}، ${time} (${hours}). ${next} ولا يُحدَّد شيء قبل أن نتفق عليه معك.`,
     doneByCall: (phone: string) =>
-      `وسنتصل بك على الرقم \u2068${phone}\u2069 خلال ساعات العمل لتأكيد الزيارة.`,
+      `وسنتصل بك أو نراسلك على الرقم \u2068${phone}\u2069 خلال 6 ساعات لتأكيد الزيارة.`,
     doneByEmail: (email: string) =>
-      `وسنراسلك على البريد الإلكتروني \u2068${email}\u2069 خلال ساعات العمل لتأكيد الزيارة.`,
+      `وسنراسلك على البريد الإلكتروني \u2068${email}\u2069 خلال 6 ساعات لتأكيد الزيارة.`,
     doneChange: "هل تريد تغيير شيء؟ أخبرنا عندما نتواصل معك.",
   },
 

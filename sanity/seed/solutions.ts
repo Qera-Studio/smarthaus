@@ -8,7 +8,7 @@ type Faq = SolutionPage["faqs"][number];
 // What every page says the same way: confirmed facts (AGENTS.md), so they are
 // written once.
 const BUTTON = "Book a site visit";
-const ENQUIRY = "Tell us a little about your home and we’ll call you back during business hours.";
+const ENQUIRY = "Tell us a little about your home and we’ll reply within 6 hours.";
 const ARTICLES = "Related articles";
 const ONE_TEAM: Feature = {
   icon: "wrench",

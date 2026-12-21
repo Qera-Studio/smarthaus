@@ -270,7 +270,7 @@ test.describe("the email field", () => {
     await hero(page).getByRole("textbox", { name: "Email" }).fill(address);
     await hero(page).getByRole("button", { name: "Book a site visit" }).click();
     await expect(hero(page).getByRole("status")).toContainText(
-      "We will reply by email to arrange your site visit.",
+      "We will reply by email within 6 hours to arrange your site visit.",
     );
     const mail = await sentMail(address);
     expect(mail.replyTo).toBe(address);

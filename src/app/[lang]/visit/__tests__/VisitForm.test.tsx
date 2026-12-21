@@ -1136,7 +1136,7 @@ describe("sending it", () => {
     expect(heading()).toHaveFocus();
     const said = screen.getByText(/^You asked for/);
     expect(said.textContent!.replace(/\u00a0/g, " ")).toMatch(
-      /^You asked for Thursday,? 10 December 2026, in the morning \(9am to 12pm\)\. We’ll call you on \+971 50 123 4567 during business hours to confirm it\. Nothing is fixed until we have agreed it with you\.$/,
+      /^You asked for Thursday,? 10 December 2026, in the morning \(9am to 12pm\)\. We’ll call or message you on \+971 50 123 4567 within 6 hours to confirm it\. Nothing is fixed until we have agreed it with you\.$/,
     );
     expect(heading()).toHaveAccessibleDescription(said.textContent!);
     expect(screen.getByRole("link", { name: t.backHome })).toHaveAttribute("href", "/");
@@ -1148,9 +1148,9 @@ describe("sending it", () => {
     await press("Book my site visit");
     const said = screen.getByText(/^You asked for/);
     expect(said).toHaveTextContent(
-      "We’ll email you at amal@example.com during business hours to confirm it.",
+      "We’ll email you at amal@example.com within 6 hours to confirm it.",
     );
-    expect(said).not.toHaveTextContent("call you");
+    expect(said).not.toHaveTextContent("call or message");
   });
 
   it("is one lead, and the answers stay to be read but not changed", async () => {

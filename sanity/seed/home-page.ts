@@ -340,7 +340,7 @@ export const HOME_PAGE: HomePage = {
   },
   enquiry: {
     title: "Book a site visit",
-    standfirst: "Tell us a little about your home and we’ll call you back during business hours.",
+    standfirst: "Tell us a little about your home and we’ll reply within 6 hours.",
   },
   articlesHeading: "Articles",
 };

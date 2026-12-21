@@ -67,11 +67,8 @@ test("a valid submission confirms with the name and number given", async ({ page
   // A local 05… number typed in comes back as the canonical +971… form. The
   // copy promises a call on this number, so it has to be the number we stored.
   await expect(status).toContainText("+971543755150");
-  // "Usually": the terms say no response time is guaranteed, so the
-  // confirmation must not promise one.
-  await expect(status).toContainText(
-    "We’ll usually call you on +971543755150 during business hours.",
-  );
+  // Six hours is what Shivanshu confirmed for every enquiry (2026-12-21).
+  await expect(status).toContainText("We’ll call or message you on +971543755150 within 6 hours.");
 
   // The form is replaced, not merely hidden.
   await expect(form(page).getByLabel("Name")).toHaveCount(0);
