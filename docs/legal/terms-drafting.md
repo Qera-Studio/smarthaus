@@ -375,6 +375,9 @@ COUNSEL TO ADVISE (do not guess any of these)
   [ ] §14 — whether to add a dispute-resolution mechanism
 
 CONSISTENCY CHECKS
+  [x] §6 — reply time: "We cannot guarantee a response time" came out in 1.1.0
+      (2026-12-21, checklist 212), since the site says every enquiry gets a
+      reply within 6 hours (Shivanshu). These terms state no time of their own
   [ ] Entity details identical across both documents
   [ ] /privacy route live before these terms link to it
   [ ] No partner or manufacturer brand named anywhere on the site without

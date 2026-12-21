@@ -411,8 +411,9 @@ We reply to every enquiry, usually within one working day. If it is
 easier to talk now, message us on WhatsApp.
 ```
 
-No guarantees of response time beyond "usually" — the Terms say response time is
-not guaranteed, and the two documents must not contradict each other.
+The reply time above is superseded: every enquiry gets a reply within 6 hours
+(Shivanshu, 2026-12-21, checklist 212). The Terms no longer say a response time is
+not guaranteed (1.1.0), and the two must not contradict each other.
 
 ---
 

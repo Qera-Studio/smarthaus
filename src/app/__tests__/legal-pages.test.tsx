@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import PrivacyPolicy, { generateMetadata as privacyMeta } from "../[lang]/privacy/page";
 import TermsAndConditions, { generateMetadata as termsMeta } from "../[lang]/terms/page";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
+import { arabicFile } from "../../../sanity/seed/ar";
 import { LEGAL } from "../../../sanity/seed/legal";
 import { renderServer } from "../../__tests__/helpers/server";
 import { INDEXABLE_ROBOTS } from "../../lib/metadata";
@@ -319,7 +320,7 @@ describe("/terms", () => {
 
   it("is in search, in effect, with no placeholder left", async () => {
     expect(termsMetadata.robots).toEqual(INDEXABLE_ROBOTS);
-    expect(TERMS_VERSION).toBe("1.0.1");
+    expect(TERMS_VERSION).toBe("1.1.0");
     expect(document.querySelector("mark[data-placeholder]")).toBeNull();
   });
 
@@ -327,5 +328,20 @@ describe("/terms", () => {
     const text = document.body.textContent!.replace(/\s+/g, " ");
     expect(text).toContain("it is limited to AED 1,000.");
     expect(text).toContain("The courts of the Emirate of Dubai have jurisdiction");
+  });
+
+  // The site says every enquiry gets a reply within 6 hours (Shivanshu,
+  // 2026-12-21), so no section may take that back. The changelog says what went.
+  it("neither denies nor sets a reply time, in either language", () => {
+    const arabic = Object.entries(arabicFile("legal-terms")).filter(([key]) =>
+      key.startsWith("sections["),
+    );
+    const english = JSON.stringify(LEGAL.terms.sections);
+    expect(english).toContain(
+      "We aim to respond to every genuine enquiry. We may decline an enquiry",
+    );
+    expect(english).not.toMatch(/response time|reply time|\bhours?\b/i);
+    expect(JSON.stringify(arabic)).toContain("نسعى إلى الرد على كل استفسار جاد. ويجوز لنا رفض");
+    expect(JSON.stringify(arabic)).not.toMatch(/مدة الرد|وقت الرد|ساع(?:ة|ات)/);
   });
 });
