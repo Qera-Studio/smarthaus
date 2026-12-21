@@ -205,8 +205,9 @@ test.describe(PAGE, () => {
 
   test("sends the dark box's button to the contact page", async ({ page }) => {
     await page.goto(PAGE);
+    // In main: the footer, dark too, lists the same page since 2026-12-21.
     const button = page
-      .locator("[data-ground=dark]")
+      .locator("main [data-ground=dark]")
       .getByRole("link", { name: "Book a site visit" });
     await expect(button).toHaveAttribute("href", "/visit");
     await expect(button).toBeVisible();

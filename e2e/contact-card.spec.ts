@@ -115,7 +115,10 @@ test("its ground runs from light at the words' start to brown at the end", async
       async ({ b64, at }) => {
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
         const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-        const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+        // Read back twice, which Chromium warns of unless it is told.
+        const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d", {
+          willReadFrequently: true,
+        })!;
         canvas.drawImage(image, 0, 0);
         return at.map(
           (x) => canvas.getImageData(image.width * x, image.height * 0.7, 1, 1).data[0]!,
