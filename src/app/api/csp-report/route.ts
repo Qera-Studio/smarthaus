@@ -1,4 +1,4 @@
-import { clientKey } from "../../../lib/rate-limit";
+import { clientKey, readCapped } from "../../../lib/rate-limit";
 import {
   createDeduper,
   MAX_REPORT_BYTES,
@@ -19,14 +19,12 @@ export async function POST(request: Request): Promise<Response> {
     return new Response(null, { status: 429 });
   }
 
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_REPORT_BYTES) return new Response(null, { status: 413 });
-  const raw = await request.text();
-  if (raw.length > MAX_REPORT_BYTES) return new Response(null, { status: 413 });
+  const raw = await readCapped(request, MAX_REPORT_BYTES);
+  if (!raw) return new Response(null, { status: 413 });
 
   let body: unknown;
   try {
-    body = JSON.parse(raw);
+    body = JSON.parse(raw.toString("utf8"));
   } catch {
     return new Response(null, { status: 400 });
   }

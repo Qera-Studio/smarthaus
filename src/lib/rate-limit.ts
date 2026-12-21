@@ -128,3 +128,25 @@ export async function sharedLimitAllows(headers: Pick<Headers, "get">): Promise<
     return true;
   }
 }
+
+/**
+ * A request's body as bytes, or null once it passes `maxBytes`. Read a chunk
+ * at a time and dropped at the cap, so no caller can make a route hold more,
+ * whatever length it declares: a chunked upload declares none.
+ */
+export async function readCapped(request: Request, maxBytes: number): Promise<Buffer | null> {
+  if (Number(request.headers.get("content-length")) > maxBytes) return null;
+  const reader = request.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = reader ? await reader.read() : { done: true as const };
+    if (done) return Buffer.concat(chunks);
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader!.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+}

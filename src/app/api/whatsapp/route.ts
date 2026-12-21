@@ -1,4 +1,5 @@
 import { chatFromEnv, receive } from "../../../lib/chat";
+import { readCapped } from "../../../lib/rate-limit";
 import { inbound, sameSecret, signedByMeta } from "../../../lib/whatsapp";
 
 /**
@@ -29,8 +30,8 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const chat = chatFromEnv();
   if (!chat) return new Response(null, { status: 404 });
-  const raw = Buffer.from(await request.arrayBuffer());
-  if (raw.length > MAX_BODY) return new Response(null, { status: 413 });
+  const raw = await readCapped(request, MAX_BODY);
+  if (!raw) return new Response(null, { status: 413 });
   if (!signedByMeta(raw, request.headers.get("x-hub-signature-256"), chat.appSecret)) {
     return new Response(null, { status: 401 });
   }

@@ -10,6 +10,7 @@ import {
   clientKey,
   createLimiter,
   enquiryLimiter,
+  readCapped,
   sharedLimitAllows,
 } from "../rate-limit";
 
@@ -288,5 +289,77 @@ describe("sharedLimitAllows, Cloudflare's ceiling for every isolate", () => {
     const declared = `Symbol.for("${CLOUDFLARE_CONTEXT.description}")`;
     expect(readFileSync(path.join(dist, "api/cloudflare-context.js"), "utf8")).toContain(declared);
     expect(readFileSync(path.join(dist, "cli/templates/init.js"), "utf8")).toContain(declared);
+  });
+});
+
+describe("readCapped, the body up to a ceiling", () => {
+  const post = (body: BodyInit | null, headers: Record<string, string> = {}) =>
+    new Request("https://smarthaus.ae/api/x", {
+      method: "POST",
+      body,
+      headers,
+      duplex: "half",
+    } as RequestInit);
+
+  /** A chunked upload: no length declared, each pull counted. */
+  function chunked(chunks: string[]) {
+    const pulls = { count: 0, cancelled: false };
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const next = chunks[pulls.count++];
+        if (next === undefined) controller.close();
+        else controller.enqueue(new TextEncoder().encode(next));
+      },
+      cancel() {
+        pulls.cancelled = true;
+      },
+    });
+    return { request: post(stream), pulls };
+  }
+
+  it("returns the bytes of a body at or under the cap", async () => {
+    expect((await readCapped(post("hello"), 5))?.toString("utf8")).toBe("hello");
+    expect((await readCapped(post("hell"), 5))?.toString("utf8")).toBe("hell");
+  });
+
+  it("returns nothing past the cap, counted in bytes, so Arabic counts double", async () => {
+    expect(await readCapped(post("hello!"), 5)).toBeNull();
+    expect(await readCapped(post("عربي"), 7)).toBeNull();
+    expect((await readCapped(post("عربي"), 8))?.toString("utf8")).toBe("عربي");
+  });
+
+  it("refuses a declared length over the cap without reading a byte", async () => {
+    const request = post("tiny", { "content-length": "4097" });
+    expect(await readCapped(request, 4096)).toBeNull();
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it("stops at the cap on a chunked upload that declares nothing, and cancels the rest", async () => {
+    const { request, pulls } = chunked(["aaaa", "bbbb", "cccc", "dddd", "eeee"]);
+    expect(request.headers.get("content-length")).toBeNull();
+    expect(await readCapped(request, 6)).toBeNull();
+    expect(pulls.count).toBeLessThan(5);
+    expect(pulls.cancelled).toBe(true);
+  });
+
+  it("joins a chunked upload's pieces when it stays under the cap", async () => {
+    const { request } = chunked(["ab", "cd", "ef"]);
+    expect((await readCapped(request, 6))?.toString("utf8")).toBe("abcdef");
+  });
+
+  it("reads a request with no body as empty", async () => {
+    expect((await readCapped(new Request("https://smarthaus.ae/api/x"), 10))?.length).toBe(0);
+  });
+
+  it("still refuses when the stream will not cancel", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(8));
+      },
+      cancel() {
+        throw new Error("will not");
+      },
+    });
+    expect(await readCapped(post(stream), 4)).toBeNull();
   });
 });

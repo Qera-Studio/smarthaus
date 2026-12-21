@@ -8,7 +8,7 @@ import {
   replyByEmail,
 } from "../../../../lib/chat";
 import { normalisePhone, UAE_PHONE } from "../../../../lib/contact-schema";
-import { clientIp, clientKey, createLimiter } from "../../../../lib/rate-limit";
+import { clientIp, clientKey, createLimiter, readCapped } from "../../../../lib/rate-limit";
 
 /**
  * "Want the reply after you close this page?", after hours. On WhatsApp: the
@@ -37,11 +37,11 @@ export async function POST(request: Request): Promise<Response> {
   if (!chat) return new Response(null, { status: 404 });
   const refused = fromElsewhere(request);
   if (refused) return refused;
-  const raw = await request.text();
-  if (raw.length > 1024) return new Response(null, { status: 413 });
+  const raw = await readCapped(request, 1024);
+  if (!raw) return new Response(null, { status: 413 });
   let json: unknown;
   try {
-    json = JSON.parse(raw);
+    json = JSON.parse(raw.toString("utf8"));
   } catch {
     return new Response(null, { status: 400 });
   }

@@ -257,7 +257,7 @@ describe("POST /api/chat/handoff", () => {
       expect(await response.text()).toBe("");
     });
 
-    it("answers 413 to a body over 1024 characters", async () => {
+    it("answers 413 to a body over 1024 bytes", async () => {
       const id = await startChat();
       const padded = JSON.stringify({ id, phone: "054 375 5150", pad: "x".repeat(1024) });
       expect((await handOff(padded)).status).toBe(413);
