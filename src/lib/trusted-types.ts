@@ -14,9 +14,8 @@ export const TRUSTED_SCRIPT_ORIGINS = [
 
 /**
  * What React writes into a script element it creates, which never runs:
- * `<script></script>` to make one (seen on every soft navigation), and the
- * layout's boot scripts as their text when it draws the whole document
- * itself, as on an unknown article's 404 and the error page (2026-12-12).
+ * `<script></script>` on every soft navigation, and the boot scripts' text when
+ * it draws the whole document itself (an unknown article's 404, the error page).
  */
 const INERT_SCRIPTS = ["<script></script>", CONSENT_BOOT_SCRIPT, SPLASH_BOOT_SCRIPT];
 
@@ -28,24 +27,18 @@ type Factory = { defaultPolicy: unknown; createPolicy: (name: string, rules: Rul
 
 /**
  * Trusted Types' default policy, on every page but the Studio's (next.config.ts,
- * TRUSTED_TYPES). A browser asking for Trusted Types routes every plain string
- * a script sink receives through it:
+ * TRUSTED_TYPES). Every plain string a script sink receives goes through it:
  *
- * - a script's URL passes if it is one of our own build's files (`/_next/`,
- *   which Turbopack's runtime loads every later chunk from) or an analytics
- *   loader above;
- * - HTML passes only as JSON with no `<`, which is what JsonLd.tsx writes on a
- *   soft navigation, and which cannot carry markup, or as one of
- *   INERT_SCRIPTS exactly;
- * - anything else returns nothing, which the browser reports (and, once the
- *   policy is enforced, blocks). Never a throw: that would break the page
- *   even while the policy only reports.
+ * - a script URL passes if it is our build's (`/_next/`, where Turbopack loads
+ *   every later chunk from) or an analytics loader above;
+ * - HTML passes only as JSON with no `<` (JsonLd.tsx on a soft navigation),
+ *   which cannot carry markup, or as one of INERT_SCRIPTS exactly;
+ * - anything else returns nothing, which the browser reports (and, enforced,
+ *   blocks). Never a throw, which would break the page while only reporting.
  *
- * Installed by src/instrumentation-client.ts, which Next runs before it
- * hydrates and before it loads a chunk the HTML did not list. Not an inline
- * script in <head>: an unknown article's 404 is Next's error shell, which
- * renders none of the layout's head (found 2026-12-12), and Next puts its own
- * async scripts above ours on every other page.
+ * Installed by src/instrumentation-client.ts, before hydration and any chunk
+ * the HTML did not list. Not an inline <head> script: an unknown article's 404
+ * is Next's error shell, which renders none of the layout's head.
  */
 export function installDefaultPolicy(): void {
   const tt = (window as { trustedTypes?: Factory }).trustedTypes;

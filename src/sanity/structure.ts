@@ -1,7 +1,5 @@
-// The Studio's sidebar: one entry per page, in the order the site is read,
-// rather than Sanity's default list of document types. Every document is
-// fixed: editors fill pages in, they do not create or delete them, because a
-// route is code.
+// The Studio's sidebar: one entry per page, in the order the site is read.
+// Editors fill pages in, never create or delete them, because a route is code.
 import type { StructureResolver } from "sanity/structure";
 import { FIXED_DOCUMENTS } from "./schema";
 

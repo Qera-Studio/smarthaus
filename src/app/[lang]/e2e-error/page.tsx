@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
 
 /**
- * A page that throws, so e2e/error-pages.spec.ts can show the error boundary
- * in a real browser. It exists only under Playwright: everywhere else it is a
- * 404, and it is in no sitemap or navigation. Dynamic, so the check runs per
- * request rather than once at build, when the e2e build would fail on it.
+ * A page that throws, for e2e/error-pages.spec.ts. Only under Playwright;
+ * everywhere else a 404. Dynamic, so the check runs per request, not at build,
+ * where the e2e build would fail on it.
  */
 export const dynamic = "force-dynamic";
 

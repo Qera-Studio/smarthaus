@@ -22,18 +22,16 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = await requestLocale();
   return pageMetadata({
     ...seoInput(PATH, seo, locale),
-    // Cut from the foot of the tall picture, so the card shows the villas and
-    // palms and none of the skyline (Shivanshu, 2026-12-20), and says so in
-    // words of its own. Both go with this picture: check them if it changes.
+    // Cut from the foot of the tall picture, the villas and palms without the
+    // skyline (Shivanshu, 2026-12-20), with its own alt. Check both if it changes.
     ...shareImage({ ...locationPhoto, alt: ui(locale).contactCard }, 0.76),
   });
 }
 
 /**
- * The page's questions as FAQPage JSON-LD, from the same array the page
- * renders, while the page is in search. Withheld until 2026-11-19, when every
- * answer was confirmed: an answer engine quotes structured data back with no
- * way to check it still holds.
+ * The page's questions as FAQPage JSON-LD, from the array the page renders,
+ * while it is in search. Only confirmed answers belong here: an answer engine
+ * quotes structured data back with no way to check it.
  */
 
 export default async function ContactPage() {
@@ -100,9 +98,7 @@ export default async function ContactPage() {
         </section>
 
         <section className={styles.section} aria-labelledby="get-in-touch">
-          {/* Each heading carries what belongs to it (2026-12-12): the hours
-              here, the rest of the questions under FAQs. Location's address
-              is in its card again (checklist 149). */}
+          {/* Each heading carries what belongs to it: the hours here. */}
           <div className={styles.sectionHead}>
             <h2 className={styles.sectionTitle} id="get-in-touch">
               {page.channelsHeading}
@@ -131,13 +127,10 @@ export default async function ContactPage() {
           <h2 className={styles.sectionTitle} id="location">
             {page.locationHeading}
           </h2>
-          {/* The photo, then the address in a dark card beside it (restored
-              2026-12-19, checklist 149): the heading stands alone here. */}
+          {/* The photo, then the address in a dark card beside it. */}
           <div className={styles.location}>
             <div className={styles.locationImage}>
-              {/* Served through next/image so the 1920x2560 source is re-encoded
-                  to AVIF/WebP at the widths actually needed. sizes is explicit:
-                  without it the largest candidate is picked at every viewport. */}
+              {/* Without sizes the largest candidate is picked at every viewport. */}
               <Image
                 src={page.locationPhoto.src}
                 alt={page.locationPhoto.alt}
@@ -176,9 +169,7 @@ export default async function ContactPage() {
           </h2>
           <div className={styles.faqs}>
             {page.faqs.map(({ question: q, answer: a }) => (
-              // Native details/summary: keyboard operable and open without JS for
-              // free, and it costs no client component. `name` makes them an
-              // exclusive accordion, which browsers implement natively.
+              // Native details: keyboard and no-JS for free; `name` makes them exclusive.
               <details key={q} className={styles.faq} name="contact-faq">
                 <summary className={styles.faqQuestion}>
                   <span>{q}</span>

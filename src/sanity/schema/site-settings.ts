@@ -1,10 +1,7 @@
-// Everything every page shares: how to reach us, who we are, the footer and
-// the contact strip above the nav. One document, so the footer, the contact
-// page, the legal pages and the structured data cannot disagree.
-//
-// The primary nav's links and its button label are NOT here: the scrolled
-// capsule is measured by hand around their exact widths (Nav.module.scss,
-// --nav-links-row and --nav-cta-width), so renaming one would break the nav.
+// Everything every page shares, in one document so the footer, the contact
+// page, the legal pages and the structured data cannot disagree. The primary
+// nav's links and button are NOT here: the scrolled capsule is measured by hand
+// around them (src/lib/nav-links.ts).
 import { WEEKDAYS } from "../../lib/hours";
 import { link, list, obj, optional, pic, plain, singleton, str, txt } from "./primitives";
 

@@ -26,9 +26,7 @@ export type LimiterOptions = {
 export function createLimiter({
   capacity,
   windowMs,
-  // Read on every take, not captured: `now = Date.now` kept the function
-  // that existed when the module loaded, so a test could not hold the clock
-  // (2026-12-12).
+  // Read on every take, not captured as `now = Date.now`, so a test can hold the clock.
   now = () => Date.now(),
   maxKeys = 10_000,
 }: LimiterOptions) {
@@ -64,17 +62,15 @@ export function createLimiter({
 }
 
 /**
- * The client's IP, as a keyed hash. cf-connecting-ip first: Cloudflare sets it
- * to the connecting client and overwrites any a visitor sends, while it only
- * appends to x-forwarded-for, whose first hop a visitor can then write. Then
- * that first hop (what a local server sees, and what e2e sets), then
- * x-real-ip, then "unknown".
+ * The client's IP, as a keyed hash. cf-connecting-ip first: Cloudflare
+ * overwrites any a visitor sends, but only appends to x-forwarded-for, whose
+ * first hop a visitor can write. Then that first hop (local servers, e2e),
+ * x-real-ip, and "unknown", one bucket that throttles address-less clients
+ * together.
  *
- * Keyed with a random per-process secret, not a plain hash: an IPv4 address
- * has only 2^32 values, so a plain SHA-256 is reversible by brute force. The
- * raw address is never stored or logged. Clients with no address at all share
- * the one "unknown" bucket, which throttles them together rather than not at
- * all.
+ * Keyed with a random per-process secret: an IPv4 address has 2^32 values, so a
+ * plain SHA-256 is reversible by brute force. The raw address is never stored
+ * or logged.
  */
 const SECRET = randomBytes(32);
 
@@ -94,9 +90,8 @@ export function clientIp(headers: Pick<Headers, "get">): string {
 }
 
 /**
- * Enquiry sends: five per client, refilling one every two minutes. A person
- * sends one enquiry, maybe two after a correction; five in ten minutes is
- * already a script. Shared by every form, since all deliver to one inbox.
+ * Enquiry sends: five per client, one back every two minutes. A person sends
+ * one or two; five in ten minutes is a script. Shared by every form (one inbox).
  */
 export const enquiryLimiter = createLimiter({ capacity: 5, windowMs: 10 * 60_000 });
 
@@ -104,20 +99,17 @@ export const enquiryLimiter = createLimiter({ capacity: 5, windowMs: 10 * 60_000
 type RateLimitBinding = { limit(options: { key: string }): Promise<{ success: boolean }> };
 
 /**
- * Where OpenNext keeps each request's Cloudflare context, the bindings among
- * it: what its own getCloudflareContext() reads. Read directly, since the
- * package is ESM only and nothing else here needs it. A test pins the symbol
- * to the installed version.
+ * Where OpenNext keeps each request's Cloudflare context, as its own
+ * getCloudflareContext() reads it; read directly, since the package is ESM only.
+ * A test pins the symbol to the installed version.
  */
 export const CLOUDFLARE_CONTEXT = Symbol.for("__cloudflare-context__");
 
 /**
- * Enquiry sends, the ceiling every isolate shares: ten a minute per address at
- * each Cloudflare location (FORM_LIMIT in wrangler.jsonc; the runbook is
- * docs/runbooks/rate-limit.md). Off the Worker (next dev, and next start under
- * e2e) there is no binding, and the in-memory limit stands alone. Keyed on the
- * address itself: the key goes only to Cloudflare, which has the address
- * already.
+ * Enquiry sends, the ceiling every isolate shares: ten a minute per address per
+ * Cloudflare location (FORM_LIMIT in wrangler.jsonc; docs/runbooks/rate-limit.md).
+ * Off the Worker there is no binding, and the in-memory limit stands alone.
+ * Keyed on the raw address, which goes only to Cloudflare, which has it already.
  *
  * ponytail: a binding that errors lets the send through to the in-memory
  * limit, which still holds. Refusing every lead while Cloudflare's counter is

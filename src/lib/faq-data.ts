@@ -5,9 +5,8 @@
 
 /**
  * The most /faq's FAQPage may take. SEO System §9 keeps a page's JSON-LD under
- * 4 KB, and the site's graph and the page's own took 2,266 characters of it on
- * 2026-12-04, so the questions get 1.5 KB and the rest is headroom for edits.
- * `e2e/metadata.spec.ts` measures the whole page against the 4 KB.
+ * 4 KB; the site's graph and the page's own take about 2.3 KB, so the questions
+ * get 1.5 KB. `e2e/metadata.spec.ts` measures the whole page against the 4 KB.
  */
 export const FAQ_DATA_BUDGET = 1536;
 

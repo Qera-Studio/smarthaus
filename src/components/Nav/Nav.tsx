@@ -18,10 +18,9 @@ import styles from "./Nav.module.scss";
 const MENU_HREF = "/solutions";
 
 /**
- * The solutions with a page of their own (a solutionPage document,
- * SOLUTION_SLUGS), each with its page. One without a page is left out, not
- * sent to the coming-soon /solutions (Shivanshu, 2026-12-12). The footer's
- * "What we install" lists the same ones.
+ * The solutions with a page of their own (SOLUTION_SLUGS); one without is left
+ * out, not sent to the coming-soon /solutions (Shivanshu, 2026-12-12). The
+ * footer lists the same ones.
  */
 export function solutionLinks({ items }: SolutionsMenuData): { items: SolutionLink[] } {
   return {
@@ -31,18 +30,13 @@ export function solutionLinks({ items }: SolutionsMenuData): { items: SolutionLi
   };
 }
 
-/**
- * Server Component. Renders every visible piece and hands them to NavShell,
- * which adds only the open/stuck state — so Link, Logo and RollingText stay
- * out of the client bundle.
- */
+/** Renders every piece on the server; NavShell adds only the open and stuck state. */
 export async function Nav() {
   const menu = solutionLinks((await getSettings()).solutionsMenu);
   const t = ui(await requestLocale());
   return (
-    // The logo does not prefetch: it is on every page, and fetching the
-    // homepage ahead brought its first screen's files, the glass ground among
-    // them, to pages that never show them (e2e/logo-prefetch.spec.ts).
+    // No prefetch: it would bring the homepage's first-screen files to every
+    // page (e2e/logo-prefetch.spec.ts).
     <NavShell
       brandMark={
         <Link href="/" prefetch={false} className={styles.logo} aria-label={t.logoHome}>
@@ -57,13 +51,7 @@ export async function Nav() {
       links={
         <ul className={styles.list}>
           {NAV_LINKS.map(({ href, label }) => (
-            <li
-              key={href}
-              className={styles.item}
-              // NavShell opens the menu from anywhere inside this item: the
-              // link, and from lg the panel hanging under the bar.
-              data-menu-zone={href === MENU_HREF || undefined}
-            >
+            <li key={href} className={styles.item} data-menu-zone={href === MENU_HREF || undefined}>
               <NavLink href={href} className={styles.link} menu={href === MENU_HREF}>
                 <RollingText>{t.navLinks[href] ?? label}</RollingText>
               </NavLink>
@@ -133,8 +121,7 @@ export async function Nav() {
       footer={
         <>
           <Logo variant="wordmark" size={18} className={styles.footerMark} />
-          {/* Part of the brand's lockup beside the Latin wordmark, so English
-              on every page, and said as English (WCAG 3.1.2, row 205). */}
+          {/* Part of the lockup, so English on every page (WCAG 3.1.2). */}
           <span className={styles.footerBy} lang="en">
             by MapleTech
           </span>

@@ -16,11 +16,9 @@ import { INITIAL_STATE, type ContactState, type FieldErrors } from "./state";
 import styles from "./page.module.scss";
 
 /**
- * The enquiry form. The page's only client component.
- *
- * A real <form action={...}>, so it posts and validates with JavaScript
- * disabled — the CSP's form-action 'self' already covers that path. The state
- * hook upgrades it to an inline result rather than a navigation.
+ * The enquiry form: a real <form action={...}>, so it posts and validates with
+ * JavaScript off (the CSP's form-action 'self' covers it); with JS the state
+ * hook shows the result inline.
  */
 
 /** Fields that can carry an error, in DOM order — the first one gets focus. */
@@ -28,12 +26,10 @@ import styles from "./page.module.scss";
 const FOCUS_ORDER = ["name", "email", "phone", "interest", "message"] as const;
 
 /**
- * Every problem at once, above the form, as the one announcement
- * (Accessibility System §12: errors summarised, focus moved to the error
- * context). Each item links to its field. Focus still moves to the first
- * field, so the per-field messages are not alerts themselves: announcing each
- * one as well would read the same errors twice. They are read with their
- * field, through aria-describedby.
+ * Every problem at once, above the form, as the one announcement (Accessibility
+ * System §12), each linking to its field. The per-field messages are not alerts,
+ * or the errors would be read twice; each is read with its field via
+ * aria-describedby.
  */
 function ErrorSummary({ errors }: { errors: FieldErrors }) {
   const { t } = usePage();
@@ -71,9 +67,8 @@ export function ContactForm({
   const formRef = useRef<HTMLFormElement>(null);
   const { locale, t } = usePage();
 
-  // Move focus to the first field that failed. Without this a keyboard or
-  // screen-reader user is left at the submit button with errors above them
-  // they were never told about.
+  // Focus to the first field that failed, or a keyboard or screen-reader user is
+  // left at the button with errors above them they were never told about.
   useEffect(() => {
     if (state.status !== "invalid") return;
     const first = FOCUS_ORDER.find((field) => field in state.fieldErrors);
@@ -81,9 +76,8 @@ export function ContactForm({
     formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
   }, [state]);
 
-  // A sent lead, for the analytics the visitor allows. The honeypot answers a
-  // bot with the same success on purpose, so one that runs scripts counts too;
-  // both tools drop the bots they know.
+  // A sent lead, for the analytics the visitor allows. A bot the honeypot caught
+  // that runs scripts counts too; both tools drop the bots they know.
   useEffect(() => {
     if (state.status === "ok") trackLead("contact_form");
   }, [state]);
@@ -95,13 +89,9 @@ export function ContactForm({
   const errors = state.status === "invalid" ? state.fieldErrors : {};
 
   /**
-   * What the visitor typed on the attempt that failed. An error must cost them
-   * a correction, never the whole form.
-   *
-   * Keyed on status so the fields reset properly on a fresh render. Passed as
-   * `defaultValue` rather than `value`: these stay uncontrolled inputs, so
-   * typing needs no state round-trip and the re-render only supplies the
-   * starting text.
+   * What the visitor typed on the failed attempt: an error must cost a
+   * correction, never the whole form. As `defaultValue`, so the inputs stay
+   * uncontrolled and the re-render only supplies the starting text.
    */
   const values = state.status === "invalid" || state.status === "failed" ? state.values : {};
 
@@ -197,15 +187,13 @@ export function ContactForm({
 
         <Field id="interest" label={copy.interest.label} error={errors.interest}>
           <select
-            // A select reads defaultValue only as it mounts, so the choice a
-            // failed attempt sent back mounts a new one: kept, it would have
-            // to be picked again, a second error on the next send.
+            // A select reads defaultValue only on mount, so a failed attempt's
+            // choice mounts a new one, or it would have to be picked again.
             key={values.interest ?? ""}
             id="interest"
             name="interest"
-            // None chosen for the visitor (checklist 86): a default logged
-            // every lead that skipped it as its default. The blank option
-            // is disabled, so it posts nothing and the server asks.
+            // None chosen for the visitor (checklist 86); the blank option is
+            // disabled, so it posts nothing and the server asks.
             defaultValue={values.interest ?? ""}
             className={styles.select}
             aria-invalid={errors.interest ? true : undefined}
@@ -237,12 +225,8 @@ export function ContactForm({
         </Field>
       </div>
 
-      {/*
-        Honeypot. Visually hidden rather than display:none — a display:none
-        field is the first thing a competent bot skips, and axe flags a hidden
-        labelled control. aria-hidden plus tabIndex keeps it out of the
-        accessibility tree and the tab order, so no real user ever meets it.
-      */}
+      {/* Honeypot, visually hidden rather than display:none, which a competent
+          bot skips. aria-hidden and tabIndex keep it from every real user. */}
       <div className={styles.honeypot} aria-hidden="true">
         <label htmlFor={HONEYPOT_FIELD}>{t.form.leaveEmpty}</label>
         <input
@@ -256,12 +240,9 @@ export function ContactForm({
       {/* The answer comes back in the page's language. */}
       <input type="hidden" name={LOCALE_FIELD} value={locale} />
 
-      {/*
-        What the details are for, read before anything is sent. A notice and no
-        tick box (Shivanshu, 2026-12-20): an enquiry is answered as a step
-        toward a contract the visitor asked for, as the privacy policy says, so
-        it needs no consent, and nobody is asked about marketing.
-      */}
+      {/* A notice, no tick box (Shivanshu, 2026-12-20): answering an enquiry is
+          a step toward a contract the visitor asked for, as the privacy policy
+          says, so it needs no consent, and nobody is asked about marketing. */}
       <p className={styles.notice}>
         {consent.required.helperLead}{" "}
         <Link href={consent.required.helperHref}>{consent.required.helperLinkText}</Link>.
@@ -276,8 +257,7 @@ export function ContactForm({
 function Submit({ label, sending }: { label: string; sending: string }) {
   const { pending } = useFormStatus();
   return (
-    // The row owns the spacing and the left alignment; the button owns the
-    // band. See Button.tsx for why it carries no margin of its own.
+    // The row owns the spacing; see Button.tsx for why the button has no margin.
     <div className={styles.submitRow}>
       <Button type="submit" loading={pending}>
         {pending ? sending : label}
@@ -299,9 +279,8 @@ function Confirmation({
     <div
       className={styles.confirmation}
       role="status"
-      // It repeats the visitor's name and number outside the form, as page
-      // text, which Clarity records unless told not to. The policy promises
-      // what is typed into a form never is, whatever the project's masking.
+      // It repeats the visitor's name and number as page text, which Clarity
+      // records unless told not; the policy promises what is typed never is.
       data-clarity-mask="true"
     >
       <p className={styles.confirmationLead}>
@@ -313,8 +292,7 @@ function Confirmation({
           {t.messageWhatsApp}
           <span className="visually-hidden">{t.newTab}</span>
         </Button>
-        {/* The homepage's hardware, every part with its page: /solutions is
-            a coming-soon page, out of every menu (2026-12-12). */}
+        {/* Not /solutions, a coming-soon page out of every menu. */}
         <Link className={styles.secondaryCta} href="/#hardware">
           {t.form.seeInstall}
         </Link>

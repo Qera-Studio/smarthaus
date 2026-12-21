@@ -2,10 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Meta's WhatsApp Business Platform (Cloud API), by fetch: what the chat box
- * sends to the on-duty staff member and, after a hand-off, to the visitor.
- *
- * The version is Meta's; each lasts about two years. Check it when the number
- * is set up.
+ * sends to staff and, after a hand-off, to the visitor. Each Graph version
+ * lasts about two years; check it when the number is set up.
  */
 const GRAPH = "https://graph.facebook.com/v24.0";
 

@@ -14,12 +14,10 @@ type Open = { tag: string; props: Record<string, string>; children: ReactNode[] 
 const close = ({ tag, props, children }: Open) => createElement(tag, props, ...children);
 
 /**
- * One of drawings.json's drawings as React elements, built on the server.
- * Not dangerouslySetInnerHTML: on a soft navigation React writes that through
- * innerHTML, a Trusted Types sink the default policy refuses
- * (src/lib/trusted-types.ts; found 2026-12-19). The drawings are this repo's
- * own: elements and single-quoted attributes, no text and no comments, which
- * ProcessCards.test.tsx holds.
+ * A drawings.json drawing as React elements. Not dangerouslySetInnerHTML: a
+ * soft navigation writes that through innerHTML, a Trusted Types sink
+ * (src/lib/trusted-types.ts). Parses only elements and single-quoted
+ * attributes, which ProcessCards.test.tsx holds the files to.
  */
 export function drawing(svg: string): ReactElement {
   const stack: Open[] = [{ tag: "", props: {}, children: [] }];

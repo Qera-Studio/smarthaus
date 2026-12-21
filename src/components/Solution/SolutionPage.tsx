@@ -28,19 +28,10 @@ function FeaturePicture({ picture, onTop }: { picture: Picture; onTop?: boolean 
 }
 
 /**
- * One solution's page (Figma 4903:4464, Shivanshu 2026-11-15): its picture on
- * the screen's left half and its name beside it; nine features round a
- * picture, or two taking turns, and a dark box that asks for a visit; then
- * the questions, the contact card and the articles, in that order on every
- * solution page. The three process cards under the features went to the
- * homepage (Shivanshu, 2026-12-20; ProcessCards).
- *
- * The picture is the Solutions menu's own, or the one the page was opened with
- * (SolutionPicture), which grows into this place as the page opens
- * (lib/solution-opening.ts). It and the copy are marked by data attributes for
- * that, and the picture is the page's largest
- * paint, so it alone is fetched at high priority. A page whose item has gone
- * from the menu has no picture, and fails the build.
+ * One solution's page (Figma 4903:4464). The picture is the Solutions menu's,
+ * which grows into place as the page opens (lib/solution-opening.ts), so a page
+ * whose item left the menu fails the build. It is the largest paint, and the
+ * only picture fetched at high priority.
  */
 export async function SolutionPage({
   slug,
@@ -74,8 +65,7 @@ export async function SolutionPage({
       <div className={styles.body}>
         <WorksWith slug={slug} />
 
-        {/* On the dark ground, joining the Works With band above it
-            (Shivanshu, 2026-12-19): the light focus ring and cursor dot. */}
+        {/* Dark, joining the Works With band (Shivanshu, 2026-12-19). */}
         <section className={styles.features} aria-labelledby="solution-features" data-ground="dark">
           <div className={styles.intro}>
             <h2 className={styles.heading} id="solution-features">
@@ -84,9 +74,8 @@ export async function SolutionPage({
             <p className={styles.standfirst}>{features.standfirst}</p>
           </div>
 
-          {/* Nine boxes round a picture and the dark box. One grid, so the
-              hairlines between them are its gaps; the picture and the box are
-              placed, and the features flow round them in order. */}
+          {/* One grid: the hairlines are its gaps, and the features flow round
+              the placed picture and box. */}
           <div className={styles.grid}>
             {features.items.map(({ icon, title, text }) => {
               const Icon = solutionIcon(icon);
@@ -114,8 +103,7 @@ export async function SolutionPage({
             <div className={styles.slab}>
               <p className={styles.slabText}>{features.ctaText}</p>
               <div className={styles.slabActions}>
-                {/* The way to the packages, which nothing on these pages
-                    linked to but the menu (Shivanshu, 2026-12-20). */}
+                {/* The way to the packages (Shivanshu, 2026-12-20). */}
                 <Button href="/packages" variant="outline">
                   {ui(locale).seePackages}
                 </Button>
@@ -137,8 +125,7 @@ export async function SolutionPage({
                 <FaqAccordion key={entry.id} entry={entry} group="solution-faq" />
               ))}
             </div>
-            {/* The way on to every question, as About and Contact have it
-                (Shivanshu, 2026-12-19): at the section's foot, on the title's side. */}
+            {/* On to every question, as About and Contact (Shivanshu, 2026-12-19). */}
             <div className={styles.patternFoot}>
               <Button href="/faq">{ui(locale).allQuestions}</Button>
             </div>

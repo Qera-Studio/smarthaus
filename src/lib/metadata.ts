@@ -3,23 +3,17 @@ import type { Metadata, Viewport } from "next";
 import type { Picture } from "../sanity/localize";
 
 /**
- * Per-page metadata, built one way everywhere.
- *
- * Why a helper: Next merges metadata SHALLOWLY, so a page that sets `openGraph`
- * replaces the layout's whole object, images and site name included. Pages
- * that set none inherited the layout's `og:url` of "/", so every page told
- * social cards and crawlers it was the homepage (found 2026-09-26). This sets
- * the canonical and og:url from one `path`, so they cannot disagree (SEO
- * System §7), and carries the shared card fields every time.
+ * Per-page metadata, built one way. Next merges metadata SHALLOWLY, so a page's
+ * `openGraph` replaces the layout's whole object, and pages without one all
+ * claimed the layout's og:url of "/". The canonical and og:url come from one
+ * `path`, so they cannot disagree (SEO System §7).
  */
 
 export const SITE_NAME = "Smarthaus";
 
-// themeColor paints the browser chrome (mobile Safari/Chrome address bar) to
-// match --color-bg-canvas, so the viewport reads as one surface. No
-// maximumScale or userScalable limits — pinch-zoom is a WCAG 1.4.4 requirement.
-// Here, not in the layout, because the 404 for an address no page answers
-// has its own <html> and wears the same.
+// themeColor matches --color-bg-canvas in the mobile address bar. No
+// maximumScale or userScalable: pinch-zoom is a WCAG 1.4.4 requirement. Here,
+// not in the layout, because the global 404 has its own <html> and wears it too.
 export const SITE_VIEWPORT: Viewport = {
   themeColor: "#f8f5f0",
   colorScheme: "light",
@@ -33,10 +27,9 @@ export const OG_IMAGE_ALT =
   'The Smarthaus wordmark under its dome mark on dark bronze curves, with the lines "One team for everything that runs your home" and "Home Automation by Maple Technologies Security Systems LLC", www.smarthaus.ae and Dubai, U.A.E.';
 
 /**
- * Both cards, landscape first. Declared here rather than by the
- * opengraph-image file convention, which emits exactly one og:image and drops
- * any array beside it; the square is what WhatsApp, Slack and iMessage crop to.
- * Order matters: Facebook and X take the first.
+ * Both cards, landscape first, since Facebook and X take the first; WhatsApp,
+ * Slack and iMessage crop to the square. Not the opengraph-image convention,
+ * which emits exactly one og:image.
  */
 export const OG_IMAGES = [
   { url: "/og-image.png", width: 1200, height: 630, alt: OG_IMAGE_ALT },
@@ -77,11 +70,9 @@ export type PageMetadataInput = {
   /** False for drafts and placeholders. */
   index: boolean;
   /**
-   * The page's own share picture, in place of the site's two cards: an
-   * article's main picture. A Sanity CDN address, which only the crawler of
-   * the site it is shared on ever requests, never a visitor's browser.
-   * `focusY`, from 0 at the top to 1 at the foot, is where the card is cut
-   * from a tall picture; without it, the middle.
+   * The page's own share picture, in place of the site's cards. A Sanity CDN
+   * address, which only the sharing site's crawler requests, never a visitor's
+   * browser. `focusY` (0 top to 1 foot) is where the card is cut; default the middle.
    */
   image?: ShareImage;
   /** Set on an article: the card says so, with its date and author. */
@@ -91,11 +82,8 @@ export type PageMetadataInput = {
 };
 
 /**
- * A page's own share card from one of its pictures, once it is ours: a
- * picture ticked "Temporary stock image" gives none, and the page keeps the
- * site's cards. So replacing a picture and unticking it in the Studio is all
- * it takes (2026-12-04). The articles keep their stock pictures as cards, as
- * they have since 2026-11-14.
+ * A page's share card from one of its pictures, unless it is ticked "Temporary
+ * stock image": then the page keeps the site's cards.
  */
 export function shareImage(
   picture: Pick<Picture, "src" | "alt" | "stock"> | undefined,
@@ -150,8 +138,7 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
   return {
     title: input.absolute ? { absolute: input.title } : input.title,
     description,
-    // Each page in both languages, English the default for anyone else
-    // (SEO System, hreflang). Arabic is the same page at /ar.
+    // English is the default for anyone else (hreflang).
     alternates: {
       canonical: path,
       languages: {

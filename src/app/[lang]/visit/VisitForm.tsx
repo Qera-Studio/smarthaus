@@ -49,26 +49,21 @@ import { StageSlider } from "./StageSlider";
 import { Summary, type SummarySection } from "./Summary";
 
 /**
- * The site-visit form (checklist 40, Shivanshu's design of 2026-12-20): four
- * short steps on one card, the answers gathering beside it.
+ * The site-visit form: four short steps on one card, the answers gathering
+ * beside it. One real <form> with uncontrolled inputs; steps not in hand are
+ * hidden, not unmounted, so Back finds what was typed. Without JavaScript every
+ * step shows and the form posts as any form does.
  *
- * One real <form>. Every step stays in the page with the ones not in hand
- * hidden, so Back finds what was typed, and the inputs are uncontrolled: the
- * form holds the answers, and `values` is a reading of it for what is drawn
- * from them. Without JavaScript the steps all show, one under another, and the
- * form posts as any form does.
- *
- * It is sent by hand rather than through the form's own action, which React
- * resets the form after and answers a dropped connection with the error page:
- * a send that fails must leave every answer where it was.
+ * Sent by hand, not through the form's action, which React follows with a
+ * reset and answers a dropped connection with the error page: a failed send
+ * must leave every answer where it was.
  */
 
 const LAST = VISIT_STEPS.length;
 const SUGGESTED = 6;
 
-// A step that is complete opens the next one by itself: long enough after the
-// answer for a tile to be seen to turn. With the card's new height it ends
-// inside the half second in which a layout shift is put down to the visitor.
+// A complete step opens the next after this, so a tile is seen to turn; with the
+// card's morph it ends inside the half second a layout shift is credited to input.
 const BEAT_MS = 200;
 const MORPH_MS = 280;
 /** How long Next is deaf after that: a finger may be on its way to it. */
@@ -132,10 +127,9 @@ export function VisitForm({
 
   const form = useRef<HTMLFormElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  // What takes the focus once it is on the page. State, not a ref: it has to
-  // arrive with the step it was set for. A redraw just before Next, its effects
-  // still to run, took it to the heading of the step being left, which was then
-  // hidden with the focus on it (2026-12-21, WebKit on a slow machine).
+  // What takes the focus once it is on the page. State, not a ref: it must arrive
+  // with its step, or a redraw just before Next sends it to the heading of the
+  // step being left, then hidden with the focus on it (WebKit, slow machine).
   const [aim, setAim] = useState<{ at: VisitField | "heading" }>();
   // The card's height as a step is left, for the next one to grow from.
   const tall = useRef<number>(undefined);
@@ -221,12 +215,11 @@ export function VisitForm({
   }
 
   /**
-   * Opens the next step by itself, once every field of this one is filled in,
-   * the optional ones too: whether to leave one out is the visitor's to say,
-   * with Next (Shivanshu, 2026-12-20). Never the last, which only its button
-   * sends. One that stays says what is wrong in it, and not what is missing.
-   * The answers are read as they are now, not once the beat is over: what a
-   * browser fills in meanwhile is still to be looked at.
+   * Opens the next step once every field of this one is filled, optional ones
+   * too: leaving one out is the visitor's call, with Next (Shivanshu,
+   * 2026-12-20). Never the last, which only its button sends. A step that stays
+   * says what is wrong, not what is missing. Read now, not after the beat, so
+   * what a browser fills in meanwhile is still checked.
    */
   function moveOn() {
     if (place.step === LAST) return;

@@ -6,26 +6,17 @@ import type { Glass } from "./glass";
 import styles from "./HomeHero.module.scss";
 
 /**
- * The client island of the hero's ground: the reeded glass over the ring
- * picture, drawn on WebGL, and the glow that follows a mouse behind it.
+ * The hero's reeded glass over the ring picture, on WebGL, and the glow that
+ * follows a mouse behind it.
  *
- * ---------------------------------------------------------------------------
- * THIS IS THE THIRD CANVAS EXCEPTION, taken over from the fluid hero. docs/project-guide.md
- * records why, and the guarantees below are what it is conditional on. Re-read
- * that section before changing this file.
- * ---------------------------------------------------------------------------
- *
- * 1. There is no loop. One frame is drawn when the picture and the shader have
- *    loaded, one on a resize, and one per frame while a mouse is moving over
- *    the glass or the glow is fading in or out (GLOW_FADE_MS). A still pointer
- *    costs nothing, and a touch screen only ever draws the first frame.
- * 2. prefers-reduced-motion is gated HERE: the glass is drawn, still, and the
- *    glow never is. _reset.scss cannot stop a requestAnimationFrame.
- * 3. Save-Data loads nothing: the shader is its own chunk, fetched only past
- *    that gate.
- * 4. Any failure keeps the CSS ground (the same picture under drawn lines).
- *    The section never depends on this, and the canvas shows only once its
- *    first frame is drawn (data-ready).
+ * THIS IS THE THIRD CANVAS EXCEPTION. docs/project-guide.md records why; it is
+ * conditional on these, so re-read that section before changing this file:
+ * 1. No loop: frames only on load, resize, and while a mouse moves or the glow
+ *    fades (GLOW_FADE_MS).
+ * 2. prefers-reduced-motion is gated here: the glass is drawn still, the glow
+ *    never. _reset.scss cannot stop a requestAnimationFrame.
+ * 3. Save-Data loads nothing: the shader is its own chunk, past that gate.
+ * 4. Any failure keeps the CSS ground; the canvas shows only once drawn (data-ready).
  */
 
 interface Connection {
@@ -130,8 +121,7 @@ function attach(
   };
 
   const tick = (now: number) => {
-    // Never backwards: a frame's timestamp is when the frame began, which can
-    // be a moment before the pointer handler that asked for it read the clock.
+    // Never backwards: a frame's timestamp can precede the handler's clock read.
     const step = Math.max(0, now - previous) / GLOW_FADE_MS;
     previous = now;
     level = target > level ? Math.min(target, level + step) : Math.max(target, level - step);
@@ -145,11 +135,7 @@ function attach(
     frame = requestAnimationFrame(tick);
   };
 
-  // Where the pointer is, not where it was: no easing on the position. Heard
-  // on the window, since the glass runs the screen's full width and the
-  // section is only the page's column: on a wide screen the glow stopped at
-  // the column's edge (found 2026-11-14). Lit while the pointer is over the
-  // glass, out once it is anywhere else.
+  // On the window: the glass runs the screen's full width, past the section's column.
   const onMove = (event: PointerEvent) => {
     if (event.pointerType === "touch") return;
     const rect = canvas.getBoundingClientRect();
@@ -187,10 +173,8 @@ function attach(
   }
   canvas.addEventListener("webglcontextlost", onLost);
 
-  // Deferred a frame: resizing the backing store inside the callback is a
-  // layout change in the same pass, which WebKit reports as "ResizeObserver
-  // loop completed with undelivered notifications" (FluidCanvas has the
-  // history).
+  // Deferred a frame: resizing inside the callback makes WebKit report
+  // "ResizeObserver loop completed with undelivered notifications".
   let refit = 0;
   const observer = new ResizeObserver(() => {
     if (refit) return;

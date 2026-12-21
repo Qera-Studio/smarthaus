@@ -4,30 +4,12 @@ import type { ReactNode } from "react";
 import type { ProcessLayout, ProcessPage as ProcessPageData } from "../../sanity/types";
 import styles from "./Process.module.scss";
 
-/**
- * One sheet of the process stack. Server Component.
- *
- * The six layouts differ only in their grid, so the markup is one shape and
- * `page.layout` picks the class that arranges it. Images are consumed
- * positionally, which the content module's unit suite guards: a layout with the
- * wrong image count renders a hole rather than failing a build.
- *
- * Heading level is h3. The section's own title is the h2 and the page's h1 is
- * the document title, so h3 is what keeps the outline valid. Not configurable.
- *
- * `label` replaces the "Step 01" line; Process passes the section's h2 for
- * the intro, which has no step number.
- */
 /** Slot widths, named so the same string cannot drift between two layouts. */
 const HALF = "(min-width: 1440px) 720px, 50vw";
 const THREE_QUARTERS = "(min-width: 1440px) 1080px, 75vw";
 const FULL = "(min-width: 1440px) 1440px, 100vw";
 
-/**
- * The `sizes` of each slot in each layout. A property of the slot, not the
- * picture: the grid decides how wide it is drawn. Without it the browser picks
- * the largest candidate at every viewport.
- */
+/** Each layout's slot `sizes`: the grid, not the picture, decides the drawn width. */
 export const SLOT_SIZES: Readonly<Record<ProcessLayout, readonly string[]>> = {
   intro: [],
   portraitLead: [HALF, HALF],
@@ -37,6 +19,11 @@ export const SLOT_SIZES: Readonly<Record<ProcessLayout, readonly string[]>> = {
   offsetPair: [THREE_QUARTERS, THREE_QUARTERS],
 };
 
+/**
+ * One sheet of the process stack. The layouts differ only in their grid, so
+ * `page.layout` picks the class; images fill the slots in order. The title is
+ * an h3 under the section's h2. `label` replaces the "Step 01" line.
+ */
 export function ProcessPage({
   page,
   label,
@@ -53,12 +40,11 @@ export function ProcessPage({
   return (
     <li
       className={`${styles.sheet} ${styles[page.layout]}`}
-      // Every sheet is brown-950: the light cursor dot applies over it.
+      // Every sheet is dark: the light cursor dot applies.
       data-ground="dark"
     >
       <div className={styles.content}>
-        {/* "Step 01", drawn as well as read. A bare number is ambiguous to
-            everyone, not only to a screen reader. */}
+        {/* "Step 01", not a bare number, which is ambiguous to everyone. */}
         {label ??
           (page.step && (
             <p className={styles.step}>
@@ -89,9 +75,7 @@ export function ProcessPage({
       {page.images.map((image, index) => (
         <div
           key={image.src}
-          // The slot classes are `.slot1`, `.slot2`: which grid area this image
-          // lands in is the layout's business, so the index names the slot and
-          // the stylesheet places it.
+          // `.slot1`, `.slot2`: the stylesheet places each slot per layout.
           className={`${styles.frame} ${styles[`slot${index + 1}`]}`}
         >
           <Image
@@ -101,8 +85,7 @@ export function ProcessPage({
             height={image.height}
             sizes={SLOT_SIZES[page.layout][index]}
             className={styles.image}
-            // Never priority. This section sits low on the page and none of
-            // these should be allowed to become the LCP element.
+            // Low on the page: none of these may become the LCP element.
             loading="lazy"
           />
         </div>

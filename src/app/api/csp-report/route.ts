@@ -7,14 +7,10 @@ import {
 } from "../../../lib/csp-report";
 
 /**
- * Where browsers send Content-Security-Policy violation reports, from both
- * the enforced policy and the Trusted Types one, sent report-only
- * (next.config.ts) so what enforcing it would break is known first.
- *
- * Unauthenticated by nature, so it is bounded on every axis: rate-limited per
- * client, capped in size, schema-checked, and it logs each distinct violation
- * once an hour. It never echoes anything back: 204 on success, a bare status
- * otherwise.
+ * CSP violation reports, from the enforced policy and the report-only Trusted
+ * Types one (next.config.ts). Unauthenticated, so bounded on every axis:
+ * rate-limited per client, capped in size, schema-checked, each distinct
+ * violation logged once an hour. It echoes nothing: 204, or a bare status.
  */
 const firstSighting = createDeduper();
 

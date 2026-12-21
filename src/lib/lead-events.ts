@@ -1,12 +1,8 @@
 /**
  * Leads, as events in whichever of Clarity and GA4 the visitor's choice has
- * running (2.1.0). Clarity's dashboard of 2026-12-05 showed page views and
- * nothing else: no tool was told a lead was sent, so how many visitors became
- * one, and from where, had no answer.
- *
- * Each call does nothing when its tool is not loaded, and after a decline
- * Clarity is stopped and GA4 disabled (clarity.ts, ga4.ts), so neither sends.
- * Only that it happened and from which form: never what was typed.
+ * running. A call does nothing when its tool is not loaded, or after a decline
+ * (clarity.ts, ga4.ts). Only that it happened and from which form, never what
+ * was typed.
  */
 
 /** The contact page's form, the hero's email field, the site-visit form, or a chat's first message. */

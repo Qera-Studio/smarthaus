@@ -1,17 +1,4 @@
-/**
- * Brand artwork path data, lifted verbatim from Logo.tsx.
- *
- * TEMPORARY. The Logo component on feature/navbar gains a `variant` prop
- * ("full" | "mark" | "wordmark") that renders exactly these two groups from a
- * single copy of the data. This module exists only because feature/footer is
- * branched off main, where that prop does not exist yet, and duplicating the
- * artwork here is cheaper than editing Logo.tsx on both branches and
- * conflicting on merge.
- *
- * DELETE THIS FILE once feature/navbar lands: replace <BrandArt part="mark" />
- * with <Logo variant="mark" /> and the same for the wordmark. Nothing else in
- * the footer changes.
- */
+/** Logo.tsx's paths, copied for BrandArt; goes with it (see BrandArt.tsx). */
 
 /** Mark only — the dome. viewBox "0 -3 149.5 155". */
 export const MARK_TRANSFORM = "translate(-345 -158)";

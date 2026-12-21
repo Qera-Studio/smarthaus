@@ -88,8 +88,8 @@ export const pricingPage = singleton("pricingPage", "Packages", [
       "name",
     ),
   ),
-  // The row under the packages lays out three and only three (Shivanshu,
-  // 2026-12-20). What each home gets is the comparison's to say, not theirs.
+  // The row under the packages lays out exactly three; what each home gets is
+  // the comparison's to say, not theirs.
   list(
     "pictures",
     "Pictures between the packages and the comparison (exactly three, upright 4:5)",

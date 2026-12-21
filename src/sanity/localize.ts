@@ -1,11 +1,7 @@
 // Turns a Sanity document into the shape the components render: copy as plain
-// strings in one language, pictures as { src, width, height, alt }, and
-// Sanity's own bookkeeping (_type, _key, _rev) gone. One generic walk instead
-// of a GROQ projection per field, so a new field needs no query change.
-//
-// Arabic (2.1.0) is required wherever English is, at publish (schema). A field
-// still without it, as every document was before the Arabic was imported,
-// falls back to its English rather than rendering empty.
+// strings in one language, pictures as { src, width, height, alt }, Sanity's
+// bookkeeping gone. One generic walk, so a new field needs no query change.
+// A field still without its Arabic falls back to English rather than rendering empty.
 import type { Locale } from "../lib/locale";
 import { dataset, projectId } from "./env";
 
@@ -65,9 +61,7 @@ export function localize(value: unknown, locale: Locale = "en"): unknown {
     // Rich text is handed over untouched: its renderer needs _type and _key.
     case "localeBlocks":
       return inLocale(node, locale) ?? [];
-    // An article's text is handed over the same way, with each picture in it
-    // turned into what the page draws: its description and caption in the
-    // page's language, whichever text it sits in.
+    // An article's text too, with each picture turned into what the page draws.
     case "localeArticle":
       return ((inLocale(node, locale) as Node[] | undefined) ?? []).map((child) =>
         child._type === "articleImage"

@@ -1,12 +1,9 @@
-// The legal pages: privacy, terms and the accessibility statement, one
-// document each (legal-privacy, legal-terms, legal-accessibility), and the
-// consent copy the cookie banner, the preferences panel and the enquiry form
-// share.
+// The legal pages (legal-privacy, legal-terms, legal-accessibility) and the
+// consent copy the banner, the preferences panel and the enquiry form share.
 //
-// An edit here is a legal change. Each document carries its version and a
-// changelog entry for every version; the privacy policy's table of processors
-// is checked at every build against what the site actually sends data to
-// (scripts/legal-accuracy.mjs), so the policy cannot fall behind the code.
+// An edit here is a legal change: each document carries its version and a
+// changelog, and the privacy policy's processors table is checked at every build
+// against what the site sends data to (scripts/legal-accuracy.mjs).
 import { arabicRule } from "../arabic";
 import {
   list,
@@ -44,13 +41,13 @@ const updatedDate: SchemaField = {
   fields: [{ name: "show", title: "Show the date", type: "boolean", initialValue: true }],
 };
 
+/** What a link target may be called: what follows the # in a URL, plainly. */
+export const ANCHOR_ID = /^[a-z][a-z0-9-]*$/;
+
 /**
  * A fixed link target on a paragraph or subheading, such as the cookie banner's
  * /privacy#cookies. Renaming the heading never moves it.
  */
-/** What a link target may be called: what follows the # in a URL, plainly. */
-export const ANCHOR_ID = /^[a-z][a-z0-9-]*$/;
-
 export const anchor: SchemaField = {
   name: "anchor",
   title: "Link target",
@@ -290,8 +287,8 @@ export const consentCopy = singleton("consentCopy", "Cookie and consent wording"
     txt("expired", "Re-asked: the choice expired"),
     txt("changed", "Re-asked: a tool was added"),
   ]),
-  // "required" is the name it had as the contact form's tick box, which went on
-  // 2026-12-20: renaming it would lose the line from a document that has it.
+  // "required" is the name from the form's old tick box: renaming it would lose
+  // the line from a document that has it.
   obj("form", "Enquiry form", [
     obj("required", "What the details are for, above the button", [
       txt("helperLead", "Text, before the link"),

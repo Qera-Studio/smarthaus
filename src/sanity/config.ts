@@ -30,17 +30,15 @@ export default defineConfig({
   dataset,
   plugins: [
     structureTool({ structure }),
-    // The live preview: the site in a frame beside the form, showing drafts.
-    // Same origin, so the frame is /, and draft mode is turned on by the route
-    // below with the server's Viewer token.
+    // The live preview of drafts, same origin; the route below turns draft mode
+    // on with the server's Viewer token.
     presentationTool({
       previewUrl: { origin: "same-origin", previewMode: { enable: "/api/draft-mode/enable" } },
     }),
   ],
   schema: {
     types: schemaTypes as never,
-    // Nothing to create from the "+" menu but an article: every page already
-    // exists.
+    // Only an article from the "+" menu: every page already exists.
     templates: (templates) => templates.filter((t) => !FIXED.has(t.schemaType)),
   },
   document: {

@@ -1,39 +1,14 @@
 /**
- * The dome mark's five strands, as path data.
+ * The dome mark's five strands, shared by the logo and the loader, which
+ * animates them one by one.
  *
- * Extracted from Logo.tsx so the logo and the loader draw the SAME geometry.
- * The loader animates these one pair at a time, so it needs them as separate,
- * individually addressable paths rather than as one rendered lockup — and a
- * second copy of the coordinates in the loader would be exactly the drift this
- * repo's owned-facts discipline exists to prevent. Logo.tsx renders them in
- * source order; the loader renders them in the order below.
+ * Authored around x 345-495, y 158-306, so every consumer wraps them in
+ * MARK_TRANSFORM; the wordmark in Logo.tsx shares that offset and its VIEW_BOX
+ * crops are calibrated to it, so do not "simplify" it away.
  *
- * ## Coordinate space
- *
- * The data is authored in an untranslated space around x 345-495, y 158-306,
- * which is why every consumer wraps it in `translate(-345, -158)` and pairs
- * that with the mark viewBox `0 -3 149.5 155`. Do not "simplify" the transform
- * away: the wordmark paths in Logo.tsx share the same origin offset, and the
- * three VIEW_BOX crops in that file are calibrated to it.
- *
- * After translation every strand spans y -0.21 (tip) to y 148.32 (base) in
- * viewBox units, which is what MARK_TOP and MARK_BASE below record.
- *
- * ## Shape, and why these cannot be stroked
- *
- * Each strand is a CLOSED FILLED OUTLINE, not a centreline: the path starts at
- * the tip, runs down one edge to the base, and returns up the other. So
- * `stroke-dasharray` traces the strand's perimeter — down one side, around the
- * base, back up the other — rather than growing the strand from bottom to top.
- * Anything that wants a progressive reveal has to clip the fill instead. The
- * loader does exactly that; see Loader.module.scss.
- *
- * ## Order
- *
- * Listed centre-outward, which is the loader's animation order and the
- * mark's own visual symmetry. The `tip` on each entry is where that strand
- * converges at the top, in viewBox units, measured from the real geometry
- * rather than eyeballed.
+ * Each strand is a closed filled outline, not a centreline, so stroke-dasharray
+ * traces its perimeter: a progressive reveal must clip the fill (the loader).
+ * Listed centre outward, the loader's order.
  */
 
 /** Topmost point of every strand, in viewBox units. */
@@ -53,7 +28,7 @@ export type Strand = {
   id: "centre" | "innerLeft" | "innerRight" | "outerLeft" | "outerRight";
   /** Path data, in the authored (untranslated) space. */
   d: string;
-  /** x of this strand's tip in viewBox units — where it converges. */
+  /** x of this strand's tip in viewBox units. */
   tipX: number;
 };
 
@@ -86,13 +61,9 @@ export const STRANDS: readonly Strand[] = [
 ] as const;
 
 /**
- * The origin the path data is authored against, which MARK_TRANSFORM undoes.
- *
- * Needed by anything that has to place geometry alongside the strands INSIDE
- * that transform — a clipPath rect, for instance, which resolves in the user
- * space of the element referencing it rather than in the viewBox. Writing such
- * a rect in viewBox coordinates puts it 345 units away from the strands and
- * clips them out of existence.
+ * The authored origin, which MARK_TRANSFORM undoes. For geometry placed inside
+ * that transform, such as a clipPath rect, which resolves in the referencing
+ * element's user space, not the viewBox.
  */
 export const MARK_ORIGIN_X = 345;
 export const MARK_ORIGIN_Y = 158;

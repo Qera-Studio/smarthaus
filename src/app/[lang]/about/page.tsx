@@ -27,15 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The About page: its opening, the approach, then the mission and the vision
- * over their photograph and the values, closing on the homepage's contact card
- * and a short FAQ. A Server Component; the only client code is the values'
- * hover (ValuesHover), and the photograph's parallax is CSS.
- *
- * It opens on its own words, not on "About Us" over a photograph of office
- * towers (the design review, 2026-12-12). The words are Shivanshu's of
- * 2026-12-19; the vision had stood there since 2026-12-12 and went back beside
- * the mission. His picture stands under them since 2026-12-21.
+ * The About page: its opening, the approach, the mission and vision over their
+ * photograph, the values, then the contact card and a short FAQ. The only
+ * client code is the values' hover (ValuesHover); the parallax is CSS.
  */
 export default async function AboutPage() {
   const [page, { enquiry }, locale] = await Promise.all([
@@ -86,9 +80,8 @@ export default async function AboutPage() {
                   alt={altFor(step.icon, locale)}
                   width={20}
                   height={20}
-                  // Below the fold. Eager, React preloaded each in the head, and
-                  // a page that prefetched /about got the preloads too, unused
-                  // there: a console warning apiece (2026-12-04).
+                  // Below the fold. Eager, React preloaded each, and a page that
+                  // prefetched /about got the preloads unused: a warning apiece.
                   loading="lazy"
                 />
               </span>
@@ -101,8 +94,7 @@ export default async function AboutPage() {
         </ul>
       </section>
 
-      {/* Mission and Vision on the photograph itself, under its dark veil
-          (Shivanshu, 2026-12-19): no ground of their own below it. */}
+      {/* Mission and Vision on the photograph itself, under its dark veil. */}
       <div className={styles.dark} data-about-dark="" data-ground="dark">
         <div className={styles.missionMedia} data-about-mission-media="">
           <div className={styles.mediaLayer} data-parallax="mission">
@@ -149,8 +141,7 @@ export default async function AboutPage() {
         </Pattern>
       </section>
 
-      {/* The homepage's own contact card, then a short FAQ in the contact page's
-          pattern below it (Shivanshu, 2026-10-07). */}
+      {/* The homepage's contact card, then a short FAQ. */}
       <ContactCard title={enquiry.title} text={enquiry.standfirst} />
 
       <section className={styles.ruled} aria-labelledby="about-faqs" data-about-faqs="">

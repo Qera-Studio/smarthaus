@@ -12,14 +12,10 @@ export const ROLL_MS = 1600;
 export const ROLL_STEP_MS = 33;
 
 /**
- * The list of figures, rolling each up from 0 the first time it comes on screen
- * (Shivanshu, 2026-11-04), fast at first and settling on the number.
- *
- * The figure's real text is never touched. The roll is one attribute,
- * data-roll, which the stylesheet draws over the text while it is there and
- * this takes off at the end; data-rolling blurs it while it runs. A timer, not requestAnimationFrame, which docs/project-guide.md
- * keeps to its listed exceptions; the rest of the motion stack cannot count.
- * Never under reduced motion, and without JavaScript the numbers simply stand.
+ * Rolls each figure up from 0 the first time it is on screen. The real text is
+ * never touched: data-roll is drawn over it by the stylesheet. A timer, since
+ * requestAnimationFrame is kept to the motion stack's exceptions. Never under
+ * reduced motion.
  */
 export function RollingFigures({
   className,
@@ -48,7 +44,6 @@ export function RollingFigures({
       });
 
     let timer = 0;
-    // On the scroll reveal's line, so the cards and the figures arrive together.
     const seen = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;

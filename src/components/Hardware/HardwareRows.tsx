@@ -20,35 +20,6 @@ const RELEASES = ["pointerup", "pointercancel", "dragstart"] as const;
 /** The width from which the picture stands beside the list ($bp-lg). */
 const BESIDE = "(min-width: 1024px)";
 
-/**
- * The hardware's rows are `<details name="hardware">`, so the browser opens
- * them, one at a time, by pointer and by keyboard, and without this script.
- * This adds:
- *
- * - **The turns** (Shivanshu, 2026-12-21, back after a day without): the next
- *   row opens every 4s, looping. The timer is a CSS animation, the line along
- *   the open row's top filling from the start edge, and each turn of it
- *   (`animationiteration`) opens the next. It holds off screen, while the list
- *   is pressed and under keyboard focus (the stylesheet's :focus-visible), the
- *   pause button stops it (WCAG 2.2.2), a press on a row ends it for good, and
- *   under reduced motion it never starts. Nothing is announced: a screen
- *   reader is not read a new row every 4s.
- * - **The way the new picture slides.** `data-from` says whether the row
- *   opening is below the open one or above it, and the stylesheet slides the
- *   new picture in from below or from above by it. Set before the row
- *   opens: a step later, the new picture started after the rest of the
- *   change.
- * - **One row always open**, so there is always a picture: a press on the open
- *   row would shut it, and is let go.
- * - **The pressed row stays under the finger.** Below lg the open row holds its
- *   picture, and one folding above the pressed row carried it up by that much,
- *   off the top of the screen. So that row shuts at once (`data-snap`) and the
- *   page moves with it in the same frame; the pressed one still glides open.
- * - **The shut rows' pictures load as the section nears.** To the browser a
- *   lazy picture in a shut row is never near the screen.
- * - **The open row's picture grows into its page** as its button is pressed
- *   (lib/solution-opening.ts).
- */
 /** Opens a row, the browser shutting the open one, saying which way it lies. */
 function openRow(list: HTMLElement, row: HTMLDetailsElement) {
   const all = [...list.querySelectorAll("details")];
@@ -57,6 +28,20 @@ function openRow(list: HTMLElement, row: HTMLDetailsElement) {
   row.open = true;
 }
 
+/**
+ * The hardware's rows are `<details name="hardware">`, so the browser opens
+ * them one at a time, by pointer and keyboard, without this script. This adds:
+ * - the turns (Shivanshu, 2026-12-21): the next row every 4s, timed by the
+ *   open row's CSS line (`animationiteration`). Held off screen, under a press
+ *   and keyboard focus; a pause button (WCAG 2.2.2); a press ends it for good;
+ *   never under reduced motion; never announced;
+ * - `data-from`, set before the row opens, so the picture slides the right way;
+ * - one row always open, so there is always a picture;
+ * - below lg, the row folding above a pressed one shuts at once (`data-snap`)
+ *   and the page moves with it, so the pressed row stays under the finger;
+ * - the shut rows' pictures loading as the section nears: the browser never
+ *   counts a lazy picture in a shut row as near.
+ */
 export function HardwareRows({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const { t } = usePage();
@@ -92,7 +77,6 @@ export function HardwareRows({ children }: { children: ReactNode }) {
     sync();
     still.addEventListener("change", sync);
 
-    // Each turn of the line, the next row.
     const onTurn = (event: AnimationEvent) => {
       if (!event.pseudoElement) return;
       const all = [...list.querySelectorAll("details")];
@@ -100,9 +84,8 @@ export function HardwareRows({ children }: { children: ReactNode }) {
     };
     list.addEventListener("animationiteration", onTurn);
 
-    // Nor a turn under a press: the row shut from under the finger before the
-    // release, and its button opened nothing. Pointer events, not :active, which
-    // a touch sets late or not at all; a finger that scrolls away cancels.
+    // No turn under a press, or the row shuts under the finger. Pointer events,
+    // not :active, which a touch sets late or never.
     const onPress = (event: PointerEvent) => setPressed(event.button === 0);
     const onRelease = () => setPressed(false);
     list.addEventListener("pointerdown", onPress);
@@ -138,8 +121,7 @@ export function HardwareRows({ children }: { children: ReactNode }) {
 
   const timer = !turns ? undefined : inView && !paused && !pressed ? "running" : "held";
   return (
-    // Delegated, not a control: the controls are the native <summary> rows
-    // inside, whose click is also the keyboard's Enter and Space.
+    // Delegated: the controls are the native <summary> rows inside.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegation to native <summary>; see above
     <div
       ref={root}

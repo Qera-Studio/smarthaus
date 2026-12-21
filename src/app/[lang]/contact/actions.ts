@@ -20,16 +20,12 @@ import { submittedValues } from "./state";
 import type { ContactState, FieldErrors } from "./state";
 
 /**
- * The enquiry submission. One action, one network call.
+ * The enquiry submission, shaped for useActionState. The success shape carries
+ * the name and phone back: the form is gone when the confirmation renders, and
+ * its copy uses both.
  *
- * Shaped for useActionState, so it takes the previous state and returns the
- * next one. The success shape carries the name and phone back because the form
- * is gone by the time the confirmation renders and the copy interpolates both.
- *
- * This file exports exactly one async function and nothing else. A "use server"
- * module is not allowed to export anything but async functions, and violating
- * that fails the whole module at evaluation — every action call 500s, not just
- * the offending export. The state shape lives in ./state.ts for that reason.
+ * A "use server" module may export only async functions; anything else fails
+ * the whole module and every action 500s. Hence the state shape in ./state.ts.
  */
 
 export async function submitEnquiry(
@@ -48,11 +44,9 @@ export async function submitEnquiry(
 }
 
 /**
- * The homepage hero's email field: an address and nothing else, sent as a lead
- * at once (Shivanshu, 2026-11-14). A separate action rather than a field in
- * the payload, which is attacker-controlled: anyone could post it to the full
- * form and skip the interest it requires. Which schema runs is decided by
- * which action the component imported.
+ * The homepage hero's email field, sent as a lead at once (Shivanshu,
+ * 2026-11-14). Its own action, not a flag in the payload, which a visitor
+ * controls and could use to skip the full form's required interest.
  */
 export async function submitHeroLead(
   _prev: ContactState,
@@ -63,10 +57,7 @@ export async function submitHeroLead(
   );
 }
 
-/**
- * The site-visit form (/visit). The same checks and the same one email as the
- * enquiry form, with its own schema.
- */
+/** The site-visit form (/visit): the enquiry's checks and email, its own schema. */
 export async function submitVisit(_prev: ContactState, formData: FormData): Promise<ContactState> {
   return handle("visit", formData, (data, locale) =>
     schemasFor(locale).visitSchema.safeParse(
@@ -75,11 +66,7 @@ export async function submitVisit(_prev: ContactState, formData: FormData): Prom
   );
 }
 
-/**
- * What the schemas produce. The hero's field gives an email alone, so there
- * the name and the phone are absent; a site visit has a phone number, an email
- * or both.
- */
+/** What the schemas produce: the hero's field an email alone, a site visit a phone, an email or both. */
 type Enquiry = {
   name?: string | undefined;
   phone?: string | undefined;
@@ -108,21 +95,17 @@ async function handle(
   formData: FormData,
   parse: (data: FormData, locale: Locale) => z.ZodSafeParseResult<Enquiry>,
 ): Promise<ContactState> {
-  // The page's language, for the messages and the lead's language line. Only
-  // one of LOCALES is believed; anything else is English.
+  // Only one of LOCALES is believed; anything else is English.
   const sent = formData.get(LOCALE_FIELD);
   const locale = isLocale(sent) ? sent : DEFAULT_LOCALE;
-  // Honeypot first, before validation. A bot gets the success shape and no
-  // signal that it was caught — an error would tell it which field to skip.
-  // The log has the form's name and nothing that was sent: enough to see a
-  // trap that people are falling into.
+  // Honeypot first. A bot gets the success shape: an error would tell it which
+  // field to skip. The log names the form only, enough to spot people tripping it.
   if (String(formData.get(HONEYPOT_FIELD) ?? "").trim() !== "") {
     console.info(JSON.stringify({ event: "honeypot", form }));
     return { status: "ok", name: "", phone: "" };
   }
 
-  // Captured before validation, so both failure paths can hand the visitor
-  // their typing back rather than clearing the form under them.
+  // Captured before validation, so both failure paths give the visitor their typing back.
   const values = submittedValues(formData);
 
   const parsed = parse(formData, locale);
@@ -131,8 +114,7 @@ async function handle(
     const fieldErrors: FieldErrors = {};
     for (const issue of parsed.error.issues) {
       const field = issue.path[0];
-      // First issue per field wins. A field with two problems has one input to
-      // point at, and the first is the one the user hits first.
+      // First issue per field wins: there is one input to point at.
       if (typeof field === "string" && !(field in fieldErrors)) {
         fieldErrors[field as keyof FieldErrors] = issue.message;
       }
@@ -140,15 +122,10 @@ async function handle(
     return { status: "invalid", fieldErrors, values };
   }
 
-  // The ceiling on sends (Security System §11). Checked after validation, on
-  // purpose: a send is what costs something (an email in the inbox, a unit of
-  // the Resend quota, which ran out on 2026-09-26), while a failed validation
-  // costs nothing, and counting those would lock out a visitor who mistyped
-  // their number a few times. The honeypot above still answers bots first.
-  //
-  // A duplicate of an enquiry already sent (or sending) is not a new send, so
-  // it is answered before the limiter and costs no allowance: a refresh that
-  // re-posts the confirmation must not count against the visitor.
+  // The ceiling on sends (Security System §11), after validation on purpose: a
+  // send costs (the inbox, the Resend quota), and counting failed validations
+  // would lock out a visitor who mistyped. A duplicate of an enquiry already
+  // sent skips the limiter, so a refresh that re-posts costs no allowance.
   const key = enquiryKey(parsed.data);
   if (!enquiryDedupe.has(key)) {
     const requestHeaders = await headers();
@@ -159,12 +136,10 @@ async function handle(
   }
 
   try {
-    // One email per identical enquiry in two minutes (lib/dedupe.ts). A
-    // duplicate gets the same confirmation the first did.
+    // One email per identical enquiry in two minutes (lib/dedupe.ts).
     await enquiryDedupe.once(key, () => deliver(parsed.data, locale));
   } catch (error) {
-    // Logged server-side, never surfaced: the message could carry the API key
-    // or the lead's own data, and neither belongs in a browser.
+    // Logged, never surfaced: it could carry the API key or the lead's data.
     console.error("[contact] delivery failed", error);
     return { status: "failed", values };
   }
@@ -174,22 +149,8 @@ async function handle(
 }
 
 /**
- * Delivery. Resend, server-side — no CSP change, connect-src never sees it.
- *
- * The client is constructed per call rather than at module scope: this is a
- * "use server" module, which may export nothing but async functions, and a
- * module-level const is also evaluated at import time, when the env var may not
- * be there yet during build.
- *
- * Every failure path throws, so the caller's catch shows the WhatsApp fallback
- * rather than telling the lead their enquiry arrived when it did not.
- */
-/**
- * The privacy policy's version when the enquiry was sent, for the record.
- * Read through the same cache as the page itself, so it costs no request on a
- * normal send. If Sanity cannot be reached, the lead still goes: losing an
- * enquiry over a footnote would be the worse failure, and the line says why
- * it is missing.
+ * The privacy policy's version at send time, for the record, through the
+ * page's own cache. If Sanity is down the lead still goes, saying why.
  */
 async function policyVersion(): Promise<string> {
   try {
@@ -237,6 +198,12 @@ function detailLines(data: Enquiry, locale: Locale): string[] {
   ];
 }
 
+/**
+ * Resend, server-side, so no CSP change. The client is built per call: at module
+ * scope it would run at import, when the env may not be set during the build.
+ * Every failure throws, so the caller shows the WhatsApp fallback rather than
+ * claiming the enquiry arrived.
+ */
 async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.LEAD_EMAIL;
@@ -246,9 +213,8 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
   const lines = [
     ...detailLines(data, locale),
     "",
-    // For whoever reads the inbox, which is the record of every lead: what
-    // these details may be used for, under which policy and since when. The
-    // same for every form, since none asks about marketing.
+    // The inbox is the record of every lead: what these details may be used for,
+    // under which policy, since when. No form asks about marketing.
     "Use these details to answer this enquiry only. The visitor was not asked about marketing, so send none.",
     `Privacy policy at the time: ${policy}`,
     `Sent at: ${new Date().toISOString()}`,
@@ -257,27 +223,20 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
   const email = {
     from: `Smarthaus enquiries <${from}>`,
     to,
-    // The hero's field gives no name, so its lead is known by its address.
-    // A visit says so first, so the inbox shows them, and they can be counted.
+    // The hero's lead has no name, so it goes by its address.
     subject: `${data.date ? "Site visit" : "New enquiry"} — ${data.name ?? data.email}`,
     text: lines.join("\n"),
-    // So a reply from the inbox goes to the lead, not to the send-only address.
-    // Only set when they gave one; the schema makes email optional.
+    // Replies go to the lead, not the send-only address; email is optional.
     ...(data.email ? { replyTo: data.email } : {}),
   };
 
-  // The e2e mail sink. Every form test used to send real email, and on
-  // 2026-09-26 that exhausted the Resend account's monthly quota. Under
-  // Playwright the email is written to a file the tests read back instead, so
-  // they can assert its exact content. Both variables are required: PLAYWRIGHT
-  // is set only by playwright.config.ts's web server, never by a deployment, so
-  // a stray E2E_MAIL_SINK in production cannot divert a lead. One test per CI
-  // run still sends for real (e2e/delivery.spec.ts).
+  // The e2e mail sink, since real sends from every form test exhausted the Resend
+  // quota. Both variables are required: only playwright.config.ts's web server
+  // sets PLAYWRIGHT, so a stray E2E_MAIL_SINK in production cannot divert a lead.
   const sink = process.env.PLAYWRIGHT === "1" ? process.env.E2E_MAIL_SINK : undefined;
   if (sink) {
     await mkdir(sink, { recursive: true });
-    // Written whole under a name the tests skip, then renamed, which is
-    // atomic: a parallel worker reading the sink never parses half a file.
+    // Renamed into place, atomically, so a parallel reader never parses half a file.
     const file = join(sink, `${Date.now()}-${randomUUID()}`);
     await writeFile(`${file}.tmp`, JSON.stringify(email));
     await rename(`${file}.tmp`, `${file}.json`);
@@ -293,22 +252,16 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
     SEND_TIMEOUT_MS,
   );
 
-  // The SDK returns errors in the payload instead of rejecting, so a non-2xx
-  // is silent unless it is checked and rethrown here.
+  // The SDK returns errors in the payload instead of rejecting.
   if (error) {
     throw new Error(`[contact] resend rejected the send: ${error.name} — ${error.message}`);
   }
 }
 
 /**
- * How long a visitor waits on Resend before seeing the WhatsApp fallback.
- * Without a ceiling a hung API holds the form's pending state indefinitely,
- * which reads as a broken site. Eight seconds is well past Resend's normal
- * answer and short of a visitor giving up.
- *
- * A race, not an abort signal: the SDK's typed options do not accept one. The
- * cost is that a send answering after the ceiling can still arrive, and the
- * visitor, told it failed, may send again. A duplicate lead is the lesser harm.
+ * How long a visitor waits on Resend before the WhatsApp fallback, rather than
+ * a hung API holding the form pending. A race, not an abort (the SDK takes no
+ * signal), so a late send can still arrive: a duplicate lead is the lesser harm.
  */
 const SEND_TIMEOUT_MS = 8_000;
 

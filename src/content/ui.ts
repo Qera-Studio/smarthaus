@@ -1,10 +1,7 @@
-// The interface's own words in both languages (2.1.0): what is code's, not
-// Sanity's (docs/project-guide.md, "What stays in code"): labels for controls, form
-// messages, the error pages, the descriptions of pictures kept in code. Every
-// key in both, which TypeScript holds: the Arabic table is typed by the
-// English one. The Arabic is a draft for a native speaker's review, as the
-// Sanity Arabic is. A Server Component reads it with
-// ui(await requestLocale()), a client component with usePage().
+// The interface's own words in both languages, the code's rather than Sanity's
+// (docs/project-guide.md, "What stays in code"). The Arabic table is typed by the
+// English, so every key is in both; the Arabic awaits a native speaker's review.
+// A Server Component reads it with ui(await requestLocale()), a client one with usePage().
 import type { Locale } from "../lib/locale";
 import type { Automation, Emirate, PropertyType, Stage, VisitTime } from "../lib/visit-fields";
 
@@ -284,9 +281,8 @@ const en = {
     `${hour}${minutes}${morning ? "am" : "pm"}`,
   and: " and ",
 
-  // The chat box (2.1.0). It promises a person, so it says so before it is
-  // opened, and none of these lines speaks as the staff member: only they
-  // write their own words. The visitor is "User" (Shivanshu, 2026-12-12).
+  // The chat box. It promises a person, so none of these lines speaks as the
+  // staff member. The visitor is "User" (Shivanshu, 2026-12-12).
   chat: {
     region: "Talk to our team",
     online: (alias: string) => `${alias} is online`,

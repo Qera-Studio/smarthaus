@@ -55,8 +55,7 @@ export const COLLECTIONS = ["post"] as const;
 
 /**
  * Types with a fixed set of documents, one per route, by id. A hyphen, never a
- * dot: Sanity keeps documents whose id has a dot private, and the site reads
- * the dataset without a token.
+ * dot: Sanity keeps dotted ids private, and the site reads without a token.
  */
 export const FIXED_DOCUMENTS = {
   legalPage: {

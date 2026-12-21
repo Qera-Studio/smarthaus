@@ -17,11 +17,9 @@ import { isArabic, translatorFromEnv, type Translator } from "./translate";
 import { cloudApi, type Inbound, type Send } from "./whatsapp";
 
 /**
- * The chat box's server side (docs/updates/2.1.0.md, "A live chat box in
- * business hours"). A visitor writes on the site; each message goes from the
- * Smarthaus chat number to the on-duty staff member's own WhatsApp; their
- * swipe-reply comes back through Meta's webhook and waits for the box's next
- * poll. After a hand-off, the visitor's WhatsApp is the other end as well.
+ * The chat box's server side (docs/runbooks/chat-box.md). Each visitor message
+ * goes from the chat number to the on-duty staff member's WhatsApp; their
+ * swipe-reply comes back through Meta's webhook to the box's next poll.
  *
  * The box promises a person, so nothing here ever writes as the staff member:
  * the only lines it adds itself are notes, which the box shows as its own.
@@ -215,12 +213,9 @@ const clip = (text: string, size: number) => {
 
 /**
  * Relays one line to staff: as text while their window is open, else as the
- * template. Both read "New website message (lead)", two empty lines, then the
- * text, or for a translated message the original and the English, each under
- * its label; the template adds a closing line, since Meta refuses one that
- * ends on a parameter. Maps Meta's id for it back to the message, for its
- * ticks and for a swipe-reply. A refusal marks the message failed rather than
- * throwing.
+ * template, which adds a closing line since Meta refuses one ending on a
+ * parameter. Maps Meta's id back to the message for its ticks and swipe-reply.
+ * A refusal marks the message failed rather than throwing.
  */
 async function toStaff(
   chat: Chat,
@@ -346,13 +341,12 @@ export async function read(chat: Chat, id: string): Promise<ChatView | null> {
 
 /**
  * The visitor asked to carry on in WhatsApp: the chat number writes to them
- * first, with the approved template, as the alias. Once per chat, once a week
- * per number, and at most HANDOFFS_PER_DAY numbers a day.
+ * first, with the approved template. Once per chat, once a week per number, and
+ * at most HANDOFFS_PER_DAY numbers a day.
  *
- * The number is never joined to this chat: nobody has shown it is theirs, and
- * joined, a stranger's reply to our message would appear in the box of
- * whoever typed the number in. Their reply arrives as a WhatsApp chat of its
- * own, which staff's label ties to this one.
+ * The number is never joined to this chat: nobody has shown it is theirs, and a
+ * stranger's reply would appear in the box of whoever typed it. Their reply is a
+ * WhatsApp chat of its own, which staff's label ties to this one.
  */
 export async function handOff(
   chat: Chat,
@@ -411,10 +405,9 @@ export async function handOff(
 }
 
 /**
- * The visitor wants the reply by email, after hours: each staff reply to this
- * chat then goes to the address as well. Once per chat. Nobody has shown the
- * address is theirs, as with a number, but only staff's answer to what was
- * asked goes there, as from any contact form.
+ * The visitor wants the reply by email, after hours: each staff reply then goes
+ * there too. Once per chat. The address is unproven, but only staff's answer
+ * goes there, as from any contact form.
  */
 export async function replyByEmail(
   chat: Chat,
@@ -442,12 +435,10 @@ async function tellStaff(chat: Chat, text: string) {
 }
 
 /**
- * A staff member's message: to the chat they swiped. Unswiped, to the chat
- * they last answered, while it is the only one to have written since they
- * last did; the first answer to a chat, while it is the only one at all.
- * Anything else could be the wrong person, so it reaches nobody and staff are
- * asked to swipe: someone writing "hi" after a real visitor must never get
- * the answer meant for them.
+ * A staff member's message: to the chat they swiped. Unswiped, to the chat they
+ * last answered while it alone has written since, or a first answer while there
+ * is one chat at all. Anything else could be the wrong person, so it reaches
+ * nobody and staff are asked to swipe.
  */
 async function fromStaff(chat: Chat, m: Inbound["messages"][number]) {
   const [, last, other, answered, swiped] = await chat.redis([

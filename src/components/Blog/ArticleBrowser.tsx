@@ -30,18 +30,9 @@ export function matches(
 }
 
 /**
- * The articles page's one island: the heading row with its search field and
- * tag filter, and the list they narrow.
- *
- * Everything it lists is already on the page: the server sends every article
- * and this only chooses which to show, so nothing is fetched as you type and
- * without JavaScript the whole list simply stands. With nothing typed and no
- * tag chosen, the newest article is the wide panel and the rest follow in
- * rows; while narrowing, the panel gives way to plain rows, so a match is
- * never hidden behind a featured article it is not.
- *
- * There is no filter by date (2026-11-14): the list is already newest first,
- * and with a handful of articles a date filter narrows nothing.
+ * The articles page's search and tag filter, choosing among the articles the
+ * server sent: nothing is fetched, and without JavaScript all are listed. While
+ * narrowing, the featured panel gives way to plain rows.
  */
 export function ArticleBrowser({
   heading,
@@ -67,10 +58,8 @@ export function ArticleBrowser({
     <>
       <header className={styles.indexHead}>
         <h1 className={styles.indexTitle}>{heading}</h1>
-        {/* role, not the <search> element: older Safari and jsdom do not know it.
-            The list narrows as you type, so the button sends nothing: it puts
-            the field down, which on a phone closes the keyboard over the
-            results. Without JavaScript it reloads the page, every article on it. */}
+        {/* role, not <search>, which older Safari and jsdom lack. The button
+            only blurs the field, closing a phone's keyboard. */}
         <form
           className={styles.controls}
           role="search"
@@ -118,7 +107,7 @@ export function ArticleBrowser({
         </form>
       </header>
 
-      {/* Said aloud as the list changes; silent until something narrows it. */}
+      {/* Announced as the list narrows. */}
       <p className="visually-hidden" role="status">
         {narrowing ? t.blog.found(shown.length) : ""}
       </p>

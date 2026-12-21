@@ -1,22 +1,18 @@
 import localFont from "next/font/local";
 
-// The site's two faces, in one place, because two documents wear them: the
-// layout every page shares, and the 404 for an address no page answers
-// (src/app/global-not-found.tsx), which has its own <html>.
+// The site's two faces, for the two documents that wear them: the layout and
+// the global 404 (src/app/global-not-found.tsx), which has its own <html>.
 //
-// Self-hosted (row 199): next/font/google writes an @font-face for every
-// subset Google serves, whatever `subsets` says, and five of them were for
-// scripts the site never writes (Manrope's Cyrillic, Greek and Vietnamese,
-// Readex Pro's Vietnamese). These are the faces the site used, Google's own
-// files (Manrope v23, Readex Pro v27) with Google's unicode-ranges (the Arabic
-// one cut to what its file draws, below), in src/fonts/ beside their OFL texts.
-// One call per file, since a call's declarations go to every file in it; a
-// call's family is its constant's name, so the others in a family declare that
-// name. Font loader values must be literals, hence the repeated ranges.
+// Self-hosted: next/font/google declares every subset Google serves, whatever
+// `subsets` says, five of them for scripts the site never writes. Google's own
+// files (Manrope v23, Readex Pro v27) and unicode-ranges, in src/fonts/ beside
+// their OFL texts. One call per file, since a call's declarations go to every
+// file in it; a call's family is its constant's name, so the others in a family
+// declare that name. Loader values must be literals, hence the repeated ranges.
 // src/styles/__tests__/fonts.test.ts holds the list.
 //
-// The fallbacks are written in globals.scss with the metrics next/font gave
-// them, since next/font/local measures its own and they differ.
+// The fallbacks are in globals.scss with the metrics next/font gave them, since
+// next/font/local measures its own and they differ.
 
 const Manrope = localFont({
   src: "../fonts/manrope-latin.woff2",
@@ -48,17 +44,10 @@ const ManropeLatinExt = localFont({
   ],
 });
 
-// The Arabic face (2.1.0, Shivanshu's pick). Only Arabic pages use it
-// (globals.scss: an Arabic page's body, and the 404's Arabic line), so it is
-// never preloaded: an English page never asks for it, and an Arabic one finds
-// it through its stylesheet. It has Latin faces too, so on an Arabic page it
-// draws the Latin as well (the brand's name, a phone number; measured
-// 2026-12-21: every Latin text on /ar is Readex Pro).
-//
-// Its range is shorter than Google's, which also lists Arabic's rarer blocks
-// (the mathematical alphabets alone are fifty entries): this file has no glyph
-// in any of them, so listing them only grew the stylesheet. fonts.test.ts reads
-// the file and fails if a glyph falls outside the range.
+// The Arabic face, only on Arabic pages (an Arabic body, the 404's Arabic line),
+// so never preloaded. Its Latin faces draw those pages' Latin too (the brand's
+// name, a phone number). Its range drops Google's rarer Arabic blocks, where
+// this file has no glyph; fonts.test.ts fails if a glyph falls outside it.
 const ReadexPro = localFont({
   src: "../fonts/readex-pro-arabic.woff2",
   variable: "--font-arabic",

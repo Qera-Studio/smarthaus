@@ -7,16 +7,10 @@ import styles from "./Hardware.module.scss";
 import { HardwareRows } from "./HardwareRows";
 
 /**
- * What goes in the house, between the process cards and the care: the eight
- * systems in a list that opens one row at a time, with the open row's picture
- * beside it (Figma 5193:578; Shivanshu, 2026-12-20, in place of a carousel
- * that moved on every five seconds). They take turns every 4s, with a pause
- * button (Shivanshu, 2026-12-21).
- *
- * Each row is a native `<details>`, the first open in the HTML, so the list
- * works by keyboard and without JavaScript; HardwareRows says what little a
- * script adds. A row's picture is inside it: under its words on a phone, and
- * from lg the stylesheet lays it beside the list.
+ * The eight systems as native `<details>` rows, one open at a time, the first
+ * open in the HTML, so it works without JavaScript (Figma 5193:578; Shivanshu,
+ * 2026-12-20). Each row holds its picture; from lg the stylesheet lays it
+ * beside the list. HardwareRows adds the turns and their pause.
  */
 export async function Hardware() {
   const { hardware } = await getHomePage();
@@ -53,8 +47,7 @@ export async function Hardware() {
                 height={item.image.height}
                 sizes="(min-width: 1440px) 706px, (min-width: 1024px) 55vw, 100vw"
                 className={styles.image}
-                // Never eager: React preloads an eager <img> in the head, and
-                // this section is far down the page (2026-12-04).
+                // Never eager: React would preload it in the head.
                 loading="lazy"
               />
             </div>

@@ -23,15 +23,7 @@ export function related(post: Post, posts: readonly Post[]): Post[] {
   );
 }
 
-/**
- * One article (Figma 4898:2609): the way back, then a column a thousand
- * pixels wide with the title, who wrote it, its tags, its date and how long
- * it takes to read, the main picture and the text; under it, the articles to
- * read next.
- *
- * The h1 is the title. The main picture is the page's largest paint, so it
- * alone is fetched at high priority.
- */
+/** One article (Figma 4898:2609). Its main picture is the LCP, fetched at high priority. */
 export async function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[] }) {
   const locale = await requestLocale();
   const t = ui(locale);

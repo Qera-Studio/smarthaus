@@ -9,15 +9,9 @@ import { Placeholder } from "./LegalPage";
 import { LegalDefTable, LegalTable } from "./LegalTable";
 
 /**
- * Renders a legal document's Portable Text: paragraphs and subheadings, lists,
- * bold, italic, links, the amber placeholder marker, tables, and contact
- * details read from the site settings so a policy can never print an old
- * number.
- *
- * Written here rather than through @portabletext/react: these pages use a
- * small, fixed set of types, the renderer runs only on the server, and this
- * keeps it testable in Jest, which cannot load that package. A type it does
- * not know throws, so a schema change cannot silently drop text from a policy.
+ * Renders a legal document's Portable Text on the server, contact details from
+ * the site settings. Not @portabletext/react, which Jest cannot load. An
+ * unknown type throws, so a schema change cannot drop text from a policy.
  */
 
 type Context = { contact: SiteSettings["contact"]; date: string; locale: Locale };

@@ -1,15 +1,12 @@
 /**
- * `/_next/image` on the Worker (checklist 84). OpenNext answers it before
- * Next's server sees the request, so `headers()` in next.config.ts never
- * reaches it: a resized Sanity picture went out with no Cache-Control and no
- * nosniff, and the Worker fetched and resized it again for every visitor.
- * Measured 2026-12-14 (Compliance): the article's LCP 3.13s on the Worker
- * against 2.5s, only the picture's load slower than on `next start`.
+ * `/_next/image` on the Worker. OpenNext answers it before Next's server, so
+ * `headers()` in next.config.ts never reaches it: pictures went out with no
+ * Cache-Control or nosniff, resized again for every visitor (an article's LCP
+ * 3.13s against 2.5s).
  *
- * `withImageCache` wraps OpenNext's handler (worker.js at the root): a 200
- * gets its headers here, and is kept in Cloudflare's edge cache, keyed by the
- * picture, its size and the formats the browser takes. The edge cache answers
- * only on a custom domain; on workers.dev `put` and `match` do nothing.
+ * `withImageCache` wraps OpenNext's handler (worker.js at the root): a 200 gets
+ * its headers here and is kept in Cloudflare's edge cache, which answers only
+ * on a custom domain; on workers.dev `put` and `match` do nothing.
  */
 
 /** Next's own value for its fingerprinted files. */
@@ -64,10 +61,10 @@ export function withImageHeaders(response: Response, source: string): Response {
 }
 
 /**
- * The edge cache's key: the picture, its width and quality, and which of the
- * formats Next can choose the browser takes, since the Cache API ignores
- * Vary. Other parameters are dropped, so they cannot make new entries. Null,
- * so nothing is cached, for anything but a GET with each of the three once.
+ * The edge cache's key: the picture, width, quality, and which formats the
+ * browser takes, since the Cache API ignores Vary. Other parameters are dropped
+ * so they cannot make new entries. Null (no caching) unless a GET has each of
+ * the three exactly once.
  */
 export function imageCacheKey(request: Request): Request | null {
   if (request.method !== "GET") return null;

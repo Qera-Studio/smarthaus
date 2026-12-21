@@ -2,89 +2,48 @@
 export const SPLASH_SEEN_KEY = "smarthaus-splash";
 
 /**
- * How long the page may take before the loader shows itself. A page ready
- * sooner never shows it: the page's own ground gives way to the page, with no
- * fade, as any page arrives. Half a second is about where a wait starts to
- * read as one (Shivanshu, 2026-12-12: a loader that guards slow devices and
- * goes away for fast ones).
+ * A page ready sooner never shows the loader, only its own ground: about where
+ * a wait starts to read as one (Shivanshu, 2026-12-12).
  */
 export const SPLASH_GRACE_MS = 500;
 
 /** Once the loader has shown itself it stays this long at least, so it never flickers. */
 export const SPLASH_HOLD_MS = 400;
 
-/**
- * And it never covers the page longer than this, however the page is doing.
- * The page's words are in its HTML, so past five seconds they serve a visitor
- * better than a cover over them, even with pictures still arriving.
- */
+/** The cap: the words are in the HTML, and past this they serve better than a cover. */
 export const SPLASH_MAX_MS = 5000;
 
 /** The fade, in step with --splash-exit in Splash.module.scss. */
 export const SPLASH_EXIT_MS = 320;
 
 /**
- * The addresses whose page opens on a dark ground: the homepage, in both
- * languages, under its dark hero. The splash takes that ground there, decided
- * here from the address rather than by the stylesheet finding the hero,
- * because the hero is some 18KB of gzipped HTML into the page, past the first
- * round trip, and a slow connection painted the light ground before it
- * arrived. e2e/splash.spec.ts holds this to the hero's own colour.
+ * Pages that open on a dark ground (the homepage's hero). Decided from the
+ * address, not by CSS finding the hero, which arrives past the first round
+ * trip, so a slow connection painted the light ground first.
+ * e2e/splash.spec.ts holds this to the hero's colour.
  */
 export const SPLASH_DARK_PATHS = ["/", "/ar"];
 
 /**
- * The loader's script: the first thing in <head>, beside the consent boot.
+ * The loader's script, first in <head> (docs/project-guide.md, "The loading
+ * splash"). Before anything paints it sets `data-splash` on <html>:
  *
- * It decides, before anything paints, whether this load gets the splash, and
- * says so on <html> as `data-splash`:
+ * - `show`: the tab's first full load; the splash, hidden by default in the
+ *   server HTML, covers the page.
+ * - `skip`: the tab has seen it. `parsing` until the HTML is all in, holding
+ *   the homepage's opening as `show` does: a slow device styles the page in
+ *   passes, and each piece's animation started on its own pass.
+ * - none: JavaScript off or storage blocked. Nothing could take it down, or
+ *   it would show on every load, so it never shows.
  *
- * - `show`: the first full load in this tab. The splash, which is in the
- *   server HTML but hidden by default, covers the page from the first paint,
- *   as the page's plain ground: nothing of the loader shows yet. The ground
- *   is dark on the SPLASH_DARK_PATHS (`data-splash-ground`).
- * - `skip`: the tab has seen it. A reload or a link opened in the same tab
- *   never shows it twice, and soft navigations never re-render the root
- *   layout, so they never reach this at all. Until the HTML is all in it is
- *   `parsing`, which holds the homepage's opening as `show` does: a slow
- *   device parses the page in passes, and each piece's animation started
- *   when its pass was styled, the nav and the bar some frames before the
- *   CTAs and the strip they arrive with (found 2026-12-12, on CI's phones).
- * - no attribute: JavaScript is off, or storage is blocked. The splash stays
- *   hidden: without the script nothing could take it down again, and without
- *   storage it would show on every load.
+ * It leaves on a frame after four measured checks, not a timer: the HTML
+ * parsed; the stylesheets and their fonts; the first screen's pictures
+ * decoded; hydration (`data-hydrated`, from SplashReady). Past the grace it
+ * shows itself (`data-splash-busy`), then goes `leaving` and `done`.
  *
- * Then it waits for the page to be ready on this device, which is four
- * things, each measured rather than timed (Shivanshu, 2026-12-12: the loader
- * that waited for every picture on the page, and held a ready page for a set
- * minimum, was a timer, not a loader):
- *
- * - the HTML is all in (DOMContentLoaded);
- * - the stylesheets are in, and the fonts they lay the page out with have
- *   loaded (document.fonts, read after a layout, which is what asks for
- *   them);
- * - every picture on the first screen has decoded: each <img> an
- *   IntersectionObserver finds on screen, so a clipped menu's pictures do not
- *   count, and each picture the page preloads for its stylesheet (the hero's
- *   ground), never the pictures further down;
- * - the page has hydrated, so its controls answer: SplashReady sets
- *   `data-hydrated` on <html> once React has run its effects.
- *
- * It leaves on a frame drawn after all four. On a fast device and connection
- * that is inside SPLASH_GRACE_MS, and it goes at once, with no fade, having
- * shown nothing but the ground. Past the grace the loader shows itself
- * (`data-splash-busy`): the mark, and a bar and count that read the share of
- * those checks done, never a clock. It then stays SPLASH_HOLD_MS at least, so
- * it never flickers, completes the bar and fades (`leaving`, then `done`). At
- * SPLASH_MAX_MS it leaves regardless. Under prefers-reduced-motion the bar
- * steps to each share instead of easing.
- *
- * It also sets `data-intro` on every full load, splash or not: the homepage's
- * opening sequence plays only while it is there (HomeHero.module.scss, "The
- * opening"), and StripControls takes it off once the opening has played.
- *
- * ES5, because it runs before any bundle, and Date.now rather than
- * performance.now so the unit suite's fake clock drives it.
+ * It also sets `data-intro`, which the homepage's opening plays under.
+ * ES5, as it runs before any bundle; Date.now so the unit suite's fake clock
+ * drives it.
  */
 export const SPLASH_BOOT_SCRIPT = [
   "(function(){",
@@ -104,24 +63,20 @@ export const SPLASH_BOOT_SCRIPT = [
   // pictures and fonts join once the HTML is in and they can be known.
   "t0=Date.now(),end=false,ready=false,busy=0,known=false,todo=2,got=0,p=0,still=false;",
   "function done(){d.setAttribute('data-splash','done');}",
-  // Every frame while the loader is up, so it may touch nothing but the loader:
-  // the number goes on the splash, not on <html>, whose custom properties every
-  // element inherits, and the count changes inside its own text node, since a
-  // node put in or taken out has every :has() on the page asked again. Either
-  // one restyled the whole page 60 times a second (2026-12-20).
+  // Runs every frame, so it touches only the loader: a property on <html> is
+  // inherited by every element, and a node added or removed re-asks every :has().
+  // Either restyled the whole page 60 times a second.
   "function paint(v){var b=document.getElementById('splash'),n=document.getElementById('splash-pct');",
   "if(b)b.style.setProperty('--splash-progress',String(v));",
   "if(n&&n.firstChild)n.firstChild.data=String(Math.round(v*100));}",
   // Unseen, it goes at once; seen, the bar completes and it fades.
   "function leave(){if(end)return;end=true;",
   "try{if(!busy){done();return;}paint(1);d.setAttribute('data-splash','leaving');setTimeout(done,EXIT);}catch(err){done();}}",
-  // The cap comes first, on a timer of its own, so neither a starved frame in
-  // a background tab nor anything below throwing can hold the page.
+  // The cap first, on its own timer: no starved frame or throw below can hold the page.
   "setTimeout(leave,MAX);",
   "try{",
   "still=!!(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches);",
-  // All in: leave on a frame drawn with it, and not before the loader, if it
-  // showed, has been up HOLD.
+  // All in: leave on a frame drawn with it, once a loader that showed has been up HOLD.
   "var settle=function(){w.requestAnimationFrame(function(){w.requestAnimationFrame(function(){",
   "var rest=busy?busy+HOLD-Date.now():0;if(rest>0)setTimeout(leave,rest);else leave();});});};",
   "var one=function(){if(end||ready)return;if(++got===todo){ready=true;settle();}};",
@@ -133,9 +88,8 @@ export const SPLASH_BOOT_SCRIPT = [
   "new MutationObserver(function(r,o){if(d.hasAttribute('data-hydrated')){o.disconnect();one();}})",
   ".observe(d,{attributes:true,attributeFilter:['data-hydrated']});",
   "var parsed=function(){",
-  // The fonts, once the stylesheets that name them are in, and after a
-  // layout, which is what asks for them: before either, fonts.ready answers
-  // at once with nothing loading.
+  // After the stylesheets and a layout, which is what asks for the fonts: before
+  // either, fonts.ready answers at once with nothing loading.
   "var fonts=function(){var b=document.body,f=document.fonts;if(b)b.getBoundingClientRect();",
   "if(f&&f.ready)f.ready.then(one,one);else one();};",
   "var css=document.querySelectorAll('link[rel=\"stylesheet\"]'),wait=0,c;",

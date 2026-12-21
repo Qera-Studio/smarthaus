@@ -3,10 +3,9 @@
 import { FALLBACK_CONTACT as C } from "../lib/contact";
 
 /**
- * Its look, as the brand's values flattened (the tokens' custom properties do
- * not exist here). A <style> of its own, not a stylesheet: Next preloads this
- * page's stylesheet on every page, and the browser warned on every page that
- * it went unused (2026-12-04). The test holds each value to _variables.scss.
+ * Its look, the brand's values flattened (no tokens exist here). A <style>, not
+ * a stylesheet, which Next preloads, unused, on every page. The test holds each
+ * value to _variables.scss.
  */
 export const GLOBAL_ERROR_CSS = [
   "body{margin:0;background-color:#f8f5f0;color:#14110e;font-family:system-ui,sans-serif}",
@@ -20,11 +19,9 @@ export const GLOBAL_ERROR_CSS = [
 ].join("");
 
 /**
- * The last resort: an error in the root layout itself, where error.tsx cannot
- * help because the layout it would render inside is what broke. Next renders
- * this as the whole document, without the site's global styles or tokens.
- *
- * Same rules as error.tsx: nothing from the error but its digest.
+ * The last resort, for an error in the root layout, which error.tsx renders
+ * inside. Next renders this as the whole document, without the site's styles.
+ * As in error.tsx: nothing from the error but its digest.
  */
 export default function GlobalError({
   error,

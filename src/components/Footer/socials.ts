@@ -1,32 +1,18 @@
 /**
- * The social profiles' icons. Which profiles show, their links and their
- * accessible names are content (siteSettings.socials in Sanity); the glyphs
- * are code, one per platform the Studio offers.
+ * The social icons, inline so they inherit currentColor; which profiles show
+ * and their names are Sanity's. Paths are on a 24 grid, drawn 20 in 24.
+ * PLACEHOLDER GEOMETRY but for TikTok, Snapchat and WhatsApp (as in
+ * public/whatsapp.svg): replace each with the real brand glyph.
  *
- * Icon geometry is inline rather than in public/ so it inherits currentColor,
- * the same reasoning as the Logo component. All paths are authored on a 24x24
- * viewBox, but WhatsApp's. PLACEHOLDER GEOMETRY, except three: TikTok and
- * Snapchat are the real glyphs, from Shivanshu's files (2026-12-12), scaled to
- * the 20 in 24 the others draw on (his files fill all 24); and WhatsApp is its
- * official one-colour glyph, the bubble's ring and the handset from its logo
- * file, as the square in the corner has it (public/whatsapp.svg), drawn 20 in
- * 24 and centred on the glyph itself, 128 by 128.574 (the bubble's tail dips
- * under the logo's 128 grid). Its full-colour logo in a light chip read as a
- * template beside the rest (design review, 2026-11-17), so since 2026-12-13
- * every mark is in the chip's ink.
- * Replace each placeholder `path` with the real brand glyph.
- *
- * A profile not live yet is marked pending in the Studio, and its accessible
- * name must say "(profile coming soon)" while it is: the link lands on the
- * platform's home page, and "Smarthaus on Instagram" would tell a screen-reader
- * user something the link does not do. src/sanity/schema/site-settings.ts
- * enforces that pairing.
+ * A pending profile's name must say "(profile coming soon)", since its link
+ * lands on the platform's home page; src/sanity/schema/site-settings.ts
+ * enforces it.
  */
 import type { SocialPlatform } from "../../sanity/types";
 
 export type SocialIcon = {
   readonly path: string;
-  /** Where the path is not on the 24 grid: WhatsApp's 128, 20 in 24. */
+  /** Where the path is not on the 24 grid: WhatsApp's 128. */
   readonly viewBox?: string;
 };
 

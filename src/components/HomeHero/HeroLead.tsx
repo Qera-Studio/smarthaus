@@ -12,18 +12,10 @@ import { Button } from "../Button";
 import styles from "./HomeHero.module.scss";
 
 /**
- * The hero's one field: an email address, sent as a lead the moment it is
- * given (Shivanshu, 2026-11-14). The server validates it (submitHeroLead);
- * nothing here does, and without JavaScript the form posts and the page comes
- * back with the same answer.
- *
- * The label is for screen readers only and the placeholder is what is seen:
- * the design's, and the one field on the site without a visible label
- * (docs/project-guide.md, 2.4.6). There is no privacy notice beside it (removed at
- * Shivanshu's call, 2026-11-14): the policy is one link away in the footer.
- *
- * Its ids are its own: the enquiry form's are id="email" and, for the
- * honeypot, id="extra".
+ * The hero's email field, sent as a lead at once (Shivanshu, 2026-11-14); the
+ * server validates it, and it works without JavaScript. The label is for
+ * screen readers only, the site's one field without a visible label (WCAG
+ * 2.4.6). Its ids differ from the enquiry form's "email" and "extra".
  */
 export function HeroLead({ cta }: { cta: string }) {
   const [state, formAction, isPending] = useActionState(submitHeroLead, INITIAL_STATE);
@@ -104,8 +96,7 @@ export function HeroLead({ cta }: { cta: string }) {
         </p>
       ) : null}
 
-      {/* The honeypot, as the contact form's: hidden from sight, from the
-          accessibility tree and from the tab order, and never display:none. */}
+      {/* The honeypot: hidden from sight, AT and Tab, never display:none. */}
       <div className="visually-hidden" aria-hidden="true">
         <label htmlFor="hero-extra">{t.form.leaveEmpty}</label>
         <input id="hero-extra" name={HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" />

@@ -22,17 +22,16 @@ export const OPENING = "data-solution-opening";
 export const FROM_CARD = "card";
 
 /**
- * On <html> only while the old screen is taken: from lg the bar, open panel
- * and all, is its own layer of it, which globals.scss hides from the first
- * frame. Not OPENING, which collapses the panel the picture is still in.
+ * On <html> only while the old screen is taken, so globals.scss can hide the
+ * bar's layer from the first frame. Not OPENING, which collapses the panel the
+ * picture is still in.
  */
 export const LEAVING = "data-solution-leaving";
 
 /**
- * The page's picture and copy, named for the view transition, once the page
- * is in the document and its picture decoded; nothing if that takes longer
- * than OPENING_WAIT_MS, so a slow page arrives without the opening rather
- * than holding the screen.
+ * The page's picture and copy, named for the view transition once the page is
+ * in and its picture decoded; nothing past OPENING_WAIT_MS, so a slow page
+ * arrives without the opening rather than holding the screen.
  */
 function arrival(slug: string): Promise<HTMLElement[]> {
   return new Promise((resolve) => {
@@ -68,14 +67,10 @@ function arrival(slug: string): Promise<HTMLElement[]> {
 }
 
 /**
- * The opening (Shivanshu, 2026-11-15): a solution's picture grows into its
- * page's, half the screen, while the rest of the page cross-fades and the
- * title arrives after it. From the Solutions menu, and since 2026-12-21 from a
- * card of the hero strip and an open hardware row. One native view transition,
- * animated by CSS in globals.scss; the navigation runs inside it, so the
- * browser holds the old screen until the new page and its picture are ready,
- * and nothing loads in view. The picture was warmed when the pointer reached
- * its link.
+ * The opening: a solution's picture grows into its page's, from the Solutions
+ * menu, a hero strip card or an open hardware row. One native view transition,
+ * animated in globals.scss; the navigation runs inside it, so the browser holds
+ * the old screen until the new page and its picture are ready.
  */
 export function openSolution(
   picture: HTMLElement,
@@ -131,9 +126,8 @@ export const plainClick = (
 const warmed = new Map<string, HTMLImageElement>();
 
 /**
- * A picture at the size a solution's page asks for, so it is in the cache when
- * the opening needs it. An image rather than a preload link, which Chrome
- * reports in the console when the visitor moves on without a click.
+ * A picture at the size a solution's page asks for, cached for the opening. An
+ * image, not a preload link, which Chrome warns about when it goes unused.
  */
 export function warmPicture(picture: Picture) {
   const { props } = getImageProps(solutionPictureProps(picture));
@@ -145,10 +139,9 @@ export function warmPicture(picture: Picture) {
 }
 
 /**
- * The solution link an event is on, in a card of the hero strip or a hardware
- * row, and that card's picture, read off the page: its frame, which crops it
- * and holds still while the photograph slides inside it, its file under the
- * image optimiser's address, and its alt, in the page's language.
+ * The solution link an event is on, in a hero strip card or a hardware row, and
+ * its picture read off the page: its frame (which holds still while the
+ * photograph slides inside it), and its file from the optimiser's address.
  */
 function pressed(event: Event) {
   const link = (event.target as Element).closest<HTMLAnchorElement>('a[href*="/solutions/"]');
@@ -170,10 +163,9 @@ export function warmPressed(event: Event) {
 }
 
 /**
- * A click on a card's link opens the page with the card's own picture, which
- * stays as the page's (Shivanshu, 2026-12-21). Heard as the click goes down to
- * the link, so the link leaves it alone. Where there is no opening the link
- * navigates as it always does, to the same picture.
+ * A click on a card's link opens the page with the card's own picture as the
+ * page's (Shivanshu, 2026-12-21). Heard on the way down, so the link leaves it
+ * alone; with no opening the link navigates as usual, to the same picture.
  */
 export function openPressed(event: MouseEvent, push: (href: string) => void) {
   const card = pressed(event);

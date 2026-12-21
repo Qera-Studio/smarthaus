@@ -4,15 +4,9 @@ import { Button } from "../Button";
 import { LocaleLink as Link } from "../LocaleLink";
 
 /**
- * What a 404 says and the ways on from it, in one language: the line, the way
- * home, and the three pages a lost visitor most likely wanted (Shivanshu,
- * 2026-12-20). The 404 inside the site shows one; the one for an address no
- * page answers shows both languages' (src/app/global-not-found.tsx).
- *
- * Solutions goes to the homepage's hardware, where every solution has its
- * link: /solutions is a coming-soon page, and nothing links to it.
- *
- * Styled by attribute in globals.scss, as both 404s are: see there for why.
+ * A 404's line and ways on, in one language (Shivanshu, 2026-12-20); the
+ * global 404 shows both. Solutions goes to the homepage's hardware, since
+ * /solutions is a coming-soon page. Styled by attribute in globals.scss.
  */
 export function NotFoundWays({
   locale,

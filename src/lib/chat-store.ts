@@ -1,11 +1,8 @@
 /**
- * The chat box's store: chats in progress and nothing else. The leads mailbox
- * stays the system of record (docs/project-guide.md, "When to add a database").
- *
- * A handful of Redis commands, sent to Upstash's REST API with fetch, so there
- * is no client library. Without its address (development and tests) the same
- * commands run against a Map in this process, which a deployment never uses:
- * each serverless instance would hold its own chats.
+ * The chat box's store: chats in progress only; the leads mailbox stays the
+ * system of record. A few Redis commands to Upstash's REST API by fetch, no
+ * client library. Without its address (development, tests) they run against a
+ * Map, which a deployment never uses: each instance would hold its own chats.
  */
 export type Command = (string | number)[];
 export type Redis = (commands: Command[]) => Promise<unknown[]>;

@@ -5,19 +5,10 @@ import { useEffect, useState } from "react";
 import styles from "./LoopingDrawing.module.scss";
 
 /**
- * A drawing that loops, and the way to stop it. The drawing is a file that
- * animates itself, shown by an <img>, so none of its hundreds of lines are in
- * the page; what an <img> shows cannot be paused, so stopping it is showing
- * the still copy beside it (`privacy.svg`, `privacy-still.svg`). Two files, not
- * one with a #still in it: WebKit does not read a new fragment on a file it
- * already has, and Chromium loses it (2026-12-21).
- *
- * The loops never end, so each needs a stop (WCAG 2.2.2): a button over the
- * drawing that draws nothing but the keyboard's focus ring, as the solution
- * pages' two pictures have (TurningPictures).
- *
- * The server's HTML holds the still, which is what a visitor without
- * JavaScript or with reduced motion has, and there is no button then.
+ * A self-animating SVG in an <img>, stopped (WCAG 2.2.2) by swapping in its
+ * still twin (`x-still.svg`): a #still fragment fails in WebKit and Chromium.
+ * The button over it draws only a focus ring. The server renders the still,
+ * so no JavaScript or reduced motion means no loop and no button.
  */
 export function LoopingDrawing({
   src,

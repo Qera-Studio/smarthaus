@@ -1,14 +1,7 @@
 /**
- * The hero strip's glide after a drag let go while still moving, worked out
- * whole as the hand lets go, and run by the browser as one animation
- * (StripControls). The page's scroll drove it too, from lg, until 2026-12-21.
- *
- * Until 2026-12-04 a timer stepped the drift's speed down every 33ms. On a
- * starved main thread the timer fired late while the browser kept running the
- * raised speed, so a slow phone flung the strip far past what was asked: CI's
- * iPhone 17 ran 153s of the strip's clock in 2.6s of the page's. A plan has
- * its distance fixed when it is made, so however late the page's script runs,
- * the strip travels what the fling added and stops there.
+ * The hero strip's glide after a fling, planned whole as the hand lets go and
+ * run by the browser as one animation (StripControls). Not a timer: on a
+ * starved main thread one fired late and flung the strip far past the fling.
  *
  * Times are ms of the page. Places and distances are ms of the drift's own
  * clock (its CSS animation's currentTime), one pass being its duration.
@@ -43,10 +36,8 @@ export type GlidePlan = {
 };
 
 /**
- * The fling's part decays to nothing; then, if it stood aside, the drift's
- * part comes back evenly to full. Going back the drift stands aside at once:
- * left at full speed under the hand, the strip ran back, stopped and set off
- * forward again, a bounce.
+ * The fling's part decays to nothing, then the drift's part ramps back evenly.
+ * A fling back stands the drift aside at once, or the strip bounces.
  */
 export function planGlide(start: GlideState): GlidePlan {
   const { at, extra, drift } = start;
@@ -75,21 +66,17 @@ export function planGlide(start: GlideState): GlidePlan {
 const place = (at: number, pass: number) => `${(-50 * (((at % pass) + pass) % pass)) / pass}% 0`;
 
 /**
- * The plan as keyframes of the track's translate, sampled every FRAME_MS.
- * The drift's keyframes run 0 to -50%, one copy of the cards, so where the
- * strip crosses from one pass to the next the frames hold the end of one and
- * the start of the other at a single offset: the two copies make that the
- * same picture, and a pass of any length never runs off the track's end.
+ * The plan as keyframes of the track's translate, sampled every FRAME_MS. At
+ * each pass boundary the frames jump between -50% and 0 at one offset: the two
+ * copies make it the same picture, so the glide never runs off the track.
  */
 export function glideFrames(plan: GlidePlan, pass: number): Keyframe[] {
   const count = Math.min(MAX_FRAMES, Math.max(1, Math.ceil(plan.ms / FRAME_MS)));
   let before = 0;
   let from = plan.state(0).at;
   const frames: Keyframe[] = [{ offset: 0, translate: place(from, pass) }];
-  // Offsets must lie in [0, 1] and never fall, or animate() throws and the
-  // glide never runs (found 2026-12-04, CI's Chrome and iPhone: ms * i / count
-  // came to a hair over ms). So the last sample is the end itself, and every
-  // offset is held between the sample before and this one.
+  // Offsets must lie in [0, 1] and never fall, or animate() throws; float
+  // error put ms * i / count a hair over ms, so the last sample is the end.
   const at = (t: number) => Math.min(1, Math.max(0, t / plan.ms));
   for (let i = 1; i <= count; i += 1) {
     const t = i === count ? plan.ms : (plan.ms * i) / count;

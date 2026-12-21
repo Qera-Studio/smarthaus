@@ -7,20 +7,10 @@ import DRAWINGS from "./drawings.json";
 import { ProcessMotion } from "./ProcessMotion";
 import styles from "./ProcessCards.module.scss";
 
-/**
- * The cards' drawings, one per step and in its order. Each is drawn inline
- * (drawings.json) so its parts can move (Shivanshu, 2026-12-19); the parts
- * are marked data-part, and their motion is ProcessCards.module.scss's. Their
- * alt text is in src/lib/picture-alt.ts.
- */
+/** One drawing per step, in order, inline so its data-part pieces can move. */
 export const PROCESS_DRAWINGS = ["01-inspect.svg", "02-install.svg", "03-maintain.svg"] as const;
 
-/**
- * Visit, install, maintain, one card each over its drawing, above the
- * hardware (Shivanshu, 2026-12-20). They were on every solution page
- * from 2026-11-16, the same three on all eight. The six sheets further down
- * (Process) are the same job told step by step.
- */
+/** Visit, install, maintain: one card each over its drawing (Shivanshu, 2026-12-20). */
 export async function ProcessCards() {
   const [{ processCards }, locale] = await Promise.all([getHomePage(), requestLocale()]);
   const { heading, subtext, steps } = processCards;
@@ -38,9 +28,7 @@ export async function ProcessCards() {
         {steps.map(({ title, text }, index) => {
           const drawing = PROCESS_DRAWINGS[index]!;
           return (
-            // data-motion: ProcessMotion starts its drawing once it is on
-            // screen. Focusable, so a keyboard shows its line as a pointer
-            // does.
+            // Focusable, so a keyboard shows its line as a pointer does.
             <li
               key={title}
               className={styles.step}
@@ -61,8 +49,7 @@ export async function ProcessCards() {
                     <span>{title}</span>
                   </span>
                 </h3>
-                {/* The line once for a screen reader, which can spell out a
-                    word split into letters, and once drawn. */}
+                {/* Once whole for a screen reader, once split to be drawn. */}
                 <p className={styles.stepText}>
                   <span className="visually-hidden">{text}</span>
                   <span className={styles.stepLetters} aria-hidden="true">

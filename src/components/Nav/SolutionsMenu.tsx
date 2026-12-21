@@ -30,21 +30,11 @@ export type SolutionsMenuClasses = {
 };
 
 /**
- * The eight solutions and a picture of the one in hand: hovering or focusing
- * a link shows its picture, and the highlight follows. Nav renders it twice,
- * once in the desktop panel and once in the phone menu, and passes each its
- * own classes, so all its styling lives in Nav.module.scss beside the states
- * that drive it.
- *
- * With `swipe`, a finger dragged sideways across the picture moves to the
- * next or previous solution and wraps round (Shivanshu's easter egg). A tap
- * opens the one showing; the click a swipe ends in does not.
- *
- * The picture is a second way to the same link, for a pointer: hidden from
- * AT and out of the tab order, since the text link beside it is the real one.
- *
- * A solution opens its page with the opening (lib/solution-opening.ts).
- * Reaching a link warms its page's picture.
+ * The solutions and a picture of the one hovered or focused. Nav renders it
+ * twice (desktop panel, phone menu), each with its own classes from
+ * Nav.module.scss. With `swipe`, a sideways swipe on the picture moves through
+ * them. The picture is a pointer's second way to the link, so it is hidden from
+ * AT and out of the tab order. Opening is lib/solution-opening.ts.
  */
 export function SolutionsMenu({
   menu: { items },
@@ -63,8 +53,7 @@ export function SolutionsMenu({
   const swiped = useRef(false);
   const media = useRef<HTMLAnchorElement>(null);
   const router = useRouter();
-  // The page's English path: the items' hrefs are English, and the links
-  // and the opening add the /ar (LocaleLink, openSolution's push below).
+  // The English path: the items' hrefs are English, and /ar is added on the way out.
   const { path: pathname, locale } = usePage();
 
   const warm = (index: number) => {
@@ -127,9 +116,7 @@ export function SolutionsMenu({
               href={item.href}
               className={classes.link}
               data-shown={index === active || undefined}
-              // A finger has no hover: on a phone a tap lands where the next
-              // view's link will be, and would light it up. It still warms
-              // the picture as it lands.
+              // A finger has no hover: a tap would light the next view's link.
               onPointerEnter={(event) => event.pointerType !== "touch" && show(index)}
               onPointerDown={(event) => event.pointerType === "touch" && warm(index)}
               onFocus={() => show(index)}

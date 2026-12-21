@@ -6,13 +6,10 @@ import { usePage } from "../../lib/use-page";
 import styles from "./error.module.scss";
 
 /**
- * What a visitor sees when a page fails to render, instead of Next's default.
- * Security System §15: no stack, no message, nothing from the error itself but
- * its digest, which is a reference with no content that matches this screen to
- * the server's log line (src/instrumentation.ts). The contact channels are
- * here because a visitor who meets an error was usually trying to reach us.
- *
- * `retry` re-fetches and re-renders the segment (Next 16; it replaced reset).
+ * What a visitor sees when a page fails to render. Security System §15: nothing
+ * from the error but its digest, which matches this screen to the server's log
+ * line (src/instrumentation.ts). The contact channels, since a visitor meeting
+ * an error was usually trying to reach us. `retry` is Next 16's reset.
  */
 export default function Error({
   error,

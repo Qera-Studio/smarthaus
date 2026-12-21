@@ -1,13 +1,8 @@
 import { VISIT_FIELDS, type VisitField, type VisitTime } from "../../../lib/visit-fields";
 
 /**
- * The enquiry form's state shape.
- *
- * Deliberately NOT in actions.ts. A "use server" module may only export async
- * functions — any other export (a const, an object) is rejected when the module
- * is evaluated, so every action call 500s rather than just the one that touches
- * it. Types alone would be fine, since they erase at compile time, but
- * INITIAL_STATE is a real object and has to live outside.
+ * The forms' state shape, NOT in actions.ts: a "use server" module may export
+ * only async functions (see there), and INITIAL_STATE is a real object.
  */
 
 /** Every field of the enquiry form, and of the site-visit form (/visit). */
@@ -16,11 +11,8 @@ const FIELDS = ["message", "interest", ...VISIT_FIELDS] as const;
 export type FieldErrors = Partial<Record<"message" | "interest" | VisitField, string>>;
 
 /**
- * What the visitor typed, echoed back so a re-render can refill the form.
- *
- * Raw strings exactly as submitted, NOT the parsed output: on an error there is
- * no parsed output, and a phone the normaliser rewrote to +971… should still
- * show the visitor the digits they actually typed.
+ * What the visitor typed, echoed back to refill the form: raw strings, NOT the
+ * parsed output, which an error does not have and which rewrites a phone to +971….
  */
 export type SubmittedValues = FieldErrors;
 
@@ -49,11 +41,7 @@ export const INITIAL_STATE: ContactState = { status: "idle" };
 
 /**
  * Lift the raw strings out of a submission so a failed one can refill the form.
- *
- * Lives here rather than in actions.ts because a "use server" module may export
- * nothing but async functions, and this is neither async nor worth making so.
- * Only known fields are read, so nothing unexpected in the payload is echoed
- * back into the HTML.
+ * Only known fields are read, so nothing unexpected is echoed into the HTML.
  */
 export function submittedValues(formData: FormData): SubmittedValues {
   const values: SubmittedValues = {};

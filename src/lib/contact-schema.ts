@@ -6,32 +6,25 @@ import { normalisePhone, UAE_PHONE } from "./phone";
 import { canVisitOn } from "./visit-dates";
 import { AUTOMATIONS, EMIRATES, PROPERTY_TYPES, STAGES, TIMES, VISIT_MAX } from "./visit-fields";
 
-// Re-exported so the server side reads the whole contract from one place.
-// The browser imports ./contact-fields and ./phone directly and never loads Zod.
+// The server reads the whole contract here; the browser imports ./contact-fields
+// and ./phone directly and never loads Zod.
 export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH, normalisePhone, UAE_PHONE };
 
 /**
- * The enquiry form's contract. The server is the only validator that matters —
- * the browser's own constraint validation is a convenience, not a boundary.
- *
- * Error strings live here rather than in the component so the message a field
- * shows and the message the server produced cannot drift apart.
+ * The forms' contract. The server is the only validator that matters; the
+ * browser's constraint validation is a convenience, not a boundary.
  */
 
 /**
  * Control and direction characters a one-line answer never needs (Compliance
- * C5, 2026-12-14): they reached the lead email as typed, where a right-to-left
- * override can make a line read as something it is not, and a line break can
- * make one answer read as two ("Villa 24", then a "Phone:" of its own).
- * \p{Cc} is U+0000-001F and U+007F-009F. ZWNJ and ZWJ (U+200C, U+200D) stay:
- * Persian and Urdu names need them to join and part their letters.
+ * C5): in the lead email a right-to-left override can disguise a line, and a
+ * line break can forge one ("Villa 24", then a "Phone:" of its own). \p{Cc} is
+ * U+0000-001F and U+007F-009F. ZWNJ and ZWJ (U+200C, U+200D) stay: Persian and
+ * Urdu names need them to join and part their letters.
  */
 export const LINE_STRIP = /[\p{Cc}\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
 
-/**
- * The schemas in one language: the messages a visitor reads are the page's
- * (2.1.0). Built once per language, as the module loads.
- */
+/** The schemas in one language, so a visitor reads the page's. Built once each, at load. */
 function build(e: Ui["formErrors"]) {
   const oneLine = (value: string) => value.replace(LINE_STRIP, "");
 
@@ -52,19 +45,14 @@ function build(e: Ui["formErrors"]) {
     });
 
   /**
-   * Optional fields treat "" as absent. An empty input always posts an empty
-   * string, so without this an untouched email field would fail format checks.
-   *
-   * `null` is accepted alongside it because `FormData.get` returns null for a
-   * field that is not in the payload at all — which is every choice left
-   * unpicked on the visit form, and any field a form stops rendering. A rendered
-   * -but-empty input posts "", so this does not affect the current page; it stops
-   * a dropped field from failing validation with a message about the wrong thing.
+   * Optional fields read "" (an empty input) as absent, and null too: that is
+   * what FormData.get gives for a field not posted at all, such as an unpicked
+   * choice on the visit form.
    */
   const optionalText = z
     .union([z.string(), z.null()])
-    // A form posts a line break as two characters and maxlength counts it as
-    // one, so a message of several lines at the limit read as over it.
+    // A form posts a line break as two characters and maxlength counts one, so
+    // a message of several lines at the limit read as over it.
     .transform((value) => (value ?? "").replace(/\r\n/g, "\n").trim())
     .transform((value) => (value === "" ? undefined : value))
     .optional();
@@ -96,18 +84,13 @@ function build(e: Ui["formErrors"]) {
       e.messageLong(MAX_LENGTH.message.toLocaleString("en-US")),
     ),
     /**
-     * Not from the brief's field list. `interest` is a closed set, so an
-     * unrecognised value means the payload was not produced by our form.
-     * Required, and the form picks none for the visitor (checklist 86): a
-     * default logged every lead that skipped it as its default.
+     * A closed set, so an unknown value is not from our form. Required, with no
+     * default picked (checklist 86): a default logged every skip as itself.
      */
     interest: z.enum(INTERESTS, { message: e.interestMissing }),
   });
 
-  /**
-   * The hero's one field (HomeHero/HeroLead.tsx): an email and nothing else, so
-   * here it is required, where every other form makes it optional.
-   */
+  /** The hero's one field (HomeHero/HeroLead.tsx), so the email is required here alone. */
   const heroLeadSchema = z.object({
     email: z
       .string()
@@ -123,10 +106,9 @@ function build(e: Ui["formErrors"]) {
     optionalText.pipe(z.enum(options, { message: e.choiceInvalid }).optional());
 
   /**
-   * The site-visit form (/visit, checklist 40). What is required: who, how to
-   * reach them (a phone number or an email), the whole address, since nobody
-   * can visit a home without it (both Shivanshu, 2026-12-20), and which day.
-   * The rest is asked later when it is left out.
+   * The site-visit form (/visit). Required: who, a phone or an email, the whole
+   * address, since nobody can visit without it (Shivanshu, 2026-12-20), and the
+   * day. The rest is asked later.
    */
   const visitAnswers = z.object({
     name: nameOr(e.visitNameMissing),
@@ -154,9 +136,8 @@ function build(e: Ui["formErrors"]) {
       .union([z.string(), z.null()])
       .transform((value) => value ?? "")
       .refine((value) => value !== "", { message: e.dateMissing })
-      // The calendar's own days, worked out again as the request arrives, so a
-      // page left open past midnight cannot ask for a day that has gone. Not
-      // `abort` on the one above, which would pass over the check below too.
+      // Worked out again on arrival, so a page left open past midnight cannot ask
+      // for a day that has gone. Not `abort` above, which would skip the check below.
       .refine((value) => value === "" || canVisitOn(value, new Date()), {
         message: e.dateInvalid,
       }),

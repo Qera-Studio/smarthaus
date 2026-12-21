@@ -1,11 +1,8 @@
 import { Fragment } from "react";
 
 /**
- * A line of copy, one span to a word, for a word-by-word reveal. The spaces stay
- * plain text between inline spans, so it is still one sentence to a screen
- * reader and wraps as it always did. Anything that moved a word would need
- * inline-block, where a screen reader can stop at each one, so a reveal over
- * these changes only how a word is painted.
+ * One inline span per word, spaces as text, so a screen reader still reads one
+ * sentence. Animate paint only: inline-block would make it stop at each word.
  */
 export function Words({ text, className }: { text: string; className?: string }) {
   return text.split(" ").map((word, index) => (

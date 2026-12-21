@@ -7,10 +7,8 @@ import { usePage } from "@/lib/use-page";
 import styles from "./AnnouncementBar.module.scss";
 
 /**
- * The bar's arrows. Swiping is the browser's own: below md the list is a
- * scroll-snap row one item wide, so a finger moves it with no script. The
- * arrows step it by one item and wrap at both ends. From md up every item is
- * on screen and the stylesheet hides them.
+ * The bar's arrows, stepping its one-item scroll-snap row and wrapping at both
+ * ends; swiping is native. Hidden from md, where every item shows.
  */
 export function AnnouncementScroller({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);

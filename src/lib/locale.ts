@@ -1,7 +1,6 @@
-// The site's two languages (2.1.0). English lives at the root and Arabic under
-// /ar, with the English slugs (/ar/solutions/cameras). Nothing switches by the
-// browser's language: a visitor changes it only with the toggle (docs/project-guide.md,
-// 3.2.5 Change on Request).
+// The site's two languages: English at the root, Arabic under /ar with the
+// English slugs. Only the toggle switches it, never the browser's language
+// (WCAG 3.2.5 Change on Request).
 
 export const LOCALES = ["en", "ar"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -13,10 +12,9 @@ export const isLocale = (value: unknown): value is Locale =>
 export const direction = (locale: Locale): "ltr" | "rtl" => (locale === "ar" ? "rtl" : "ltr");
 
 /**
- * Whether an element is in right-to-left text, by the dir attribute the
- * layout sets on <html>: what a sideways gesture, an arrow key or scrollLeft
- * means flips with it. Not the computed CSS direction, which the hero strip
- * pins to ltr for its loop.
+ * Whether an element is in right-to-left text, by the dir attribute, which
+ * flips what a sideways gesture, an arrow key or scrollLeft means. Not the
+ * computed direction, which the hero strip pins to ltr for its loop.
  */
 export const isRtl = (el: Element | null | undefined): boolean =>
   el?.closest("[dir]")?.getAttribute("dir") === "rtl";
@@ -39,11 +37,9 @@ export function localePath(path: string, locale: Locale): string {
 }
 
 /**
- * A pathname's locale, and the path it would have in English. An English page
- * is built at /en/... and served at its own path by a rewrite, and while it
- * is prerendered usePathname() says /en/packages, not /packages: so /en is
- * read as English and dropped too, or a link built from it carries /en into
- * the page (found 2026-12-04 in the WhatsApp message, and aria-current).
+ * A pathname's locale, and its path in English. An English page is built at
+ * /en/... and served by a rewrite, so while prerendering usePathname() says
+ * /en/packages: /en is read as English and dropped, or links would carry it.
  */
 export function splitLocale(pathname: string): { locale: Locale; path: string } {
   for (const locale of LOCALES) {

@@ -8,14 +8,8 @@ import styles from "./Connectivity.module.scss";
 const DIR = "/landing/connectivity";
 
 /**
- * The standards Smarthaus installs, under the figures (Figma 4914:839, built
- * 2026-11-16): a heading and a line over a brown ground, and the six marks
- * under them. Its site-visit button went on 2026-12-12: the homepage had
- * eight, and the buyers here dislike pressure (the design review).
- *
- * The ground is Figma's own export (bg.svg), baked to a picture and painted
- * by the stylesheet. The Figma's Dither effect over it was built and dropped
- * the same day, at Shivanshu's call: nothing else on the site is dithered.
+ * The standards Smarthaus installs (Figma 4914:839), over Figma's ground baked
+ * to a picture. No site-visit button: the homepage had eight (2026-12-12).
  */
 export async function Connectivity() {
   const [{ connectivity }, locale] = await Promise.all([getHomePage(), requestLocale()]);

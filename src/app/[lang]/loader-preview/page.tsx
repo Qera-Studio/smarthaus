@@ -4,28 +4,9 @@ import { Loader } from "../../../components/Loader";
 import styles from "./page.module.scss";
 
 /**
- * A harness for watching the loader animation while it is being tuned.
- *
- * ## Why this route exists at all
- *
- * The loader's production cycle is 2s, which is too quick to judge the
- * sequencing by eye — whether the inner pair really starts after the centre,
- * whether the swallow reads as travelling into the tip. This renders it at
- * several speeds and sizes at once so the timing can be checked without
- * shipping a slow loader to real users.
- *
- * ## Why it 404s in production
- *
- * A preview harness is not a page: it has no place in the site's information
- * architecture, would dilute crawl budget, and a stray link to it would look
- * like a broken deploy. `notFound()` in production means the route is
- * unreachable there even though the file ships — which is cheaper and harder to
- * get wrong than excluding it from the build, and means `next build` still
- * typechecks it.
- *
- * noindex is set as well rather than relying on the 404 alone: preview
- * deployments run with NODE_ENV=production, so on a preview this returns
- * 404 and the robots directive is what covers the development case.
+ * A harness for tuning the loader: its 2s production cycle is too quick to
+ * judge the sequencing by eye. `notFound()` in production keeps it unreachable
+ * there while `next build` still typechecks it; noindex covers the dev server.
  */
 
 export const metadata: Metadata = {
@@ -34,13 +15,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Cycle durations to show side by side, in seconds.
- *
- * The slow two are diagnostic — at 2s each of the six chained events lasts only
- * ~370ms, which is too quick to judge the sequencing by eye. The last entry
- * passes no duration at all, so it renders at whatever the stylesheet's
- * --loader-cycle is; that way this page cannot drift from production by
- * restating the number.
+ * Cycle durations side by side, in seconds. The last passes none, so it runs at
+ * the stylesheet's --loader-cycle and cannot drift from production.
  */
 const SPEEDS = [
   { label: "10s — slow enough to inspect each step", seconds: 10 },
@@ -71,12 +47,7 @@ export default function LoaderPreviewPage() {
         ))}
       </section>
 
-      {/*
-        Size sweep, deliberately slowed to 4s rather than run at the production
-        pace: the question here is whether the strands stay legible as the mark
-        shrinks, and a small loader at 2s is too quick to see whether the
-        thinnest outer strands read at all.
-      */}
+      {/* Size sweep at 4s: whether the thinnest strands still read as the mark shrinks. */}
       <section className={styles.row}>
         {[32, 48, 64, 96].map((size) => (
           <figure key={size} className={styles.cell}>

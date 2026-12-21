@@ -1,15 +1,11 @@
-// The site's one way to read content. Server-only by construction: nothing
-// that renders in the browser imports it, so no Sanity code or request ever
-// reaches a visitor.
+// The site's one way to read content. Server-only: nothing in the browser
+// imports it, so no Sanity code or request reaches a visitor.
 //
-// Published documents are fetched at build and cached under one tag; a
-// publish calls /api/revalidate, which expires the tag, and the next request
-// renders the page again. If that render throws, Next keeps serving the last
-// good page, so a bad edit cannot take the site down.
+// Published documents are cached under one tag, which /api/revalidate expires
+// on a publish; if the re-render throws, Next keeps the last good page.
 //
-// In draft mode (an editor previewing in the Studio's Presentation tool) the
-// same call reads drafts with the server-only Viewer token, uncached, and
-// marks the copy so a click on it opens the field in the Studio.
+// In draft mode (the Studio's Presentation tool) the same call reads drafts with
+// the server-only Viewer token, uncached, and marks copy for click-to-edit.
 import { DEFAULT_LOCALE, type Locale } from "../lib/locale";
 import { client } from "./client";
 import { inDraftMode } from "./draft";
@@ -21,9 +17,9 @@ const QUERY = "*[_id == $id][0]";
 const LIST_QUERY = "*[_type == $type] | order(date desc, _id asc)";
 
 /**
- * Click-to-edit marks go on copy only: the English or Arabic text of a field.
- * Ids, links, layout names and the search metadata stay clean, because the
- * code compares them and a hidden mark would break the comparison.
+ * Click-to-edit marks go on copy only, a field's English or Arabic. Ids, links,
+ * layout names and search metadata stay clean: the code compares them, and a
+ * hidden mark would break the comparison.
  */
 export function shouldMark(path: readonly unknown[]): boolean {
   return (path.at(-1) === "en" || path.at(-1) === "ar") && !path.includes("seo");

@@ -3,12 +3,9 @@ import { z } from "zod";
 
 /**
  * The chat box's translator (docs/runbooks/chat-box.md, "Arabic translation").
- * The staff member reads only English, so every visitor message is read by
- * Claude first: when it holds Arabic, in Arabic script or typed in Latin
- * letters, staff get an English translation under the original. Replies to a
- * visitor who writes in Arabic go back in Arabic.
- *
- * Any failure gives null, never an error: the message then goes untranslated.
+ * Staff read only English, so Claude reads every visitor message first: Arabic,
+ * in Arabic script or Latin letters, reaches staff with an English translation,
+ * and replies go back in Arabic. Any failure gives null: the message goes as typed.
  */
 
 export type Reading = {

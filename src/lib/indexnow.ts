@@ -1,31 +1,25 @@
 import { SITE_URL } from "./contact";
 
 /**
- * IndexNow (SEO System, the sitemap section, Premium): tells Bing, Yandex and
- * Naver the moment a page changes, where they would otherwise wait for a
- * crawl. Bing is the index behind ChatGPT's and Copilot's search. It does not
- * reach Google.
- *
- * The key is public by design: the same string is served at /<key>.txt from
- * public/, which is how IndexNow knows the notice comes from the site's owner.
- * Only our public addresses are sent, nothing about any visitor, and from the
- * server, so the CSP is unchanged.
+ * IndexNow (SEO System, the sitemap section, Premium): tells Bing (behind
+ * ChatGPT's and Copilot's search), Yandex and Naver the moment a page changes.
+ * Not Google. The key is public by design: served at /<key>.txt from public/,
+ * it proves the notice is the owner's. Only our public addresses are sent, from
+ * the server, so the CSP is unchanged.
  */
 export const INDEXNOW_KEY = "cd9dd6290c36f5a11ddd55b98393f51c";
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 
 /**
  * How recent a page's last edit must be to count as the publish that just
- * happened. Generous, since the webhook waits out Content Lake first; a page
- * published a minute before is only sent twice, which costs nothing.
+ * happened. Generous, since the webhook waits out Content Lake; a page sent
+ * twice costs nothing.
  */
 export const RECENT_MS = 5 * 60_000;
 
 /**
- * The sitemap's entries edited since `since`. The sitemap holds the pages in
- * search, exactly, each dated by its last edit, so this is what a publish
- * changed and a search engine may show. A change to the site settings dates
- * no page, and is left to the crawl.
+ * The sitemap's entries (the pages in search, each dated by its last edit)
+ * edited since `since`. A site-settings change dates no page: left to the crawl.
  */
 export function changedSince(
   entries: readonly { url: string; lastModified?: string | Date }[],
@@ -37,9 +31,8 @@ export function changedSince(
 }
 
 /**
- * Sends the addresses, from production only: a preview's publish is the same
- * dataset, and one notice for it is enough. Never throws: a notice that fails
- * leaves the page to the crawl, as before IndexNow, and says so in the log.
+ * Sends the addresses, from production only (a preview shares its dataset).
+ * Never throws: a failed notice leaves the page to the crawl, and is logged.
  */
 export async function notifyIndexNow(urls: readonly string[]): Promise<void> {
   if (urls.length === 0 || process.env.DEPLOY_ENV !== "production") return;

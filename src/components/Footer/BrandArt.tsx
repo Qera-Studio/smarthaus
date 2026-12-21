@@ -1,18 +1,9 @@
 import { MARK_PATHS, MARK_TRANSFORM, WORDMARK_PATHS, WORDMARK_TRANSFORM } from "./brand-art";
 
 /**
- * Half of the brand lockup — the mark, or the wordmark.
- *
- * TEMPORARY, and paired with brand-art.ts. The Logo component gains a
- * `variant` prop on feature/navbar that does exactly this from one copy of the
- * artwork; this exists only because feature/footer branches off main, where
- * that prop does not exist. Editing Logo.tsx here instead would conflict with
- * that branch on merge.
- *
- * Each part is a crop of the same horizontal lockup: the mark and wordmark sit
- * side by side, so narrowing the viewBox to one half selects it.
- *
- * Decorative — the accessible name comes from whatever wraps it.
+ * The footer's mark or wordmark, decorative. Duplicates Logo's `variant`
+ * (brand-art.ts copies its paths); replace with <Logo variant="mark" /> and
+ * "wordmark".
  */
 
 const VIEW_BOX = {
@@ -36,8 +27,7 @@ export function BrandArt({ part, className }: { part: keyof typeof VIEW_BOX; cla
     >
       <g transform={transform}>
         {paths.map((d) => (
-          // fill as an attribute, so a CSS `fill` declaration can override it —
-          // which is how the footer wordmark picks up its gradient.
+          // An attribute, so the footer wordmark's CSS gradient fill overrides it.
           <path key={d} fill="currentColor" d={d} />
         ))}
       </g>

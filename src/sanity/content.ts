@@ -85,9 +85,8 @@ type Routed = {
 
 /**
  * Every content route, with the document that decides whether it is in search
- * and when it last changed, read in English: both belong to the document, so
- * its Arabic page follows its English one. The sitemap is built from this, so it lists the
- * indexable pages exactly; src/app/__tests__/sitemap.test.ts holds it to each
+ * and when it last changed, read in English, which its Arabic page follows. The
+ * sitemap is built from this; src/app/__tests__/sitemap.test.ts holds it to each
  * page's own metadata.
  */
 export const ROUTES: readonly { path: string; load: () => Promise<Routed> }[] = [
@@ -123,8 +122,7 @@ export const ROUTES: readonly { path: string; load: () => Promise<Routed> }[] = 
   { path: "/cookie-preferences", load: () => getConsentCopy("en") },
   {
     path: "/blog",
-    // Dated by the newer of its own document and its newest article, since
-    // the page lists them and an edited article changes it (2026-12-04).
+    // Dated by the newer of its own document and its newest article, which it lists.
     load: async () => {
       const [page, posts] = await Promise.all([getBlogPage("en"), getPosts("en")]);
       const dates = [page.updatedAt, ...posts.map((post) => post.updatedAt)].filter(

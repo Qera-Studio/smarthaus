@@ -5,14 +5,10 @@ import { pageMessage, whatsappLink } from "../../lib/contact";
 import { usePage } from "../../lib/use-page";
 
 /**
- * A WhatsApp link that starts the message with the page it was sent from
- * (pageMessage). A client island only for the path, which a layout's Server
- * Components are never told; it renders on the server with it, so the link
- * works without JavaScript. Opens a new tab, as every WhatsApp link on the
- * site does, and says so.
- *
- * With `label`, the link is named by it (an icon link); without, by its
- * children, and the new tab is said in hidden text after them.
+ * A WhatsApp link whose message starts with the current page (pageMessage); a
+ * client island only for the path, server-rendered so it works without
+ * JavaScript. Opens a new tab and says so: in `label` if given, else in hidden
+ * text after the children.
  */
 export function WhatsAppLink({
   number,

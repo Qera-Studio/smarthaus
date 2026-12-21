@@ -31,42 +31,22 @@ type Props = {
   nodes: WiringNode[];
 };
 
-/**
- * Where each tab sits in the column, by how many there are: the middle row,
- * the outer two, or all three, so the drawing is always symmetrical about
- * the middle (Shivanshu, 2026-11-16). The schema allows one to three pairs.
- */
+/** Each tab's row, by how many there are, so the drawing is symmetrical (Shivanshu, 2026-11-16). */
 const SLOTS = [["middle"], ["top", "bottom"], ["top", "middle", "bottom"]] as const;
 
 /**
- * The diagram and the panel (WorksWith.tsx has the rest).
+ * The diagram and the panel (WorksWith.tsx has the rest). The geometry is all
+ * CSS, so nothing is measured; no inline styles, which the strict CSP twin
+ * would report.
  *
- * The middle, a label, sits at the diagram's left, the solutions it pairs with as tabs
- * in a column to its right, each joined to it by a wire with one turn at
- * most: the middle tab's straight across, the outer two up or down out of
- * the middle and then across. The geometry is all CSS, from the sizes of the
- * middle, the tabs and the gap between them, so nothing is measured and the
- * server's HTML is already in place. No inline styles: the strict CSP twin
- * would report them.
+ * Once on screen the panel steps through the pairs, a CSS animation's end as
+ * the timer, drawn as a bar along the picked wire. It loops past five seconds,
+ * so it has a pause button (WCAG 2.2.2); it stops for good once a tab is
+ * pointed at, focused or picked, holds off screen, and never starts under
+ * reduced motion.
  *
- * ## Motion, and the pause (WCAG 2.2.2)
- *
- * It opens on the first pair: the page's own solution has no card
- * (Shivanshu, 2026-12-19). Once on screen the panel steps through the pairs, a CSS animation's end
- * being the timer, and the picked tab's wire
- * fills with a glowing bar in the same time: the timer, drawn. It loops past
- * five seconds, so the pause button stops it. The cycle stops for good once
- * a tab is pointed at, focused or picked, and holds off screen; from then the
- * picked wire is simply lit. Under reduced motion none of it starts, and the
- * button is never shown. Back on 2026-12-19, at Shivanshu's call, after
- * standing still from 2026-12-12; the one-time draw-in stayed out.
- *
- * ## What a screen reader hears
- *
- * Every panel is in the HTML, stacked in one place, so the panel is as tall
- * as its longest and never jumps; the hidden ones are hidden from everyone.
- * A pick is announced in a polite live region of its own. The cycle is not
- * announced: a reader would hear the panel every few seconds.
+ * Every panel is in the HTML, stacked, so the box never jumps. A pick is
+ * announced in a live region; the cycle is not.
  */
 export function Wiring({ centre, nodes }: Props) {
   const [selected, setSelected] = useState(nodes[0]!.id);
@@ -106,9 +86,7 @@ export function Wiring({ centre, nodes }: Props) {
     return `${node.name}: ${node.pair.title}. ${WHEN} ${node.pair.trigger}. ${THEN} ${node.pair.action}.`;
   };
 
-  // The arrows walk the middle and the tabs, in order; Enter and Space are
-  // the buttons' own. Left and right swap in Arabic, where the diagram is
-  // mirrored and the tabs lie to the middle's left.
+  // The arrows walk the tabs in order; left and right swap in the mirrored Arabic diagram.
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const across = isRtl(root.current) ? -1 : 1;
     const step = { ArrowRight: across, ArrowDown: 1, ArrowLeft: -across, ArrowUp: -1 }[event.key];
@@ -178,8 +156,7 @@ export function Wiring({ centre, nodes }: Props) {
         </ul>
 
         {cycling ? (
-          // The timer: keyed on the pick, so each pair gets a fresh run, as
-          // the bar on its wire does.
+          // Keyed on the pick, so each pair gets a fresh run.
           <span
             key={selected}
             className={styles.timer}

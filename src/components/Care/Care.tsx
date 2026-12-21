@@ -3,23 +3,9 @@ import { Words } from "../Words";
 import styles from "./Care.module.scss";
 
 /**
- * The annual maintenance section, directly below the hardware.
- *
- * The lead-in on the left, the one scene on the homepage that names the
- * failure Premium Care is sold against, and the packages on the right under
- * their own title. The packages' title stood alone in a left column until
- * 2026-12-12 (the design review: a heading with nothing under it).
- *
- * Heading is h2: sibling of the other homepage sections, not a subsection.
- *
- * ## Claims status
- *
- * The Premium Care response window is six hours, confirmed by Shivanshu on
- * 2026-09-28 and printed plainly. faq.ts "support-response" states the same
- * figure; change both together or they will drift.
- *
- * No prices, at the client's request (2026-11-04): the two packages and what
- * each promises, nothing more. The section emits no structured data.
+ * The annual maintenance section. Premium Care's six-hour response is
+ * confirmed (Shivanshu, 2026-09-28); the FAQ's "support-response" answer says
+ * the same, so change both together. No prices, at the client's request.
  */
 
 export async function Care() {
@@ -42,8 +28,7 @@ export async function Care() {
 
         <ul className={styles.packages}>
           {care.packages.map((pkg) => (
-            // data-ground on the dark card: it paints brown-950, where the
-            // default brown-900 cursor dot is invisible. See globals.scss.
+            // The dark card needs the light cursor and focus ring.
             <li
               key={pkg.name}
               className={styles.package}

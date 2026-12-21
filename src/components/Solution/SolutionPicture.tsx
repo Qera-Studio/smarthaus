@@ -8,11 +8,9 @@ import { usePage } from "../../lib/use-page";
 import type { Picture } from "../../sanity/types";
 
 /**
- * The page's picture: the menu's own, in the server's HTML, or the one the
- * visitor opened the page with, on the way in from the hero strip or the
- * hardware (Shivanshu, 2026-12-21). Chosen once, as the page arrives: the
- * router puts the page in fresh, so nothing changes under hydration, and a
- * full load knows of no other picture.
+ * The page's picture: the menu's, or the one it was opened from in the hero
+ * strip or the hardware (Shivanshu, 2026-12-21). Chosen once on arrival, so
+ * nothing changes under hydration.
  */
 export function SolutionPicture({
   picture,

@@ -6,22 +6,14 @@ type LogoVariant = "full" | "mark" | "wordmark";
 type LogoProps = {
   /** Rendered height in px. Width follows the chosen lockup's aspect ratio. */
   size?: number;
-  /**
-   * Which lockup to show. `full` is mark + wordmark; `mark` and `wordmark` are
-   * the two halves, for the mobile bar and the menu footer respectively.
-   */
+  /** `full` is mark and wordmark; `mark` and `wordmark` are its halves. */
   variant?: LogoVariant;
   className?: string;
 };
 
 /**
- * Each variant is a crop of the same artwork, not a separate drawing — the
- * mark and wordmark sit side by side in one horizontal lockup, so narrowing
- * the viewBox to one half selects it. That keeps a single copy of the path
- * data for all three.
- *
- * True ink bounds: the wordmark sits below the mark's baseline, so a viewBox
- * flush to 0..148 shaves its bottom edge — hence the -3 origin and 155 height.
+ * Each variant is a viewBox crop of the one lockup. The -3 origin and 155
+ * height are the true ink bounds: the wordmark dips below the mark's baseline.
  */
 export const VIEW_BOX: Record<LogoVariant, string> = {
   full: "0 -3 1076.5 155",
@@ -30,16 +22,10 @@ export const VIEW_BOX: Record<LogoVariant, string> = {
 };
 
 /**
- * The lockup's width:height, read off its own viewBox. Logo.module.scss
- * publishes it to CSS as --logo-ratio, one class per variant, and
- * Logo.test.tsx holds the two to the same numbers.
- *
- * A bare `height` attribute is not enough to size an SVG reliably: any
- * stylesheet that sets `block-size: auto` on it discards the attribute, and the
- * width then has to be inferred from the parent, which collapsed the nav logo
- * to 0×0 in WebKit (see Nav.module.scss). With the ratio available, a consumer
- * can make both axes definite without measuring an ancestor; the consumer
- * sets the size as --logo-size.
+ * The lockup's width:height, which Logo.module.scss publishes as --logo-ratio
+ * (Logo.test.tsx holds them equal). A bare `height` attribute is lost to any
+ * `block-size: auto`, which collapsed the nav logo to 0x0 in WebKit; with the
+ * ratio a consumer sizes both axes from --logo-size.
  */
 export function aspectRatio(variant: LogoVariant): string {
   const [, , width, height] = VIEW_BOX[variant].split(" ");
@@ -47,11 +33,8 @@ export function aspectRatio(variant: LogoVariant): string {
 }
 
 /**
- * Smarthaus lockup — mark, wordmark, or both.
- *
- * Inlined rather than loaded via <img> so the artwork inherits `currentColor`,
- * which is what lets one file serve every colourway. Decorative by default:
- * the accessible name comes from the link that wraps it.
+ * The Smarthaus lockup, inline so it inherits `currentColor`. Decorative: the
+ * wrapping link names it.
  */
 export function Logo({ size = 32, variant = "full", className }: LogoProps) {
   return (
@@ -61,16 +44,11 @@ export function Logo({ size = 32, variant = "full", className }: LogoProps) {
       fill="none"
       aria-hidden="true"
       focusable="false"
-      // The attribute above stays for the no-CSS case. The ratio comes from
-      // the variant's class, not a style attribute, which the strict CSP twin
-      // reports (2026-12-04).
+      // `height` stays for the no-CSS case; the ratio comes from the class,
+      // since src/__tests__/inline-styles.test.ts forbids a style attribute.
       className={[styles[variant], className].filter(Boolean).join(" ")}
     >
-      {/*
-        The mark. Paths come from ./strands, shared with the loader, which
-        animates each strand separately — so the coordinates live in one place
-        rather than being duplicated per consumer.
-      */}
+      {/* The mark: paths from ./strands, shared with the loader. */}
       <g transform={MARK_TRANSFORM}>
         {STRANDS.map((strand) => (
           <path key={strand.id} fill="currentColor" d={strand.d} />
