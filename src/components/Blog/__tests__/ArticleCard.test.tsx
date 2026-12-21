@@ -150,8 +150,8 @@ describe("ArticleCard", () => {
       "BDI",
       "dot",
       "TIME",
-      "dot dotRead",
-      "cardRead",
+      "dot",
+      "SPAN",
       "open",
     ]);
     const said = Array.from(meta.children)

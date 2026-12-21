@@ -5,20 +5,6 @@
 // Both are set in the design's own sizes, a little apart from the site's type
 // scale: 36px for an article's title, 16px text on a 1.4 line.
 
-// A card's tag, date and reading time on one row, the arrow at its end, for
-// the pages in one direction (.cardMeta, where each language's width is). By
-// the page's attribute: the build writes :dir() out as twenty languages.
-@mixin card-one-row($dir) {
-  [dir="#{$dir}"] .cardMeta {
-    display: flex;
-    gap: $space-2;
-  }
-
-  [dir="#{$dir}"] .open {
-    margin-block-start: 0;
-  }
-}
-
 // L2 component tokens: the two pages', and the related articles' where they
 // stand on a page of their own (a solution page's foot).
 @mixin blog-tokens {
@@ -389,8 +375,6 @@
     flex: 1;
     flex-direction: column;
     gap: $space-3;
-    // So the meta can ask whether its one row fits (.cardMeta).
-    container-type: inline-size;
   }
 
   .cardTitle {
@@ -422,49 +406,24 @@
     letter-spacing: -0.02em;
   }
 
-  // The tag, the date and how long it reads on one row, by the card's width:
-  //
-  // - From 368px in English and 416px in Arabic (ONE_ROW_MIN_PX in one-row.ts,
-  //   2026-12-18) the arrow is at the row's end, whatever an editor publishes:
-  //   the widest row the fixed tags, a date and five minutes can make, 341.6px
-  //   ("Everyday use", 28 September, 4 min read) and 384.7px (الاستخدام اليومي,
-  //   28 أغسطس, دقيقتين) on macOS, with 8% for Linux's and Windows's hinting,
-  //   which sets some of Manrope's glyphs a pixel wider.
-  // - From 288px (THREE_MIN_PX) the arrow is on a line of its own under them,
-  //   at its end (2026-12-21). The three are a line of text here, so a row too
-  //   long for its card breaks before the reading time and nothing runs off.
-  // - Below that, a 320px phone's (272px) and three across at 1024 (245px),
-  //   three do not fit: the tag and the date, and under them the reading time
-  //   with the arrow at its end.
+  // The tag, the date and how long it reads as a line of text, and the arrow
+  // floated to its end: a float stands on the line it follows where it fits
+  // there and drops to the next where it does not, so no width is asked
+  // (Shivanshu, 2026-12-21). A line too long for its card breaks before the
+  // reading time, and the arrow is then at the end of that line. The line is
+  // the arrow's height, so the two are level.
   .cardMeta {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: $space-1 $space-3;
+    display: flow-root;
     margin-block-start: auto;
     padding-block-start: $space-8;
     font-size: var(--font-size-sm);
-
-    // The date runs to the row's end: the arrow is on the line below.
-    time {
-      grid-column: 3 / -1;
-    }
+    line-height: $space-5;
+    white-space: nowrap;
   }
 
-  .cardRead {
-    grid-column: 1 / 4;
-  }
-
-  // The dot before the reading time: only where the three share a row.
-  .dotRead {
-    display: none;
-  }
-
-  // Drawn on a space, so in a line of text it is the gap between two words,
-  // and where the line breaks there it goes with the space.
+  // Drawn on a space, so it is the gap between two words, the only place the
+  // line may break, and where it does the dot goes with the space.
   .dot {
-    inline-size: 2px;
-    block-size: 2px;
     background-image: linear-gradient(currentcolor, currentcolor);
     background-position: center;
     background-repeat: no-repeat;
@@ -484,8 +443,9 @@
   // and unseen, and the arrow never runs backwards.
   .open {
     position: relative;
-    grid-column: 4;
+    float: inline-end;
     overflow: clip;
+    margin-inline-start: $space-2;
     inline-size: $space-5;
     block-size: $space-5;
     background-color: var(--brown-950);
@@ -523,33 +483,6 @@
     &::after {
       translate: 0 0;
     }
-  }
-
-  // The three as a line of text, the arrow under them (.cardMeta).
-  @container (min-width: 18rem) {
-    .cardMeta {
-      display: block;
-      white-space: nowrap;
-    }
-
-    .dotRead {
-      display: inline;
-    }
-
-    .open {
-      display: block;
-      margin-block-start: $space-1;
-      margin-inline-start: auto;
-    }
-  }
-
-  // The one row, where the card holds it (.cardMeta), in each language.
-  @container (min-width: 23rem) {
-    @include card-one-row(ltr);
-  }
-
-  @container (min-width: 26rem) {
-    @include card-one-row(rtl);
   }
 
   // The newest article on the articles page: the picture wide, the words
