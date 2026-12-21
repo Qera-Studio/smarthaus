@@ -6,11 +6,9 @@ import { compile } from "sass";
 import { aspectRatio, Logo, VIEW_BOX } from "../Logo";
 
 /**
- * The lockup's sizing contract. The ratio a stylesheet reads, --logo-ratio,
- * lives in Logo.module.scss, one class per variant, since a style attribute
- * is reported by the strict CSP twin (2026-12-04). So the numbers are written
- * twice, here held to one another: change a viewBox and this fails until the
- * stylesheet follows.
+ * The lockup's sizing contract. --logo-ratio lives in Logo.module.scss, one
+ * class per variant, since the strict CSP twin reports a style attribute
+ * (2026-12-04). The numbers are written twice and held to one another here.
  */
 
 const VARIANTS = Object.keys(VIEW_BOX) as (keyof typeof VIEW_BOX)[];

@@ -3,11 +3,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * The tokens' custom properties are emitted once, by globals.scss. Every
- * module `@use`s _variables.scss for its Sass values and its layer order, and
- * until 2026-12-04 that put a 3KB copy of every token in 10 of 14 stylesheets.
- * And Next preloads the 404 and global error pages' stylesheets on every page,
- * so a stylesheet of their own drew an unused-preload warning everywhere.
+ * The tokens are emitted once, by globals.scss: until 2026-12-04 every module's `@use` of
+ * _variables.scss copied 3KB of them. Next preloads the error pages' stylesheets on every page.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -69,11 +66,8 @@ describe("the error pages", () => {
   });
 });
 
-/**
- * A token nothing reads is sent to every visitor for nothing (17 were, found
- * 2026-12-21), and one read but never set drops its whole declaration without
- * a word.
- */
+// A token nothing reads is sent for nothing (17 were, 2026-12-21); one read but never set
+// silently drops its whole declaration.
 describe("the tokens and what reads them", () => {
   const sheets = [join(SRC, "styles/globals.scss"), ...modules(SRC)]
     .map((path) => compile(path).css.replace(/\/\*[\s\S]*?\*\//g, ""))

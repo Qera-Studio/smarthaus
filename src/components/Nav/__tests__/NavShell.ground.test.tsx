@@ -6,11 +6,9 @@ import { NavShell, SHEET_CLOSE_MS } from "../NavShell";
 import { trackGround, watchGround } from "../ground";
 
 /**
- * When the bar is in two colours and when in one (checklist 71). By itself it
- * turns along a dark section's own edge, which is the stylesheet's and
- * ground.ts's; with a menu open, or under the keyboard, the real bar turns
- * whole. ground.test.ts holds what ground.ts reads; this holds when NavShell
- * asks it, and what it does with the answer.
+ * When the bar is in two colours and when in one (checklist 71): with a menu
+ * open, or under the keyboard, the real bar turns whole. ground.test.ts holds
+ * what ground.ts reads; this holds when NavShell asks it, and what it does.
  */
 
 let mockPathname = "/";
@@ -33,6 +31,28 @@ const originals = {
   supports: CSS.supports,
 };
 let observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = [];
+
+/** The media queries that hold; every other fails. */
+function stubMedia(holds: (query: string) => boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: holds(query),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+}
+
+/** The page's top scrolls out of view: the sentinel before the header leaves. */
+function leaveTop(header: HTMLElement) {
+  const sentinel = header.previousElementSibling!;
+  const top = observers.find((o) => o.targets.includes(sentinel))!;
+  act(() =>
+    top.callback(
+      [{ target: sentinel, isIntersecting: false } as unknown as IntersectionObserverEntry],
+      top as unknown as IntersectionObserver,
+    ),
+  );
+}
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -58,12 +78,7 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
-  window.matchMedia = ((query: string) => ({
-    matches: true,
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
+  stubMedia(() => true);
 });
 
 afterEach(() => {
@@ -191,14 +206,7 @@ describe("one colour for the whole bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Solutions" }));
     settle();
     const started = jest.mocked(watchGround).mock.calls.length;
-    const sentinel = header.previousElementSibling!;
-    const stuck = observers.find((o) => o.targets.includes(sentinel))!;
-    act(() =>
-      stuck.callback(
-        [{ target: sentinel, isIntersecting: false } as unknown as IntersectionObserverEntry],
-        stuck as unknown as IntersectionObserver,
-      ),
-    );
+    leaveTop(header);
     expect(header).toHaveAttribute("data-stuck");
     expect(jest.mocked(watchGround).mock.calls.length).toBe(started + 1);
     expect(watching()).toBe(1);
@@ -244,15 +252,7 @@ describe("one colour for the whole bar", () => {
   // On an iPhone the two layers of the light copy came apart in a fast scroll
   // and both bars showed at once (Shivanshu, 2026-12-21). One layer cannot.
   describe("on a phone or a touch screen", () => {
-    /** The queries that hold; every other fails. */
-    const screenIs = (...held: string[]) => {
-      window.matchMedia = ((query: string) => ({
-        matches: held.includes(query),
-        media: query,
-        addEventListener() {},
-        removeEventListener() {},
-      })) as unknown as typeof window.matchMedia;
-    };
+    const screenIs = (...held: string[]) => stubMedia((query) => held.includes(query));
     const WIDE = "(min-width: 1024px)";
     const MOUSE = "(pointer: fine)";
 
@@ -293,14 +293,7 @@ describe("one colour for the whole bar", () => {
       const lost = jest.fn();
       const watcher = new MutationObserver(lost);
       watcher.observe(header, { attributes: true, attributeFilter: ["data-ground"] });
-      const sentinel = header.previousElementSibling!;
-      const top = observers.find((o) => o.targets.includes(sentinel))!;
-      act(() =>
-        top.callback(
-          [{ target: sentinel, isIntersecting: false } as unknown as IntersectionObserverEntry],
-          top as unknown as IntersectionObserver,
-        ),
-      );
+      leaveTop(header);
       mockPathname = "/about";
       rerender(shell());
       expect(jest.mocked(watchGround).mock.calls.length).toBeGreaterThan(2);

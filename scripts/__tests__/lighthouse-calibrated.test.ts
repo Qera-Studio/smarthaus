@@ -1,12 +1,7 @@
 /**
  * @jest-environment node
  */
-
-/**
- * The Lighthouse gate emulates one phone on every machine
- * (scripts/lighthouse-calibrated.mjs). Run through node, as the other script
- * tests are, because the script is an ES module.
- */
+// Run through node, as the other script tests are, because the script is an ES module.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -69,14 +64,15 @@ describe("highestBenchmark", () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it("takes the highest benchmarkIndex, since a cold first run reads low, ignoring other files", () => {
-    writeFileSync(
-      path.join(dir, "lhr-1.json"),
-      JSON.stringify({ environment: { benchmarkIndex: 2400 } }),
-    );
-    writeFileSync(
-      path.join(dir, "lhr-2.json"),
-      JSON.stringify({ environment: { benchmarkIndex: 2600 } }),
-    );
+    for (const [n, benchmarkIndex] of [
+      [1, 2400],
+      [2, 2600],
+    ]) {
+      writeFileSync(
+        path.join(dir, `lhr-${n}.json`),
+        JSON.stringify({ environment: { benchmarkIndex } }),
+      );
+    }
     writeFileSync(path.join(dir, "assertion-results.json"), "[]");
     expect(run(`m.highestBenchmark(${JSON.stringify(dir)})`)).toEqual({ ok: 2600 });
   });

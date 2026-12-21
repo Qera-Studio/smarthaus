@@ -4,11 +4,7 @@ import { join } from "node:path";
 import type { Hours } from "../../../lib/hours";
 import { ChatBox } from "..";
 
-/**
- * The chat box reaches a page only while the chat is on. The box itself has
- * its own suites (ChatBox.test.tsx, ChatBox.ongoing.test.tsx); here it is a
- * stub that counts how often its module is loaded.
- */
+// The box itself has its own suites; here it is a stub that counts its module's loads.
 
 let mockLoads = 0;
 jest.mock("../ChatBox", () => {

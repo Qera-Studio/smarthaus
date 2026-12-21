@@ -4,10 +4,7 @@ import { join } from "node:path";
 
 /**
  * The solution page's stylesheet contract, on the compiled CSS (Figma
- * 4903:4464). jsdom applies no CSS Modules, so this is where the layout is
- * held: the picture on the screen's left half at full height, the five by
- * three grid with the picture two by two at its foot and the dark box beside
- * it, and the project's SCSS rules. e2e/solutions.spec.ts measures it drawn.
+ * 4903:4464): jsdom applies no CSS Modules. e2e/solutions.spec.ts measures it drawn.
  */
 
 const SOURCE = join(__dirname, "../Solution.module.scss");
@@ -24,10 +21,10 @@ function rule(selector: string, within = flat) {
   return found.map((match) => match[1]).join(" ");
 }
 
-/** Every @media block with this query, joined. */
-function media(query: string) {
+/** Every outermost @media block with this query, whole. */
+function mediaBlocks(query: string) {
   const blocks: string[] = [];
-  for (let start = flat.indexOf(`@media ${query}`); start !== -1;) {
+  for (let start = flat.indexOf(`@media${query}`); start !== -1;) {
     let depth = 0;
     let end = flat.indexOf("{", start);
     for (; end < flat.length; end += 1) {
@@ -36,27 +33,20 @@ function media(query: string) {
       if (depth === 0) break;
     }
     blocks.push(flat.slice(start, end + 1));
-    start = flat.indexOf(`@media ${query}`, end);
+    start = flat.indexOf(`@media${query}`, end);
   }
+  return blocks;
+}
+
+/** Every @media block with this query, joined. */
+function media(query: string) {
+  const blocks = mediaBlocks(` ${query}`);
   if (!blocks.length) throw new Error(`no @media ${query}`);
   return blocks.join(" ");
 }
 
 /** The stylesheet with its @media blocks taken out: what a phone gets. */
-function outsideMedia() {
-  let out = flat;
-  for (let start = out.indexOf("@media"); start !== -1; start = out.indexOf("@media")) {
-    let depth = 0;
-    let end = out.indexOf("{", start);
-    for (; end < out.length; end += 1) {
-      if (out[end] === "{") depth += 1;
-      if (out[end] === "}") depth -= 1;
-      if (depth === 0) break;
-    }
-    out = out.slice(0, start) + out.slice(end + 1);
-  }
-  return out;
-}
+const outsideMedia = () => mediaBlocks("").reduce((out, block) => out.replace(block, ""), flat);
 
 const LG = "(min-width: 1024px)";
 const MD = "(min-width: 768px)";
@@ -336,8 +326,7 @@ describe("Solution.module.scss", () => {
       expect(slab).toMatch(/color:\s*var\(--brown-100\)/);
     });
 
-    // Shivanshu, 2026-11-15 (second pass): the line top left, left aligned,
-    // and the button bottom right.
+    // Shivanshu, 2026-11-15: the line top left, the button bottom right.
     test("puts the dark box's line at its top and the button at its foot", () => {
       const slab = rule(".slab");
       expect(slab).toMatch(/flex-direction:\s*column/);
@@ -375,9 +364,8 @@ describe("Solution.module.scss", () => {
       expect(rule(".body", lg())).toMatch(/padding-inline:\s*24px/);
     });
 
-    // On the black, joined to the Works With band above (Shivanshu,
-    // 2026-12-19): edge to edge, its grid in the page's column, and 32px more
-    // than the band above closes with (Shivanshu, 2026-12-21).
+    // Joined to the Works With band's black (Shivanshu, 2026-12-19), 32px more
+    // than that band closes with (2026-12-21).
     test("runs the features on the black from edge to edge, joined to the band above", () => {
       const features = rule(".features");
       expect(features).toMatch(/margin-inline:\s*calc\(50% - 50vw\)/);

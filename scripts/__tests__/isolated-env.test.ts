@@ -61,17 +61,8 @@ describe("isolatedEnv", () => {
       writeFileSync(path.join(fixture, "a.txt"), "a\n");
       git("add", "-A");
       git(
-        "-c",
-        "user.name=f",
-        "-c",
-        "user.email=f@example.invalid",
-        "-c",
-        "commit.gpgsign=false",
-        "commit",
-        "-q",
-        "--no-verify",
-        "-m",
-        "fixture",
+        ..."-c user.name=f -c user.email=f@example.invalid -c commit.gpgsign=false".split(" "),
+        ..."commit -q --no-verify -m fixture".split(" "),
       );
       git("tag", "base");
 

@@ -14,18 +14,14 @@ import {
   smoothSpeed,
 } from "../physics";
 
-// The behaviour asserted here is the brief for the 404 effect: pointer velocity
-// is the energy source, a stationary cursor does not drive an orbit, and the
-// exclusion zone is a hard floor. These are properties of the force model, so
-// they are tested on the model — reading pixels back from the canvas is slower
-// than the spring's recovery, which makes the same assertions untestable end to
-// end (an earlier E2E attempt measured an identical value before and after a
-// fast flick and wrongly concluded nothing had moved).
+// The brief for the 404 effect: pointer velocity is the energy source, a still
+// cursor drives no orbit, and the exclusion zone is a hard floor. Tested on the
+// model, since reading pixels back is slower than the spring's recovery (an E2E
+// attempt saw the same value before and after a flick).
 
 describe("pointer speed smoothing", () => {
   it("treats a still pointer as exactly stopped", () => {
-    // Not merely asymptotic: "the cursor stopped" has to be a real state, or
-    // the field never settles.
+    // Not merely asymptotic, or the field never settles.
     expect(smoothSpeed(0, 0)).toBe(0);
   });
 
@@ -48,10 +44,8 @@ describe("pointer speed smoothing", () => {
 
 describe("the cursor bubble", () => {
   it("is wider than the visible cursor dot", () => {
-    // The dot is an SVG circle with r="8" in globals.scss. A bubble smaller
-    // than that sits INSIDE the cursor's own ink, so particles bury the dot
-    // while every distance measurement still reports the clamp working — which
-    // is exactly the bug this guards. If the dot is ever resized, this fails.
+    // The dot is r="8" in globals.scss. A smaller bubble let particles bury the
+    // dot while every distance still reported the clamp working.
     const CURSOR_DOT_RADIUS = 8;
     expect(CLEAR_RADIUS).toBeGreaterThan(CURSOR_DOT_RADIUS);
   });
@@ -65,8 +59,7 @@ describe("the cursor bubble", () => {
 
 describe("orbit share", () => {
   it("is zero when the cursor is still", () => {
-    // The core fix: with no tangential component, nothing rolls around a
-    // parked cursor.
+    // The core fix: nothing rolls around a parked cursor.
     expect(orbitShare(0)).toBe(0);
   });
 
@@ -82,10 +75,8 @@ describe("orbit share", () => {
 
 describe("push magnitude", () => {
   it("is exactly zero at rest, so the bubble alone sets the clearance", () => {
-    // A stationary cursor must apply no force. Any static shove creates a wide
-    // soft cavity sized by the force falloff instead of by CLEAR_RADIUS —
-    // measured at 4.3px, 13.3px and 33px across three positions before this
-    // was zeroed, which is not a 4px bubble.
+    // A static shove made a wide soft cavity sized by the falloff, not by
+    // CLEAR_RADIUS: 4.3px to 33px across three positions before this was zeroed.
     expect(pushMagnitude(0)).toBe(0);
   });
 
@@ -103,10 +94,7 @@ describe("repulsion", () => {
   });
 
   it("applies no force at all when the cursor is still", () => {
-    // A stationary cursor is a hole, not a fan. It displaces only what it
-    // physically overlaps — enforced by the CLEAR_RADIUS bubble as a position
-    // clamp — and pushes nothing beyond that. This is what makes the cavity at
-    // rest exactly the bubble's size instead of a wide soft dent.
+    // A still cursor is a hole, not a fan: only the CLEAR_RADIUS clamp moves anything.
     const { fx, fy } = repulsion(right.dist, right.rx, right.ry, 0);
     expect(fx).toBe(0);
     expect(fy).toBe(0);
@@ -130,8 +118,7 @@ describe("repulsion", () => {
     const slow = repulsion(right.dist, right.rx, right.ry, 2);
     const fast = repulsion(right.dist, right.rx, right.ry, 30);
     const mag = (f: { fx: number; fy: number }) => Math.hypot(f.fx, f.fy);
-    // This is the headline requirement, as a number: the faster the cursor
-    // moves, the more aggressive the warp.
+    // The headline requirement: the faster the cursor, the harder the warp.
     expect(mag(fast)).toBeGreaterThan(mag(slow));
   });
 
@@ -142,8 +129,7 @@ describe("repulsion", () => {
   });
 
   it("never pulls a particle toward the cursor", () => {
-    // Any inward (negative radial) force would suck particles into the cursor,
-    // which the exclusion zone would then have to fight every frame.
+    // An inward force would suck particles into the cursor, against the exclusion zone.
     for (const speed of [0, 5, 17, SPEED_MAX, SPEED_MAX * 3]) {
       for (const dist of [CLEAR_RADIUS, 20, 50, RADIUS - 1]) {
         const { fx, fy } = repulsion(dist, 1, 0, speed);
@@ -222,8 +208,7 @@ describe("fixedSteps", () => {
 
 describe("falloff", () => {
   it("is whole at the pointer, eases to nothing at the rim, and stays nothing beyond it", () => {
-    // ParticleText calls it directly for the cavity's strength, so past the
-    // rim it must be 0, not the curve run backwards.
+    // ParticleText calls it directly, so past the rim it must be 0, not the curve reversed.
     expect(falloff(0)).toBe(1);
     expect(falloff(RADIUS)).toBe(0);
     expect(falloff(RADIUS * 3)).toBe(0);

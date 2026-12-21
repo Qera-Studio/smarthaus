@@ -124,23 +124,18 @@ describe("the outline band's hover", () => {
   });
 });
 
-// The light button is brown-100, the surface, not the page's ground: the
-// ground went to brown-50 on 2026-11-14 and the button went back to brown-100
-// the same day (Shivanshu). Both are light buttons over the dark hero, and
-// both swipe (2026-11-15).
+// The light button is brown-100, the surface, not the page's ground (brown-50
+// since 2026-11-14, Shivanshu). Both light buttons over the dark hero swipe.
 describe("the light button", () => {
   const nav = compile(join(__dirname, "../../Nav/Nav.module.scss")).css;
+  const inverse = () => rules(".button[data-variant=inverse]");
 
   test("fills with the surface, brown-100", () => {
-    expect(rules(".button[data-variant=inverse]")).toMatch(
-      /--button-ground:\s*var\(--color-bg-surface\)/,
-    );
+    expect(inverse()).toMatch(/--button-ground:\s*var\(--color-bg-surface\)/);
   });
 
   test("keeps the dark ink on it", () => {
-    expect(rules(".button[data-variant=inverse]")).toMatch(
-      /--button-ink:\s*var\(--color-text-primary\)/,
-    );
+    expect(inverse()).toMatch(/--button-ink:\s*var\(--color-text-primary\)/);
   });
 
   test("no longer steps down to brown-200 on hover: it swipes instead", () => {
@@ -158,7 +153,7 @@ describe("the light button", () => {
   });
 
   test("neither fills with the page's ground any more", () => {
-    expect(rules(".button[data-variant=inverse]")).not.toMatch(/--color-bg-canvas/);
+    expect(inverse()).not.toMatch(/--color-bg-canvas/);
     expect(nav).not.toMatch(/--nav-cta-bg:\s*var\(--color-bg-canvas\)/);
   });
 });

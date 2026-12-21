@@ -9,11 +9,7 @@ import { gzipSync } from "node:zlib";
 
 import { BUDGET_GZIP_BYTES, gzipped, measure, pages, stylesheets } from "../css-budget.mjs";
 
-/**
- * The CSS budget check (scripts/css-budget.mjs): what it reads from a page,
- * what it counts, and when it fails. The figure itself is held to the
- * register by src/__tests__/docs-consistency.test.ts.
- */
+// The figure itself is held to the register by src/__tests__/docs-consistency.test.ts.
 
 const link = (href: string) => `<link rel="stylesheet" href="${href}" data-precedence="next"/>`;
 
@@ -72,13 +68,11 @@ describe("the measurement", () => {
     "index.html": link("/_next/static/chunks/shared.css") + link("/_next/static/chunks/home.css"),
     "about.html": link("/_next/static/chunks/shared.css"),
   };
+  const both = (read = (h: string) => files[h]!) =>
+    measure(["index.html", "about.html"], (f: string) => html[f]!, read);
 
   it("is a page's stylesheets, gzipped and summed", () => {
-    const { rows } = measure(
-      ["index.html", "about.html"],
-      (f: string) => html[f]!,
-      (h: string) => files[h]!,
-    );
+    const { rows } = both();
     const shared = gzipSync(files["/_next/static/chunks/shared.css"]!, { level: 6 }).length;
     const home = gzipSync(files["/_next/static/chunks/home.css"]!, { level: 6 }).length;
     expect(rows).toEqual([
@@ -88,11 +82,7 @@ describe("the measurement", () => {
   });
 
   it("counts each file once for the site, however many pages link it", () => {
-    const { site } = measure(
-      ["index.html", "about.html"],
-      (f: string) => html[f]!,
-      (h: string) => files[h]!,
-    );
+    const { site } = both();
     expect(site).toBe(
       gzipped(files["/_next/static/chunks/shared.css"]!) +
         gzipped(files["/_next/static/chunks/home.css"]!),
@@ -101,7 +91,7 @@ describe("the measurement", () => {
 
   it("reads each file once", () => {
     const read = jest.fn((h: string) => files[h]!);
-    measure(["index.html", "about.html"], (f: string) => html[f]!, read);
+    both(read);
     expect(read).toHaveBeenCalledTimes(2);
   });
 

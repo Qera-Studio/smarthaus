@@ -2,10 +2,9 @@ import { compile } from "sass";
 import { join } from "node:path";
 
 /**
- * A field the browser fills in keeps the page's colours by two rules, one for
- * each name of the state. The minifier joins two neighbouring rules that say
- * the same into one, and the prefixed name is lost: a browser that knows only
- * that one would paint its own blue over the field again (2026-12-21).
+ * A filled-in field keeps the page's colours by two rules, one per name of the
+ * state. The minifier joins neighbouring rules that say the same, and a browser
+ * that knows only the prefixed name painted its blue again (2026-12-21).
  */
 
 const css = compile(join(process.cwd(), "src/app/[lang]/contact/page.module.scss")).css;

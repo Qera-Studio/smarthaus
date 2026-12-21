@@ -3,11 +3,7 @@ import { renderToString } from "react-dom/server";
 import { ui } from "../../../content/ui";
 import { ChatCorner, useStandAside } from "../ChatCorner";
 
-/**
- * The corner production draws while the chat is off: the WhatsApp link in the
- * chat's landmark, standing aside from the hero's pause button as the
- * launcher does, without a line of the chat box's code.
- */
+// What production draws while the chat is off, without a line of the chat box's code.
 
 let mockPath = "/pricing";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
@@ -47,6 +43,11 @@ function observe() {
     }
   } as unknown as typeof IntersectionObserver;
 }
+const hero = () =>
+  document.body.insertAdjacentHTML(
+    "afterbegin",
+    '<section data-hero><button type="button" data-pause>Pause</button></section>',
+  );
 const inView = (on: boolean) =>
   act(() => watched.at(-1)!.callback([{ isIntersecting: !on }, { isIntersecting: on }]));
 
@@ -109,10 +110,7 @@ describe("ChatCorner, while the chat is off", () => {
 describe("ChatCorner, beside the hero's pause button", () => {
   beforeEach(() => {
     observe();
-    document.body.insertAdjacentHTML(
-      "afterbegin",
-      '<section data-hero><button type="button" data-pause>Pause</button></section>',
-    );
+    hero();
   });
 
   it("stands aside, out of the tab order, while the pause button is on screen, and comes back", () => {
@@ -144,20 +142,14 @@ describe("useStandAside", () => {
   });
 
   it("held, keeps the launcher in reach over the pause button", () => {
-    document.body.insertAdjacentHTML(
-      "afterbegin",
-      '<section data-hero><button type="button" data-pause>Pause</button></section>',
-    );
+    hero();
     const { result } = renderHook(() => useStandAside(true));
     inView(true);
     expect(result.current).toEqual({ "data-shy": undefined, inert: undefined });
   });
 
   it("takes an answer with no entries as the button off screen, so it comes back into reach", () => {
-    document.body.insertAdjacentHTML(
-      "afterbegin",
-      '<section data-hero><button type="button" data-pause>Pause</button></section>',
-    );
+    hero();
     const { result } = renderHook(() => useStandAside(false));
     inView(true);
     expect(result.current).toEqual({ "data-shy": true, inert: true });

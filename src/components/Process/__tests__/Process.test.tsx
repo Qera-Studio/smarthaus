@@ -9,6 +9,9 @@ import { renderServer } from "../../../__tests__/helpers/server";
 const PROCESS_PAGES = VISIT_PAGE.process.pages;
 
 const dir = join(__dirname, "..");
+// jsdom applies no CSS; e2e/process.spec.ts measures the stack in a browser.
+const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
+const motion = scss.indexOf("@media (prefers-reduced-motion: no-preference)");
 
 /** The sheets: the section's own list's items, not the intro's index. */
 function sheets() {
@@ -64,8 +67,6 @@ describe("Process", () => {
       expect(within(index()).queryAllByRole("heading")).toHaveLength(0);
     });
 
-    const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
-
     it("is drawn from lg only, beside the copy, so a phone's sheet still fits one screen", () => {
       expect(scss).toMatch(
         /\.index \{\s*display: none;[\s\S]*?@include bp-lg \{\s*display: block;/,
@@ -75,8 +76,6 @@ describe("Process", () => {
   });
 
   describe("the first sheet (Shivanshu, 2026-12-15)", () => {
-    const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
-
     it("keeps the section's h2 for a screen reader only, so the steps' h3s sit under it", async () => {
       await renderServer(<Process />);
       const heading = screen.getByRole("heading", { level: 2, name: VISIT_PAGE.process.heading });
@@ -97,8 +96,7 @@ describe("Process", () => {
   });
 
   describe("the hold", () => {
-    const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
-    const stack = scss.slice(scss.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const stack = scss.slice(motion);
 
     it("gives each sheet but the last half a screen of scroll before the next rises (Shivanshu, 2026-12-15)", () => {
       expect(scss).toMatch(/\$sheet-hold: 50svh;/);
@@ -107,7 +105,7 @@ describe("Process", () => {
 
     it("grounds the holds in the sheets' own colour, and only in the stack", () => {
       expect(stack).toMatch(/\.sheets \{\s*background-color: var\(--process-sheet\);/);
-      const plain = scss.slice(0, scss.indexOf("@media (prefers-reduced-motion: no-preference)"));
+      const plain = scss.slice(0, motion);
       expect(plain).not.toMatch(/margin-block-end: \$sheet-hold/);
     });
   });
@@ -131,9 +129,7 @@ describe("Process", () => {
   });
 
   it("is the section alone: nothing wrapped round it, nothing held before it", async () => {
-    // The hardware was held still under the first sheet from 2026-11-14 until
-    // Shivanshu removed the hold (2026-12-12): it is the homepage's own
-    // section again, and this one stands beside it.
+    // The hold under the first sheet went on 2026-12-12 (Shivanshu).
     const { container } = await renderServer(<Process />);
     expect(container.children).toHaveLength(1);
     expect(container.firstElementChild!.tagName).toBe("SECTION");
@@ -157,9 +153,6 @@ describe("Process", () => {
 });
 
 describe("the stack's mechanism", () => {
-  // jsdom applies no CSS; e2e/process.spec.ts measures the stack in a browser.
-  const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
-
   it("is a sticky sheet per page: the stack itself needs no timeline", async () => {
     expect(scss).toMatch(/position:\s*sticky/);
     expect(scss).not.toMatch(/view-timeline|timeline-scope/);
@@ -169,10 +162,7 @@ describe("the stack's mechanism", () => {
   });
 
   describe("the pictures' parallax", () => {
-    const stack = () => {
-      const start = scss.indexOf("@media (prefers-reduced-motion: no-preference)");
-      return scss.slice(start, scss.indexOf("// --- Sheet content"));
-    };
+    const stack = () => scss.slice(motion, scss.indexOf("// --- Sheet content"));
 
     it("only in the stack, on a browser with scroll timelines", async () => {
       const block = stack();
@@ -229,8 +219,7 @@ describe("the stack's mechanism", () => {
     expect(scss).not.toMatch(/margin-block-start:\s*calc\(-1/);
   });
 
-  // The hold and the snap were removed (Shivanshu, 2026-12-12). What made
-  // them, and what made room for them, is gone; the stack is the sheets.
+  // The hold and the snap were removed (Shivanshu, 2026-12-12).
   describe("no hold and no snap", () => {
     const rules = scss.replace(/\/\/.*$/gm, "");
 
@@ -243,8 +232,7 @@ describe("the stack's mechanism", () => {
       expect(rules).not.toMatch(/transition-property|transition-duration/);
     });
 
-    // 96px below as well until 2026-12-20, when it moved from the homepage to
-    // /visit, where the dark footer comes next.
+    // Nothing below since it moved to /visit, before the dark footer (2026-12-20).
     it("keeps 96px above the section, in the stack as out of it, and nothing below", async () => {
       expect(rules).toMatch(/\.process \{\s*padding-block-start: \$space-24;/);
       expect(rules).not.toMatch(/\.process \{[^}]*padding-block(-end)?:/);
@@ -258,8 +246,7 @@ describe("the stack's mechanism", () => {
   });
 
   it("ships no client code", async () => {
-    // SheetSnap was its one island from 2026-11-14 until the snap went
-    // (2026-12-12). The stack is the browser's own scrolling again.
+    // SheetSnap, its one island, went with the snap (2026-12-12).
     const client = readdirSync(dir)
       .filter((name) => /\.tsx?$/.test(name) && !/ \d+\./.test(name))
       .filter((file) => /["']use client["']/.test(readFileSync(join(dir, file), "utf8")));

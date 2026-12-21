@@ -1,9 +1,8 @@
 /**
  * @jest-environment node
  */
-// The ratio script is the enforcement point for the 1:2.5 rule, so every counting
-// rule and both ratchet rules are proven here against throwaway trees. The CLI
-// is spawned for real: an import would test a module, not the gate CI runs.
+// Every counting rule and both ratchet rules of the 1:2.5 gate, against throwaway
+// trees. The CLI is spawned for real: an import would test a module, not the gate CI runs.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -74,52 +73,33 @@ function git(...args: string[]) {
   execFileSync("git", ["-C", root, ...args], { stdio: "pipe", env: isolatedEnv() });
 }
 
+const COMMIT =
+  "-c user.name=fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit -q --no-verify -m";
+
 function commitAll(message: string) {
   git("add", "-A");
-  git(
-    "-c",
-    "user.name=fixture",
-    "-c",
-    "user.email=fixture@example.invalid",
-    "-c",
-    "commit.gpgsign=false",
-    "commit",
-    "-q",
-    "--no-verify",
-    "-m",
-    message,
-  );
+  git(...COMMIT.split(" "), message);
 }
 
 describe("what counts as code", () => {
-  it("counts .ts and .tsx under src", () => {
-    put("src/lib/a.ts", lines(4));
-    put("src/components/B/B.tsx", lines(6));
-    expect(report().code).toBe(10);
-  });
-
-  it("counts src/content as code, because copy ships to users", () => {
-    put("src/content/pricing.ts", lines(7));
-    expect(report().code).toBe(7);
-  });
-
-  it("skips index.ts barrels at any depth", () => {
-    put("src/components/B/index.ts", lines(3));
-    put("src/index.ts", lines(3));
-    put("src/components/B/B.tsx", lines(2));
-    expect(report().code).toBe(2);
-  });
-
-  it("does not skip files that merely contain 'index' in their name", () => {
-    put("src/lib/indexer.ts", lines(5));
-    put("src/lib/index.tsx", lines(2));
-    expect(report().code).toBe(7);
-  });
-
-  it("skips .d.ts declarations", () => {
-    put("src/types/global.d.ts", lines(9));
-    put("src/lib/a.ts", lines(1));
-    expect(report().code).toBe(1);
+  // Each tree's files and their line counts, then the code counted.
+  it.each([
+    ["counts .ts and .tsx under src", { "src/lib/a.ts": 4, "src/components/B/B.tsx": 6 }, 10],
+    ["counts src/content as code, because copy ships to users", { "src/content/pricing.ts": 7 }, 7],
+    [
+      "skips index.ts barrels at any depth",
+      { "src/components/B/index.ts": 3, "src/index.ts": 3, "src/components/B/B.tsx": 2 },
+      2,
+    ],
+    [
+      "does not skip files that merely contain 'index' in their name",
+      { "src/lib/indexer.ts": 5, "src/lib/index.tsx": 2 },
+      7,
+    ],
+    ["skips .d.ts declarations", { "src/types/global.d.ts": 9, "src/lib/a.ts": 1 }, 1],
+  ])("%s", (_name, tree, code) => {
+    for (const [rel, n] of Object.entries(tree)) put(rel, lines(n));
+    expect(report().code).toBe(code);
   });
 
   it("ignores stylesheets, markdown, json and plain js", () => {
@@ -178,19 +158,13 @@ describe("line counting", () => {
     expect(report()).toMatchObject({ code: 2, unit: 1 });
   });
 
-  it("counts CRLF files the same as LF files", () => {
-    put("src/lib/a.ts", "a\r\nb\r\n\r\nc\r\n");
-    expect(report().code).toBe(3);
-  });
-
-  it("counts a last line with no trailing newline", () => {
-    put("src/lib/a.ts", "a\nb");
-    expect(report().code).toBe(2);
-  });
-
-  it("counts comment lines, which are not blank", () => {
-    put("src/lib/a.ts", "// one\n/* two */\n");
-    expect(report().code).toBe(2);
+  it.each([
+    ["counts CRLF files the same as LF files", "a\r\nb\r\n\r\nc\r\n", 3],
+    ["counts a last line with no trailing newline", "a\nb", 2],
+    ["counts comment lines, which are not blank", "// one\n/* two */\n", 2],
+  ])("%s", (_name, content, code) => {
+    put("src/lib/a.ts", content);
+    expect(report().code).toBe(code);
   });
 });
 

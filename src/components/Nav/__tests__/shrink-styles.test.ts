@@ -2,12 +2,9 @@ import { compile } from "sass";
 import { join } from "node:path";
 
 /**
- * The desktop bar's shrink into its capsule, on the compiled CSS
- * (Nav.module.scss, "The shrink, without layout"). Until 2026-12-12 the shrink
- * animated the bar's own width and margins, a layout shift on every frame:
- * Clarity measured the site's CLS at 0.39. Now the box keeps its place and the
- * shrink is drawn. jsdom applies no CSS, so the contract is held here and the
- * result in the browser by e2e/nav-cls.spec.ts and e2e/nav-shrink.spec.ts.
+ * The desktop bar's shrink into its capsule, on the compiled CSS. Animating the
+ * bar's width and margins shifted layout every frame: Clarity measured CLS at
+ * 0.39 (until 2026-12-12). e2e/nav-cls.spec.ts and nav-shrink.spec.ts hold the browser.
  */
 
 // One line, single spaces: Sass breaks long values across lines.
@@ -61,9 +58,8 @@ describe("Nav.module.scss: the desktop bar's shrink", () => {
     const bar = rule(".nav", desktop());
     expect(bar).toMatch(/--nav-shrink:\s*0;/);
     expect(rule(".nav[data-stuck]", desktop())).toMatch(/--nav-shrink:\s*1;/);
-    // The bar is the size container its pieces measure, and each edge of the
-    // capsule sits --nav-shift inside the bar's: half the difference between
-    // the box (100cqi + 18px) and the capsule, scaled by the shrink.
+    // Each capsule edge sits --nav-shift inside the bar's: half the difference
+    // between the box (100cqi + 18px) and the capsule, scaled by the shrink.
     expect(bar).toMatch(/container-type:\s*inline-size/);
     expect(bar).toContain(
       "--nav-shift: calc( (100cqi + 2 * (var(--nav-padding-stuck) + 1px) - min(var(--nav-stuck-size), 100cqi + 2px)) * var(--nav-shrink) / 2 );",
@@ -73,8 +69,7 @@ describe("Nav.module.scss: the desktop bar's shrink", () => {
   it("moves the logo, the button and the frame's halves inward by transform", () => {
     const inward = "translate: calc(var(--nav-shift) * var(--inline-sign)) 0;";
     const back = "translate: calc(-1 * var(--nav-shift) * var(--inline-sign)) 0;";
-    // The logo's wrappers only: the svg inside carries the same class, and a
-    // second translate on it carried the mark twice as far.
+    // The wrappers only: a second translate on the svg inside moved it twice as far.
     expect(rule(".nav > :is(.brandFull, .brandMark)", desktop())).toContain(inward);
     expect(rule(".frameStart", desktop())).toContain(inward);
     expect(rule(".ctaSlot", desktop())).toContain(back);
@@ -125,9 +120,8 @@ describe("Nav.module.scss: the desktop bar's shrink", () => {
     ).toMatch(/pointer-events:\s*auto/);
   });
 
-  // The glass reaches down over the menu and folds back once it closes: it
-  // took presses all the way down, a 370px column under the capsule for about
-  // half a second (found 2026-12-12). The grain, cut to the capsule, takes them.
+  // The glass reaching over the menu took presses in a 370px column under the
+  // capsule as it folded (found 2026-12-12).
   it("takes presses on the capsule by its grain, never by the glass that reaches over the menu", () => {
     const sheet = desktop();
     const glassTakesPresses = [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(
@@ -139,8 +133,7 @@ describe("Nav.module.scss: the desktop bar's shrink", () => {
   });
 
   it("under forced colours, outlines the capsule rather than the whole box", () => {
-    // A transparent border is drawn there, so the pixel is padding instead,
-    // the box the same size, and the halves reach the box's edge.
+    // A transparent border is drawn there, so the pixel is padding instead.
     const bar = rule(".nav, .nav[data-stuck]", forced());
     expect(bar).toMatch(/border-width:\s*0;/);
     expect(bar).toMatch(/padding:\s*calc\(var\(--nav-padding-stuck\) \+ 1px\)/);

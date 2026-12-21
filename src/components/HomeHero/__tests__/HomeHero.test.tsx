@@ -12,16 +12,20 @@ import { HERO_LEDE_WORDS, HERO_TITLE_WORDS } from "../../../sanity/schema/home-p
 import { renderMarkup, renderServer } from "../../../__tests__/helpers/server";
 
 const HERO_CAROUSEL_ITEMS = HOME_PAGE.hero.cards;
-// The copy is the homepage document in Sanity; the seed is what the ci dataset
-// and the first publication carry, and what these pin.
+// The seed is what the ci dataset and the first publication carry.
 const { title: TITLE, lede: LEDE } = HOME_PAGE.hero;
 const RATING = HOME_PAGE.hero.proof[0]!.split(" ")[0];
 const PROJECTS = HOME_PAGE.hero.proof[1];
+const SCSS = readFileSync(join(__dirname, "../HomeHero.module.scss"), "utf8");
+const TITLE_WORDS = Number(SCSS.match(/\$hero-title-words:\s*(\d+)/)?.[1]);
+const LEDE_WORDS = Number(SCSS.match(/\$hero-lede-words:\s*(\d+)/)?.[1]);
+/** The strip's card pictures in the server HTML, in order. */
+const cardImgs = (markup: string) =>
+  [...markup.matchAll(/<img[^>]*hero_carousel[^>]*>/g)].map((m) => m[0]);
 
 /**
- * The homepage hero's markup. The strip's movement and its cards' tags are
- * CSS and StripControls, which jsdom does not lay out; e2e/home-hero.spec.ts covers them in a
- * browser. This pins what the server sends and what AT reads.
+ * The homepage hero's markup: what the server sends and what AT reads. The
+ * strip's movement is CSS and StripControls; e2e/home-hero.spec.ts covers it.
  */
 
 const strip = () => document.querySelector("[data-hero-strip]") as HTMLElement;
@@ -32,8 +36,7 @@ const lead = () => strip().querySelector("ul[data-lead]") as HTMLElement;
 // wants a TextEncoder jsdom does not have. HeroLead.test.tsx tests the field.
 jest.mock("../../../app/[lang]/contact/actions", () => ({ submitHeroLead: jest.fn() }));
 
-// The rail drifts (BRAND_RUNS is DRIFT_RUNS, 2026-12-14); a test can lay the
-// list out once, as it was while it stood still.
+// A test can lay the rail's list out once, as it was while it stood still.
 let mockRuns: number | undefined;
 jest.mock("../brands", () => {
   const actual = jest.requireActual("../brands");
@@ -45,17 +48,14 @@ jest.mock("../brands", () => {
   };
 });
 
-// The glass draws on WebGL after an image decodes, neither of which jsdom
-// has. A stand-in with the same element; GlassCanvas.test.tsx tests the real one.
+// jsdom has no WebGL; GlassCanvas.test.tsx tests the real one.
 jest.mock("../GlassCanvas", () => ({
   GlassCanvas: ({ src }: { src: string }) => (
     <canvas className="glass" aria-hidden="true" data-src={src} />
   ),
 }));
 
-// jsdom has no IntersectionObserver, which StripControls watches the strip
-// with, nor matchMedia, which the glass reads (GlassCanvas.test.tsx); its
-// scroll is tested in StripControls.test.tsx.
+// jsdom has no IntersectionObserver (StripControls) nor matchMedia (the glass).
 beforeAll(async () => {
   Object.defineProperty(window, "IntersectionObserver", {
     configurable: true,
@@ -115,27 +115,19 @@ describe("HomeHero", () => {
     });
 
     it("stays inside the counts the stylesheet gives a delay", async () => {
-      // A word past the last nth-of-type rule would start with no delay, ahead
-      // of the sentence it belongs to.
-      const scss = readFileSync(join(__dirname, "../HomeHero.module.scss"), "utf8");
-      expect(TITLE.split(" ").length).toBeLessThanOrEqual(
-        Number(scss.match(/\$hero-title-words:\s*(\d+)/)?.[1]),
-      );
-      expect(LEDE.split(" ").length).toBeLessThanOrEqual(
-        Number(scss.match(/\$hero-lede-words:\s*(\d+)/)?.[1]),
-      );
+      // A word past the last nth-of-type rule would start ahead of its sentence.
+      expect(TITLE.split(" ").length).toBeLessThanOrEqual(TITLE_WORDS);
+      expect(LEDE.split(" ").length).toBeLessThanOrEqual(LEDE_WORDS);
     });
 
     it("is the limit the Studio enforces, so an editor cannot outrun the stylesheet", () => {
-      const scss = readFileSync(join(__dirname, "../HomeHero.module.scss"), "utf8");
-      expect(HERO_TITLE_WORDS).toBe(Number(scss.match(/\$hero-title-words:\s*(\d+)/)?.[1]));
-      expect(HERO_LEDE_WORDS).toBe(Number(scss.match(/\$hero-lede-words:\s*(\d+)/)?.[1]));
+      expect(HERO_TITLE_WORDS).toBe(TITLE_WORDS);
+      expect(HERO_LEDE_WORDS).toBe(LEDE_WORDS);
     });
   });
 
   it("asks for an email, sent with the site visit button", async () => {
-    // 2026-11-14: one field that sends a lead at once, in place of a link to
-    // /contact and a WhatsApp button.
+    // 2026-11-14: one field that sends a lead at once.
     await renderServer(<HomeHero />);
     const field = screen.getByRole("textbox", { name: "Email" });
     expect(field).toHaveAttribute("type", "email");
@@ -297,9 +289,8 @@ describe("HomeHero", () => {
       });
 
       it("match the distance in the stylesheet: two cards of the track's sixteen", async () => {
-        const scss = readFileSync(join(__dirname, "../HomeHero.module.scss"), "utf8");
         const share = (100 * LEAD_CARDS) / (2 * HERO_CAROUSEL_ITEMS.length);
-        expect(scss).toContain(`translate: calc(100vw + ${share}%) 0`);
+        expect(SCSS).toContain(`translate: calc(100vw + ${share}%) 0`);
       });
     });
 
@@ -315,23 +306,20 @@ describe("HomeHero", () => {
 
     // Lazy cards stayed blank once the GPU carried them on screen (2026-10-28).
     it("loads no card lazily, the copy included", async () => {
-      const markup = await renderMarkup(<HomeHero />);
-      const imgs = [...markup.matchAll(/<img[^>]*hero_carousel[^>]*>/g)].map((m) => m[0]);
+      const imgs = cardImgs(await renderMarkup(<HomeHero />));
       expect(imgs).toHaveLength(HERO_CAROUSEL_ITEMS.length * 2 + LEAD_CARDS);
       expect(imgs.some((img) => /loading="lazy"/.test(img))).toBe(false);
     });
 
     it("fetches the cards past the fourth, and the copy, behind the rest", async () => {
-      const markup = await renderMarkup(<HomeHero />);
-      const imgs = [...markup.matchAll(/<img[^>]*hero_carousel[^>]*>/g)].map((m) => m[0]);
+      const imgs = cardImgs(await renderMarkup(<HomeHero />));
       expect(imgs.slice(1, 4).some((img) => /fetchPriority|fetchpriority/i.test(img))).toBe(false);
       expect(imgs.slice(4).every((img) => /fetchpriority="low"/i.test(img))).toBe(true);
     });
 
     it("the copy asks for exactly the first copy's files, so it costs nothing more", async () => {
-      const markup = await renderMarkup(<HomeHero />);
-      const srcs = [...markup.matchAll(/<img[^>]*hero_carousel[^>]*>/g)].map(
-        (m) => m[0].match(/srcSet="([^"]*)"/i)?.[1],
+      const srcs = cardImgs(await renderMarkup(<HomeHero />)).map(
+        (img) => img.match(/srcSet="([^"]*)"/i)?.[1],
       );
       const half = HERO_CAROUSEL_ITEMS.length;
       expect(srcs.slice(half, half * 2)).toEqual(srcs.slice(0, half));
@@ -339,8 +327,7 @@ describe("HomeHero", () => {
     });
 
     it("fetches the first card at high priority, since it is the largest paint", async () => {
-      const markup = await renderMarkup(<HomeHero />);
-      const imgs = [...markup.matchAll(/<img[^>]*hero_carousel[^>]*>/g)].map((m) => m[0]);
+      const imgs = cardImgs(await renderMarkup(<HomeHero />));
       expect(imgs[0]).toMatch(/fetchpriority="high"/i);
       for (const img of imgs.slice(1, HERO_CAROUSEL_ITEMS.length)) {
         expect(img).not.toMatch(/fetchpriority="high"/i);

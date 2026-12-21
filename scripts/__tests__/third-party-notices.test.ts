@@ -92,6 +92,8 @@ function hoist(name: string, target: string) {
 }
 
 const MIT = "MIT License\n\nCopyright (c) the authors";
+const ids = (roots: string[]) => collect(roots, root).map((p) => `${p.name}@${p.version}`);
+const names = (roots: string[]) => collect(roots, root).map((p) => p.name);
 
 describe("resolvePackage: where Node would load a package from", () => {
   it("follows pnpm's symlink to the package's real directory", () => {
@@ -135,11 +137,7 @@ describe("collect: the packages in the roots' trees", () => {
     const c = store({ name: "c", version: "3.0.0" });
     const b = store({ name: "b", version: "2.0.0", dependencies: { c: "^3" } }, { c });
     hoist("a", store({ name: "a", version: "1.0.0", dependencies: { b: "^2" } }, { b }));
-    expect(collect(["a"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "a@1.0.0",
-      "b@2.0.0",
-      "c@3.0.0",
-    ]);
+    expect(ids(["a"])).toEqual(["a@1.0.0", "b@2.0.0", "c@3.0.0"]);
   });
 
   it("lists a package reached by two paths once", () => {
@@ -157,22 +155,14 @@ describe("collect: the packages in the roots' trees", () => {
     const c2 = store({ name: "c", version: "10.0.0" });
     hoist("a", store({ name: "a", version: "1.0.0", dependencies: { c: "^10" } }, { c: c2 }));
     hoist("b", store({ name: "b", version: "1.0.0", dependencies: { c: "^1" } }, { c: c1 }));
-    expect(collect(["a", "b"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "a@1.0.0",
-      "b@1.0.0",
-      "c@1.0.0",
-      "c@10.0.0",
-    ]);
+    expect(ids(["a", "b"])).toEqual(["a@1.0.0", "b@1.0.0", "c@1.0.0", "c@10.0.0"]);
   });
 
   it("takes the version beside the package over the hoisted one, as Node does", () => {
     hoist("c", store({ name: "c", version: "1.0.0" }));
     const c2 = store({ name: "c", version: "2.0.0" });
     hoist("a", store({ name: "a", version: "1.0.0", dependencies: { c: "^2" } }, { c: c2 }));
-    expect(collect(["a"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "a@1.0.0",
-      "c@2.0.0",
-    ]);
+    expect(ids(["a"])).toEqual(["a@1.0.0", "c@2.0.0"]);
   });
 
   it("survives a cycle", () => {
@@ -180,7 +170,7 @@ describe("collect: the packages in the roots' trees", () => {
     const bDir = store({ name: "b", version: "1.0.0", dependencies: { a: "1" } }, { a: aDir });
     symlinkSync(bDir, path.join(path.dirname(aDir), "b"));
     hoist("a", aDir);
-    expect(collect(["a"], root).map((p) => p.name)).toEqual(["a", "b"]);
+    expect(names(["a"])).toEqual(["a", "b"]);
   });
 
   it("does not follow optional or peer dependencies", () => {
@@ -198,7 +188,7 @@ describe("collect: the packages in the roots' trees", () => {
         { "native-tool": native, peer },
       ),
     );
-    expect(collect(["a"], root).map((p) => p.name)).toEqual(["a"]);
+    expect(names(["a"])).toEqual(["a"]);
   });
 
   it("skips a dependency the lockfile left out, since no bundle can hold it", () => {
@@ -206,7 +196,7 @@ describe("collect: the packages in the roots' trees", () => {
       "a",
       store({ name: "a", version: "1.0.0", dependencies: { "css-to-react-native": "3" } }),
     );
-    expect(collect(["a"], root).map((p) => p.name)).toEqual(["a"]);
+    expect(names(["a"])).toEqual(["a"]);
   });
 
   it("fails on a root that is not installed", () => {
@@ -239,9 +229,7 @@ describe("collect: the packages in the roots' trees", () => {
 
   it("reads the package's own name and version, not the folder's", () => {
     hoist("alias", store({ name: "real-name", version: "4.5.6" }));
-    expect(collect(["alias"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "real-name@4.5.6",
-    ]);
+    expect(ids(["alias"])).toEqual(["real-name@4.5.6"]);
   });
 });
 

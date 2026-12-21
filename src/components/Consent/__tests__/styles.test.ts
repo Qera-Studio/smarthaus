@@ -31,15 +31,12 @@ describe("Consent.module.scss", () => {
     const parts = (name: string) => card.match(new RegExp(`${name}: ([^;]+)`))![1]!.split(", ");
     expect(parts("transition-property")).toEqual(["inline-size", "opacity"]);
     expect(parts("transition-duration")).toEqual(["var(--duration-normal)", "var(--consent-fade)"]);
-    // Hidden or unlaid, it would be the page's largest paint as it arrived and
-    // its room would not be kept (both measured, 2026-12-20).
+    // Hidden or unlaid, it became the largest paint and lost its room (2026-12-20).
     expect(css).not.toMatch(/\[data-waiting\][^{]*\{[^}]*(display|visibility|translate|transform)/);
   });
 
-  // WCAG 2.4.11 (checklist 190). e2e/focus-visible.spec.ts has the browser; this
-  // is what it may not become: hidden outright, which would take its buttons
-  // out of the Tab order for good, or taken off /cookie-preferences, whose
-  // panel is the page.
+  // WCAG 2.4.11 (checklist 190): never hidden outright, which would drop its
+  // buttons from the Tab order, nor on /cookie-preferences, whose panel is the page.
   test("on a short screen the banner stands aside for the keyboard, and stays reachable", () => {
     const [, query, selector, body] = css.match(
       /@media (not all and \(min-height: 32rem\)) \{ (:global\(:where[^{]*) \{([^}]*)\}/,

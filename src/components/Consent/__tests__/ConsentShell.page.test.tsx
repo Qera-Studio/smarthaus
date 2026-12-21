@@ -24,7 +24,7 @@ afterEach(() => {
   window.ResizeObserver = originalRO;
 });
 
-const site = () =>
+const shell = (own: { idPrefix: string; standalone?: boolean }) =>
   render(
     <ConsentShell
       copy={CONSENT_COPY}
@@ -33,9 +33,10 @@ const site = () =>
       essential={<p>essential</p>}
       analytics={<p>analytics</p>}
       withdraw={<p>withdraw</p>}
-      idPrefix="s"
+      {...own}
     />,
   ).container;
+const site = () => shell({ idPrefix: "s" });
 
 describe("the site-wide consent shell", () => {
   it.each([PREFERENCES_ROUTE, `/en${PREFERENCES_ROUTE}`, `/ar${PREFERENCES_ROUTE}`])(
@@ -63,28 +64,15 @@ describe("the mark the stylesheets make room by", () => {
 
   it("is not on the preferences page's own copy, which does not float", () => {
     mockPathname = PREFERENCES_ROUTE;
-    const { container } = render(
-      <ConsentShell
-        copy={CONSENT_COPY}
-        intro={<p>intro</p>}
-        panelIntro={<p>panel</p>}
-        essential={<p>essential</p>}
-        analytics={<p>analytics</p>}
-        withdraw={<p>withdraw</p>}
-        idPrefix="p"
-        standalone
-      />,
-    );
-    const section = container.querySelector("section");
+    const section = shell({ idPrefix: "p", standalone: true }).querySelector("section");
     expect(section).not.toBeNull();
     expect(section).not.toHaveAttribute("data-consent-banner");
   });
 });
 
-// Everything that clears the banner reads its height from --consent-block-size,
-// which globals.scss takes from this one, so it is the card's whole box: the
-// content box left out its 1px edges, and the footer's links fell 2px short of
-// clearing it (found 2026-12-12).
+// Everything that clears the banner reads its height from this, so it is the
+// card's whole box: the content box left out its 1px edges, and the footer's
+// links fell 2px short of clearing it (found 2026-12-12).
 describe("the banner's published height", () => {
   it("is its border box, rounded up", () => {
     let report: ResizeObserverCallback = () => {};

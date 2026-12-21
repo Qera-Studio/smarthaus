@@ -28,10 +28,7 @@ import { siteSettings } from "../schema/site-settings";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/**
- * Runs a field's validation the way the Studio does, against a stand-in Rule
- * that records `required` and runs `custom`. Returns the first problem, or true.
- */
+/** A field's validation as the Studio runs it: the first problem, or true. */
 function validate(field: SchemaField, value: unknown, document?: unknown): true | string {
   let problem: true | string = true;
   let required = false;
@@ -53,11 +50,7 @@ function validate(field: SchemaField, value: unknown, document?: unknown): true 
   return problem;
 }
 
-/**
- * A field's custom check alone, on an empty field. The Studio runs it there
- * too, beside `required` (@sanity/validation, Rule.validate), which validate()
- * above leaves out.
- */
+/** A field's custom check on an empty field: the Studio runs it there; validate() skips it. */
 function customOnEmpty(field: SchemaField, document?: unknown): unknown {
   let result: unknown;
   const rule = {
@@ -74,28 +67,10 @@ function customOnEmpty(field: SchemaField, document?: unknown): unknown {
 const field = (parent: SchemaField, name: string) => parent.fields!.find((f) => f.name === name)!;
 
 describe("every type, as the Studio's own validator reads it", () => {
-  // Sanity refuses an array member named after a built-in type unless it is
-  // that type: { name: "string", type: "text" } broke the whole Studio, and
-  // Jest cannot load Sanity's validator to catch it, so this holds the rule.
-  const BUILT_IN = [
-    "string",
-    "text",
-    "number",
-    "boolean",
-    "array",
-    "object",
-    "block",
-    "image",
-    "file",
-    "date",
-    "datetime",
-    "url",
-    "slug",
-    "reference",
-    "span",
-    "email",
-    "geopoint",
-  ];
+  // Sanity refuses an array member named after a built-in type it is not:
+  // { name: "string", type: "text" } broke the whole Studio, and Jest cannot load its validator.
+  const BUILT_IN = `string text number boolean array object block image file date datetime
+    url slug reference span email geopoint`.split(/\s+/);
 
   function members(node: unknown, path: string, out: string[]) {
     if (Array.isArray(node)) node.forEach((n, i) => members(n, `${path}[${i}]`, out));
@@ -389,15 +364,9 @@ describe("the site settings", () => {
   it("takes the opening hours as days of the week and 24-hour times", () => {
     const hours = field(contact, "hours");
     const days = field(hours, "days");
-    expect(days.options?.list).toEqual([
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday",
-    ]);
+    expect(days.options?.list).toEqual(
+      "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(" "),
+    );
     expect(validate(days, undefined)).toBe("Required");
     for (const name of ["opens", "closes"]) {
       const time = field(hours, name);
@@ -428,8 +397,7 @@ describe("the site settings", () => {
   it("refuses a Solutions menu item without its picture", () => {
     const item = field(field(siteSettings, "solutionsMenu"), "items").of![0] as SchemaField;
     expect(validate(field(item, "image"), undefined)).toBe("Required");
-    // About's opening (2026-12-21), as its mission's: the page does without it
-    // only until the document has it, and an editor cannot take it away.
+    // About's opening (2026-12-21): once the document has it, an editor cannot take it away.
     expect(validate(field(field(aboutPage, "opening"), "image"), undefined)).toBe("Required");
     expect(field(field(aboutPage, "opening"), "image").type).toBe("figure");
   });
@@ -455,9 +423,7 @@ describe("the pricing comparison", () => {
 });
 
 describe("the icons", () => {
-  // The eight systems' icons are code's: Works with cuts them by mask
-  // (WorksWith.module.scss). The Studio picked one for each of the homepage's
-  // rows until 2026-12-21, when the rows stopped showing any.
+  // The eight systems' icons are code's, cut by mask in WorksWith.module.scss.
   const SYSTEM_ICONS = readdirSync(join(process.cwd(), "public/hero/hardware/icons")).filter((f) =>
     f.endsWith(".svg"),
   );

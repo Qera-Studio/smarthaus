@@ -1,9 +1,6 @@
-// The 404 field's frame loop. Its physics used to advance one step per
-// animation frame, so the effect was a function of the display: twice as
-// strong at 120 Hz, and barely moving on a slow device (CI's drag moved the
-// field 15px where 66px was designed). These drive the real component with a
-// controlled clock and assert the field depends on elapsed time, not on how
-// many frames were drawn in it.
+// The 404 field's frame loop. Stepping once per frame made the effect twice as
+// strong at 120 Hz and barely moving on a slow device (CI's drag moved the field
+// 15px where 66px was designed), so the field must depend on elapsed time alone.
 import { act, render } from "@testing-library/react";
 import { join } from "node:path";
 import { compile } from "sass";
@@ -98,18 +95,8 @@ beforeEach(() => {
     getContextCalls += 1;
     return fakeContext(this);
   } as unknown as typeof HTMLCanvasElement.prototype.getContext;
-  Element.prototype.getBoundingClientRect = function () {
-    return {
-      x: 0,
-      y: 0,
-      left: 0,
-      top: 0,
-      right: 300,
-      bottom: 120,
-      width: 300,
-      height: 120,
-    } as DOMRect;
-  };
+  Element.prototype.getBoundingClientRect = () =>
+    ({ x: 0, y: 0, left: 0, top: 0, right: 300, bottom: 120, width: 300, height: 120 }) as DOMRect;
   // Deterministic jitter, so two mounts build identical fields.
   jest.spyOn(Math, "random").mockReturnValue(0.5);
 });
@@ -131,13 +118,13 @@ function mount() {
   return { ...result, canvas };
 }
 
-// jsdom has no PointerEvent. A MouseEvent carrying pointerType is what the
-// component reads.
-function mouse(x: number) {
-  const event = new MouseEvent("pointermove", { clientX: x, clientY: 60 });
-  Object.defineProperty(event, "pointerType", { value: "mouse" });
+// jsdom has no PointerEvent; the component reads pointerType off a MouseEvent.
+function point(type: string, x: number, y: number, pointerType = "mouse") {
+  const event = new MouseEvent(type, { clientX: x, clientY: y });
+  Object.defineProperty(event, "pointerType", { value: pointerType });
   window.dispatchEvent(event);
 }
+const mouse = (x: number) => point("pointermove", x, 60);
 
 /**
  * One mount, one drag, sampled at the given frame interval. The pointer moves
@@ -209,11 +196,9 @@ describe("ParticleText frame loop", () => {
   });
 
   // Field energy: the mean distance of every particle from where it rests,
-  // which is what the eye reads as "how much the 404 moved". Compared rather
-  // than particle-by-particle positions because a slower display samples the
-  // pointer less often, which shifts individual particles slightly without
-  // changing the effect. Measured with the fix: every rate within 1% to 7% of
-  // 60 Hz. Stepping once per frame put the same ratios between 0.3 and 1.9.
+  // compared rather than positions because a slower display samples the
+  // pointer less often. Measured with the fix: every rate within 1% to 7% of
+  // 60 Hz; stepping once per frame put the same ratios between 0.3 and 1.9.
   const energy = (hz: number, t: number) =>
     displacement(simulate(1000 / 60, 0), simulate(1000 / hz, t));
 
@@ -230,15 +215,13 @@ describe("ParticleText frame loop", () => {
   });
 
   it("would fail that check if the physics stepped once per frame", () => {
-    // Guards the guard. Once-per-frame stepping at 30 Hz runs 300ms of drag as
-    // 150ms of physics, which is 60 Hz at half the time. Far outside the band.
+    // Once-per-frame stepping at 30 Hz runs 300ms of drag as 150ms of physics.
     const ratio = energy(60, 150) / energy(60, 300);
     expect(ratio < 0.9 || ratio > 1.1).toBe(true);
   });
 
   it("caps a long gap at MAX_STEPS instead of running seconds of physics at once", () => {
-    // A backgrounded tab resuming reports a huge gap. It must equal exactly
-    // MAX_STEPS steps, not the hundreds the gap would otherwise owe.
+    // A backgrounded tab resuming reports a huge gap.
     const resumed = mount();
     act(() => {
       runFrame(0);
@@ -256,9 +239,8 @@ describe("ParticleText frame loop", () => {
   });
 
   it("drops the remainder after a capped gap rather than banking it", () => {
-    // If the dropped time were carried, the next ordinary frame would run a
-    // burst of catch-up steps. It must run exactly one. A step and a half, not
-    // exactly one step, so float rounding at the boundary cannot decide it.
+    // Carried, the next frame would run a burst of catch-up steps; it must run
+    // one. A step and a half, so float rounding at the boundary cannot decide it.
     const capped = mount();
     act(() => {
       runFrame(0);
@@ -304,10 +286,8 @@ describe("ParticleText frame loop", () => {
   });
 });
 
-// The field under a pointer, a finger and an unusual page. The stage is
-// 300x120 with no side gutter, so the canvas is 300 by 120 plus the bleed above
-// and below, and the field's middle is at (150, 150), where a particle rests
-// (Math.random is pinned, so there is no jitter).
+// The stage is 300x120 with no side gutter, so the field's middle is at
+// (150, 150), where a particle rests (Math.random is pinned: no jitter).
 describe("ParticleText under a pointer", () => {
   let now = 0;
   const dpr = window.devicePixelRatio;
@@ -336,12 +316,6 @@ describe("ParticleText under a pointer", () => {
     act(() => {
       for (let i = 0; i < count; i += 1) runFrame((now += STEP_MS));
     });
-  }
-
-  function point(type: string, x: number, y: number, pointerType = "mouse") {
-    const event = new MouseEvent(type, { clientX: x, clientY: y });
-    Object.defineProperty(event, "pointerType", { value: pointerType });
-    window.dispatchEvent(event);
   }
 
   /** How near the nearest particle's drawn body comes to (x, y). */
@@ -490,8 +464,7 @@ describe("ParticleText under a pointer", () => {
 });
 
 // The server HTML carries no style attribute, which the strict CSP twin
-// reports (2026-12-04): the fallback's sizing inputs are attributes the
-// stylesheet reads, and the canvas's bleed is set by the script that sizes it.
+// reports (2026-12-04).
 describe("ParticleText without style attributes", () => {
   const scss = compile(join(__dirname, "../ParticleText.module.scss")).css.replace(/\s+/g, " ");
 

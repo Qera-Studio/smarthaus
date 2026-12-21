@@ -3,9 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * The keyboard's ring is one rule in globals.scss, on every element. The
- * modules repeated it link by link until 2026-12-21 and now rely on it, so
- * losing it would leave most of the site with no visible focus (WCAG 2.4.7).
+ * The keyboard's ring is one rule in globals.scss, on every element, which the
+ * modules rely on: losing it leaves most of the site with no visible focus (WCAG 2.4.7).
  */
 
 const css = compile(join(process.cwd(), "src/styles/globals.scss")).css;

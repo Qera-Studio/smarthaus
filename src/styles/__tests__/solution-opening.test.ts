@@ -5,19 +5,15 @@ import { SOLUTION_COPY_NAME, SOLUTION_PICTURE_NAME } from "../../lib/solution-pi
 import { FROM_CARD, LEAVING, OPENING } from "../../lib/solution-opening";
 
 /**
- * The solution opening's CSS (2026-11-15): the view transition
- * lib/solution-opening.ts starts, animated here, and the nav's part in it. The
- * marks on <html> are empty from the nav's menu and "card" from a picture on
- * the page (2026-12-21), where the bar behaves another way. jsdom runs no view
- * transitions; this holds the rules, e2e/solutions.spec.ts the running thing.
+ * The solution opening's CSS (2026-11-15). The marks on <html> are empty from
+ * the nav's menu and "card" from a picture on the page (2026-12-21). jsdom runs
+ * no view transitions; e2e/solutions.spec.ts holds the running thing.
  */
 
 // One line, single spaces: Sass breaks long values across lines.
-const globals = compile(join(__dirname, "../globals.scss")).css.replace(/\s+/g, " ");
-const nav = compile(join(__dirname, "../../components/Nav/Nav.module.scss")).css.replace(
-  /\s+/g,
-  " ",
-);
+const css = (path: string) => compile(join(__dirname, path)).css.replace(/\s+/g, " ");
+const globals = css("../globals.scss");
+const nav = css("../../components/Nav/Nav.module.scss");
 
 /** The declarations of every rule whose selector list is exactly this, joined. */
 function rule(css: string, selector: string) {
@@ -142,6 +138,21 @@ function opacities(name: string) {
   return steps;
 }
 
+const pageOut = () => [...opacities("solution-page-out")];
+/** The last offset the page opened from is whole, and the first it is gone. */
+const held = () =>
+  Math.max(
+    ...pageOut()
+      .filter(([, v]) => v === 1)
+      .map(([offset]) => offset),
+  );
+const gone = () =>
+  Math.min(
+    ...pageOut()
+      .filter(([, v]) => v === 0)
+      .map(([offset]) => offset),
+  );
+
 /** How far along cubic-bezier(0.7, 0, 0.2, 1) the picture is at this share of the time. */
 function progressAt(time: number) {
   const point = (t: number, a: number, b: number) =>
@@ -177,22 +188,15 @@ describe("the page under the picture, in globals.scss", () => {
 
   // Shivanshu, 2026-11-15: the page goes once the picture is 90% of the way.
   test("gives way once the picture has come nine tenths of its way", () => {
-    const out = [...opacities("solution-page-out")];
-    const held = Math.max(...out.filter(([, value]) => value === 1).map(([offset]) => offset));
-    expect(progressAt(held / 100)).toBeCloseTo(0.9, 2);
+    expect(progressAt(held() / 100)).toBeCloseTo(0.9, 2);
   });
 
   test("goes in a tenth of the time, not as a cut", () => {
-    const out = [...opacities("solution-page-out")];
-    const held = Math.max(...out.filter(([, value]) => value === 1).map(([offset]) => offset));
-    const gone = Math.min(...out.filter(([, value]) => value === 0).map(([offset]) => offset));
-    expect(gone - held).toBe(10);
+    expect(gone() - held()).toBe(10);
   });
 
   test("is gone before the title rises, so the two titles never meet", () => {
-    const out = [...opacities("solution-page-out")];
-    const gone = Math.min(...out.filter(([, value]) => value === 0).map(([offset]) => offset));
-    expect(gone).toBeLessThan(100);
+    expect(gone()).toBeLessThan(100);
   });
 
   test("sums to one at every step, since the browser adds the pair's light", () => {
@@ -208,12 +212,9 @@ describe("the page under the picture, in globals.scss", () => {
 const card = (rest: string) =>
   [LEAVING, OPENING].map((mark) => `:root[${mark}=${FROM_CARD}]${rest}`).join(", ");
 
-/**
- * From a card of the hero strip or a hardware row (Shivanshu, 2026-12-21).
- * Filmed: with the menu's rules the new bar, with no glass, lay on the old
- * page's text from lg, and the growing picture covered the bar on a phone and
- * the chat button at both.
- */
+// From a card of the hero strip or a hardware row (Shivanshu, 2026-12-21). Filmed: with the
+// menu's rules the new bar lay on the old page's text from lg, and the picture covered the bar
+// on a phone and the chat button at both.
 describe("opened from a picture on the page, in globals.scss", () => {
   const opening = `:root[${OPENING}=${FROM_CARD}]`;
   const each = (part: string) =>
@@ -254,10 +255,7 @@ describe("opened from a picture on the page, in globals.scss", () => {
     const share = Number(
       boxes.match(/animation-duration:\s*calc\(var\(--solution-open\) \* ([\d.]+)\)/)![1],
     );
-    const held = [...opacities("solution-page-out")]
-      .filter(([, value]) => value === 1)
-      .map(([offset]) => offset);
-    expect(share * 100).toBeCloseTo(Math.max(...held), 5);
+    expect(share * 100).toBeCloseTo(held(), 5);
   });
 
   test("keeps within the house's specificity", () => {
@@ -267,9 +265,7 @@ describe("opened from a picture on the page, in globals.scss", () => {
   });
 
   test("leaves the card's own words behind, so they do not ride on the picture", () => {
-    const strip = compile(
-      join(__dirname, "../../components/HomeHero/HomeHero.module.scss"),
-    ).css.replace(/\s+/g, " ");
+    const strip = css("../../components/HomeHero/HomeHero.module.scss");
     const words = rule(strip, `:global(html[${LEAVING}]) :is(.label, .tag)`);
     expect(words).toMatch(/opacity:\s*0/);
     expect(words).toMatch(/transition:\s*none/);
@@ -322,9 +318,7 @@ describe("the solution opening, in Nav.module.scss", () => {
   });
 
   test("stays within the house's specificity: an attribute on html, then one class", () => {
-    // 0,2,1 at most: html, [data-solution-opening], one class. The limit is 0,3,0.
-    // Three: the panel, the logo, and the light copy's parts by one class.
-    // The last two are the menu's alone, by its empty mark.
+    // 0,2,1 at most. Three: the panel, and the logo and light copy by the menu's empty mark.
     const uses = [
       ...nav.matchAll(new RegExp(`:global\\(html\\[${OPENING}(?:="")?\\]\\)([^{]*)\\{`, "g")),
     ];
@@ -333,13 +327,10 @@ describe("the solution opening, in Nav.module.scss", () => {
   });
 });
 
-/**
- * The bar over the picture. Its light copy (Nav.module.scss, "Over dark
- * ground") has shown over the picture and only there since 2026-12-20; until
- * then the logo alone turned light, and the links stood on a plate of glass.
- */
+// The bar's light copy shows over the picture, and only there (2026-12-20).
 describe("the bar over a solution's picture, in Nav.module.scss", () => {
   const desktop = () => media(nav, "(min-width: 1024px)");
+  const turning = () => rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
   const atRest = ":where(:root:has([data-solution-picture])) .nav:not([data-stuck]) .plane";
 
   test("keys on the attribute the solution page's picture carries", () => {
@@ -373,15 +364,14 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
     expect(atRest.startsWith(":where(")).toBe(true);
   });
 
-  // Measured at a tenth speed: at 0.3 the logo was light on the page's light
-  // ground, with the picture still short of its corner. From the menu only:
-  // from a picture on the page the bar changes whole, in globals.scss.
+  // Measured at a tenth speed: at 0.3 the logo was light on the page's light ground. From the
+  // menu only: from a picture on the page the bar changes whole.
   test("turns over the opening's last 40%, as the picture reaches it", () => {
-    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
-    expect(turning).toMatch(/transition-property:\s*color/);
-    expect(turning).toMatch(/transition-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
-    expect(turning).toMatch(/transition-duration:\s*calc\(var\(--solution-open\) \* 0\.4\)/);
-    expect(turning).toMatch(/transition-timing-function:\s*var\(--ease-in-out\)/);
+    const logo = turning();
+    expect(logo).toMatch(/transition-property:\s*color/);
+    expect(logo).toMatch(/transition-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
+    expect(logo).toMatch(/transition-duration:\s*calc\(var\(--solution-open\) \* 0\.4\)/);
+    expect(logo).toMatch(/transition-timing-function:\s*var\(--ease-in-out\)/);
   });
 
   test("brings the links' light copy with the logo, on the same clock", () => {
@@ -394,20 +384,18 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
     expect(nav).toMatch(/@keyframes nav-inverse-in \{ from \{ opacity: 0; \} \}/);
   });
 
-  // It started with the title until 2026-11-15, when the title moved to the
-  // landing; the logo stays on the picture's own clock.
+  // The title waits for the landing (2026-11-15); the logo keeps the picture's clock.
   test("has turned before the title rises", () => {
     const copy = rule(globals, `::view-transition-new(${SOLUTION_COPY_NAME})`);
     expect(copy).toMatch(/animation-delay:\s*var\(--solution-open\)/);
-    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
-    expect(turning).toMatch(/transition-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
+    expect(turning()).toMatch(/transition-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
   });
 
   test("has finished turning by the time the picture lands", () => {
-    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
+    const logo = turning();
     const share = (property: string) =>
       Number(
-        turning.match(
+        logo.match(
           new RegExp(`${property}:\\s*calc\\(var\\(--solution-open\\) \\* ([\\d.]+)\\)`),
         )![1],
       );
@@ -415,7 +403,6 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
   });
 
   test("animates only colour, so the lockups' own cross-fade is untouched", () => {
-    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
-    expect(turning).not.toMatch(/opacity|visibility/);
+    expect(turning()).not.toMatch(/opacity|visibility/);
   });
 });

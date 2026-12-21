@@ -4,13 +4,10 @@ import { join } from "node:path";
 import { BRAND_RUNS, BRANDS, BRANDS_LABEL, DRIFT_RUNS } from "../brands";
 
 /**
- * The makers in the hero's rail. Each is a claim (docs/project-guide.md, claims audit:
- * TIS and Fibaro, confirmed partners since 2026-10-06, the only two shown from
- * 2026-11-30, LifeSmart, approved 2026-12-12, and Aqara, back 2026-12-14), so the list is pinned and a
- * new maker is a deliberate edit. What fails
- * quietly: a file that is not there (a broken image in the rail), a size that
- * stretches the mark, and a loop too short for a wide screen, which shows a
- * gap as it wraps.
+ * The makers in the hero's rail. Each is a claim (docs/project-guide.md, claims
+ * audit), so the list is pinned and a new maker is a deliberate edit. What fails
+ * quietly: a missing file, a size that stretches the mark, and a loop too short
+ * for a wide screen, which shows a gap as it wraps.
  */
 
 const DIR = join(process.cwd(), "public/hero/brands");
@@ -28,6 +25,10 @@ function shape(file: string): { width: number; height: number } {
 }
 
 describe("the makers' marks", () => {
+  const each = BRANDS.map((b) => [b.name, b] as const);
+  // One run is every mark and the 80px after each (HomeHero.module.scss, .brandList).
+  const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
+
   it("are TIS, Fibaro, LifeSmart and Aqara, in that order (Shivanshu, 2026-11-30, 2026-12-12 and 2026-12-14)", () => {
     expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart", "Aqara"]);
   });
@@ -45,19 +46,16 @@ describe("the makers' marks", () => {
     expect(new Set(BRANDS.map((b) => b.logo)).size).toBe(BRANDS.length);
   });
 
-  it.each(BRANDS.map((b) => [b.name, b] as const))("%s has its file", (_name, brand) => {
+  it.each(each)("%s has its file", (_name, brand) => {
     expect(existsSync(join(DIR, brand.logo))).toBe(true);
     expect(brand.logo).toMatch(/^[a-z0-9]+\.(svg|png)$/);
   });
 
-  it.each(BRANDS.map((b) => [b.name, b] as const))(
-    "%s is drawn at its own shape, within 3%",
-    (_name, brand) => {
-      const own = shape(brand.logo);
-      const drawn = brand.width / brand.height;
-      expect(Math.abs(drawn / (own.width / own.height) - 1)).toBeLessThan(0.03);
-    },
-  );
+  it.each(each)("%s is drawn at its own shape, within 3%", (_name, brand) => {
+    const own = shape(brand.logo);
+    const drawn = brand.width / brand.height;
+    expect(Math.abs(drawn / (own.width / own.height) - 1)).toBeLessThan(0.03);
+  });
 
   it("draws every mark 6px under its own height (Shivanshu, 2026-12-14: 4px under the 2px of 2026-11-14)", () => {
     for (const brand of BRANDS) expect(brand.height).toBe(shape(brand.logo).height - 6);
@@ -72,8 +70,7 @@ describe("the makers' marks", () => {
       const svg = readFileSync(join(DIR, brand.logo), "utf8");
       expect(svg).not.toMatch(/<image|data:image/);
     }
-    // Its trace draws the holes in A, B, R and O as white shapes on black
-    // letters, which brightness(0) invert(1) would fill in: a mask cuts them.
+    // brightness(0) invert(1) would fill the holes its trace draws in white.
     expect(readFileSync(join(DIR, "fibaro.svg"), "utf8")).toMatch(
       /<mask id="fibaro"[\s\S]*mask="url\(#fibaro\)"/,
     );
@@ -88,16 +85,12 @@ describe("the makers' marks", () => {
   });
 
   it("keeps a drift long enough that what the loop shows is wider than a 2560px screen", () => {
-    // One run is every mark and the 80px after each (HomeHero.module.scss,
-    // .brandList). The rail moves by one run, so the rest must fill a screen.
-    const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
+    // The rail moves by one run, so the rest must fill a screen.
     expect(run * (DRIFT_RUNS - 1)).toBeGreaterThan(2560);
   });
 
   it("keeps it to no more runs than that needs, for the page's element budget", () => {
-    // The check above, failed by one run fewer: not wider than the screen.
-    // Equal fails it too.
-    const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
+    // The check above fails with one run fewer (equal fails it too).
     expect(run * (DRIFT_RUNS - 2)).toBeLessThanOrEqual(2560);
   });
 

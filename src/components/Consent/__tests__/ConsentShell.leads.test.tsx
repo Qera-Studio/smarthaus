@@ -32,19 +32,10 @@ function shell(standalone = false) {
 
 /** A WhatsApp link and an ordinary one, elsewhere on the page. */
 function links() {
-  const page = document.createElement("main");
-  for (const [href, words] of [
-    ["https://wa.me/971501234567?text=Hi", "WhatsApp"],
-    ["/pricing", "Pricing"],
-  ]) {
-    const a = document.createElement("a");
-    a.href = href!;
-    const span = document.createElement("span");
-    span.textContent = words!;
-    a.append(span);
-    page.append(a);
-  }
-  document.body.append(page);
+  const page = document.body.appendChild(document.createElement("main"));
+  page.innerHTML =
+    '<a href="https://wa.me/971501234567?text=Hi"><span>WhatsApp</span></a>' +
+    '<a href="/pricing"><span>Pricing</span></a>';
   return {
     whatsapp: page.querySelector("a[href^='https://wa.me/'] span")!,
     other: page.querySelector("a[href='/pricing']")!,
@@ -144,13 +135,11 @@ describe("the page's language, as a Clarity tag", () => {
 
 describe("a press on an Ask your AI link", () => {
   function ask() {
-    const a = document.createElement("a");
-    a.href = "https://claude.ai/new?q=x";
-    a.dataset.aiAsk = "claude";
-    const img = document.createElement("img");
-    a.append(img);
-    document.body.append(a);
-    return img;
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<a href="https://claude.ai/new?q=x" data-ai-ask="claude"><img></a>',
+    );
+    return document.body.querySelector("[data-ai-ask] img")!;
   }
 
   it("is heard from the same listener, naming the assistant", () => {

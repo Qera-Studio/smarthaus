@@ -57,8 +57,7 @@ describe("Stats.module.scss", () => {
     expect(css).toMatch(/@media \(min-width: 1024px\) \{ \.stats \{ gap: 128px;/);
   });
 
-  // 8px up on the 24px it had, type and lines both, and about 100 characters
-  // to a line at 1440 (Shivanshu, 2026-12-21).
+  // 8px up, type and lines both, about 100 characters a line at 1440 (Shivanshu, 2026-12-21).
   test("sets the line at 32px at every width, on 40px lines", () => {
     const line = css.match(/\.statement \{([^}]*)\}/)?.[1];
     expect(line).toMatch(/font-size: 2rem;/);

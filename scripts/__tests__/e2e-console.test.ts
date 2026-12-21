@@ -14,6 +14,8 @@ import { EXPECTED_CONSOLE, expected, ownPreloads, said } from "../../e2e/console
 
 const none = new Set<string>();
 const line = (text: string, url = "http://127.0.0.1:3210/") => ({ text, url });
+/** Whether the gate lets a line through, with nothing allowed beyond the list itself. */
+const passes = (text: string, url?: string) => expected(line(text, url), none, [], none);
 
 describe("the console lines a test may hear", () => {
   it("are five, each with its reason", () => {
@@ -31,26 +33,16 @@ describe("the console lines a test may hear", () => {
       "Failed to load resource: the server responded with a status of 504 (Gateway Timeout)";
     const sanity =
       "http://127.0.0.1:3210/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fnqc5m5ls%2Fci%2Fa-2560x1707.jpg&w=1080&q=75";
-    expect(expected(line(timedOut, sanity), none, [], none)).toBe(true);
+    expect(passes(timedOut, sanity)).toBe(true);
     // Our own picture, or another host's, timing out is still a failure.
     expect(
-      expected(
-        line(timedOut, "http://127.0.0.1:3210/_next/image?url=%2Fabout%2Fa.jpg&w=1080&q=75"),
-        none,
-        [],
-        none,
-      ),
+      passes(timedOut, "http://127.0.0.1:3210/_next/image?url=%2Fabout%2Fa.jpg&w=1080&q=75"),
     ).toBe(false);
-    expect(expected(line(timedOut, "http://127.0.0.1:3210/api/lead"), none, [], none)).toBe(false);
+    expect(passes(timedOut, "http://127.0.0.1:3210/api/lead")).toBe(false);
     expect(
-      expected(
-        line(
-          "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
-          sanity,
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        sanity,
       ),
     ).toBe(false);
   });
@@ -92,19 +84,12 @@ describe("the console lines a test may hear", () => {
       "/_next/static/chunks/3-_9vkpn9gian.css",
       "/_next/image?url=%2Fa.png&w=1080&q=75",
     ]) {
-      expect(expected(line(unused(file), "http://127.0.0.1:3210/about"), none, [], none)).toBe(
-        true,
-      );
-      expect(expected(line(unused(file), ""), none, [], none)).toBe(true);
+      expect(passes(unused(file), "http://127.0.0.1:3210/about")).toBe(true);
+      expect(passes(unused(file), "")).toBe(true);
     }
-    expect(
-      expected(
-        line(unused("/x.css", "Please make sure it has an appropriate `as` value.")),
-        none,
-        [],
-        none,
-      ),
-    ).toBe(true);
+    expect(passes(unused("/x.css", "Please make sure it has an appropriate `as` value."))).toBe(
+      true,
+    );
   });
 
   it("stop a page's own preload unused, whatever it is, and say which", () => {
@@ -125,52 +110,32 @@ describe("the console lines a test may hear", () => {
 
   it("let through WebKit failing a prefetch as the page leaves, and no other refused fetch", () => {
     const leaving = "/127.0.0.1:3210/blog?_rsc=JXA8ZHAgSBb7qYQG due to access control checks.";
-    expect(expected({ text: leaving, url: "" }, none, [], none)).toBe(true);
+    expect(passes(leaving, "")).toBe(true);
     expect(
-      expected(
-        {
-          text: "Fetch API cannot load http://127.0.0.1:3210/api/lead due to access control checks.",
-          url: "",
-        },
-        none,
-        [],
-        none,
+      passes(
+        "Fetch API cannot load http://127.0.0.1:3210/api/lead due to access control checks.",
+        "",
       ),
     ).toBe(false);
   });
 
   it("stop a report-only violation, since the only report-only policy left is Trusted Types", () => {
     expect(
-      expected(
-        line(
-          "[Report Only] This document requires 'TrustedScriptURL' assignment. The action has been blocked.",
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "[Report Only] This document requires 'TrustedScriptURL' assignment. The action has been blocked.",
       ),
     ).toBe(false);
     expect(
-      expected(
-        line(
-          "Applying inline style violates the following Content Security Policy directive 'style-src 'self''. The policy is report-only, so the violation has been logged but no further action has been taken.",
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "Applying inline style violates the following Content Security Policy directive 'style-src 'self''. The policy is report-only, so the violation has been logged but no further action has been taken.",
       ),
     ).toBe(false);
   });
 
   it("stop an enforced CSP violation, which never says report-only", () => {
     expect(
-      expected(
-        line(
-          "Refused to load the script because it violates the following Content Security Policy directive: \"script-src 'self'\". The action has been blocked.",
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "Refused to load the script because it violates the following Content Security Policy directive: \"script-src 'self'\". The action has been blocked.",
       ),
     ).toBe(false);
   });
@@ -178,51 +143,29 @@ describe("the console lines a test may hear", () => {
   it("stop the report endpoint refusing a report, since a report is itself a finding", () => {
     const refused =
       "Failed to load resource: the server responded with a status of 429 (Too Many Requests)";
-    expect(expected(line(refused, "http://127.0.0.1:3210/api/csp-report"), none, [], none)).toBe(
-      false,
-    );
+    expect(passes(refused, "http://127.0.0.1:3210/api/csp-report")).toBe(false);
   });
 
   it("let through WebKit's reload notice and headless Chromium's GPU stall, word for word, and no COEP notice", () => {
     expect(
-      expected(
-        line(
-          "This document is not cross-origin isolated because the Cross-Origin-Embedder-Policy header is missing (it must be 'require-corp'). window.crossOriginIsolated is false and SharedArrayBuffer is unavailable.",
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "This document is not cross-origin isolated because the Cross-Origin-Embedder-Policy header is missing (it must be 'require-corp'). window.crossOriginIsolated is false and SharedArrayBuffer is unavailable.",
       ),
     ).toBe(true);
     expect(
-      expected(
-        line(
-          "This document is not cross-origin isolated because the Cross-Origin-Opener-Policy header value is not 'same-origin'.",
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "This document is not cross-origin isolated because the Cross-Origin-Opener-Policy header value is not 'same-origin'.",
       ),
     ).toBe(false);
     // The header is gone (2026-12-12): WebKit's notice would mean it came back.
     expect(
-      expected(
-        line(
-          "The Cross-Origin-Embedder-Policy header value 'credentialless' is not supported and is ignored (treated as 'unsafe-none').",
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "The Cross-Origin-Embedder-Policy header value 'credentialless' is not supported and is ignored (treated as 'unsafe-none').",
       ),
     ).toBe(false);
     expect(
-      expected(
-        line(
-          "[.WebGL-0x1]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-        ),
-        none,
-        [],
-        none,
+      passes(
+        "[.WebGL-0x1]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
       ),
     ).toBe(true);
   });
@@ -266,7 +209,7 @@ describe("the console lines a test may hear", () => {
       "Hydration failed because the server rendered HTML didn't match the client",
       "hello",
     ]) {
-      expect(expected(line(text), none, [], none)).toBe(false);
+      expect(passes(text)).toBe(false);
     }
   });
 });

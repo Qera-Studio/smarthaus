@@ -2,10 +2,8 @@ import { compile, compileString } from "sass";
 import { join } from "node:path";
 
 /**
- * One heading system (Shivanshu, 2026-12-12): every heading is medium 500,
- * and its size, leading and tracking come from its role, never from the
- * component. Until then the tokens set sizes only, and the site drew its
- * headings in five weights, seven h2 combinations and mixed leading.
+ * One heading system (Shivanshu, 2026-12-12): every heading is medium 500, and
+ * its size, leading and tracking come from its role, never from the component.
  */
 
 const STYLES = join(process.cwd(), "src/styles");

@@ -5,8 +5,7 @@ import { join } from "node:path";
 const css = compile(join(__dirname, "../RollingText.module.scss")).css.replace(/\s+/g, " ");
 
 describe("RollingText.module.scss", () => {
-  // Every character's turn, as the browser would count it: its ones, and the
-  // last tens rule that reaches it.
+  // As the browser counts it: the character's ones, and the last tens rule that reaches it.
   test("gives every character up to 48 a turn of its own, the first at once", () => {
     const ones = [...css.matchAll(/\.char:nth-child\(10n ?\+ ?(\d+)\) \{ --ones: (\d+)/g)];
     const tens = [...css.matchAll(/\.char:nth-child\(n ?\+ ?(\d+)\) \{ --tens: (\d+)/g)];
@@ -23,8 +22,7 @@ describe("RollingText.module.scss", () => {
     );
   });
 
-  // ProcessCards and the hero count the same way, on elements that could hold
-  // a roll: a tenth character with no zero of its own would take theirs.
+  // ProcessCards and the hero count the same way: a character with no zero would take theirs.
   test("starts both counts at zero on the character, so neither is inherited", () => {
     expect(css).toMatch(/\.char \{[^}]*--ones: 0; --tens: 0;/);
   });

@@ -7,10 +7,7 @@ import { Splash } from "../Splash";
 
 /**
  * The loader in the server HTML carries no style attribute, which the strict
- * CSP twin reports (2026-12-04): each strand's place in the sequence is an
- * attribute the stylesheet reads, and the splash sets the size from its own
- * stylesheet. Only /loader-preview, which tunes size and speed, still passes
- * them inline.
+ * CSP twin reports (2026-12-04). Only /loader-preview passes size and speed inline.
  */
 
 const css = (file: string) => compile(join(__dirname, "..", file)).css.replace(/\s+/g, " ");

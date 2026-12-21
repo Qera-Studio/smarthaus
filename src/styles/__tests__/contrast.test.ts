@@ -2,17 +2,15 @@
  * @jest-environment node
  */
 
-// Contrast, computed from the palette itself (src/styles/_variables.scss), for
-// every pairing the site relies on. Accessibility System §4: 4.5:1 for text,
-// 3:1 for large text and for the parts of a control that identify it (WCAG
-// 1.4.3, 1.4.11). A token change that breaks one fails here, before a browser.
+// Contrast, computed from the palette itself, for every pairing the site relies
+// on. Accessibility System §4: 4.5:1 for text, 3:1 for large text and for the
+// parts of a control that identify it (WCAG 1.4.3, 1.4.11).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 // The palette is in _variables.scss, the custom properties in _tokens.scss.
-const scss = ["_variables", "_tokens"]
-  .map((name) => readFileSync(join(process.cwd(), `src/styles/${name}.scss`), "utf8"))
-  .join("\n");
+const scss = ["_variables", "_tokens"].map((name) => read(`src/styles/${name}.scss`)).join("\n");
 const brown = Object.fromEntries(
   [...scss.matchAll(/^\$brown-(\d+): (#[0-9a-f]{6});/gim)].map((m) => [m[1]!, m[2]!]),
 );
@@ -39,7 +37,7 @@ const mix = (top: string, under: string, a: number) =>
     .map((c) => Math.round(c).toString(16).padStart(2, "0"))
     .join("")}`;
 
-const about = readFileSync(join(process.cwd(), "src/components/About/About.module.scss"), "utf8");
+const about = read("src/components/About/About.module.scss");
 
 /** The palette step a custom property is set to, e.g. --color-border-input. */
 function token(name: string, source = scss): string {
@@ -50,19 +48,9 @@ function token(name: string, source = scss): string {
 
 describe("the palette", () => {
   it("reads all eleven brown steps", () => {
-    expect(Object.keys(brown).sort((a, b) => Number(a) - Number(b))).toEqual([
-      "50",
-      "100",
-      "200",
-      "300",
-      "400",
-      "500",
-      "600",
-      "700",
-      "800",
-      "900",
-      "950",
-    ]);
+    expect(Object.keys(brown).sort((a, b) => Number(a) - Number(b))).toEqual(
+      "50 100 200 300 400 500 600 700 800 900 950".split(" "),
+    );
   });
 
   it("computes WCAG ratios correctly: black on white is 21:1", () => {
@@ -79,20 +67,14 @@ describe("text on the canvas (4.5:1)", () => {
 });
 
 describe("the figures' line while it fills (3:1, large text)", () => {
-  // Each character waits faint and fills to full as the line rises
-  // (Stats.module.scss). Faint was held to the large text minimum, which its
-  // size, 32px at every width, qualifies for (Shivanshu, 2026-12-13), until he
-  // set it at 30% on 2026-12-14, under it by an accepted risk
+  // Each character fills from faint to full (Stats.module.scss). Faint is 30%
+  // since 2026-12-14 (Shivanshu), under 3:1 by an accepted risk
   // (docs/launch-gate/accepted-risks.md, checklist row 106).
-  const stats = readFileSync(join(process.cwd(), "src/components/Stats/Stats.module.scss"), "utf8");
+  const stats = read("src/components/Stats/Stats.module.scss");
   const faint = Number(stats.match(/opacity: clamp\(\s*([\d.]+),/)?.[1]);
   const over = (alpha: number) => {
     const [ink, ground] = [token("--color-text-primary"), token("--color-bg-canvas")];
-    const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
-    const mixed = [1, 3, 5].map((i) =>
-      Math.round(alpha * channel(ink, i) + (1 - alpha) * channel(ground, i)),
-    );
-    return ratio(`#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`, ground);
+    return ratio(mix(ink, ground, alpha), ground);
   };
 
   it("is large text at every width: 32px, set once", () => {
@@ -133,7 +115,7 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
     expect(ratio(token("--color-border-focus"), canvas)).toBeGreaterThanOrEqual(3);
   });
 
-  const globals = readFileSync(join(process.cwd(), "src/styles/globals.scss"), "utf8");
+  const globals = read("src/styles/globals.scss");
   const darkBlock = globals.slice(globals.indexOf('[data-ground="dark"] {'));
   const darkFocus = token("--color-border-focus", darkBlock);
 
@@ -149,13 +131,8 @@ describe("control edges and focus (3:1, WCAG 1.4.11)", () => {
 describe("the light glass, dark ink over a photograph (4.5:1)", () => {
   // The hero cards' tag. Its worst backdrop is black, where the tint alone is
   // the ground.
-  // Browsers blend in sRGB, channel by channel, not in linear light.
   const [, step, alpha] = scss.match(/--glass-light: #\{rgba\(\$brown-(\d+), ([\d.]+)\)\};/) ?? [];
-  const overBlack = (hex: string, a: number) =>
-    `#${[1, 3, 5]
-      .map((i) => Math.round(a * parseInt(hex.slice(i, i + 2), 16)))
-      .map((c) => c.toString(16).padStart(2, "0"))
-      .join("")}`;
+  const overBlack = (hex: string, a: number) => mix(hex, "#000000", a);
 
   it("is linen, brown-100, at 65%", () => {
     expect([step, Number(alpha)]).toEqual(["100", 0.65]);
@@ -175,7 +152,7 @@ describe("the light glass, dark ink over a photograph (4.5:1)", () => {
 describe("the dark glass, light ink over whatever passes under the bar (4.5:1)", () => {
   // The bar over dark ground or a photograph (checklist 71, 2026-12-20):
   // brown-800 over the brown glass, both see-through, over anything at all.
-  // Browsers blend in sRGB, channel by channel, not in linear light.
+  // Browsers blend in sRGB, channel by channel.
   const [, step, alpha] = scss.match(/--glass-dark: #\{rgba\(\$brown-(\d+), ([\d.]+)\)\};/) ?? [];
   const tint = scss
     .match(/--glass-tint: (\d+) (\d+) (\d+);/)!
@@ -237,10 +214,9 @@ describe("the How we work cards' text on their tint (4.5:1)", () => {
 });
 
 describe("the mission and the vision over their photograph (4.5:1)", () => {
-  // Pinned to the foot of the picture since 2026-12-19, so the veil alone
-  // stands between the words and whatever the picture holds there, and the
-  // picture moves under them. Held over white, the worst any picture can be, so
-  // a new one in the Studio never needs measuring.
+  // Only the veil stands between the words and the picture (2026-12-19).
+  // Held over white, the worst any picture can be, so a new one in the Studio
+  // never needs measuring.
   const alphaOf = (pattern: RegExp) => Number(about.match(pattern)?.[1]);
   const veil = alphaOf(/&::after \{[^}]*background-color: rgba\(\$brown-900, ([\d.]+)\);/);
   const body = alphaOf(/\.dark \.body \{\s*color: rgba\(\$brown-100, ([\d.]+)\);/);
@@ -266,15 +242,9 @@ describe("the mission and the vision over their photograph (4.5:1)", () => {
 
 describe("the footer's chips, socials and assistants alike (3:1, WCAG 1.4.11)", () => {
   // One ink for each mark and its square edge, the headings' (Shivanshu,
-  // 2026-12-12, after brown-600 and brown-200 the same day; the socials too
-  // since 2026-12-13): the mark is all that says where a link goes, and the
-  // edge all that shows where to press, so both are held to 3:1 on the
-  // footer's ground, and the mark to 3:1 on the filled square a pointer or
-  // focus gives it.
-  const footer = readFileSync(
-    join(process.cwd(), "src/components/Footer/Footer.module.scss"),
-    "utf8",
-  );
+  // 2026-12-12): the mark says where a link goes and the edge where to press,
+  // so both are held to 3:1, on the ground and on the filled square.
+  const footer = read("src/components/Footer/Footer.module.scss");
   const chip = footer.slice(footer.indexOf("  .chip {"));
   const rest = chip.slice(0, chip.indexOf("&:hover"));
   const lit = chip.slice(chip.indexOf("&:hover"), chip.indexOf("}", chip.indexOf("&:hover")));
@@ -299,13 +269,8 @@ describe("the footer's chips, socials and assistants alike (3:1, WCAG 1.4.11)", 
 });
 
 describe("the solution pages' features on the black (4.5:1)", () => {
-  // Shivanshu, 2026-12-19: the features join the Works With band's black, and
-  // the box that asks for a visit stands apart on brown-800. Every pair a
-  // visitor reads, from the palette.
-  const solution = readFileSync(
-    join(process.cwd(), "src/components/Solution/Solution.module.scss"),
-    "utf8",
-  );
+  // Shivanshu, 2026-12-19: the features join the Works With band's black.
+  const solution = read("src/components/Solution/Solution.module.scss");
   const step = (name: string) => brown[/var\(--brown-(\d+)\)/.exec(name)![1]!]!;
   const declared = (selector: string, property: string) => {
     const block = solution.slice(solution.lastIndexOf(`${selector} {`));
@@ -349,22 +314,11 @@ describe("the solution pages' features on the black (4.5:1)", () => {
 
   // Shivanshu, 2026-12-21: the line under a feature's title at 70%, and the
   // feature turned over under a pointer.
-  const over = (ink: string, ground: string, alpha: number) => {
-    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const [a, b] = [rgb(ink), rgb(ground)];
-    return `#${a
-      .map((v, i) =>
-        Math.round(v * alpha + b[i]! * (1 - alpha))
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join("")}`;
-  };
   const opacity = Number(/\.featureText \{[^}]*opacity: ([\d.]+);/.exec(solution)![1]);
 
   it("a feature's line at 70% on the black, at 8.2:1", () => {
     expect(opacity).toBe(0.7);
-    expect(ratio(over(brown["100"]!, brown["950"]!, opacity), brown["950"]!)).toBeGreaterThan(8);
+    expect(ratio(mix(brown["100"]!, brown["950"]!, opacity), brown["950"]!)).toBeGreaterThan(8);
   });
 
   it("a feature turned over: its title the black on linen at 16.6:1, its line at 70%, 7.1:1", () => {
@@ -373,17 +327,14 @@ describe("the solution pages' features on the black (4.5:1)", () => {
     const ink = step(/\n\s*color: (var\(--brown-\d+\));/.exec(hover)![1]!);
     expect([ground, ink]).toEqual([brown["100"], brown["950"]]);
     expect(ratio(ink, ground)).toBeGreaterThan(16.5);
-    expect(ratio(over(ink, ground, opacity), ground)).toBeGreaterThan(7);
+    expect(ratio(mix(ink, ground, opacity), ground)).toBeGreaterThan(7);
   });
 });
 
 describe("the Works With pause button at 70% (3:1 for its glyph)", () => {
   // Shivanshu, 2026-12-21: no border, 70% at rest. The glyph is the button's
   // only mark, so it is held to 1.4.11's 3:1 on the card.
-  const works = readFileSync(
-    join(process.cwd(), "src/components/WorksWith/WorksWith.module.scss"),
-    "utf8",
-  );
+  const works = read("src/components/WorksWith/WorksWith.module.scss");
   const pause = works.slice(works.indexOf("  .pause {"));
   const alpha = Number(/opacity: ([\d.]+);/.exec(pause)![1]);
 
@@ -393,15 +344,7 @@ describe("the Works With pause button at 70% (3:1 for its glyph)", () => {
       /\n\s*color: var\(--color-text-inverse\);/.test(pause.slice(0, pause.indexOf("}"))),
     ).toBe(true);
     expect(token("--color-bg-inverse")).toBe(brown["900"]);
-    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const [ink, card] = [rgb(brown["100"]!), rgb(brown["900"]!)];
-    const glyph = `#${ink
-      .map((v, i) =>
-        Math.round(v * alpha + card[i]! * (1 - alpha))
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join("")}`;
+    const glyph = mix(brown["100"]!, brown["900"]!, alpha);
     expect(ratio(glyph, brown["900"]!)).toBeGreaterThan(7.9);
   });
 });

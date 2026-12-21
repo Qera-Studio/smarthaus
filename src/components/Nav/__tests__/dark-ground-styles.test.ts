@@ -3,11 +3,9 @@ import { join } from "node:path";
 import { NAV_LINKS } from "../../../lib/nav-links";
 
 /**
- * The bar over dark ground (Nav.module.scss, checklist 71): its row drawn a
- * second time in light ink on dark glass, cut to the page's dark boxes by
- * ground.ts and moved with the page by a scroll timeline. jsdom applies no
- * stylesheet; e2e/nav-dark-ground.spec.ts measures what is painted, and this
- * pins the rules that measurement relies on.
+ * The bar over dark ground (Nav.module.scss, checklist 71): its row drawn again
+ * in light ink on dark glass, cut to the page's dark boxes by ground.ts. jsdom
+ * applies no stylesheet; e2e/nav-dark-ground.spec.ts measures what is painted.
  */
 
 // One line, single spaces: Sass breaks long values across lines.
@@ -137,8 +135,7 @@ describe("the bar's light copy", () => {
       expect(columns(".inverse")).toBe(columns(".nav"));
     });
 
-    // Both were on the mark's wrapper and on the svg in it, which shares the
-    // class: the second margin hung the mark 4px low (2026-12-19).
+    // The svg shares the wrapper's class: a second margin hung the mark 4px low (2026-12-19).
     it("gives the mark's margin to the row's own child, never the svg in it too", () => {
       expect(phone()).toContain(".nav > .brandMark, .toggle, .ctaSlot {");
     });

@@ -2,10 +2,7 @@ import { compile } from "sass";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/**
- * The six cards' stylesheet, on the compiled CSS: jsdom applies none of it.
- * What is measured in a browser is in e2e/bento.spec.ts.
- */
+// The six cards' compiled stylesheet, which jsdom ignores; e2e/bento.spec.ts measures it.
 
 const css = compile(join(__dirname, "../Bento.module.scss")).css;
 
@@ -128,8 +125,7 @@ describe("Bento.module.scss", () => {
       expect(svg.length).toBeLessThan(60_000);
     });
 
-    // Shivanshu, 2026-12-21: wider words, not a smaller card. The narrower the
-    // phone, the more lines they took before; e2e/bento.spec.ts has the heights.
+    // Shivanshu, 2026-12-21: wider words, not a smaller card (heights in e2e/bento.spec.ts).
     test("keeps its card's old height on a phone, and the row's from md", () => {
       expect(rule(".licence", within("max-width: 767px"))).toMatch(
         /min-block-size:\s*calc\(26\.75rem - 55vw\)/,
@@ -153,8 +149,7 @@ describe("Bento.module.scss", () => {
       for (const sheet of [md, lg]) expect(sheet).not.toContain(".licence::after");
     });
 
-    // Its light is what the words cross, so its strongest is pinned: at 0.26
-    // the text over it falls under 4.5:1 (measured at 360px).
+    // The words cross its light: at 0.26 they fall under 4.5:1 (measured at 360px).
     test("is a fifth of the card's ink at its strongest, and gone before its far side", () => {
       const strengths = [...emblem().matchAll(/rgba\([^)]*?([\d.]+)\)/g)].map((m) => Number(m[1]));
       expect(strengths).toEqual([0.2, 0]);
@@ -187,8 +182,9 @@ describe("Bento.module.scss", () => {
 
   describe("the demo's link", () => {
     test("covers its whole card, the only one that does", () => {
-      expect(rule(".cta::after")).toMatch(/position:\s*absolute/);
-      expect(rule(".cta::after")).toMatch(/inset:\s*0/);
+      const cover = rule(".cta::after");
+      expect(cover).toMatch(/position:\s*absolute/);
+      expect(cover).toMatch(/inset:\s*0/);
       expect(rule(".card")).toMatch(/position:\s*relative/);
       expect(rule(".cta")).not.toMatch(/position:/);
     });

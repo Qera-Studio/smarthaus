@@ -4,12 +4,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * The two faces (2.1.0): Manrope for the site, Readex Pro for Arabic pages.
- * Self-hosted since row 199, as the five faces the site used: next/font/google
- * wrote an @font-face for every subset Google serves, whatever `subsets` said,
- * and five were for scripts the site never writes. What fails quietly is a
- * face coming back, a second file preloaded, or a fallback whose metrics move
- * the text when the face arrives.
+ * Manrope for the site, Readex Pro for Arabic pages, self-hosted since row 199: next/font/google
+ * wrote an @font-face for every subset Google serves, whatever `subsets` said. What fails quietly
+ * is a face coming back, a second file preloaded, or fallback metrics that move the text.
  */
 
 const css = compile(join(process.cwd(), "src/styles/globals.scss")).css;
@@ -92,9 +89,8 @@ describe("the faces the site loads", () => {
   });
 
   it("leave no Arabic glyph of the file outside its range", () => {
-    // Read by the parser next/font/local reads files with, in a Node of its own,
-    // since next/jest puts a mock in its place. Below U+0300 are the letters
-    // Google puts in every subset file, which the Latin faces draw.
+    // next/font/local's own parser, in a Node of its own since next/jest mocks it. Below U+0300
+    // are the letters Google puts in every subset file, which the Latin faces draw.
     const points = execFileSync(process.execPath, [
       "-p",
       `const { default: open } = require("next/dist/compiled/@next/font/dist/fontkit");
@@ -108,8 +104,7 @@ describe("the faces the site loads", () => {
   });
 
   it("reach no Cyrillic, Greek or Vietnamese the five dropped faces held", () => {
-    // Greek and Coptic, Cyrillic and its supplements, and the Vietnamese
-    // letters Latin Extended leaves out.
+    // Greek and Coptic, Cyrillic and its supplements, and Vietnamese beyond Latin Extended.
     const dropped = [
       [0x0370, 0x03ff],
       [0x0400, 0x052f],
@@ -126,8 +121,7 @@ describe("the faces the site loads", () => {
   });
 
   it("add their ranges to the family of the face that names it", () => {
-    // A call's family is its constant's name; a face that only adds a range
-    // declares that name, or it would be a family nothing asks for.
+    // A face that only adds a range names its family, or it would be one nothing asks for.
     expect(family(call("Manrope"))).toBeUndefined();
     expect(family(call("ManropeLatinExt"))).toBe("Manrope");
     expect(family(call("ReadexPro"))).toBeUndefined();
@@ -167,8 +161,7 @@ describe("the fallbacks", () => {
     css.match(new RegExp(`@font-face \\{\\s*font-family: "${name}";([^}]*)\\}`))?.[1];
 
   it("are written by hand, since next/font/local would measure its own", () => {
-    // next/font/local measured Manrope as 106.45%, 29.96% and 100.14%: a
-    // different fallback, and a shift when the face arrives.
+    // next/font/local measured Manrope 106.45%, 29.96%, 100.14%: a shift when the face arrives.
     for (const c of calls) expect(c.body).toContain("adjustFontFallback: false");
     expect(call("Manrope")).toContain('fallback: ["Manrope Fallback"]');
     expect(call("ReadexPro")).toContain('fallback: ["Readex Pro Fallback"]');
@@ -211,9 +204,7 @@ describe("the Arabic face", () => {
   });
 
   it("is only where Arabic is written, so an English page never fetches it", () => {
-    // An Arabic page's body, and the Arabic half of the 404 for an address no
-    // page answers, which is in both languages. Not every :lang(ar): an
-    // English page's toggle says العربية, and would fetch the face for it.
+    // Not every :lang(ar): an English page's toggle says العربية, and would fetch the face for it.
     const users = css.match(/[^{}]*\{[^{}]*var\(--font-arabic\)/g) ?? [];
     expect(users.map((block) => block.slice(0, block.indexOf("{")).trim())).toEqual([
       "body:lang(ar)",

@@ -52,16 +52,13 @@ function results(fixture: string) {
 jest.setTimeout(60_000);
 
 describe("the console guard", () => {
-  it("fails a test that calls console.error", () => {
-    const [only] = results("console-error.guard.ts");
+  it.each([
+    ["console.error", "console-error.guard.ts", "console.error: boom"],
+    ["console.warn", "console-warn.guard.ts", "console.warn: careful"],
+  ])("fails a test that calls %s", (_call, fixture, said) => {
+    const [only] = results(fixture);
     expect(only?.status).toBe("failed");
-    expect(only?.failureMessages.join("\n")).toContain("console.error: boom");
-  });
-
-  it("fails a test that calls console.warn", () => {
-    const [only] = results("console-warn.guard.ts");
-    expect(only?.status).toBe("failed");
-    expect(only?.failureMessages.join("\n")).toContain("console.warn: careful");
+    expect(only?.failureMessages.join("\n")).toContain(said);
   });
 
   it("tells the author how to allow an expected log", () => {

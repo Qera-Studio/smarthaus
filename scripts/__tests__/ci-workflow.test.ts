@@ -37,6 +37,12 @@ const job = (id: string) => {
   if (!block) throw new Error(`job ${id} missing from ci.yml`);
   return block;
 };
+/** Every job but `owner` leaves `secret` out, each job checked on its own. */
+function onlyIn(owner: string, secret: string) {
+  for (const [id, block] of JOBS) {
+    if (id !== owner) expect({ id, hasKey: block.includes(secret) }).toEqual({ id, hasKey: false });
+  }
+}
 
 // The required checks, as GitHub will display them. AGENTS.md lists the same.
 const REQUIRED_CHECKS = [
@@ -252,7 +258,6 @@ describe("lighthouse", () => {
   });
 
   it("runs the calibrated script, so every runner emulates the same phone", () => {
-    const pkg = JSON.parse(readFileSync(path.join(__dirname, "../../package.json"), "utf8"));
     expect(pkg.scripts["test:lhci"]).toBe("node scripts/lighthouse-calibrated.mjs");
   });
 
@@ -370,10 +375,7 @@ describe("the delivery job", () => {
   });
 
   it("is the only job holding the Resend key", () => {
-    for (const [id, block] of JOBS) {
-      if (id !== "delivery")
-        expect({ id, hasKey: block.includes("RESEND_API_KEY") }).toEqual({ id, hasKey: false });
-    }
+    onlyIn("delivery", "RESEND_API_KEY");
   });
 });
 
@@ -452,14 +454,7 @@ describe("the qera-system checkout", () => {
   });
 
   it("gives the deploy key to the unit job alone", () => {
-    for (const [id, block] of JOBS) {
-      if (id !== "unit") {
-        expect({ id, hasKey: block.includes("QERA_SYSTEM_DEPLOY_KEY") }).toEqual({
-          id,
-          hasKey: false,
-        });
-      }
-    }
+    onlyIn("unit", "QERA_SYSTEM_DEPLOY_KEY");
   });
 });
 

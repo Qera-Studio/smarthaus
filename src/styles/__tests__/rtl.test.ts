@@ -3,22 +3,14 @@ import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * Right to left (2.1.0). Logical properties turn over with the page's dir by
- * themselves; what CSS has no logical form for does not. A translate along
- * x, a transform-origin at a side or a background at one is a physical
- * direction, and in Arabic it points the wrong way: the knob of the consent
- * switch slid off its track, and the small button's tap area sat off its
- * centre. Each now multiplies by --inline-sign, 1 in English and -1 in
- * Arabic. This finds any that does not.
+ * Right to left (2.1.0). A translate along x, or a transform-origin, gradient or background at a
+ * side, has no logical form and points the wrong way in Arabic (the consent switch's knob slid
+ * off its track), unless it multiplies by --inline-sign. This finds any that does not.
  */
 
 const SRC = join(process.cwd(), "src");
 
-/**
- * Stylesheets that keep a physical direction on purpose. The hero's strip and
- * makers' marks are pictures without a reading order, pinned to ltr so their
- * loop (two copies moved left by half) has no seam in either language.
- */
+// Physical on purpose: the hero's loops are pinned to ltr so they have no seam in either language.
 const EXEMPT: Readonly<Record<string, string>> = {
   "components/HomeHero/HomeHero.module.scss": "the strip and marks are pinned to ltr",
 };

@@ -13,10 +13,10 @@ import { articleClaimsRule, BLOG_TAGS, readTimeRule, SLUG } from "../../schema/b
 import type { ArticleBlock, ArticleImage, Post } from "../../types";
 
 /**
- * The four articles the blog launched with. What fails quietly: a picture
- * path that does not resolve or a size that disagrees with the file, a tag
- * the filter does not offer, a date in the future, and a claim in the text
- * (docs/project-guide.md: three of the four were drafted, and say only what is confirmed).
+ * The articles. What fails quietly: a picture path that does not resolve or a
+ * size that disagrees with the file, a tag the filter does not offer, a date in
+ * the future, and a claim in the text (docs/project-guide.md: drafts say only
+ * what is confirmed).
  */
 
 const PUBLIC = join(process.cwd(), "public");
@@ -126,8 +126,7 @@ describe("the articles", () => {
   });
 
   it("are listed newest first, the four that go live together by id, A to Z", () => {
-    // The date has no time, so a tie goes by document id (LIST_QUERY in
-    // src/sanity/fetch.ts). The four live ones keep their dates.
+    // A tie on the date goes by document id (LIST_QUERY in src/sanity/fetch.ts).
     expect(POSTS.map((p) => [p.slug, p.date])).toEqual([
       ["garage-doors-and-gates", "2026-12-22"],
       ["home-automation-cost-dubai", "2026-12-22"],
@@ -164,8 +163,7 @@ describe("the articles", () => {
   });
 
   it("are all in search, the three drafts approved as written", () => {
-    // Shivanshu approved the drafts on 2026-11-19 and turned them on on
-    // 2026-11-20. Taking one out is a decision: say so in that change.
+    // Shivanshu, 2026-11-20. Taking one out is a decision: say so in that change.
     expect(POSTS.filter((p) => !p.seo.index).map((p) => p.slug)).toEqual([]);
   });
 });
@@ -236,17 +234,15 @@ describe.each(each)("%s", (_slug, post) => {
   });
 
   it("crops an approved picture to the 16:9 the article and its card show", () => {
-    // Both frames are 16:9 (Blog.module.scss) and the share card wider, so an
-    // approved picture is cropped to what they show; left as the 4:5 it came
-    // as, the centre crop was mostly bare wall (2026-12-13).
+    // Both frames are 16:9 (Blog.module.scss); the 4:5 original's centre crop
+    // was mostly bare wall (2026-12-13).
     for (const picture of pictures(post).filter(({ src }) => APPROVED.has(src))) {
       expect(picture.width / picture.height).toBeCloseTo(16 / 9, 2);
     }
   });
 
   it("still marks every picture but an approved one as pending replacement", () => {
-    // Licensed stock, standing in (docs/project-guide.md, photography). This fails once
-    // a mark is cleared without its picture being replaced and listed above.
+    // Fails once a mark is cleared without its picture being replaced and listed above.
     for (const picture of pictures(post)) {
       expect(picture.stock).toBe(APPROVED.has(picture.src) ? undefined : true);
     }
@@ -321,9 +317,8 @@ describe.each(each)("%s", (_slug, post) => {
   });
 
   it("quotes no price but the deck's, and those only in the cost article", () => {
-    // No prices in articles (2026-11-04), but the cost article (row 132),
-    // which quotes the four starting prices as the pricing seed holds them,
-    // so a change to the deck fails here until the article follows it.
+    // No prices in articles (2026-11-04) but the cost article's (row 132), the
+    // pricing seed's, so a change to the deck fails here until the article follows.
     const all = [post.excerpt, post.seo.description, text(post)].join(" ");
     if (post.slug !== PRICED) {
       expect(all).not.toMatch(/\bAED\b|\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
@@ -403,8 +398,7 @@ describe("the cost article", () => {
 });
 
 describe("what the drafted articles say about Smarthaus itself", () => {
-  // Only what docs/project-guide.md lists as confirmed (claims audit). A figure or a
-  // promise beyond that list is a claim with no source.
+  // Only what docs/project-guide.md lists as confirmed (claims audit).
   const drafts = POSTS.filter((p) => p.slug !== "one-home-five-vendors");
   // The cost article's deck prices are the deck's, checked above.
   const all = drafts.map(text).join(" ").replace(PRICE, "AED");
