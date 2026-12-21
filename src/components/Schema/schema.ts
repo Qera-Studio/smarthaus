@@ -46,9 +46,11 @@ const pageUrl = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}
 const inLanguage = (input: Pick<PageMetadataInput, "locale">) => input.locale ?? DEFAULT_LOCALE;
 
 /**
- * The business and the site, rendered once in the layout. LocalBusiness is an
+ * The business, rendered once in the layout, on every page. LocalBusiness is an
  * Organization, so one node serves both, under one persistent @id (§9: no
- * duplicate types, a consistent Organization @id).
+ * duplicate types, a consistent Organization @id). The site's own node is the
+ * homepage's alone (websiteNode), where Google reads a site's name; on every
+ * other page it cost 187 bytes of the 4 KB (row 237).
  */
 export function siteGraph(
   {
@@ -105,17 +107,18 @@ export function siteGraph(
         ...(range ? { priceRange: range } : {}),
         ...(sameAs.length > 0 ? { sameAs } : {}),
       },
-      {
-        "@type": "WebSite",
-        "@id": WEBSITE_ID,
-        url: SITE_URL,
-        name: SITE_NAME,
-        inLanguage: [...LOCALES],
-        publisher: { "@id": ORG_ID },
-      },
     ],
   };
 }
+
+const websiteNode = {
+  "@type": "WebSite",
+  "@id": WEBSITE_ID,
+  url: SITE_URL,
+  name: SITE_NAME,
+  inLanguage: [...LOCALES],
+  publisher: { "@id": ORG_ID },
+};
 
 /**
  * A page's own node and its breadcrumb, for indexable pages only. A solution
@@ -135,6 +138,7 @@ export function pageGraph(
   return {
     "@context": "https://schema.org",
     "@graph": [
+      ...(input.path === "/" ? [websiteNode] : []),
       {
         "@type": "WebPage",
         "@id": `${url}#webpage`,

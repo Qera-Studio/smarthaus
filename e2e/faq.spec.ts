@@ -161,8 +161,8 @@ test.describe("/faq", () => {
       /noindex/,
     );
     // The two flip together (isFaqPublishable in src/sanity/content.ts), inverted on 2026-11-19. Its
-    // FAQPage carries the five ticked questions (2026-12-04): all forty are 11.5 KB against SEO
-    // System §9's 4 KB (metadata.spec.ts).
+    // FAQPage carries the four ticked questions (2026-12-04; the fixed price out since row 237, whose
+    // Arabic took /ar/faq over 4 KB): all forty are 11.5 KB (metadata.spec.ts).
     const blocks = await page
       .locator('script[type="application/ld+json"]')
       .evaluateAll((els) => els.map((el) => el.textContent ?? ""));
@@ -174,7 +174,6 @@ test.describe("/faq", () => {
       "Are you licensed?",
       "Where do you work?",
       "What does a system cost?",
-      "Is the price fixed?",
       "Will I be locked into one brand?",
     ]);
     // Every question it hands over is on the page.

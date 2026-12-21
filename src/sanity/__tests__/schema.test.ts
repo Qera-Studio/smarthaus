@@ -255,7 +255,22 @@ describe("faqDataRule, /faq's FAQPage budget", () => {
     const long = "x".repeat(FAQ_DATA_BUDGET);
     const verdict = faqDataRule([{ entries: [stored("Q?", long, true)] }]);
     expect(verdict).toMatch(new RegExp(`over the ${FAQ_DATA_BUDGET}`));
-    expect(verdict).toMatch(/come to \d+ characters/);
+    expect(verdict).toMatch(/^In English, .* come to \d+ bytes/);
+  });
+
+  it("counts each language in bytes, so Arabic that fits by its letters is still refused", () => {
+    // Two bytes to an Arabic letter: under the budget in letters, over in bytes.
+    const ar = "ب".repeat(FAQ_DATA_BUDGET / 2 + 10);
+    expect(ar.length).toBeLessThan(FAQ_DATA_BUDGET);
+    const entry = {
+      question: { en: "Q?", ar: "س؟" },
+      answer: [{ en: "A.", ar }],
+      structured: true,
+    };
+    expect(faqDataRule([{ entries: [entry] }])).toMatch(
+      new RegExp(`^In Arabic, .* come to \\d+ bytes, over the ${FAQ_DATA_BUDGET}`),
+    );
+    expect(faqDataRule([{ entries: [{ ...entry, answer: [{ en: "A.", ar: "ب" }] }] }])).toBe(true);
   });
 
   it("adds the ticked questions across categories", () => {

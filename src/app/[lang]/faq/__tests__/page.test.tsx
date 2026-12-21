@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { screen } from "@testing-library/react";
 
 import { FAQ_PAGE } from "../../../../../sanity/seed/faq-page";
+import { PRICING_PAGE } from "../../../../../sanity/seed/pricing-page";
+import { SITE_SETTINGS } from "../../../../../sanity/seed/site-settings";
+import { siteGraph } from "../../../../components/Schema";
+import { jsonLdBytes } from "../../../../components/Schema/JsonLd";
+import { FAQ_DATA_BUDGET } from "../../../../lib/faq-data";
 import FaqPage, { generateMetadata } from "../page";
 import { isFaqPublishable } from "../../../../sanity/content";
 import { getDoc } from "../../../../sanity/fetch";
@@ -113,8 +118,15 @@ describe("/faq", () => {
       mainEntity: { name: string }[];
     };
     expect(faq.mainEntity.map((q) => q.name)).toEqual(ticked.map((e) => e.question));
-    // The layout's site graph is outside this render: metadata.spec.ts adds it.
-    expect(json.length).toBeLessThan(4096 - 1488);
+    // The layout's business graph is outside this render, so it is added; in
+    // bytes, as the 4 KB is (row 237).
+    const bytes = scripts
+      .map((text) => jsonLdBytes(JSON.parse(text) as object))
+      .reduce(
+        (sum, block) => sum + block,
+        jsonLdBytes(siteGraph(SITE_SETTINGS, PRICING_PAGE.tiers)),
+      );
+    expect(bytes).toBeLessThan(4096);
   });
 
   it("hands FaqSchema only the categories with a ticked question", async () => {
@@ -147,9 +159,24 @@ describe("/faq", () => {
     });
   });
 
-  it("fails the build when the ticked questions outgrow the budget", async () => {
+  it("carries the ticked questions up to the budget when they outgrow it, rather than failing the build", async () => {
     await withCategories(ticking(true), async () => {
-      await expect(renderServer(<FaqPage />)).rejects.toThrow(/FAQPage come to \d+ characters/);
+      const { container } = await renderServer(<FaqPage />);
+      const faq = [...container.querySelectorAll('script[type="application/ld+json"]')]
+        .map(
+          (el) =>
+            JSON.parse(el.textContent ?? "{}") as {
+              "@type"?: string;
+              mainEntity?: { name: string }[];
+            },
+        )
+        .find((block) => block["@type"] === "FAQPage")!;
+      const all = FAQ_CATEGORIES.flatMap((c) => c.entries);
+      const names = faq.mainEntity!.map((q) => q.name);
+      expect(names.length).toBeGreaterThan(0);
+      expect(names.length).toBeLessThan(all.length);
+      expect(names).toEqual(all.slice(0, names.length).map((e) => e.question));
+      expect(jsonLdBytes(faq)).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
     });
   });
 

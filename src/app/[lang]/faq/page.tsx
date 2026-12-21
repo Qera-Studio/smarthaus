@@ -5,7 +5,6 @@ import { JsonLd, pageGraph } from "../../../components/Schema";
 import { LegalPage, LegalSectionBlock, type LegalSection } from "../../../components/LegalPage";
 import { ClosingCta } from "../../../components/ClosingCta";
 import styles from "../../../components/Faq/Faq.module.scss";
-import { FAQ_DATA_BUDGET, faqDataSize } from "../../../lib/faq-data";
 import { pageMetadata, seoInput } from "../../../lib/metadata";
 import { getFaqPage, isFaqPublishable } from "../../../sanity/content";
 import { requestLocale } from "../../../lib/request-locale";
@@ -19,8 +18,10 @@ const PATH = "/faq";
 // (docs/project-guide.md, claims audit).
 //
 // Its FAQPage carries only the questions ticked for it: all forty come to about
-// 11.5 KB, and SEO System §9 keeps a page's JSON-LD under 4 KB. The Studio and
-// the build both refuse a set over FAQ_DATA_BUDGET.
+// 11.5 KB, and SEO System §9 keeps a page's JSON-LD under 4 KB. The Studio
+// refuses a set over FAQ_DATA_BUDGET in either language; one already published
+// over it goes in up to the budget, in order, rather than failing the build
+// (FaqSchema, row 237).
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getFaqPage();
@@ -40,12 +41,6 @@ export default async function FaqPage() {
   const structured = page.categories
     .map((category) => ({ ...category, entries: category.entries.filter((e) => e.structured) }))
     .filter((category) => category.entries.length > 0);
-  const size = faqDataSize(structured.flatMap((category) => category.entries));
-  if (size > FAQ_DATA_BUDGET) {
-    throw new Error(
-      `/faq: the questions ticked for its FAQPage come to ${size} characters, over ${FAQ_DATA_BUDGET}`,
-    );
-  }
   return (
     <div className={styles.shell}>
       {isFaqPublishable(page) ? (

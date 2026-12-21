@@ -130,8 +130,9 @@ export const FAQ_PAGE: FaqPage = {
           ],
         },
         {
+          // Not in the FAQPage data since row 237: its Arabic took /ar/faq
+          // over 4 KB, and the cost answer above says the price is fixed.
           id: "fixed-price",
-          structured: true,
           question: "Is the price fixed?",
           answer: [
             "Yes. Your proposal is itemised line by line: every device, every hour of work. If something changes mid-job, we agree it with you in writing before we do it.",

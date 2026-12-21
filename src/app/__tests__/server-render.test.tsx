@@ -105,7 +105,8 @@ describe("the contact page", () => {
   });
 
   // Withheld until every answer was confirmed (2026-11-19); now every question
-  // the page shows is in its FAQPage, and nothing else is.
+  // the page shows is in its FAQPage, and nothing else is. All five fit the
+  // budget in English; in Arabic the first three do (row 237).
   it("carries its questions as one FAQPage, exactly as the page shows them", async () => {
     const { default: ContactPage } = await import("../[lang]/contact/page");
     const { CONTACT_PAGE } = await import("../../../sanity/seed/contact-page");
@@ -318,5 +319,30 @@ describe("FaqSchema", () => {
     expect(schema!.mainEntity.length).toBeGreaterThan(0);
     // No raw "<" can reach the script body.
     expect(html.replace(/^<script[^>]*>|<\/script>$/g, "")).not.toContain("<");
+  });
+
+  it("carries the questions in order up to the budget's bytes, and none after the first that would not fit", async () => {
+    const { FaqSchema } = await import("../../components/Faq/FaqSchema");
+    const { FAQ_DATA_BUDGET, faqDataSize } = await import("../../lib/faq-data");
+    // All forty are about 11.5 KB.
+    const all = FAQ_PAGE.categories.flatMap((category) => category.entries);
+    const [schema] = jsonLd(
+      renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} />),
+    ) as {
+      mainEntity: { name: string }[];
+    }[];
+    const names = schema!.mainEntity.map((question) => question.name);
+    expect(names).toEqual(all.slice(0, names.length).map((entry) => entry.question));
+    expect(faqDataSize(all.slice(0, names.length))).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
+    expect(faqDataSize(all.slice(0, names.length + 1))).toBeGreaterThan(FAQ_DATA_BUDGET);
+  });
+
+  it("renders no block at all when not one question fits", async () => {
+    const { FaqSchema } = await import("../../components/Faq/FaqSchema");
+    const { FAQ_DATA_BUDGET } = await import("../../lib/faq-data");
+    const long = { id: "long", question: "Q?", answer: ["x".repeat(FAQ_DATA_BUDGET)] };
+    expect(
+      renderToStaticMarkup(<FaqSchema categories={[{ id: "c", title: "C", entries: [long] }]} />),
+    ).toBe("");
   });
 });

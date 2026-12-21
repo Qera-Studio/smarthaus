@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
-import { JsonLd, serializeJsonLd } from "../JsonLd";
+import { JsonLd, jsonLdBytes, serializeJsonLd } from "../JsonLd";
+import { faqDataSize, withinBudget, type FaqText } from "../../../lib/faq-data";
+import type { Seo } from "../../../sanity/types";
 import { pageGraph, priceRange, siteGraph, SITE_URL, streetAddress } from "../schema";
 import { seedDoc } from "../../../../sanity/seed";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
@@ -31,11 +33,14 @@ const contact = {
 describe("siteGraph", () => {
   const graph = siteGraph(SITE_SETTINGS, TIERS);
   const business = byType(graph, "LocalBusiness");
-  const website = byType(graph, "WebSite");
+  const website = byType(
+    pageGraph({ ...contact, path: "/", title: "Smarthaus | Home" }),
+    "WebSite",
+  );
 
-  it("is one business node and one website, not duplicate Organization types", () => {
+  it("is one business node, not duplicate Organization types, and leaves the website to the homepage", () => {
     expect(graph["@context"]).toBe("https://schema.org");
-    expect(nodes(graph).map((node) => node["@type"])).toEqual(["LocalBusiness", "WebSite"]);
+    expect(nodes(graph).map((node) => node["@type"])).toEqual(["LocalBusiness"]);
   });
 
   it("gives both persistent @ids on the canonical host, and links them", () => {
@@ -197,6 +202,21 @@ describe("pageGraph", () => {
     ]);
   });
 
+  it("puts the website's node on the homepage alone, in either language, and points every page to it", () => {
+    for (const locale of ["en", "ar"] as const) {
+      const home = pageGraph({ ...contact, path: "/", locale, title: "Smarthaus | Home" });
+      expect(nodes(home).map((node) => node["@type"])).toEqual([
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList",
+      ]);
+      expect(byType(home, "WebSite")).toMatchObject({ url: SITE_URL, inLanguage: ["en", "ar"] });
+    }
+    const page = pageGraph(contact);
+    expect(nodes(page).map((node) => node["@type"])).not.toContain("WebSite");
+    expect(byType(page, "WebPage").isPartOf).toEqual({ "@id": `${SITE_URL}/#website` });
+  });
+
   it("gives the homepage a one-step breadcrumb at the bare host", () => {
     const home = pageGraph({ ...contact, path: "/", title: "Smarthaus | Home" });
     expect(byType(home, "WebPage").url).toBe(SITE_URL);
@@ -223,10 +243,46 @@ describe("pageGraph", () => {
 
   it("keeps the site and page blocks together under 4KB, SEO System §9", () => {
     const bytes =
-      serializeJsonLd(siteGraph(SITE_SETTINGS, TIERS)).length +
-      serializeJsonLd(pageGraph(contact, EDITED)).length;
+      jsonLdBytes(siteGraph(SITE_SETTINGS, TIERS)) + jsonLdBytes(pageGraph(contact, EDITED));
     expect(bytes).toBeLessThan(4096);
   });
+
+  // The two pages with questions are the fullest, and Arabic the heavier
+  // language: /ar/contact sent 4,366 bytes while a count of its characters
+  // passed it at 3,588 (row 237).
+  it.each(["en", "ar"] as const)(
+    "keeps /contact and /faq under 4KB in bytes, questions and all, in %s",
+    (locale) => {
+      const site = jsonLdBytes(
+        siteGraph(seedDoc("siteSettings", locale) as typeof SITE_SETTINGS, TIERS),
+      );
+      const contactPage = seedDoc("contactPage", locale) as {
+        seo: Seo;
+        faqs: { question: string; answer: string }[];
+      };
+      const faqPage = seedDoc("faqPage", locale) as {
+        seo: Seo;
+        categories: { entries: (FaqText & { structured?: boolean })[] }[];
+      };
+      const pages: [string, Seo, FaqText[]][] = [
+        ["/contact", contactPage.seo, contactPage.faqs.map((q) => ({ ...q, answer: [q.answer] }))],
+        [
+          "/faq",
+          faqPage.seo,
+          faqPage.categories.flatMap((c) => c.entries).filter((e) => e.structured),
+        ],
+      ];
+      for (const [path, seo, questions] of pages) {
+        const kept = withinBudget(questions);
+        expect(kept.length).toBeGreaterThanOrEqual(3);
+        const bytes =
+          site +
+          jsonLdBytes(pageGraph({ ...seo, path, locale, index: true }, EDITED)) +
+          faqDataSize(kept);
+        expect(bytes).toBeLessThan(4096);
+      }
+    },
+  );
 
   it("adds a service a page offers as its main entity, provided by the business, where it works", () => {
     const graph = pageGraph(contact, EDITED, {
@@ -287,18 +343,25 @@ describe("pageGraph", () => {
   it("stays under 4KB with the longest service the seed describes", () => {
     const longest = Object.values(SOLUTION_PAGES).sort((a, b) => b.lede.length - a.lede.length)[0]!;
     const bytes =
-      serializeJsonLd(siteGraph(SITE_SETTINGS, TIERS)).length +
-      serializeJsonLd(
+      jsonLdBytes(siteGraph(SITE_SETTINGS, TIERS)) +
+      jsonLdBytes(
         pageGraph({ ...contact, description: "x".repeat(160) }, EDITED, {
           name: longest.title,
           description: longest.lede,
         }),
-      ).length;
+      );
     expect(bytes).toBeLessThan(4096);
   });
 });
 
 describe("JsonLd", () => {
+  it("counts a block in the bytes it is sent in: one for ASCII, two for an Arabic letter, six for an escaped <", () => {
+    expect(jsonLdBytes({ a: "x" })).toBe(serializeJsonLd({ a: "x" }).length);
+    expect(jsonLdBytes({ a: "بب" }) - jsonLdBytes({ a: "" })).toBe(4);
+    expect(jsonLdBytes({ a: "<" }) - jsonLdBytes({ a: "" })).toBe(6);
+    expect(jsonLdBytes({ a: "€" }) - jsonLdBytes({ a: "" })).toBe(3);
+  });
+
   it("escapes < so a string can never close the script early, and still parses back", () => {
     const data = { name: "</script><script>alert(1)</script>" };
     const out = serializeJsonLd(data);

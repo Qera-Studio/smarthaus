@@ -86,7 +86,7 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
       .evaluateAll((els) => els.map((el) => el.textContent ?? ""));
     expect(blocks.length).toBeGreaterThanOrEqual(1);
     expect(blocks.length).toBeLessThanOrEqual(4);
-    expect(blocks.join("").length).toBeLessThan(4096);
+    expect(Buffer.byteLength(blocks.join(""))).toBeLessThan(4096);
     const parsed = blocks.map(
       (block) =>
         JSON.parse(block) as {
@@ -95,6 +95,8 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     );
     const graph = parsed.flatMap((block) => block["@graph"] ?? []);
     expect(graph.filter((node) => node["@type"] === "LocalBusiness")).toHaveLength(1);
+    // The site's own node is the homepage's alone, where Google reads a site's name.
+    expect(graph.filter((node) => node["@type"] === "WebSite")).toHaveLength(route === "/" ? 1 : 0);
 
     const pages = graph.filter((node) => node["@type"] === "WebPage");
     if (INDEXABLE.includes(route)) {
@@ -121,3 +123,27 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     }
   });
 }
+
+// SEO System §9's 4 KB is bytes, and every page counts: both languages, and the
+// articles. Counted in characters on the English routes alone, as until row
+// 237, /ar/contact sent 4,366 bytes and passed at 3,588.
+test("every page in the sitemap, in both languages, keeps its JSON-LD under 4 KB in bytes", async ({
+  request,
+}) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
+  expect(paths).toEqual(
+    expect.arrayContaining(["/ar", "/ar/contact", "/ar/faq", "/ar/blog/garage-doors-and-gates"]),
+  );
+  const over: string[] = [];
+  for (const path of paths) {
+    const html = await (await request.get(path)).text();
+    const blocks = [
+      ...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
+    ].map((m) => m[1]!);
+    expect(blocks.length, path).toBeGreaterThanOrEqual(1);
+    const bytes = Buffer.byteLength(blocks.join(""));
+    if (bytes >= 4096) over.push(`${path}: ${bytes} bytes`);
+  }
+  expect(over).toEqual([]);
+});
