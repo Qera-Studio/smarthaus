@@ -348,7 +348,9 @@ export async function expectWordsDrawn(page: Page, box: Locator, at = "") {
     async ({ b64, boxes }) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d", {
+        willReadFrequently: true,
+      })!;
       context.drawImage(bitmap, 0, 0);
       return boxes.map(([x, y, width, height]) => {
         const { data } = context.getImageData(x!, y!, width!, height!);
