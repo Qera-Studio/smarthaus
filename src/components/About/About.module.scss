@@ -78,7 +78,8 @@ $mission-travel: 10%;
     @include heading(section);
   }
 
-  // 1fr rows: the tallest card in a row sets the height of the row.
+  // 1fr rows: the tallest card in a row sets the height of the row, and from
+  // lg none is lower than the feature cards.
   .approachGrid {
     display: grid;
     grid-auto-rows: 1fr;
@@ -91,47 +92,56 @@ $mission-travel: 10%;
 
     @include bp-lg {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(16.25rem, 1fr);
     }
   }
 
-  // brown-200 at half strength, with the mockup's thin border. The icon, the
-  // title and the words read down from the top together: the icon at the
-  // head and the words at the foot left an empty middle in every card (the
-  // design review, 2026-12-12). Text is brown-900 on this, 13.4:1.
+  // brown-200 at half strength, with a thin border, built like the solution
+  // pages' feature cards (Shivanshu, 2026-12-21): the icon at the top start
+  // corner, the title and its line pinned to the foot.
   .approachCard {
     display: flex;
     flex-direction: column;
-    gap: $space-5;
-    padding: $space-5;
+    justify-content: space-between;
+    gap: $space-8;
+    padding: $space-4;
     background-color: rgba($brown-200, 0.5);
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-border);
   }
 
+  // A 20px icon in a 40px square, the line a fifth of the ink.
   .approachIcon {
-    inline-size: $space-8;
-    block-size: $space-8;
-    object-fit: contain;
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: $space-10;
+    block-size: $space-10;
+    border-width: 1px;
+    border-style: solid;
+    border-color: color-mix(in srgb, currentcolor 20%, transparent);
   }
 
   .approachStep {
     @include heading(card);
   }
 
-  // Body size in the softer ink (2026-12-12; it was 12px at 70%, small grey
-  // on beige). The title still leads, a card heading in the full ink.
-  // brown-700 on the card's tint is 7.74:1.
+  // The feature cards' 14px, in the title's own ink at 80%: 8:1 or
+  // better on the tint.
   .approachBody {
     margin-block-start: $space-2;
-    font-size: var(--font-size-base);
-    line-height: $line-height-normal;
-    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: $line-height-snug;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+    opacity: 0.8;
   }
 
   // --- Mission and Vision ------------------------------------------------------
 
-  // Edge to edge: the two statements floating on the photograph, under a
+  // The screen's width up to 1440px, and centred in it past that (Shivanshu,
+  // 2026-12-21): the two statements floating on the photograph, under a
   // brown-900 veil (Shivanshu, 2026-12-19, in place of a solid ground below
   // it), pinned to its foot with a rule between them. A screen tall at least,
   // and always with some of the picture clear above the copy: on a phone the
@@ -144,8 +154,8 @@ $mission-travel: 10%;
     gap: $space-8;
     min-block-size: 100svh;
     margin-block-start: $space-24;
-    // Past body's gutter, as the Process sheets do; the copy gives it back.
-    margin-inline: calc(-1 * var(--page-gutter));
+    // Past body's gutter, as far as the cap; the copy gives the gutter back.
+    margin-inline: calc((100% - min(100% + 2 * var(--page-gutter), var(--content-max))) / 2);
     padding-block: 40svh $space-12;
     padding-inline: var(--page-gutter);
     background-color: $brown-900;

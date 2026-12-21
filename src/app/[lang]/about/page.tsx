@@ -63,18 +63,19 @@ export default async function AboutPage() {
         <ul className={styles.approachGrid}>
           {page.approach.map((step) => (
             <li key={step.title} className={styles.approachCard}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- a 32px SVG, as the hardware icons are */}
-              <img
-                className={styles.approachIcon}
-                src={`/about/icons/${step.icon}`}
-                alt={altFor(step.icon, locale)}
-                width={32}
-                height={32}
-                // Below the fold. Eager, React preloaded each in the head, and
-                // a page that prefetched /about got the preloads too, unused
-                // there: a console warning apiece (2026-12-04).
-                loading="lazy"
-              />
+              <span className={styles.approachIcon}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a 20px SVG, as the hardware icons are */}
+                <img
+                  src={`/about/icons/${step.icon}`}
+                  alt={altFor(step.icon, locale)}
+                  width={20}
+                  height={20}
+                  // Below the fold. Eager, React preloaded each in the head, and
+                  // a page that prefetched /about got the preloads too, unused
+                  // there: a console warning apiece (2026-12-04).
+                  loading="lazy"
+                />
+              </span>
               <div>
                 <h3 className={styles.approachStep}>{step.title}</h3>
                 <p className={styles.approachBody}>{step.body}</p>
@@ -95,7 +96,7 @@ export default async function AboutPage() {
               fill
               // Below lg the band is far taller than it is wide, and the
               // picture is cut from its height.
-              sizes="(min-width: 64rem) 100vw, 200vw"
+              sizes="(min-width: 90rem) 1440px, (min-width: 64rem) 100vw, 200vw"
               className={styles.cover}
             />
           </div>

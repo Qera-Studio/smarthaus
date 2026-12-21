@@ -34,7 +34,7 @@ export const ABOUT_PAGE: AboutPage = {
     },
     {
       title: "We visit before we quote",
-      body: "A technician and a technical lead spend about 90 minutes in the home, looking at cabling, network and whatever is already installed. The price that follows is fixed and itemised, not an estimate.",
+      body: "A technician and a technical lead spend about 90 minutes in the home. The price that follows is fixed and itemised, not an estimate.",
       icon: "visit.svg",
     },
     {
@@ -44,7 +44,7 @@ export const ABOUT_PAGE: AboutPage = {
     },
     {
       title: "We design for people, not specs",
-      body: "A system that needs an expert to operate has failed. Everyone in the house, including staff and guests, should be able to use it without being taught twice.",
+      body: "A system that needs an expert to operate has failed. Everyone in the house, staff and guests included, should be able to use it.",
       icon: "people.svg",
     },
     {
