@@ -18,7 +18,6 @@ const submitEnquiry = jest.fn();
 const submitHeroLead = jest.fn();
 jest.mock("../actions", () => ({
   submitEnquiry: (...args: unknown[]) => submitEnquiry(...args),
-  submitShortEnquiry: jest.fn(),
   submitHeroLead: (...args: unknown[]) => submitHeroLead(...args),
 }));
 

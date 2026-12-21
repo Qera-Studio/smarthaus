@@ -9,8 +9,8 @@
  * Only that it happened and from which form: never what was typed.
  */
 
-/** The contact page's form, the homepage's short one, the hero's email field, the site-visit form, or a chat's first message. */
-export type LeadSource = "contact_form" | "home_form" | "hero_email" | "visit_form" | "chat";
+/** The contact page's form, the hero's email field, the site-visit form, or a chat's first message. */
+export type LeadSource = "contact_form" | "hero_email" | "visit_form" | "chat";
 
 /** A form's lead was sent. `generate_lead` is GA4's own name, so it can be a key event. */
 export function trackLead(source: LeadSource) {

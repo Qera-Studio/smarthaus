@@ -4,7 +4,7 @@
 
 /**
  * The homepage hero's email field (2026-11-14): an address alone, sent as a
- * lead at once. It runs through the same handle() as the two forms, so what is
+ * lead at once. It runs through the same handle() as the other forms, so what is
  * tested is what differs: the schema it is checked against, the email the
  * inbox receives with no name or phone, and that the shared guards (honeypot,
  * rate limit, duplicates) still stand in front of it.
@@ -82,7 +82,7 @@ describe("submitHeroLead", () => {
     expect(text).toContain("Message:\nnot given");
   });
 
-  it("says what the address may be used for, as the two forms' leads do", async () => {
+  it("says what the address may be used for, as the other forms' leads do", async () => {
     await submitHeroLead(initial, form({ email: "james@example.com" }));
     const text: string = send.mock.calls[0][0].text;
     expect(text).toContain(

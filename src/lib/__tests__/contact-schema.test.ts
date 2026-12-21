@@ -4,7 +4,6 @@
 import {
   contactSchema,
   heroLeadSchema,
-  shortContactSchema,
   INTERESTS,
   MAX_LENGTH,
   schemasFor,
@@ -195,63 +194,6 @@ describe("contact schema", () => {
   });
 });
 
-/**
- * The short form at the foot of the homepage and of each solution page: four
- * fields, and not the interest the contact page asks for.
- */
-describe("short contact schema", () => {
-  const short = () => ({
-    name: "James",
-    phone: "0543755150",
-    email: "james@example.com",
-    message: "Palm Jumeirah villa.",
-  });
-
-  it("accepts the four fields the homepage form posts", () => {
-    const result = shortContactSchema.safeParse(short());
-    expect(result.success).toBe(true);
-  });
-
-  it("still requires name and phone", () => {
-    expect(shortContactSchema.safeParse({ ...short(), name: "" }).success).toBe(false);
-    expect(shortContactSchema.safeParse({ ...short(), phone: "" }).success).toBe(false);
-  });
-
-  it("normalises the phone the same way the full form does", () => {
-    const result = shortContactSchema.safeParse(short());
-    expect(result.data?.phone).toBe("+971543755150");
-  });
-
-  it("validates a given email and treats an empty one as absent", () => {
-    expect(shortContactSchema.safeParse({ ...short(), email: "nope" }).success).toBe(false);
-
-    const blank = shortContactSchema.safeParse({ ...short(), email: "" });
-    expect(blank.success).toBe(true);
-    expect(blank.data?.email).toBeUndefined();
-  });
-
-  /**
-   * The load-bearing one: the short form omits its missing fields rather than
-   * loosening them, so this schema must not be a way around the interest the
-   * full form requires.
-   */
-  it("strips the fields the short form does not ask for", () => {
-    const result = shortContactSchema.safeParse({
-      ...short(),
-      community: "Dubai Hills",
-      interest: INTERESTS[0],
-    });
-
-    expect(result.success).toBe(true);
-    expect(result.data).not.toHaveProperty("community");
-    expect(result.data).not.toHaveProperty("interest");
-  });
-
-  it("leaves the full form's interest required", () => {
-    expect(contactSchema.safeParse(short()).success).toBe(false);
-  });
-});
-
 describe("length caps", () => {
   const issue = (field: string, value: string) => {
     const result = contactSchema.safeParse({ ...valid(), [field]: value });
@@ -312,20 +254,6 @@ describe("length caps", () => {
     expect(spaced).toHaveLength(32);
     expect(issue("phone", "+971  54  375  5150            ")).toBeUndefined();
     expect(issue("phone", `+971${"5".repeat(29)}`)).toBe("Please enter a valid UAE mobile number.");
-  });
-
-  it("applies the name, phone, email and message caps to the short form too", () => {
-    const short = (field: string, value: string) => {
-      const result = shortContactSchema.safeParse({
-        name: "James",
-        phone: "0501234567",
-        [field]: value,
-      });
-      return result.success;
-    };
-    expect(short("name", letters(121))).toBe(false);
-    expect(short("message", letters(2001))).toBe(false);
-    expect(short("message", letters(2000))).toBe(true);
   });
 
   it("still treats an empty optional field as absent, not as zero-length text", () => {
@@ -396,7 +324,6 @@ describe("the schemas in each language", () => {
 
   it("is the English schema when nothing else is asked for", () => {
     expect(schemasFor("en").contactSchema).toBe(contactSchema);
-    expect(schemasFor("en").shortContactSchema).toBe(shortContactSchema);
     expect(schemasFor("en").heroLeadSchema).toBe(heroLeadSchema);
   });
 
@@ -494,14 +421,7 @@ describe("the name drops control and direction characters (checklist 99)", () =>
     expect(parsed(`${"a".repeat(MAX_LENGTH.name)}\u202E`).success).toBe(true);
   });
 
-  it("strips it on the short form too, and in Arabic", () => {
-    const short = shortContactSchema.safeParse({
-      name: "Ja\u200Emes",
-      phone: "0543755150",
-      email: "",
-      message: "",
-    });
-    expect(short.data?.name).toBe("James");
+  it("strips it in Arabic too", () => {
     const ar = schemasFor("ar").contactSchema.safeParse({ ...valid(), name: "\u202Bنادية" });
     expect(ar.data?.name).toBe("نادية");
   });

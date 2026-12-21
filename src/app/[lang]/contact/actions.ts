@@ -49,31 +49,11 @@ export async function submitEnquiry(
 }
 
 /**
- * The short homepage form. A separate action rather than a `variant` field on
- * the shared one, deliberately: a variant read out of FormData is attacker-
- * controlled, so anyone posting `variant=short` to the full form would skip the
- * interest it requires. Which schema runs is decided here, on the server, by
- * which action the component imported.
- */
-export async function submitShortEnquiry(
-  _prev: ContactState,
-  formData: FormData,
-): Promise<ContactState> {
-  return handle("short", formData, (data, locale) =>
-    schemasFor(locale).shortContactSchema.safeParse({
-      name: data.get("name"),
-      phone: data.get("phone"),
-      email: data.get("email"),
-      message: data.get("message"),
-    }),
-  );
-}
-
-/**
  * The homepage hero's email field: an address and nothing else, sent as a lead
- * at once (Shivanshu, 2026-11-14). Its own action for the same reason the
- * short form has one: which schema runs is decided by which action the
- * component imported, never by anything in the payload.
+ * at once (Shivanshu, 2026-11-14). A separate action rather than a field in
+ * the payload, which is attacker-controlled: anyone could post it to the full
+ * form and skip the interest it requires. Which schema runs is decided by
+ * which action the component imported.
  */
 export async function submitHeroLead(
   _prev: ContactState,
@@ -86,7 +66,7 @@ export async function submitHeroLead(
 
 /**
  * The site-visit form (/visit). The same checks and the same one email as the
- * enquiry forms, with its own schema.
+ * enquiry form, with its own schema.
  */
 export async function submitVisit(_prev: ContactState, formData: FormData): Promise<ContactState> {
   return handle("visit", formData, (data, locale) =>
@@ -97,9 +77,9 @@ export async function submitVisit(_prev: ContactState, formData: FormData): Prom
 }
 
 /**
- * What the schemas produce. The short form omits the optional half; the hero's
- * field gives an email alone, so there the name and the phone are absent; a
- * site visit has a phone number, an email or both.
+ * What the schemas produce. The hero's field gives an email alone, so there
+ * the name and the phone are absent; a site visit has a phone number, an email
+ * or both.
  */
 type Enquiry = {
   name?: string | undefined;
@@ -125,7 +105,7 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { en: "English", ar: "A
 
 /** The parts every action shares: honeypot, error shaping, delivery. */
 async function handle(
-  form: "contact" | "short" | "hero" | "visit",
+  form: "contact" | "hero" | "visit",
   formData: FormData,
   parse: (data: FormData, locale: Locale) => z.ZodSafeParseResult<Enquiry>,
 ): Promise<ContactState> {

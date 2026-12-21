@@ -15,11 +15,9 @@ const FORM = {
 };
 
 const submitEnquiry = jest.fn();
-const submitShortEnquiry = jest.fn();
 
 jest.mock("../actions", () => ({
   submitEnquiry: (...args: unknown[]) => submitEnquiry(...args),
-  submitShortEnquiry: (...args: unknown[]) => submitShortEnquiry(...args),
 }));
 
 async function submit() {
@@ -32,7 +30,6 @@ async function submit() {
 describe("the confirmation", () => {
   beforeEach(() => {
     submitEnquiry.mockReset();
-    submitShortEnquiry.mockReset();
   });
 
   it("says we will call or message, on the number given, within 6 hours", async () => {
@@ -91,24 +88,6 @@ describe("the confirmation", () => {
       expect(node.textContent).not.toMatch(/Nadia|501234567/);
     }
   });
-
-  it("masks the short homepage form's confirmation too", async () => {
-    submitShortEnquiry.mockResolvedValue({ status: "ok", name: "James", phone: "+971501234567" });
-    render(<ContactForm {...FORM} variant="short" />);
-    await submit();
-    const status = await screen.findByRole("status");
-    expect(status).toHaveAttribute("data-clarity-mask", "true");
-  });
-
-  it("confirms the short homepage form the same way", async () => {
-    submitShortEnquiry.mockResolvedValue({ status: "ok", name: "James", phone: "+971501234567" });
-    render(<ContactForm {...FORM} variant="short" />);
-    await submit();
-    expect(submitShortEnquiry).toHaveBeenCalledTimes(1);
-    expect(submitEnquiry).not.toHaveBeenCalled();
-    const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent("We’ll call or message you on +971501234567 within 6 hours.");
-  });
 });
 
 describe("the lead, as the analytics hear it", () => {
@@ -119,7 +98,6 @@ describe("the lead, as the analytics hear it", () => {
 
   beforeEach(() => {
     submitEnquiry.mockReset();
-    submitShortEnquiry.mockReset();
     clarity.mockReset();
     gtag.mockReset();
     window.clarity = clarity;
@@ -141,15 +119,6 @@ describe("the lead, as the analytics hear it", () => {
     expect(leads()).toHaveLength(1);
     expect(clarity).toHaveBeenCalledWith("set", "lead_source", "contact_form");
     expect(gtag).toHaveBeenCalledWith("event", "generate_lead", { lead_source: "contact_form" });
-  });
-
-  it("names the homepage's short form as its own source", async () => {
-    submitShortEnquiry.mockResolvedValue({ status: "ok", name: "James", phone: "+971501234567" });
-    render(<ContactForm {...FORM} variant="short" />);
-    await submit();
-    await screen.findByRole("status");
-    expect(leads()).toHaveLength(1);
-    expect(clarity).toHaveBeenCalledWith("set", "lead_source", "home_form");
   });
 
   it("counts nothing for a send that failed or a form that needs correcting", async () => {

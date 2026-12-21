@@ -16,14 +16,6 @@ import { SolutionPage } from "../SolutionPage";
  * looks for: the picture and the copy, marked.
  */
 
-// The enquiry form imports the server action, which imports Resend, which
-// wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../../../app/[lang]/contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
-
 const CAMERAS = SOLUTION_PAGES.cameras!;
 const ITEM = SITE_SETTINGS.solutionsMenu.items.find((entry) => entry.id === "cameras")!;
 const mockedGetDocs = getDocs as jest.MockedFunction<typeof getDocs>;

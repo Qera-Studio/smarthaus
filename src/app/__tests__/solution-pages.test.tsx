@@ -25,14 +25,6 @@ beforeEach(() => {
   stubBrowser();
 });
 
-// The enquiry form imports the server action, which imports Resend, which
-// wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../[lang]/contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
-
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const CAMERAS = SOLUTION_PAGES.cameras!;
 const mockedGetDoc = getDoc as jest.MockedFunction<typeof getDoc>;

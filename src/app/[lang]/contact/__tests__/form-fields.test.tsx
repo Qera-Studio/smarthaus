@@ -23,7 +23,6 @@ afterEach(() => {
 const submitEnquiry = jest.fn();
 jest.mock("../actions", () => ({
   submitEnquiry: (...args: unknown[]) => submitEnquiry(...args),
-  submitShortEnquiry: jest.fn(),
 }));
 
 async function submitWith(state: unknown) {
@@ -45,22 +44,13 @@ describe("field caps", () => {
     render(<ContactForm {...FORM} />);
     expect(screen.getByLabelText(label)).toHaveAttribute("maxLength", String(max));
   });
-
-  it("caps the short form's fields the same way", () => {
-    render(<ContactForm {...FORM} variant="short" />);
-    expect(screen.getByLabelText("Name")).toHaveAttribute("maxLength", "120");
-    expect(screen.getByLabelText("Message (optional)")).toHaveAttribute("maxLength", "2000");
-  });
 });
 
 describe("session recording", () => {
-  it.each([["full"], ["short"]] as const)(
-    "tells Clarity to mask the whole %s form, a second layer over its own setting",
-    (variant) => {
-      render(<ContactForm {...FORM} variant={variant} />);
-      expect(document.querySelector("form")).toHaveAttribute("data-clarity-mask", "true");
-    },
-  );
+  it("tells Clarity to mask the whole form, a second layer over its own setting", () => {
+    render(<ContactForm {...FORM} />);
+    expect(document.querySelector("form")).toHaveAttribute("data-clarity-mask", "true");
+  });
 });
 
 describe("errors on the optional fields", () => {
@@ -120,15 +110,12 @@ describe("errors on the optional fields", () => {
 // Shivanshu, 2026-12-20: three of the fields can be left empty, and nothing
 // said which.
 describe("the fields that can be left empty", () => {
-  it.each([
-    ["full", ["email", "community", "message"]],
-    ["short", ["email", "message"]],
-  ] as const)("say so in the %s form, and no other does", (variant, optional) => {
-    render(<ContactForm {...FORM} variant={variant} />);
+  it("say so, and no other does", () => {
+    render(<ContactForm {...FORM} />);
     const said = Array.from(document.querySelectorAll("label"))
       .filter((label) => label.textContent!.includes("(optional)"))
       .map((label) => label.htmlFor);
-    expect(said).toEqual(optional);
+    expect(said).toEqual(["email", "community", "message"]);
   });
 
   it("say it in Arabic on an Arabic page", () => {
@@ -159,15 +146,12 @@ describe("the fields that can be left empty", () => {
 
 describe("the message", () => {
   // A line at the foot of the form asked for a sentence and got one line high.
-  it.each([["full"], ["short"]] as const)(
-    "is a box of three lines in the %s form, taking line breaks",
-    (variant) => {
-      render(<ContactForm {...FORM} variant={variant} />);
-      const message = screen.getByLabelText("Message (optional)");
-      expect(message.tagName).toBe("TEXTAREA");
-      expect(message).toHaveAttribute("rows", "3");
-    },
-  );
+  it("is a box of three lines, taking line breaks", () => {
+    render(<ContactForm {...FORM} />);
+    const message = screen.getByLabelText("Message (optional)");
+    expect(message.tagName).toBe("TEXTAREA");
+    expect(message).toHaveAttribute("rows", "3");
+  });
 
   it("comes back with its lines after a failed attempt", async () => {
     await submitWith({
@@ -183,20 +167,17 @@ describe("the message", () => {
 // for taking them out: the line saying what the details are for stands
 // before the button, on every form that asks for a name and a number.
 describe("what the details are for", () => {
-  it.each([["full"], ["short"]] as const)(
-    "is said in the %s form, before its button, with no box to tick",
-    (variant) => {
-      render(<ContactForm {...FORM} variant={variant} />);
-      expect(screen.queryAllByRole("checkbox")).toEqual([]);
-      const { helperLead, helperLinkText } = CONSENT_COPY.form.required;
-      const link = screen.getByRole("link", { name: helperLinkText });
-      expect(link).toHaveAttribute("href", "/privacy");
-      expect(link.parentElement).toHaveTextContent(`${helperLead} ${helperLinkText}.`);
-      expect(link.compareDocumentPosition(screen.getByRole("button"))).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    },
-  );
+  it("is said before the button, with no box to tick", () => {
+    render(<ContactForm {...FORM} />);
+    expect(screen.queryAllByRole("checkbox")).toEqual([]);
+    const { helperLead, helperLinkText } = CONSENT_COPY.form.required;
+    const link = screen.getByRole("link", { name: helperLinkText });
+    expect(link).toHaveAttribute("href", "/privacy");
+    expect(link.parentElement).toHaveTextContent(`${helperLead} ${helperLinkText}.`);
+    expect(link.compareDocumentPosition(screen.getByRole("button"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
 });
 
 describe("the interest, with none chosen for the visitor", () => {
@@ -268,11 +249,6 @@ describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
   // still has it before anything is typed.
   it("states the phone format in the label, before anything is typed", () => {
     render(<ContactForm {...FORM} />);
-    expect(screen.getByRole("textbox", { name: "Phone (UAE mobile)" })).toBeInTheDocument();
-  });
-
-  it("does the same on the short form", () => {
-    render(<ContactForm {...FORM} variant="short" />);
     expect(screen.getByRole("textbox", { name: "Phone (UAE mobile)" })).toBeInTheDocument();
   });
 
