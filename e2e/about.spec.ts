@@ -49,7 +49,7 @@ test("sets out every section in order, ending on the FAQ", async ({ page }) => {
 // The layer's vertical offset inside its frame, in px, read two frames after
 // any scroll so the scroll-driven style has caught up: read straight after a
 // jump it was sometimes the old position (iPhone 17 on CI, 2026-10-07).
-const shift = async (page: Page, which: "mission") => {
+const shift = async (page: Page, which: "mission" | "opening") => {
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
@@ -67,15 +67,41 @@ test("drifts the mission photograph as it passes", async ({ page }) => {
   await expect.poll(async () => (await shift(page, "mission")) - before).toBeGreaterThanOrEqual(20);
 });
 
+// Shivanshu, 2026-12-21: the opening's picture slides down through its frame,
+// from the page's top until it has left.
+test("drifts the opening's picture as the page scrolls, down through its frame", async ({
+  page,
+}) => {
+  const moves = [];
+  for (const top of [0, 150, 300]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+    moves.push(await shift(page, "opening"));
+  }
+  expect(moves[0]!).toBeLessThan(0);
+  expect(moves[1]! - moves[0]!).toBeGreaterThan(8);
+  expect(moves[2]! - moves[1]!).toBeGreaterThan(8);
+});
+
 test.describe("under reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
+
+  test("the opening's picture stands still, at its frame's own size", async ({ page }) => {
+    const box = () =>
+      page.locator('[data-parallax="opening"]').evaluate((el) => {
+        const [img, frame] = [el, el.parentElement!].map((it) => it.getBoundingClientRect());
+        return [img!.top - frame!.top, img!.height - frame!.height];
+      });
+    expect(await box()).toEqual([0, 0]);
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
+    expect(await box()).toEqual([0, 0]);
+  });
 
   test("keeps the photograph still", async ({ page }) => {
     const names = () =>
       page
         .locator("[data-parallax]")
         .evaluateAll((all) => all.map((el) => getComputedStyle(el).animationName));
-    expect(await names()).toEqual(["none"]);
+    expect(await names()).toEqual(["none", "none"]);
     await page.locator("[data-about-mission-media]").scrollIntoViewIfNeeded();
     const before = await shift(page, "mission");
     await page.evaluate(() => window.scrollBy(0, 300));
@@ -84,8 +110,13 @@ test.describe("under reduced motion", () => {
 });
 
 // At 1920 the photograph stands 1440px wide in a taller screen (2026-12-21).
-for (const size of [null, { width: 1920, height: 1080 }]) {
-  test(`keeps the photograph's edge out of sight while it travels${size ? ", at 1920 too" : ""}`, async ({
+for (const [size, which] of [
+  [null, "mission"],
+  [{ width: 1920, height: 1080 }, "mission"],
+  [null, "opening"],
+  [{ width: 1920, height: 1080 }, "opening"],
+] as const) {
+  test(`keeps the ${which} photograph's edge out of sight while it travels${size ? ", at 1920 too" : ""}`, async ({
     page,
     isMobile,
   }) => {
@@ -94,7 +125,8 @@ for (const size of [null, { width: 1920, height: 1080 }]) {
     // Its whole pass, from its head at the screen's foot to its foot at the
     // screen's head: the layer overhangs its frame at every step of it.
     for (let step = 0; step <= 10; step += 1) {
-      const covered = await page.locator("[data-parallax]").evaluateAll(async (all, part) => {
+      const layers = page.locator(`[data-parallax="${which}"]`);
+      const covered = await layers.evaluateAll(async (all, part) => {
         const frame = all[0]!.parentElement!;
         const { top, height } = frame.getBoundingClientRect();
         const from = scrollY + top - innerHeight;
@@ -572,14 +604,16 @@ for (const path of ["/about", "/ar/about"]) {
       await page.goto(path);
       const img = page.locator("[data-about-hero] img");
       const { box, cards, title, shown } = await img.evaluate((el) => {
-        const box = el.getBoundingClientRect();
+        const box = el.parentElement!.getBoundingClientRect();
+        const drawn = el.getBoundingClientRect();
         const [x, y] = getComputedStyle(el).objectPosition.split(" ").map(parseFloat);
-        // Covering its box: the part of the picture on show, as shares of it.
+        // Covering its own box, which is taller than its frame and slides in it:
+        // the part of the picture on show, as shares of it.
         const { naturalWidth, naturalHeight } = el as HTMLImageElement;
-        const scale = Math.max(box.width / naturalWidth, box.height / naturalHeight);
-        const part = (size: number, whole: number, at: number) => {
-          const from = (1 - size / (whole * scale)) * (at / 100);
-          return [from, from + size / (whole * scale)];
+        const scale = Math.max(drawn.width / naturalWidth, drawn.height / naturalHeight);
+        const part = (size: number, whole: number, at: number, slid: number, frame: number) => {
+          const from = (1 - size / (whole * scale)) * (at / 100) + slid / (whole * scale);
+          return [from, from + frame / (whole * scale)];
         };
         return {
           box: box.toJSON() as DOMRect,
@@ -589,8 +623,8 @@ for (const path of ["/about", "/ar/about"]) {
             .toJSON(),
           title: document.querySelector("#approach")!.getBoundingClientRect().top,
           shown: {
-            x: part(box.width, naturalWidth, x!),
-            y: part(box.height, naturalHeight, y!),
+            x: part(drawn.width, naturalWidth, x!, box.left - drawn.left, box.width),
+            y: part(drawn.height, naturalHeight, y!, box.top - drawn.top, box.height),
           },
         };
       });
@@ -606,7 +640,8 @@ for (const path of ["/about", "/ar/about"]) {
       expect(title - box.bottom, "the section's room").toBeCloseTo(96, 0);
       expect(shown.x[0]!, `the first of the people at ${width}`).toBeLessThan(0.575);
       expect(shown.x[1]!, `the tower at ${width}`).toBeGreaterThan(0.87);
-      expect(shown.y[0]!, `the tower's top at ${width}`).toBeLessThan(0.014);
+      // Before a scroll, the tower but for its spire. The rest slides in.
+      expect(shown.y[0]!, `the tower at ${width}`).toBeLessThan(0.18);
       expect(shown.y[1]!, `the people to the knee at ${width}`).toBeGreaterThan(0.7);
       await expectNoHorizontalOverflow(page);
     }
@@ -672,8 +707,8 @@ test("opens on its words at the start, with no photograph above them", async ({ 
   expect(Math.abs(title.x - approach.x)).toBeLessThan(1);
   expect(Math.abs(lead.x - title.x)).toBeLessThan(1);
   expect(lead.y).toBeGreaterThan(title.y + title.height);
-  const picture = await box(opening.locator("img"));
-  expect(picture.y).toBeGreaterThan(lead.y + lead.height);
+  const frame = await box(opening.locator("img").locator(".."));
+  expect(frame.y).toBeGreaterThan(lead.y + lead.height);
 });
 
 test.describe("approach on a tablet", () => {

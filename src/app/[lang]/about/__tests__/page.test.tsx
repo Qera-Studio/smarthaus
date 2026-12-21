@@ -48,9 +48,9 @@ describe("About page", () => {
       expect(h1s[0]).toHaveTextContent(OPENING.lead);
       expect(h1s[0]!.nextElementSibling).toHaveTextContent(OPENING.body);
       // Shivanshu's picture, under the words and never above them (2026-12-21).
-      const picture = container.querySelector("[data-about-hero] img");
-      expect(h1s[0]!.nextElementSibling!.nextElementSibling).toBe(picture);
-      expect(container.querySelector("[data-about-hero]")!.lastElementChild).toBe(picture);
+      const frame = container.querySelector("[data-about-hero] img")!.parentElement;
+      expect(h1s[0]!.nextElementSibling!.nextElementSibling).toBe(frame);
+      expect(container.querySelector("[data-about-hero]")!.lastElementChild).toBe(frame);
     });
 
     // The page's largest paint: asked for at once, and the only one that is.
@@ -145,11 +145,12 @@ describe("About page", () => {
       }
     });
 
-    it("gives the photograph its parallax layer", async () => {
+    it("gives each photograph its parallax layer, the opening's its own picture", async () => {
       const { container } = await renderServer(<AboutPage />);
       const layers = Array.from(container.querySelectorAll("[data-parallax]"));
-      expect(layers.map((el) => el.getAttribute("data-parallax"))).toEqual(["mission"]);
-      expect(layers[0]!.querySelector("img")).not.toBeNull();
+      expect(layers.map((el) => el.getAttribute("data-parallax"))).toEqual(["opening", "mission"]);
+      expect(layers[0]!.tagName).toBe("IMG");
+      expect(layers[1]!.querySelector("img")).not.toBeNull();
     });
   });
 

@@ -1,5 +1,11 @@
+@use "sass:math";
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
+
+// How much taller the opening's picture is than its frame, for the parallax.
+// 128% of 16 by 7 is 16 by 9, the picture's own shape: from md it slides through
+// what the frame crops, and is no larger for it.
+$opening-spare: 28%;
 
 // How far the mission photograph travels, as a share of its own layer: the
 // layer is 130%, 15% spare each way, and drifts 10% of that (13% of the
@@ -33,29 +39,35 @@ $mission-travel: 10%;
   }
 
   // Shivanshu's picture, under the words and across the column (2026-12-21).
-  // The box sets the height, never the file, so nothing moves as it loads:
-  // upright on a phone, wide from md, and never most of a screen. The crop
-  // keeps to the people and the tower at the picture's right, in both
-  // languages, and to the tower's top.
-  .openingImage {
-    inline-size: 100%;
+  // The frame sets the height, never the file, so nothing moves as it loads:
+  // upright on a phone, wide from md, and never most of a screen. Clip, not
+  // hidden, which is a scroll container that view() would watch.
+  .openingFrame {
+    position: relative;
     aspect-ratio: 4 / 5;
     max-block-size: 70svh;
     margin-block-start: $space-12;
-    object-fit: cover;
-    object-position: 90% 0;
+    overflow: clip;
 
     @include bp-md {
       aspect-ratio: 16 / 7;
     }
   }
 
-  // Scroll-driven, so no script: the mission photograph moves more slowly
-  // than the page across its own pass through the screen. Where the timeline
-  // is not supported (Firefox, Safari before 26), or motion is reduced, it
-  // simply sits still.
+  // The crop keeps to the people and the tower at the picture's right, in both
+  // languages, and to the tower's top.
+  .openingImage {
+    object-fit: cover;
+    object-position: 85% 0;
+  }
+
+  // Scroll-driven, so no script: both photographs move more slowly than the
+  // page across their own pass through the screen. Where the timeline is not
+  // supported (Firefox, Safari before 26), or motion is reduced, they simply
+  // sit still.
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
+      .openingImage,
       .mediaLayer {
         animation-name: about-mission-parallax;
         animation-timing-function: linear;
@@ -65,6 +77,23 @@ $mission-travel: 10%;
         animation-timeline: view(block 0px);
         animation-range: cover;
       }
+
+      // Down through its frame, to the tower's top as it leaves (Shivanshu,
+      // 2026-12-21). A minimum, since next/image writes the height itself.
+      .openingImage {
+        min-block-size: 100% + $opening-spare;
+        animation-name: about-opening-parallax;
+      }
+    }
+  }
+
+  @keyframes about-opening-parallax {
+    from {
+      translate: 0 math.div($opening-spare, 100% + $opening-spare) * -100%;
+    }
+
+    to {
+      translate: 0 0;
     }
   }
 

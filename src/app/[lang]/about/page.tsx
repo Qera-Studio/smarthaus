@@ -57,16 +57,18 @@ export default async function AboutPage() {
         {/* The page's largest paint, so fetched at once. Below md the crop is
             upright, and the picture is drawn twice as wide as the screen. */}
         {page.opening.image ? (
-          <Image
-            src={page.opening.image.src}
-            width={page.opening.image.width}
-            height={page.opening.image.height}
-            alt={page.opening.image.alt}
-            sizes="(min-width: 90rem) 1440px, (min-width: 48rem) 100vw, 200vw"
-            className={styles.openingImage}
-            loading="eager"
-            fetchPriority="high"
-          />
+          <div className={styles.openingFrame}>
+            <Image
+              src={page.opening.image.src}
+              fill
+              alt={page.opening.image.alt}
+              sizes="(min-width: 90rem) 1440px, (min-width: 48rem) 100vw, 200vw"
+              className={styles.openingImage}
+              data-parallax="opening"
+              loading="eager"
+              fetchPriority="high"
+            />
+          </div>
         ) : null}
       </section>
 
