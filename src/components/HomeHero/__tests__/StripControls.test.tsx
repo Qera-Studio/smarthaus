@@ -8,9 +8,9 @@ import {
   FLING_WINDOW_MS,
   HOVER_EASE_MS,
   HOVER_RATE,
+  LABEL_EASE_MS,
   REVEAL_GUTTER_PX,
   StripControls,
-  TAG_INSET_PX,
 } from "../StripControls";
 
 /**
@@ -483,84 +483,6 @@ describe("StripControls", () => {
     });
   });
 
-  describe("the card under the pointer", () => {
-    // jsdom has no layout, so no hit test: the pointer's x picks the card.
-    function cards() {
-      const { strip, unmount } = setup();
-      const list = strip.querySelector("ul")!;
-      list.append(document.createElement("li"));
-      const [a, b] = Array.from(list.children) as [Element, Element];
-      let under: Element | null = a;
-      document.elementFromPoint = jest.fn((x: number) => (x < 0 ? null : under));
-      const moveUnder = (card: Element | null) => (under = card);
-      return { strip, unmount, a, b, moveUnder };
-    }
-
-    it("tells the stylesheet hover is tracked here", () => {
-      const { strip } = setup();
-      expect(strip).toHaveAttribute("data-hand");
-    });
-
-    it("marks the card the mouse is over, and only that one", () => {
-      const { strip, a, b, moveUnder } = cards();
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      expect(a).toHaveAttribute("data-hover");
-      moveUnder(b);
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 20, clientY: 10 });
-      expect(b).toHaveAttribute("data-hover");
-      expect(a).not.toHaveAttribute("data-hover");
-    });
-
-    it("moves the mark when a swipe carries a new card under a still pointer", () => {
-      const { strip, a, b, moveUnder } = cards();
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      moveUnder(b);
-      fireEvent.wheel(strip, { deltaX: 120, deltaY: 0, clientX: 10, clientY: 10 });
-      expect(b).toHaveAttribute("data-hover");
-      expect(a).not.toHaveAttribute("data-hover");
-    });
-
-    it("moves it when a drag ends with another card under the hand", () => {
-      const { strip, a, b, moveUnder } = cards();
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 300, clientY: 10 });
-      expect(a).toHaveAttribute("data-hover");
-      moveUnder(b);
-      drag(strip, [300, 200, 100], { pointerType: "mouse" });
-      expect(b).toHaveAttribute("data-hover");
-      expect(a).not.toHaveAttribute("data-hover");
-    });
-
-    it("clears it when the pointer leaves the strip", () => {
-      const { strip, a } = cards();
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      fireEvent.pointerLeave(strip);
-      expect(a).not.toHaveAttribute("data-hover");
-    });
-
-    it("marks nothing for a finger, which has no hover", () => {
-      const { strip, a } = cards();
-      fireEvent.pointerMove(strip, { pointerType: "touch", clientX: 10, clientY: 10 });
-      expect(a).not.toHaveAttribute("data-hover");
-    });
-
-    it("marks nothing outside the strip", () => {
-      const { strip, a, moveUnder } = cards();
-      moveUnder(document.body);
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      expect(a).not.toHaveAttribute("data-hover");
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: -1, clientY: 10 });
-      expect(a).not.toHaveAttribute("data-hover");
-    });
-
-    it("takes its marks away when it unmounts", () => {
-      const { strip, a, unmount } = cards();
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      unmount();
-      expect(a).not.toHaveAttribute("data-hover");
-      expect(strip).not.toHaveAttribute("data-hand");
-    });
-  });
-
   // Shivanshu, 2026-12-13: a crawl under the pointer, in place of the stop.
   describe("the pace under a pointer", () => {
     beforeEach(() => jest.useFakeTimers());
@@ -650,179 +572,519 @@ describe("StripControls", () => {
     });
   });
 
-  describe("the tag that takes the pointer's place", () => {
+  // Shivanshu, 2026-12-21: one label for the whole strip, in place of a tag to
+  // each card, which closed at one card's edge and opened again on the next.
+  // The words two labels share at their start stay where they are against the
+  // pointer; the rest rolls over, and the label grows and shrinks at its end.
+  describe("the one label in the pointer's place", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => {
+      jest.useRealTimers();
+      document.documentElement.removeAttribute("dir");
+    });
+
+    const SCREEN = { clientWidth: 1440, clientHeight: 900 };
+    const GAP = 8;
+    const HEIGHT = 30;
+    const CARDS = [
+      { words: "View curtains", width: 120 },
+      { words: "View cameras", width: 112 },
+      { words: "View air conditioning", width: 170 },
+    ];
+    // Half the narrowest label's width, whatever it says.
+    const LEAD = 56;
+    /** Where the label is with the pointer here: its start, and its top. */
+    const placed = (x: number, y = 200) => `${x - LEAD}px ${y - HEIGHT / 2}px`;
+
     /**
-     * One card, 400 by 300 at (100, 50), whose tag, 120 by 30, rests at its
-     * foot 16px in, as the stylesheet puts it. `carry` moves the card as the
-     * strip would.
+     * Three cards, 400 wide and 300 tall, GAP apart, the first at (100, 50),
+     * in a strip as wide as the screen. The hit test is by those places, so
+     * `carry` moves the cards under a still pointer as the drift would.
      */
-    function tagged() {
-      const view = setup();
-      const card = view.strip.querySelector("li")!;
-      const tag = document.createElement("span");
-      tag.setAttribute("data-tag", "");
-      card.querySelector("a")!.append(tag);
-      let box = { left: 100, top: 50, width: 400, height: 300 };
-      card.getBoundingClientRect = () => box as DOMRect;
-      tag.getBoundingClientRect = () =>
-        ({ left: box.left + 16, top: box.top + 254, width: 120, height: 30 }) as DOMRect;
-      document.elementFromPoint = () => card;
-      const carry = (left: number) => (box = { ...box, left });
-      const hover = (x: number, y: number) =>
-        fireEvent.pointerMove(view.strip, { pointerType: "mouse", clientX: x, clientY: y });
-      return { ...view, card, tag, carry, hover };
+    function labelled({
+      cards: own = CARDS,
+      ...options
+    }: Parameters<typeof setup>[0] & { cards?: typeof CARDS } = {}) {
+      for (const [side, value] of Object.entries(SCREEN))
+        Object.defineProperty(document.documentElement, side, { configurable: true, value });
+      const view = setup(options);
+      const list = view.strip.querySelector("ul")!;
+      let left = 100;
+      const measured = jest.fn();
+      const cards = own.map(({ words, width }, index) => {
+        const card = document.createElement("li");
+        card.innerHTML = `<a href="#${index}"><span data-tag>${words}</span></a>`;
+        const box = () => ({ left: left + index * (400 + GAP), top: 50, width: 400, height: 300 });
+        card.getBoundingClientRect = () => ({ ...box(), right: box().left + 400 }) as DOMRect;
+        card.querySelector("span")!.getBoundingClientRect = () => {
+          measured(words);
+          return { width, height: HEIGHT } as DOMRect;
+        };
+        return card;
+      });
+      list.replaceChildren(...cards);
+      document.elementFromPoint = (x, y) => {
+        if (y < 50 || y > 350) return document.body;
+        const card = cards.find((li) => {
+          const box = li.getBoundingClientRect();
+          return x >= box.left && x < box.right;
+        });
+        return card?.querySelector("a") ?? card ?? list;
+      };
+      const label = document.querySelector<HTMLElement>("[data-strip-label]")!;
+      const [kept, flip] = Array.from(label.children) as [HTMLElement, HTMLElement];
+      return {
+        ...view,
+        cards,
+        label,
+        kept,
+        measured,
+        /** The two slots after the words that stay, the one now said marked. */
+        slots: () =>
+          Array.from(flip.children, (el) => [el.textContent, el.hasAttribute("data-now")]),
+        said: () => `${kept.textContent}${flip.querySelector("[data-now]")!.textContent}`,
+        open: () => label.hasAttribute("data-on"),
+        at: () => label.style.translate,
+        width: () => parseFloat(label.style.inlineSize),
+        carry: (dx: number) => (left += dx),
+        hover: (x: number, y = 200, pointerType = "mouse") =>
+          fireEvent.pointerMove(view.strip, { pointerType, clientX: x, clientY: y }),
+        run: (ms: number) => act(() => jest.advanceTimersByTime(ms)),
+      };
     }
 
-    it("centres the tag on the pointer, moved from where it rests", () => {
-      const { tag, hover } = tagged();
-      hover(300, 200);
-      // Its corner at (300 - 60, 200 - 15) on the screen: (140, 135) in the
-      // card, from (16, 254) at rest.
-      expect(tag.style.translate).toBe("124px -119px");
+    it("tells the stylesheet a label is here, so the cards' own tags stay down", () => {
+      expect(labelled().strip).toHaveAttribute("data-hand");
     });
 
-    it("keeps it TAG_INSET_PX inside the card's edges", () => {
-      const { tag, hover } = tagged();
-      hover(101, 349);
-      const x = TAG_INSET_PX - 16;
-      const y = 300 - 30 - TAG_INSET_PX - 254;
-      expect(tag.style.translate).toBe(`${x}px ${y}px`);
-      hover(499, 51);
-      expect(tag.style.translate).toBe(
-        `${400 - 120 - TAG_INSET_PX - 16}px ${TAG_INSET_PX - 254}px`,
-      );
+    it("is shut and empty until a mouse comes, and hidden from a screen reader", () => {
+      const { label, open } = labelled();
+      expect(open()).toBe(false);
+      expect(label).toHaveTextContent("");
+      expect(label).toHaveAttribute("aria-hidden", "true");
     });
 
-    it("keeps it under a still pointer while the strip carries the card", () => {
-      jest.useFakeTimers();
-      try {
-        const { tag, hover, carry } = tagged();
-        hover(300, 200);
-        carry(60);
-        act(() => jest.advanceTimersByTime(16));
-        expect(tag.style.translate).toBe("164px -119px");
-      } finally {
-        jest.useRealTimers();
+    it("opens on the pointer, with the words of the card under it, at their width", () => {
+      const { hover, open, said, at, width } = labelled();
+      hover(300);
+      expect(open()).toBe(true);
+      expect(said()).toBe("View curtains");
+      expect(at()).toBe(placed(300));
+      expect(width()).toBe(120);
+    });
+
+    it("stays on the pointer to the card's very edges, not a step inside them", () => {
+      const { hover, at } = labelled();
+      for (const [x, y] of [
+        [100, 200],
+        [499, 200],
+        [300, 50],
+        [300, 350],
+      ] as const) {
+        hover(x, y);
+        expect(at()).toBe(placed(x, y));
       }
     });
 
-    /** The end of a transition on the tag, or its cancelling, as the browser fires it. */
-    function faded(tag: Element, propertyName = "opacity", type = "transitionend") {
-      const event = new Event(type, { bubbles: true });
-      Object.defineProperty(event, "propertyName", { value: propertyName });
-      fireEvent(tag, event);
-    }
-
-    // Sent back to rest as the pointer left, the tag showed at the card's
-    // foot for the length of its fade (Shivanshu, 2026-12-14).
-    it("leaves it where the pointer had it while it fades out", () => {
-      const { strip, tag, card, hover } = tagged();
-      hover(300, 200);
-      fireEvent.pointerLeave(strip);
-      expect(card).not.toHaveAttribute("data-hover");
-      expect(tag.style.translate).toBe("124px -119px");
+    it("never shuts between two cards: edge, gap, edge, a pixel at a time", () => {
+      const { hover, run, open, said, at } = labelled();
+      const heard: string[] = [];
+      for (let x = 480; x <= 530; x += 1) {
+        hover(x);
+        expect(open()).toBe(true);
+        expect(at()).toBe(placed(x));
+        run(16);
+        expect(open()).toBe(true);
+        if (heard.at(-1) !== said()) heard.push(said());
+      }
+      expect(heard).toEqual(["View curtains", "View cameras"]);
     });
 
-    it("sends it back to rest once it has faded", () => {
-      const { strip, tag, hover } = tagged();
-      hover(300, 200);
-      fireEvent.pointerLeave(strip);
-      faded(tag);
-      expect(tag.style.translate).toBe("");
+    it("keeps the last card's words over a gap", () => {
+      const { hover, said } = labelled();
+      hover(499);
+      hover(504);
+      expect(said()).toBe("View curtains");
+      hover(912);
+      expect(said()).toBe("View curtains");
     });
 
-    // A card marked for a frame is let go before its tag's fade in has
-    // begun, and the fade reversed where it began is cancelled, not ended.
-    it("sends it back to rest when its fade is cut short", () => {
-      const { strip, tag, hover } = tagged();
-      hover(300, 200);
-      fireEvent.pointerLeave(strip);
-      faded(tag, "opacity", "transitioncancel");
-      expect(tag.style.translate).toBe("");
+    it("entered by a gap, says the card's after it", () => {
+      const { hover, open, said } = labelled();
+      hover(504);
+      expect(open()).toBe(true);
+      expect(said()).toBe("View cameras");
     });
 
-    it("keeps it with the pointer when the pointer coming back cuts its fade short", () => {
-      const { strip, tag, card, hover } = tagged();
-      hover(300, 200);
-      fireEvent.pointerLeave(strip);
-      hover(300, 200);
-      expect(card).toHaveAttribute("data-hover");
-      faded(tag, "opacity", "transitioncancel");
-      expect(tag.style.translate).toBe("124px -119px");
+    it("stays shut on a strip whose cards have not come", () => {
+      const { strip, open, hover } = labelled();
+      strip.querySelector("ul")!.replaceChildren();
+      hover(504);
+      expect(open()).toBe(false);
     });
 
-    it("waits for the fade, not any other transition's end", () => {
-      const { strip, tag, hover } = tagged();
-      hover(300, 200);
-      fireEvent.pointerLeave(strip);
-      faded(tag, "background-color");
-      expect(tag.style.translate).toBe("124px -119px");
+    it("takes the next card's words as the drift carries it under a still pointer", () => {
+      const { hover, run, carry, open, said, at } = labelled();
+      hover(490);
+      expect(said()).toBe("View curtains");
+      carry(-14);
+      run(16);
+      // The gap is under it now.
+      expect([open(), said()]).toEqual([true, "View curtains"]);
+      carry(-14);
+      run(16);
+      expect([open(), said()]).toEqual([true, "View cameras"]);
+      expect(at()).toBe(placed(490));
     });
 
-    it("keeps it with the pointer if the pointer is back over its card", () => {
-      const { tag, hover } = tagged();
-      hover(300, 200);
-      faded(tag);
-      expect(tag.style.translate).toBe("124px -119px");
+    it("takes the words of the card a swipe brings under a still pointer", () => {
+      const { strip, hover, carry, said, at } = labelled();
+      hover(300);
+      carry(-408);
+      fireEvent.wheel(strip, { deltaX: 408, deltaY: 0, clientX: 300, clientY: 200 });
+      expect(said()).toBe("View cameras");
+      expect(at()).toBe(placed(300));
     });
 
-    it("ignores the end of a transition on anything but a tag", () => {
-      const { strip, tag, card, hover } = tagged();
-      hover(300, 200);
-      fireEvent.pointerLeave(strip);
-      faded(card);
-      expect(tag.style.translate).toBe("124px -119px");
+    it("follows the hand that drags the strip, and says the card it lets go on", () => {
+      const { strip, said, at } = labelled();
+      drag(strip, [300, 400, 600], { pointerType: "mouse", clientY: 200 });
+      expect(said()).toBe("View cameras");
+      expect(at()).toBe(placed(600));
     });
 
-    it("measures a card come back to from its rest, though its last fade is still running", () => {
-      const { strip, tag, hover } = tagged();
-      hover(300, 200);
-      fireEvent.pointerLeave(strip);
-      // The rest is read while the translate is off, so the stale one is
-      // never counted into the new one.
-      let measuredWith: string | null = null;
-      const rest = tag.getBoundingClientRect;
-      tag.getBoundingClientRect = () => {
-        measuredWith = tag.style.translate;
-        return rest();
-      };
-      hover(200, 150);
-      expect(measuredWith).toBe("");
-      expect(tag.style.translate).toBe("24px -169px");
+    it("stays with a hand that drags off the strip, and shuts once it lets go there", () => {
+      const { strip, run, open, said, at } = labelled();
+      const to = (type: "pointerDown" | "pointerMove" | "pointerUp", x: number, y: number) =>
+        fireEvent[type](strip, {
+          pointerId: 1,
+          pointerType: "mouse",
+          button: 0,
+          clientX: x,
+          clientY: y,
+        });
+      to("pointerDown", 300, 200);
+      to("pointerMove", 320, 200);
+      to("pointerMove", 340, 20);
+      expect([open(), said(), at()]).toEqual([true, "View curtains", placed(340, 20)]);
+      to("pointerUp", 340, 20);
+      run(16);
+      expect(open()).toBe(false);
     });
 
-    it("stops listening for the fade when the hero goes", () => {
-      const { strip, tag, hover, unmount } = tagged();
-      hover(300, 200);
+    describe("the words that stay and the name that rolls over", () => {
+      it("keeps the shared word's own text, untouched through every change", () => {
+        const { hover, run, kept } = labelled();
+        hover(300);
+        const view = kept.firstChild;
+        expect(view!.nodeValue).toBe("View ");
+        for (const x of [700, 1100, 700, 300, 1100]) {
+          hover(x);
+          run(48);
+          expect(kept.firstChild).toBe(view);
+        }
+        expect(kept).not.toHaveAttribute("style");
+      });
+
+      it("puts the new name in the slot the last but one left, so one goes as one comes", () => {
+        const { hover, slots } = labelled();
+        hover(300);
+        // Nothing to roll over as it opens.
+        expect(slots()).toEqual([
+          ["curtains", true],
+          ["", false],
+        ]);
+        hover(700);
+        expect(slots()).toEqual([
+          ["curtains", false],
+          ["cameras", true],
+        ]);
+        hover(1100);
+        expect(slots()).toEqual([
+          ["air conditioning", true],
+          ["cameras", false],
+        ]);
+      });
+
+      const pair = (...words: [string, string]) =>
+        words.map((it, index) => ({ words: it, width: 120 + index }));
+
+      it("keeps as many whole words as the two share", () => {
+        const { hover, kept, slots } = labelled({
+          cards: pair("View garage doors", "View garage lights"),
+        });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("View garage ");
+        expect(slots()).toEqual([
+          ["doors", false],
+          ["lights", true],
+        ]);
+      });
+
+      it("and only whole ones: the start of a word does not stay", () => {
+        const { hover, kept, slots } = labelled({ cards: pair("View cameras", "View carports") });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("View ");
+        expect(slots()).toEqual([
+          ["cameras", false],
+          ["carports", true],
+        ]);
+      });
+
+      it("rolls two labels that share nothing over whole", () => {
+        const { hover, kept, slots, said } = labelled({
+          cards: pair("View curtains", "See audio"),
+        });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("");
+        expect(slots()).toEqual([
+          ["View curtains", false],
+          ["See audio", true],
+        ]);
+        // And back: nothing shared this way either.
+        hover(300);
+        expect(said()).toBe("View curtains");
+        expect(kept.textContent).toBe("");
+      });
+
+      it("takes a label that is the start of the last, and the other way about", () => {
+        const { hover, kept, slots } = labelled({ cards: pair("View audio", "View") });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("View ");
+        expect(slots()).toEqual([
+          ["audio", false],
+          ["", true],
+        ]);
+        hover(300);
+        expect(slots()).toEqual([
+          ["audio", true],
+          ["", false],
+        ]);
+      });
+
+      it("rolls nothing over between two cards that say the same", () => {
+        const { hover, label } = labelled({ cards: pair("View audio", "View audio") });
+        hover(300);
+        const before = label.innerHTML;
+        hover(700);
+        expect(label.innerHTML).toBe(before);
+      });
+
+      it("rolls nothing over as it opens again on another card", () => {
+        const { strip, hover, slots, said } = labelled();
+        hover(300);
+        fireEvent.pointerLeave(strip);
+        hover(1100);
+        expect(said()).toBe("View air conditioning");
+        expect(slots()[0]).toEqual(["air conditioning", true]);
+      });
+
+      it("does the same in Arabic, by whole words too", () => {
+        const { hover, kept, slots } = labelled({
+          cards: pair("عرض الإضاءة", "عرض الأقفال الذكية"),
+        });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("عرض ");
+        expect(slots()).toEqual([
+          ["الإضاءة", false],
+          ["الأقفال الذكية", true],
+        ]);
+      });
+    });
+
+    it("says nothing new while the pointer moves about one card", () => {
+      const { hover, run, label, measured } = labelled();
+      hover(300);
+      const first = label.innerHTML;
+      const reads = measured.mock.calls.length;
+      for (const x of [310, 320, 330]) {
+        hover(x);
+        run(16);
+      }
+      expect(label.innerHTML).toBe(first);
+      expect(measured).toHaveBeenCalledTimes(reads);
+    });
+
+    it("eases its width to the new words with its start standing still", () => {
+      const { hover, run, width, at } = labelled();
+      hover(700);
+      run(16);
+      expect(width()).toBe(112);
+      hover(1100);
+      expect(width()).toBe(112);
+      const seen: number[] = [];
+      for (let frame = 0; frame < 60; frame += 1) {
+        run(16);
+        seen.push(width());
+        expect(at()).toBe(placed(1100));
+      }
+      expect(seen[0]).toBeGreaterThan(112);
+      expect(seen[0]).toBeLessThan(140);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(seen.at(-1)).toBe(170);
+      // Most of the way in a few of its time constants.
+      expect(seen[Math.ceil((LABEL_EASE_MS * 3) / 16)]).toBeGreaterThan(164);
+    });
+
+    it("eases down to shorter words as it does up to longer ones", () => {
+      const { hover, run, width } = labelled();
+      hover(1100);
+      hover(700);
+      run(32);
+      expect(width()).toBeLessThan(170);
+      expect(width()).toBeGreaterThan(112);
+      run(LABEL_EASE_MS * 8);
+      expect(width()).toBe(112);
+    });
+
+    it("starts half the narrowest label before the pointer, so the pointer is in every one", () => {
+      const { hover, run, at, width } = labelled();
+      for (const x of [300, 700, 1100]) {
+        hover(x);
+        run(LABEL_EASE_MS * 8);
+        const start = parseFloat(at());
+        expect(x - start).toBe(LEAD);
+        expect(start + width()).toBeGreaterThan(x);
+      }
+    });
+
+    it("measures the words as they change, never in a frame between", () => {
+      const { hover, run, measured } = labelled();
+      hover(300);
+      measured.mockClear();
+      hover(700);
+      run(1000);
+      expect(measured.mock.calls).toEqual([["View cameras"]]);
+    });
+
+    it("opens again at its words' own width, with nothing to ease from", () => {
+      const { strip, hover, width } = labelled();
+      hover(1100);
       fireEvent.pointerLeave(strip);
+      hover(700);
+      expect(width()).toBe(112);
+    });
+
+    it("under reduced motion, where no strip drifts, takes the width at once", () => {
+      const { hover, run, width, said, at } = labelled({ animated: false });
+      hover(700);
+      run(16);
+      hover(1100);
+      run(16);
+      expect(said()).toBe("View air conditioning");
+      expect(width()).toBe(170);
+      expect(at()).toBe(placed(1100));
+    });
+
+    it("is held whole on the screen at the screen's own edges, and there alone", () => {
+      const { hover, carry, run, at } = labelled();
+      carry(-100);
+      hover(3);
+      expect(at()).toBe("0px 185px");
+      hover(LEAD);
+      expect(at()).toBe("0px 185px");
+      hover(LEAD + 1);
+      expect(at()).toBe("1px 185px");
+      carry(300);
+      hover(1438);
+      // By the width it has got to, so it is whole on the way to 170 as well.
+      expect(at()).toBe(`${SCREEN.clientWidth - 120}px 185px`);
+      run(LABEL_EASE_MS * 8);
+      expect(at()).toBe(`${SCREEN.clientWidth - 170}px 185px`);
+    });
+
+    it("and at the screen's foot and head, where the strip runs on past it", () => {
+      const { hover, at } = labelled();
+      Object.defineProperty(document.documentElement, "clientHeight", {
+        configurable: true,
+        value: 210,
+      });
+      hover(300, 205);
+      expect(at()).toBe(`${300 - LEAD}px 180px`);
+      document.elementFromPoint = () => document.querySelector("li");
+      hover(300, 4);
+      expect(at()).toBe(`${300 - LEAD}px 0px`);
+    });
+
+    // The start is on the right there: the label hangs from the screen's
+    // right edge and is moved back from it, so it grows to the left.
+    describe("right to left", () => {
+      beforeEach(() => document.documentElement.setAttribute("dir", "rtl"));
+
+      it("starts the same lead before the pointer, counted from the right", () => {
+        const { hover, run, at, width } = labelled();
+        const from = (x: number) => `${-(SCREEN.clientWidth - x - LEAD)}px 185px`;
+        hover(700);
+        expect(at()).toBe(from(700));
+        hover(1100);
+        run(48);
+        expect(at()).toBe(from(1100));
+        expect(width()).toBeGreaterThan(112);
+        run(LABEL_EASE_MS * 8);
+        expect(at()).toBe(from(1100));
+      });
+
+      it("is held whole at both edges", () => {
+        const { hover, carry, run, at } = labelled();
+        carry(-100);
+        hover(2);
+        run(LABEL_EASE_MS * 8);
+        expect(at()).toBe(`${-(SCREEN.clientWidth - 120)}px 185px`);
+        carry(300);
+        hover(1438);
+        expect(parseFloat(at())).toBeCloseTo(0);
+      });
+    });
+
+    it("shuts as the pointer leaves the strip, where the pointer had it and still saying it", () => {
+      const { strip, hover, run, open, said, at } = labelled();
+      hover(300);
+      fireEvent.pointerLeave(strip);
+      expect(open()).toBe(false);
+      run(HOVER_EASE_MS * 10);
+      expect(at()).toBe(placed(300));
+      expect(said()).toBe("View curtains");
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("shuts under what covers the strip, as the nav and the cookie banner do", () => {
+      const { hover, run, open } = labelled();
+      hover(300);
+      document.elementFromPoint = () => document.body;
+      run(16);
+      expect(open()).toBe(false);
+    });
+
+    it("does nothing for a finger, which has each card's own tag", () => {
+      const { hover, open, at } = labelled();
+      hover(300, 200, "touch");
+      expect(open()).toBe(false);
+      expect(at()).toBe("");
+    });
+
+    it("shuts over a card with no link, which leads nowhere, and opens again after it", () => {
+      const { cards, hover, open, said } = labelled();
+      cards[1]!.replaceChildren();
+      hover(300);
+      hover(700);
+      expect(open()).toBe(false);
+      hover(1100);
+      expect(open()).toBe(true);
+      expect(said()).toBe("View air conditioning");
+    });
+
+    it("goes with the hero, frames and all", () => {
+      const { strip, hover, unmount } = labelled();
+      hover(300);
       unmount();
-      tag.style.translate = "1px 1px";
-      faded(tag);
-      expect(tag.style.translate).toBe("1px 1px");
-    });
-
-    it("moves no tag for a finger", () => {
-      const { strip, tag } = tagged();
-      fireEvent.pointerMove(strip, { pointerType: "touch", clientX: 300, clientY: 200 });
-      expect(tag.style.translate).toBe("");
-    });
-
-    it("has nothing to move on a card with no link", () => {
-      const { strip } = setup();
-      const card = strip.querySelector("li")!;
-      card.querySelector("a")!.remove();
-      document.elementFromPoint = () => card;
-      expect(() =>
-        fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 300, clientY: 200 }),
-      ).not.toThrow();
-      expect(card).toHaveAttribute("data-hover");
-    });
-
-    it("sends it back to rest when the hero goes", () => {
-      const { tag, hover, unmount } = tagged();
-      hover(300, 200);
-      unmount();
-      expect(tag.style.translate).toBe("");
+      expect(document.querySelector("[data-strip-label]")).toBeNull();
+      expect(strip).not.toHaveAttribute("data-hand");
+      expect(jest.getTimerCount()).toBe(0);
     });
   });
 

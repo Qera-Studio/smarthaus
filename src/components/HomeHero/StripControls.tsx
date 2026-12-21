@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isRtl } from "@/lib/locale";
 import { usePage } from "@/lib/use-page";
 import { glideFrames, planGlide, type GlidePlan } from "./glide";
 
@@ -82,11 +83,12 @@ export const LABEL_EASE_MS = 90;
  * pointer is hidden (the stylesheet) and one label takes its place, saying the
  * words of the card under it (Shivanshu, 2026-12-21, in place of a tag to each
  * card, which stopped short of the card's edge, closed there and opened again
- * on the next). It stays open and centred on the pointer to every edge, and
- * over the gaps, where it keeps the last card's words; only the screen's own
- * edge holds it. The words roll over, and its width eases to them. It is for a
- * mouse alone: each card's link keeps its own words, shown under keyboard
- * focus and on a touch screen.
+ * on the next). It stays open and on the pointer to every edge, and over the
+ * gaps, where it keeps the last card's words; only the screen's own edge holds
+ * it. The words two labels share at their start ("View") never move: the rest
+ * rolls over, and the label's end eases to it. It is for a mouse alone: each
+ * card's link keeps its own words, shown under keyboard focus and on a touch
+ * screen.
  *
  * The browser works out :hover only when the pointer moves, so a swipe, a
  * drag or the drift that carried the cards under a still pointer left the
@@ -132,9 +134,40 @@ export function StripControls({
     let pointer: { x: number; y: number } | null = null;
     let over = false;
     let said: Element | null = null;
-    // The label's size for those words, and the width it has eased to.
+    // Those words, their size, the width the label has eased to, and how far
+    // before the pointer it starts.
+    let words: string[] = [];
     let size = { width: 0, height: 0 };
     let width = 0;
+    let lead = 0;
+    const [kept, flip] = label.children as unknown as [HTMLElement, HTMLElement];
+
+    /**
+     * Says a card's words. The whole words the last label and this one share
+     * at their start ("View") stay as they are, untouched; only the rest rolls
+     * over, in two slots: the new take the one the last but one left. A label
+     * that opens has nothing to roll over, so its first word is what may stay.
+     */
+    const say = (next: string[], open: boolean) => {
+      const was = open ? words : next.slice(0, 1);
+      words = next;
+      let same = 0;
+      while (same < next.length && next[same] === was[same]) same += 1;
+      if (open && same === was.length && same === next.length) return;
+      const still = next.slice(0, same).map((word) => `${word} `);
+      if (kept.textContent !== still.join("")) kept.textContent = still.join("");
+      const now = flip.querySelector("[data-now]")!;
+      const rest = next.slice(same).join(" ");
+      if (!open) {
+        now.textContent = rest;
+        return;
+      }
+      const slot = (now.nextElementSibling ?? now.previousElementSibling)!;
+      now.textContent = was.slice(same).join(" ");
+      slot.textContent = rest;
+      slot.setAttribute("data-now", "");
+      now.removeAttribute("data-now");
+    };
 
     const mark = () => {
       const hit = pointer && document.elementFromPoint(pointer.x, pointer.y);
@@ -156,27 +189,35 @@ export function StripControls({
       const open = label.hasAttribute("data-on");
       label.toggleAttribute("data-on", Boolean(tag));
       if (!tag) return;
-      // The card's own tag wears the same type and padding, so it is the
-      // measure: read once as the words change, never in a frame between.
+      // The cards' own tags wear the same type and padding, so they are the
+      // measure: read as the words change, never in a frame between.
       size = tag.getBoundingClientRect();
-      if (!open) width = size.width;
-      // Two slots: the new words take the one the last but one left.
-      const now = label.querySelector("[data-now]")!;
-      const next = (now.nextElementSibling ?? now.previousElementSibling)!;
-      next.textContent = tag.textContent;
-      next.setAttribute("data-now", "");
-      now.removeAttribute("data-now");
+      if (!open) {
+        width = size.width;
+        // Half the narrowest label's width, for them all, so its start stands
+        // still against the pointer, which is always inside it (Shivanshu,
+        // 2026-12-21).
+        const widths = Array.from(
+          el.querySelectorAll("[data-tag]"),
+          (it) => it.getBoundingClientRect().width,
+        );
+        lead = Math.min(...widths) / 2;
+      }
+      say(tag.textContent!.split(" "), open);
     };
 
-    // The label, centred on the pointer (the stylesheet draws it back by half
-    // its own size), whole on the screen at the screen's edges. A script's
-    // style property, which no CSP restricts.
+    // The label's start a fixed lead before the pointer, so it grows and
+    // shrinks at its end alone, and its middle on the pointer's height; held
+    // whole on the screen at the screen's edges. Counted from the side the
+    // page starts at. A script's style property, which no CSP restricts.
     const follow = () => {
       if (!pointer || !said) return;
       const { clientWidth, clientHeight } = document.documentElement;
-      const hold = (at: number, own: number, room: number) =>
-        Math.min(Math.max(at, own / 2), room - own / 2);
-      label.style.translate = `${hold(pointer.x, width, clientWidth)}px ${hold(pointer.y, size.height, clientHeight)}px`;
+      const hold = (at: number, room: number) => Math.max(Math.min(at, room), 0);
+      const rtl = isRtl(label);
+      const x = hold((rtl ? clientWidth - pointer.x : pointer.x) - lead, clientWidth - width);
+      const y = hold(pointer.y - size.height / 2, clientHeight - size.height);
+      label.style.translate = `${rtl ? -x : x}px ${y}px`;
       label.style.inlineSize = `${width}px`;
     };
 
@@ -478,8 +519,11 @@ export function StripControls({
         </button>
       </div>
       <div ref={labelRef} className={labelClassName} aria-hidden="true" data-strip-label="">
-        <span data-now="" />
         <span />
+        <span>
+          <span data-now="" />
+          <span />
+        </span>
       </div>
     </>
   );

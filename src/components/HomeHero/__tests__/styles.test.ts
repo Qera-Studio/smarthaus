@@ -159,7 +159,8 @@ describe("HomeHero.module.scss", () => {
   });
 
   // Shivanshu, 2026-12-13: in place of the overlay, the link's words in a
-  // tag of glass that takes the pointer's place over the card.
+  // tag of glass. Since 2026-12-21 a mouse has the strip's one label instead,
+  // and a card's tag is for keyboard focus and a touch screen.
   describe("the card's tag", () => {
     /** Every plain .tag rule's declarations: the glass mixin's, then its own. */
     const tag = () =>
@@ -178,15 +179,16 @@ describe("HomeHero.module.scss", () => {
       expect(css).not.toMatch(/\.overlay|--hero-card-shade|--hero-card-blur|\.card::before/);
     });
 
-    test("is hidden until hover or keyboard focus", () => {
+    test("is hidden until keyboard focus, or a hover where there is no label", () => {
       expect(tag()).toMatch(/opacity:\s*0/);
       expect(css).toMatch(
-        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.tag,\s*\.card\[data-hover\] \.tag,\s*\.link:focus-visible \.tag\s*\{\s*opacity:\s*1/,
+        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.tag,\s*\.link:focus-visible \.tag\s*\{\s*opacity:\s*1/,
       );
     });
 
-    test("trusts :hover only until StripControls marks the card under the pointer", () => {
+    test("never shows under a mouse that has the label, which would say it twice", () => {
       expect(css).not.toMatch(/(^|[,}]\s*)\.card:hover/m);
+      expect(css).not.toMatch(/\[data-hover\]/);
     });
 
     test("always shows where there is no hover to bring it, still, at the foot", () => {
@@ -206,11 +208,6 @@ describe("HomeHero.module.scss", () => {
 
     test("never takes the pointer, which goes to the link under it", () => {
       expect(tag()).toMatch(/pointer-events:\s*none/);
-    });
-
-    test("hides the pointer over the cards only where a mouse hovers and the tag follows", () => {
-      expect(rule(".strip[data-hand] .link", media("(hover: hover)"))).toMatch(/cursor:\s*none/);
-      expect(css.match(/cursor:\s*none/g)).toHaveLength(1);
     });
 
     test("is the site's glass, square, as its buttons are", () => {
@@ -243,6 +240,85 @@ describe("HomeHero.module.scss", () => {
         /\.link:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
       );
       expect(rule(".card")).toMatch(/overflow:\s*hidden/);
+    });
+  });
+
+  // Shivanshu, 2026-12-21: one label for the whole strip, which follows the
+  // pointer everywhere over it and never closes between two cards.
+  describe("the strip's one label", () => {
+    test("is the tag's glass and type, so the tag is its measure", () => {
+      // One rule draws both: a tag of another size would give the label a
+      // width its words do not fill.
+      expect(css).toMatch(/\.label,\s*\.tag\s*\{[^}]*font-size:\s*var\(--font-size-sm\)/);
+      expect(css).toMatch(/\.label,\s*\.tag\s*\{[^}]*padding-inline:\s*12px/);
+      expect(css).toMatch(/\.label,\s*\.tag\s*\{\s*background-color:\s*var\(--glass-light\)/);
+      const alone = [...css.matchAll(/([^,\s])\s*\.(?:label|tag)\s*\{([^}]*)\}/g)].map(
+        (m) => m[2]!,
+      );
+      expect(alone.length).toBeGreaterThanOrEqual(2);
+      for (const own of alone) expect(own).not.toMatch(/font-size|padding/);
+    });
+
+    test("is on the screen, not in the strip, which clips what runs past it", () => {
+      expect(rule(".strip")).toMatch(/overflow:\s*hidden/);
+      expect(rule(".label")).toMatch(/position:\s*fixed/);
+    });
+
+    // Shivanshu, 2026-12-21: "View" never moves, so the box is pinned by the
+    // side its words start at, right in Arabic, and nothing centres it.
+    test("grows and shrinks at its end alone", () => {
+      const own = rule(".label");
+      expect(own).toMatch(/inset-inline-start:\s*0/);
+      expect(own).toMatch(/display:\s*flex/);
+      expect(own).not.toMatch(/transform|center|direction/);
+      // What it has not grown to yet is cut, not spilled past the glass.
+      expect(own).toMatch(/overflow:\s*clip/);
+    });
+
+    test("gives the words that stay no motion of their own, and the space after them", () => {
+      expect(rule(".label")).toMatch(/white-space:\s*pre;/);
+      expect(css).not.toMatch(/\.label > :first-child|\.label > span\s*\{/);
+      // Every animated part is a slot: a span inside a span.
+      for (const [, selector] of css.matchAll(/\n\s*(\.label[^{}]*?)\s*\{[^}]*animation-name/g)) {
+        expect(selector).toMatch(/^\.label span span/);
+      }
+    });
+
+    test("shows only where a mouse can hover, and hides the pointer only while it shows", () => {
+      const hover = media("(hover: hover)");
+      expect(rule(".label[data-on]", hover)).toMatch(/opacity:\s*1/);
+      expect(rule(".label[data-on] + .strip", hover)).toMatch(/cursor:\s*none/);
+      expect(css.match(/cursor:\s*none/g)).toHaveLength(1);
+      // Nowhere else: a touch screen has each card's own tag.
+      expect(css.match(/\.label\[data-on\]\s*\{/g)).toHaveLength(1);
+    });
+
+    test("keeps both names in one place, one in and one out", () => {
+      const slot = rule(".label span span");
+      expect(slot).toMatch(/grid-row:\s*1/);
+      expect(slot).toMatch(/grid-column:\s*1/);
+      expect(slot).toMatch(/opacity:\s*0/);
+      expect(rule(".label span span[data-now]")).toMatch(/opacity:\s*1/);
+    });
+
+    test("rolls the old name up and out, and the new one in from under it", () => {
+      expect(rule(".label span span")).toMatch(/translate:\s*0 -100%/);
+      expect(css).toMatch(
+        /@keyframes hero-label\s*\{\s*from\s*\{\s*opacity:\s*0;\s*translate:\s*0 100%/,
+      );
+      // Only the words that leave transition: on the ones that come in, a
+      // transition would outrank the keyframes and bring them down from above.
+      expect(rule(".label span span[data-now]")).not.toMatch(/transition/);
+      expect(rule(".label span span:not([data-now])")).toMatch(
+        /transition-property:\s*opacity, translate/,
+      );
+    });
+
+    test("rolls both on one clock, so neither waits for the other", () => {
+      const time = /duration:\s*(var\([^)]*\))/;
+      const leaves = rule(".label span span:not([data-now])").match(time)?.[1];
+      expect(leaves).toBe("var(--duration-normal)");
+      expect(rule(".label span span[data-now]").match(time)?.[1]).toBe(leaves);
     });
   });
 

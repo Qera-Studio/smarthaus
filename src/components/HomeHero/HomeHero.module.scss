@@ -815,24 +815,27 @@ $hero-ground-end: calc(190vw * 9 / 16);
     inset-inline-start: $space-4;
   }
 
-  // On the screen, not in the strip, which would clip it at its edges. Its
-  // middle is where StripControls puts it, whatever width it has eased to, so
-  // it counts from the left in Arabic too; the words keep their direction.
+  // On the screen, not in the strip, which would clip it at its edges, and
+  // moved from the page's start corner (StripControls). It eases its width, so
+  // it grows and shrinks at its end, and the words at its start never move.
   .label {
     position: fixed;
     inset-block-start: 0;
     inset-inline-start: 0;
     z-index: 1;
-    display: grid;
-    justify-content: center;
-    justify-items: center;
+    display: flex;
     overflow: clip;
-    direction: ltr;
-    transform: translate(-50%, -50%);
+    // The space after the words that stay is theirs.
+    white-space: pre;
+
+    > :last-child {
+      display: grid;
+    }
 
     // The words that leave go up as the new ones come in under them.
-    > span {
-      grid-area: 1 / 1;
+    span span {
+      grid-row: 1;
+      grid-column: 1;
       opacity: 0;
       translate: 0 -100%;
 
@@ -845,14 +848,14 @@ $hero-ground-end: calc(190vw * 9 / 16);
       &[data-now] {
         opacity: 1;
         translate: 0 0;
-        animation-name: hero-words;
+        animation-name: hero-label;
         animation-duration: var(--duration-normal);
         animation-timing-function: var(--ease-out);
       }
     }
   }
 
-  @keyframes hero-words {
+  @keyframes hero-label {
     from {
       opacity: 0;
       translate: 0 100%;
