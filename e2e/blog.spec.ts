@@ -16,14 +16,15 @@ import { ONE_ROW_MIN_PX } from "../src/components/Blog/one-row";
 
 const ARTICLE = "/blog/one-home-five-vendors";
 const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
-const NEWEST = "Fitting a smart home into a villa you already live in";
+const VILLA = "Fitting a smart home into a villa you already live in";
 const COST = "What home automation costs in Dubai";
 const ROOM = "Room control systems: how a villa works one room at a time";
 const GARAGE = "Automatic garage doors and gates: what to check before you connect them";
 const INSTALLATION = "What actually happens on installation day";
 const WALL = "Why the best smart homes still have something on the wall";
 const WIFI = "Wi-Fi isn’t enough: the network your smart home really runs on";
-const ALL = [NEWEST, COST, ROOM, GARAGE, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
+// The first four share a date, so they go by document id (src/sanity/fetch.ts).
+const ALL = [GARAGE, COST, ROOM, VILLA, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
 
 // The cost and existing villa articles have links in their text; arabic.spec.ts
 // checks the cost article's Arabic twin.
@@ -66,7 +67,7 @@ test.describe("the articles page", () => {
     await page.goto("/blog");
     await expect(page.getByRole("heading", { level: 1, name: "Articles" })).toBeVisible();
     expect(await titles(page)).toEqual(ALL);
-    await expect(page.locator("article[data-featured]")).toContainText(NEWEST);
+    await expect(page.locator("article[data-featured]")).toContainText(GARAGE);
   });
 
   test("searches titles and tags as you type", async ({ page }) => {
@@ -467,7 +468,7 @@ test.describe("the review's fixes", () => {
  */
 test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
-    [NEWEST]: 4,
+    [VILLA]: 4,
     [COST]: 3,
     [ROOM]: 3,
     [GARAGE]: 3,

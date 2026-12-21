@@ -127,6 +127,11 @@ describe("Home page", () => {
     mockArticles.length = 0;
     await renderServer(<Home />);
     const posts = (await getPosts()).slice(0, 3);
+    expect(posts.map((post) => post.slug)).toEqual([
+      "garage-doors-and-gates",
+      "home-automation-cost-dubai",
+      "room-control-systems",
+    ]);
     expect(mockArticles).toEqual([
       { heading: HOME_PAGE.articlesHeading, posts, standalone: true, locale: "en" },
     ]);

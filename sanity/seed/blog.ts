@@ -312,7 +312,7 @@ const ROOM_CONTROL: Post = {
   title: "Room control systems: how a villa works one room at a time",
   slug: "room-control-systems",
   author: AUTHOR,
-  date: "2026-12-13",
+  date: "2026-12-22",
   tags: ["Planning", "Everyday use"],
   excerpt:
     "A room control system puts a room’s lights, cooling, curtains and music behind one control by the door. Here is what it should do.",
@@ -380,7 +380,7 @@ const GARAGE_AND_GATES: Post = {
   title: "Automatic garage doors and gates: what to check before you connect them",
   slug: "garage-doors-and-gates",
   author: AUTHOR,
-  date: "2026-12-12",
+  date: "2026-12-22",
   tags: ["Security", "Everyday use"],
   excerpt:
     "A gate you can open from your phone is useful. One that closes on a car, or stays open all afternoon, is not. What to check first.",
@@ -447,7 +447,7 @@ const COST: Post = {
   title: "What home automation costs in Dubai",
   slug: "home-automation-cost-dubai",
   author: AUTHOR,
-  date: "2026-12-19",
+  date: "2026-12-22",
   tags: ["Planning"],
   excerpt:
     "Four packages, sized by the home, with installation included. What each costs, what the price covers and what moves the final figure.",
@@ -547,7 +547,7 @@ const EXISTING_VILLA: Post = {
   title: "Fitting a smart home into a villa you already live in",
   slug: "smart-home-in-an-existing-villa",
   author: AUTHOR,
-  date: "2026-12-20",
+  date: "2026-12-22",
   tags: ["Planning", "Installation"],
   excerpt:
     "You do not need to be renovating. What can use the wiring that is there, what needs a new cable, and what the work is like to live with.",
@@ -653,12 +653,18 @@ const EXISTING_VILLA: Post = {
   },
 };
 
-/** Newest first, as the site lists them. */
+/**
+ * Newest first, as the site lists them. The first four carry the day they go
+ * live, 2026-12-22. The date is a day with no time, so two articles on one day
+ * go by document id, A to Z (LIST_QUERY in src/sanity/fetch.ts): the id is
+ * "post-" and the slug here, and in the Studio whatever Sanity made up. To put
+ * one article ahead of another, give it a later day.
+ */
 export const POSTS: readonly Post[] = [
-  EXISTING_VILLA,
+  GARAGE_AND_GATES,
   COST,
   ROOM_CONTROL,
-  GARAGE_AND_GATES,
+  EXISTING_VILLA,
   INSTALLATION_DAY,
   FIVE_VENDORS,
   ON_THE_WALL,
