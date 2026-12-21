@@ -223,14 +223,15 @@ This repo answers to [`qera-system/`](qera-system/), nine documents with a fixed
 
 When two rules disagree, the lower number wins. Before writing any threshold into this repo, check `qera-system/charter/owned-facts-register.md`: if another document owns the number, point to it, don't copy it.
 
-| Read                                               | For                                                                                                      |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](CLAUDE.md)                           | The rules: standards, the client, voice, look, accessibility floors, performance targets, how we work    |
-| [`AGENTS.md`](AGENTS.md)                           | The engineering rules: SCSS, CSP, CMS, claims, git, dependencies, testing policy                         |
-| [`docs/project-guide.md`](docs/project-guide.md)   | The detail behind both: readers, pages, accessibility tables, components, CMS, claims list, history      |
-| [`docs/checklist.md`](docs/checklist.md)           | The master checklist: every open task, numbered                                                          |
-| [`docs/checklist-done.md`](docs/checklist-done.md) | The checklist's done and dropped rows, by the same numbers                                               |
-| [`docs/updates/2.1.0.md`](docs/updates/2.1.0.md)   | The detail behind each open task; the decisions behind each risk in `docs/launch-gate/accepted-risks.md` |
+| Read                                                             | For                                                                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](CLAUDE.md)                                         | The rules: standards, the client, voice, look, accessibility floors, performance targets, how we work                                             |
+| [`AGENTS.md`](AGENTS.md)                                         | The engineering rules: SCSS, CSP, CMS, claims, git, dependencies, testing policy                                                                  |
+| [`docs/project-guide.md`](docs/project-guide.md)                 | The detail behind both: readers, pages, accessibility tables, components, CMS, claims list, history                                               |
+| [`docs/checklist.md`](docs/checklist.md)                         | The master checklist: every open task, numbered                                                                                                   |
+| [`docs/checklist-done.md`](docs/checklist-done.md)               | The checklist's done and dropped rows, by the same numbers                                                                                        |
+| [`docs/updates/2.1.0.md`](docs/updates/2.1.0.md)                 | The detail behind each open task; the decisions behind each risk in `docs/launch-gate/accepted-risks.md`                                          |
+| [`docs/accessibility-records.md`](docs/accessibility-records.md) | The accessibility records the standards ask for: the legal trigger, EU exposure, the screen-reader matrix, owner, upkeep and the remediation plan |
 
 **Five rules that surprise people:**
 
@@ -254,16 +255,18 @@ When two rules disagree, the lower number wins. Before writing any threshold int
 
 When something needs doing by hand, or has gone wrong:
 
-| Situation                                  | Runbook                                                           |
-| ------------------------------------------ | ----------------------------------------------------------------- |
-| Shipping, or undoing a bad release         | [Deploy and roll back](docs/runbooks/deploy-and-rollback.md)      |
-| A lead did not arrive                      | [Lead delivery failure](docs/runbooks/lead-delivery-failure.md)   |
-| The Resend key may be exposed, or is due   | [Rotate the Resend key](docs/runbooks/rotate-resend-key.md)       |
-| The banner asks for something new          | [Bump the consent version](docs/runbooks/consent-version-bump.md) |
-| A new page                                 | [Add a route](docs/runbooks/adding-a-route.md)                    |
-| The shared rate limit, and the edge        | [Rate limit](docs/runbooks/rate-limit.md)                         |
-| A dependency is compromised                | [Compromised dependency](docs/runbooks/compromised-dependency.md) |
-| The chat box: turning it on, staff, faults | [Chat box](docs/runbooks/chat-box.md)                             |
+| Situation                                     | Runbook                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| Shipping, or undoing a bad release            | [Deploy and roll back](docs/runbooks/deploy-and-rollback.md)              |
+| A lead did not arrive                         | [Lead delivery failure](docs/runbooks/lead-delivery-failure.md)           |
+| The Resend key may be exposed, or is due      | [Rotate the Resend key](docs/runbooks/rotate-resend-key.md)               |
+| The banner asks for something new             | [Bump the consent version](docs/runbooks/consent-version-bump.md)         |
+| A new page                                    | [Add a route](docs/runbooks/adding-a-route.md)                            |
+| The shared rate limit, and the edge           | [Rate limit](docs/runbooks/rate-limit.md)                                 |
+| A dependency is compromised                   | [Compromised dependency](docs/runbooks/compromised-dependency.md)         |
+| The chat box: turning it on, staff, faults    | [Chat box](docs/runbooks/chat-box.md)                                     |
+| Someone asks about their data                 | [Requests from people about their data](docs/runbooks/rights-requests.md) |
+| A breach of personal data, or a suspected one | [Breach log template](docs/runbooks/breach-log.md)                        |
 
 <br>
 
