@@ -62,14 +62,18 @@ describe("footer socials", () => {
     expect(whatsapp.label).toBe("Smarthaus on WhatsApp");
   });
 
-  it("draws WhatsApp as its official one-colour glyph: the ring and handset of its logo file", () => {
-    // The file's three paths are the green bubble, its ring and the handset;
-    // the glyph is the last two, so it is WhatsApp's shape, not a stand-in.
+  it("draws WhatsApp as its official one-colour glyph, the same one as the square in the corner", () => {
+    // The ring and the handset of WhatsApp's own logo file. Its green bubble
+    // suited neither place, and came out of the square's file last
+    // (Shivanshu, 2026-12-21), which is one path in the site's light ink.
     const whatsapp = SOCIALS.find((social) => social.id === "whatsapp")!;
     const svg = readFileSync(join(process.cwd(), "public", "whatsapp.svg"), "utf8");
     const paths = [...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
-    expect(paths).toHaveLength(3);
-    expect(whatsapp.path).toBe(`${paths[1]} ${paths[2]}`);
+    expect(paths).toEqual([whatsapp.path]);
+    const tokens = readFileSync(join(process.cwd(), "src/styles/_variables.scss"), "utf8");
+    const light = tokens.match(/^\$brown-50: (#\w+);/m)![1];
+    expect([...svg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1])).toEqual([light]);
+    expect(svg).not.toMatch(/gradient|stroke/i);
   });
 
   it("draws WhatsApp's glyph 20 in 24, as the other marks are drawn", () => {
