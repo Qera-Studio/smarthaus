@@ -423,7 +423,10 @@ const GARAGE_AND_GATES: Post = {
     li("Who can open it, and can I see when it was opened?"),
   ]),
   seo: {
-    title: "Automatic garage doors and gates in Dubai",
+    // The question the article answers, not the garage page's title: the two
+    // shared "Automatic garage doors and gates in Dubai" and took turns in
+    // search for it (row 237). The page sells; this explains.
+    title: "Connecting a garage door or gate: what to check",
     description:
       "What to check before connecting a garage door or gate: safety sensors, power cuts, who can open it, the camera at the gate and reminders when it is left open.",
     index: true,
