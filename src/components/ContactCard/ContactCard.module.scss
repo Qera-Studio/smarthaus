@@ -85,6 +85,9 @@ $phone-block-max: 32rem;
 
   .actions {
     display: flex;
+    // Where the face is set wider, a 320px phone has no room for both in Arabic:
+    // the second goes under the first, and neither breaks its words.
+    flex-wrap: wrap;
     gap: $space-4;
   }
 }
