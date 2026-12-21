@@ -28,7 +28,11 @@ const OUT = { width: 600, height: 297 };
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: OUT });
-for (const dir of [DIR, "public/landing/contact"]) {
+// The card's ground is light, where 92 shows its blocks.
+for (const [dir, quality] of [
+  [DIR, 92],
+  ["public/landing/contact", 96],
+]) {
   const svg = readFileSync(`${dir}/bg.svg`).toString("base64");
   await page.setContent(
     `<body style="margin:0"><img style="display:block" width="${OUT.width}" height="${OUT.height}" src="data:image/svg+xml;base64,${svg}">`,
@@ -36,7 +40,7 @@ for (const dir of [DIR, "public/landing/contact"]) {
   await page.locator("img").evaluate((img) => img.decode());
   const info = await sharp(await page.screenshot())
     .removeAlpha()
-    .webp({ quality: 92, smartSubsample: true })
+    .webp({ quality, smartSubsample: true })
     .toFile(`${dir}/ground.webp`);
   console.log(`${dir}/ground.webp ${info.width}x${info.height}, ${info.size} bytes`);
 }

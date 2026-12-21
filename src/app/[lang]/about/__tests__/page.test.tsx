@@ -27,11 +27,10 @@ const VISION = ABOUT_PAGE.vision;
  * one-at-a-time group, or the page sliding back to noindex.
  */
 
-// The enquiry is the homepage's own section, with its own suites; here it is
-// a marker, because its form imports the server action and jsdom cannot load
-// the mail client behind it.
-jest.mock("../../../../components/HomeEnquiry", () => ({
-  HomeEnquiry: () => <section data-testid="home-enquiry" aria-labelledby="home-enquiry" />,
+// The contact card has its own suites; here it is a marker, so that the
+// headings counted below are the page's own.
+jest.mock("../../../../components/ContactCard", () => ({
+  ContactCard: () => <section data-testid="contact-card" aria-labelledby="contact-card" />,
 }));
 
 const values = () => document.querySelectorAll<HTMLDetailsElement>("[data-about-values] details");
@@ -142,7 +141,7 @@ describe("About page", () => {
         "mission",
         "vision",
         "values",
-        "home-enquiry",
+        "contact-card",
         "about-faqs",
       ]);
     });
@@ -209,7 +208,7 @@ describe("About page", () => {
     });
   });
 
-  describe("faq and enquiry", () => {
+  describe("faq and contact card", () => {
     const faqRows = () =>
       document.querySelectorAll<HTMLDetailsElement>("[data-about-faqs] details");
 
@@ -245,12 +244,12 @@ describe("About page", () => {
       ]);
     });
 
-    it("puts the FAQ last, directly below the enquiry", async () => {
-      // 2026-10-07, at Shivanshu's call: the form, then the questions.
+    it("puts the FAQ last, directly below the contact card", async () => {
+      // 2026-10-07, at Shivanshu's call: the way to reach us, then the questions.
       const { container } = await renderServer(<AboutPage />);
       const sections = container.querySelectorAll("section");
       expect(sections[sections.length - 1]).toHaveAttribute("data-about-faqs");
-      expect(sections[sections.length - 2]).toHaveAttribute("data-testid", "home-enquiry");
+      expect(sections[sections.length - 2]).toHaveAttribute("data-testid", "contact-card");
     });
 
     it("emits no FAQPage structured data, only the page's own", async () => {

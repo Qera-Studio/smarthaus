@@ -15,9 +15,10 @@ $text-max: 56.25rem;
     justify-content: space-between;
     gap: $space-16;
     max-inline-size: $card-inline;
-    margin-block: $space-24;
+    // The section before it closes 96px clear, on every page that has it.
+    margin-block-end: $space-24;
     margin-inline: calc(-1 * var(--page-gutter));
-    padding-block: $space-10 ($space-12 + $space-2);
+    padding-block: $space-12 ($space-12 + $space-2);
     padding-inline: var(--page-gutter);
     isolation: isolate;
     position: relative;

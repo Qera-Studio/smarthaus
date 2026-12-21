@@ -293,7 +293,7 @@ describe("SolutionPage", () => {
     });
   });
 
-  describe("the enquiry", () => {
+  describe("the contact card", () => {
     it("follows the questions, under the page's own heading", async () => {
       await render();
       const heading = screen.getByRole("heading", { name: CAMERAS.enquiry.title });
@@ -301,11 +301,12 @@ describe("SolutionPage", () => {
       expect(screen.getByText(CAMERAS.enquiry.standfirst)).toBeInTheDocument();
     });
 
-    it("is the short form", async () => {
-      await render();
-      const form = section(CAMERAS.enquiry.title).querySelector("form")!;
-      expect(within(form).getByLabelText("Name")).toBeInTheDocument();
-      expect(within(form).getByLabelText("Email (optional)")).toBeInTheDocument();
+    // Shivanshu, 2026-12-21: a card with two buttons, in place of the form.
+    it("offers a site visit and contact, and no form", async () => {
+      const { container } = await render();
+      const links = within(section(CAMERAS.enquiry.title)).getAllByRole("link");
+      expect(links.map((a) => a.getAttribute("href"))).toEqual(["/visit", "/contact"]);
+      expect(container.querySelector("form")).toBeNull();
     });
   });
 
@@ -339,7 +340,7 @@ describe("SolutionPage", () => {
   });
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads hero, works with, features, questions, enquiry, articles, in that order", async () => {
+  it("reads hero, works with, features, questions, contact card, articles, in that order", async () => {
     await render();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
@@ -380,7 +381,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
   const draw = () => renderServer(<SolutionPage slug={slug} />);
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads its own hero, works with, features, questions, enquiry and articles, in that order", async () => {
+  it("reads its own hero, works with, features, questions, contact card and articles, in that order", async () => {
     await draw();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(page.title);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([

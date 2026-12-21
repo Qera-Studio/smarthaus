@@ -6,7 +6,7 @@ import { getPosts } from "../../sanity/content";
 /**
  * The homepage is an ordered list of sections, and the order is the argument:
  * what the house is made of, how it gets installed,
- * what it costs, then the enquiry. Each
+ * what it costs, then how to reach us. Each
  * section has its own suite; this one only holds the sequence.
  *
  * Every section is stubbed to a marker. The real ones pull in WebGL, scroll
@@ -36,7 +36,8 @@ jest.mock("../../components/ProcessCards", () => ({ ProcessCards: mockSection("p
 jest.mock("../../components/Process", () => ({ Process: mockSection("process") }));
 jest.mock("../../components/Pricing", () => ({ Pricing: mockSection("pricing") }));
 jest.mock("../../components/Care", () => ({ Care: mockSection("care") }));
-jest.mock("../../components/HomeEnquiry", () => ({ HomeEnquiry: mockSection("enquiry") }));
+// In place of the short enquiry form (Shivanshu, 2026-12-21).
+jest.mock("../../components/ContactCard", () => ({ ContactCard: mockSection("contact-card") }));
 // The stand-in remembers what it is handed: the heading and the articles.
 const mockArticles: { heading: string; posts: { slug: string }[] }[] = [];
 jest.mock("../../components/Blog", () => ({
@@ -73,7 +74,7 @@ describe("Home page", () => {
       "hardware",
       "care",
       "pricing",
-      "enquiry",
+      "contact-card",
       "articles",
     ]);
   });
@@ -107,11 +108,10 @@ describe("Home page", () => {
     expect(sections.indexOf("hardware")).toBe(sections.indexOf("process-cards") + 1);
   });
 
-  it("keeps the articles last, directly above the footer, under the enquiry", async () => {
-    // Shivanshu, 2026-11-20: the articles under the enquiry, as on a
-    // solution page. The enquiry was last until then.
+  it("keeps the articles last, directly above the footer, under the contact card", async () => {
+    // Shivanshu, 2026-11-20: the articles last, as on a solution page.
     const { container } = await renderServer(<Home />);
-    expect(order(container).slice(-2)).toEqual(["enquiry", "articles"]);
+    expect(order(container).slice(-2)).toEqual(["contact-card", "articles"]);
   });
 
   it("hands the articles the three newest, under the homepage's own heading", async () => {

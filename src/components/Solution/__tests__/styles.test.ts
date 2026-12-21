@@ -372,9 +372,10 @@ describe("Solution.module.scss", () => {
       expect(rule(".features .standfirst")).toMatch(/color:\s*var\(--brown-200\)/);
     });
 
+    // And 96px below since 2026-12-21, before the contact card.
     test("rules the questions off as the About page does, 96px above", () => {
       const ruled = rule(".ruled");
-      expect(ruled).toMatch(/margin-block-start:\s*96px/);
+      expect(ruled).toMatch(/margin-block:\s*96px/);
       expect(ruled).toMatch(/border-block-start-style:\s*solid/);
       expect(ruled).toMatch(/border-block-start-color:\s*var\(--color-border\)/);
     });

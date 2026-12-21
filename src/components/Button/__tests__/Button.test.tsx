@@ -74,17 +74,17 @@ describe("Button", () => {
     expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("data-size", "md");
   });
 
-  it("marks the sm size on both arms", () => {
+  it.each(["sm", "xs"] as const)("marks the %s size on both arms", (size) => {
     const { rerender } = render(
-      <Button href="/a" size="sm">
+      <Button href="/a" size={size}>
         Go
       </Button>,
     );
-    expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("data-size", "sm");
+    expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("data-size", size);
 
-    rerender(<Button size="sm">Go</Button>);
+    rerender(<Button size={size}>Go</Button>);
     const button = screen.getByRole("button", { name: "Go" });
-    expect(button).toHaveAttribute("data-size", "sm");
+    expect(button).toHaveAttribute("data-size", size);
     // Size is presentation only: it must not change what the element is.
     expect(button).toHaveAttribute("type", "button");
   });

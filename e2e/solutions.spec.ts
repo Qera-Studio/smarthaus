@@ -173,7 +173,7 @@ test.describe(PAGE, () => {
   });
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  test("reads hero, works with, features, questions, enquiry, articles, in that order", async ({
+  test("reads hero, works with, features, questions, contact card, articles, in that order", async ({
     page,
   }) => {
     await page.goto(PAGE);
@@ -222,15 +222,6 @@ test.describe(PAGE, () => {
     await questions.nth(1).locator("summary").click();
     await expect(questions.nth(1)).toHaveAttribute("open", "");
     await expect(questions.nth(0)).not.toHaveAttribute("open", "");
-  });
-
-  test("offers the short enquiry form", async ({ page }) => {
-    await page.goto(PAGE);
-    const form = page.locator("section", {
-      has: page.getByRole("heading", { name: "Plan your cameras with us" }),
-    });
-    await expect(form.getByLabel("Name")).toBeVisible();
-    await expect(form.getByRole("button", { name: "Book a site visit" })).toBeVisible();
   });
 
   test("ends on three articles, the newest security one first", async ({ page }) => {

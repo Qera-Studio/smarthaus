@@ -7,7 +7,6 @@ import {
   expectNoEmDash,
   expectNoHorizontalOverflow,
 } from "./checks";
-import { line, sentMail, uniqueName } from "./mail";
 
 /**
  * /about: its opening, the approach, the mission and the vision on their
@@ -36,7 +35,7 @@ test("sets out every section in order, ending on the FAQ", async ({ page }) => {
     "mission",
     "vision",
     "values",
-    "home-enquiry",
+    "contact-card",
     "about-faqs",
   ]);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -500,7 +499,8 @@ test("describes each approach icon beside its card's title", async ({ page }) =>
 
 test("lines the approach title up with the section titles below it", async ({ page }) => {
   const lefts = await page
-    .locator("main h2")
+    // The contact card's is inside its frame.
+    .locator("main h2:not(#contact-card)")
     .evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
   expect(new Set(lefts).size, lefts.join(", ")).toBe(1);
 });
@@ -541,18 +541,17 @@ test.describe("faq", () => {
     await expect(rows(page).nth(0)).toHaveAttribute("open", "");
   });
 
-  // 2026-12-12: one size for every section title; it was the enquiry's, a
-  // step under the rest.
-  test("sets its title as every section's, Values and the enquiry too", async ({ page }) => {
+  // 2026-12-12: one size for every section title, the contact card's too.
+  test("sets its title as every section's, Values and the contact card too", async ({ page }) => {
     const size = (name: string) =>
       region(page, name)
         .getByRole("heading", { level: 2 })
         .evaluate((el) => getComputedStyle(el).fontSize);
-    const enquiry = await page
-      .locator('section[aria-labelledby="home-enquiry"] h2')
+    const card = await page
+      .locator("#contact-card")
       .evaluate((el) => getComputedStyle(el).fontSize);
-    expect(await size("Frequently asked questions")).toBe(enquiry);
-    expect(await size("Values")).toBe(enquiry);
+    expect(await size("Frequently asked questions")).toBe(card);
+    expect(await size("Values")).toBe(card);
   });
 
   test("does not open on hover; the questions are click-only, as on /contact", async ({
@@ -601,48 +600,12 @@ test.describe("faq", () => {
   });
 });
 
-test.describe("enquiry", () => {
-  const enquiry = (page: Page) => page.locator('section[aria-labelledby="home-enquiry"]');
-
-  test("shows the homepage's short form, above the FAQ", async ({ page }) => {
-    const section = enquiry(page);
-    await expect(section.getByRole("heading", { level: 2 })).toHaveText("Book a site visit");
-    for (const label of ["Name", "Email", "Phone", "Message"]) {
-      await expect(section.getByLabel(label)).toBeVisible();
-    }
-    const sectionBox = (await section.boundingBox())!;
-    const faqBox = (await region(page, "Frequently asked questions").boundingBox())!;
-    expect(faqBox.y).toBeGreaterThanOrEqual(sectionBox.y + sectionBox.height - 1);
-  });
-
-  test("sends a lead from /about, as from the homepage, and thanks them", async ({ page }) => {
-    // The form is the homepage's own, so this checks the wiring on this page:
-    // one email reaches the inbox, addressed with the lead's name.
-    const name = uniqueName("Emma");
-    const section = enquiry(page);
-    await section.getByLabel("Name").fill(name);
-    await section.getByLabel("Phone").fill("0543755150");
-    await section.getByLabel("Email").fill("emma@example.com");
-    await section.getByRole("button", { name: "Book a site visit" }).click();
-    await expect(page.getByRole("status")).toContainText(name);
-    const mail = await sentMail(name);
-    expect(line(mail, "Name")).toBe(name);
-    expect(line(mail, "Phone")).toBe("+971543755150");
-  });
-
-  test("still names the field when the number is wrong", async ({ page }) => {
-    const section = enquiry(page);
-    await section.getByLabel("Name").fill("Emma");
-    await section.getByLabel("Phone").fill("12345");
-    await section.getByRole("button", { name: "Book a site visit" }).click();
-    await expect(section.getByRole("alert")).toContainText(
-      "Please enter a valid UAE mobile number",
-    );
-  });
-
-  test("names one form on the page, so its ids cannot clash", async ({ page }) => {
-    await expect(page.locator("main form")).toHaveCount(1);
-  });
+// Shivanshu, 2026-12-21: a card in place of the homepage's short form.
+test("puts the contact card above the questions, and no form on the page", async ({ page }) => {
+  const card = (await page.locator('section[aria-labelledby="contact-card"]').boundingBox())!;
+  const faq = (await region(page, "Frequently asked questions").boundingBox())!;
+  expect(faq.y - (card.y + card.height)).toBeCloseTo(96, 0);
+  await expect(page.locator("main form")).toHaveCount(0);
 });
 
 test("rules the values and questions without a double line at the top", async ({ page }) => {
