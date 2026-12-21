@@ -9,12 +9,8 @@ import { getDocs } from "../../sanity/fetch";
 import BlogPage, { generateMetadata as indexMetadata } from "../[lang]/blog/page";
 import BlogPostPage, { generateMetadata, generateStaticParams } from "../[lang]/blog/[slug]/page";
 
-/**
- * The blog's two routes. An article's route is the first built from content:
- * what is tested is that every published article gets one, that an address
- * with no article is a 404, and that an article not yet in search says so
- * everywhere at once (robots line, structured data).
- */
+// The blog's two routes: every published article gets one, an address with no article is a
+// 404, and an article not in search says so everywhere at once (robots line, structured data).
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const jsonLd = (html: string): { "@graph": Record<string, unknown>[] }[] =>

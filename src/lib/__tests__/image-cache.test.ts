@@ -2,9 +2,7 @@
  * @jest-environment node
  */
 
-// /_next/image on the Worker (checklist 84): the headers OpenNext leaves off,
-// and the edge cache that keeps a resized picture from being made again for
-// every visitor.
+// /_next/image on the Worker (checklist 84): the headers OpenNext leaves off, and the edge cache.
 import {
   IMMUTABLE,
   PUBLIC_ASSET,
@@ -30,6 +28,8 @@ function imageUrl(source: string, extra = ""): string {
 function request(url: string, init: RequestInit = {}): Request {
   return new Request(url, { headers: { Accept: WEBP }, ...init });
 }
+
+const keyOf = (url: string, init?: RequestInit) => imageCacheKey(request(url, init))!;
 
 function picture(status = 200, headers: Record<string, string> = {}): Response {
   return new Response(status === 200 ? "picture bytes" : "refused", {
@@ -138,7 +138,7 @@ describe("withImageHeaders", () => {
 
 describe("imageCacheKey", () => {
   it("is the picture, its width, its quality and the formats the browser takes", () => {
-    const key = imageCacheKey(request(imageUrl(SANITY)))!;
+    const key = keyOf(imageUrl(SANITY));
     const url = new URL(key.url);
     expect(url.origin).toBe(ORIGIN);
     expect(url.pathname).toBe("/_next/image");
@@ -149,35 +149,28 @@ describe("imageCacheKey", () => {
   });
 
   it("drops other parameters, so they cannot make new entries", () => {
-    const plain = imageCacheKey(request(imageUrl(SANITY)))!;
-    const padded = imageCacheKey(request(imageUrl(SANITY, "&x=1&cachebust=2")))!;
+    const plain = keyOf(imageUrl(SANITY));
+    const padded = keyOf(imageUrl(SANITY, "&x=1&cachebust=2"));
     expect(padded.url).toBe(plain.url);
   });
 
   it("does not depend on the order of the parameters", () => {
     const reordered = `${ORIGIN}/_next/image?q=75&w=640&url=${encodeURIComponent(SANITY)}`;
-    expect(imageCacheKey(request(reordered))!.url).toBe(
-      imageCacheKey(request(imageUrl(SANITY)))!.url,
-    );
+    expect(keyOf(reordered).url).toBe(keyOf(imageUrl(SANITY)).url);
   });
 
   it("tells WebP from no WebP, since the Cache API ignores Vary", () => {
-    const webp = imageCacheKey(
-      request(imageUrl(SANITY), { headers: { Accept: "image/webp,*/*" } }),
-    )!;
-    const none = imageCacheKey(
-      request(imageUrl(SANITY), { headers: { Accept: "image/png,*/*" } }),
-    )!;
+    const webp = keyOf(imageUrl(SANITY), { headers: { Accept: "image/webp,*/*" } });
+    const none = keyOf(imageUrl(SANITY), { headers: { Accept: "image/png,*/*" } });
     expect(new URL(webp.url).searchParams.get("f")).toBe("image/webp");
     expect(new URL(none.url).searchParams.get("f")).toBe("original");
     expect(webp.url).not.toBe(none.url);
   });
 
-  // OpenNext's check is case-sensitive, so IMAGE/WEBP gets the original JPEG
-  // from it. A key that read it as WebP would keep that JPEG under the WebP
-  // key, for every browser at that location (Compliance, 2026-12-14).
+  // OpenNext serves IMAGE/WEBP the original JPEG; read as WebP, that JPEG would be kept under the
+  // WebP key for every browser at that location (Compliance, 2026-12-14).
   it("reads Accept as OpenNext does, case and all", () => {
-    const upper = imageCacheKey(request(imageUrl(SANITY), { headers: { Accept: "IMAGE/WEBP" } }))!;
+    const upper = keyOf(imageUrl(SANITY), { headers: { Accept: "IMAGE/WEBP" } });
     expect(new URL(upper.url).searchParams.get("f")).toBe("original");
   });
 
@@ -187,7 +180,7 @@ describe("imageCacheKey", () => {
   });
 
   it("is a GET for its own address", () => {
-    expect(imageCacheKey(request(imageUrl(SANITY)))!.method).toBe("GET");
+    expect(keyOf(imageUrl(SANITY)).method).toBe("GET");
   });
 
   it.each([
@@ -315,9 +308,7 @@ describe("withImageCache", () => {
   });
 });
 
-// The key chooses a format the way OpenNext does. If an upgrade changes how
-// OpenNext reads Accept (lower-casing it, or weighing q=0), this fails before
-// the two can disagree and the cache keeps one format under the other's key.
+// If an OpenNext upgrade changes how it reads Accept, this fails before the key and it disagree.
 describe("OpenNext's own reading of Accept", () => {
   const template = readFileSync(
     join(__dirname, "../../../node_modules/@opennextjs/cloudflare/dist/cli/templates/images.js"),

@@ -2,10 +2,7 @@ import { render } from "@testing-library/react";
 import { drawing, propName } from "../drawing";
 import DRAWINGS from "../drawings.json";
 
-/**
- * The markup as the HTML serialiser writes it back: double quotes, every
- * element closed by its own tag, and no space between tags, which SVG ignores.
- */
+/** As the HTML serialiser writes it back: double quotes, closing tags, no space between tags. */
 const normal = (svg: string) =>
   svg
     .replace(/'/g, '"')

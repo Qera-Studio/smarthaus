@@ -29,14 +29,14 @@ const field = (name: string): SchemaField => {
   return found;
 };
 
-/** Which rule methods a field's validation calls, in order. */
-function rules(target: SchemaField): string[] {
-  const called: string[] = [];
+/** Which rule methods a field's validation calls, in order, and what each is handed. */
+function calls(target: SchemaField): [string, unknown][] {
+  const called: [string, unknown][] = [];
   const rule: unknown = new Proxy(
     {},
     {
-      get: (_t, prop: string) => () => {
-        called.push(prop);
+      get: (_t, prop: string) => (arg?: unknown) => {
+        called.push([prop, arg]);
         return rule;
       },
     },
@@ -44,6 +44,9 @@ function rules(target: SchemaField): string[] {
   target.validation?.(rule as never);
   return called;
 }
+const rules = (target: SchemaField) => calls(target).map(([name]) => name);
+const customs = (target: SchemaField) =>
+  calls(target).flatMap(([name, arg]) => (name === "custom" ? [arg] : []));
 
 const span = (text: string) => ({ _type: "span", text });
 const paragraph = (...texts: string[]) => ({ _type: "block", children: texts.map(span) });
@@ -64,26 +67,15 @@ describe("the blog's types", () => {
 });
 
 describe("an article", () => {
+  const FIELDS = ["title", "slug", "author", "date", "tags", "excerpt", "image", "body", "seo"];
+
   it("has every field the page prints, in the order an editor fills them", () => {
-    expect(post.fields!.map((f) => f.name)).toEqual([
-      "title",
-      "slug",
-      "author",
-      "date",
-      "tags",
-      "excerpt",
-      "image",
-      "body",
-      "seo",
-    ]);
+    expect(post.fields!.map((f) => f.name)).toEqual(FIELDS);
   });
 
-  it.each(["title", "slug", "author", "date", "tags", "excerpt", "image", "body", "seo"])(
-    "requires its %s",
-    (name) => {
-      expect(rules(field(name))).toContain("required");
-    },
-  );
+  it.each(FIELDS)("requires its %s", (name) => {
+    expect(rules(field(name))).toContain("required");
+  });
 
   it("is listed in the Studio by its title, its date and its picture", () => {
     expect(post.preview).toEqual({
@@ -320,18 +312,7 @@ describe("every check on an article's text", () => {
   });
 
   it("is the check the English text runs", () => {
-    const [en] = localeArticle.fields!;
-    const passed: unknown[] = [];
-    const rule: unknown = new Proxy(
-      {},
-      {
-        get: (_t, prop: string) => (arg?: unknown) => {
-          if (prop === "custom") passed.push(arg);
-          return rule;
-        },
-      },
-    );
-    en!.validation?.(rule as never);
+    const passed = customs(localeArticle.fields![0]!);
     expect(passed).toHaveLength(1);
     const check = passed[0] as (value: unknown) => unknown;
     const long = [ofWords(MAX_READ_MINUTES * WORDS_PER_MINUTE.en + 1)];
@@ -340,19 +321,10 @@ describe("every check on an article's text", () => {
   });
 
   it("checks the Arabic text the same way, at the Arabic rate, once it is there", async () => {
-    const [, ar] = localeArticle.fields!;
-    const passed: unknown[] = [];
-    const rule: unknown = new Proxy(
-      {},
-      {
-        get: (_t, prop: string) => (arg?: unknown) => {
-          if (prop === "custom") passed.push(arg);
-          return rule;
-        },
-      },
-    );
-    ar!.validation?.(rule as never);
-    const check = passed[0] as (value: unknown, context: unknown) => Promise<unknown>;
+    const check = customs(localeArticle.fields![1]!)[0] as (
+      value: unknown,
+      context: unknown,
+    ) => Promise<unknown>;
     const english = [ofWords(10)];
     const context = (id: string) => ({
       parent: { en: english },

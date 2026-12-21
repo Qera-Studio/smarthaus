@@ -31,19 +31,10 @@ jest.mock("../../../../lib/lead-events", () => ({
 
 // A Wednesday, noon in Dubai. Only the date is held: the timers run.
 const NOW = new Date("2026-12-09T08:00:00Z");
-const TIMERS = [
-  "nextTick",
-  "queueMicrotask",
-  "setImmediate",
-  "clearImmediate",
-  "setTimeout",
-  "clearTimeout",
-  "setInterval",
-  "clearInterval",
-  "requestAnimationFrame",
-  "cancelAnimationFrame",
-  "performance",
-] as const;
+const TIMERS = (
+  "nextTick queueMicrotask setImmediate clearImmediate setTimeout clearTimeout " +
+  "setInterval clearInterval requestAnimationFrame cancelAnimationFrame performance"
+).split(" ") as FakeableAPI[];
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW, doNotFake: [...TIMERS] });
 });
@@ -124,6 +115,12 @@ const OK: ContactState = {
   date: "2026-12-10",
   time: "Morning",
 };
+/** Fills every step and books, the server answering `state`. */
+async function book(state: ContactState = OK) {
+  submitVisit.mockResolvedValue(state);
+  await toSend();
+  await press("Book my site visit");
+}
 
 describe("the first step", () => {
   it("is the one that shows, with the answers most visitors would give already given", () => {
@@ -1135,9 +1132,7 @@ describe("the card's height", () => {
 
 describe("sending it", () => {
   it("posts every answer, the page's language, and the trap empty", async () => {
-    submitVisit.mockResolvedValue(OK);
-    await toSend();
-    await press("Book my site visit");
+    await book();
     const data = submitVisit.mock.calls[0]![1] as FormData;
     expect(Object.fromEntries(data)).toEqual({
       name: "Amal Haddad",
@@ -1160,9 +1155,7 @@ describe("sending it", () => {
   });
 
   it("says the day is asked for and not booked, with the focus on it", async () => {
-    submitVisit.mockResolvedValue(OK);
-    await toSend();
-    await press("Book my site visit");
+    await book();
     expect(heading()).toHaveTextContent("Your site visit is pencilled in, Amal.");
     expect(heading()).toHaveFocus();
     const said = screen.getByText(/^You asked for/);
@@ -1174,9 +1167,7 @@ describe("sending it", () => {
   });
 
   it("says it will email, where there is no number to call", async () => {
-    submitVisit.mockResolvedValue({ ...OK, phone: "", email: "amal@example.com" });
-    await toSend();
-    await press("Book my site visit");
+    await book({ ...OK, phone: "", email: "amal@example.com" });
     const said = screen.getByText(/^You asked for/);
     expect(said).toHaveTextContent(
       "We’ll email you at amal@example.com within 6 hours to confirm it.",
@@ -1185,9 +1176,7 @@ describe("sending it", () => {
   });
 
   it("is one lead, and the answers stay to be read but not changed", async () => {
-    submitVisit.mockResolvedValue(OK);
-    await toSend();
-    await press("Book my site visit");
+    await book();
     expect(trackLead.mock.calls).toEqual([["visit_form"]]);
     expect(rows()).toContainEqual(["Address", "Villa 24, Golf Place,\nPalm Jumeirah, Dubai"]);
     expect(within(list()).queryByRole("button")).toBeNull();
@@ -1206,13 +1195,11 @@ describe("sending it", () => {
   });
 
   it("goes to the step the server refused, with its words, and the rest as it was", async () => {
-    submitVisit.mockResolvedValue({
+    await book({
       status: "invalid",
       fieldErrors: { community: t.formErrors.communityMissing, date: t.formErrors.dateInvalid },
       values: {},
     });
-    await toSend();
-    await press("Book my site visit");
     expect(heading()).toHaveTextContent("Where is the property?");
     expect(alerts()).toEqual([t.formErrors.communityMissing]);
     expect(input("community")).toHaveFocus();
@@ -1268,9 +1255,7 @@ describe("sending it", () => {
   });
 
   it("says when it is the limit and not a fault", async () => {
-    submitVisit.mockResolvedValue({ status: "failed", reason: "rate-limited", values: {} });
-    await toSend();
-    await press("Book my site visit");
+    await book({ status: "failed", reason: "rate-limited", values: {} });
     expect(screen.getByRole("alert")).toHaveTextContent(t.form.rateLimited);
   });
 });
@@ -1286,9 +1271,7 @@ describe("what is recorded", () => {
   });
 
   it("nor the confirmation, which says a name and a number back", async () => {
-    submitVisit.mockResolvedValue(OK);
-    await toSend();
-    await press("Book my site visit");
+    await book();
     expect(heading().closest('[data-clarity-mask="true"]')).not.toBeNull();
   });
 });

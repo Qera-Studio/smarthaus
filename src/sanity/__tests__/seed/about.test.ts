@@ -22,18 +22,13 @@ const PARTNERS = ["TIS", "Fibaro"];
  * what the house rules forbid: em dashes, superlatives, invented heritage.
  */
 
-const all = [
-  OPENING.lead,
-  OPENING.body,
-  MISSION.lead,
-  MISSION.body,
-  VISION.lead,
-  VISION.body,
-].concat(
-  VALUES.flatMap((value) => [value.title, value.body]),
-  APPROACH.flatMap((step) => [step.title, step.body]),
-  ABOUT_FAQS.flatMap((entry) => [entry.question, ...entry.answer]),
-);
+const all = [OPENING, MISSION, VISION]
+  .flatMap(({ lead, body }) => [lead, body])
+  .concat(
+    VALUES.flatMap((value) => [value.title, value.body]),
+    APPROACH.flatMap((step) => [step.title, step.body]),
+    ABOUT_FAQS.flatMap((entry) => [entry.question, ...entry.answer]),
+  );
 
 describe("About content", () => {
   it("states the mission as one team for the whole home", () => {
@@ -76,15 +71,8 @@ describe("About content", () => {
     const arabic = JSON.parse(
       readFileSync(join(process.cwd(), "sanity/seed/ar/aboutPage.json"), "utf8"),
     ) as Record<string, string>;
-    for (const key of [
-      "opening.lead",
-      "opening.body",
-      "opening.image.alt",
-      "missionHeading",
-      "visionHeading",
-      "vision.lead",
-      "vision.body",
-    ]) {
+    const keys = "opening.lead opening.body opening.image.alt missionHeading visionHeading";
+    for (const key of `${keys} vision.lead vision.body`.split(" ")) {
       expect([key, arabic[key]]).toEqual([key, expect.stringMatching(/[\u0600-\u06ff]{3}/)]);
     }
     expect(arabic["opening.lead"]).not.toBe(arabic["mission.lead"]);

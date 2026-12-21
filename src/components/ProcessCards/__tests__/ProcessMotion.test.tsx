@@ -3,13 +3,6 @@ import { StrictMode } from "react";
 
 import { MOTION_THRESHOLD, ProcessMotion } from "../ProcessMotion";
 
-/**
- * The drawings' start moves one attribute. What can fail quietly: a card that
- * never starts, one that starts as soon as a sliver shows, one that starts
- * over at the screen's edge, one that never plays again once it has left, and
- * any of it under reduced motion.
- */
-
 let onSeen: IntersectionObserverCallback;
 let options: IntersectionObserverInit | undefined;
 const observed = new Set<Element>();
@@ -49,10 +42,8 @@ function cards(count: number) {
 }
 
 /**
- * As Chromium and WebKit report it: a box counts as intersecting once it
- * reaches the lowest threshold asked for, not once any of it shows. Asked for
- * a half alone, they called a card 40% on screen gone, and its drawing started
- * over at the screen's edge (found 2026-12-20).
+ * As Chromium and WebKit report it: intersecting once at the lowest threshold asked for. Asked
+ * for a half alone, they called a card 40% on screen gone, and its drawing started over (2026-12-20).
  */
 const seen = (target: Element, intersectionRatio: number) =>
   act(() => {
@@ -90,18 +81,14 @@ describe("ProcessMotion", () => {
     expect(options).toEqual({ threshold: [0, MOTION_THRESHOLD] });
   });
 
-  it("starts a card once half of it is on screen", () => {
+  it.each([
+    ["starts a card once half of it is on screen", 0.5, "in"],
+    ["does not start a card while only a sliver of it shows", 0.1, ""],
+  ])("%s", (_name, ratio, motion) => {
     const [card] = cards(1);
     render(<ProcessMotion />);
-    seen(card!, 0.5);
-    expect(card).toHaveAttribute("data-motion", "in");
-  });
-
-  it("does not start a card while only a sliver of it shows", () => {
-    const [card] = cards(1);
-    render(<ProcessMotion />);
-    seen(card!, 0.1);
-    expect(card).toHaveAttribute("data-motion", "");
+    seen(card!, ratio);
+    expect(card).toHaveAttribute("data-motion", motion);
   });
 
   it("starts only the card that came on screen", () => {

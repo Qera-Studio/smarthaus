@@ -81,8 +81,7 @@ describe("siteGraph", () => {
   });
 
   it("lists only the live profiles as sameAs, never WhatsApp or a placeholder", () => {
-    // WhatsApp is a chat link, not a profile. A placeholder would be left out
-    // too; none is seeded since X came out (2026-12-13).
+    // WhatsApp is a chat link, not a profile; no placeholder is seeded since X came out (2026-12-13).
     expect(business).toHaveProperty("sameAs", [
       "https://www.instagram.com/smarthaus_dxb/",
       "https://www.facebook.com/profile.php?id=61596663210810",
@@ -109,8 +108,7 @@ describe("siteGraph", () => {
     expect(node).not.toHaveProperty("sameAs");
   });
 
-  // openingHours, the string form, is left out because the specification
-  // above says the same thing in the structured form.
+  // openingHours, the string form, is left out: the specification above says the same.
   it("names the four languages the team answers in (Shivanshu, 2026-12-18)", () => {
     expect(business.contactPoint).toHaveProperty("availableLanguage", [
       "English",

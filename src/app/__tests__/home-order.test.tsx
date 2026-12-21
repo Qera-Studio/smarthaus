@@ -3,20 +3,11 @@ import { renderServer } from "../../__tests__/helpers/server";
 import { HOME_PAGE } from "../../../sanity/seed/home-page";
 import { getPosts } from "../../sanity/content";
 
-/**
- * The homepage is an ordered list of sections, and the order is the argument:
- * what the house is made of, how it gets installed,
- * what it costs, then how to reach us. Each
- * section has its own suite; this one only holds the sequence.
- *
- * Every section is stubbed to a marker. The real ones pull in WebGL, scroll
- * timelines and observers that jsdom cannot run, and none of that is what is
- * under test here.
- */
+// The homepage's order is the argument: what the house is made of, how it gets installed, what
+// it costs, then how to reach us. Each section has its own suite and is a marker here.
 
-// A function declaration, not a const: jest.mock is hoisted above every other
-// statement, and only a hoisted declaration is initialised by the time the
-// factories run. The `mock` prefix is what jest allows a factory to reference.
+// A function declaration, not a const: jest.mock is hoisted, and only a hoisted declaration is
+// initialised by the time the factories run. A factory may reference only a `mock` name.
 function mockSection(name: string) {
   function Section() {
     return <div data-section={name} />;
@@ -83,8 +74,7 @@ describe("Home page", () => {
   });
 
   it("puts the care packages directly above the pricing", async () => {
-    // Back on 2026-11-04, at Shivanshu's call, without prices. Off the page
-    // from 2026-10-02.
+    // Back on 2026-11-04, at Shivanshu's call, without prices.
     const { container } = await renderServer(<Home />);
     const sections = order(container);
     expect(sections.indexOf("pricing")).toBe(sections.indexOf("care") + 1);
@@ -92,17 +82,14 @@ describe("Home page", () => {
   });
 
   it("leaves the partner cards off the page", async () => {
-    // Unmounted 2026-11-14 at Shivanshu's call: TIS and Fibaro are in the
-    // hero's rail of makers' marks now. The component and its content are kept
-    // in src/components/Partners; this fails if it comes back by accident.
+    // Unmounted 2026-11-14 at Shivanshu's call: TIS and Fibaro are in the hero's rail of marks.
     const { container } = await renderServer(<Home />);
     expect(order(container)).not.toContain("partners");
   });
 
   it("puts the figures directly after the hero, then the standards, then the process cards", async () => {
-    // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware
-    // carousel. From 2026-11-04 the hardware came first. 2026-11-16: the
-    // standards section goes between the figures and the hardware.
+    // Shivanshu: "The work so far" above the hardware (2026-11-14), the standards
+    // between them (2026-11-16).
     const { container } = await renderServer(<Home />);
     const sections = order(container);
     expect(sections.indexOf("stats")).toBe(sections.indexOf("hero") + 1);

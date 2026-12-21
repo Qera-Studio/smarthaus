@@ -1,11 +1,6 @@
 import { articleGraph, pageGraph, SITE_URL } from "../schema";
 
-/**
- * An article's structured data (SEO System §9, §18-19: an answer engine reads
- * BlogPosting as the cleanest statement of who wrote what and when). Every
- * value is one the page prints, and an article that is not in search gets
- * none, as pages do.
- */
+// SEO System §9, §18-19: every value is one the page prints, and a noindex article gets none.
 
 type Node = Record<string, unknown>;
 

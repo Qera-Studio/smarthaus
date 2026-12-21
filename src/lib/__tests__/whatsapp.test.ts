@@ -4,12 +4,9 @@
 import { createHmac } from "node:crypto";
 import { cloudApi, inbound, oneLine, signedByMeta } from "../whatsapp";
 
-/**
- * Meta's WhatsApp Cloud API as the chat box meets it: what goes out to a
- * phone, how a webhook call is believed, and what is read out of one.
- */
-
 const TOKEN = "EAAG-secret-token";
+/** One change's value, as Meta wraps it in a webhook call. */
+const wrap = (value: unknown) => ({ entry: [{ changes: [{ value }] }] });
 
 describe("oneLine", () => {
   it("turns newlines, tabs and runs of spaces into single spaces", () => {
@@ -32,6 +29,7 @@ describe("cloudApi", () => {
     fetchSpy = jest.spyOn(global, "fetch").mockResolvedValue(Response.json(body, { status }));
   };
   const sentBody = () => JSON.parse(fetchSpy.mock.calls[0][1].body);
+  const sayHi = () => cloudApi(TOKEN, "1")("971500000001", { text: "hi" });
 
   it("gives up on a Meta that does not answer in time", async () => {
     fetchSpy = jest.spyOn(global, "fetch").mockImplementation(
@@ -116,14 +114,12 @@ describe("cloudApi", () => {
 
   it("throws with the status and Meta's error code when Meta refuses", async () => {
     meta({ error: { code: 131047, message: "Re-engagement message" } }, 400);
-    await expect(cloudApi(TOKEN, "1")("971500000001", { text: "hi" })).rejects.toThrow(
-      "whatsapp refused (400, code 131047)",
-    );
+    await expect(sayHi()).rejects.toThrow("whatsapp refused (400, code 131047)");
   });
 
   it("never puts the token in the error", async () => {
     meta({ error: { code: 190, message: `Invalid OAuth access token ${TOKEN}` } }, 401);
-    const error = await cloudApi(TOKEN, "1")("971500000001", { text: "hi" }).catch((e) => e);
+    const error = await sayHi().catch((e) => e);
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toBe("whatsapp refused (401, code 190)");
     expect(error.message).not.toContain(TOKEN);
@@ -131,32 +127,24 @@ describe("cloudApi", () => {
 
   it("throws when Meta answers 200 without a message id", async () => {
     meta({ messages: [] });
-    await expect(cloudApi(TOKEN, "1")("971500000001", { text: "hi" })).rejects.toThrow(
-      "whatsapp refused (200, code none)",
-    );
+    await expect(sayHi()).rejects.toThrow("whatsapp refused (200, code none)");
   });
 
   it("throws when Meta answers an error without a code", async () => {
     meta({ error: { message: "Service unavailable" } }, 503);
-    await expect(cloudApi(TOKEN, "1")("971500000001", { text: "hi" })).rejects.toThrow(
-      "whatsapp refused (503, code none)",
-    );
+    await expect(sayHi()).rejects.toThrow("whatsapp refused (503, code none)");
   });
 
   it("throws, rather than failing to parse, when the answer is not JSON", async () => {
     fetchSpy = jest
       .spyOn(global, "fetch")
       .mockResolvedValue(new Response("<html>Bad Gateway</html>", { status: 502 }));
-    await expect(cloudApi(TOKEN, "1")("971500000001", { text: "hi" })).rejects.toThrow(
-      "whatsapp refused (502, code none)",
-    );
+    await expect(sayHi()).rejects.toThrow("whatsapp refused (502, code none)");
   });
 
   it("throws on a refusal even when the answer carries an id", async () => {
     meta({ messages: [{ id: "wamid.odd" }] }, 500);
-    await expect(cloudApi(TOKEN, "1")("971500000001", { text: "hi" })).rejects.toThrow(
-      "whatsapp refused (500, code none)",
-    );
+    await expect(sayHi()).rejects.toThrow("whatsapp refused (500, code none)");
   });
 });
 
@@ -257,9 +245,7 @@ describe("inbound", () => {
     ["zero", { timestamp: "0" }],
     ["a negative one", { timestamp: "-5" }],
   ])("reads a receipt with %s as having no time", (_name, extra) => {
-    const payload = {
-      entry: [{ changes: [{ value: { statuses: [{ id: "w", status: "read", ...extra }] } }] }],
-    };
+    const payload = wrap({ statuses: [{ id: "w", status: "read", ...extra }] });
     expect(inbound(payload).statuses).toEqual([{ id: "w", status: "read" }]);
   });
 
@@ -276,17 +262,9 @@ describe("inbound", () => {
   });
 
   it("reads a message that answers nothing as having no replyTo", () => {
-    const payload = {
-      entry: [
-        {
-          changes: [
-            {
-              value: { messages: [{ id: "m", from: VISITOR, type: "text", text: { body: "hi" } }] },
-            },
-          ],
-        },
-      ],
-    };
+    const payload = wrap({
+      messages: [{ id: "m", from: VISITOR, type: "text", text: { body: "hi" } }],
+    });
     expect(inbound(payload).messages).toEqual([{ id: "m", from: VISITOR, text: "hi" }]);
   });
 
@@ -297,26 +275,14 @@ describe("inbound", () => {
     ["a text message with an empty body", { type: "text", text: { body: "" } }],
     ["a caption-like text on a non-text type", { type: "image", text: { body: "look" } }],
   ])("gives %s no text, so it is never shown as words", (_name, message) => {
-    const payload = {
-      entry: [{ changes: [{ value: { messages: [{ id: "m", from: VISITOR, ...message }] } }] }],
-    };
+    const payload = wrap({ messages: [{ id: "m", from: VISITOR, ...message }] });
     expect(inbound(payload).messages).toEqual([{ id: "m", from: VISITOR }]);
   });
 
   it("keeps the swipe-reply of a message that is not text", () => {
-    const payload = {
-      entry: [
-        {
-          changes: [
-            {
-              value: {
-                messages: [{ id: "m", from: STAFF, type: "image", context: { id: "wamid.X" } }],
-              },
-            },
-          ],
-        },
-      ],
-    };
+    const payload = wrap({
+      messages: [{ id: "m", from: STAFF, type: "image", context: { id: "wamid.X" } }],
+    });
     expect(inbound(payload).messages).toEqual([{ id: "m", from: STAFF, replyTo: "wamid.X" }]);
   });
 
@@ -358,10 +324,7 @@ describe("inbound", () => {
   });
 });
 
-/**
- * Found by review: a payload Meta signed can still have holes in its lists.
- * The webhook must not answer 500 to one, or Meta retries it for days.
- */
+// Found by review: a signed payload can still have holes, and a 500 makes Meta retry for days.
 describe("inbound, with holes in Meta's lists", () => {
   const message = { id: "wamid.in1", from: "971500000001", type: "text", text: { body: "hi" } };
 

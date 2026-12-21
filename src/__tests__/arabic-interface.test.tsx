@@ -1,8 +1,5 @@
-// The site's frame on an Arabic page (2.1.0): the nav, the contact bar, the
-// footer, an article's card and the Works With sentence. What can go wrong is
-// quiet: a label left in English, a link that drops the visitor back into the
-// English site, a time or a date in the other language's form. The English
-// suites beside each component hold the English; this holds the Arabic.
+// The site's frame on an Arabic page (2.1.0), where what goes wrong is quiet: a label left in
+// English, a link back into the English site, a date in the other language's form.
 import { render, screen, within } from "@testing-library/react";
 import { lang } from "next/root-params";
 import { SITE_SETTINGS } from "../../sanity/seed/site-settings";
@@ -45,13 +42,17 @@ afterEach(() => {
   jest.mocked(lang).mockResolvedValue("en");
 });
 
-/**
- * Every link to another page of this site in the page's own language: not a
- * file, and not the toggle, whose hrefLang says it goes to the other one.
- */
+// Every link to another page of this site in the page's own language: not a file, and not
+// the toggle, whose hrefLang says it goes to the other one.
 const internalLinks = (root: HTMLElement) =>
   Array.from(root.querySelectorAll<HTMLAnchorElement>("a[href^='/']:not([hreflang])")).filter(
     (link) => !/\.[a-z0-9]+$/i.test(link.getAttribute("href")!.split(/[?#]/)[0]!),
+  );
+
+/** The links that dial and write to the site's number and address. */
+const contactLinks = (root: HTMLElement) =>
+  [`tel:${SITE_SETTINGS.contact.phoneE164}`, `mailto:${SITE_SETTINGS.contact.email}`].map((href) =>
+    root.querySelector(`a[href="${href}"]`),
   );
 
 describe("the nav on an Arabic page", () => {
@@ -96,12 +97,7 @@ describe("the contact bar on an Arabic page", () => {
 
   it("dials and writes to the same number and address as the English", async () => {
     const { container } = await renderServer(<AnnouncementBar />);
-    expect(
-      container.querySelector(`a[href="tel:${SITE_SETTINGS.contact.phoneE164}"]`),
-    ).not.toBeNull();
-    expect(
-      container.querySelector(`a[href="mailto:${SITE_SETTINGS.contact.email}"]`),
-    ).not.toBeNull();
+    for (const link of contactLinks(container)) expect(link).not.toBeNull();
   });
 
   it("writes the WhatsApp message in Arabic, about the Arabic page", async () => {
@@ -151,12 +147,7 @@ describe("numbers and addresses on an Arabic page", () => {
 
   it("sets the footer's number and address left to right", async () => {
     const { container } = await renderServer(<Footer />);
-    expect(
-      container.querySelector(`a[href="tel:${SITE_SETTINGS.contact.phoneE164}"]`),
-    ).toHaveAttribute("dir", "ltr");
-    expect(
-      container.querySelector(`a[href="mailto:${SITE_SETTINGS.contact.email}"]`),
-    ).toHaveAttribute("dir", "ltr");
+    for (const link of contactLinks(container)) expect(link).toHaveAttribute("dir", "ltr");
   });
 
   it("types the newsletter address left to right", async () => {

@@ -2,12 +2,8 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { gzipSync } from "zlib";
 
-/**
- * The two drawings that animate themselves, read as files: what moves in them,
- * that it can always be stopped, and that they are drawings and nothing else.
- * The villa's timing is the recording Shivanshu sent (2026-12-21), measured
- * frame by frame: its walls within 1px of it, its roof within 2px.
- */
+// The villa's timing is the recording Shivanshu sent (2026-12-21), measured frame by frame:
+// its walls within 1px of it, its roof within 2px.
 
 const read = (name: string) => readFileSync(join(process.cwd(), "public/bento", name), "utf8");
 const parse = (svg: string) => new DOMParser().parseFromString(svg, "image/svg+xml");

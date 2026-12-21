@@ -5,10 +5,7 @@ import type { PtBlock, PtNode } from "../../../sanity/types";
 import { LegalBody, withPlaceholders } from "../LegalBody";
 import { NEW_TAB } from "../../../lib/contact";
 
-/**
- * The legal pages' Portable Text, rendered. What the renderer must never do is
- * drop or alter wording: a type it does not know throws instead.
- */
+// The renderer must never drop or alter wording: a type it does not know throws instead.
 const { contact } = SITE_SETTINGS;
 let key = 0;
 const k = () => `k${key++}`;
@@ -188,12 +185,7 @@ describe("LegalBody", () => {
   });
 
   it("prints nothing for the date when the document has none", () => {
-    const root = render(
-      <LegalBody
-        blocks={[block([span("On "), { _type: "updatedDate", _key: k() }])]}
-        contact={contact}
-      />,
-    ).container;
+    const root = draw([block([span("On "), { _type: "updatedDate", _key: k() }])]);
     expect(root.textContent).toBe("On ");
   });
 

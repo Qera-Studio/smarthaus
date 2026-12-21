@@ -6,14 +6,8 @@ import { Wiring, type WiringNode } from "../Wiring";
 let mockPath = "/";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
 
-/**
- * The diagram's client island (Shivanshu, 2026-11-16). jsdom draws no CSS, so
- * the geometry is styles.test.ts's and e2e/works-with.spec.ts's; what is
- * here is behaviour: which row each tab and wire takes, what is picked and
- * what the panel says, which wire carries the bar, what a reader is told and
- * when, the cycle and its pause, and what reduced motion leaves out. The
- * middle is a label with no card of its own (Shivanshu, 2026-12-19).
- */
+// Shivanshu, 2026-11-16; the middle a label with no card, 2026-12-19. jsdom draws no CSS: the
+// geometry is styles.test.ts's and e2e/works-with.spec.ts's, the behaviour is here.
 
 const node = (id: string, name: string, title: string): WiringNode => ({
   id,
@@ -295,37 +289,36 @@ describe("Wiring", () => {
   });
 
   describe("the keyboard", () => {
-    it("walks the tabs with the arrows, in order, wrapping both ways", () => {
-      draw();
+    /** From the first tab, each key pressed on the tab the last one reached. */
+    function walk(...steps: [key: string, to: number][]) {
       const all = buttons();
       act(() => all[0]!.focus());
-      fireEvent.keyDown(all[0]!, { key: "ArrowDown" });
-      expect(document.activeElement).toBe(all[1]);
-      fireEvent.keyDown(all[1]!, { key: "ArrowRight" });
-      expect(document.activeElement).toBe(all[2]);
-      fireEvent.keyDown(all[2]!, { key: "ArrowUp" });
-      expect(document.activeElement).toBe(all[1]);
-      fireEvent.keyDown(all[1]!, { key: "ArrowLeft" });
-      expect(document.activeElement).toBe(all[0]);
-      fireEvent.keyDown(all[0]!, { key: "ArrowUp" });
-      expect(document.activeElement).toBe(all.at(-1));
-      fireEvent.keyDown(all.at(-1)!, { key: "ArrowDown" });
-      expect(document.activeElement).toBe(all[0]);
+      let from = 0;
+      for (const [key, to] of steps) {
+        fireEvent.keyDown(all.at(from)!, { key });
+        expect(document.activeElement).toBe(all.at(to));
+        from = to;
+      }
+    }
+
+    it("walks the tabs with the arrows, in order, wrapping both ways", () => {
+      draw();
+      walk(
+        ["ArrowDown", 1],
+        ["ArrowRight", 2],
+        ["ArrowUp", 1],
+        ["ArrowLeft", 0],
+        ["ArrowUp", -1],
+        ["ArrowDown", 0],
+      );
     });
 
     it("swaps left and right in Arabic, where the diagram is mirrored", () => {
       document.documentElement.setAttribute("dir", "rtl");
       try {
         draw();
-        const all = buttons();
-        act(() => all[0]!.focus());
-        fireEvent.keyDown(all[0]!, { key: "ArrowLeft" });
-        expect(document.activeElement).toBe(all[1]);
-        fireEvent.keyDown(all[1]!, { key: "ArrowRight" });
-        expect(document.activeElement).toBe(all[0]);
         // Up and down are not turned.
-        fireEvent.keyDown(all[0]!, { key: "ArrowDown" });
-        expect(document.activeElement).toBe(all[1]);
+        walk(["ArrowLeft", 1], ["ArrowRight", 0], ["ArrowDown", 1]);
       } finally {
         document.documentElement.removeAttribute("dir");
       }
@@ -338,26 +331,16 @@ describe("Wiring", () => {
       expect(tab("Smart lock")).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("leaves every other key to the page", () => {
+    it.each([
+      ["leaves every other key to the page", "Tab", false],
+      ["keeps an arrow from scrolling the page", "ArrowDown", true],
+    ])("%s", (_name, key, prevented) => {
       draw();
-      const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
       act(() => {
         buttons()[0]!.dispatchEvent(event);
       });
-      expect(event.defaultPrevented).toBe(false);
-    });
-
-    it("keeps an arrow from scrolling the page", () => {
-      draw();
-      const event = new KeyboardEvent("keydown", {
-        key: "ArrowDown",
-        bubbles: true,
-        cancelable: true,
-      });
-      act(() => {
-        buttons()[0]!.dispatchEvent(event);
-      });
-      expect(event.defaultPrevented).toBe(true);
+      expect(event.defaultPrevented).toBe(prevented);
     });
   });
 

@@ -2,12 +2,8 @@
  * @jest-environment node
  */
 
-/**
- * What the server sends for the pages whose head and structured data Phase 5
- * changed, rendered to static HTML as the server renders them: no effects, no
- * browser. e2e/metadata.spec.ts and e2e/consent-boot.spec.ts check the same
- * things in a real browser; this pins them where a regression shows in seconds.
- */
+// The pages' head and structured data as the server renders them, no effects and no browser.
+// e2e/metadata.spec.ts and e2e/consent-boot.spec.ts check the same in a real browser.
 import { renderToStaticMarkup } from "react-dom/server";
 import { lang } from "next/root-params";
 import { FAQ_PAGE } from "../../../sanity/seed/faq-page";
@@ -41,8 +37,7 @@ describe("the homepage", () => {
     const pages = nodes(html).filter((node) => node["@type"] === "WebPage");
     expect(pages).toEqual([expect.objectContaining({ url: "https://smarthaus.ae" })]);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    // The hero has no poster: the h1 is the LCP element, and it is in the
-    // server HTML.
+    // The hero has no poster: the h1 is the LCP element, and it is in the server HTML.
     expect(html).toMatch(/<h1[^>]*id="hero-title"/);
   });
 });

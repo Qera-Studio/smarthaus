@@ -108,9 +108,8 @@ describe("Trusted Types' default policy", () => {
 });
 
 describe("every inline boot script", () => {
-  // An inline script ends at the first `</script`, wherever it is, and `<!--`
-  // changes how the parser reads the rest: either leaves a broken script and
-  // the rest of it as text (found 2026-12-12, in this file's first draft).
+  // `</script` ends an inline script wherever it is, and `<!--` changes how the rest is parsed:
+  // either leaves a broken script (found 2026-12-12, in this file's first draft).
   it.each([
     ["consent", CONSENT_BOOT_SCRIPT],
     ["splash", SPLASH_BOOT_SCRIPT],

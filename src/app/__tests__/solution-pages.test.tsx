@@ -12,13 +12,8 @@ import SolutionRoute, {
   generateStaticParams,
 } from "../[lang]/solutions/[slug]/page";
 
-/**
- * /solutions/<id>: one page per solution with a document (2026-11-15), all
- * eight in the menu since that afternoon. What
- * is tested is the route's own part: one page per solution with a document
- * and a 404 for the rest, metadata from the document, the picture taken from
- * the Solutions menu, and structured data only for a page in search.
- */
+// /solutions/<id> (2026-11-15): the route's own part. One page per solution with a document
+// and a 404 for the rest, the menu's picture, and structured data only for a page in search.
 
 // The "Works with" ring asks for matchMedia and IntersectionObserver on mount.
 beforeEach(() => {

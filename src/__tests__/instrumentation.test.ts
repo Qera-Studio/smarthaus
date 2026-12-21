@@ -4,21 +4,23 @@
 import { onRequestError, register } from "../instrumentation";
 
 const env = process.env;
+const REQUIRED = [
+  "RESEND_API_KEY",
+  "LEAD_EMAIL",
+  "LEAD_FROM_EMAIL",
+  "NEXT_PUBLIC_SANITY_PROJECT_ID",
+  "NEXT_PUBLIC_SANITY_DATASET",
+  "SANITY_REVALIDATE_SECRET",
+  "SANITY_API_TOKEN",
+];
+let logged: jest.SpyInstance;
 
 beforeEach(() => {
   process.env = { ...env };
   delete process.env.DEPLOY_ENV;
-  for (const name of [
-    "RESEND_API_KEY",
-    "LEAD_EMAIL",
-    "LEAD_FROM_EMAIL",
-    "NEXT_PUBLIC_SANITY_PROJECT_ID",
-    "NEXT_PUBLIC_SANITY_DATASET",
-    "SANITY_REVALIDATE_SECRET",
-    "SANITY_API_TOKEN",
-  ]) {
-    delete process.env[name];
-  }
+  for (const name of REQUIRED) delete process.env[name];
+  // Every test here logs, or asserts that nothing was logged.
+  logged = jest.spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterAll(() => {
@@ -28,20 +30,11 @@ afterAll(() => {
 describe("register", () => {
   it("reports every missing variable at start-up in production", () => {
     process.env.DEPLOY_ENV = "production";
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     register();
     expect(logged).toHaveBeenCalledTimes(1);
     const line = JSON.parse(logged.mock.calls[0]![0] as string);
     expect(line.event).toBe("config-invalid");
-    expect(line.problems.map((p: { variable: string }) => p.variable)).toEqual([
-      "RESEND_API_KEY",
-      "LEAD_EMAIL",
-      "LEAD_FROM_EMAIL",
-      "NEXT_PUBLIC_SANITY_PROJECT_ID",
-      "NEXT_PUBLIC_SANITY_DATASET",
-      "SANITY_REVALIDATE_SECRET",
-      "SANITY_API_TOKEN",
-    ]);
+    expect(line.problems.map((p: { variable: string }) => p.variable)).toEqual(REQUIRED);
   });
 
   it("says nothing when production is fully configured", () => {
@@ -55,7 +48,6 @@ describe("register", () => {
       SANITY_REVALIDATE_SECRET: "x".repeat(32),
       SANITY_API_TOKEN: "sk" + "a".repeat(40),
     });
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     register();
     expect(logged).not.toHaveBeenCalled();
   });
@@ -64,7 +56,6 @@ describe("register", () => {
     "stays quiet outside production (DEPLOY_ENV=%s), where the keys may be absent",
     (value) => {
       if (value) process.env.DEPLOY_ENV = value;
-      const logged = jest.spyOn(console, "error").mockImplementation(() => {});
       register();
       expect(logged).not.toHaveBeenCalled();
     },
@@ -72,14 +63,12 @@ describe("register", () => {
 
   it("never throws, so a misconfiguration cannot take down every route", () => {
     process.env.DEPLOY_ENV = "production";
-    jest.spyOn(console, "error").mockImplementation(() => {});
     expect(() => register()).not.toThrow();
   });
 
   it("never logs a value it found wanting", () => {
     process.env.DEPLOY_ENV = "production";
     process.env.RESEND_API_KEY = "sk_live_TOPSECRET999";
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     register();
     expect(logged.mock.calls[0]![0]).not.toContain("TOPSECRET");
   });
@@ -97,7 +86,6 @@ describe("onRequestError", () => {
   };
 
   it("logs one structured line with the route, name and digest", () => {
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     const error = Object.assign(new TypeError("lead@example.com broke it"), { digest: "123abc" });
     onRequestError(error, request, context);
     expect(JSON.parse(logged.mock.calls[0]![0] as string)).toEqual({
@@ -112,13 +100,11 @@ describe("onRequestError", () => {
   });
 
   it("never logs the message or the query string, either of which can carry a lead's details", () => {
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     onRequestError(new Error("lead@example.com broke it"), request, context);
     expect(logged.mock.calls[0]![0]).not.toContain("lead@example.com");
   });
 
   it("keeps a path that has no query string as it is", () => {
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     onRequestError(new Error("x"), { ...request, path: "/pricing", method: "GET" }, context);
     const line = JSON.parse(logged.mock.calls[0]![0] as string);
     expect(line.path).toBe("/pricing");
@@ -126,7 +112,6 @@ describe("onRequestError", () => {
   });
 
   it("copes with a thrown non-Error and no digest", () => {
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     onRequestError("plain string", request, context);
     const line = JSON.parse(logged.mock.calls[0]![0] as string);
     expect(line.name).toBe("string");
@@ -134,7 +119,6 @@ describe("onRequestError", () => {
   });
 
   it("reads a digest from a non-Error object too", () => {
-    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     onRequestError({ digest: 42 }, request, context);
     expect(JSON.parse(logged.mock.calls[0]![0] as string).digest).toBe("42");
   });

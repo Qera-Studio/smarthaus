@@ -2,15 +2,10 @@
  * @jest-environment node
  */
 
-/**
- * The docs cannot drift from the repo or from qera-system unnoticed.
- *
- * Found when this was written (2026-09-27): three scripts documented that did
- * not exist, an import table whose examples were not files, AGENTS.md citing
- * an Engineering System "Part A/C/E" that has no parts, images at Performance
- * §3 (fonts) and spacing at Design §7 (motion). Each check below is one of
- * those classes.
- */
+// The docs cannot drift from the repo or from qera-system unnoticed. Each check is a class of
+// drift found on 2026-09-27: documented scripts that did not exist, an import table whose
+// examples were not files, an Engineering System "Part A/C/E" that has no parts, and
+// sections cited by the wrong number.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -1,11 +1,15 @@
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 import { clock, formatHours, isOpen, reopens, WEEKDAYS } from "../hours";
 
-/**
- * The opening hours as the footer shows them. One field in Sanity feeds both
- * this line and the business's structured data, so the formatting is the only
- * thing that can make them disagree.
- */
+// One Sanity field feeds the footer's line and the structured data; only formatting can split them.
+const hours = (days: (typeof WEEKDAYS)[number][]) => ({ days, opens: "09:00", closes: "18:00" });
+// 2026-12-14 is a Monday, 2026-12-19 a Saturday, 2026-12-20 a Sunday.
+const seeded = {
+  days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const,
+  opens: "09:00",
+  closes: "18:00",
+};
+
 describe("clock", () => {
   it.each([
     ["09:00", "9am"],
@@ -21,8 +25,6 @@ describe("clock", () => {
 });
 
 describe("formatHours", () => {
-  const hours = (days: (typeof WEEKDAYS)[number][]) => ({ days, opens: "09:00", closes: "18:00" });
-
   it("shows the seeded hours as Shivanshu gave them", () => {
     expect(
       formatHours(hours(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"])),
@@ -55,12 +57,6 @@ describe("formatHours", () => {
 });
 
 describe("hours in Arabic", () => {
-  const hours = (days: (typeof WEEKDAYS)[number][], opens = "09:00", closes = "18:00") => ({
-    days,
-    opens,
-    closes,
-  });
-
   it.each([
     ["09:00", "9 صباحًا"],
     ["18:00", "6 مساءً"],
@@ -107,18 +103,8 @@ describe("hours in Arabic", () => {
   });
 });
 
-/**
- * The chat box's switch. Dubai is UTC+4 all year, so each instant below is
- * written in UTC and named by its Dubai time. The seeded hours: Monday to
- * Saturday, 9am to 6pm.
- */
+// The chat box's switch. Dubai is UTC+4 all year: each instant is in UTC, named by its Dubai time.
 describe("isOpen", () => {
-  const seeded = {
-    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const,
-    opens: "09:00",
-    closes: "18:00",
-  };
-  // 2026-12-14 is a Monday, 2026-12-19 a Saturday, 2026-12-20 a Sunday.
   it.each([
     ["Monday 9:00, the minute it opens", "2026-12-14T05:00:00Z", true],
     ["Monday 8:59, a minute before", "2026-12-14T04:59:00Z", false],
@@ -162,12 +148,6 @@ describe("isOpen", () => {
 });
 
 describe("reopens", () => {
-  const seeded = {
-    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const,
-    opens: "09:00",
-    closes: "18:00",
-  };
-  // 2026-12-14 is a Monday, 2026-12-19 a Saturday, 2026-12-20 a Sunday.
   it.each([
     ["Monday 7:00, before opening: later today", "2026-12-14T03:00:00Z", 0, "Monday"],
     ["Monday 8:59, a minute before: still today", "2026-12-14T04:59:00Z", 0, "Monday"],
@@ -201,12 +181,8 @@ describe("reopens", () => {
   });
 });
 
-/**
- * The hours the site settings hold, walked one minute at a time through a
- * Dubai week from Monday midnight (Sunday 20:00 UTC). Each minute is named by
- * counting from that start, not by a formatter, so the names cannot share a
- * mistake with the code.
- */
+// Each minute is named by counting from Monday midnight (Sunday 20:00 UTC), not by a formatter,
+// so the names cannot share a mistake with the code.
 describe("the seeded hours, minute by minute through a Dubai week", () => {
   const { hours } = SITE_SETTINGS.contact;
   const MONDAY = Date.parse("2026-12-13T20:00:00Z");
@@ -252,12 +228,9 @@ describe("the seeded hours, minute by minute through a Dubai week", () => {
 });
 
 /**
- * A runner whose own zone is not Dubai's. Jest cannot move the process's zone
- * once it runs, and the machine these tests are written on is in Dubai, where
- * reading the machine's clock gives the right answer by luck. So the two
- * places a clock falls back to the machine's zone, Intl's default and a Date's
- * local getters, are moved to Honolulu (UTC-10, no summer time), and the
- * module is loaded again under them. There Dubai's Monday 9:00 is Sunday 19:00.
+ * On a machine in Dubai, reading the machine's clock is right by luck, and Jest cannot move the
+ * process's zone. So Intl's default zone and a Date's local getters are moved to Honolulu (UTC-10,
+ * no summer time) and the module is loaded again under them.
  */
 describe("hours on a runner in Honolulu", () => {
   const { hours } = SITE_SETTINGS.contact;

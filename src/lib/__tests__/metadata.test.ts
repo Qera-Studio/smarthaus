@@ -125,10 +125,8 @@ describe("pageMetadata", () => {
   });
 });
 
-// Routes that are not pages a visitor browses: a dev preview and the e2e
-// error fixture. Both are noindex or 404 in production on their own terms.
-// The Studio, outside [lang], is the editors' app, not a page: next-sanity's
-// own noindex metadata, checked in src/app/studio/__tests__/page.test.tsx.
+// A dev preview and the e2e error fixture, noindex or 404 in production on their own terms. The
+// Studio is outside [lang]: src/app/studio/__tests__/page.test.tsx checks its noindex.
 const NOT_BROWSED = new Set(["/loader-preview", "/e2e-error"]);
 
 describe("every page's metadata", () => {
@@ -144,18 +142,15 @@ describe("every page's metadata", () => {
     "%s names itself as canonical and og:url, in both languages, with a robots line",
     async (route, file, slug) => {
       for (const locale of LOCALES) {
-        // A page whose content is in Sanity builds its metadata from it
-        // (generateMetadata); the seed stands in for the dataset here.
+        // The seed stands in for the dataset a page's generateMetadata reads.
         const metadata = await metadataOf(file, locale, slug);
         const own = localePath(route, locale);
         expect(metadata.alternates).toEqual({
           canonical: own,
           languages: { en: route, ar: localePath(route, "ar"), "x-default": route },
         });
-        // Every page shares the site's two cards, except an article (since
-        // 2026-11-14), a solution page (since its menu picture stopped being
-        // stock, 2026-12-13) and About and Contact (since theirs did,
-        // 2026-12-19), each shared with its own picture.
+        // Shared with its own picture: an article (2026-11-14), a solution page (2026-12-13), About
+        // and Contact (2026-12-19), each once its picture stopped being stock.
         const images = /^\/(blog|solutions)\/|^\/(about|contact)$/.test(route)
           ? [expect.objectContaining({ width: 1200, height: 630 })]
           : OG_IMAGES;
@@ -222,8 +217,7 @@ describe("a page's own share card", () => {
   it("comes from its picture once that picture is ours, and never from a stock one", () => {
     const ours = { src: "https://cdn.sanity.io/images/p/d/wall-panel.jpg", alt: "A wall panel" };
     expect(shareImage(ours)).toEqual({ image: ours });
-    // Ticked "Temporary stock image" in the Studio, or no picture at all: the
-    // page keeps the site's own cards.
+    // Ticked "Temporary stock image", or no picture: the site's own cards.
     expect(shareImage({ ...ours, stock: true })).toEqual({});
     expect(shareImage(undefined)).toEqual({});
   });

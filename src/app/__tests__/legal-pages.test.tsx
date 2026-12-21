@@ -67,10 +67,8 @@ function valuesFor(label: string): string[] {
     .map((header) => header.closest("tr")!.textContent!.replace(header.textContent!, "").trim());
 }
 
-/**
- * Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA
- * number". The register number beside it is its own, never the licence's (177).
- */
+// Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA number".
+// The register number beside it is its own, never the licence's (177).
 function expectCompanyNumbers() {
   expect(valuesFor("Trade licence number")).toEqual(["897839"]);
   expect(valuesFor("Commercial Register Number")).toEqual(["1505109"]);
@@ -275,9 +273,8 @@ describe("/privacy", () => {
     expect(document.body).toHaveTextContent("respond within 30 days of receiving it");
   });
 
-  // Cloudflare keeps two logs: Workers Logs for 7 days at most, and the zone's
-  // Security Analytics and Security Events samples for up to 31 (its docs, read
-  // 2026-12-19). One figure for both would be wrong (1.2.1, checklist 69).
+  // Cloudflare keeps Workers Logs 7 days at most and its security samples up to 31
+  // (its docs, read 2026-12-19): one figure for both would be wrong (checklist 69).
   it("gives each of the host's two logs its own period", () => {
     expect(valuesFor("Server logs")[0]).toContain(
       "7 days for the log of page requests; up to 31 days for the sample of requests our hosting provider keeps for security",
@@ -297,9 +294,8 @@ describe("/privacy", () => {
     expect(text).not.toMatch(/adequate level of protection|contractual safeguards|routes the law/);
   });
 
-  // The chat ships switched off, so a plain "in use" would say too much, and
-  // moving the three to "planned" would fail the gate the day it goes on
-  // (Shivanshu, 2026-12-19, checklist 96).
+  // The chat ships switched off: "in use" says too much, and "planned" would fail the
+  // gate the day it goes on (Shivanshu, 2026-12-19, checklist 96).
   it.each(["Meta (WhatsApp Business Platform)", "Upstash", "Anthropic (Claude)"])(
     "says %s is used only while the chat box is switched on",
     (name) => {

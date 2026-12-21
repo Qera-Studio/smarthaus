@@ -2,14 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { HardwareRows, IN_VIEW, NEAR_MARGIN } from "../HardwareRows";
 
-/**
- * What the island adds to the native rows: the turns and their pause, the way
- * the pictures slide, the open one staying open, the pressed one staying where
- * it is on the screen, and the shut ones' pictures loading as the section
- * nears. One row shutting another is the browser's, by `name`, which jsdom
- * does not run: each row here is shut by hand where a test needs it, and
- * e2e/hardware.spec.ts watches real browsers do it.
- */
+// One row shutting another is the browser's, by `name`, which jsdom does not run: rows are shut
+// by hand here, and e2e/hardware.spec.ts watches real browsers do it.
 
 class FakeIntersection {
   static all: FakeIntersection[] = [];
@@ -62,25 +56,22 @@ afterEach(() => {
   window.matchMedia = original.mm;
 });
 
+const row = (id: string, name: string, words: string, alt: string, open = false) => (
+  <details data-testid={id} open={open}>
+    <summary>
+      <h3>{name}</h3>
+    </summary>
+    <p>{words}</p>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img alt={alt} loading="lazy" />
+  </details>
+);
+
 function setup() {
   const view = render(
     <HardwareRows>
-      <details data-testid="one" open>
-        <summary>
-          <h3>One</h3>
-        </summary>
-        <p>First words</p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="First" loading="lazy" />
-      </details>
-      <details data-testid="two">
-        <summary>
-          <h3>Two</h3>
-        </summary>
-        <p>Second words</p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="Second" loading="lazy" />
-      </details>
+      {row("one", "One", "First words", "First", true)}
+      {row("two", "Two", "Second words", "Second")}
       <p>Not a row</p>
     </HardwareRows>,
   );
@@ -93,6 +84,15 @@ function setup() {
 }
 
 const pause = () => screen.getByRole("button");
+
+/** A turn of the line: its pseudo-element's animation going round again. */
+const turn = (target: Element, pseudoElement = "::before") => {
+  const event = new Event("animationiteration", { bubbles: true });
+  Object.assign(event, { pseudoElement });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+};
 
 /** Puts a row's name at each of these heights in turn, a browser's layout. */
 function place(row: HTMLDetailsElement, ...tops: number[]) {
@@ -226,13 +226,6 @@ describe("HardwareRows", () => {
   });
   describe("the turns", () => {
     const seen = () => FakeIntersection.all[1]!;
-    const turn = (target: Element, pseudoElement = "::before") => {
-      const event = new Event("animationiteration", { bubbles: true });
-      Object.assign(event, { pseudoElement });
-      act(() => {
-        target.dispatchEvent(event);
-      });
-    };
 
     it("wait, with their pause button, until the rows are on screen", () => {
       const { list } = setup();
@@ -413,12 +406,7 @@ describe("HardwareRows", () => {
 
     it("is said by a turn as well", () => {
       const { list, one } = setup();
-      const event = Object.assign(new Event("animationiteration", { bubbles: true }), {
-        pseudoElement: "::before",
-      });
-      act(() => {
-        one.querySelector("summary")!.dispatchEvent(event);
-      });
+      turn(one.querySelector("summary")!);
       expect(list).toHaveAttribute("data-from", "below");
     });
   });

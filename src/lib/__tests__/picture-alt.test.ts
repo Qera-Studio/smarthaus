@@ -8,13 +8,7 @@ import { BENTO_DRAWINGS } from "../../components/Bento/Bento";
 import DRAWINGS from "../../components/ProcessCards/drawings.json";
 import { PROCESS_DRAWINGS } from "../../components/ProcessCards/ProcessCards";
 
-/**
- * The alt text of the pictures kept in code: the About page's icons, which
- * the Studio picks by file name, and the process and six cards' drawings. No
- * picture on the site is decoration (Shivanshu, 2026-12-03). What fails
- * quietly: a file added to a list with no words, words that say nothing, a
- * description that repeats another's, and copy that breaks the house rules.
- */
+// The alt text of pictures kept in code. No picture on the site is decoration (Shivanshu, 2026-12-03).
 
 const PUBLIC = join(process.cwd(), "public");
 const GROUPS = [

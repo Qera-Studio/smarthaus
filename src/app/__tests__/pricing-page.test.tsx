@@ -26,11 +26,8 @@ describe("the pricing page", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(2);
   });
 
-  /**
-   * Shown from 2026-11-19 (Shivanshu); until then the site disclosed none
-   * (2026-11-04). Starting prices, so each says so before its figure. Only
-   * here since 2026-12-19: the homepage's cards show none (checklist 147).
-   */
+  // Shown from 2026-11-19 (Shivanshu) as starting prices, so each says so before its
+  // figure; only here since 2026-12-19, the homepage's cards show none (checklist 147).
   it("prints each package's starting price on its card, as the deck does", async () => {
     await renderServer(<PricingPage />);
     const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
@@ -92,8 +89,7 @@ describe("the pricing page", () => {
     const details = faqs().querySelectorAll("details");
     expect(details).toHaveLength(PRICING_FAQS.length);
     for (const item of details) expect(item).toHaveAttribute("name", "pricing-faq");
-    // Closed by default: a native accordion, no client component. (The
-    // comparison's own sections above are open; they are not these.)
+    // Closed by default: a native accordion. The comparison's open sections are not these.
     expect(faqs().querySelectorAll("details[open]")).toHaveLength(0);
   });
 

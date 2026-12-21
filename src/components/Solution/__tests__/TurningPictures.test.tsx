@@ -4,11 +4,7 @@ import { renderToString } from "react-dom/server";
 import { stubBrowser, type FakeBrowser } from "../../../__tests__/helpers/browser";
 import { SLIDE, TURN_MS, TurningPictures } from "../TurningPictures";
 
-/**
- * The features' two pictures taking turns (Shivanshu, 2026-12-21): when a turn
- * comes, which picture it brings, and everything that must hold it back. jsdom
- * draws nothing, so the slide itself is measured in e2e/turning-pictures.spec.ts.
- */
+// Shivanshu, 2026-12-21. jsdom draws nothing: the slide is measured in e2e/turning-pictures.spec.ts.
 
 let path = "/en/solutions/cameras";
 jest.mock("next/navigation", () => ({ usePathname: () => path }));

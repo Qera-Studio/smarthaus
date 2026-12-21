@@ -93,10 +93,9 @@ describe("not-found", () => {
 });
 
 describe("what lets the 404 render at all", () => {
-  // A notFound() thrown under [lang] while a page is rendered on request
-  // escapes server rendering in Next 16: an empty error shell, blank without
-  // JavaScript (2026-12-04). So an address no page answers must match no
-  // route, and reach global-not-found.tsx, which Next serves before any layout.
+  // A notFound() thrown under [lang] on request escapes server rendering in Next 16, leaving
+  // a shell blank without JavaScript (2026-12-04). So an address no page answers must match
+  // no route, and reach global-not-found.tsx, which Next serves before any layout.
   const APP = join(__dirname, "..");
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
@@ -106,9 +105,8 @@ describe("what lets the 404 render at all", () => {
     });
 
   it("is no segment on an article's path refusing params it was not built with", () => {
-    // An article published after a deploy is rendered on request, and Next
-    // applies dynamicParams = false to every segment below the one that sets
-    // it, so neither the layout above articles nor their own route may.
+    // An article published after a deploy renders on request, and dynamicParams = false
+    // applies to every segment below, so neither the layout above articles nor their route may.
     const read = [join(APP, "[lang]", "layout.tsx"), ...files(join(APP, "[lang]", "blog"))];
     expect(read).toContain(join(APP, "[lang]", "blog", "[slug]", "page.tsx"));
     for (const file of read) {
@@ -152,8 +150,7 @@ describe("the 404 for an address no page answers", () => {
   });
 
   it("has one h1, the real text under the decorative canvas", () => {
-    // Plain DOM reads: a parsed document has no window, so jest-dom's
-    // matchers do not take its elements.
+    // Plain DOM reads: jest-dom's matchers do not take a parsed document's elements.
     const headings = Array.from(doc().querySelectorAll("h1"));
     expect(headings.map((h) => h.textContent)).toEqual(["404"]);
   });

@@ -7,12 +7,8 @@ import {
 } from "../consent";
 import { CONSENT_BOOT_SCRIPT } from "../consent-boot";
 
-/**
- * The boot script restates readConsentState() and hasOptOutSignal() in ES5,
- * because it runs before any bundle. This runs the real script string against
- * every case those two handle and requires the same answer, so a change to
- * one without the other fails here.
- */
+// The boot script restates readConsentState() and hasOptOutSignal() in ES5; this runs the real
+// string over every case they handle, so a change to one side alone fails here.
 
 const NOW = Date.parse("2026-09-27T12:00:00Z");
 const DAY = 86_400_000;

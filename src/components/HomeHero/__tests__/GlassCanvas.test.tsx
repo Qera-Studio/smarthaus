@@ -2,14 +2,8 @@ import { act, render } from "@testing-library/react";
 
 import { GLOW_FADE_MS, GlassCanvas } from "../GlassCanvas";
 
-/**
- * The hero's glass island: the third canvas exception (docs/project-guide.md). What it is
- * conditional on is what is tested: no loop (one frame, then frames only while
- * a mouse moves or the glow fades), no glow under reduced motion or on a touch
- * screen, nothing at all under Save-Data or without WebGL, and everything
- * undone when the hero goes. glass.ts is a stand-in here; glass.test.ts tests
- * the real one against a recording WebGL context.
- */
+// The third canvas exception (docs/project-guide.md): what it is conditional on is what is
+// tested. glass.ts is a stand-in; glass.test.ts tests it against a recording WebGL context.
 
 const draw = jest.fn();
 const dispose = jest.fn();
@@ -97,14 +91,11 @@ beforeEach(() => {
     },
   });
   jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => context as never);
-  Object.defineProperty(HTMLCanvasElement.prototype, "clientWidth", {
-    configurable: true,
-    get: () => 1440,
-  });
-  Object.defineProperty(HTMLCanvasElement.prototype, "clientHeight", {
-    configurable: true,
-    get: () => 900,
-  });
+  for (const [side, size] of Object.entries({ clientWidth: 1440, clientHeight: 900 }))
+    Object.defineProperty(HTMLCanvasElement.prototype, side, {
+      configurable: true,
+      get: () => size,
+    });
   jest.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue({
     left: 0,
     top: 100,
@@ -122,17 +113,11 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const glass = <GlassCanvas src="/hero/glass/ground.webp" />;
+
 /** The canvas inside a hero section, as HomeHero renders it, once loaded. */
 async function mount(inHero = true) {
-  const view = render(
-    inHero ? (
-      <section data-hero="">
-        <GlassCanvas src="/hero/glass/ground.webp" />
-      </section>
-    ) : (
-      <GlassCanvas src="/hero/glass/ground.webp" />
-    ),
-  );
+  const view = render(inHero ? <section data-hero="">{glass}</section> : glass);
   // The dynamic import and the picture's decode.
   await act(async () => {
     await Promise.resolve();
@@ -453,11 +438,7 @@ describe("GlassCanvas", () => {
     it("builds nothing if it goes before the picture has loaded", async () => {
       let finish: () => void = () => {};
       decode = () => new Promise<void>((resolve) => (finish = resolve));
-      const view = render(
-        <section data-hero="">
-          <GlassCanvas src="/hero/glass/ground.webp" />
-        </section>,
-      );
+      const view = render(<section data-hero="">{glass}</section>);
       view.unmount();
       await act(async () => {
         finish();

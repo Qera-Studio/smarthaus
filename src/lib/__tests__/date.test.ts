@@ -1,11 +1,8 @@
 import { formatDate } from "../date";
 import { formatDate as legalFormatDate } from "../../components/LegalPage/LegalDocumentPage";
 
-/**
- * One way to print a date, shared by the legal pages and the blog. It reads an
- * ISO date as a calendar day, not an instant: a date published in Dubai must
- * not print as the day before for a visitor west of it.
- */
+// An ISO date is a calendar day, not an instant: a date published in Dubai must
+// not print as the day before for a visitor west of it.
 describe("formatDate", () => {
   it.each([
     ["2026-11-12", "12 November 2026"],

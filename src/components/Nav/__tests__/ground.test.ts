@@ -1,11 +1,7 @@
 import { darkBoxes, groundPath, LIGHT_HOLD_MS, trackGround, watchGround } from "../ground";
 
-/**
- * Where the page is dark, for the bar that passes over it (checklist 71).
- * jsdom lays nothing out, so each box is given the numbers a browser would:
- * its place on the page through offsetTop, and on the screen through its rect.
- * e2e/nav-dark-ground.spec.ts reads the painted bar over the real pages.
- */
+// Checklist 71. jsdom lays nothing out, so each box is given a browser's numbers: offsetTop on
+// the page, its rect on the screen. e2e/nav-dark-ground.spec.ts reads the real pages.
 
 type Place = { left?: number; right?: number; top?: number; height?: number; border?: number };
 
@@ -273,13 +269,9 @@ describe("groundPath", () => {
 
 // --- The observers ------------------------------------------------------------
 
-class FakeResize {
-  static all: FakeResize[] = [];
+class FakeObserver {
   targets: Element[] = [];
   disconnected = false;
-  constructor(public fire: () => void) {
-    FakeResize.all.push(this);
-  }
   observe(target: Element) {
     this.targets.push(target);
   }
@@ -288,21 +280,22 @@ class FakeResize {
   }
 }
 
-class FakeIntersection {
+class FakeResize extends FakeObserver {
+  static all: FakeResize[] = [];
+  constructor(public fire: () => void) {
+    super();
+    FakeResize.all.push(this);
+  }
+}
+
+class FakeIntersection extends FakeObserver {
   static all: FakeIntersection[] = [];
-  targets: Element[] = [];
-  disconnected = false;
   constructor(
     public callback: (entries: { target: Element; isIntersecting: boolean }[]) => void,
     public options: IntersectionObserverInit,
   ) {
+    super();
     FakeIntersection.all.push(this);
-  }
-  observe(target: Element) {
-    this.targets.push(target);
-  }
-  disconnect() {
-    this.disconnected = true;
   }
 }
 
@@ -389,6 +382,14 @@ describe("watchGround", () => {
   const observer = () => FakeIntersection.all.at(-1)!;
   const look = () => FakeResize.all[0]!.fire();
   const hold = (ms = LIGHT_HOLD_MS) => jest.advanceTimersByTime(ms);
+  const tell = (target: Element, isIntersecting: boolean) =>
+    observer().callback([{ target, isIntersecting }]);
+  /** The open menu's panel, laid out at `place`, inside the bar. */
+  const addPanel = (place: Place) => {
+    const panel = lay(document.createElement("div"), place);
+    panel.dataset.menuPanel = "";
+    header.append(panel);
+  };
 
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
@@ -401,9 +402,7 @@ describe("watchGround", () => {
   });
 
   it("takes in the open panel under it, at the panel's width", () => {
-    const panel = lay(document.createElement("div"), { left: 150, right: 850 });
-    panel.dataset.menuPanel = "";
-    header.append(panel);
+    addPanel({ left: 150, right: 850 });
     header.dataset.menu = "hover";
     header.style.setProperty("--nav-menu-block", "300.5px");
     watch(header, jest.fn());
@@ -413,9 +412,7 @@ describe("watchGround", () => {
   });
 
   it("does not while the panel is shut, or before its height is known", () => {
-    const panel = lay(document.createElement("div"), { left: 150, right: 850 });
-    panel.dataset.menuPanel = "";
-    header.append(panel);
+    addPanel({ left: 150, right: 850 });
     header.style.setProperty("--nav-menu-block", "300px");
     watch(header, jest.fn());
     look();
@@ -427,9 +424,7 @@ describe("watchGround", () => {
   });
 
   it("below lg, where the panel has no box, reads the bar alone, which grows itself", () => {
-    const panel = lay(document.createElement("div"), { left: 0, right: 0, height: 0 });
-    panel.dataset.menuPanel = "";
-    header.append(panel);
+    addPanel({ left: 0, right: 0, height: 0 });
     header.dataset.menu = "hover";
     header.style.setProperty("--nav-menu-block", "300px");
     watch(header, jest.fn());
@@ -446,8 +441,6 @@ describe("watchGround", () => {
     watch(header, said);
     look();
     expect(observer().targets).toEqual([one, two]);
-    const tell = (target: Element, isIntersecting: boolean) =>
-      observer().callback([{ target, isIntersecting }]);
     tell(one, true);
     expect(said).toHaveBeenLastCalledWith("dark");
     tell(two, true);
@@ -467,17 +460,15 @@ describe("watchGround", () => {
     const said = jest.fn();
     watch(header, said);
     look();
-    const tell = (isIntersecting: boolean) =>
-      observer().callback([{ target: box, isIntersecting }]);
-    tell(true);
+    tell(box, true);
     for (let pass = 0; pass < 5; pass += 1) {
-      tell(false);
+      tell(box, false);
       hold(LIGHT_HOLD_MS - 1);
-      tell(true);
+      tell(box, true);
     }
     hold(LIGHT_HOLD_MS * 2);
     expect(said).not.toHaveBeenCalledWith("light");
-    tell(false);
+    tell(box, false);
     hold(LIGHT_HOLD_MS - 1);
     expect(said).not.toHaveBeenCalledWith("light");
     hold(1);
@@ -489,7 +480,7 @@ describe("watchGround", () => {
     const said = jest.fn();
     const stop = watch(header, said);
     look();
-    observer().callback([{ target: box, isIntersecting: false }]);
+    tell(box, false);
     stop();
     hold(LIGHT_HOLD_MS * 2);
     expect(said).not.toHaveBeenCalled();
@@ -516,13 +507,13 @@ describe("watchGround", () => {
     watch(header, said);
     look();
     const first = observer();
-    first.callback([{ target: one, isIntersecting: true }]);
+    tell(one, true);
     one.remove();
     const two = add("<div data-solution-picture></div>");
     look();
     expect(first.disconnected).toBe(true);
     expect(observer().targets).toEqual([two]);
-    observer().callback([{ target: two, isIntersecting: false }]);
+    tell(two, false);
     hold();
     // The box that was under it before the look is gone with it.
     expect(said).toHaveBeenLastCalledWith("light");

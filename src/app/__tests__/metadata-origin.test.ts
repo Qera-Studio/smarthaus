@@ -2,15 +2,8 @@
  * @jest-environment node
  */
 
-/**
- * og:image must resolve to a host that actually serves it. The origin is
- * NEXT_PUBLIC_SITE_URL when a build sets one, else smarthaus.ae. Until 2.1.0
- * it also followed Vercel's deployment variables, so previews and the
- * vercel.app address pointed at themselves; the site now runs on Cloudflare,
- * with no previews at hosts of their own, and those variables mean nothing.
- *
- * These assert the resolution order rather than the markup.
- */
+// og:image must resolve to a host that serves it: NEXT_PUBLIC_SITE_URL when a build sets one,
+// else smarthaus.ae. Vercel's deployment variables mean nothing since the move to Cloudflare.
 
 const ORIGINAL = process.env;
 

@@ -155,10 +155,8 @@ describe("FAQ content", () => {
   });
 
   it("uses no em dashes in questions, answers or pending notes", () => {
-    // The site-wide copy rule, asserted here as well as in e2e/faq.spec.ts so
-    // it fails in the unit run rather than only after a build. The content is
-    // the likeliest place for one to arrive, because it is pasted in from
-    // elsewhere.
+    // Also in e2e/faq.spec.ts, so it fails in the unit run, not after a build:
+    // pasted-in content is where one most likely arrives.
     for (const entry of allEntries) {
       const copy = [entry.question, ...entry.answer, entry.pending ?? ""].join(" ");
       expect(copy).not.toContain("—");

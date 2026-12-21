@@ -1,7 +1,5 @@
-// The footer's "Ask your AI" block (2.1.0): the assistants and how each takes
-// a typed question, and the block as the footer renders it in both languages.
-// Where it sits is e2e/footer.spec.ts; the press it reports is
-// ConsentShell.leads.test.tsx.
+// The footer's "Ask your AI" block (2.1.0). Where it sits is e2e/footer.spec.ts; the press it
+// reports is ConsentShell.leads.test.tsx.
 import { screen, within } from "@testing-library/react";
 import { lang } from "next/root-params";
 import { Footer } from "../Footer";

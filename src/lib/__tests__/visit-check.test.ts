@@ -11,12 +11,7 @@ import {
   type VisitValues,
 } from "../visit-fields";
 
-/**
- * The browser's look over a step. The server's schema is the one that counts,
- * so what matters here is that the two agree: the same slip, in the same
- * words, and nothing refused in the browser that the server would have taken.
- */
-
+// The server's schema counts; the browser's check must agree with it, slip for slip and word for word.
 // A Wednesday, noon in Dubai: the next day can be asked for, the Sunday not.
 const NOW = new Date("2026-12-09T08:00:00Z");
 beforeAll(() => {

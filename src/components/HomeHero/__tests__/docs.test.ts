@@ -4,12 +4,8 @@ import { join } from "node:path";
 import { LUMINANCE_CAP } from "../glass-shader";
 import { GLOW_FADE_MS } from "../GlassCanvas";
 
-/**
- * The hero's glass is the third canvas exception, and docs/project-guide.md is where its
- * conditions live. This pins the record to the code: the entry exists, names
- * the files, lists every gate the island keeps and the cap the shader sets,
- * and the door on a fourth stays shut.
- */
+// The hero's glass is the third canvas exception, its conditions in docs/project-guide.md.
+// This pins that record to the code, and keeps the door on a fourth shut.
 
 const root = process.cwd();
 const claude = readFileSync(join(root, "docs/project-guide.md"), "utf8");

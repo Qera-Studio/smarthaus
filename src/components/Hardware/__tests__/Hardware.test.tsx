@@ -7,15 +7,8 @@ import { Hardware } from "../Hardware";
 
 const ITEMS = HOME_PAGE.hardware.items;
 
-/**
- * The section as the server sends it: the heading and its line, and a native
- * `<details>` for each of the eight systems, the first one open. jsdom hides
- * nothing in a shut row and lays nothing out, so what shows, where the picture
- * stands and one row shutting another are e2e/hardware.spec.ts's.
- */
-
-// The island watches for the section to come near and asks after reduced
-// motion, neither of which jsdom can say.
+// jsdom hides nothing in a shut row and lays nothing out: what shows, where the picture stands
+// and one row shutting another are e2e/hardware.spec.ts's.
 beforeAll(() => {
   window.IntersectionObserver = jest.fn(() => ({
     observe: jest.fn(),
@@ -39,9 +32,8 @@ describe("Hardware section", () => {
   });
 
   it("says what is installed and who looks after it, in plain words", async () => {
-    // Rewritten 2026-10-02 to read more naturally. The old lead opened on
-    // "five apps, four installers", a figure nobody had sourced, and the
-    // Figma frame the rows come from still carries it.
+    // Rewritten 2026-10-02: the old lead's "five apps, four installers" was a figure nobody had
+    // sourced, and the Figma frame the rows come from still carries it.
     await renderServer(<Hardware />);
     expect(
       screen.getByText(

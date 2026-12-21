@@ -5,12 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { format } from "node:util";
 import { isArabic, translatorFromEnv, type Translator } from "../translate";
 
-/**
- * The chat's translator: one Claude call that reads a visitor's message for
- * Arabic in any script, and one that puts a staff reply into Arabic. Claude
- * itself is mocked: what is pinned here is what we send and how we read the
- * answer, never the model's judgement (that is the live check's job).
- */
+// Claude is mocked: this pins what we send and how we read the answer, never the model's judgement.
 
 const mockCreate = jest.fn();
 jest.mock("@anthropic-ai/sdk", () => ({
@@ -165,9 +160,14 @@ describe("read", () => {
     expect(sent().system).toMatch(/a phone number, an email address, a link/);
   });
 
-  it("fails on a reply language outside the three", async () => {
-    answer('{"english":"","replyIn":"french"}');
-    await expect(translator.read("Bonjour")).resolves.toBeNull();
+  it.each([
+    ["fails on a reply language outside the three", '{"english":"","replyIn":"french"}', "Bonjour"],
+    ["fails on an answer that is not JSON", "Hello", "مرحبا"],
+    ["fails on JSON of the wrong shape", '{"english":3,"replyIn":"yes"}', "مرحبا"],
+    ["fails on an empty answer", "", "مرحبا"],
+  ])("%s", async (_name, text, message) => {
+    answer(text);
+    await expect(translator.read(message)).resolves.toBeNull();
     loggedFailure();
   });
 
@@ -192,24 +192,6 @@ describe("read", () => {
       loggedFailure();
     },
   );
-
-  it("fails on an answer that is not JSON", async () => {
-    answer("Hello");
-    await expect(translator.read("مرحبا")).resolves.toBeNull();
-    loggedFailure();
-  });
-
-  it("fails on JSON of the wrong shape", async () => {
-    answer('{"english":3,"replyIn":"yes"}');
-    await expect(translator.read("مرحبا")).resolves.toBeNull();
-    loggedFailure();
-  });
-
-  it("fails on an empty answer", async () => {
-    answer("");
-    await expect(translator.read("مرحبا")).resolves.toBeNull();
-    loggedFailure();
-  });
 
   it("fails, without throwing, when the call does: down, slow or out of credit", async () => {
     mockCreate.mockRejectedValueOnce(new Error("Request timed out."));
@@ -262,21 +244,13 @@ describe("toArabic", () => {
     await expect(translator.toArabic("Yes, we do.")).resolves.toBe("نعم، نركّب.");
   });
 
-  it("fails on a refusal", async () => {
-    answer("", "refusal");
-    await expect(translator.toArabic("Hello")).resolves.toBeNull();
-    loggedFailure();
-  });
-
-  it("fails on an answer cut short", async () => {
-    answer("نعم، نركّب", "max_tokens");
-    await expect(translator.toArabic("Yes, we install.")).resolves.toBeNull();
-    loggedFailure();
-  });
-
-  it("fails on an empty answer", async () => {
-    answer("   ");
-    await expect(translator.toArabic("Hello")).resolves.toBeNull();
+  it.each([
+    ["fails on a refusal", "", "refusal", "Hello"],
+    ["fails on an answer cut short", "نعم، نركّب", "max_tokens", "Yes, we install."],
+    ["fails on an empty answer", "   ", undefined, "Hello"],
+  ])("%s", async (_name, text, reason, reply) => {
+    answer(text, reason);
+    await expect(translator.toArabic(reply)).resolves.toBeNull();
     loggedFailure();
   });
 

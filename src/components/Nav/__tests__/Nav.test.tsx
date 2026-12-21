@@ -88,8 +88,11 @@ describe("Nav", () => {
   });
 
   describe("the Solutions menu", () => {
-    it("hangs from the Solutions item, and only that one", async () => {
+    beforeEach(async () => {
       await renderServer(<Nav />);
+    });
+
+    it("hangs from the Solutions item, and only that one", async () => {
       const zones = slot("links").querySelectorAll("[data-menu-zone]");
       expect(zones).toHaveLength(1);
       expect(zone().querySelector(":scope > button")).toHaveAccessibleName("Solutions");
@@ -100,7 +103,6 @@ describe("Nav", () => {
     });
 
     it("lists the eight solutions in the panel, after the button, so Tab reaches them next", async () => {
-      await renderServer(<Nav />);
       const panel = zone().querySelector<HTMLElement>("[data-menu-panel]")!;
       expect(panel.previousElementSibling).toBe(zone().querySelector(":scope > button"));
       const labels = within(panel)
@@ -110,7 +112,6 @@ describe("Nav", () => {
     });
 
     it("hands the phone menu its own copy, with the swipe", async () => {
-      await renderServer(<Nav />);
       const phone = slot("solutions");
       expect(within(phone).getAllByRole("link")).toHaveLength(8);
       // The picture is out of the tab order, so only the eight are reachable.
@@ -119,7 +120,6 @@ describe("Nav", () => {
     });
 
     it("sizes each copy's pictures for its own box", async () => {
-      await renderServer(<Nav />);
       const desktop = zone().querySelector("[data-menu-panel] img")!;
       const phone = slot("solutions").querySelector("img")!;
       expect(desktop).toHaveAttribute("sizes", "21rem");
@@ -140,8 +140,7 @@ describe("Nav", () => {
     await renderServer(<Nav />);
     const cta = within(slot("cta")).getByRole("link", { name: "Book a site visit" });
     expect(cta).toHaveAttribute("href", "/visit");
-    // It used to carry data-cursor="none", which hid the pointer over it.
-    // Removed at the client's request: the cursor now shows on every control.
+    // data-cursor="none" hid the pointer over it; removed at the client's request.
     expect(cta).not.toHaveAttribute("data-cursor");
   });
 
@@ -151,12 +150,8 @@ describe("Nav", () => {
   });
 });
 
-/**
- * Where each solution in the menu goes: its own page (2026-11-15), and one
- * without a page is left out rather than sent to the coming-soon /solutions
- * (2026-12-12). The pages are fixed documents, so the list is code's
- * (SOLUTION_SLUGS); the menu's ids are the editors'.
- */
+// Each solution to its own page (2026-11-15); one without a page left out rather than sent to
+// the coming-soon /solutions (2026-12-12).
 describe("solutionLinks", () => {
   const menu = SITE_SETTINGS.solutionsMenu;
   const linked = solutionLinks(menu).items;

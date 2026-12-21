@@ -9,12 +9,8 @@ import manifest from "../manifest";
 import type { Metadata, MetadataRoute } from "next";
 import { generateMetadata, viewport } from "../[lang]/layout";
 
-/**
- * The web app manifest: what a phone shows when the site is added to the home
- * screen, and the colours of its launch screen. Nothing renders it in a test
- * or in e2e, so it drifted: until 2026-10-02 it carried an em dash and a
- * "premium... seamless" pitch the rest of the site had dropped.
- */
+// Nothing else renders the web app manifest, so it drifted: until 2026-10-02 it carried an
+// em dash and a "premium... seamless" pitch the rest of the site had dropped.
 
 // Both read the site settings in Sanity; the seed stands in.
 let m: MetadataRoute.Manifest;

@@ -1,5 +1,3 @@
-// The footer as rendered: the newsletter that must not accept an address, the
-// published contact channels, and the social links' honest names.
 import { cleanup, screen, within } from "@testing-library/react";
 import { Footer } from "../Footer";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
@@ -118,12 +116,12 @@ describe("Footer", () => {
 // Shivanshu, 2026-12-12: the coming-soon pages are out of every menu and the
 // Sitemap link is out of the footer; tagline, newsletter and wordmark stay.
 describe("the footer's links", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     document.body.innerHTML = "";
+    await renderServer(<Footer />);
   });
 
   it("lists the nav's solutions under What we install, each to its own page", async () => {
-    await renderServer(<Footer />);
     const install = screen.getByRole("list", { name: SITE_SETTINGS.footer.installTitle });
     const { items } = SITE_SETTINGS.solutionsMenu;
     expect(within(install).getAllByRole("link")).toHaveLength(items.length);
@@ -136,7 +134,6 @@ describe("the footer's links", () => {
   });
 
   it("sends no one to a coming-soon page or the sitemap's XML", async () => {
-    await renderServer(<Footer />);
     const hrefs = [...document.querySelectorAll("footer a")].map((a) => a.getAttribute("href"));
     for (const dead of ["/solutions", "/designers", "/developers", "/sitemap.xml"]) {
       expect(hrefs).not.toContain(dead);
@@ -144,17 +141,14 @@ describe("the footer's links", () => {
   });
 
   it("keeps the tagline and the newsletter form", async () => {
-    await renderServer(<Footer />);
     expect(screen.getByText(SITE_SETTINGS.footer.tagline)).toBeInTheDocument();
     expect(screen.getByText(SITE_SETTINGS.footer.newsletterTitle)).toBeInTheDocument();
   });
 });
 
 describe("the footer's hover roll", () => {
-  // Per letter, at Shivanshu's request (2026-09-28): the whole-word roll that
-  // briefly replaced it cut elements but read as the word flipping at once.
-  // A roll is a label span followed by its aria-hidden animated copy; a
-  // per-letter copy spells spaces as non-breaking ones.
+  // Per letter, at Shivanshu's request (2026-09-28): a whole-word roll read as the word flipping.
+  // A roll is a label span then its aria-hidden copy, which spells spaces as non-breaking ones.
   const text = (el: Element) => (el.textContent ?? "").replace(/\u00a0/g, " ");
   const rolls = () =>
     Array.from(screen.getByRole("contentinfo").querySelectorAll('span[aria-hidden="true"]')).filter(
@@ -197,23 +191,17 @@ describe("the footer's location marks", () => {
     mockPathname = "/";
   });
 
-  it("marks the page being read in the pages list", async () => {
-    await at("/faq");
-    expect(marked()).toEqual(["/faq"]);
-  });
-
-  it("marks a legal page in the legal list", async () => {
-    await at("/privacy");
-    expect(marked()).toEqual(["/privacy"]);
-  });
-
-  it("marks the solution being read in the install list, its own page", async () => {
-    await at("/solutions/cameras");
-    expect(marked()).toEqual(["/solutions/cameras"]);
-  });
-
-  it("marks nothing on the homepage, which the footer does not list", async () => {
-    await at("/");
-    expect(marked()).toEqual([]);
+  it.each([
+    ["marks the page being read in the pages list", "/faq", ["/faq"]],
+    ["marks a legal page in the legal list", "/privacy", ["/privacy"]],
+    [
+      "marks the solution being read in the install list, its own page",
+      "/solutions/cameras",
+      ["/solutions/cameras"],
+    ],
+    ["marks nothing on the homepage, which the footer does not list", "/", []],
+  ])("%s", async (_name, path, expected) => {
+    await at(path);
+    expect(marked()).toEqual(expected);
   });
 });

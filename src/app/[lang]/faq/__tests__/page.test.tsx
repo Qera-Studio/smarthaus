@@ -52,6 +52,26 @@ beforeAll(async () => {
   } as unknown as typeof IntersectionObserver;
 });
 
+/** Runs `check` with the FAQ document's categories as given, then puts the seed back. */
+async function withCategories(categories: unknown, check: () => Promise<void>) {
+  const { seedDoc } = jest.requireActual<{ seedDoc: (id: string) => object }>(
+    "../../../../../sanity/seed",
+  );
+  jest
+    .mocked(getDoc)
+    .mockImplementation(async (id: string) =>
+      id === "faqPage" ? { ...FAQ_PAGE, categories } : seedDoc(id),
+    );
+  try {
+    await check();
+  } finally {
+    jest.mocked(getDoc).mockImplementation(async (id: string) => seedDoc(id));
+  }
+}
+/** Every question, ticked for the FAQPage or not. */
+const ticking = (structured: boolean) =>
+  FAQ_CATEGORIES.map((c) => ({ ...c, entries: c.entries.map((e) => ({ ...e, structured })) }));
+
 describe("/faq", () => {
   beforeEach(() => mockSchema.mockClear());
 
@@ -83,16 +103,15 @@ describe("/faq", () => {
     const { container } = await renderServer(<FaqPage />);
     const ticked = FAQ_CATEGORIES.flatMap((c) => c.entries).filter((e) => e.structured);
     expect(ticked.length).toBeGreaterThan(0);
-    const json = [...container.querySelectorAll('script[type="application/ld+json"]')]
-      .map((el) => el.textContent)
-      .join("");
+    const scripts = [...container.querySelectorAll('script[type="application/ld+json"]')].map(
+      (el) => el.textContent ?? "",
+    );
+    const json = scripts.join("");
     expect(json).toContain('"WebPage"');
     expect(json).toContain('"BreadcrumbList"');
-    const faq = JSON.parse(
-      [...container.querySelectorAll('script[type="application/ld+json"]')]
-        .map((el) => el.textContent ?? "")
-        .find((text) => text.includes('"FAQPage"'))!,
-    ) as { mainEntity: { name: string }[] };
+    const faq = JSON.parse(scripts.find((text) => text.includes('"FAQPage"'))!) as {
+      mainEntity: { name: string }[];
+    };
     expect(faq.mainEntity.map((q) => q.name)).toEqual(ticked.map((e) => e.question));
     // The layout's site graph is outside this render: metadata.spec.ts adds it.
     expect(json.length).toBeLessThan(4096 - 1488);
@@ -110,78 +129,28 @@ describe("/faq", () => {
   });
 
   it("emits no FAQPage when no question is ticked", async () => {
-    const seed = jest.requireActual("../../../../../sanity/seed") as {
-      seedDoc: (id: string) => object;
-    };
-    jest.mocked(getDoc).mockImplementation(async (id: string) =>
-      id === "faqPage"
-        ? {
-            ...FAQ_PAGE,
-            categories: FAQ_CATEGORIES.map((c) => ({
-              ...c,
-              entries: c.entries.map((e) => ({ ...e, structured: false })),
-            })),
-          }
-        : seed.seedDoc(id),
-    );
-    try {
+    await withCategories(ticking(false), async () => {
       const { container } = await renderServer(<FaqPage />);
       expect(mockSchema).not.toHaveBeenCalled();
       expect(container.innerHTML).not.toContain('"FAQPage"');
-    } finally {
-      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
-    }
+    });
   });
 
   it("emits no schema at all while an answer holds a pending note, ticked ones included", async () => {
-    const seed = jest.requireActual("../../../../../sanity/seed") as {
-      seedDoc: (id: string) => object;
-    };
     const [first, ...rest] = FAQ_CATEGORIES;
-    jest.mocked(getDoc).mockImplementation(async (id: string) =>
-      id === "faqPage"
-        ? {
-            ...FAQ_PAGE,
-            categories: [
-              {
-                ...first!,
-                entries: [{ ...first!.entries[0]!, structured: true, pending: "to confirm" }],
-              },
-              ...rest,
-            ],
-          }
-        : seed.seedDoc(id),
-    );
-    try {
+    const pending = { ...first!.entries[0]!, structured: true, pending: "to confirm" };
+    await withCategories([{ ...first!, entries: [pending] }, ...rest], async () => {
       const { container } = await renderServer(<FaqPage />);
       expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
       expect(mockSchema).not.toHaveBeenCalled();
       expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-    } finally {
-      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
-    }
+    });
   });
 
   it("fails the build when the ticked questions outgrow the budget", async () => {
-    const seed = jest.requireActual("../../../../../sanity/seed") as {
-      seedDoc: (id: string) => object;
-    };
-    jest.mocked(getDoc).mockImplementation(async (id: string) =>
-      id === "faqPage"
-        ? {
-            ...FAQ_PAGE,
-            categories: FAQ_CATEGORIES.map((c) => ({
-              ...c,
-              entries: c.entries.map((e) => ({ ...e, structured: true })),
-            })),
-          }
-        : seed.seedDoc(id),
-    );
-    try {
+    await withCategories(ticking(true), async () => {
       await expect(renderServer(<FaqPage />)).rejects.toThrow(/FAQPage come to \d+ characters/);
-    } finally {
-      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
-    }
+    });
   });
 
   it("has one h1, the page title", async () => {

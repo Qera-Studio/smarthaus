@@ -1,7 +1,5 @@
-// The capsule's width and edge tracks come from two text widths that differ by
-// platform. CI's Linux Chrome rendered the link row ~10px wider than the macOS
-// value the stylesheet had hard-coded, and the gaps beside it shrank from 77px
-// to 72px. These pin the measurement that replaced the constant.
+// CI's Linux Chrome rendered the link row ~10px wider than the macOS value the stylesheet had
+// hard-coded, and the capsule's gaps shrank from 77px to 72px: this pins the measurement instead.
 import { render } from "@testing-library/react";
 import { trackNavWidths } from "../measure";
 import { NavShell } from "../NavShell";
@@ -52,100 +50,78 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function elements() {
+/** The header, its link row and CTA, measured by trackNavWidths. */
+function start() {
   const header = document.createElement("header");
   const links = document.createElement("nav");
   const cta = document.createElement("span");
   header.append(links, cta);
   document.body.append(header);
-  return { header, links, cta };
+  const stop = trackNavWidths(header, links, cta);
+  const css = (name: string) => header.style.getPropertyValue(name);
+  return { header, links, cta, stop, css, observer: FakeResizeObserver.all[0]! };
 }
 
 describe("trackNavWidths", () => {
   it("observes the link row and the CTA, and nothing else", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
+    const { links, cta } = start();
     expect(FakeResizeObserver.all).toHaveLength(1);
     expect(FakeResizeObserver.all[0]!.observed).toEqual([links, cta]);
   });
 
   it("writes nothing until the observer reports", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    expect(header.style.getPropertyValue("--nav-links-row")).toBe("");
-    expect(header.style.getPropertyValue("--nav-cta-width")).toBe("");
+    const { css } = start();
+    expect(css("--nav-links-row")).toBe("");
+    expect(css("--nav-cta-width")).toBe("");
   });
 
-  it("writes the row's rendered width to --nav-links-row", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    FakeResizeObserver.all[0]!.deliver({ target: links, inlineSize: 394 });
-    expect(header.style.getPropertyValue("--nav-links-row")).toBe("394px");
-    expect(header.style.getPropertyValue("--nav-cta-width")).toBe("");
-  });
-
-  it("writes the CTA's rendered width to --nav-cta-width", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    FakeResizeObserver.all[0]!.deliver({ target: cta, inlineSize: 131 });
-    expect(header.style.getPropertyValue("--nav-cta-width")).toBe("131px");
-    expect(header.style.getPropertyValue("--nav-links-row")).toBe("");
-  });
-
-  it("writes both from one batch", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    FakeResizeObserver.all[0]!.deliver(
-      { target: links, inlineSize: 384 },
-      { target: cta, inlineSize: 129 },
+  it.each([
+    ["writes the row's rendered width to --nav-links-row", { links: 394 }, "394px", ""],
+    ["writes the CTA's rendered width to --nav-cta-width", { cta: 131 }, "", "131px"],
+    ["writes both from one batch", { links: 384, cta: 129 }, "384px", "129px"],
+    [
+      "keeps sub-pixel widths exact, so the two gaps stay equal to the pixel",
+      { links: 393.671875, cta: 129.5 },
+      "393.671875px",
+      "129.5px",
+    ],
+  ])("%s", (_name, sizes: { links?: number; cta?: number }, row, ctaWidth) => {
+    const { links, cta, css, observer } = start();
+    const targets = { links, cta };
+    observer.deliver(
+      ...Object.entries(sizes).map(([key, inlineSize]) => ({
+        target: targets[key as keyof typeof targets],
+        inlineSize,
+      })),
     );
-    expect(header.style.getPropertyValue("--nav-links-row")).toBe("384px");
-    expect(header.style.getPropertyValue("--nav-cta-width")).toBe("129px");
-  });
-
-  it("keeps sub-pixel widths exact, so the two gaps stay equal to the pixel", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    FakeResizeObserver.all[0]!.deliver(
-      { target: links, inlineSize: 393.671875 },
-      { target: cta, inlineSize: 129.5 },
-    );
-    expect(header.style.getPropertyValue("--nav-links-row")).toBe("393.671875px");
-    expect(header.style.getPropertyValue("--nav-cta-width")).toBe("129.5px");
+    expect(css("--nav-links-row")).toBe(row);
+    expect(css("--nav-cta-width")).toBe(ctaWidth);
   });
 
   it("lets the newest entry win when one target reports twice in a batch", () => {
     // The same stale-entry trap the IntersectionObservers fell into.
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    FakeResizeObserver.all[0]!.deliver(
-      { target: links, inlineSize: 380 },
-      { target: links, inlineSize: 394 },
-    );
-    expect(header.style.getPropertyValue("--nav-links-row")).toBe("394px");
+    const { links, css, observer } = start();
+    observer.deliver({ target: links, inlineSize: 380 }, { target: links, inlineSize: 394 });
+    expect(css("--nav-links-row")).toBe("394px");
   });
 
   it("re-writes when a width changes later, as when the web font lands", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    const observer = FakeResizeObserver.all[0]!;
+    const { links, css, observer } = start();
     observer.deliver({ target: links, inlineSize: 360 });
     observer.deliver({ target: links, inlineSize: 384 });
-    expect(header.style.getPropertyValue("--nav-links-row")).toBe("384px");
+    expect(css("--nav-links-row")).toBe("384px");
   });
 
   it("disconnects on cleanup", () => {
-    const { header, links, cta } = elements();
-    const stop = trackNavWidths(header, links, cta);
-    expect(FakeResizeObserver.all[0]!.disconnected).toBe(false);
+    const { stop, observer } = start();
+    expect(observer.disconnected).toBe(false);
     stop();
-    expect(FakeResizeObserver.all[0]!.disconnected).toBe(true);
+    expect(observer.disconnected).toBe(true);
   });
 
   it("writes only to the header it was given", () => {
-    const { header, links, cta } = elements();
-    trackNavWidths(header, links, cta);
-    FakeResizeObserver.all[0]!.deliver({ target: links, inlineSize: 394 });
+    const { links, cta, observer } = start();
+    observer.deliver({ target: links, inlineSize: 394 });
     expect(links.style.getPropertyValue("--nav-links-row")).toBe("");
     expect(cta.style.getPropertyValue("--nav-links-row")).toBe("");
     expect(document.documentElement.style.getPropertyValue("--nav-links-row")).toBe("");

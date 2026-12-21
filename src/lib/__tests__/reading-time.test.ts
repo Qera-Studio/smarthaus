@@ -3,12 +3,7 @@
  */
 import { MAX_READ_MINUTES, readMinutes, WORDS_PER_MINUTE } from "../reading-time";
 
-/**
- * How long an article takes to read. The card and the article page both show
- * it, and the Studio refuses an article over MAX_READ_MINUTES, so the count
- * has to be right at the edges: a minute starts at its first word, never
- * rounds down, and a picture is not text.
- */
+// The Studio refuses an article over MAX_READ_MINUTES, so the count must be right at the edges.
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
 const span = (text: unknown) => ({ _type: "span", text });

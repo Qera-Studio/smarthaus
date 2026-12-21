@@ -33,11 +33,7 @@ import { memoryRedis, type Command } from "../chat-store";
 import type { Reading } from "../translate";
 import { oneLine, type Inbound, type Outgoing } from "../whatsapp";
 
-/**
- * The chat box's server side, end to end against the in-process store and a
- * fake of Meta: what reaches the staff member's phone, what the box shows,
- * and the ticks in between.
- */
+/** The chat box's server side, end to end against the in-process store and a fake of Meta. */
 
 const STAFF = "971500000001";
 const VISITOR = "971501234567";
@@ -111,11 +107,24 @@ const input = (text: string, id?: string) => ({
   locale: "en" as const,
 });
 
-async function start(s: ReturnType<typeof setup>, text = "Do you install in Arabian Ranches?") {
-  const result = await post(s.chat, input(text));
+type Setup = ReturnType<typeof setup>;
+type Input = Parameters<typeof post>[1];
+
+async function start(s: Setup, text: string | Input = "Do you install in Arabian Ranches?") {
+  const result = await post(s.chat, typeof text === "string" ? input(text) : text);
   if (!result.ok) throw new Error("expected the post to go through");
   return result;
 }
+
+/** A fresh setup with one chat already started. */
+async function begin(text?: string | Input) {
+  const s = setup();
+  return { s, ...(await start(s, text)) };
+}
+
+const messages = async (s: Setup, id: string) => (await read(s.chat, id))?.messages;
+const last = async (s: Setup, id: string) => (await messages(s, id))?.at(-1);
+const params = (s: Setup) => (s.last().message as { params: string[] }).params;
 
 /** Meta's limit on a template's body, the template's own words included. */
 const META_BODY = 1024;
@@ -130,7 +139,7 @@ function templateBody(message: Outgoing) {
 }
 
 /** A store that throws for the first batch `failing` picks, then works again. */
-function blink(s: ReturnType<typeof setup>, failing: (commands: Command[]) => boolean) {
+function blink(s: Setup, failing: (commands: Command[]) => boolean) {
   const store = s.chat.redis;
   let down = true;
   s.chat.redis = async (commands) => {
@@ -244,17 +253,13 @@ describe("post: a visitor's message", () => {
   });
 
   it("keeps the chat's id for the next message, which names the page it was sent from", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const next = await post(s.chat, {
       ...input("And how long does it take?", id),
       page: "/ar/packages",
     });
     expect(next).toMatchObject({ ok: true, id });
-    expect((s.last().message as { params: string[] }).params).toEqual([
-      "smarthaus.ae/ar/packages",
-      "And how long does it take?",
-    ]);
+    expect(params(s)).toEqual(["smarthaus.ae/ar/packages", "And how long does it take?"]);
   });
 
   it("starts a fresh chat for an id that is not one of ours", async () => {
@@ -265,8 +270,7 @@ describe("post: a visitor's message", () => {
   });
 
   it("sends free text once staff have written to the chat number, inside their 24 hours, two empty lines under the page", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, staffSays("Hi, yes we do."));
     await post(s.chat, input("Great, what does it cost?", id));
     expect(s.last().message).toEqual({
@@ -275,8 +279,7 @@ describe("post: a visitor's message", () => {
   });
 
   it("goes back to the template once 24 hours pass with nothing from staff", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, staffSays("Hi"));
     s.advance(24 * HOUR + 1);
     await post(s.chat, input("Still there?", id));
@@ -302,8 +305,7 @@ describe("post: a visitor's message", () => {
   });
 
   it(`stops a chat at ${MAX_MESSAGES} messages`, async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     for (let i = 1; i < MAX_MESSAGES; i++) await post(s.chat, input(`line ${i}`, id));
     const before = s.sent.length;
     expect(await post(s.chat, input("one too many", id))).toEqual({
@@ -314,8 +316,7 @@ describe("post: a visitor's message", () => {
   });
 
   it("does not send a message to Claude once the chat is full", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     for (let i = 1; i < MAX_MESSAGES; i++) await post(s.chat, input(`line ${i}`, id));
     const readings: string[] = [];
     s.chat.translator = {
@@ -330,8 +331,7 @@ describe("post: a visitor's message", () => {
   });
 
   it("sends free text up to the last moment of staff's 24 hours, and the template from the 24th hour on", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, staffSays("Hi"));
     s.advance(24 * HOUR - 1);
     await post(s.chat, input("Still there?", id));
@@ -358,20 +358,12 @@ describe("post: a visitor's message", () => {
 
   it("starts an expired chat afresh under a new id, taking the new page's language for a hand-off", async () => {
     // The box keeps the id in the browser, so a visitor back after a week sends it again.
-    const s = setup();
-    const started = await post(s.chat, { text: "مرحبا", page: "/ar", locale: "ar" });
-    const old = (started as { id: string }).id;
+    const { s, id: old } = await begin({ text: "مرحبا", page: "/ar", locale: "ar" });
     s.advance(7 * 24 * HOUR + 1);
-    const again = await post(s.chat, {
-      id: old,
-      text: "مرحبا مرة أخرى",
-      page: "/ar",
-      locale: "ar",
-    });
-    const id = (again as { id: string }).id;
+    const { id } = await start(s, { id: old, text: "مرحبا مرة أخرى", page: "/ar", locale: "ar" });
     expect(id).not.toBe(old);
     expect(await read(s.chat, old)).toBeNull();
-    expect((await read(s.chat, id))?.messages.map((m) => m.text)).toEqual(["مرحبا مرة أخرى"]);
+    expect((await messages(s, id))?.map((m) => m.text)).toEqual(["مرحبا مرة أخرى"]);
     await handOff(s.chat, id, `+${VISITOR}`);
     expect(s.sent.find((m) => m.to === VISITOR)?.message).toMatchObject({
       language: "ar",
@@ -402,87 +394,77 @@ describe("read: the chat as the box shows it", () => {
   });
 
   it("is null once the chat has expired, seven days on", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     s.advance(7 * 24 * HOUR + 1);
     expect(await read(s.chat, id)).toBeNull();
   });
 
   it("keeps a chat alive while it is used", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     s.advance(6 * 24 * HOUR);
     await post(s.chat, input("back again", id));
     s.advance(2 * 24 * HOUR);
-    expect((await read(s.chat, id))?.messages).toHaveLength(2);
+    expect(await messages(s, id)).toHaveLength(2);
   });
 
   it("turns one tick into two when Meta says delivered, and blue when read", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const wamid = s.last().wamid;
-    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("sent");
+    expect((await messages(s, id))?.[0]?.tick).toBe("sent");
     await receive(s.chat, status(wamid, "delivered"));
-    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("delivered");
+    expect((await messages(s, id))?.[0]?.tick).toBe("delivered");
     await receive(s.chat, status(wamid, "read"));
-    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("read");
+    expect((await messages(s, id))?.[0]?.tick).toBe("read");
   });
 
   it("stays blue when delivered arrives after read, as Meta's receipts can", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const wamid = s.last().wamid;
     await receive(s.chat, status(wamid, "read"));
     await receive(s.chat, status(wamid, "delivered"));
-    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("read");
+    expect((await messages(s, id))?.[0]?.tick).toBe("read");
   });
 
   it("shows failed when Meta reports a failure after accepting", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, status(s.last().wamid, "failed"));
-    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("failed");
+    expect((await messages(s, id))?.[0]?.tick).toBe("failed");
   });
 
   it("ignores receipts for messages that are not a chat's, and the 'sent' receipt", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, status("wamid.unknown", "read"));
     await receive(s.chat, status(s.last().wamid, "sent"));
-    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("sent");
+    expect((await messages(s, id))?.[0]?.tick).toBe("sent");
   });
 
   describe("when a message was seen", () => {
-    const seen = async (s: ReturnType<typeof setup>, id: string) =>
-      (await read(s.chat, id))?.messages.filter((m) => m.from === "user").map((m) => m.seenAt);
+    const seen = async (s: Setup, id: string) =>
+      (await messages(s, id))?.filter((m) => m.from === "user").map((m) => m.seenAt);
 
     it("is the time on Meta's read receipt, not when it was sent", async () => {
-      const s = setup();
-      const { id, message } = await start(s);
+      const { s, id, message } = await begin();
       const readAt = message.at + 7 * MINUTE;
       await receive(s.chat, status(s.last().wamid, "read", readAt));
       expect(await seen(s, id)).toEqual([readAt]);
     });
 
     it("is when the receipt arrived, for a receipt without a time", async () => {
-      const s = setup();
-      const { id, message } = await start(s);
+      const { s, id, message } = await begin();
       s.advance(3 * MINUTE);
       await receive(s.chat, status(s.last().wamid, "read"));
       expect(await seen(s, id)).toEqual([message.at + 3 * MINUTE]);
     });
 
     it("is the reply's time, with no receipt: by then it was read", async () => {
-      const s = setup();
-      const { id, message } = await start(s);
+      const { s, id, message } = await begin();
       s.advance(5 * MINUTE);
       await receive(s.chat, staffSays("Yes, we do."));
       expect(await seen(s, id)).toEqual([message.at + 5 * MINUTE]);
     });
 
     it("is the first reply after it, not a later one", async () => {
-      const s = setup();
-      const { id, message } = await start(s, "first");
+      const { s, id, message } = await begin("first");
       s.advance(MINUTE);
       await receive(s.chat, staffSays("One moment"));
       s.advance(10 * MINUTE);
@@ -491,8 +473,7 @@ describe("read: the chat as the box shows it", () => {
     });
 
     it("keeps the receipt's time over a reply's, which is later", async () => {
-      const s = setup();
-      const { id, message } = await start(s);
+      const { s, id, message } = await begin();
       await receive(s.chat, status(s.last().wamid, "read", message.at + MINUTE));
       s.advance(30 * MINUTE);
       await receive(s.chat, staffSays("Sorry for the wait"));
@@ -500,12 +481,11 @@ describe("read: the chat as the box shows it", () => {
     });
 
     it("is not given for a message only delivered, or one that failed", async () => {
-      const s = setup();
-      const { id } = await start(s, "delivered");
+      const { s, id } = await begin("delivered");
       await receive(s.chat, status(s.last().wamid, "delivered", Date.now()));
       s.refuse(true);
       await post(s.chat, input("lost", id));
-      expect((await read(s.chat, id))?.messages.map((m) => [m.text, m.tick, m.seenAt])).toEqual([
+      expect((await messages(s, id))?.map((m) => [m.text, m.tick, m.seenAt])).toEqual([
         ["delivered", "delivered", undefined],
         ["lost", "failed", undefined],
       ]);
@@ -513,8 +493,7 @@ describe("read: the chat as the box shows it", () => {
   });
 
   it("marks everything before a staff reply read, and nothing after it", async () => {
-    const s = setup();
-    const { id } = await start(s, "first");
+    const { s, id } = await begin("first");
     await post(s.chat, input("second", id));
     await receive(s.chat, staffSays("Hello!"));
     await post(s.chat, input("third", id));
@@ -535,24 +514,18 @@ describe("read: the chat as the box shows it", () => {
     const id = (failed as { id: string }).id;
     await post(s.chat, input("found", id));
     await receive(s.chat, staffSays("Got it"));
-    expect((await read(s.chat, id))?.messages.map((m) => m.tick)).toEqual([
-      "failed",
-      "read",
-      undefined,
-    ]);
+    expect((await messages(s, id))?.map((m) => m.tick)).toEqual(["failed", "read", undefined]);
   });
 
   it("says whether the chat has moved to WhatsApp", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     expect((await read(s.chat, id))?.whatsapp).toBe(false);
     await handOff(s.chat, id, `+${VISITOR}`);
     expect((await read(s.chat, id))?.whatsapp).toBe(true);
   });
 
   it("says whether the reply will go by email, never the address", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     expect((await read(s.chat, id))?.email).toBe(false);
     await replyByEmail(s.chat, id, "amal@example.com");
     const view = await read(s.chat, id);
@@ -561,8 +534,7 @@ describe("read: the chat as the box shows it", () => {
   });
 
   it("applies every receipt in a call, past one for a message that is not a chat's", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const wamid = s.last().wamid;
     await receive(s.chat, {
       messages: [],
@@ -572,35 +544,32 @@ describe("read: the chat as the box shows it", () => {
         { id: wamid, status: "delivered" },
       ],
     });
-    expect((await read(s.chat, id))?.messages[0]?.tick).toBe("delivered");
+    expect((await messages(s, id))?.[0]?.tick).toBe("delivered");
   });
 
   it("shows no status under its own notes, even once staff have read them", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, status(s.last().wamid, "read"));
-    const note = (await read(s.chat, id))?.messages.at(-1);
+    const note = await last(s, id);
     expect(note).toMatchObject({ from: "note", text: HANDOFF_NOTE });
     expect(note).not.toHaveProperty("tick");
   });
 
   it("does not take a note for an answer: asking for email leaves the question unseen", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
-    const question = (await read(s.chat, id))?.messages[0];
+    const question = (await messages(s, id))?.[0];
     expect(question).toMatchObject({ from: "user", tick: "sent" });
     expect(question).not.toHaveProperty("seenAt");
   });
 
   it("keeps a chat seven days from staff's last reply, so the visitor can come back for it", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     s.advance(6 * 24 * HOUR);
     await receive(s.chat, staffSays("Sorry for the wait: yes, we do."));
     s.advance(2 * 24 * HOUR);
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Sorry for the wait: yes, we do.");
+    expect((await last(s, id))?.text).toBe("Sorry for the wait: yes, we do.");
   });
 });
 
@@ -613,11 +582,10 @@ describe("replyByEmail: the answer by email, after hours", () => {
   });
 
   it("leaves a note in the chat, and tells staff nothing: their reply is all that changes", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const sent = s.sent.length;
     expect(await replyByEmail(s.chat, id, "amal@example.com")).toBe("sent");
-    expect((await read(s.chat, id))?.messages.at(-1)).toMatchObject({
+    expect(await last(s, id)).toMatchObject({
       from: "note",
       text: EMAIL_NOTE,
     });
@@ -625,18 +593,16 @@ describe("replyByEmail: the answer by email, after hours", () => {
   });
 
   it("happens once per chat: a second address neither replaces the first nor adds a note", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
     expect(await replyByEmail(s.chat, id, "someone@else.example")).toBe("sent");
-    expect((await read(s.chat, id))?.messages.filter((m) => m.from === "note")).toHaveLength(1);
+    expect((await messages(s, id))?.filter((m) => m.from === "note")).toHaveLength(1);
     await receive(s.chat, staffSays("Yes, we do."));
     expect(s.mailed.map((m) => m.to)).toEqual(["amal@example.com"]);
   });
 
   it("keeps the address as long as the chat, and no longer", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
     s.advance(7 * 24 * HOUR + 1);
     expect(await s.chat.redis([["HGETALL", `chat:${id}:i`]])).toEqual([[]]);
@@ -645,13 +611,10 @@ describe("replyByEmail: the answer by email, after hours", () => {
 
 describe("receive: a staff reply to a chat that asked for email", () => {
   it("is shown in the chat and emailed, from the alias, with the reply in full", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
     await receive(s.chat, staffSays("Yes, we install there. Shall I call you?"));
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe(
-      "Yes, we install there. Shall I call you?",
-    );
+    expect((await last(s, id))?.text).toBe("Yes, we install there. Shall I call you?");
     expect(s.mailed).toEqual([
       {
         to: "amal@example.com",
@@ -662,16 +625,14 @@ describe("receive: a staff reply to a chat that asked for email", () => {
   });
 
   it("is emailed in Arabic, under the Arabic alias, for a chat from the Arabic site", async () => {
-    const s = setup();
-    const started = await post(s.chat, { text: "مرحبا", page: "/", locale: "ar" });
-    await replyByEmail(s.chat, (started as { id: string }).id, "amal@example.com");
+    const { s, id } = await begin({ text: "مرحبا", page: "/", locale: "ar" });
+    await replyByEmail(s.chat, id, "amal@example.com");
     await receive(s.chat, staffSays("أهلًا"));
     expect(s.mailed[0]?.subject).toBe("ردّ سارة من Smarthaus على سؤالك");
   });
 
   it("ends by telling someone who never asked that they can ignore it, in the chat's language", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
     await receive(s.chat, staffSays("Yes."));
     expect(s.mailed[0]?.text.split("\n\n").slice(-2)).toEqual([
@@ -679,18 +640,16 @@ describe("receive: a staff reply to a chat that asked for email", () => {
       "Didn’t ask this on smarthaus.ae? Someone may have typed your address by mistake, so you can ignore this email.",
     ]);
 
-    const a = setup();
-    const started = await post(a.chat, { text: "مرحبا", page: "/", locale: "ar" });
-    await replyByEmail(a.chat, (started as { id: string }).id, "amal@example.com");
-    await receive(a.chat, staffSays("أهلًا"));
-    expect(a.mailed[0]?.text.split("\n\n").at(-1)).toBe(
+    const ar = await begin({ text: "مرحبا", page: "/", locale: "ar" });
+    await replyByEmail(ar.s.chat, ar.id, "amal@example.com");
+    await receive(ar.s.chat, staffSays("أهلًا"));
+    expect(ar.s.mailed[0]?.text.split("\n\n").at(-1)).toBe(
       "لم تسأل هذا في smarthaus.ae؟ ربما كتب أحدهم عنوانك عن طريق الخطأ، فيمكنك تجاهل هذه الرسالة.",
     );
   });
 
   it("goes by email every time staff answer, not only the first", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
     await receive(s.chat, staffSays("Yes."));
     await receive(s.chat, staffSays("And it takes two days."));
@@ -705,32 +664,29 @@ describe("receive: a staff reply to a chat that asked for email", () => {
   });
 
   it("is still shown, and logged, when the email is refused", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
     s.chat.mail = async () => {
       throw new Error("resend refused");
     };
     await expect(receive(s.chat, staffSays("Yes."))).resolves.toBeUndefined();
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Yes.");
+    expect((await last(s, id))?.text).toBe("Yes.");
     expect(errors).toHaveBeenCalledWith("[chat] reply by email failed", expect.any(Error));
   });
 
   it("is kept in the chat when the site has no email set up", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await replyByEmail(s.chat, id, "amal@example.com");
     delete s.chat.mail;
     await receive(s.chat, staffSays("Yes."));
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Yes.");
+    expect((await last(s, id))?.text).toBe("Yes.");
     expect(s.mailed).toHaveLength(0);
   });
 });
 
 describe("receive: staff replies", () => {
   it("puts a plain reply in the last chat sent to staff", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, staffSays("Yes, we do. Which community?"));
     const view = await read(s.chat, id);
     expect(view?.messages.at(-1)).toMatchObject({
@@ -745,19 +701,16 @@ describe("receive: staff replies", () => {
     const firstWamid = s.last().wamid;
     const second = await start(s, "from the second visitor");
     await receive(s.chat, staffSays("This is for you, first visitor", firstWamid));
-    expect((await read(s.chat, first.id))?.messages.at(-1)?.text).toBe(
-      "This is for you, first visitor",
-    );
-    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
+    expect((await last(s, first.id))?.text).toBe("This is for you, first visitor");
+    expect(await messages(s, second.id)).toHaveLength(1);
   });
 
   it("reaches nobody when the swiped message is from no open chat, and says so", async () => {
     // A swipe on a week-old message must not land in whichever chat wrote last.
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, staffSays("hello", "wamid.from-elsewhere"));
     expect(s.last().message).toEqual({ text: CLOSED });
-    expect((await read(s.chat, id))?.messages).toHaveLength(1);
+    expect(await messages(s, id)).toHaveLength(1);
   });
 
   it("drops a reply when there has never been a chat", async () => {
@@ -767,23 +720,21 @@ describe("receive: staff replies", () => {
   });
 
   it("stores a message Meta delivers twice only once", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const twice = staffSays("only once please");
     await receive(s.chat, twice);
     await receive(s.chat, twice);
-    expect((await read(s.chat, id))?.messages.filter((m) => m.from === "staff")).toHaveLength(1);
+    expect((await messages(s, id))?.filter((m) => m.from === "staff")).toHaveLength(1);
   });
 
   it("tells staff that only text reaches the site, and shows the visitor nothing", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, staffSays(undefined));
     expect(s.last()).toMatchObject({
       to: STAFF,
       message: { text: "Only text reaches the website chat." },
     });
-    expect((await read(s.chat, id))?.messages).toHaveLength(1);
+    expect(await messages(s, id)).toHaveLength(1);
   });
 
   it("does not throw when that notice itself is refused", async () => {
@@ -794,21 +745,12 @@ describe("receive: staff replies", () => {
   });
 
   it("handles a message Meta sends again after the store failed the first time", async () => {
-    const s = setup();
-    const { id } = await start(s);
-    const store = s.chat.redis;
-    let down = true;
-    s.chat.redis = async (commands) => {
-      if (down && commands.some(([name]) => name === "RPUSH")) {
-        down = false;
-        throw new Error("store down");
-      }
-      return store(commands);
-    };
+    const { s, id } = await begin();
+    blink(s, (commands) => commands.some(([name]) => name === "RPUSH"));
     const reply = staffSays("Sorry, here it is");
     await expect(receive(s.chat, reply)).rejects.toThrow("store down");
     await receive(s.chat, reply);
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Sorry, here it is");
+    expect((await last(s, id))?.text).toBe("Sorry, here it is");
   });
 
   it("still reports the first failure when unmarking the message fails too", async () => {
@@ -824,8 +766,7 @@ describe("receive: staff replies", () => {
   });
 
   it("handles receipts and messages in one call", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const wamid = s.last().wamid;
     await receive(s.chat, {
       statuses: [{ id: wamid, status: "read" }],
@@ -836,15 +777,14 @@ describe("receive: staff replies", () => {
   });
 
   it("handles the new messages in a call that repeats one already handled", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const handled = staffSays("First answer");
     await receive(s.chat, handled);
     await receive(s.chat, {
       statuses: [],
       messages: [...handled.messages, ...staffSays("Second answer").messages],
     });
-    const replies = (await read(s.chat, id))?.messages.filter((m) => m.from === "staff");
+    const replies = (await messages(s, id))?.filter((m) => m.from === "staff");
     expect(replies?.map((m) => m.text)).toEqual(["First answer", "Second answer"]);
   });
 
@@ -864,8 +804,8 @@ describe("receive: staff replies", () => {
     const lost = await post(s.chat, input("from the second visitor"));
     s.refuse(false);
     await receive(s.chat, staffSays("Yes, we do."));
-    expect((await read(s.chat, first.id))?.messages.at(-1)?.text).toBe("Yes, we do.");
-    expect((await read(s.chat, (lost as { id: string }).id))?.messages).toHaveLength(1);
+    expect((await last(s, first.id))?.text).toBe("Yes, we do.");
+    expect(await messages(s, (lost as { id: string }).id)).toHaveLength(1);
   });
 });
 
@@ -877,8 +817,7 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("writes to the visitor first, with the template, as the alias", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("sent");
     const toVisitor = s.sent.find((m) => m.to === VISITOR);
     expect(toVisitor?.message).toEqual({
@@ -889,9 +828,8 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("writes in Arabic, with the Arabic alias, for a chat from the Arabic site", async () => {
-    const s = setup();
-    const started = await post(s.chat, { text: "مرحبا", page: "/", locale: "ar" });
-    await handOff(s.chat, (started as { id: string }).id, `+${VISITOR}`);
+    const { s, id } = await begin({ text: "مرحبا", page: "/", locale: "ar" });
+    await handOff(s.chat, id, `+${VISITOR}`);
     expect(s.sent.find((m) => m.to === VISITOR)?.message).toEqual({
       template: HANDOFF_TEMPLATE,
       language: "ar",
@@ -900,23 +838,21 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("leaves a note in the chat, and tells staff the number", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
-    expect((await read(s.chat, id))?.messages.at(-1)).toMatchObject({
+    expect(await last(s, id)).toMatchObject({
       from: "note",
       text: HANDOFF_NOTE,
     });
     const toStaff = s.last();
     expect(toStaff.to).toBe(STAFF);
-    expect((toStaff.message as { params: string[] }).params[0]).toBe(
+    expect(params(s)[0]).toBe(
       `#${id.slice(0, 4).toUpperCase()} · asked to carry on in WhatsApp, +${VISITOR}`,
     );
   });
 
   it("happens once per chat: a second request sends nothing more", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     const count = s.sent.length;
     expect(await handOff(s.chat, id, "+971509999999")).toBe("sent");
@@ -924,16 +860,14 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("sends one message when the visitor asks twice at once", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const asked = [handOff(s.chat, id, `+${VISITOR}`), handOff(s.chat, id, `+${VISITOR}`)];
     expect(await Promise.all(asked)).toEqual(["sent", "sent"]);
     expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1);
   });
 
   it("says sent once Meta has taken it, even when the store blinks just after, and never sends twice", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     blink(s, (commands) => commands.some(([, key]) => String(key).startsWith("handoff:")));
     expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("sent");
     expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("sent");
@@ -948,7 +882,7 @@ describe("handOff: carrying on in WhatsApp", () => {
     expect(await handOff(s.chat, first.id, `+${VISITOR}`)).toBe("sent");
     expect(await handOff(s.chat, second.id, `+${VISITOR}`)).toBe("sent");
     expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1);
-    expect((s.last().message as { params: string[] }).params[1]).toMatch(
+    expect(params(s)[1]).toMatch(
       /^We wrote to this number for another chat this week, so not again\./,
     );
     s.advance(7 * 24 * HOUR + 1);
@@ -975,8 +909,7 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("can be asked again after a refusal, and the number is not used up", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     s.refuse(true);
     expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("failed");
     s.refuse(false);
@@ -985,8 +918,7 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("reports a refusal, logs it, and leaves the chat as it was", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     s.refuse(true);
     expect(await handOff(s.chat, id, `+${VISITOR}`)).toBe("failed");
     expect(errors).toHaveBeenCalledWith("[chat] hand-off failed", expect.any(Error));
@@ -996,11 +928,10 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("relays the visitor's WhatsApp answer as a chat of its own, naming the web chat as unverified", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, visitorSays("Hi Sara, it's me from the website"));
-    const [lead, text] = (s.last().message as { params: string[] }).params;
+    const [lead, text] = params(s);
     expect(lead).toMatch(
       new RegExp(
         `^#[0-9A-F]{4} · on WhatsApp, \\+${VISITOR}, number given in #${id.slice(0, 4).toUpperCase()}, not verified$`,
@@ -1016,7 +947,7 @@ describe("handOff: carrying on in WhatsApp", () => {
     await handOff(s.chat, first.id, `+${VISITOR}`);
     await handOff(s.chat, second.id, `+${VISITOR}`);
     await receive(s.chat, visitorSays("Hi"));
-    const [lead] = (s.last().message as { params: string[] }).params;
+    const [lead] = params(s);
     const [a, b] = [first.id, second.id].map((id) => id.slice(0, 4).toUpperCase());
     expect(lead).toMatch(new RegExp(`, number given in #${a}, #${b}, not verified$`));
   });
@@ -1030,33 +961,30 @@ describe("handOff: carrying on in WhatsApp", () => {
       ids.push(id.slice(0, 4).toUpperCase());
     }
     await receive(s.chat, visitorSays("Hi"));
-    const [lead] = (s.last().message as { params: string[] }).params;
+    const [lead] = params(s);
     expect(lead).toMatch(
       new RegExp(`, number given in #${ids.slice(1).join(", #")}, not verified$`),
     );
   });
 
   it("never shows the web chat what was written from the number it was given", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, visitorSays("Hi Sara, it's me from the website"));
-    expect((await read(s.chat, id))?.messages.map((m) => m.from)).toEqual(["user", "note"]);
+    expect((await messages(s, id))?.map((m) => m.from)).toEqual(["user", "note"]);
   });
 
   it("never sends a web chat's replies to the number it was handed to", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, visitorSays("Hi"));
     await receive(s.chat, staffSays("On the site", s.sent[0]!.wamid));
     expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1); // the template only
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("On the site");
+    expect((await last(s, id))?.text).toBe("On the site");
   });
 
   it("sends a reply swiped on the WhatsApp chat to the visitor's WhatsApp", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, visitorSays("Hi, here now"));
     await receive(s.chat, staffSays("Great, let's continue here.", s.last().wamid));
@@ -1064,22 +992,20 @@ describe("handOff: carrying on in WhatsApp", () => {
       to: VISITOR,
       message: { text: "Great, let's continue here." },
     });
-    expect((await read(s.chat, id))?.messages.at(-1)?.from).toBe("note");
+    expect((await last(s, id))?.from).toBe("note");
   });
 
   it("keeps a reply on the site while the visitor has not yet written on WhatsApp", async () => {
     // Free text to them is refused by Meta until they open the window.
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, staffSays("Did my message reach you?", s.sent[0]!.wamid));
     expect(s.sent.filter((m) => m.to === VISITOR)).toHaveLength(1); // the template only
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Did my message reach you?");
+    expect((await last(s, id))?.text).toBe("Did my message reach you?");
   });
 
   it("stops sending to the visitor's WhatsApp 24 hours after they last wrote", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, visitorSays("Hi"));
     const relay = s.last().wamid;
@@ -1089,8 +1015,7 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("logs, and does not throw, when a reply to the visitor's WhatsApp is refused", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     await receive(s.chat, visitorSays("Hi"));
     const relay = s.last().wamid;
@@ -1107,8 +1032,7 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("reports the hand-off made once the visitor is written to, even when telling staff fails", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     const send = s.chat.send;
     s.chat.send = async (to, message) => {
       if (to === STAFF) throw new Error("meta refused");
@@ -1120,12 +1044,11 @@ describe("handOff: carrying on in WhatsApp", () => {
   });
 
   it("forgets which web chat gave a number once seven days pass, as it forgets the chat", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await handOff(s.chat, id, `+${VISITOR}`);
     s.advance(7 * 24 * HOUR + 1);
     await receive(s.chat, visitorSays("Hi, sorry for the delay"));
-    const [lead] = (s.last().message as { params: string[] }).params;
+    const [lead] = params(s);
     expect(lead).toMatch(new RegExp(`^#[0-9A-F]{4} · on WhatsApp, \\+${VISITOR}$`));
   });
 });
@@ -1137,8 +1060,8 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     const second = await start(s, "from the second visitor");
     await receive(s.chat, staffSays("Which one is this for?"));
     expect(s.last()).toMatchObject({ to: STAFF, message: { text: TWO_CHATS } });
-    expect((await read(s.chat, first.id))?.messages).toHaveLength(1);
-    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
+    expect(await messages(s, first.id)).toHaveLength(1);
+    expect(await messages(s, second.id)).toHaveLength(1);
   });
 
   it("still lets a swiped reply through", async () => {
@@ -1146,7 +1069,7 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     await start(s, "from the first visitor");
     const second = await start(s, "from the second visitor");
     await receive(s.chat, staffSays("For you", s.last().wamid));
-    expect((await read(s.chat, second.id))?.messages.at(-1)?.text).toBe("For you");
+    expect((await last(s, second.id))?.text).toBe("For you");
   });
 
   it("reaches nobody in the morning when two visitors wrote overnight, however long ago", async () => {
@@ -1158,17 +1081,16 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     s.advance(10 * HOUR);
     await receive(s.chat, staffSays("Hi Ahmed, villa 12 comes to AED 85,000"));
     expect(s.last().message).toEqual({ text: TWO_CHATS });
-    expect((await read(s.chat, visitor.id))?.messages).toHaveLength(1);
-    expect((await read(s.chat, other.id))?.messages).toHaveLength(1);
+    expect(await messages(s, visitor.id)).toHaveLength(1);
+    expect(await messages(s, other.id)).toHaveLength(1);
   });
 
   it("carries on with the chat staff are answering", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await receive(s.chat, staffSays("Yes, we do."));
     s.advance(2 * HOUR);
     await receive(s.chat, staffSays("Also: installation is included."));
-    const replies = (await read(s.chat, id))?.messages.filter((m) => m.from === "staff");
+    const replies = (await messages(s, id))?.filter((m) => m.from === "staff");
     expect(replies?.map((m) => m.text)).toEqual(["Yes, we do.", "Also: installation is included."]);
   });
 
@@ -1182,8 +1104,8 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     s.advance(HOUR);
     await receive(s.chat, staffSays("Also: your villa's price includes installation."));
     expect(s.last().message).toEqual({ text: TWO_CHATS });
-    expect((await read(s.chat, visitor.id))?.messages).toHaveLength(2);
-    expect((await read(s.chat, other.id))?.messages).toHaveLength(1);
+    expect(await messages(s, visitor.id)).toHaveLength(2);
+    expect(await messages(s, other.id)).toHaveLength(1);
   });
 
   it("needs one swipe to answer a new chat, the next day too, then carries on with it", async () => {
@@ -1196,7 +1118,7 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     expect(s.last().message).toEqual({ text: TWO_CHATS });
     await receive(s.chat, staffSays("Morning!", s.sent.at(-2)!.wamid));
     await receive(s.chat, staffSays("Which community?"));
-    const replies = (await read(s.chat, today.id))?.messages.filter((m) => m.from === "staff");
+    const replies = (await messages(s, today.id))?.filter((m) => m.from === "staff");
     expect(replies?.map((m) => m.text)).toEqual(["Morning!", "Which community?"]);
   });
 
@@ -1208,8 +1130,8 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     await receive(s.chat, staffSays("For the first", firstWamid));
     await receive(s.chat, staffSays("And for whom is this?"));
     expect(s.last().message).toEqual({ text: TWO_CHATS });
-    expect((await read(s.chat, first.id))?.messages).toHaveLength(2);
-    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
+    expect(await messages(s, first.id)).toHaveLength(2);
+    expect(await messages(s, second.id)).toHaveLength(1);
   });
 
   it("needs a swipe to answer the WhatsApp chat a hand-off starts, a chat of its own", async () => {
@@ -1226,11 +1148,10 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
   });
 
   it("is not set off by the same chat writing twice", async () => {
-    const s = setup();
-    const { id } = await start(s);
+    const { s, id } = await begin();
     await post(s.chat, input("and another thing", id));
     await receive(s.chat, staffSays("Both noted"));
-    expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Both noted");
+    expect((await last(s, id))?.text).toBe("Both noted");
   });
 
   it("is set off again when the earlier chat writes after the later one", async () => {
@@ -1242,8 +1163,8 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     await post(s.chat, input("first visitor again", first.id));
     await receive(s.chat, staffSays("Which of you?"));
     expect(s.last().message).toEqual({ text: TWO_CHATS });
-    expect((await read(s.chat, first.id))?.messages).toHaveLength(2);
-    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
+    expect(await messages(s, first.id)).toHaveLength(2);
+    expect(await messages(s, second.id)).toHaveLength(1);
   });
 
   it("reaches nobody when the swipe is on a message from no open chat, even with two open", async () => {
@@ -1252,8 +1173,8 @@ describe("receive: an unswiped reply, only where it cannot be the wrong chat", (
     const second = await start(s, "from the second visitor");
     await receive(s.chat, staffSays("Swiped on an old notice", "wamid.from-elsewhere"));
     expect(s.last().message).toEqual({ text: CLOSED });
-    expect((await read(s.chat, first.id))?.messages).toHaveLength(1);
-    expect((await read(s.chat, second.id))?.messages).toHaveLength(1);
+    expect(await messages(s, first.id)).toHaveLength(1);
+    expect(await messages(s, second.id)).toHaveLength(1);
   });
 });
 
@@ -1263,7 +1184,7 @@ describe("receive: someone writing to the chat number directly", () => {
     await receive(s.chat, visitorSays("Saw your van, do you do CCTV?", "971555555555"));
     const relayed = s.last();
     expect(relayed.to).toBe(STAFF);
-    const [lead, text] = (relayed.message as { params: string[] }).params;
+    const [lead, text] = params(s);
     expect(lead).toMatch(/^#[0-9A-F]{4} · on WhatsApp, \+971555555555$/);
     expect(text).toBe("Saw your van, do you do CCTV?");
   });
@@ -1271,9 +1192,9 @@ describe("receive: someone writing to the chat number directly", () => {
   it("keeps their later messages in the same chat", async () => {
     const s = setup();
     await receive(s.chat, visitorSays("one", "971555555555"));
-    const firstLead = (s.last().message as { params: string[] }).params[0]!;
+    const firstLead = params(s)[0]!;
     await receive(s.chat, visitorSays("two", "971555555555"));
-    const secondLead = (s.last().message as { params: string[] }).params[0]!;
+    const secondLead = params(s)[0]!;
     expect(secondLead.slice(0, 5)).toBe(firstLead.slice(0, 5));
   });
 
@@ -1390,7 +1311,7 @@ describe("receive: someone writing to the chat number directly", () => {
       );
     await receive(s.chat, visitorSays(long, "971555555555"));
     const relayed = s.last().message;
-    expect((relayed as { params: string[] }).params[1]).toMatch(/^We have a four-bedroom villa/);
+    expect(params(s)[1]).toMatch(/^We have a four-bedroom villa/);
     expect(templateBody(relayed).length).toBeLessThanOrEqual(META_BODY);
   });
 
@@ -1417,10 +1338,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
   });
 
   /** A stand-in for Claude: `read` answers what it is told to, `toArabic` marks its input. */
-  function translating(
-    s: ReturnType<typeof setup>,
-    first: Reading | null = { english: EN, replyIn: "ar" },
-  ) {
+  function translating(s: Setup, first: Reading | null = { english: EN, replyIn: "ar" }) {
     let reading = first;
     let arabicFails = false;
     const calls = { read: [] as string[], toArabic: [] as string[] };
@@ -1445,14 +1363,6 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     };
   }
 
-  async function startIn(s: ReturnType<typeof setup>, input: Parameters<typeof post>[1]) {
-    const result = await post(s.chat, input);
-    if (!result.ok) throw new Error("expected the post to go through");
-    return result;
-  }
-
-  const params = (s: ReturnType<typeof setup>) => (s.last().message as { params: string[] }).params;
-
   describe("to staff", () => {
     // Claude's English for 4,096 characters of Arabic can run longer than the Arabic.
     const LONG_AR = "نريد إضاءة ذكية وستائر وكاميرات للفيلا. ".repeat(110).slice(0, 4096);
@@ -1464,7 +1374,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
       await receive(s.chat, visitorSays(LONG_AR, "971555555555"));
       const relayed = s.last().message;
       expect(templateBody(relayed).length).toBeLessThanOrEqual(META_BODY);
-      const [, original, english] = (relayed as { params: string[] }).params;
+      const [, original, english] = params(s);
       expect(original).toMatch(/^نريد إضاءة ذكية/);
       expect(english).toMatch(/^We want smart lighting/);
       expect(english).toMatch(/…$/);
@@ -1484,14 +1394,14 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("keeps the controls that reorder text out of Claude's English too", async () => {
       const s = setup();
       translating(s, { english: "Call me on \u202E7654 321 05 179+\u202C", replyIn: "ar" });
-      await startIn(s, fromArabicSite(AR));
+      await start(s, fromArabicSite(AR));
       expect(JSON.stringify(s.last().message)).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
     });
 
     it("reaches staff as the translated template while their window is shut: page, original, translation", async () => {
       const s = setup();
       translating(s);
-      await startIn(s, fromArabicSite(AR));
+      await start(s, fromArabicSite(AR));
       expect(s.last().message).toEqual({
         template: STAFF_TRANSLATED_TEMPLATE,
         language: "en",
@@ -1502,7 +1412,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("reaches staff as text inside their window, the original marked as such above the translation", async () => {
       const s = setup();
       const t = translating(s);
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       await receive(s.chat, staffSays("Hi"));
       t.reads({ english: "How much is it?", replyIn: "ar" });
       await post(s.chat, fromArabicSite("كم السعر؟", id));
@@ -1514,9 +1424,9 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("keeps the visitor's message as they typed it, in the box and in the answer to the post", async () => {
       const s = setup();
       translating(s);
-      const result = await startIn(s, fromArabicSite(AR));
+      const result = await start(s, fromArabicSite(AR));
       expect(result.message.text).toBe(AR);
-      expect((await read(s.chat, result.id))?.messages[0]?.text).toBe(AR);
+      expect((await messages(s, result.id))?.[0]?.text).toBe(AR);
     });
 
     it("reads every message, English too, and relays one with nothing to translate exactly as today", async () => {
@@ -1552,7 +1462,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("clips both template values to 400 characters, so Meta takes a long message", async () => {
       const s = setup();
       translating(s, { english: "e".repeat(800), replyIn: "ar" });
-      await startIn(s, fromArabicSite("ع".repeat(800)));
+      await start(s, fromArabicSite("ع".repeat(800)));
       const [, original, english] = params(s);
       for (const value of [original!, english!]) {
         expect(value).toHaveLength(400);
@@ -1564,7 +1474,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
       const s = setup();
       translating(s, { english: "e".repeat(401), replyIn: "ar" });
       const original = `${"ع".repeat(390)}${"🙏".repeat(10)}`;
-      await startIn(s, fromArabicSite(original));
+      await start(s, fromArabicSite(original));
       const [, sentOriginal, sentEnglish] = params(s);
       expect(sentOriginal).toBe(original);
       expect(sentEnglish).toBe(`${"e".repeat(399)}…`);
@@ -1573,14 +1483,14 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("never cuts an emoji in half where it clips", async () => {
       const s = setup();
       translating(s);
-      await startIn(s, fromArabicSite(`${"ع".repeat(398)}🙏🙏🙏`));
+      await start(s, fromArabicSite(`${"ع".repeat(398)}🙏🙏🙏`));
       expect(params(s)[1]).toBe(`${"ع".repeat(398)}🙏…`);
     });
 
     it("keeps text inside the window whole, however long", async () => {
       const s = setup();
       const t = translating(s);
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       await receive(s.chat, staffSays("Hi"));
       t.reads({ english: "e".repeat(800), replyIn: "ar" });
       await post(s.chat, fromArabicSite("ع".repeat(800), id));
@@ -1593,7 +1503,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("relays Arabic script as typed, saying the translation failed", async () => {
       const s = setup();
       translating(s, null);
-      await startIn(s, fromArabicSite(AR));
+      await start(s, fromArabicSite(AR));
       expect(s.last().message).toEqual({
         template: STAFF_TEMPLATE,
         language: "en",
@@ -1604,7 +1514,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("still answers that visitor in Arabic, going by the script", async () => {
       const s = setup();
       const t = translating(s, null);
-      await startIn(s, fromArabicSite(AR));
+      await start(s, fromArabicSite(AR));
       await receive(s.chat, staffSays("Yes."));
       expect(t.calls.toArabic).toEqual(["Yes."]);
     });
@@ -1616,7 +1526,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
       expect(params(s)).toEqual(["smarthaus.ae/pricing", "kam alsi3r?"]);
       await receive(s.chat, staffSays("Hi"));
       expect(t.calls.toArabic).toEqual([]);
-      expect((await read(s.chat, id))?.messages.at(-1)).not.toHaveProperty("translated");
+      expect(await last(s, id)).not.toHaveProperty("translated");
     });
 
     it("says the translation failed on a WhatsApp message in Arabic script as well", async () => {
@@ -1635,10 +1545,10 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("stores a reply to an Arabic chat in Arabic, marked as translated", async () => {
       const s = setup();
       const t = translating(s);
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       await receive(s.chat, staffSays("Yes, we install there."));
       expect(t.calls.toArabic).toEqual(["Yes, we install there."]);
-      expect((await read(s.chat, id))?.messages.at(-1)).toMatchObject({
+      expect(await last(s, id)).toMatchObject({
         from: "staff",
         text: "[ar] Yes, we install there.",
         translated: true,
@@ -1659,7 +1569,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("emails the Arabic with the label, in an Arabic email, to an Arabic speaker from the English site", async () => {
       const s = setup();
       translating(s);
-      const { id } = await startIn(s, { text: AR, page: "/", locale: "en" });
+      const { id } = await start(s, { text: AR, page: "/", locale: "en" });
       await replyByEmail(s.chat, id, "amal@example.com");
       await receive(s.chat, staffSays("Yes."));
       expect(s.mailed[0]?.subject).toBe("ردّ سارة من Smarthaus على سؤالك");
@@ -1669,20 +1579,18 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("answers in English once the visitor switches to English", async () => {
       const s = setup();
       const t = translating(s);
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       t.reads({ english: null, replyIn: "en" });
       await post(s.chat, fromArabicSite("Actually, English is fine.", id));
       await receive(s.chat, staffSays("Sure."));
       expect(t.calls.toArabic).toEqual([]);
-      expect((await read(s.chat, id))?.messages.at(-1)).toEqual(
-        expect.objectContaining({ text: "Sure." }),
-      );
+      expect(await last(s, id)).toEqual(expect.objectContaining({ text: "Sure." }));
     });
 
     it("keeps answering in Arabic after a message with no language of its own, such as a phone number", async () => {
       const s = setup();
       const t = translating(s);
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       t.reads({ english: null, replyIn: null });
       await post(s.chat, fromArabicSite("0501234567", id));
       await receive(s.chat, staffSays("Thanks, we will call you."));
@@ -1692,7 +1600,7 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
     it("keeps answering in Arabic when the reading of a later Latin-letter message fails", async () => {
       const s = setup();
       const t = translating(s);
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       t.reads(null);
       await post(s.chat, fromArabicSite("ok", id));
       await receive(s.chat, staffSays("Great."));
@@ -1703,9 +1611,9 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
       const s = setup();
       const t = translating(s);
       t.arabicFails();
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       await receive(s.chat, staffSays("Yes."));
-      const reply = (await read(s.chat, id))?.messages.at(-1);
+      const reply = await last(s, id);
       expect(reply).toMatchObject({ from: "staff", text: "Yes." });
       expect(reply).not.toHaveProperty("translated");
     });
@@ -1716,14 +1624,14 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
       const { id } = await start(s);
       await receive(s.chat, staffSays("Yes, we do."));
       expect(t.calls.toArabic).toEqual([]);
-      expect((await read(s.chat, id))?.messages.at(-1)?.text).toBe("Yes, we do.");
+      expect((await last(s, id))?.text).toBe("Yes, we do.");
     });
   });
 
   describe("without a translator (no key)", () => {
     it("relays Arabic untranslated, exactly as today", async () => {
       const s = setup();
-      await startIn(s, fromArabicSite(AR));
+      await start(s, fromArabicSite(AR));
       expect(s.last().message).toEqual({
         template: STAFF_TEMPLATE,
         language: "en",
@@ -1733,9 +1641,9 @@ describe("in Arabic: every visitor message read by Claude, replies translated ba
 
     it("stores the English reply as written", async () => {
       const s = setup();
-      const { id } = await startIn(s, fromArabicSite(AR));
+      const { id } = await start(s, fromArabicSite(AR));
       await receive(s.chat, staffSays("Yes."));
-      const reply = (await read(s.chat, id))?.messages.at(-1);
+      const reply = await last(s, id);
       expect(reply).toEqual(expect.objectContaining({ from: "staff", text: "Yes." }));
       expect(reply).not.toHaveProperty("translated");
     });

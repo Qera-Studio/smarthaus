@@ -1,16 +1,12 @@
-// A link to the page already open goes back to its top. Next leaves a page
-// where it is for a link to itself, since the address does not change; that
-// a press in the browser gets there is e2e/process.spec.ts's.
-// And a press below the page's start hands the keyboard to main; that it
-// does after a real navigation is e2e/link-to-top.spec.ts's.
+// Next leaves a page where it is for a link to itself, since the address does not change. The
+// browser's part is e2e/process.spec.ts's and e2e/link-to-top.spec.ts's.
 import { createElement, type ComponentProps, type MouseEvent } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { LocaleLink } from "../LocaleLink";
 
 let mockPath = "/";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
-// jsdom has no router, and without one next/link never calls onNavigate. This
-// calls it as Next does: on a press that stays in the tab.
+// Without a router next/link never calls onNavigate: this calls it as Next does, on a press.
 function mockLink({ onNavigate, ...rest }: ComponentProps<"a"> & { onNavigate?: () => void }) {
   const onClick = (event: MouseEvent) => {
     event.preventDefault();

@@ -9,13 +9,9 @@ import {
 } from "../splash-boot";
 
 /**
- * The loader's boot script, run as the real string it ships as (the same way
- * consent-boot.test.ts runs its script: the string is a constant authored in
- * this repo, not input). jsdom has no document.fonts, no image decoding and no
- * IntersectionObserver, so each test hands the script stand-ins it can hold
- * and release: the four things a first load waits for are the HTML, the
- * fonts, the first screen's pictures and hydration. The fake clock drives
- * Date.now, timers and frames.
+ * Runs the real script string (a constant authored here, not input). jsdom has no document.fonts,
+ * image decoding or IntersectionObserver, so each test holds and releases stand-ins for what a
+ * first load waits for: the HTML, the fonts, the first screen's pictures and hydration.
  */
 
 const html = document.documentElement;
@@ -37,6 +33,12 @@ async function wait(ms: number) {
   await flush();
   jest.advanceTimersByTime(ms);
   await flush();
+}
+
+/** Two frames on, the splash has gone. */
+async function goneAfterFrames() {
+  await wait(40);
+  expect(state()).toBe("done");
 }
 
 let observers: MutationObserver[] = [];
@@ -295,8 +297,7 @@ describe("a page that is ready inside the grace", () => {
     const page = boot({ images: [true] });
     await all(page);
     await page.hydrate();
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
     expect(busy()).toBe(false);
     expect(painted()).toBe("");
   });
@@ -327,8 +328,7 @@ describe("a page that is ready inside the grace", () => {
       await page.see();
       await page.decode();
     }
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
     expect(busy()).toBe(false);
   });
 });
@@ -429,8 +429,7 @@ describe("the fonts", () => {
     await wait(100);
     expect(state()).toBe("show");
     second.dispatchEvent(new Event("error"));
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
   });
 
   it("count as in where the browser has no font loading to ask", async () => {
@@ -438,8 +437,7 @@ describe("the fonts", () => {
     Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
     await all(page);
     await page.hydrate();
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
   });
 });
 
@@ -453,8 +451,7 @@ describe("which pictures it waits for", () => {
     expect(img!.dataset.on).toBe("1");
     await page.decode();
     await page.hydrate();
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
   });
 
   it("and the pictures the page preloads for its stylesheet, such as the hero's ground", async () => {
@@ -468,8 +465,7 @@ describe("which pictures it waits for", () => {
       "http://localhost/hero/glass/ground.webp",
     ]);
     await page.decode();
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
   });
 
   it("but not the responsive preloads, whose <img> is on the page to be seen", async () => {
@@ -482,8 +478,7 @@ describe("which pictures it waits for", () => {
     await all(page);
     expect(decodes.size).toBe(0);
     await page.hydrate();
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
   });
 
   it("and a picture that fails to load is counted, not waited on until the cap", async () => {
@@ -492,8 +487,7 @@ describe("which pictures it waits for", () => {
     await page.see();
     await page.decode(true);
     await page.hydrate();
-    await wait(40);
-    expect(state()).toBe("done");
+    await goneAfterFrames();
   });
 
   it("and none, where the browser cannot tell what is on screen", async () => {

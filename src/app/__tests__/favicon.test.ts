@@ -2,14 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/**
- * /favicon.ico is what a browser shows for any page with no <link rel="icon">
- * of its own: sitemap.xml, robots.txt, llms.txt, a raw image. The HTML pages
- * use icon.svg, so for months nobody saw that this file was still the
- * create-next-app default, the Vercel triangle, until /sitemap.xml showed it
- * in the tab (2026-10-02). It is now the dome mark, on linen: an .ico
- * cannot answer a dark tab bar, as icon.svg does.
- */
+// /favicon.ico shows only where a page has no <link rel="icon">, such as sitemap.xml, so for
+// months nobody saw it was still create-next-app's Vercel triangle (found 2026-10-02).
 
 const ico = readFileSync(join(__dirname, "..", "favicon.ico"));
 

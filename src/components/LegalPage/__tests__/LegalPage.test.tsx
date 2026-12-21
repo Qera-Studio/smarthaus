@@ -8,11 +8,7 @@ import { LegalDocumentPage } from "../LegalDocumentPage";
 import { LegalPage } from "../LegalPage";
 import { LegalTable } from "../LegalTable";
 
-/**
- * The legal shell's optional parts: what it prints when a document has no
- * date, is out of search, has no last-updated line, or a table has no caption.
- * The full documents are asserted in src/app/__tests__/legal-pages.test.tsx.
- */
+// The shell's optional parts; the full documents are src/app/__tests__/legal-pages.test.tsx's.
 
 const seed = jest.requireActual("../../../../sanity/seed") as {
   seedDoc: (id: string, locale?: string) => object;

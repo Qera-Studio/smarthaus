@@ -8,12 +8,7 @@ import {
   type LeadSource,
 } from "../lead-events";
 
-/**
- * The lead events (2.1.0): what Clarity and GA4 are told when a lead is sent
- * or a WhatsApp link pressed. Whether either tool runs at all is the consent
- * mechanism's (clarity.test.ts, ga4.test.ts); this pins what is said when one
- * does, and that nothing breaks when neither does.
- */
+// What Clarity and GA4 are told; whether either runs at all is clarity.test.ts's and ga4.test.ts's.
 
 const clarity = jest.fn();
 const gtag = jest.fn();

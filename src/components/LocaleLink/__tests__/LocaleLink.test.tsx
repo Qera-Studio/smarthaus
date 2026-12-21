@@ -1,5 +1,3 @@
-// Every internal link keeps the page's language; what is not a page of this
-// site keeps its own address.
 import { render, screen } from "@testing-library/react";
 import { LocaleLink } from "../LocaleLink";
 

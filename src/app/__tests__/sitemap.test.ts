@@ -150,10 +150,8 @@ describe("the sitemap", () => {
   });
 
   it("names a page's own pictures for image search, and never a stock one", async () => {
-    // A stock picture is temporary and would put the wrong picture in Google
-    // Images (2.1.0, section 10). Since 2026-12-13 the solution pages' menu
-    // pictures and every article's main picture are the client's approved
-    // ones; a picture inside an article is not listed.
+    // A stock picture would put the wrong picture in Google Images (2.1.0, section 10).
+    // A picture inside an article is not listed.
     const pictured = (await sitemap()).filter((entry) => entry.images);
     const ours = POSTS.filter((post) => !post.image.stock);
     expect(ours.map((post) => post.slug).sort()).toEqual([
@@ -230,10 +228,8 @@ describe("the Lighthouse gate", () => {
   });
 
   it("errors on every assertion except the two the accepted-risk record names", () => {
-    // Phase 5 merged with performance and TBT as warnings (decided
-    // 2026-09-28); Phase 5b restores them. This fails if anything else is
-    // downgraded, and fails once the risk row is resolved while they are
-    // still warnings, so the downgrade cannot outlive its record.
+    // Performance and TBT are warnings by accepted risk (2026-09-28). This fails if anything
+    // else is downgraded, or once the risk row is resolved while they still warn.
     const warns = groups.flatMap((group) =>
       Object.entries(group.assertions)
         .filter(([, value]) => Array.isArray(value) && value[0] === "warn")
