@@ -70,8 +70,8 @@ describe("text on the canvas (4.5:1)", () => {
 describe("the figures' line while it fills (3:1, large text)", () => {
   // Each character waits faint and fills to full as the line rises
   // (Stats.module.scss). Faint was held to the large text minimum, which its
-  // smallest size, the h2's 24px floor, qualifies for (Shivanshu, 2026-12-13),
-  // until he set it at 30% on 2026-12-14, under it by an accepted risk
+  // size, 32px at every width, qualifies for (Shivanshu, 2026-12-13), until he
+  // set it at 30% on 2026-12-14, under it by an accepted risk
   // (docs/launch-gate/accepted-risks.md, checklist row 106).
   const stats = readFileSync(join(process.cwd(), "src/components/Stats/Stats.module.scss"), "utf8");
   const faint = Number(stats.match(/opacity: clamp\(\s*([\d.]+),/)?.[1]);
@@ -84,9 +84,11 @@ describe("the figures' line while it fills (3:1, large text)", () => {
     return ratio(`#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`, ground);
   };
 
-  it("is large text at its smallest: the h2's floor is 24px", () => {
-    expect(scss).toMatch(/--type-h2: clamp\(#\{\$font-size-xl\},/);
-    expect(scss).toMatch(/^\$font-size-xl: 1\.5rem;/m);
+  it("is large text at every width: 32px, set once", () => {
+    const line = stats.match(/\.statement \{[^}]*\}/)?.[0];
+    expect(line).toMatch(/font-size: \$font-size-2xl;/);
+    expect(line?.match(/font-size:/g)).toHaveLength(1);
+    expect(scss).toMatch(/^\$font-size-2xl: 2rem;/m);
   });
 
   it("is 30% at its faintest, 1.97:1, under 3:1 by the accepted risk", () => {
