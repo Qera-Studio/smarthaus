@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 /**
  * The section's stylesheet contract, on the compiled CSS (Figma 4914:839).
- * jsdom applies no CSS Modules, so the layout is held here: a 1200 by 594
+ * jsdom applies no CSS Modules, so the layout is held here: a 1220 by 594
  * block centred in the column from md and edge to edge on a phone, 64px from
  * what is above and below it, on Figma's ground, and the marks in two, three,
  * then one spread row. e2e/connectivity.spec.ts measures it drawn.
@@ -51,8 +51,11 @@ describe("Connectivity.module.scss", () => {
   });
 
   describe("the block", () => {
-    it("is capped at the frame's 1200px", () => {
-      expect(rule(".section")).toMatch(/max-inline-size: 75rem/);
+    // One value for the two, so they cannot drift apart (Shivanshu, 2026-12-21).
+    it("is capped at 1220px, as the contact card is", () => {
+      expect(rule(".section")).toMatch(/max-inline-size: 76.25rem/);
+      const { css: card } = compile(join(__dirname, "../../ContactCard/ContactCard.module.scss"));
+      expect(card).toMatch(/\.card \{[^}]*max-inline-size: 76.25rem/);
     });
 
     it("runs edge to edge on a phone, out past the column's gutters", () => {

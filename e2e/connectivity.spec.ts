@@ -117,7 +117,7 @@ test.describe("the connectivity section", () => {
 
   // The frame's 594px again (Shivanshu, 2026-12-14: too short), the copy at
   // its head and the marks at its foot, 88px in.
-  test("is the frame's 1200 by 594, centred, the marks at its foot, on a desktop", async ({
+  test("is 1220 by the frame's 594, centred, the marks at its foot, on a desktop", async ({
     page,
     isMobile,
   }) => {
@@ -125,9 +125,9 @@ test.describe("the connectivity section", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await frame(page);
     const box = (await section(page).boundingBox())!;
-    expect(Math.round(box.width)).toBe(1200);
+    expect(Math.round(box.width)).toBe(1220);
     expect(Math.round(box.height)).toBe(594);
-    expect(Math.round(box.x)).toBe((1440 - 1200) / 2);
+    expect(Math.round(box.x)).toBe((1440 - 1220) / 2);
     const marks = (await section(page).getByRole("list").boundingBox())!;
     expect(Math.round(box.y + box.height - (marks.y + marks.height))).toBe(88);
   });

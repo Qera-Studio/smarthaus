@@ -1,8 +1,7 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// The card in Figma (5221:550): 1200 by 594, its text 900px at most.
-$card-inline: 75rem;
+// The card in Figma (5221:550): 594px tall, its text 900px at most.
 $card-block: 37.125rem;
 $text-max: 56.25rem;
 
@@ -14,7 +13,7 @@ $text-max: 56.25rem;
     flex-direction: column;
     justify-content: space-between;
     gap: $space-16;
-    max-inline-size: $card-inline;
+    max-inline-size: $card-max;
     // The section before it closes 96px clear, on every page that has it.
     margin-block-end: $space-24;
     margin-inline: calc(-1 * var(--page-gutter));

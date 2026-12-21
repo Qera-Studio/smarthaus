@@ -82,12 +82,12 @@ for (const path of ["/", "/ar"]) {
   });
 }
 
-test("is the drawing's 1200 by 594, centred, on a desktop", async ({ page, isMobile }) => {
+test("is 1220 by the drawing's 594, centred, on a desktop", async ({ page, isMobile }) => {
   test.skip(isMobile, "the desktop's card");
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/");
   const box = (await card(page).boundingBox())!;
-  expect([box.x, box.width, box.height].map(Math.round)).toEqual([120, 1200, 594]);
+  expect([box.x, box.width, box.height].map(Math.round)).toEqual([110, 1220, 594]);
   // The line starts where the drawing's does, 104px down.
   const text = (await card(page).locator("p").boundingBox())!;
   expect(Math.round(text.y - box.y)).toBe(104);

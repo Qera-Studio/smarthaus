@@ -183,4 +183,7 @@ $bp-short: 32rem;
 // needs them — media queries cannot read CSS custom properties. Keep in step
 // with the :root values.
 $content-max: 1440px;
+// The contact card and the standards card, which stand on the homepage
+// together (Shivanshu, 2026-12-21; Figma drew both 1200px).
+$card-max: 76.25rem; // 1220px
 $page-gutter: $space-6;
