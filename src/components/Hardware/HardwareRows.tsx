@@ -14,6 +14,9 @@ export const NEAR_MARGIN = "100% 0px";
 /** How much of the rows has to be on screen for them to take turns. */
 export const IN_VIEW = 0.4;
 
+/** What ends a press. A link dragged away sends no pointerup, nor in WebKit a cancel. */
+const RELEASES = ["pointerup", "pointercancel", "dragstart"] as const;
+
 /** The width from which the picture stands beside the list ($bp-lg). */
 const BESIDE = "(min-width: 1024px)";
 
@@ -25,11 +28,11 @@ const BESIDE = "(min-width: 1024px)";
  * - **The turns** (Shivanshu, 2026-12-21, back after a day without): the next
  *   row opens every 4s, looping. The timer is a CSS animation, the line along
  *   the open row's top filling from the start edge, and each turn of it
- *   (`animationiteration`) opens the next. It holds off screen and under
- *   keyboard focus (the stylesheet's :focus-visible), the pause button stops it
- *   (WCAG 2.2.2), a press on a row ends it for good, and under reduced motion
- *   it never starts. Nothing is announced: a screen reader is not read a new
- *   row every 4s.
+ *   (`animationiteration`) opens the next. It holds off screen, while the list
+ *   is pressed and under keyboard focus (the stylesheet's :focus-visible), the
+ *   pause button stops it (WCAG 2.2.2), a press on a row ends it for good, and
+ *   under reduced motion it never starts. Nothing is announced: a screen
+ *   reader is not read a new row every 4s.
  * - **The way the new picture slides.** `data-from` says whether the row
  *   opening is below the open one or above it, and the stylesheet slides the
  *   new picture in from below or from above by it. Set before the row
@@ -61,6 +64,7 @@ export function HardwareRows({ children }: { children: ReactNode }) {
   const [turns, setTurns] = useState(false);
   const [inView, setInView] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const stopped = useRef(false);
 
   useEffect(() => {
@@ -96,7 +100,17 @@ export function HardwareRows({ children }: { children: ReactNode }) {
     };
     list.addEventListener("animationiteration", onTurn);
 
+    // Nor a turn under a press: the row shut from under the finger before the
+    // release, and its button opened nothing. Pointer events, not :active, which
+    // a touch sets late or not at all; a finger that scrolls away cancels.
+    const onPress = (event: PointerEvent) => setPressed(event.button === 0);
+    const onRelease = () => setPressed(false);
+    list.addEventListener("pointerdown", onPress);
+    for (const release of RELEASES) window.addEventListener(release, onRelease);
+
     return () => {
+      list.removeEventListener("pointerdown", onPress);
+      for (const release of RELEASES) window.removeEventListener(release, onRelease);
       list.removeEventListener("animationiteration", onTurn);
       near.disconnect();
       seen.disconnect();
@@ -122,7 +136,7 @@ export function HardwareRows({ children }: { children: ReactNode }) {
     window.scrollBy({ top: name.getBoundingClientRect().top - top, behavior: "instant" });
   }
 
-  const timer = !turns ? undefined : inView && !paused ? "running" : "held";
+  const timer = !turns ? undefined : inView && !paused && !pressed ? "running" : "held";
   return (
     // Delegated, not a control: the controls are the native <summary> rows
     // inside, whose click is also the keyboard's Enter and Space.

@@ -260,6 +260,45 @@ describe("HardwareRows", () => {
       expect(pause().innerHTML).toBe(playing);
     });
 
+    // jsdom has no PointerEvent: a MouseEvent of the name carries the button.
+    const pointer = (target: Element, type: string, button = 0) =>
+      act(() => {
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true, button }));
+      });
+
+    it.each(["pointerup", "pointercancel", "dragstart"])(
+      "hold while the list is pressed, and run on at %s, wherever it lands",
+      (release) => {
+        const { list, two } = setup();
+        act(() => seen().callback([{ isIntersecting: true }]));
+        pointer(two, "pointerdown");
+        expect(list).toHaveAttribute("data-timer", "held");
+        pointer(document.body, release);
+        expect(list).toHaveAttribute("data-timer", "running");
+      },
+    );
+
+    it("run on under a right press, whose release the browser's menu may keep", () => {
+      const { list, two } = setup();
+      act(() => seen().callback([{ isIntersecting: true }]));
+      pointer(two, "pointerdown", 2);
+      expect(list).toHaveAttribute("data-timer", "running");
+    });
+
+    it("stay paused through a press, and off screen through one", () => {
+      const { list, two } = setup();
+      act(() => seen().callback([{ isIntersecting: true }]));
+      fireEvent.click(pause());
+      pointer(two, "pointerdown");
+      pointer(two, "pointerup");
+      expect(list).toHaveAttribute("data-timer", "held");
+      fireEvent.click(pause());
+      act(() => seen().callback([{ isIntersecting: false }]));
+      pointer(two, "pointerdown");
+      pointer(two, "pointerup");
+      expect(list).toHaveAttribute("data-timer", "held");
+    });
+
     it("open the next row on each turn of the line, and the first after the last", () => {
       const { one, two } = setup();
       turn(one.querySelector("summary")!);
@@ -312,6 +351,18 @@ describe("HardwareRows", () => {
       const { list } = setup();
       fireEvent.click(pause());
       expect(list).toHaveAttribute("data-timer");
+    });
+
+    it("leave no press listener on the window once the page has gone", () => {
+      const added = jest.spyOn(window, "addEventListener");
+      const dropped = jest.spyOn(window, "removeEventListener");
+      const presses = (spy: jest.SpyInstance) =>
+        spy.mock.calls.filter(([type]) => /^(pointer|dragstart)/.test(type)).map(([, fn]) => fn);
+      setup().unmount();
+      expect(presses(added)).toHaveLength(3);
+      expect(presses(dropped)).toEqual(presses(added));
+      added.mockRestore();
+      dropped.mockRestore();
     });
 
     it("stop listening once the page has gone", () => {
