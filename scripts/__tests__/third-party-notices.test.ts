@@ -509,7 +509,11 @@ describe("where the file is made", () => {
 
   it("is ignored by git, so no stale copy can be committed", () => {
     expect(read(".gitignore").split("\n")).toContain(`/${OUTPUT}`);
-    const tracked = spawnSync("git", ["ls-files", "--", OUTPUT], { cwd: REPO, encoding: "utf8" });
+    const tracked = spawnSync("git", ["ls-files", "--", OUTPUT], {
+      cwd: REPO,
+      encoding: "utf8",
+      env: isolatedEnv(),
+    });
     expect(tracked.status).toBe(0);
     expect(tracked.stdout).toBe("");
   });
