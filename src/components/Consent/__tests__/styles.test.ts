@@ -53,6 +53,22 @@ describe("Consent.module.scss", () => {
     expect(body).not.toMatch(/visibility|display/);
   });
 
+  // Shivanshu, 2026-12-21. The decisions share one class, so one cannot be
+  // sized without the other; e2e/consent.spec.ts measures the rows.
+  test("on a phone the two decisions halve the first row and the third has its own", () => {
+    const [, phone] = css.match(
+      /@media \(max-width: 767px\) \{ (\.actions \{[\s\S]*?\} \.customise \{[^}]*\})/,
+    )!;
+    expect(phone).toMatch(/\.actions \{ flex-wrap: wrap; row-gap: 0; \}/);
+    expect(phone).toMatch(/\.action \{ padding-inline: 4px; \}/);
+    expect(phone).toMatch(/\.customise \{ flex-basis: 100%; \}/);
+    expect(rule(".action")).toMatch(/flex: 1 1 0;/);
+    expect(rule(".action")).toMatch(/min-block-size: 44px;/);
+    expect(rule(".customise")).toMatch(/min-block-size: 44px;/);
+    // From md the three keep to one row.
+    expect(rule(".actions")).toMatch(/flex-wrap: nowrap;/);
+  });
+
   test("the card scrolls what its cap cuts off, and never sideways", () => {
     expect(rule(".consent")).toMatch(/overflow: hidden auto;/);
     expect(rule(".consent[data-standalone]")).toMatch(/overflow: visible;/);

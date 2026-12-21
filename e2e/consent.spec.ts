@@ -44,6 +44,26 @@ const region = (page: Page) => page.getByRole("region", { name: "Cookie preferen
 const bannerButton = (page: Page, name: string) =>
   region(page).locator('[class*="actions"]').getByRole("button", { name, exact: true });
 
+/** Accept, Decline and "Choose what to share", in that order, as they are drawn. */
+const choices = async (page: Page) => {
+  await waitForBanner(page);
+  return page.locator('[data-consent-banner] [class*="actions"] button').evaluateAll((all) =>
+    all.map((button) => {
+      const { top, bottom, width, height } = button.getBoundingClientRect();
+      const words = document.createRange();
+      words.selectNodeContents(button);
+      return {
+        ...Object.fromEntries(
+          Object.entries({ top, bottom, width, height }).map(([k, v]) => [k, Math.round(v)]),
+        ),
+        lines: new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size,
+        // What is left of the button beside its words.
+        spare: width - words.getBoundingClientRect().width,
+      } as Record<"top" | "bottom" | "width" | "height" | "lines" | "spare", number>;
+    }),
+  );
+};
+
 const readCookie = async (page: Page) => {
   const cookies = await page.context().cookies();
   return cookies.find((c) => c.name === CONSENT_COOKIE) ?? null;
@@ -217,18 +237,47 @@ test.describe("the consent banner", () => {
     expect(Math.round(link.x)).toBe(Math.round(heading.x));
   });
 
-  test("puts its three choices on one row, the decisions the same width", async ({ page }) => {
+  test("from md, puts its three choices on one row, the decisions the same width", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the row of three");
     await page.goto("/");
-    await waitForBanner(page);
-    const boxes = await Promise.all(
-      ["Accept analytics", "Decline", "Choose what to share"].map(
-        async (label) => (await bannerButton(page, label).boundingBox())!,
-      ),
-    );
-    const tops = boxes.map((b) => Math.round(b.y));
-    expect(new Set(tops).size).toBe(1);
-    expect(Math.round(boxes[0]!.width)).toBe(Math.round(boxes[1]!.width));
+    for (const width of [768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const [accept, decline, choose] = await choices(page);
+      expect([decline!.top, choose!.top], `${width}`).toEqual([accept!.top, accept!.top]);
+      expect(decline!.width, `${width}`).toBe(accept!.width);
+    }
   });
+
+  // Shivanshu, 2026-12-21, from his phone: "Accept analytics" on one line with
+  // Decline beside it, and the way to choose under the two.
+  for (const path of ["/", "/ar"])
+    test(`on a phone, puts the two decisions on the first row, each on one line: ${path}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "the phone's rows");
+      await page.goto(path);
+      for (const width of [320, 360, 390, 402, 440]) {
+        await page.setViewportSize({ width, height: 844 });
+        const [accept, decline, choose] = await choices(page);
+        const at = `${width}px`;
+        expect(decline!.top, at).toBe(accept!.top);
+        // Neither answer is the larger, whatever its words' length.
+        expect([decline!.width, decline!.height], at).toEqual([accept!.width, accept!.height]);
+        // The third fills the row under them, at a finger's size.
+        expect(choose!.top, at).toBe(accept!.bottom);
+        expect(choose!.width, at).toBe(accept!.width + decline!.width + 8);
+        for (const button of [accept!, decline!, choose!]) {
+          expect(button.lines, at).toBe(1);
+          expect(button.spare, at).toBeGreaterThanOrEqual(0);
+          expect(button.height, at).toBeGreaterThanOrEqual(44);
+        }
+        await expectNoHorizontalOverflow(page);
+      }
+    });
 
   test("is not a modal: the page stays reachable behind it", async ({ page }) => {
     await page.goto("/terms");
