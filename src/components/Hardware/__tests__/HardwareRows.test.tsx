@@ -359,14 +359,12 @@ describe("HardwareRows", () => {
     });
 
     it("stop listening once the page has gone", () => {
-      const { one, two, unmount } = setup();
-      const summary = one.querySelector("summary")!;
+      const { list, two, unmount } = setup();
       unmount();
       expect(seen().disconnected).toBe(true);
       expect(media.dropped).toBe(1);
-      summary.dispatchEvent(
-        Object.assign(new Event("animationiteration"), { pseudoElement: "::before" }),
-      );
+      // On the list itself, where the turn is heard: a turn kept after unmount would open Two.
+      turn(list);
       expect(two.open).toBe(false);
     });
   });

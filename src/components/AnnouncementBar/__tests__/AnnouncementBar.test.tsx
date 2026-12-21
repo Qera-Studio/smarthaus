@@ -84,8 +84,9 @@ describe("AnnouncementBar", () => {
     const prev = screen.getByRole("button", { name: "Previous contact" });
     const next = screen.getByRole("button", { name: "Next contact" });
     const list = screen.getByRole("list");
-    expect(prev.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(list.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Exactly following: beside the list, neither holding it nor inside it.
+    expect(prev.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(list.compareDocumentPosition(next)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     for (const arrow of [prev, next]) {
       expect(arrow).toHaveAttribute("type", "button");
       expect(arrow.querySelector("svg")).toHaveAttribute("aria-hidden", "true");

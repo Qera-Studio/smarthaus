@@ -83,8 +83,13 @@ describe("Home page", () => {
 
   it("leaves the partner cards off the page", async () => {
     // Unmounted 2026-11-14 at Shivanshu's call: TIS and Fibaro are in the hero's rail of marks.
+    // Every planned section is a marker here, so cards brought back would be something else.
     const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("partners");
+    const unplanned = [...container.children].filter(
+      (el) => !el.hasAttribute("data-section") && el.getAttribute("type") !== "application/ld+json",
+    );
+    expect(unplanned).toEqual([]);
+    expect(container).not.toHaveTextContent(/partner/i);
   });
 
   it("puts the figures directly after the hero, then the standards, then the process cards", async () => {

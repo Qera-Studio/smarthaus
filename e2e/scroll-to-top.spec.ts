@@ -9,6 +9,7 @@ test("stays hidden and unreachable at the top of the page", async ({ page }) => 
   // Not just invisible — `inert` must keep it out of the tab order, or keyboard
   // users get a stop on a control nobody can see.
   await expect(page.locator(button)).toBeHidden();
+  await expect(page.locator(button)).toHaveAttribute("inert", "");
 });
 
 test("appears after scrolling and returns to the top", async ({ page }) => {
