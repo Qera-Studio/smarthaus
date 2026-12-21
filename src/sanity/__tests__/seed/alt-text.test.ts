@@ -57,9 +57,10 @@ describe("the seed's pictures", () => {
         p.src.startsWith("/hero/navBar/") ||
         /^\/solutions\/[^/]+\/features\./.test(p.src),
     );
-    // Seventeen since About's towers went (2026-12-12).
-    expect(written).toHaveLength(17);
-    expect(new Set(written.map((p) => p.alt)).size).toBe(17);
+    // Seventeen since About's towers went (2026-12-12), and its opening's
+    // picture (2026-12-21).
+    expect(written).toHaveLength(18);
+    expect(new Set(written.map((p) => p.alt)).size).toBe(18);
   });
 
   it("never names the picture as one: a screen reader already says 'image'", () => {

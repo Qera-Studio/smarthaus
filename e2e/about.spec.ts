@@ -4,6 +4,7 @@ import { test, expect } from "./fixtures";
 import {
   expectAccessible,
   expectFaqButton,
+  expectHydrated,
   expectLegible,
   expectNoEmDash,
   expectNoHorizontalOverflow,
@@ -552,17 +553,120 @@ test.describe("without JavaScript", () => {
 test("waits to load the photograph, below the fold, then loads it", async ({ page }) => {
   const img = page.locator("[data-about-mission-media] img");
   await expect(img).toHaveAttribute("loading", "lazy");
+  await expect(page.locator("[data-about-hero] img")).toHaveAttribute("loading", "eager");
   await img.scrollIntoViewIfNeeded();
   await expect
     .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
 });
 
+// Shivanshu's picture, 2026-12-21: the people and the tower stand at its right,
+// from 58% to 87% of its width, and the crop keeps them in both languages.
+for (const path of ["/about", "/ar/about"]) {
+  test(`stands the opening's picture across the column, its people and its tower in: ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    for (const width of isMobile ? [320, page.viewportSize()!.width] : [768, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const img = page.locator("[data-about-hero] img");
+      const { box, cards, title, shown } = await img.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const [x, y] = getComputedStyle(el).objectPosition.split(" ").map(parseFloat);
+        // Covering its box: the part of the picture on show, as shares of it.
+        const { naturalWidth, naturalHeight } = el as HTMLImageElement;
+        const scale = Math.max(box.width / naturalWidth, box.height / naturalHeight);
+        const part = (size: number, whole: number, at: number) => {
+          const from = (1 - size / (whole * scale)) * (at / 100);
+          return [from, from + size / (whole * scale)];
+        };
+        return {
+          box: box.toJSON() as DOMRect,
+          cards: document
+            .querySelector("[data-about-approach] ul")!
+            .getBoundingClientRect()
+            .toJSON(),
+          title: document.querySelector("#approach")!.getBoundingClientRect().top,
+          shown: {
+            x: part(box.width, naturalWidth, x!),
+            y: part(box.height, naturalHeight, y!),
+          },
+        };
+      });
+      expect([box.left, box.right], `the cards' edges at ${width}`).toEqual([
+        cards.left,
+        cards.right,
+      ]);
+      expect(box.height).toBeLessThanOrEqual(630.5);
+      expect(box.width / box.height).toBeCloseTo(
+        width < 768 ? 4 / 5 : Math.max(16 / 7, box.width / 630),
+        1,
+      );
+      expect(title - box.bottom, "the section's room").toBeCloseTo(96, 0);
+      expect(shown.x[0]!, `the first of the people at ${width}`).toBeLessThan(0.575);
+      expect(shown.x[1]!, `the tower at ${width}`).toBeGreaterThan(0.87);
+      expect(shown.y[0]!, `the tower's top at ${width}`).toBeLessThan(0.014);
+      expect(shown.y[1]!, `the people to the knee at ${width}`).toBeGreaterThan(0.7);
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+}
+
+// Its height is its box's, never the file's: held back, nothing under it moves
+// as it lands.
+test("holds the picture's place before it comes, and moves nothing as it does", async ({
+  page,
+}) => {
+  let land = () => {};
+  const held = new Promise<void>((done) => (land = done));
+  await page.route(/_next\/image/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/about", { waitUntil: "commit" });
+  const img = page.locator("[data-about-hero] img");
+  await expect(page.locator("#approach")).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  const places = () =>
+    page.evaluate(() =>
+      ["[data-about-hero] img", "#approach"].map((at) => {
+        const { top, height } = document.querySelector(at)!.getBoundingClientRect();
+        return [top + scrollY, height];
+      }),
+    );
+  const before = await places();
+  expect(before[0]![1]).toBeGreaterThan(200);
+  land();
+  await expect
+    .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  expect(await places()).toEqual(before);
+});
+
+// The nav and the footer link About on every page, and Next fetches it ahead
+// from each: its picture must not come too.
+test("is not sent for by the pages that link to this one", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(decodeURIComponent(request.url())));
+  await page.goto("/contact");
+  await expectHydrated(page);
+  await page.waitForLoadState("networkidle");
+  const src = await page.evaluate(async () => {
+    const html = await (await fetch("/about")).text();
+    return new DOMParser()
+      .parseFromString(html, "text/html")
+      .querySelector("[data-about-hero] img")!
+      .getAttribute("src")!;
+  });
+  const file = new URL(src, "http://x").searchParams.get("url")!;
+  expect(asked.filter((url) => url.includes(file))).toEqual([]);
+});
+
 test("opens on its words at the start, with no photograph above them", async ({ page }) => {
   // 2026-12-12: "About Us" over office towers gave way to words, the vision's
-  // until 2026-12-19 and the page's own since.
+  // until 2026-12-19 and the page's own since, over their picture (2026-12-21).
   const opening = page.locator("[data-about-hero]");
-  await expect(opening.locator("img")).toHaveCount(0);
   const box = async (el: ReturnType<Page["locator"]>) => (await el.boundingBox())!;
   const title = await box(opening.locator("h1"));
   const lead = await box(opening.locator("p"));
@@ -570,6 +674,8 @@ test("opens on its words at the start, with no photograph above them", async ({ 
   expect(Math.abs(title.x - approach.x)).toBeLessThan(1);
   expect(Math.abs(lead.x - title.x)).toBeLessThan(1);
   expect(lead.y).toBeGreaterThan(title.y + title.height);
+  const picture = await box(opening.locator("img"));
+  expect(picture.y).toBeGreaterThan(lead.y + lead.height);
 });
 
 test.describe("approach on a tablet", () => {

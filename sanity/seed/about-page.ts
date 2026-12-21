@@ -24,6 +24,13 @@ export const ABOUT_PAGE: AboutPage = {
   opening: {
     lead: "One team for everything that runs your home",
     body: "We design, install and maintain home automation and security for Dubai villas.",
+    // Shivanshu's own AI picture, 2026-12-21.
+    image: {
+      src: "/about/meeting-over-dubai.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "Three people in suits at a meeting room window high over Downtown Dubai at sunset, reading a page together",
+    },
   },
   approachHeading: "How we work",
   approach: [

@@ -10,6 +10,7 @@ import {
   singleton,
   str,
   txt,
+  type SchemaField,
   type SchemaType,
 } from "./primitives";
 
@@ -156,12 +157,16 @@ export const ABOUT_ICONS = [
   "aftercare.svg",
 ] as const;
 
-const statement = (name: string, title: string) =>
-  obj(name, title, [str("lead", "The answer, set large"), txt("body", "What it means")]);
+const statement = (name: string, title: string, ...more: SchemaField[]) =>
+  obj(name, title, [str("lead", "The answer, set large"), txt("body", "What it means"), ...more]);
 
 export const aboutPage = singleton("aboutPage", "About page", [
   seoField,
-  statement("opening", "Opening: the page's heading and the line under it"),
+  statement(
+    "opening",
+    "Opening: the page's heading, the line under it and the picture",
+    pic("image", "Picture under the opening"),
+  ),
   str("approachHeading", "Approach heading"),
   list(
     "approach",

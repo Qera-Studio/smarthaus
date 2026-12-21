@@ -32,6 +32,24 @@ $mission-travel: 10%;
     color: var(--color-text-secondary);
   }
 
+  // Shivanshu's picture, under the words and across the column (2026-12-21).
+  // The box sets the height, never the file, so nothing moves as it loads:
+  // upright on a phone, wide from md, and never most of a screen. The crop
+  // keeps to the people and the tower at the picture's right, in both
+  // languages, and to the tower's top.
+  .openingImage {
+    inline-size: 100%;
+    aspect-ratio: 4 / 5;
+    max-block-size: 70svh;
+    margin-block-start: $space-12;
+    object-fit: cover;
+    object-position: 90% 0;
+
+    @include bp-md {
+      aspect-ratio: 16 / 7;
+    }
+  }
+
   // Scroll-driven, so no script: the mission photograph moves more slowly
   // than the page across its own pass through the screen. Where the timeline
   // is not supported (Firefox, Safari before 26), or motion is reduced, it

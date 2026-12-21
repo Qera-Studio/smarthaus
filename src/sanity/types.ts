@@ -317,8 +317,12 @@ export type AboutPage = {
   /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
-  /** The opening: its lead is the page's h1, its body the line under it. */
-  opening: Statement;
+  /**
+   * The opening: its lead is the page's h1, its body the line under it, then
+   * its picture. The Studio requires the picture; a dataset that has not been
+   * given it yet opens on the words alone.
+   */
+  opening: Statement & { image?: Picture };
   approachHeading: string;
   approach: { title: string; body: string; icon: string }[];
   missionImage: Picture;

@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * It opens on its own words, not on "About Us" over a photograph of office
  * towers (the design review, 2026-12-12). The words are Shivanshu's of
  * 2026-12-19; the vision had stood there since 2026-12-12 and went back beside
- * the mission.
+ * the mission. His picture stands under them since 2026-12-21.
  */
 export default async function AboutPage() {
   const [page, { enquiry }, locale] = await Promise.all([
@@ -54,6 +54,20 @@ export default async function AboutPage() {
           {page.opening.lead}
         </h1>
         <p className={styles.openingLead}>{page.opening.body}</p>
+        {/* The page's largest paint, so fetched at once. Below md the crop is
+            upright, and the picture is drawn twice as wide as the screen. */}
+        {page.opening.image ? (
+          <Image
+            src={page.opening.image.src}
+            width={page.opening.image.width}
+            height={page.opening.image.height}
+            alt={page.opening.image.alt}
+            sizes="(min-width: 90rem) 1440px, (min-width: 48rem) 100vw, 200vw"
+            className={styles.openingImage}
+            loading="eager"
+            fetchPriority="high"
+          />
+        ) : null}
       </section>
 
       <section className={styles.approach} aria-labelledby="approach" data-about-approach="">
