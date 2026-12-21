@@ -23,11 +23,16 @@ describe("Stats.module.scss", () => {
     expect(card).not.toMatch(/border|background|padding/);
   });
 
-  test("sets the title and its line side by side from lg, stacked below it", () => {
-    expect(css).toMatch(/\.intro \{ display: grid; gap: 24px; \}/);
-    expect(css).toMatch(
-      /@media \(min-width: 1024px\) \{ \.intro \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 32px; \} \}/,
-    );
+  // Shivanshu, 2026-12-21: no rule across the top, no title to stand beside.
+  test("draws no rule over the section, and lays the line and the figures in one column", () => {
+    const section = css.match(/\.stats \{([^}]*)\}/)?.[1];
+    expect(section).toMatch(/display: grid;/);
+    expect(section).not.toMatch(/border|padding-block-start|grid-template/);
+    expect(css).not.toMatch(/\.intro|\.heading/);
+  });
+
+  test("holds the hidden title inside the section, which it is pinned to", () => {
+    expect(css.match(/\.stats \{([^}]*)\}/)?.[1]).toMatch(/position: relative;/);
   });
 
   const gate =
@@ -43,17 +48,24 @@ describe("Stats.module.scss", () => {
     );
   });
 
-  // 24px at every width, large text, the size the faint state's 3:1 depends
-  // on (Shivanshu, 2026-12-14).
   // One step more than before (Shivanshu, 2026-12-14): 80px, and 128px from lg.
-  test("leaves 80px between the title's row and the figures, 128px from lg", () => {
-    expect(css).toMatch(/\.stats \{ display: grid; gap: 80px;/);
+  test("leaves 80px between the line and the figures, 128px from lg", () => {
+    expect(css).toMatch(/\.stats \{[^}]*gap: 80px;/);
     expect(css).toMatch(/@media \(min-width: 1024px\) \{ \.stats \{ gap: 128px;/);
   });
 
-  test("sets the line at 24px at every width, on 32px lines", () => {
-    expect(css.match(/\.statement \{([^}]*)\}/)?.[1]).toMatch(/font-size: 1\.5rem;/);
-    expect(css.match(/\.statement \{([^}]*)\}/)?.[1]).toMatch(/line-height: 32px;/);
+  // 8px up on the 24px it had, type and lines both, and about 100 characters
+  // to a line at 1440 (Shivanshu, 2026-12-21).
+  test("sets the line at 32px at every width, on 40px lines", () => {
+    const line = css.match(/\.statement \{([^}]*)\}/)?.[1];
+    expect(line).toMatch(/font-size: 2rem;/);
+    expect(line).toMatch(/line-height: 40px;/);
+    // One rule sets it: no width gets a size of its own.
+    expect(css.match(/\.statement \{[^}]*font-size/g)).toHaveLength(1);
+  });
+
+  test("lets the line fill the column at 1440, 1392px, and no more on a wider screen", () => {
+    expect(css.match(/\.statement \{([^}]*)\}/)?.[1]).toMatch(/max-inline-size: 1392px;/);
   });
 
   test("leaves the line whole outside the fill's conditions", () => {

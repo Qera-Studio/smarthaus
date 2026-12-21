@@ -130,10 +130,9 @@ test.describe("on the homepage", () => {
     await onScreen("[data-pricing] ul > li[data-reveal]");
     await page.reload();
     await expectHydrated(page);
-    // The figures' heading, not the hardware's: from 2026-11-14 the hardware
-    // was held under the Process stack, where an iPhone scrolled its heading
-    // above the screen. The hold is gone (2026-12-12); the figures stay.
-    for (const selector of ["[data-pricing] ul > li[data-reveal]", "#stats"]) {
+    // The standards' heading: the figures' is read and not shown, so nothing
+    // on it waits any more (Shivanshu, 2026-12-21).
+    for (const selector of ["[data-pricing] ul > li[data-reveal]", "#connectivity[data-reveal]"]) {
       await onScreen(selector);
       await expect(page.locator(selector).first()).toHaveCSS("opacity", "1");
     }

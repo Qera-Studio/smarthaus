@@ -43,6 +43,25 @@ describe("Stats", () => {
     expect(within(region).getByRole("heading", { level: 2 })).toHaveTextContent("The work so far");
   });
 
+  // Shivanshu, 2026-12-21: no visible title. Hidden the way a screen reader
+  // still reads it, so the section keeps its name and the page its outline.
+  it("reads its title and does not show it, and never waits for it to arrive", async () => {
+    await renderServer(<Stats />);
+    const title = screen.getByRole("heading", { level: 2 });
+    expect(title).toHaveClass("visually-hidden", { exact: true });
+    expect(title).not.toHaveAttribute("hidden");
+    expect(title).not.toHaveAttribute("aria-hidden");
+    // A reveal would hold a hidden title at no opacity, and count its words.
+    expect(title).not.toHaveAttribute("data-reveal");
+    expect(title.children).toHaveLength(0);
+  });
+
+  it("opens on the line, then the figures, with nothing between them", async () => {
+    await renderServer(<Stats />);
+    const region = screen.getByRole("region");
+    expect(Array.from(region.children).map((el) => el.tagName)).toEqual(["H2", "P", "UL"]);
+  });
+
   it("lists every figure once, in order", async () => {
     await renderServer(<Stats />);
     expect(items()).toHaveLength(STATS.length);
@@ -65,7 +84,7 @@ describe("Stats", () => {
   });
 });
 
-describe("the line beside the title", () => {
+describe("the line above the figures", () => {
   const LINE = HOME_PAGE.stats.statement;
   const line = () => document.querySelector<HTMLElement>("[data-stats-statement]")!;
   const units = () => Array.from(line().querySelectorAll<HTMLElement>("span"));
@@ -96,7 +115,7 @@ describe("the line beside the title", () => {
     expect(units().filter((el) => /\s/.test(el.textContent!))).toEqual([]);
   });
 
-  it("is left out, title and figures standing, where the dataset has no line yet", async () => {
+  it("is left out, the name and figures standing, where the dataset has no line yet", async () => {
     const seed = jest.requireActual("../../../../sanity/seed") as {
       seedDoc: (id: string) => object;
     };
