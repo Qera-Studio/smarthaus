@@ -24,8 +24,6 @@ describe("the live console check", () => {
       "https://region1.analytics.google.com/g/collect?v=2",
       "https://k.clarity.ms/collect",
       "https://c.bing.com/c.gif",
-      "https://smarthaus.ae/_vercel/insights/view",
-      "https://smarthaus.ae/_vercel/speed-insights/vitals",
     ]) {
       expect([url, COLLECT.test(url)]).toEqual([url, true]);
     }

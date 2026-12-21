@@ -5,15 +5,15 @@
 // any console line, page error or failed load e2e/console.ts does not allow.
 //
 // The tags load and run, but nothing they collect leaves the machine: their
-// collection calls, and Vercel's own analytics, are answered here with an
-// empty 204, so no visit is recorded. No form is ever filled in or sent.
+// collection calls are answered here with an empty 204, so no visit is
+// recorded. No form is ever filled in or sent.
 //
 // Usage (after every production deploy, docs/runbooks/deploy-and-rollback.md):
 //   node scripts/live-console.mjs [base URL, default https://smarthaus.ae]
 
 /** The calls that would record a visit. */
 export const COLLECT =
-  /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\.clarity\.ms\/collect|\/\/c\.bing\.com\/|\/_vercel\/(insights|speed-insights)\//;
+  /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\.clarity\.ms\/collect|\/\/c\.bing\.com\//;
 
 /** Every page the sitemap lists, both languages, at `base`. */
 export function routesFrom(xml, base) {
