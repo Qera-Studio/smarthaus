@@ -388,8 +388,9 @@ export function expectLegible(reading: { text: string; floor: number; ratio: num
  * The Elevate package card, on the homepage and on /packages: every line
  * against the standards section's picture under it (Shivanshu, 2026-12-15), at
  * rest and, with a mouse, through the turns its ground makes under one
- * (2026-12-19). Its two sheets come round together every 234s, so the readings
- * are spread over all of that.
+ * (2026-12-19). Its two sheets come round together every 234s on /packages, so
+ * the readings are spread over all of that; the homepage's are quicker, every
+ * 20s, and the same readings fall all through that.
  */
 export async function expectElevateLegible(page: Page, mouse: boolean) {
   const card = page.locator('[data-tone="image"]');
