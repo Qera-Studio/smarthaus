@@ -13,15 +13,25 @@
   .pricing {
     @include card-gutter;
     padding-block: $space-24;
+
+    // Taller cards here than on /packages, with more room between their parts
+    // (Shivanshu, 2026-12-21). PricingTiers.module.scss reads each of these
+    // with its own value behind it, so that page's cards never see them.
+    --tier-pad: #{$space-8};
+    --tier-pad-inline: #{$space-6};
+    --tier-gap: #{$space-4};
+    --tier-break: #{$space-10};
+    --tier-more: #{$space-6};
+    --tier-last: span 2;
   }
 
   // --- Intro ------------------------------------------------------------------
 
-  // Start aligned, as every section's title is but a closing band's
-  // (Shivanshu, 2026-12-12); it was centred.
+  // Centred over the cards, whose own text stays at the start (Shivanshu,
+  // 2026-12-21); at the start from 2026-12-12.
   .intro {
-    max-inline-size: 80ch;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
+    text-align: center;
   }
 
   .heading {
@@ -32,6 +42,7 @@
   .standfirst {
     max-inline-size: 62ch;
     margin-block-start: $space-4;
+    margin-inline: auto;
     font-size: var(--type-body-lg);
     line-height: $line-height-snug;
     color: var(--color-text-secondary);

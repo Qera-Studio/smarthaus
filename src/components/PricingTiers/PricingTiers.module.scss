@@ -57,18 +57,22 @@
   // row is the count under the list and takes the slack, so a short list
   // leaves space beneath it rather than shrinking its card.
   //
-  // The text is at the start on both surfaces, as every section sets it
-  // (Shivanshu, 2026-12-19; /packages centred it until then).
+  // The text is at the start on both surfaces (Shivanshu, 2026-12-19;
+  // /packages centred it until then).
+  //
+  // Each --tier value is the homepage's, set in Pricing.module.scss, where the
+  // cards are taller; what stands behind it is /packages'.
   .tier {
     position: relative;
     // Stacked, below md: a plain column sized by its own content.
     display: flex;
     flex-direction: column;
-    gap: $space-2;
+    gap: var(--tier-gap, #{$space-2});
     // Tighter than the $space-6 this shipped with: four cards in one row have
     // roughly 300px each at the 1440px cap, and 24px of padding on both sides
     // of that leaves too little for an eleven-line list to breathe.
-    padding: $space-5;
+    padding-block: var(--tier-pad, #{$space-5});
+    padding-inline: var(--tier-pad-inline, #{$space-5});
     min-inline-size: 0;
 
     // Declared on every card even though only the Connected one draws it, so
@@ -307,7 +311,7 @@
   // Extra space above: the card's break between "what this tier is" and "what
   // it contains".
   .includesLabel {
-    margin-block-start: $space-6;
+    margin-block-start: var(--tier-break, #{$space-6});
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
@@ -323,7 +327,7 @@
   .includes {
     display: flex;
     flex-direction: column;
-    gap: $space-2;
+    gap: var(--tier-gap, #{$space-2});
     align-content: start;
     list-style: none;
     font-size: var(--font-size-sm);
@@ -356,9 +360,11 @@
 
   // The lines left to the comparison table, as quiet as the lines above, and
   // clear of them: at the list's own gap it read as one more line of it
-  // (Shivanshu, 2026-12-19).
+  // (Shivanshu, 2026-12-19). The homepage's cards have no price, so there it
+  // takes the seventh row too, whose gap was empty room at the card's foot.
   .more {
-    margin-block-start: $space-4;
+    grid-row-end: var(--tier-last, auto);
+    margin-block-start: var(--tier-more, #{$space-4});
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
     opacity: 0.8;

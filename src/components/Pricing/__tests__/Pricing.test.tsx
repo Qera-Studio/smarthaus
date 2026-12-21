@@ -215,7 +215,44 @@ describe("the cards' stylesheet", () => {
 
   // At the list's own gap it read as one more line of it (Shivanshu, 2026-12-19).
   it("stands the count of the rest clear of the list", () => {
-    expect(scss).toMatch(/\.more \{\s*margin-block-start: \$space-4;/);
+    expect(scss).toMatch(/\.more \{[^}]*margin-block-start: var\(--tier-more, #\{\$space-4\}\);/);
+  });
+
+  /**
+   * Shivanshu, 2026-12-21: the homepage's cards taller, its title centred over
+   * them, and nothing on /packages changed. So each value the homepage sets has
+   * /packages' own behind it, and only the homepage's section sets any.
+   */
+  describe("the homepage's own cards", () => {
+    const home = readFileSync(join(__dirname, "../Pricing.module.scss"), "utf8");
+    const step = (source: string, name: string) =>
+      Number(source.match(new RegExp(`${name}(?::|,) #\\{\\$space-(\\d+)\\}`))![1]);
+
+    it("reads every value the homepage sets, with /packages' own behind it", () => {
+      const set = [...home.matchAll(/(--tier-[\w-]+):/g)].map(([, name]) => name).sort();
+      const read = [...scss.matchAll(/var\((--tier-[\w-]+)(, \S)?/g)];
+      expect(set.length).toBeGreaterThan(0);
+      expect([...new Set(read.map(([, name]) => name))].sort()).toEqual(set);
+      expect(read.filter(([, , behind]) => !behind)).toEqual([]);
+      expect(scss).not.toMatch(/--tier-[\w-]+:/);
+    });
+
+    it("gives every part of a card more room than /packages does", () => {
+      for (const name of [
+        "--tier-pad",
+        "--tier-pad-inline",
+        "--tier-gap",
+        "--tier-break",
+        "--tier-more",
+      ])
+        expect([name, step(home, name) > step(scss, name)]).toEqual([name, true]);
+    });
+
+    it("centres the title and its line, and leaves the cards at the start", () => {
+      expect(home).toMatch(/\.intro \{[^.]*text-align: center;/);
+      expect(home).toMatch(/\.standfirst \{[^}]*margin-inline: auto;/);
+      expect(home.match(/text-align/g)).toHaveLength(1);
+    });
   });
 
   describe("Elevate's card", () => {
