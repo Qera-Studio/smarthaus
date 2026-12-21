@@ -124,11 +124,21 @@ describe("Connectivity.module.scss", () => {
       expect(rule(".heading")).toMatch(/color: var\(--color-text-inverse\)/);
     });
 
-    it("sets the line at 20px in the light ink, no wider than 900px", () => {
+    // Shivanshu, 2026-12-21: 4px smaller, on a closer line and fainter, so it
+    // no longer reads as large as the heading.
+    it("sets the line at 16px on 1.2, no wider than 900px", () => {
       const lead = rule(".lead");
-      expect(lead).toMatch(/font-size: var\(--font-size-lg\)/);
-      expect(lead).toMatch(/color: var\(--brown-50\)/);
+      expect(lead).toMatch(/font-size: var\(--font-size-base\)/);
+      expect(lead).toMatch(/line-height: 1\.2/);
       expect(lead).toMatch(/max-inline-size: 56\.25rem/);
+    });
+
+    // The least of each that holds 4.5:1; e2e/connectivity.spec.ts measures it.
+    it("fades the line to 77% on a phone and 90% from there up", () => {
+      expect(rule(".lead")).toMatch(/color: rgba\(248, 245, 240, 0\.77\)/);
+      expect(media("(min-width: 480px)")).toMatch(
+        /\.lead \{ color: rgba\(248, 245, 240, 0\.9\); \}/,
+      );
     });
 
     it("sets the line 12px under the heading, with nothing under it to clear", () => {

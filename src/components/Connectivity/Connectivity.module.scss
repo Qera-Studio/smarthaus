@@ -71,10 +71,18 @@ $lead-max: 56.25rem;
 
   .lead {
     max-inline-size: $lead-max;
-    font-size: var(--font-size-lg);
+    // 16px on a close line and fainter than the heading (Shivanshu,
+    // 2026-12-21; it was 20px in the full ink). He asked for 70%: these are
+    // the least that hold 4.5:1 on the ground, on a phone and from there up,
+    // where the words start nearer its light corner (e2e/connectivity.spec.ts).
+    font-size: var(--font-size-base);
     font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
-    color: var(--brown-50);
+    line-height: 1.2;
+    color: rgba($brown-50, 0.77);
+
+    @include bp-sm {
+      color: rgba($brown-50, 0.9);
+    }
   }
 
   // Three to a row and two rows, one row spread across from lg.

@@ -286,10 +286,15 @@ test.describe("the connectivity section", () => {
 
   // The ground's light corner is at one side and the words start at either.
   for (const path of ["/", "/ar"]) {
-    test(`holds its copy's contrast on its ground: ${path}`, async ({ page }) => {
-      await frame(page, path);
-      const read = await wordsOnPicture(page, section(page), "h2, p");
-      expectLegible(await read());
+    // At each device's own size and at the ends of the line's two inks, where
+    // the words come nearest the corner: 640px and 1440px are the worst.
+    test(`holds its copy's contrast on its ground: ${path}`, async ({ page, isMobile }) => {
+      for (const width of isMobile ? [320, 360, 402, 440, 479] : [480, 640, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await frame(page, path);
+        const read = await wordsOnPicture(page, section(page), "h2, p");
+        expectLegible(await read(), `${width}`);
+      }
     });
   }
 });
