@@ -76,6 +76,8 @@ const en = {
   brands: "Brands we work with",
   protocols: "Standards we install",
   hardware: { pause: "Pause automatic advance" },
+  // The solution pages' two pictures (TurningPictures).
+  pictures: { stop: "Stop the pictures changing", start: "Let the pictures change" },
   feature: "Feature",
 
   // The hero's email field and the enquiry form.
@@ -430,6 +432,7 @@ const ar: Ui = {
   brands: "العلامات التجارية التي نعمل معها",
   protocols: "المعايير التي نركّبها",
   hardware: { pause: "أوقف التقدّم التلقائي" },
+  pictures: { stop: "أوقف تبدّل الصور", start: "دع الصور تتبدّل" },
   feature: "الميزة",
 
   heroLead: {

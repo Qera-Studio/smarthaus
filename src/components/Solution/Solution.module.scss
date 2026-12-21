@@ -263,10 +263,18 @@
     position: relative;
     aspect-ratio: 1;
     overflow: clip;
+    // The two pictures' order, and the button over them, stay in here.
+    isolation: isolate;
     background-color: var(--brown-900);
 
     img {
       object-fit: cover;
+    }
+
+    // The button's ring, drawn round the pictures, on the black: on them it
+    // would be lost on a light one, and past its own edge it is clipped.
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-border-focus);
     }
 
     @include bp-md {
@@ -279,6 +287,16 @@
       grid-row: 2 / span 2;
       aspect-ratio: auto;
     }
+  }
+
+  // Stops the pictures' turns, and draws nothing (TurningPictures).
+  .stop {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: none;
+    border: 0;
+    -webkit-tap-highlight-color: transparent;
   }
 
   // The box that asks for a visit: a line and the button to the contact page,

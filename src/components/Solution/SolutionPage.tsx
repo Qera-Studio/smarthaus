@@ -4,6 +4,7 @@ import { ui } from "../../content/ui";
 import { requestLocale } from "../../lib/request-locale";
 import { solutionPictureProps } from "../../lib/solution-picture";
 import { getPosts, getSettings, getSolutionPage } from "../../sanity/content";
+import type { Picture } from "../../sanity/types";
 import { byTags, RelatedArticles } from "../Blog";
 import { Button } from "../Button";
 import { FaqAccordion } from "../Faq";
@@ -11,14 +12,28 @@ import { ContactCard } from "../ContactCard";
 import { WorksWith } from "../WorksWith";
 import { solutionIcon } from "./icons";
 import styles from "./Solution.module.scss";
+import { TurningPictures } from "./TurningPictures";
+
+/** A picture filling the features grid's frame. */
+function FeaturePicture({ picture, onTop }: { picture: Picture; onTop?: boolean }) {
+  return (
+    <Image
+      src={picture.src}
+      alt={picture.alt}
+      fill
+      sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 100vw, 100vw"
+      style={onTop ? { zIndex: 1 } : undefined}
+    />
+  );
+}
 
 /**
  * One solution's page (Figma 4903:4464, Shivanshu 2026-11-15): its picture on
  * the screen's left half and its name beside it; nine features round a
- * picture and a dark box that asks for a visit; then the questions, the
- * contact card and the articles, in that order on every solution page. The
- * three process cards under the features went to the homepage (Shivanshu,
- * 2026-12-20; ProcessCards).
+ * picture, or two taking turns, and a dark box that asks for a visit; then
+ * the questions, the contact card and the articles, in that order on every
+ * solution page. The three process cards under the features went to the
+ * homepage (Shivanshu, 2026-12-20; ProcessCards).
  *
  * The picture is the Solutions menu's own, which the menu grows into this
  * place when it opens the page (SolutionsMenu.tsx). It and the copy are
@@ -94,12 +109,13 @@ export async function SolutionPage({
               );
             })}
             <div className={styles.featureImage}>
-              <Image
-                src={features.image.src}
-                alt={features.image.alt}
-                fill
-                sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 100vw, 100vw"
-              />
+              {features.secondImage ? (
+                <TurningPictures second={<FeaturePicture picture={features.secondImage} />}>
+                  <FeaturePicture picture={features.image} onTop />
+                </TurningPictures>
+              ) : (
+                <FeaturePicture picture={features.image} />
+              )}
             </div>
             <div className={styles.slab}>
               <p className={styles.slabText}>{features.ctaText}</p>
