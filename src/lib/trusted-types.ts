@@ -64,5 +64,9 @@ export function installDefaultPolicy(): void {
         }
       },
     });
-  } catch {}
+  } catch {
+    // Not logged: a page without the policy still works, and every sink it
+    // then sees reaches /api/csp-report as a violation, which is the log.
+    // Thrown, it would stop instrumentation-client before hydration.
+  }
 }
