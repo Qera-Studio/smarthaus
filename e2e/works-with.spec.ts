@@ -88,6 +88,25 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
       await expect(section(browser).locator("h2")).toHaveText(page.worksWith.heading);
     });
 
+    // Shivanshu, 2026-12-21: no light strip between the picture and the band.
+    // A pixel of the band lies under the picture. 1645 is the width he saw it at.
+    test("starts where the hero ends, on its picture from lg and 64px under its words below", async ({
+      page: browser,
+      isMobile,
+    }) => {
+      const ends = isMobile ? "[data-solution-copy]" : "[data-solution-picture]";
+      for (const width of isMobile ? [0] : [1024, 1440, 1645]) {
+        if (width) await browser.setViewportSize({ width, height: 900 });
+        const gap = await browser.evaluate(
+          ([band, end]) =>
+            document.querySelector(band!)!.getBoundingClientRect().top -
+            document.querySelector(end!)!.getBoundingClientRect().bottom,
+          [SECTION, ends],
+        );
+        expect(gap, `at ${width || "a phone's"} px`).toBeCloseTo(isMobile ? 64 : -1, 1);
+      }
+    });
+
     test("draws its own solution as a square at the left edge, and only its pairs as tabs", async ({
       page: browser,
     }) => {

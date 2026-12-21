@@ -44,6 +44,7 @@ $glyphs: (
     --works-glow: var(--color-accent);
     --works-glow-hot: var(--brown-200);
 
+    // Under the hero's words, which it ends on below lg.
     margin-block-start: $space-16;
     margin-inline: calc(50% - 50vw);
     padding-block: $space-16;
@@ -53,6 +54,14 @@ $glyphs: (
 
     @include bp-md {
       padding-block: $space-24;
+    }
+
+    // From lg the picture reaches the hero's foot, and the band starts there,
+    // with no light strip between them (Shivanshu, 2026-12-21). A pixel of it
+    // lies under the picture: at a zoomed browser's fractional sizes the
+    // picture's last row is half clear, and showed the page's light ground.
+    @include bp-lg {
+      margin-block-start: -1px;
     }
   }
 

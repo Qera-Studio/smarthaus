@@ -53,13 +53,16 @@
       align-self: stretch;
       block-size: auto;
       margin-inline: 0;
+      // None here: at a zoomed browser's fractional sizes it showed through
+      // the picture's last row, a light line over the dark band under it.
+      background-color: transparent;
 
       // From lg the bar at rest lies on the picture, and the logo and the
       // links over it are light (Nav.module.scss). This shade across the top
       // keeps them legible on every picture; it holds under the bar, then
       // fades out within 64px. As light as the lightest picture allows, the
       // curtains' ceiling: at 50% the links read at 2.8:1 there (checklist 71).
-      // e2e/nav-dark-ground.spec.ts measures the bar on all eight, and
+      // e2e/nav-dark-ground.spec.ts measures the bar on all 24 pictures, and
       // e2e/solutions.spec.ts the logo.
       &::after {
         content: "";
