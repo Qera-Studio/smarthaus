@@ -53,8 +53,35 @@ test("prints no price on the cards: the amounts are on /packages", async ({ page
   expect(await pricing(page).textContent()).not.toMatch(/AED|\d{2},\d{3}/);
 });
 
-// The cards read from the start, as every homepage section does (Shivanshu,
-// 2026-12-19, checklist 146).
+// Shivanshu, 2026-12-21; the title was at the start from 2026-12-12. Read on
+// the letters, since a box as wide as the column is always in its middle.
+for (const path of ["/", "/ar"]) {
+  test(`centres the title and the line under it over the cards: ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const off = await pricing(page).evaluate((section) => {
+      const cards = section.querySelector("ul")!.getBoundingClientRect();
+      return ["h2", "h2 + p"].flatMap((part) => {
+        const range = document.createRange();
+        range.selectNodeContents(section.querySelector(part)!);
+        const rows = new Map<number, { left: number; right: number }>();
+        for (const { left, right, bottom } of range.getClientRects()) {
+          const row = Math.round(bottom / 8);
+          const has = rows.get(row) ?? { left, right };
+          rows.set(row, { left: Math.min(has.left, left), right: Math.max(has.right, right) });
+        }
+        return [...rows.values()].map(
+          ({ left, right }) => (left + right) / 2 - (cards.left + cards.right) / 2,
+        );
+      });
+    });
+    expect(off.length).toBeGreaterThanOrEqual(2);
+    // A space at a line's end hangs past its letters.
+    for (const by of off) expect(Math.abs(by)).toBeLessThan(4);
+  });
+}
+
+// The cards' own text stays at the start under it (Shivanshu, 2026-12-19,
+// checklist 146, and again 2026-12-21).
 test("sets every card's text at the start, its ticks beside their lines", async ({ page }) => {
   const cards = pricing(page).locator("[data-tone]");
   await expect(cards).toHaveCount(4);
@@ -145,9 +172,11 @@ for (const path of ["/", "/ar"]) {
     // which landed 20px above the screen and could not be read (2026-12-21).
     await withConsentDecided(page);
     // The narrow width first: from its cache Chromium would keep the wide one's
-    // larger pictures, and warn that this one's preloads went unused.
-    for (const width of isMobile ? [0] : [1024, 1440]) {
-      if (width) await page.setViewportSize({ width, height: 900 });
+    // larger pictures, and warn that this one's preloads went unused. A phone
+    // keeps its own width and is made taller: the card is 493px since
+    // 2026-12-21, more than its screen has clear of the nav, and it is read whole.
+    for (const width of isMobile ? [page.viewportSize()!.width] : [1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       await expectElevateLegible(page, !isMobile);
     }
