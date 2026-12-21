@@ -13,7 +13,7 @@ import type { FaqPage } from "../../src/sanity/types";
 
 export const FAQ_PAGE: FaqPage = {
   seo: {
-    title: "Frequently asked questions",
+    title: "Smart home questions: cost, visits and care",
     description:
       "What a Smarthaus system costs, how the site visit works, what happens at handover, and who we are, each answered plainly.",
     index: true,

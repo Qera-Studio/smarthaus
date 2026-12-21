@@ -12,7 +12,9 @@ import type { HomePage } from "../../src/sanity/types";
 
 export const HOME_PAGE: HomePage = {
   seo: {
-    title: "Smarthaus | Home Automation and Security in Dubai",
+    // Exact, with the name written out: the layout adds " | Smarthaus" only to
+    // the pages below it, and this page is at its level.
+    title: "Smart Home Automation and Security in Dubai | Smarthaus",
     absolute: true,
     description:
       "Cameras, entry, audio and home automation for Dubai villas, installed, connected and looked after by one licensed team. Book a site visit.",

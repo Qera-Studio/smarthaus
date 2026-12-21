@@ -70,9 +70,7 @@ describe("llms.txt", () => {
   });
 
   it("names each page by its own search title and description", () => {
-    expect(text).toContain(
-      `- [${SITE_SETTINGS.seo.defaultTitle}](${SITE_URL}): ${SITE_SETTINGS.seo.defaultDescription}`,
-    );
+    expect(text).toContain(`- [${HOME_PAGE.seo.title}](${SITE_URL}): ${HOME_PAGE.seo.description}`);
   });
 
   it("links on the same origin as the sitemap and the structured data", () => {

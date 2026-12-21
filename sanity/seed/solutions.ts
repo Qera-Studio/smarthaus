@@ -543,7 +543,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
 
   garage: {
     seo: {
-      title: "Garage door automation for Dubai homes",
+      title: "Automatic garage doors and gates in Dubai",
       description:
         "Garage doors that open from your phone, show whether they are shut from anywhere, and close behind you. Planned at a site visit, installed by one team.",
       index: true,
@@ -765,9 +765,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
 
   "wall-controller": {
     seo: {
-      title: "Wall controllers for Dubai homes",
+      title: "Smart home switches and control panels in Dubai",
       description:
-        "One panel on the wall for a room’s lights, AC, curtains and music, so nobody in the house needs the app. Planned with you at a site visit.",
+        "Smart switches and panels that run a room’s lights, AC, curtains and music from the wall, no app needed. Planned at a site visit, fitted by our own team.",
       index: true,
     },
     title: "Wall controllers",
