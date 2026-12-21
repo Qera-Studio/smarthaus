@@ -14,7 +14,7 @@ import { solutionIcon } from "./icons";
 import styles from "./Solution.module.scss";
 import { TurningPictures } from "./TurningPictures";
 
-/** A picture filling the features grid's frame. */
+/** A picture filling the features grid's frame, `onTop` of the one it takes turns with. */
 function FeaturePicture({ picture, onTop }: { picture: Picture; onTop?: boolean }) {
   return (
     <Image
@@ -22,7 +22,7 @@ function FeaturePicture({ picture, onTop }: { picture: Picture; onTop?: boolean 
       alt={picture.alt}
       fill
       sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 100vw, 100vw"
-      style={onTop ? { zIndex: 1 } : undefined}
+      data-top={onTop ? "" : undefined}
     />
   );
 }

@@ -36,7 +36,7 @@ export function TurningPictures({
   children,
   second,
 }: {
-  /** The first picture, with a z-index of 1. */
+  /** The first picture, marked data-top. */
   children: ReactNode;
   second: ReactNode;
 }) {
@@ -60,14 +60,16 @@ export function TurningPictures({
     const turn = () => {
       // The one underneath is next.
       const [next, last] = [...cover.parentElement!.querySelectorAll("img")].sort(
-        (a, b) => Number(a.style.zIndex) - Number(b.style.zIndex),
+        (a, b) => Number(a.hasAttribute("data-top")) - Number(b.hasAttribute("data-top")),
       ) as [HTMLImageElement, HTMLImageElement];
       if (document.hidden || !next.complete) return;
       next.decode().then(
         () => {
-          last.style.zIndex = "0";
-          next.style.zIndex = "1";
-          next.animate({ translate: ["100% 0", "0 0"] }, SLIDE);
+          last.removeAttribute("data-top");
+          next.setAttribute("data-top", "");
+          // Held at its end: without that, WebKit puts the picture back at the
+          // right edge for the last frame of about one slide in thirty.
+          next.animate({ translate: ["100% 0", "0 0"] }, { ...SLIDE, fill: "both" });
         },
         // It failed, or its size changed as it was read: the next turn asks again.
         () => {},

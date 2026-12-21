@@ -271,6 +271,11 @@
       object-fit: cover;
     }
 
+    // The picture whose turn it is (TurningPictures).
+    [data-top] {
+      z-index: 1;
+    }
+
     // The button's ring, drawn round the pictures, on the black: on them it
     // would be lost on a light one, and past its own edge it is clipped.
     &:has(:focus-visible) {
