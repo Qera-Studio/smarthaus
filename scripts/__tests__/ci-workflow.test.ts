@@ -134,6 +134,14 @@ describe("static", () => {
     const s = job("static");
     expect(s.indexOf("pnpm build")).toBeLessThan(s.indexOf("assert-layer-order"));
   });
+
+  it("holds both budgets to the build, the JS one raw", () => {
+    const s = job("static");
+    for (const cmd of ["node scripts/css-budget.mjs", "node scripts/js-budget.mjs"]) {
+      expect(s).toContain(cmd);
+      expect(s.indexOf("pnpm build")).toBeLessThan(s.indexOf(cmd));
+    }
+  });
 });
 
 describe("unit", () => {

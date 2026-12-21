@@ -193,7 +193,7 @@ The tree is above 2.5:1, so the absolute check applies and the ratchet is a fall
 
 The CI jobs, which are the required status checks:
 
-- `static`: lint, typecheck, production build, cascade layer order in every CSS chunk (`scripts/assert-layer-order.mjs`), and the register's CSS budget, held for each prerendered page and for the site's CSS as a whole, gzipped (`scripts/css-budget.mjs`, 2026-12-04)
+- `static`: lint, typecheck, production build, cascade layer order in every CSS chunk (`scripts/assert-layer-order.mjs`), and the register's CSS budget, held for each prerendered page and for the site's CSS as a whole, gzipped (`scripts/css-budget.mjs`, 2026-12-04), and the first-load JS budget in `lighthouserc.json` held raw for each prerendered page (`scripts/js-budget.mjs`, 2026-12-22), since Lighthouse compares it with the compressed bytes
 - `unit`: Jest with coverage, the coverage gate, the ratio gate
 - `e2e (Desktop Chrome)`, `e2e (iPhone 17)`, `e2e (Galaxy S24)`: the Playwright suite per device, with axe. iPhone 17 is the current base iPhone width (402 CSS px, WebKit); Galaxy S24 is the narrow Android width (360 CSS px, Chromium). A project name sets screen size, density, user agent and touch only; the engine is Playwright's current build
 - `e2e-extra`: specs tagged `@forced-colors` and `@zoom`, in the `forced-colors` and `zoom-200` projects; then a second build without the chat (`E2E_CHAT=off`), as production has it, where the `chat-off Desktop Chrome` and `chat-off Galaxy S24` projects run `footer-banner.spec.ts` on the WhatsApp square

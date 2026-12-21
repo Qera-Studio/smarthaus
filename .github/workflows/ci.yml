@@ -54,6 +54,8 @@ jobs:
         run: node scripts/assert-layer-order.mjs
       - name: CSS budget, a page and the site
         run: node scripts/css-budget.mjs
+      - name: JS budget, raw, a page
+        run: node scripts/js-budget.mjs
 
   unit:
     name: unit
