@@ -242,6 +242,37 @@ describe("going on and back", () => {
     expect(heading()).toHaveAccessibleDescription("Step 2 of 4");
   });
 
+  // React runs a render's effects a moment after it is on the page. A press in
+  // that moment, on the render the form's own look at the step makes, once had
+  // the old step's heading take the focus and go with it, which left it on the
+  // page's body (WebKit on Linux, 2026-12-21, checklist 208).
+  it.each([0, 1, 2, 3, 4, 5, 6])(
+    "puts the focus there from a press %i turns after the form looked the step over",
+    async (turns) => {
+      await toAddress();
+      const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      const turn = () => new Promise((done) => setTimeout(done));
+      const later = jest.spyOn(window, "setTimeout");
+      fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
+      const [look] = later.mock.calls.find(([, ms]) => ms === 200)!;
+      later.mockRestore();
+      type("unit", "Villa 24");
+      type("street", "Golf Place");
+      // As a browser runs it: act() would leave no moment between the two.
+      env.IS_REACT_ACT_ENVIRONMENT = false;
+      try {
+        (look as () => void)();
+        for (let i = 0; i < turns; i += 1) await turn();
+        screen.getByRole("button", { name: "Next" }).click();
+        for (let i = 0; i < 20; i += 1) await turn();
+      } finally {
+        env.IS_REACT_ACT_ENVIRONMENT = true;
+      }
+      expect(heading()).toHaveTextContent("Tell us about the property");
+      expect(heading()).toHaveFocus();
+    },
+  );
+
   it("finds everything as it was on the way back", async () => {
     await toAddress();
     await press("Back");

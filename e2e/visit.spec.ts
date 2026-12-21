@@ -626,6 +626,29 @@ for (const [path, language] of [
   });
 }
 
+// The focus went to the heading of the step being left, and was lost with it, when
+// Next came between a redraw and its effects. The redraw here is the error a beat
+// after a bad number is left; Next is pressed in the microtask that follows it.
+test("a step opened just as the form redraws still has the focus on its heading", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByLabel("Name").fill("Amal Haddad");
+  await page.locator("#phone").evaluate((phone: HTMLInputElement) => {
+    new MutationObserver((_, watch) => {
+      if (phone.ariaInvalid !== "true") return;
+      watch.disconnect();
+      phone.value = "0501234567";
+      [...phone.form!.querySelectorAll("button")]
+        .find((el) => el.checkVisibility() && el.textContent === "Next")!
+        .click();
+    }).observe(phone, { attributes: true });
+  });
+  await page.locator("#phone").fill("123");
+  await page.locator("#phone").blur();
+  await expectOpened(page, "Where is the property?");
+});
+
 for (const banner of [true, false])
   test(`nothing floats over the button that goes on, the cookie banner ${banner ? "up" : "answered"}`, async ({
     page,
