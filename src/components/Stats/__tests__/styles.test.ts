@@ -27,7 +27,10 @@ describe("Stats.module.scss", () => {
   test("draws no rule over the section, and lays the line and the figures in one column", () => {
     const section = css.match(/\.stats \{([^}]*)\}/)?.[1];
     expect(section).toMatch(/display: grid;/);
-    expect(section).not.toMatch(/border|padding-block-start|grid-template/);
+    expect(section).not.toMatch(/border|grid-template/);
+    // Its 96px above is padding now: a margin is what sits outside a rule.
+    expect(section).toMatch(/padding-block: 96px;/);
+    expect(section).not.toMatch(/margin/);
     expect(css).not.toMatch(/\.intro|\.heading/);
   });
 

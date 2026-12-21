@@ -15,8 +15,7 @@
     position: relative;
     display: grid;
     gap: $space-20;
-    margin-block-start: $space-24;
-    padding-block-end: $space-24;
+    padding-block: $space-24;
 
     @include bp-lg {
       gap: $space-32;
