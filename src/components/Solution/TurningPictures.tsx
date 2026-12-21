@@ -7,14 +7,14 @@ import { usePage } from "../../lib/use-page";
 import styles from "./Solution.module.scss";
 
 /** How long each picture is the one on top, its slide included. */
-export const TURN_MS = 4000;
+export const TURN_MS = 5000;
 
 /**
- * The slide, 1s in all: 80% of the way at 0.2s, and the last 20% over the
- * other 0.8s (Shivanshu, 2026-12-21). The softest start that still gets there:
- * the first frame covers 6% of the way, and no frame more than 8%.
+ * The slide, 1.5s in all: 80% of the way at 0.4s, and the last 20% over the
+ * other 1.1s (Shivanshu, 2026-12-21). The softest start that still gets there:
+ * no frame covers more than 4% of the way.
  */
-export const SLIDE = { duration: 1000, easing: "cubic-bezier(0.3, 1, 0, 1)" };
+export const SLIDE = { duration: 1500, easing: "cubic-bezier(0.34, 1, 0.15, 0.98)" };
 
 /**
  * The features grid's two pictures, taking turns (Shivanshu, 2026-12-21: "no

@@ -124,8 +124,7 @@ describe("Hardware.module.scss", () => {
       expect(going).not.toMatch(/delay|translate|transform/);
     });
 
-    // Shivanshu, 2026-12-21: 1.5s in all. It was 0.2s of stillness and then
-    // 0.6s, most of it in the first 150ms, which read as a snap.
+    // Shivanshu, 2026-12-21: 1.5s in all, with nothing still before it.
     test("the names, the rows and the new picture and words move for 1.5s, on one curve, from the first moment", () => {
       const clock = (body: string) => ({
         duration: body.match(/-duration:\s*([^;]+);/)![1],
@@ -136,7 +135,7 @@ describe("Hardware.module.scss", () => {
       expect(moving).not.toMatch(/delay/);
     });
 
-    test("starts softly, is 80% of the way at 0.6s, and takes the other 0.9s over the rest", () => {
+    test("is 90% of the way at 0.3s without a jump, and takes the other 1.2s over the rest", () => {
       const [x1, y1, x2, y2] = together()
         .match(/cubic-bezier\(([^)]+)\)/)![1]!
         .split(",")
@@ -153,11 +152,15 @@ describe("Hardware.module.scss", () => {
         }
         return along(y1, y2, from);
       };
-      expect(Math.abs(done(0.6 / 1.5) - 0.8)).toBeLessThan(0.02);
-      // Soft: a straight line would be 5% of the way at 75ms.
-      expect(done(0.05)).toBeLessThan(0.04);
-      // And still settling well past the 80%.
-      expect(done(1 / 1.5)).toBeLessThan(0.97);
+      expect(Math.abs(done(0.3 / 1.5) - 0.9)).toBeLessThan(0.02);
+      // Frame by frame at 60 a second: no frame jumps, none goes back, none
+      // passes the end, and the first one already moves.
+      const frames = Array.from({ length: 91 }, (_, frame) => done(frame / 90));
+      const steps = frames.slice(1).map((at, i) => at - frames[i]!);
+      expect(Math.max(...steps)).toBeLessThan(0.08);
+      expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1e-6);
+      expect(steps[0]).toBeGreaterThan(0.02);
+      expect(Math.max(...frames)).toBeLessThanOrEqual(1);
     });
 
     test("grows a name and darkens it, at every width", () => {
