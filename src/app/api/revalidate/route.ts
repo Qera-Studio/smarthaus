@@ -9,7 +9,9 @@ import sitemap from "../../sitemap";
  * Sanity's publish webhook: a signed POST expires every cached content fetch.
  * The signature is the only gate, checked before anything happens; an unsigned
  * call changes and learns nothing. Expiry is its only effect, so a replayed
- * valid call costs one re-render and at most one IndexNow notice.
+ * valid call costs one re-render and at most one IndexNow notice. No limit
+ * per address: Sanity sends everyone's webhooks from the same addresses, so
+ * anyone pointing one here could spend ours.
  */
 export async function POST(request: NextRequest): Promise<Response> {
   const secret = process.env.SANITY_REVALIDATE_SECRET;
@@ -17,8 +19,11 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   // true: wait out Content Lake's eventual consistency, so the re-render reads
   // what was just published rather than the version before it.
-  const { isValidSignature } = await parseBody(request, secret, true);
-  if (!isValidSignature) return new Response(null, { status: 401 });
+  // parseBody reads any body as JSON, signed or not, and throws on one that
+  // is not: an answer, not a 500 anyone could cause with a stray header.
+  const parsed = await parseBody(request, secret, true).catch(() => null);
+  if (!parsed) return new Response(null, { status: 400 });
+  if (!parsed.isValidSignature) return new Response(null, { status: 401 });
 
   // expire: 0, not "max": the editor who just pressed Publish reloads and
   // expects to see it, not the old page once more while the new one renders.

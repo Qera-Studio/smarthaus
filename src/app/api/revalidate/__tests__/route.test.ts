@@ -82,3 +82,14 @@ describe("the publish webhook", () => {
     expect(mockRevalidateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("a body that is not JSON", () => {
+  it("answers 400 and changes nothing, where parseBody throws", async () => {
+    mockParseBody.mockRejectedValue(
+      new SyntaxError("Unexpected token 'o', \"nope\" is not valid JSON"),
+    );
+    expect((await POST(request)).status).toBe(400);
+    expect(mockRevalidateTag).not.toHaveBeenCalled();
+    expect(mockAfter).toHaveLength(0);
+  });
+});
