@@ -80,11 +80,14 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
         const next = [...document.querySelectorAll("main section")];
         return {
           after: next[next.indexOf(hero) + 1] === own,
-          below: own.getBoundingClientRect().top >= hero.getBoundingClientRect().bottom,
+          gap: Math.round(own.getBoundingClientRect().top - hero.getBoundingClientRect().bottom),
           first: own.querySelector("h2")!.previousElementSibling === null,
         };
       }, SECTION);
-      expect(order).toEqual({ after: true, below: true, first: true });
+      // From lg the band meets the hero's picture, a pixel of it under the
+      // picture's last row; below lg it stands 64px under the hero's words.
+      const gap = browser.viewportSize()!.width >= 1024 ? -1 : 64;
+      expect(order).toEqual({ after: true, gap, first: true });
       await expect(section(browser).locator("h2")).toHaveText(page.worksWith.heading);
     });
 
