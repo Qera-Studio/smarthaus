@@ -24,14 +24,8 @@ export { SITE_URL };
 
 const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
-/** Where the business works: all seven emirates (Shivanshu, 2026-12-20). */
+/** Where every service is offered: all seven emirates (Shivanshu, 2026-12-21). */
 const AREA_SERVED = { "@type": "Country", name: "United Arab Emirates" };
-/**
- * The two pages that name the SIRA licence, so they name Dubai as the area they
- * serve (checklist 184).
- */
-export const DUBAI_ONLY: readonly string[] = ["/solutions/cameras", "/solutions/smart-lock"];
-const DUBAI = { "@type": "City", name: "Dubai" };
 
 /**
  * The languages the team answers in (Shivanshu, 2026-12-18). The site itself is
@@ -121,8 +115,7 @@ export function siteGraph(
  * A page's own node and its breadcrumb. Indexable pages only. `dateModified`
  * is the page document's last edit in Sanity, when known. A page that offers a
  * service (a solution page) names it as its main entity, in the words its
- * heading and lede show (SEO System §9), offered where the business works but
- * for the solutions in DUBAI_ONLY.
+ * heading and lede show (SEO System §9), offered where the business works.
  */
 export function pageGraph(
   input: PageMetadataInput,
@@ -159,7 +152,7 @@ export function pageGraph(
               ...service,
               url,
               provider: { "@id": ORG_ID },
-              areaServed: DUBAI_ONLY.includes(input.path) ? DUBAI : AREA_SERVED,
+              areaServed: AREA_SERVED,
             },
           ]
         : []),
