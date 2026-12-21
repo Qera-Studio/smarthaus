@@ -31,22 +31,23 @@ async function scrollTo(page: Page, y: number) {
   // On a phone the whole bar turns, and stays dark for a moment after the dark
   // has gone (LIGHT_HOLD_MS), so what it says is read once it has settled. It
   // says nothing for its first moment on a page, so an unset ground is no answer.
-  await page.evaluate(
-    () =>
-      new Promise<void>((done) => {
-        const bar = document.querySelector("[data-site-nav]")!;
-        let settled = 0;
-        const again = () => {
-          clearTimeout(settled);
-          settled = window.setTimeout(() => (turns.disconnect(), done()), 250);
-        };
-        const turns = new MutationObserver(again);
-        turns.observe(bar, { attributes: true, attributeFilter: ["data-ground"] });
-        const copy = getComputedStyle(document.querySelector("[data-nav-inverse]")!);
-        if ((bar as HTMLElement).dataset.ground || copy.display === "none") again();
-        else done();
-      }),
-  );
+  // The frames are the observer's and React's, however slow the machine: on
+  // GitHub's the bar turned between the reading of its ink and of its glass.
+  await page.evaluate(async () => {
+    const bar = document.querySelector<HTMLElement>("[data-site-nav]")!;
+    const copy = getComputedStyle(document.querySelector("[data-nav-inverse]")!);
+    const frames = async () => {
+      for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
+    };
+    await frames();
+    if (!bar.dataset.ground && copy.display !== "none") return;
+    let was;
+    do {
+      was = bar.dataset.ground;
+      await new Promise((done) => setTimeout(done, 250));
+      await frames();
+    } while (bar.dataset.ground !== was);
+  });
   // The bar's own fades and its shrink, and anything the stop set off.
   await expect
     .poll(() =>

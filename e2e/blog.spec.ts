@@ -563,9 +563,14 @@ test.describe("the reading time", () => {
           ? ["الاستخدام اليومي", "24 أغسطس 2026", "قراءة في 4 دقائق"]
           : ["Everyday use", "28 September 2026", "4 min read"];
       await page.goto(path);
+      const PHONES = [320, 344, 360, 390, 402];
+      // 21px of card apart, less than the arrow's place: each system sets the
+      // words its own width, and the row that has room for them but not for the
+      // arrow is met on every one.
+      const DESKTOPS = [1024, 1088, 1152, 1216, 1280, 1344, 1408, 1440];
       const seen = new Set<string>();
       const every = async (what: string) => {
-        for (const width of isMobile ? [320, 344, 360, 390, 402] : [1024, 1280, 1440]) {
+        for (const width of isMobile ? PHONES : DESKTOPS) {
           await page.setViewportSize({ width, height: 900 });
           for (const row of await layout(page)) {
             expect(row, `${what} at ${width}px`).toEqual(expected(row));
