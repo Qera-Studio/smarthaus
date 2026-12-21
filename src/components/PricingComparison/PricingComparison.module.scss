@@ -237,8 +237,6 @@
       display: none;
     }
 
-    @include focus-ring($offset: 2px);
-
     &:hover .featureName {
       color: var(--color-accent-text);
     }

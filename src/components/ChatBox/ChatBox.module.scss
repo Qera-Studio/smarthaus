@@ -57,8 +57,6 @@
     inline-size: var(--scroll-top-block-size);
     block-size: var(--scroll-top-block-size);
     background-color: #{$brown-600};
-
-    @include focus-ring;
   }
 
   // A person, said before anything is opened, and whether they are in.
@@ -75,8 +73,6 @@
     color: #{$brown-50};
     box-shadow: var(--shadow-lg);
     text-align: start;
-
-    @include focus-ring;
   }
 
   .launcherText {
@@ -372,8 +368,6 @@
     &:hover {
       border-color: #{$brown-900};
     }
-
-    @include focus-ring;
   }
 
   // Between days, and the box's own lines: centred, small, never a bubble.
@@ -451,8 +445,6 @@
     &:hover {
       border-color: var(--color-border-input);
     }
-
-    @include focus-ring;
   }
 
   .tile {
@@ -500,8 +492,6 @@
     color: var(--color-text-primary);
     font-weight: $font-weight-medium;
     text-decoration: underline;
-
-    @include focus-ring;
   }
 
   // Once, under the first reply: the chat lives on this page unless moved.
@@ -530,8 +520,6 @@
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
     text-decoration: none;
-
-    @include focus-ring;
   }
 
   .move {
@@ -554,8 +542,6 @@
     box-shadow: var(--shadow-md);
     font-size: var(--chat-small);
     translate: calc(-50% * var(--inline-sign)) 0;
-
-    @include focus-ring;
   }
 
   .problem {
@@ -570,8 +556,6 @@
   .link {
     color: var(--color-text-secondary);
     text-decoration: underline;
-
-    @include focus-ring;
   }
 
   .composer {
@@ -653,8 +637,6 @@
       background-color: #{$brown-100};
       color: #{$brown-300};
     }
-
-    @include focus-ring;
   }
 
   .footer {
@@ -772,8 +754,6 @@
     color: var(--color-text-secondary);
     font-size: $font-size-sm;
     text-decoration: underline;
-
-    @include focus-ring;
   }
 }
 

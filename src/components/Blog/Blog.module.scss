@@ -95,7 +95,6 @@
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
     text-decoration-line: none;
-    @include focus-ring;
 
     &:hover {
       text-decoration-line: underline;
@@ -241,7 +240,6 @@
       color: inherit;
       text-decoration-line: underline;
       text-underline-offset: 0.2em;
-      @include focus-ring;
     }
 
     figure {
@@ -755,6 +753,5 @@
     color: inherit;
     text-decoration-line: underline;
     text-underline-offset: 0.2em;
-    @include focus-ring;
   }
 }

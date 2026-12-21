@@ -35,8 +35,6 @@
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
 
-    @include focus-ring;
-
     // Only reachable on the <button> arm; a link cannot be disabled.
     &:disabled,
     &[aria-disabled="true"] {

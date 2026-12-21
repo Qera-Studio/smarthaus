@@ -345,8 +345,6 @@
       background-color: var(--color-bg-surface);
     }
 
-    @include focus-ring;
-
     // --- The active section ------------------------------------------------
     // "A subtle bg", as specified: the warm surface tint, one step off the
     // canvas. No border, no accent bar — the shift in weight and colour is

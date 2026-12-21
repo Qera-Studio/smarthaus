@@ -114,7 +114,6 @@
     font-weight: $font-weight-medium;
     text-decoration-line: underline;
     text-underline-offset: 3px;
-    @include focus-ring;
   }
 
   // --- The card -------------------------------------------------------------
@@ -371,7 +370,6 @@
     a {
       color: inherit;
       text-underline-offset: 3px;
-      @include focus-ring;
     }
   }
 
@@ -393,7 +391,6 @@
       border: 1px solid $brown-500;
       background-color: transparent;
       font-size: var(--font-size-sm);
-      @include focus-ring;
 
       &:hover {
         border-color: var(--color-text-primary);
@@ -463,7 +460,6 @@
     font-weight: $font-weight-medium;
     line-height: $line-height-snug;
     color: var(--color-text-muted);
-    @include focus-ring;
 
     // The outer two start and end where the track does. Their columns are
     // narrow, so a word too long for one reaches in past it.
@@ -597,7 +593,6 @@
     block-size: var(--size-touch-target);
     border: 0;
     background-color: transparent;
-    @include focus-ring;
 
     &[aria-disabled] {
       opacity: 0.35;
@@ -657,7 +652,6 @@
     background-color: transparent;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
-    @include focus-ring;
 
     svg {
       inline-size: $space-5;

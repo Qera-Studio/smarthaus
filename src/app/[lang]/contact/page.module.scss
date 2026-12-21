@@ -348,7 +348,6 @@
     color: inherit;
     text-decoration-line: underline;
     text-underline-offset: 3px;
-    @include focus-ring;
   }
 
   // The band is the Button component. This places it: left-aligned rather than
@@ -396,7 +395,6 @@
     color: var(--color-text-primary);
     text-decoration-line: underline;
     text-underline-offset: 4px;
-    @include focus-ring;
   }
 
   // --- Get in touch ---------------------------------------------------------
@@ -474,8 +472,6 @@
     &:focus-visible {
       text-decoration-color: currentcolor;
     }
-
-    @include focus-ring;
   }
 
   // --- Location -------------------------------------------------------------
@@ -699,7 +695,6 @@
       color: inherit;
       text-decoration-line: underline;
       text-underline-offset: 3px;
-      @include focus-ring;
     }
   }
 }

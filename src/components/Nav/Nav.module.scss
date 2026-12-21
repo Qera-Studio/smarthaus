@@ -290,8 +290,6 @@
       min-block-size: var(--size-target-min);
     }
 
-    @include focus-ring;
-
     svg {
       // WebKit rendered the lockup at 0×0 — the logo was simply missing from
       // the nav on iOS while Chromium showed it correctly. Measured on both
@@ -435,7 +433,6 @@
     }
 
     // Hover feedback is the character roll (see RollingText), not a fade.
-    @include focus-ring;
 
     // The page being viewed carries aria-current="page" and nothing visual:
     // the 1px rule under it was removed at Shivanshu's request (2026-09-28).
@@ -463,8 +460,6 @@
     transition-property: opacity;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
-
-    @include focus-ring;
 
     // The primary band's swipe, as Button's solid (Button.module.scss). The
     // light copy over dark ground swipes with the button under it.
@@ -514,8 +509,6 @@
     background: none;
     border: 0;
     color: var(--nav-ink);
-
-    @include focus-ring;
 
     // 32px drawn (a 24px icon and 4px of padding); 44px to a finger. The
     // outset grows the tap area without changing how the bar looks.
@@ -1367,8 +1360,6 @@
       transition-property: background-color;
       transition-duration: var(--duration-fast);
 
-      @include focus-ring;
-
       &[data-shown] {
         background-color: var(--nav-shown-bg);
       }
@@ -1657,8 +1648,6 @@
       background: none;
       border: 0;
 
-      @include focus-ring;
-
       svg {
         inline-size: $space-4;
         block-size: $space-4;
@@ -1722,8 +1711,6 @@
       line-height: $line-height-normal;
       color: var(--nav-link-ink);
       text-decoration: none;
-
-      @include focus-ring;
 
       &[data-shown] {
         background-color: var(--nav-shown-bg);
