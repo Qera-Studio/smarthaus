@@ -35,7 +35,7 @@ function costs(question: string, lead: string, deviceId: string): Faq {
     id: "what-it-costs",
     question,
     answer: [
-      `${lead} in all four of our packages: ${perPackage(deviceId)}. The packages start from ${STARTING_PRICES}, each price covering the whole package. The final price is fixed and itemised after a free site visit, where a technician and a technical lead go through the house with you.`,
+      `${lead} in all four of our packages: ${perPackage(deviceId)}. The packages start from ${STARTING_PRICES}, each price covering the whole package. The final price is fixed and itemised after a site visit, where a technician and a technical lead go through the house with you.`,
     ],
   };
 }

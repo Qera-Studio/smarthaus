@@ -64,7 +64,6 @@ export async function buildLlmsTxt(): Promise<string> {
     "",
     "## Facts",
     "",
-    `- ${faqSentence(faq, "free-visit", 0)}`,
     `- ${packagesLine(pricing)}`,
     // The FAQ's whole answer, so the area never says more than /faq does. Not
     // the settings' locality, which is the office's city (checklist 184).

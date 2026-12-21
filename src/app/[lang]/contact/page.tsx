@@ -31,9 +31,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The page's questions as FAQPage JSON-LD, from the same array the page
- * renders, while the page is in search. Withheld until 2026-11-19, when the
- * free visit in the first answer was confirmed: an answer engine quotes
- * structured data back with no way to check it still holds.
+ * renders, while the page is in search. Withheld until 2026-11-19, when every
+ * answer was confirmed: an answer engine quotes structured data back with no
+ * way to check it still holds.
  */
 
 export default async function ContactPage() {

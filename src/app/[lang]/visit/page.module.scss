@@ -364,7 +364,7 @@
     color: var(--color-text-secondary);
     text-wrap: pretty;
 
-    .group > &:not(:empty) {
+    .group > & {
       margin-block-start: $space-3;
     }
 

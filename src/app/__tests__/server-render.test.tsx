@@ -108,9 +108,8 @@ describe("the contact page", () => {
     expect(crumbs).toBeDefined();
   });
 
-  // Withheld until the free visit in the first answer was confirmed
-  // (2026-11-19); now every question the page shows is in its FAQPage, and
-  // nothing else is.
+  // Withheld until every answer was confirmed (2026-11-19); now every question
+  // the page shows is in its FAQPage, and nothing else is.
   it("carries its questions as one FAQPage, exactly as the page shows them", async () => {
     const { default: ContactPage } = await import("../[lang]/contact/page");
     const { CONTACT_PAGE } = await import("../../../sanity/seed/contact-page");
@@ -131,11 +130,11 @@ describe("the contact page", () => {
     );
   });
 
-  it("says the visit is free, and never that it is paid", async () => {
+  it("answers that the visit is no obligation, and says nothing of its cost", async () => {
     const { default: ContactPage } = await import("../[lang]/contact/page");
     const html = await renderMarkup(<ContactPage />);
-    expect(html).toContain("The site visit is free.");
-    expect(html).not.toMatch(/paid visit|credited in full/);
+    expect(html).toContain("No. If you decide not to go ahead, you keep the report.");
+    expect(html).not.toMatch(/\bfree\b|\bowe\b|paid visit|credited in full/i);
   });
 });
 

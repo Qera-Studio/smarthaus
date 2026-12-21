@@ -10,7 +10,7 @@ import { VISIT_PAGE } from "../../../../../sanity/seed/visit-page";
 import { AREAS } from "../../../../content/visit";
 import { ui } from "../../../../content/ui";
 import { HONEYPOT_FIELD, LOCALE_FIELD } from "../../../../lib/contact-fields";
-import { VISIT_START } from "../../../../lib/visit-fields";
+import { EMIRATES, VISIT_START } from "../../../../lib/visit-fields";
 import type { ContactState } from "../../contact/state";
 import { VisitForm } from "../VisitForm";
 
@@ -352,17 +352,16 @@ describe("the address", () => {
     expect(input("community")).toHaveValue("Street 14, behind the school");
   });
 
-  it("says outside Dubai that what can be installed is confirmed first, and nothing inside it", async () => {
+  // Anywhere in the UAE is the same to us (Shivanshu, 2026-12-21).
+  it("says nothing under the emirates, whichever is chosen", async () => {
     await toAddress();
-    const status = screen.getByRole("status");
-    expect(status).toBeEmptyDOMElement();
-    pick("emirate", "Ajman");
-    // Already on the page when its words arrive, so a screen reader says them.
-    expect(status).toHaveTextContent(
-      "Outside Dubai, we will confirm what we can install before we visit.",
-    );
-    pick("emirate", "Dubai");
-    expect(status).toBeEmptyDOMElement();
+    const group = screen.getByRole("radiogroup", { name: "Emirate" });
+    const words = group.textContent;
+    for (const emirate of EMIRATES) {
+      pick("emirate", emirate);
+      expect([emirate, group.textContent]).toEqual([emirate, words]);
+    }
+    expect(words).toBe(`Emirate${EMIRATES.join("")}`);
   });
 
   // Shivanshu, 2026-12-20: nobody can visit a home without its address.

@@ -494,7 +494,7 @@ const COST: Post = {
     ),
     h2("From the visit to a fixed price"),
     p(
-      "[The site visit](/visit) is free, with no obligation, whether or not you go ahead. We look at the rooms, the wiring, the AC units and the curtains, and ask how the house is used. The price that follows is fixed and itemised: every device and every line of work, with what each costs, so you can compare it line by line with any other quote.",
+      "[The site visit](/visit) comes with no obligation. We look at the rooms, the wiring, the AC units and the curtains, and ask how the house is used. The price that follows is fixed and itemised: every device and every line of work, with what each costs, so you can compare it line by line with any other quote.",
     ),
     image({
       src: "/blog/home-automation-cost-dubai-visit.jpg",

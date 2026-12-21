@@ -575,9 +575,6 @@ export function VisitForm({
                       ),
                     )}
                   </div>
-                  <p className={styles.hint} role="status">
-                    {values.emirate !== "Dubai" && v.outsideDubai}
-                  </p>
                 </Group>
                 <div>
                   {text("community", {

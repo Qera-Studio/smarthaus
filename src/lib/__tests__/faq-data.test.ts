@@ -5,7 +5,7 @@ describe("faqData", () => {
     expect(
       faqData([
         { question: "Where do you work?", answer: ["Across Dubai."] },
-        { question: "Is the visit free?", answer: ["Yes.", "Always."] },
+        { question: "Is the price fixed?", answer: ["Yes.", "Always."] },
       ]),
     ).toEqual({
       "@context": "https://schema.org",
@@ -18,7 +18,7 @@ describe("faqData", () => {
         },
         {
           "@type": "Question",
-          name: "Is the visit free?",
+          name: "Is the price fixed?",
           acceptedAnswer: { "@type": "Answer", text: "Yes. Always." },
         },
       ],

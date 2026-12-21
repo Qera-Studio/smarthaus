@@ -159,8 +159,6 @@ const en = {
     // Between the parts of an address, as one is written.
     comma: ", ",
     suggested: "Suggested areas",
-    // While any emirate but Dubai is chosen.
-    outsideDubai: "Outside Dubai, we will confirm what we can install before we visit.",
     emirates: {
       "Abu Dhabi": "Abu Dhabi",
       Dubai: "Dubai",
@@ -499,7 +497,6 @@ const ar: Ui = {
     reachHint: "الهاتف أو البريد الإلكتروني: يكفي أحدهما.",
     comma: "، ",
     suggested: "مناطق مقترحة",
-    outsideDubai: "خارج دبي، سنؤكد لك ما يمكننا تركيبه قبل أن نزورك.",
     emirates: {
       "Abu Dhabi": "أبوظبي",
       Dubai: "دبي",

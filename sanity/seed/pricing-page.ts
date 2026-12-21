@@ -392,13 +392,6 @@ export const PRICING_PAGE: PricingPage = {
       ],
     },
     {
-      id: "site-visit",
-      question: "Is the site visit free?",
-      answer: [
-        "Yes. A technician and a technical lead spend about 90 minutes in your home, and you get a fixed, itemised proposal within 48 hours. If you decide not to go ahead, you owe nothing.",
-      ],
-    },
-    {
       id: "start-small",
       question: "Can I start with Starter and add more later?",
       answer: [

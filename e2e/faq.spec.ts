@@ -26,8 +26,8 @@ test.describe("/faq", () => {
     await page.goto("/faq");
     // The reason for <details> over a JS accordion: a closed answer is still
     // text a crawler and a screen reader can reach. If this ever fails, the
-    // page has 42 answers nobody outside a mouse can read.
-    const answer = page.getByText(/^Across the UAE\. Outside Dubai, we confirm/);
+    // page has 41 answers nobody outside a mouse can read.
+    const answer = page.getByText(/^Anywhere in the UAE\.$/);
     await expect(answer).toBeAttached();
   });
 
@@ -50,7 +50,7 @@ test.describe("/faq", () => {
     await question.locator("summary").click();
     await expect(question).toHaveAttribute("open", /.*/);
     // Closing again matters as much as opening: a row that only opens is a
-    // one-way door on a page of 42 of them.
+    // one-way door on a page of 41 of them.
     await question.locator("summary").click();
     await expect(question).not.toHaveAttribute("open", /.*/);
   });
@@ -175,7 +175,7 @@ test.describe("/faq", () => {
     await page.goto("/faq");
     // The house rule the legal, placeholder and contact pages all assert.
     // textContent, not innerText: a closed <details> hides its answer from the
-    // rendered text, and on this page 42 of the 42 answers start closed — which
+    // rendered text, and on this page 41 of the 41 answers start closed — which
     // is exactly the copy an em dash would slip through in.
     await expectNoEmDash(page.locator("main"));
   });
@@ -188,7 +188,7 @@ test.describe("/faq", () => {
     );
     // The two flip together (isFaqPublishable in src/sanity/content.ts). They
     // inverted on 2026-11-19, when the last pending answer was confirmed. Its
-    // FAQPage carries the six questions ticked for it (2026-12-04): all forty
+    // FAQPage carries the five questions ticked for it (2026-12-04): all forty
     // are about 11.5 KB against SEO System §9's 4 KB, which metadata.spec.ts
     // holds the page to.
     const blocks = await page
@@ -201,7 +201,6 @@ test.describe("/faq", () => {
     expect(faq.mainEntity.map((question) => question.name)).toEqual([
       "Are you licensed?",
       "Where do you work?",
-      "Is the visit free?",
       "What does a system cost?",
       "Is the price fixed?",
       "Will I be locked into one brand?",

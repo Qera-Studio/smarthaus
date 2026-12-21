@@ -222,12 +222,6 @@ describe("pricing faqs", () => {
       expect(faq.answer.join(" ")).not.toMatch(/AED|\d,\d{3}/);
     }
   });
-
-  it("says the visit is free, and never that it is paid", () => {
-    const text = PRICING_FAQS.flatMap((faq) => faq.answer).join(" ");
-    expect(text).toContain("you owe nothing");
-    expect(text).not.toMatch(/paid visit|credited in full/);
-  });
 });
 
 describe("pricing comparison", () => {

@@ -2,19 +2,20 @@
 //
 // Every answer is confirmed (Shivanshu, 2026-11-19): the founding year, 2019,
 // is Maple Technologies' (the same team, ownership and operations as
-// Smarthaus); the visit is free; what the price includes is the package
-// deck's; the payment split and the three designer commitments were approved
-// as written. So no pending note is left, and /faq is in search (its FAQPage
-// waits for a set of questions within 4 KB, 2.1.0). Care is /pricing's: a
-// separate annual package chosen after the installation, never a first year
-// included (Shivanshu, 2026-12-12: /pricing comes before every other page).
+// Smarthaus); what the price includes is the package deck's; the payment split
+// and the three designer commitments were approved as written. So no pending
+// note is left, and /faq is in search (its FAQPage waits for a set of questions
+// within 4 KB, 2.1.0). Care is /pricing's: a separate annual package chosen
+// after the installation, never a first year included (Shivanshu, 2026-12-12:
+// /pricing comes before every other page). No answer says what a site visit
+// costs (Shivanshu, 2026-12-21; visit-cost.test.ts).
 import type { FaqPage } from "../../src/sanity/types";
 
 export const FAQ_PAGE: FaqPage = {
   seo: {
     title: "Frequently asked questions",
     description:
-      "What a Smarthaus system costs, how the free site visit works, what happens at handover, and who we are, answered plainly.",
+      "What a Smarthaus system costs, how the site visit works, what happens at handover, and who we are, each answered plainly.",
     index: true,
   },
   title: "Frequently asked questions",
@@ -63,9 +64,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "where-you-work",
           structured: true,
           question: "Where do you work?",
-          answer: [
-            "Across the UAE. Outside Dubai, we confirm what we can install before we visit.",
-          ],
+          answer: ["Anywhere in the UAE."],
         },
         {
           id: "team-size",
@@ -88,17 +87,9 @@ export const FAQ_PAGE: FaqPage = {
           ],
         },
         {
-          id: "free-visit",
-          structured: true,
-          question: "Is the visit free?",
-          answer: [
-            "The site visit is free, with no obligation, whether or not you go ahead. You get a real technical survey of your home rather than a salesperson's guess.",
-          ],
-        },
-        {
           id: "commitment",
           question: "Am I committing to anything?",
-          answer: ["No. If you decide not to proceed, you keep the report and owe nothing."],
+          answer: ["No. If you decide not to proceed, you keep the report."],
         },
         {
           id: "visit-lead-time",

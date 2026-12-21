@@ -199,7 +199,6 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await on('[name="emirate"][value="Abu Dhabi"]');
   await keys.press("ArrowRight");
   await on('[name="emirate"][value="Sharjah"]');
-  await expect(page.getByRole("status").filter({ hasText: "Outside Dubai" })).toBeVisible();
   await keys.press("Tab");
   await on("#community");
   await keys.type("Alj");

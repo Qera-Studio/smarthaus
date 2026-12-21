@@ -172,11 +172,9 @@ test("every FAQ opens by keyboard", async ({ page }) => {
   }
 });
 
-test("carries its questions as FAQPage structured data, now the free visit is confirmed", async ({
-  page,
-}) => {
-  // Withheld while the visit fee was unconfirmed; the visit is free
-  // (Shivanshu, 2026-11-19), so the assertion inverted rather than went.
+test("carries its questions as FAQPage structured data", async ({ page }) => {
+  // Withheld until every answer was confirmed (Shivanshu, 2026-11-19), so the
+  // assertion inverted rather than went.
   const blocks = await page
     .locator('script[type="application/ld+json"]')
     .evaluateAll((els) => els.map((el) => el.textContent ?? ""));
@@ -185,7 +183,7 @@ test("carries its questions as FAQPage structured data, now the free visit is co
   expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual(
     questions.map((q) => q.trim()),
   );
-  expect(blocks.join("")).not.toMatch(/paid visit|credited in full/);
+  expect(blocks.join("")).not.toMatch(/\bfree\b|paid visit|credited in full/i);
 });
 
 test("the page quotes no price", async ({ page }) => {
@@ -195,13 +193,14 @@ test("the page quotes no price", async ({ page }) => {
   expect(answers).not.toMatch(/AED|\d,\d{3}/);
 });
 
-test("the FAQ states the confirmed founding year and the free visit", async ({ page }) => {
+test("the FAQ states the confirmed founding year, and not what a visit costs", async ({ page }) => {
   // 2019, Maple Technologies' year: the same team, ownership and operations
   // as Smarthaus (Shivanshu, 2026-11-19). Read from the DOM, not innerText: a
   // closed <details> correctly excludes its answer from the rendered text.
   const copy = (await page.locator("details p").allTextContents()).join(" ");
   expect(copy).toContain("SIRA-licensed Dubai company operating since 2019");
-  expect(copy).toContain("The site visit is free.");
+  expect(copy).toContain("No. If you decide not to go ahead, you keep the report.");
+  expect(copy).not.toMatch(/\bfree\b|\bowe\b/i);
   expect(copy).not.toContain("[YEAR]");
 });
 

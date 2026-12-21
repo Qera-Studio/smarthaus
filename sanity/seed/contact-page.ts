@@ -1,9 +1,8 @@
 // Seed for the contactPage document, verbatim from src/app/contact/page.tsx
 // and ContactForm.tsx on 2026-11-11.
 //
-// Every answer is confirmed (2026-11-19): the visit is free and the founding
-// year is 2019, as /faq says, so /contact emits its questions as FAQPage
-// structured data.
+// Every answer is confirmed (2026-11-19), the founding year, 2019, among them,
+// as /faq says, so /contact emits its questions as FAQPage structured data.
 import type { ContactPage } from "../../src/sanity/types";
 
 export const CONTACT_PAGE: ContactPage = {
@@ -38,8 +37,7 @@ export const CONTACT_PAGE: ContactPage = {
   faqs: [
     {
       question: "Is the visit an obligation?",
-      answer:
-        "No. The site visit is free. If you decide not to go ahead, you keep the report and owe us nothing.",
+      answer: "No. If you decide not to go ahead, you keep the report.",
     },
     {
       question: "What happens during the visit?",
@@ -59,7 +57,7 @@ export const CONTACT_PAGE: ContactPage = {
     {
       question: "Do you work outside Dubai?",
       answer:
-        "We work in all seven emirates. Outside Dubai, tell us where the home is and we will confirm what we can install before we visit.",
+        "Yes. We install anywhere in the UAE. Tell us where the home is when you get in touch.",
     },
   ],
   form: {

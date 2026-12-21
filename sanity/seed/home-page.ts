@@ -20,7 +20,7 @@ export const HOME_PAGE: HomePage = {
   },
   hero: {
     title: "Smart home at your fingertips",
-    lede: "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team. The site visit is free.",
+    lede: "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team.",
     visitCta: "Book a site visit",
     whatsappCta: "WhatsApp",
     whatsappMessage: "Hi, I'm interested in home automation for my villa.",
