@@ -204,6 +204,16 @@ export type HomePage = {
   connectivity: { heading: string; lead: string };
   /** Visit, install, maintain: exactly PROCESS_CARD_COUNT steps, in that order. */
   processCards: { heading: string; subtext: string; steps: { title: string; text: string }[] };
+  /** Six cards under the hardware; the `title` beside a figure is read, not shown. */
+  bento: {
+    heading: string;
+    privacy: { title: string; text: string };
+    team: { figure: string; word: string; title: string; text: string };
+    response: { figure: string; title: string; text: string };
+    licence: { title: string; text: string };
+    lockIn: { title: string };
+    demo: { cta: string; title: string; text: string };
+  };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
   enquiry: { title: string; standfirst: string };

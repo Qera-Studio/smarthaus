@@ -125,6 +125,33 @@ export const homePage = singleton(
         ),
       ]),
     ),
+    // Six cards under the hardware (Shivanshu, 2026-12-21). Their layout,
+    // grounds and drawings are code's (src/components/Bento/).
+    group(
+      "bento",
+      obj("bento", "Six cards", [
+        str("heading", "Heading, read to a screen reader and not shown"),
+        obj("privacy", "Privacy, beside the villa", [str("title", "Title"), txt("text", "Text")]),
+        obj("team", "One team", [
+          plain("figure", "Figure"),
+          str("word", "Word beside the figure"),
+          str("title", "Title, read to a screen reader in place of the two"),
+          txt("text", "Text"),
+        ]),
+        obj("response", "Response time", [
+          plain("figure", "Figure"),
+          str("title", "Title, read to a screen reader in place of the figure"),
+          txt("text", "Text"),
+        ]),
+        obj("licence", "SIRA licence", [str("title", "Title"), txt("text", "Text")]),
+        obj("lockIn", "No lock-in, over the lock", [str("title", "Title")]),
+        obj("demo", "Demo", [
+          str("cta", "Link to the site visit page"),
+          str("title", "Title"),
+          txt("text", "Text"),
+        ]),
+      ]),
+    ),
     group(
       "care",
       obj("care", "Maintenance", [
@@ -172,6 +199,7 @@ export const homePage = singleton(
     { name: "stats", title: "Figures" },
     { name: "connectivity", title: "Connectivity" },
     { name: "processCards", title: "Process cards" },
+    { name: "bento", title: "Six cards" },
     { name: "care", title: "Maintenance" },
     { name: "pricing", title: "Packages" },
     { name: "enquiry", title: "Contact card" },

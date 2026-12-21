@@ -1,0 +1,271 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+// Six cards in three rows (Shivanshu's design, 2026-12-21, at 1428px wide):
+// each row 275px, the narrow cards 304px of 1362.
+$row: 17.1875rem;
+$narrow: 304fr;
+$middle: 353fr;
+
+// The digits in the narrow cards, 244px in a card 304px wide.
+$figure: 15.25rem;
+
+@layer components {
+  // The hardware above and the care below bring the room between them.
+  .grid {
+    display: grid;
+    gap: $space-4;
+    list-style: none;
+
+    @include bp-md {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include bp-lg {
+      grid-template-columns:
+        minmax(0, $narrow) minmax(0, $middle) minmax(0, $middle)
+        minmax(0, $narrow);
+    }
+  }
+
+  .card {
+    // The light grounds. The design's page is white and its light cards
+    // porcelain, which is this page's own ground: each is a step darker here.
+    --bento-light: var(--brown-100);
+    --bento-warm: color-mix(in srgb, var(--brown-200) 50%, var(--brown-100));
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: $space-6;
+    overflow: clip;
+    background-color: var(--bento-light);
+    color: var(--color-text-primary);
+    container-type: inline-size;
+
+    // Side by side they are one height; stacked, each is its own words' and
+    // drawing's.
+    @include bp-md {
+      min-block-size: $row;
+    }
+  }
+
+  .privacy,
+  .licence {
+    @include bp-md {
+      grid-column: span 2;
+    }
+
+    @include bp-lg {
+      grid-column: span 3;
+    }
+  }
+
+  .lockIn,
+  .demo {
+    @include bp-lg {
+      grid-column: span 2;
+    }
+  }
+
+  // 64px at the design's width, larger than any role in the heading system,
+  // whose weight, leading and tracking it keeps.
+  .title {
+    @include heading(page);
+    font-size: clamp(#{$font-size-2xl}, 4.45vw, 4rem);
+    text-wrap: balance;
+  }
+
+  .text {
+    max-inline-size: 37rem;
+    margin-block-start: $space-4;
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+
+  // --- Privacy ----------------------------------------------------------------
+
+  .privacy {
+    gap: $space-6;
+    background-image: linear-gradient(
+      calc(90deg * var(--inline-sign)),
+      var(--bento-warm),
+      var(--bento-light) 50%
+    );
+
+    @include bp-md {
+      flex-direction: row;
+      justify-content: space-between;
+      padding-block: 0;
+    }
+  }
+
+  .copy {
+    @include bp-md {
+      padding-block: $space-6;
+    }
+  }
+
+  // The card's own height, whatever its words come to.
+  .villa {
+    flex-shrink: 0;
+    align-self: center;
+    inline-size: 18.75rem;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  // --- One team, and eight hours ----------------------------------------------
+
+  .narrow {
+    justify-content: space-between;
+    padding: $space-4;
+    background-color: var(--brown-600);
+
+    .text {
+      margin-block-start: $space-2;
+      line-height: $line-height-snug;
+      color: var(--brown-50);
+    }
+  }
+
+  .figures {
+    display: flex;
+    gap: $space-3;
+  }
+
+  // Dark at the top, and gone into the card at the foot.
+  .figure {
+    // The drawing's own digits on an Arabic page too.
+    font-family: var(--font-sans);
+    font-size: min(#{$figure}, 88cqi);
+    font-weight: $font-weight-medium;
+    line-height: 0.74;
+    letter-spacing: -0.02em;
+    background-image: linear-gradient(
+      to bottom,
+      var(--brown-900),
+      var(--brown-800) 42%,
+      var(--brown-600) 98%
+    );
+    background-clip: text;
+    color: transparent;
+  }
+
+  .word {
+    font-size: var(--type-h1);
+    font-weight: $font-weight-medium;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--brown-50);
+  }
+
+  // --- The SIRA licence -------------------------------------------------------
+
+  .licence {
+    background-color: var(--brown-800);
+    background-image: linear-gradient(
+      calc(90deg * var(--inline-sign)),
+      color-mix(in srgb, var(--brown-800) 45%, var(--brown-900)),
+      var(--brown-800) 50%
+    );
+    color: var(--brown-50);
+
+    .text {
+      max-inline-size: min(45rem, 72%);
+      color: var(--brown-200);
+    }
+
+    // The emblem, 305px and past the card at the top, the foot and the end,
+    // fading as it goes. Drawn in the card's own ink through the file.
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: calc(50% - 9.53rem);
+      // Further out on a phone, where the words reach it.
+      inset-inline-end: -10rem;
+      inline-size: 19.0625rem;
+      block-size: 19.0625rem;
+      background-image: linear-gradient(
+        calc(90deg * var(--inline-sign)),
+        rgba($brown-100, 0.2),
+        rgba($brown-100, 0) 73%
+      );
+      mask-image: url("/bento/sira.svg");
+      mask-size: 100% 100%;
+      pointer-events: none;
+
+      @include bp-md {
+        inset-inline-end: -5.125rem;
+      }
+    }
+  }
+
+  // --- No lock-in ---------------------------------------------------------------
+
+  .lockIn {
+    justify-content: space-between;
+  }
+
+  // Its corner lines run off the card, so it lies past the start and the foot:
+  // the first computer 12px in, and on a phone the second as far from the end.
+  // A cqi is a hundredth of the card inside its padding.
+  .lock {
+    inline-size: 123cqi;
+    max-inline-size: none;
+    block-size: auto;
+    margin-block: 0 (-$space-8);
+    margin-inline-start: calc(-9.4cqi - #{$space-3});
+
+    @include bp-md {
+      inline-size: 101cqi;
+      margin-block: -8cqi (-$space-12);
+      margin-inline-start: calc(-7.7cqi - #{$space-3});
+    }
+  }
+
+  // --- The demo -----------------------------------------------------------------
+
+  .demo {
+    background-color: var(--bento-warm);
+
+    .text {
+      margin-block-start: auto;
+      padding-block-start: $space-6;
+    }
+  }
+
+  // The whole card is its link.
+  .cta {
+    align-self: flex-start;
+    margin-block-end: $space-2;
+    font-size: var(--font-size-xs, #{$font-size-xs});
+    line-height: $line-height-normal;
+    text-transform: uppercase;
+    text-decoration-line: none;
+    color: inherit;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    @media (hover: hover) {
+      .demo:hover & {
+        text-decoration-line: underline;
+        text-underline-offset: 0.3em;
+      }
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--color-border-focus);
+        outline-offset: -6px;
+      }
+    }
+  }
+}

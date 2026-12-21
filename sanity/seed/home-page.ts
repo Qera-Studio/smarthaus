@@ -312,6 +312,35 @@ export const HOME_PAGE: HomePage = {
       },
     ],
   },
+  // Six cards under the hardware (Shivanshu, 2026-12-21): his words.
+  bento: {
+    heading: "Why Smarthaus",
+    privacy: {
+      title: "Privacy matters",
+      text: "Footage stays on equipment in your house. We never photograph finished homes, publish addresses or share plans.",
+    },
+    team: {
+      figure: "1",
+      word: "team",
+      title: "One team",
+      text: "Security and automation, from the same people",
+    },
+    response: {
+      figure: "08",
+      title: "8 hours",
+      text: "A technical team at your door in 8 hours with a fix or a clear plan. No ticket queue.",
+    },
+    licence: {
+      title: "SIRA Licensed in Dubai",
+      text: "Cameras and access control in Dubai need a SIRA licence. We hold one, and our technicians carry SIRA cards.",
+    },
+    lockIn: { title: "No Lock-in" },
+    demo: {
+      cta: "Get a demo",
+      title: "Try it before you pay",
+      text: "Once we know what you want, we bring a working system to a second visit. Open a lock, dim a light and check a camera from your own phone before you spend a dirham.",
+    },
+  },
   care: {
     heading: "Looked after, long after installation",
     lead: "With Smarthaus Premium Care you call one number, day or night, and someone who knows your installation picks up.",
