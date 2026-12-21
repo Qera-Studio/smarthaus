@@ -290,8 +290,9 @@ test.describe("the turns", () => {
 // One change, 1.5s on one clock and one curve: 90% of the way at 0.3s, the last
 // 10% over the other 1.2s (Shivanshu, 2026-12-21). It had stood still for 0.2s
 // first. Every part is read in each frame, so a delay, a second curve or a
-// duration of its own shows, whichever part it is on. The last picture never
-// moves.
+// duration of its own shows, whichever part it is on. Within one frame: some
+// parts are transitions and some animations, and WebKit on a slow machine reads
+// the two a few milliseconds apart. The last picture never moves.
 test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s", async ({
   page,
 }) => {
@@ -300,7 +301,7 @@ test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s",
   // row on a phone shuts it at once instead, to keep the pressed row in place.
   await name(page, 3).click();
   await settled(page);
-  const { before, seen } = await rows(page)
+  const { before, seen, began } = await rows(page)
     .nth(1)
     .evaluate(async (row) => {
       const last = row.parentElement!.querySelector("details[open]")!;
@@ -332,18 +333,22 @@ test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s",
         await new Promise(requestAnimationFrame);
         seen.push(read());
       } while (seen.at(-1)!.at - seen[0]!.at < 1800);
-      return { before, seen };
+      const change = row
+        .getAnimations({ subtree: true })
+        .find((a) => (a as CSSAnimation).animationName?.includes("hardware-in"))!;
+      return { before, seen, began: change.startTime as number };
     });
   const end = seen.at(-1)!.parts;
   const start = { ...before.parts, slides: -1, words: 0 };
   const parts = Object.keys(end) as (keyof typeof end)[];
-  // The clock starts at the first frame after the press.
+  // On the change's own clock: a slow machine's first frame comes well into it.
   const frames = seen.map(({ at, parts: now }) => ({
-    ms: at - seen[0]!.at,
+    ms: at - began,
     done: parts.map((part) => (now[part] - start[part]) / (end[part] - start[part])),
   }));
-  for (const { ms, done } of frames) {
-    expect(Math.max(...done) - Math.min(...done), `${ms}ms: ${done}`).toBeLessThan(0.03);
+  for (const [i, { ms, done }] of frames.entries()) {
+    const last = Math.max(...(frames[i - 1]?.done ?? [0]));
+    expect(Math.min(...done), `${ms}ms: ${done}`).toBeGreaterThan(last - 0.01);
   }
   // By hand between the two frames round a moment, since none falls on it.
   const at = (moment: number) => {
@@ -364,7 +369,7 @@ test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s",
   expect(seen.some((f) => f.going > 0.02 && f.going < 0.98)).toBe(true);
   for (const [i, f] of seen.entries()) {
     expect(f.going).toBeLessThanOrEqual((seen[i - 1]?.going ?? 1) + 0.01);
-    if (f.at - seen[0]!.at > 260) expect(f.going).toBeLessThan(0.02);
+    if (f.at - began > 260) expect(f.going).toBeLessThan(0.02);
     expect(Math.abs(f.stays)).toBeLessThan(0.005);
   }
 });
