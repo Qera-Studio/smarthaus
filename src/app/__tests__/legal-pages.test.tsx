@@ -78,6 +78,19 @@ function expectCompanyNumbers() {
   expect(document.body).not.toHaveTextContent(/SSP\s*\d/);
 }
 
+// The page shows the version and the date; the changelog, which it does not
+// show, says what changed on it. A launch that slips a day moves both (2026-12-21).
+it.each([
+  ["privacy", LEGAL.privacy],
+  ["terms", LEGAL.terms],
+])("dates %s, and numbers it, as its newest changelog entry", (_, doc) => {
+  const [newest] = doc.changelog!;
+  expect({ version: doc.version, date: doc.updated }).toEqual({
+    version: newest!.version,
+    date: newest!.date,
+  });
+});
+
 describe("/privacy", () => {
   beforeEach(async () => {
     await renderServer(<PrivacyPolicy />);
