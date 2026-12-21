@@ -4,8 +4,8 @@
 // The third-party notices (checklist 101, Legal System §16). The production
 // build strips every licence comment, so public/third-party-notices.txt is
 // where the notices travel. The rules are proven on a throwaway node_modules
-// laid out the way pnpm lays it out; the committed file is held to what the
-// script makes from the real one, so a dependency bump cannot leave it stale.
+// laid out the way pnpm lays it out. Every build writes the file from the
+// node_modules it installed and git never holds it, so it cannot go stale.
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -470,64 +470,67 @@ describe("the CLI", () => {
     expect(out).toContain("Unknown argument: --write");
   });
 
-  it("fails with exit 2 where the roots are not installed", () => {
-    const { status, out } = run(root, "--check");
+  it("fails with exit 2, and writes nothing, where the roots are not installed", () => {
+    mkdirSync(path.join(root, "public"), { recursive: true });
+    const { status, out } = run(root);
     expect(status).toBe(2);
     expect(out).toMatch(/is not installed/);
+    expect(existsSync(path.join(root, OUTPUT))).toBe(false);
   });
 
-  it("--check passes on this repo, so the committed file is current", () => {
-    const { status, out } = run(REPO, "--check");
-    expect(out).toContain("Notices PASS");
-    expect(status).toBe(0);
-  });
-
-  it("--check fails, and writes nothing, when the file is out of date", () => {
+  it("writes what build() makes, over a stale file", () => {
     const tree = path.join(root, "repo");
     mkdirSync(path.join(tree, "public"), { recursive: true });
     symlinkSync(path.join(REPO, "node_modules"), path.join(tree, "node_modules"));
     writeFileSync(path.join(tree, OUTPUT), "stale\n");
-    const { status, out } = run(tree, "--check");
-    expect(status).toBe(1);
-    expect(out).toContain("Notices FAIL: run `pnpm notices`");
-    expect(readFileSync(path.join(tree, OUTPUT), "utf8")).toBe("stale\n");
-  });
-
-  it("--check fails where there is no file yet, and makes none", () => {
-    const tree = path.join(root, "repo");
-    mkdirSync(path.join(tree, "public"), { recursive: true });
-    symlinkSync(path.join(REPO, "node_modules"), path.join(tree, "node_modules"));
-    const { status, out } = run(tree, "--check");
-    expect(status).toBe(1);
-    expect(out).toContain("Notices FAIL");
-    expect(existsSync(path.join(tree, OUTPUT))).toBe(false);
-  });
-
-  it("writes the file without --check", () => {
-    const tree = path.join(root, "repo");
-    mkdirSync(path.join(tree, "public"), { recursive: true });
-    symlinkSync(path.join(REPO, "node_modules"), path.join(tree, "node_modules"));
     const { status, out } = run(tree);
     expect(status).toBe(0);
     expect(out).toContain(`Wrote ${OUTPUT}.`);
-    expect(readFileSync(path.join(tree, OUTPUT), "utf8")).toBe(
-      readFileSync(path.join(REPO, OUTPUT), "utf8"),
-    );
+    expect(readFileSync(path.join(tree, OUTPUT), "utf8")).toBe(build(REPO));
   });
 });
 
-describe("the committed file", () => {
-  const file = path.join(REPO, OUTPUT);
-  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+describe("where the file is made", () => {
+  // It is made by every build and never committed, so it always lists the
+  // node_modules that build installed. e2e/notices.spec.ts reads it back from
+  // the built site, and CI's workers job from the Worker.
+  const read = (file: string) => readFileSync(path.join(REPO, file), "utf8");
 
-  it("exists in public/, so it is served at /third-party-notices.txt", () => {
-    expect(existsSync(file)).toBe(true);
+  it("is in public/, so it is served at /third-party-notices.txt", () => {
     expect(OUTPUT).toBe("public/third-party-notices.txt");
   });
 
-  it("is what the script makes from node_modules now", () => {
-    expect(text).toBe(build(REPO));
+  it("is written by `pnpm build` after the policy check and before `next build`", () => {
+    const { scripts } = JSON.parse(read("package.json"));
+    expect(scripts.build).toBe(
+      "node scripts/legal-accuracy.mjs && node scripts/third-party-notices.mjs && next build",
+    );
   });
+
+  it("is ignored by git, so no stale copy can be committed", () => {
+    expect(read(".gitignore").split("\n")).toContain(`/${OUTPUT}`);
+    const tracked = spawnSync("git", ["ls-files", "--", OUTPUT], { cwd: REPO, encoding: "utf8" });
+    expect(tracked.status).toBe(0);
+    expect(tracked.stdout).toBe("");
+  });
+
+  it("is built by every path that builds the site: each runs `pnpm build`", () => {
+    const ci = read(".github/workflows/ci.yml");
+    // static and lighthouse directly; e2e through Playwright's web server;
+    // workers and the deploy through OpenNext, which runs the build script.
+    expect(ci.match(/run: pnpm build$/gm)).toHaveLength(2);
+    expect(read("playwright.config.ts")).toMatch(/PLAYWRIGHT=1 pnpm build &&/);
+    expect(ci).toContain("run: pnpm cf:build");
+    expect(read(".github/workflows/deploy.yml")).toContain("run: pnpm cf:build");
+    expect(JSON.parse(read("package.json")).scripts["cf:build"]).toBe(
+      "opennextjs-cloudflare build",
+    );
+    expect(read("open-next.config.ts")).not.toMatch(/buildCommand/);
+  });
+});
+
+describe("the file the build writes", () => {
+  const text = build(REPO);
 
   it.each(["Manrope", "Readex Pro"])("gives %s's OFL with its copyright line", (name) => {
     expect(text).toContain(`${name} (SIL Open Font License 1.1)`);

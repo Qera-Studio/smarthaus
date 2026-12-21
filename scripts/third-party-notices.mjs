@@ -2,7 +2,10 @@
 // Writes public/third-party-notices.txt (checklist 101, Legal System §16): the
 // licence texts of the code and fonts the site sends to a browser. The
 // production build strips every licence comment from the chunks, so this file
-// is where the notices travel instead.
+// is where the notices travel instead. `pnpm build` runs it before `next
+// build`, and every build goes through `pnpm build` (CI, Playwright,
+// Lighthouse, and OpenNext for the Worker), so the file is made from the
+// node_modules each build installed and is never committed.
 //
 // What reaches the browser: the dependency trees of BROWSER_ROOTS (the site's
 // own pages, and the Studio at /studio), read from node_modules through each
@@ -17,8 +20,7 @@
 // licence file: each licence asks for a copy of its text, and a link is not a
 // copy.
 //
-// Usage: node scripts/third-party-notices.mjs [--check]
-//   --check  write nothing; exit 1 if the file differs from what would be made
+// Usage: node scripts/third-party-notices.mjs
 
 import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -193,23 +195,9 @@ export function build(rootDir) {
 
 function main() {
   const argv = process.argv.slice(2);
-  const check = argv.includes("--check");
-  const unknown = argv.filter((a) => a !== "--check");
-  if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")}`);
+  if (argv.length > 0) throw new Error(`Unknown argument: ${argv.join(" ")}`);
   const root = process.cwd();
-  const text = build(root);
-  const file = path.join(root, OUTPUT);
-  if (check) {
-    const same = existsSync(file) && readFileSync(file, "utf8") === text;
-    process.stdout.write(
-      same
-        ? "Notices PASS: up to date.\n"
-        : `Notices FAIL: run \`pnpm notices\` to rewrite ${OUTPUT}.\n`,
-    );
-    if (!same) process.exitCode = 1;
-    return;
-  }
-  writeFileSync(file, text);
+  writeFileSync(path.join(root, OUTPUT), build(root));
   process.stdout.write(`Wrote ${OUTPUT}.\n`);
 }
 
