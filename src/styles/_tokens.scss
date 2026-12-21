@@ -264,3 +264,9 @@
     --announce-block-size: 37px;
   }
 }
+
+// The tick the tick-mark mixin masks with. Here so its drawing is sent once:
+// in the mixin it was written out in full by every stylesheet that has a tick.
+:root {
+  --tick-mark: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+}

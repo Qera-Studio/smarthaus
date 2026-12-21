@@ -191,10 +191,11 @@ $heading-roles: (page, section, group, card, minor);
 }
 
 // --- Tick mark --------------------------------------------------------------
-// A tick drawn in the element's own ink. An inline SVG in a data URI applied
-// as a mask rather than as a background-image, so the stroke is `currentcolor`
-// and one asset serves brown-900 on a light card and brown-100 on a dark one;
-// a background-image bakes its colour in.
+// A tick drawn in the element's own ink. An inline SVG in a data URI
+// (--tick-mark, kept once in _tokens.scss) applied as a mask rather than as a
+// background-image, so the stroke is `currentcolor` and one asset serves
+// brown-900 on a light card and brown-100 on a dark one; a background-image
+// bakes its colour in.
 //
 // Sets size and the mask only. The caller positions it (a pseudo-element in a
 // list, an inline block in a table cell) and sets `content` if it is one.
@@ -202,7 +203,7 @@ $heading-roles: (page, section, group, card, minor);
   inline-size: 0.75em;
   block-size: 0.75em;
   background-color: currentcolor;
-  mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  mask-image: var(--tick-mark);
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-position: center;
