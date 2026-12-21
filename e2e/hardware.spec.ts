@@ -342,13 +342,16 @@ test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s",
   const start = { ...before.parts, slides: -1, words: 0 };
   const parts = Object.keys(end) as (keyof typeof end)[];
   // On the change's own clock: a slow machine's first frame comes well into it.
-  const frames = seen.map(({ at, parts: now }) => ({
-    ms: at - began,
-    done: parts.map((part) => (now[part] - start[part]) / (end[part] - start[part])),
-  }));
+  const frames = [
+    { ms: 0, done: parts.map(() => 0) },
+    ...seen.map(({ at, parts: now }) => ({
+      ms: at - began,
+      done: parts.map((part) => (now[part] - start[part]) / (end[part] - start[part])),
+    })),
+  ];
   for (const [i, { ms, done }] of frames.entries()) {
-    const last = Math.max(...(frames[i - 1]?.done ?? [0]));
-    expect(Math.min(...done), `${ms}ms: ${done}`).toBeGreaterThan(last - 0.01);
+    const last = frames[i - 1] ?? frames[0]!;
+    expect(Math.min(...done), `${ms}ms: ${done}`).toBeGreaterThan(Math.max(...last.done) - 0.01);
   }
   // By hand between the two frames round a moment, since none falls on it.
   const at = (moment: number) => {
