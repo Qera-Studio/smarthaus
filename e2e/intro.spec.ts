@@ -383,7 +383,11 @@ test.describe("the page's scroll", () => {
       const [animation] = el.firstElementChild!.getAnimations();
       return {
         at: Number(animation!.currentTime),
-        now: performance.now(),
+        // The clock the drift runs on, read in the same task. Not
+        // performance.now(): the timeline moves once a frame, so the wall
+        // clock runs ahead of it by as long as the last frame has stood, up
+        // to a whole slow frame on a busy runner (101ms, 2026-12-21).
+        timeline: Number(document.timeline.currentTime),
         paused: animation!.playState === "paused",
         rate: animation!.playbackRate,
         duration: Number(animation!.effect!.getComputedTiming().duration),
@@ -395,7 +399,7 @@ test.describe("the page's scroll", () => {
   const added = (before: Drift, after: Drift) => {
     // The drift's own run in the time, at its own rate: a crawl under the
     // pointer (StripControls, HOVER_RATE).
-    const clock = before.paused ? 0 : (after.now - before.now) * before.rate;
+    const clock = before.paused ? 0 : (after.timeline - before.timeline) * before.rate;
     const raw = after.at - before.at - clock;
     const d = after.duration;
     return ((((raw + d / 2) % d) + d) % d) - d / 2;
@@ -418,8 +422,9 @@ test.describe("the page's scroll", () => {
       const after = await drift(page);
       expect(after.rate).toBe(before.rate);
       expect(after.paused).toBe(false);
-      // Only its own clock moved it, within a frame or two of the reads.
-      expect(Math.abs(added(before, after))).toBeLessThan(100);
+      // Only its own clock moved it. Its time is the timeline's times its
+      // rate, so nothing is left but rounding: 0 in every read measured.
+      expect(Math.abs(added(before, after))).toBeLessThan(1);
     }
   });
 
