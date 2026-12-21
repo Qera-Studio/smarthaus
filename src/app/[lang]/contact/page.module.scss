@@ -198,21 +198,9 @@
     //
     // The shadow is canvas-coloured rather than transparent — transparent would
     // let the blue show straight through.
-    // Each state repaints, so hover/focus/active are listed alongside the
-    // resting state rather than inherited from it.
-    &:autofill,
-    &:autofill:hover,
-    &:autofill:focus,
-    &:autofill:active {
-      box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
-      -webkit-text-fill-color: var(--color-text-primary);
-      caret-color: var(--color-text-primary);
-    }
-
-    &:-webkit-autofill,
-    &:-webkit-autofill:hover,
-    &:-webkit-autofill:focus,
-    &:-webkit-autofill:active {
+    //
+    // Neither lists :hover, :focus or :active: both match in every state.
+    &:autofill {
       box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
       -webkit-text-fill-color: var(--color-text-primary);
       caret-color: var(--color-text-primary);
@@ -222,6 +210,14 @@
     // nested boxes look like a rendering fault.
     &:focus-visible {
       outline: 0;
+    }
+
+    // Not directly after :autofill: the minifier joins two neighbouring rules
+    // that say the same, and drops this name as it does.
+    &:-webkit-autofill {
+      box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
+      -webkit-text-fill-color: var(--color-text-primary);
+      caret-color: var(--color-text-primary);
     }
   }
 
