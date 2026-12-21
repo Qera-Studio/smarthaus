@@ -65,6 +65,31 @@ describe("upstash", () => {
     ).rejects.toThrow("upstash: WRONGTYPE Operation against a key");
   });
 
+  it("waits five seconds for Upstash by default, or the wait it is given", async () => {
+    const timeout = jest.spyOn(AbortSignal, "timeout");
+    answer([{ result: "OK" }]);
+    await upstash("https://kv.example", "t")([["GET", "a"]]);
+    answer([{ result: "OK" }]);
+    await upstash("https://kv.example", "t", 250)([["GET", "a"]]);
+    expect(timeout.mock.calls).toEqual([[5_000], [250]]);
+    expect(fetchSpy.mock.calls.at(-1)![1].signal === timeout.mock.results.at(-1)!.value).toBe(true);
+    timeout.mockRestore();
+  });
+
+  it("fails the call when Upstash does not answer in time", async () => {
+    fetchSpy = jest
+      .spyOn(global, "fetch")
+      .mockImplementation(
+        (_url, init) =>
+          new Promise((_resolve, reject) =>
+            init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason)),
+          ),
+      );
+    await expect(upstash("https://kv.example", "t", 20)([["GET", "a"]])).rejects.toMatchObject({
+      name: "TimeoutError",
+    });
+  });
+
   it("never puts the token in the error", async () => {
     answer({}, 500);
     await expect(upstash("https://kv.example", "kv-secret")([["GET", "a"]])).rejects.not.toThrow(

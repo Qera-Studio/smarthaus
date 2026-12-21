@@ -7,6 +7,7 @@ import {
   changedSince,
   INDEXNOW_ENDPOINT,
   INDEXNOW_KEY,
+  INDEXNOW_WAIT_MS,
   notifyIndexNow,
   RECENT_MS,
 } from "../indexnow";
@@ -75,6 +76,28 @@ describe("notifyIndexNow", () => {
       keyLocation: `https://smarthaus.ae/${INDEXNOW_KEY}.txt`,
       urlList: urls,
     });
+  });
+
+  it("gives up after ten seconds, so a hung endpoint cannot hold the revalidation open", async () => {
+    const timeout = jest.spyOn(AbortSignal, "timeout");
+    await notifyIndexNow(urls);
+    expect(INDEXNOW_WAIT_MS).toBe(10_000);
+    expect(timeout).toHaveBeenCalledWith(INDEXNOW_WAIT_MS);
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].signal).toBe(
+      timeout.mock.results[0]!.value,
+    );
+    timeout.mockRestore();
+  });
+
+  it("logs a notice that timed out, and does not throw", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError"));
+    await expect(notifyIndexNow(urls)).resolves.toBeUndefined();
+    expect(JSON.parse(warn.mock.calls[0]![0] as string)).toEqual({
+      event: "indexnow",
+      error: "TimeoutError: The operation timed out.",
+    });
+    warn.mockRestore();
   });
 
   it("sends nothing outside production", async () => {

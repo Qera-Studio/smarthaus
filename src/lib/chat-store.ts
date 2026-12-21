@@ -7,13 +7,16 @@
 export type Command = (string | number)[];
 export type Redis = (commands: Command[]) => Promise<unknown[]>;
 
-export function upstash(url: string, token: string): Redis {
+/** Five seconds by default: a store that answers in milliseconds, under a visitor waiting on a send. */
+export function upstash(url: string, token: string, waitMs = 5_000): Redis {
   return async (commands) => {
     const response = await fetch(`${url}/pipeline`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}` },
       body: JSON.stringify(commands),
       cache: "no-store",
+      // An Upstash that hangs fails the call, rather than holding the chat's request open.
+      signal: AbortSignal.timeout(waitMs),
     });
     if (!response.ok) throw new Error(`upstash answered ${response.status}`);
     const results = (await response.json()) as { result?: unknown; error?: string }[];

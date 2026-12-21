@@ -30,6 +30,9 @@ export function changedSince(
     .map(({ url }) => url);
 }
 
+/** How long a notice may take: ten seconds, as the chat's calls to Meta. */
+export const INDEXNOW_WAIT_MS = 10_000;
+
 /**
  * Sends the addresses, from production only (a preview shares its dataset).
  * Never throws: a failed notice leaves the page to the crawl, and is logged.
@@ -46,6 +49,9 @@ export async function notifyIndexNow(urls: readonly string[]): Promise<void> {
         keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`,
         urlList: urls,
       }),
+      // An endpoint that hangs ends the notice, rather than holding the
+      // revalidation's after() open until the platform stops it.
+      signal: AbortSignal.timeout(INDEXNOW_WAIT_MS),
     });
     if (!response.ok)
       console.warn(
