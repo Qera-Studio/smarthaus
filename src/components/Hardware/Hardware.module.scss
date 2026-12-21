@@ -207,11 +207,14 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
       transition-timing-function: $settle;
     }
 
+    // Held too, not a transition: after an animation held on the same words
+    // Chromium cuts one (39 of 40), and WebKit ends some a frame at full (6 of 40).
     .row:not([open]) .copy {
       opacity: 0;
-      transition-property: opacity;
-      transition-duration: $fade;
-      transition-timing-function: var(--ease-in-out);
+      animation-name: hardware-fade;
+      animation-duration: $fade;
+      animation-timing-function: var(--ease-in-out);
+      animation-fill-mode: both;
     }
 
     [data-from] .row[open] :is(.copy, .image) {
@@ -300,6 +303,12 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
   @keyframes hardware-slide {
     from {
       translate: 0 var(--slide, 100%);
+    }
+  }
+
+  @keyframes hardware-fade {
+    from {
+      opacity: 1;
     }
   }
 

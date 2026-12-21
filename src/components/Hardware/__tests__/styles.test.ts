@@ -118,10 +118,19 @@ describe("Hardware.module.scss", () => {
     test("the open row's words fade where they stand, in 200ms, as it starts", () => {
       const going = rule(".row:not([open]) .copy", moving);
       expect(going).toMatch(/opacity:\s*0/);
-      expect(going).toMatch(/transition-property:\s*opacity/);
-      expect(going).toMatch(/transition-duration:\s*0\.2s/);
-      expect(going).toMatch(/transition-timing-function:\s*var\(--ease-in-out\)/);
+      expect(going).toMatch(/animation-name:\s*hardware-fade/);
+      expect(going).toMatch(/animation-duration:\s*0\.2s/);
+      expect(going).toMatch(/animation-timing-function:\s*var\(--ease-in-out\)/);
       expect(going).not.toMatch(/delay|translate|transform/);
+      expect(css).toMatch(/@keyframes hardware-fade \{\s*from \{\s*opacity:\s*1;\s*\}\s*\}/);
+    });
+
+    // Chromium cuts a transition that follows an animation held on the same
+    // words, and WebKit draws some a frame at full as they end (2026-12-21).
+    test("and are held at the end of that fade, never left to a transition", () => {
+      const going = rule(".row:not([open]) .copy", moving);
+      expect(going).toMatch(/animation-fill-mode:\s*both/);
+      expect(going).not.toMatch(/transition/);
     });
 
     // Shivanshu, 2026-12-21: 1.5s in all, with nothing still before it.
