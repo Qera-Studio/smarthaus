@@ -42,6 +42,33 @@ describe("entering draft mode", () => {
   });
 });
 
+describe("a ceiling per address on entering", () => {
+  const at = (ip: string) =>
+    new Request("https://smarthaus.ae/api/draft-mode/enable", {
+      headers: { "x-forwarded-for": ip },
+    });
+  const enable = () => mockDefine.mock.results[0]!.value.GET as jest.Mock;
+
+  it("hands each call to next-sanity and returns its answer", async () => {
+    const { GET } = await import("../enable/route");
+    const answer = new Response(null, { status: 307 });
+    enable().mockResolvedValueOnce(answer);
+    const call = at("198.18.20.1");
+    expect(await GET(call)).toBe(answer);
+    expect(enable()).toHaveBeenCalledWith(call);
+  });
+
+  it("answers 429 after 30 calls a minute from one address, before asking Sanity, and serves others", async () => {
+    const { GET } = await import("../enable/route");
+    enable().mockResolvedValue(new Response(null, { status: 401 }));
+    for (let i = 0; i < 30; i += 1) expect((await GET(at("198.18.20.2"))).status).toBe(401);
+    enable().mockClear();
+    expect((await GET(at("198.18.20.2"))).status).toBe(429);
+    expect(enable()).not.toHaveBeenCalled();
+    expect((await GET(at("198.18.20.3"))).status).toBe(401);
+  });
+});
+
 describe("leaving draft mode", () => {
   it("clears the draft cookie and goes back to the home page", async () => {
     const { GET } = await import("../disable/route");

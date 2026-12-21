@@ -9,7 +9,7 @@ Nothing is set by hand: the binding deploys with the Worker. Off the Worker (`ne
 
 **Why a binding and not a WAF rule** (2026-12-14). The Free plan's one rate-limiting rule matches on the path alone, with no method, and counts over ten seconds ([availability table](https://developers.cloudflare.com/waf/rate-limiting-rules/)). A rule on `/` or `/contact` would count every page view as a send, and UAE carriers put many visitors behind one address. The binding counts only real sends.
 
-The other public POSTs keep their own limits in code: `/api/csp-report` (a per-address limiter, a 16KB cap and a schema check), and `/api/revalidate`, which refuses any call without Sanity's signature.
+The other public routes keep their own limits in code: `/api/csp-report` (a per-address limiter, a 16KB cap and a schema check), `/api/draft-mode/enable` (thirty a minute per address, since each call costs a lookup at Sanity), and the chat's. The two webhooks, `/api/revalidate` and `/api/whatsapp`, have their sender's signature as their only gate and no limit per address: Sanity and Meta send everyone's webhooks from the same addresses, so a limit would let anyone with their own webhook pointed here use up ours.
 
 Until 2.1.0, the shared limit was a Vercel Firewall rule (twenty POSTs a minute per address outside `/api/`; `docs/launch-gate/catch-log.md`, 2026-11-21).
 
