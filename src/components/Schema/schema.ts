@@ -6,8 +6,9 @@ import { ui } from "../../content/ui";
 
 /**
  * The structured data as plain objects (SEO System §9). Only confirmed facts
- * the site already shows, from the same Sanity settings as the footer. Not the
- * licence numbers (Shivanshu, 2026-12-20). sameAs: live profiles only, never
+ * the site already shows, from the same Sanity settings as the footer; the
+ * parent is the footer's "Brand by" company, on its own site. Not the licence
+ * numbers (Shivanshu, 2026-12-20). sameAs: live profiles only, never
  * WhatsApp. Left out on purpose: geo (not wanted), a SearchAction (no search),
  * any rating or Offer.
  */
@@ -50,7 +51,12 @@ const inLanguage = (input: Pick<PageMetadataInput, "locale">) => input.locale ??
  * duplicate types, a consistent Organization @id).
  */
 export function siteGraph(
-  { contact, identity, socials }: Pick<SiteSettings, "contact" | "identity" | "socials">,
+  {
+    contact,
+    identity,
+    socials,
+    footer,
+  }: Pick<SiteSettings, "contact" | "identity" | "socials" | "footer">,
   tiers: readonly Pick<PricingTier, "price">[],
 ) {
   const range = priceRange(tiers);
@@ -63,6 +69,11 @@ export function siteGraph(
         "@id": ORG_ID,
         name: SITE_NAME,
         legalName: identity.legalName,
+        parentOrganization: {
+          "@type": "Organization",
+          name: identity.legalName,
+          url: footer.parentHref,
+        },
         url: SITE_URL,
         logo: `${SITE_URL}/icons/icon-512.png`,
         image: `${SITE_URL}/og-image.png`,

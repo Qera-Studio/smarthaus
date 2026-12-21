@@ -61,6 +61,20 @@ describe("siteGraph", () => {
     expect(business.address).toHaveProperty("addressLocality", "Dubai");
   });
 
+  it("names Maple Technologies as its parent, as the footer does, with the footer's link", () => {
+    expect(business.parentOrganization).toEqual({
+      "@type": "Organization",
+      name: "Maple Technologies Security Systems LLC",
+      url: "https://www.mapletech.ae",
+    });
+    // A fact the page shows, in both languages: the footer's "Brand by".
+    for (const locale of ["en", "ar"]) {
+      const { footer, identity } = seedDoc("siteSettings", locale) as typeof SITE_SETTINGS;
+      expect(footer.parent).toContain(identity.legalName);
+      expect(footer.parentHref).toBe("https://www.mapletech.ae");
+    }
+  });
+
   it("takes the street from every address line but the city, without its trailing comma", () => {
     expect(STREET_ADDRESS).toBe(
       "The Iridium, 2nd Floor, Office 225, Umm Suqeim St, Al Barsha First",
