@@ -89,7 +89,7 @@ export const visitPage = singleton("visitPage", "Site visit page", [
   }),
   txt("privacyLead", "Privacy notice, before the link", {
     description:
-      "What the details are for, above the send button. The link after it is the enquiry forms', from the consent wording.",
+      "What the details are for, above the send button. The link after it is the contact form's, from the consent wording.",
   }),
   str("submit", "Send button"),
   str("sending", "Send button, while sending"),

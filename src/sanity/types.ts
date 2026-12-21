@@ -405,7 +405,7 @@ export type ConsentCopy = {
   };
   state: { on: string; off: string; expired: string; changed: string };
   form: {
-    /** What the details are for, above every enquiry form's button. */
+    /** What the details are for, above the contact form's button. */
     required: { helperLead: string; helperLinkText: string; helperHref: string };
   };
 };
