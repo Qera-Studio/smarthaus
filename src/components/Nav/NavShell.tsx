@@ -23,9 +23,9 @@ export const MENU_CLOSE_DELAY_MS = 150;
 /**
  * How long the bar and its menu stay one sheet, of one colour, after the menu
  * is told to close: its items' leaving and the fold (--nav-collapse-hold and
- * --nav-collapse-duration in Nav.module.scss, 378ms and 650ms).
+ * --nav-collapse-duration in Nav.module.scss, 432ms and 650ms).
  */
-export const SHEET_CLOSE_MS = 1050;
+export const SHEET_CLOSE_MS = 1100;
 
 type NavShellProps = {
   /** Mark-only lockup, shown below lg where there is no room for the wordmark. */

@@ -267,9 +267,9 @@ describe("the fold it waits for", () => {
     const css = compile(join(__dirname, "../Nav.module.scss")).css.replace(/\s+/g, " ");
     const ms = (name: string) => Number(css.match(new RegExp(`${name}: (\\d+)ms;`))![1]);
     expect(css).toContain(
-      "--nav-collapse-hold: calc( (3 * var(--nav-stagger-step-out) + var(--nav-item-duration-out)) * 0.9 );",
+      "--nav-collapse-hold: calc( (4 * var(--nav-stagger-step-out) + var(--nav-item-duration-out)) * 0.9 );",
     );
-    const hold = (3 * ms("--nav-stagger-step-out") + ms("--nav-item-duration-out")) * 0.9;
+    const hold = (4 * ms("--nav-stagger-step-out") + ms("--nav-item-duration-out")) * 0.9;
     const fold = hold + ms("--nav-collapse-duration");
     expect(SHEET_CLOSE_MS).toBeGreaterThanOrEqual(fold);
     expect(SHEET_CLOSE_MS).toBeLessThan(fold + 100);

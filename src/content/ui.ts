@@ -52,10 +52,12 @@ const en = {
 
   // The nav, the bars and the footer.
   nav: { primary: "Primary", openMenu: "Open menu", closeMenu: "Close menu" },
-  navLinks: { "/solutions": "Solutions", "/packages": "Packages", "/about": "About" } as Record<
-    string,
-    string
-  >,
+  navLinks: {
+    "/solutions": "Solutions",
+    "/packages": "Packages",
+    "/about": "About",
+    "/contact": "Contact",
+  } as Record<string, string>,
   contactLink: "Contact",
   bookVisit: "Book a site visit",
   // Under a package card's first lines (PricingTiers).
@@ -407,7 +409,12 @@ const ar: Ui = {
   notFoundBody: "لا توجد صفحة على هذا العنوان.",
 
   nav: { primary: "القائمة الرئيسية", openMenu: "افتح القائمة", closeMenu: "أغلق القائمة" },
-  navLinks: { "/solutions": "الحلول", "/packages": "الباقات", "/about": "من نحن" },
+  navLinks: {
+    "/solutions": "الحلول",
+    "/packages": "الباقات",
+    "/about": "من نحن",
+    "/contact": "تواصل معنا",
+  },
   contactLink: "تواصل معنا",
   bookVisit: "احجز زيارة معاينة",
   moreIncludes: (count: number) => `و${count} غيرها في جدول المقارنة`,

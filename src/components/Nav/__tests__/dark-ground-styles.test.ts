@@ -1,5 +1,6 @@
 import { compile } from "sass";
 import { join } from "node:path";
+import { NAV_LINKS } from "../../../lib/nav-links";
 
 /**
  * The bar over dark ground (Nav.module.scss, checklist 71): its row drawn a
@@ -150,12 +151,12 @@ describe("the bar's light copy", () => {
 
   it("rolls its links with the real ones under it, and never under reduced motion", () => {
     const moving = within("@media (prefers-reduced-motion: no-preference)");
-    for (const n of [1, 2, 3]) {
+    for (const n of NAV_LINKS.keys()) {
       expect(moving).toContain(
-        `.nav:has(.item:nth-child(${n}) > .link:is(:hover, :focus)) .inverse li:nth-child(${n}) { --roll-char: translateY(-1lh); }`,
+        `.nav:has(.item:nth-child(${n + 1}) > .link:is(:hover, :focus)) .inverse li:nth-child(${n + 1}) { --roll-char: translateY(-1lh); }`,
       );
     }
-    expect(css.match(/--roll-char/g)).toHaveLength(3);
+    expect(css.match(/--roll-char/g)).toHaveLength(NAV_LINKS.length);
     const roll = compile(join(__dirname, "../../RollingText/RollingText.module.scss")).css;
     expect(roll).toMatch(/transform: var\(--roll-char, none\);/);
   });

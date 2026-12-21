@@ -64,10 +64,10 @@
 
   // The two widths below in Arabic, set in Readex Pro: the link row is
   // narrower and the button wider (measured on /ar at 1440px, macOS Chrome,
-  // 2026-12-20). Without these the capsule took the English sizes until the
+  // 2026-12-21). Without these the capsule took the English sizes until the
   // script measured, and moved on first paint.
   .nav:dir(rtl) {
-    --nav-links-row: 182px;
+    --nav-links-row: 278px;
     --nav-cta-width: 137px;
   }
 
@@ -82,13 +82,13 @@
     // The scrolled capsule's width from lg up. A max, not a fixed size: on a
     // 1024px window the content column is already narrower than this, and the
     // capsule should never grow past the gutters it sits inside.
-    // The rendered widths of the link row (five labels, four gaps) and the
+    // The rendered widths of the link row (four labels, three gaps) and the
     // CTA. NavShell measures both and writes them inline on this element
     // (see measure.ts), because text width depends on the platform's font
     // rendering: Linux Chrome draws the row about 10px wider than macOS. These
     // fallbacks are the macOS measurements, used before hydration and
     // without JS. The mark is an SVG, so its 23px is the same everywhere.
-    --nav-links-row: 196px;
+    --nav-links-row: 292px;
     --nav-cta-width: 129px;
     // Half the link row plus one gap: the distance from the middle track's
     // centre to an edge track's inner boundary.
@@ -188,13 +188,13 @@
     // scale stops at 600ms and this surface sits just past it.
     --nav-collapse-duration: 650ms;
     // How long the collapse waits for the contents to fade out. The last item
-    // to leave starts at 3 * step-out and takes --nav-item-duration-out, so the
-    // fade-out window is (3 * step-out + duration-out); the panel starts moving
+    // to leave starts at 4 * step-out and takes --nav-item-duration-out, so the
+    // fade-out window is (4 * step-out + duration-out); the panel starts moving
     // at 90% of it — the same handover the opening uses in the other direction.
-    // The 3 is the link count; it and the two fallbacks in the stagger rules
+    // The 4 is the link count; it and the two fallbacks in the stagger rules
     // below move together with NAV_LINKS.
     --nav-collapse-hold: calc(
-      (3 * var(--nav-stagger-step-out) + var(--nav-item-duration-out)) * 0.9
+      (4 * var(--nav-stagger-step-out) + var(--nav-item-duration-out)) * 0.9
     );
     // How far each link travels as it fades in.
     --nav-link-rise: #{$space-3};
@@ -218,9 +218,9 @@
     // How far the desktop panel floats below the tall bar. It closes to 0 as
     // the bar shrinks, and the panel joins the capsule (see the lg band).
     --nav-menu-gap: #{$space-2};
-    // The panel lists eight solutions against the phone menu's three links,
-    // so its stagger steps are 3/8 of the phone's: the same window, the same
-    // feel, rather than eight full steps that leave the last item waiting.
+    // The panel lists eight solutions, so its stagger steps are 3/8 of the
+    // phone menu's: a window close to its four links, rather than eight full
+    // steps that leave the last item waiting.
     --nav-menu-step: calc(var(--nav-stagger-step) * 3 / 8);
     --nav-menu-step-out: calc(var(--nav-stagger-step-out) * 3 / 8);
     // On a phone, the links leave sideways first, then the menu changes
@@ -398,7 +398,7 @@
   // Each item's place in its list, which the open and close staggers read
   // (--nav-stagger-step, --nav-menu-step). From the stylesheet rather than a
   // style attribute, which the strict CSP twin reports (2026-12-04). Twelve
-  // places: the bar has three links and the menu eight solutions.
+  // places: the bar has four links and the menu eight solutions.
   @for $i from 1 through 12 {
     :is(.item, .menuItem, .subItem):nth-child(#{$i}) {
       --link-index: #{$i - 1};
@@ -424,6 +424,9 @@
     line-height: $line-height-normal;
     color: var(--nav-link-ink);
     text-decoration: none;
+    // The row is given the width it was last measured at (measure.ts), so a
+    // label of two words, as Arabic's are, would wrap to fit it and stay so.
+    white-space: nowrap;
 
     // A button is an inline block, which set its label a pixel above the
     // links' in both engines; its foot on the line's foot puts it level.
@@ -1727,9 +1730,9 @@
     // reverse stagger lives here and the forward one on [data-open] below.
     //
     // Closing runs bottom-up, the mirror of opening: the footer leaves first
-    // (--link-index falls back to 3, so 3 - 3 = 0), then About, Pricing,
-    // Solutions. The panel itself then waits for this to
-    // be 90% done before collapsing — see the .panel rule below.
+    // (--link-index falls back to 4, so 4 - 4 = 0), then Contact, About,
+    // Packages, Solutions. The panel itself then waits for this to be 90% done
+    // before collapsing (see the .panel rule below).
     .item,
     .panelFooter {
       opacity: 0;
@@ -1737,7 +1740,7 @@
       transition-property: opacity, transform;
       transition-duration: var(--nav-item-duration-out);
       transition-timing-function: var(--nav-expand-ease);
-      transition-delay: calc((3 - var(--link-index, 3)) * var(--nav-stagger-step-out));
+      transition-delay: calc((4 - var(--link-index, 4)) * var(--nav-stagger-step-out));
     }
 
     .nav[data-open] .item,
@@ -1750,7 +1753,7 @@
       transition-duration: var(--nav-item-duration);
       // Hold until the expansion is 90% done, then one step per link.
       transition-delay: calc(
-        var(--nav-expand-duration) * 0.9 + var(--link-index, 3) * var(--nav-stagger-step)
+        var(--nav-expand-duration) * 0.9 + var(--link-index, 4) * var(--nav-stagger-step)
       );
     }
 
@@ -1950,7 +1953,7 @@
 
   // The copy rolls with the link under it, which has the pointer.
   @media (prefers-reduced-motion: no-preference) {
-    @for $i from 1 through 3 {
+    @for $i from 1 through 4 {
       .nav:has(.item:nth-child(#{$i}) > .link:is(:hover, :focus)) .inverse li:nth-child(#{$i}) {
         --roll-char: translateY(-1lh);
       }

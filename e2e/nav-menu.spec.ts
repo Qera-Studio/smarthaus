@@ -152,14 +152,30 @@ test.describe("from lg", () => {
   });
 
   // A button lays out as an inline block, which set "Solutions" a pixel
-  // above "Packages" and "About" (found 2026-12-04).
-  test("Solutions, a button, sits level with the links beside it", async ({ page }) => {
-    const tops = await header(page)
-      .locator("nav > ul > li > :first-child > span")
-      .evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().top));
-    expect(tops).toHaveLength(3);
-    for (const top of tops) expect(top).toBeCloseTo(tops[1]!, 1);
-  });
+  // above "Packages" and the rest (found 2026-12-04).
+  // Arabic's labels of two words wrapped to the row's own measured width and
+  // stood higher than the rest, into each other (found 2026-12-21).
+  for (const path of ["/", "/ar"]) {
+    test(`the four links sit level and apart, Solutions, a button, with them (${path})`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const boxes = await header(page)
+        .locator("nav > ul > li > :first-child > span")
+        .evaluateAll((spans) =>
+          spans
+            .map((span) => span.getBoundingClientRect())
+            .map(({ top, left, right, height }) => ({ top, left, right, height }))
+            .sort((a, b) => a.left - b.left),
+        );
+      expect(boxes).toHaveLength(4);
+      for (const [i, link] of boxes.entries()) {
+        expect(link.top).toBeCloseTo(boxes[0]!.top, 1);
+        expect(link.height).toBeCloseTo(boxes[0]!.height, 1);
+        if (i) expect(link.left - boxes[i - 1]!.right).toBeCloseTo(24, 0);
+      }
+    });
+  }
 
   test("hovering Solutions opens the eight solutions under the bar", async ({ page }) => {
     await expect(panel(page)).toBeHidden();
@@ -689,7 +705,7 @@ test.describe("the menu at 400% zoom @zoom", () => {
     }) => {
       await openMenu(page);
       const top = header(page).locator("nav ul").first().locator("> li > :is(a, button)");
-      await expect(top).toHaveCount(3);
+      await expect(top).toHaveCount(4);
       for (const link of await top.all()) {
         await expect.poll(() => inReach(link), await link.innerText()).toBe(true);
       }
@@ -744,7 +760,7 @@ test.describe("the menu at 400% zoom @zoom", () => {
     });
 
     // A 1440 by 900 laptop at 400%, less the browser's own bars. Here the
-    // three links scroll as well, and the solutions must not inherit it.
+    // four links scroll as well, and the solutions must not inherit it.
     test(`on a screen 190 tall, every link is in reach and the solutions arrive at their start (${lang})`, async ({
       page,
     }) => {

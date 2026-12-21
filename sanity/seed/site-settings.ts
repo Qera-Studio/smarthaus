@@ -59,6 +59,7 @@ export const SITE_SETTINGS: SiteSettings = {
     { href: "/faq", label: "FAQs" },
     { href: "/blog", label: "Articles" },
     { href: "/contact", label: "Contact" },
+    { href: "/visit", label: "Book a site visit" },
   ],
   legalLinks: [
     { href: "/terms", label: "Terms" },
