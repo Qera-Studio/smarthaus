@@ -90,10 +90,10 @@ describe("Nav.module.scss: the desktop bar's shrink", () => {
     );
     const keep = "var(--nav-frame-keep)";
     const cut = "var(--nav-frame-cut)";
-    expect(rule(".frameStart, .frameEnd:dir(rtl)", desktop())).toContain(
+    expect(rule(".frameStart, [dir=rtl] .frameEnd", desktop())).toContain(
       `clip-path: inset(${keep} ${cut} ${keep} ${keep});`,
     );
-    expect(rule(".frameEnd, .frameStart:dir(rtl)", desktop())).toContain(
+    expect(rule(".frameEnd, [dir=rtl] .frameStart", desktop())).toContain(
       `clip-path: inset(${keep} ${keep} ${keep} ${cut});`,
     );
   });

@@ -23,7 +23,6 @@ const GROUNDS = [
   "[data-solution-picture]",
   '[data-ground="dark"]',
   '[data-variant="solid"]',
-  '[data-variant="soft"]',
 ].join();
 
 /** A shut row's button and picture keep their size, and are not painted. */

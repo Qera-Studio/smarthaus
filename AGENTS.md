@@ -715,7 +715,7 @@ Built in 2.1.0 (Shivanshu, 2026-12-04). This replaced "no `/en` prefix at V1", a
 ### Right to left
 
 - **One sign for everything that moves sideways:** `--inline-sign` (`_tokens.scss`, 1, or -1 under `:root[dir="rtl"]`) in CSS, and `isRtl()` (`src/lib/locale.ts`) in script, which reads the nearest `dir` attribute rather than computed style. A slide is `translate: calc(Xpx * var(--inline-sign))`, an origin `calc(50% ± 50% * var(--inline-sign))`, a chevron `scale: var(--inline-sign) 1`. `src/styles/__tests__/rtl.test.ts` fails on a physical translate, origin, position or gradient direction outside the components kept left to right.
-- **Kept left to right:** the hero strip and the makers' marks (`direction: ltr` on the track, each card back to `rtl` by `:dir(rtl)`), the solution pages' two pictures, which always slide in from the right (`TurningPictures.tsx`), numbers, addresses and the fields that take them (`dir="ltr"`, or `<bdi dir="ltr">` inside a sentence).
+- **Kept left to right:** the hero strip and the makers' marks (`direction: ltr` on the track, each card back to `rtl` by `[dir="rtl"]`), the solution pages' two pictures, which always slide in from the right (`TurningPictures.tsx`), numbers, addresses and the fields that take them (`dir="ltr"`, or `<bdi dir="ltr">` inside a sentence).
 - **Arabic letters join**, so `RollingText` rolls Arabic as whole words: one span per letter would break every join.
 - **Scroll positions run negative** right to left: a script works in position times sign (`AnnouncementScroller`).
 

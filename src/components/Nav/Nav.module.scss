@@ -66,7 +66,7 @@
   // narrower and the button wider (measured on /ar at 1440px, macOS Chrome,
   // 2026-12-21). Without these the capsule took the English sizes until the
   // script measured, and moved on first paint.
-  .nav:dir(rtl) {
+  [dir="rtl"] .nav {
     --nav-links-row: 278px;
     --nav-cta-width: 137px;
   }
@@ -994,14 +994,14 @@
     // Cut at the centre: the start half on its end side, the end half on its
     // start side. clip-path has no logical form, so right to left they swap.
     .frameStart,
-    .frameEnd:dir(rtl) {
+    [dir="rtl"] .frameEnd {
       clip-path: inset(
         var(--nav-frame-keep) var(--nav-frame-cut) var(--nav-frame-keep) var(--nav-frame-keep)
       );
     }
 
     .frameEnd,
-    .frameStart:dir(rtl) {
+    [dir="rtl"] .frameStart {
       clip-path: inset(
         var(--nav-frame-keep) var(--nav-frame-keep) var(--nav-frame-keep) var(--nav-frame-cut)
       );

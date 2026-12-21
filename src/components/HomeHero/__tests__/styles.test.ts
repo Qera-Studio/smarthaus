@@ -647,18 +647,35 @@ describe("HomeHero.module.scss", () => {
         expect(css).not.toMatch(/\.word\s*\{[^}]*display/);
       });
 
-      test("the title's words follow one another by the stagger", () => {
-        expect(rule(`${gate} .title .word:nth-of-type(1)`, motion())).toMatch(
-          /animation-delay:\s*calc\(0 \* var\(--intro-title-stagger\)\)/,
+      // Every word's place, as the browser would count it: its ones, and the
+      // last tens rule that reaches it.
+      test("gives every word a place of its own, in order, from none", () => {
+        const ones = [
+          ...motion().matchAll(/\.word:nth-of-type\(10n ?\+ ?(\d+)\)\s*\{\s*--ones: (\d+)/g),
+        ];
+        const tens = [
+          ...motion().matchAll(/\.word:nth-of-type\(n ?\+ ?(\d+)\)\s*\{\s*--tens: (\d+)/g),
+        ];
+        const place = (n: number) =>
+          Number(tens.filter(([, from]) => n >= Number(from)).at(-1)?.[2] ?? 0) * 10 +
+          Number(ones.find(([, at]) => n % 10 === Number(at))?.[2] ?? 0) -
+          1;
+        for (let n = 1; n <= 24; n += 1) expect(place(n)).toBe(n - 1);
+        // Zero on the word itself, so one never takes a count from further up.
+        expect(rule(`${gate} .word`, motion())).toMatch(
+          /--ones: 0;\s*--tens: 0;\s*--place: calc\(var\(--tens\) \* 10 \+ var\(--ones\) - 1\)/,
         );
-        expect(rule(`${gate} .title .word:nth-of-type(4)`, motion())).toMatch(
-          /animation-delay:\s*calc\(3 \* var\(--intro-title-stagger\)\)/,
+      });
+
+      test("the title's words follow one another by the stagger", () => {
+        expect(rule(`${gate} .title .word`, motion())).toMatch(
+          /animation-delay:\s*calc\(var\(--place\) \* var\(--intro-title-stagger\)\)/,
         );
       });
 
       test("the lede's follow on from its own start", () => {
-        expect(rule(`${gate} .lede .word:nth-of-type(18)`, motion())).toMatch(
-          /animation-delay:\s*calc\(var\(--intro-lede-start\) \+ 17 \* var\(--intro-lede-stagger\)\)/,
+        expect(rule(`${gate} .lede .word`, motion())).toMatch(
+          /animation-delay:\s*calc\(var\(--intro-lede-start\) \+ var\(--place\) \* var\(--intro-lede-stagger\)\)/,
         );
       });
 
@@ -996,7 +1013,7 @@ describe("the strip and the marks in Arabic", () => {
   });
 
   test("a card's words read in the page's direction again, by its dir attribute", () => {
-    expect(rule(".card:dir(rtl)")).toMatch(/direction:\s*rtl/);
+    expect(rule("[dir=rtl] .card")).toMatch(/direction:\s*rtl/);
   });
 
   test("nothing above the strip is pinned: the copy and the field follow the page", () => {

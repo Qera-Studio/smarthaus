@@ -72,7 +72,6 @@ describe("darkBoxes", () => {
     ["the contact card", "<section data-contact-card></section>"],
     ["a dark section or card", '<section data-ground="dark"></section>'],
     ["a solid button", '<a data-variant="solid">Book</a>'],
-    ["a soft button", '<a data-variant="soft">Book</a>'],
   ])("finds %s", (_what, html) => {
     const box = add(html);
     expect(darkBoxes()).toEqual([box]);

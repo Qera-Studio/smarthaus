@@ -201,7 +201,7 @@ $mission-travel: 10%;
   // --- The section pattern ----------------------------------------------------
 
   // Values and the FAQ: a rule across the top with 96px above it, as the
-  // homepage's figures and enquiry have. Two in a row share one gap.
+  // homepage's figures and enquiry have.
   .ruled {
     margin-block-start: $space-24;
     padding-block: $space-3 $space-24;
@@ -211,10 +211,6 @@ $mission-travel: 10%;
 
     @include bp-lg {
       padding-block-start: $space-4;
-    }
-
-    & + & {
-      margin-block-start: 0;
     }
   }
 

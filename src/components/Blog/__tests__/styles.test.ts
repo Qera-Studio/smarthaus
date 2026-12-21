@@ -199,13 +199,13 @@ describe("Blog.module.scss", () => {
         const at = css.indexOf(`@container (min-width: ${rem}rem) {`);
         expect(at).toBeGreaterThan(-1);
         const row = css.slice(at, css.indexOf("\n  }", at));
-        expect(row).toMatch(new RegExp(`\\.cardMeta:dir\\(${dir}\\) \\{\\s*display: flex;`));
-        expect(row).toMatch(new RegExp(`\\.dotRead:dir\\(${dir}\\) \\{\\s*display: block;`));
+        expect(row).toMatch(new RegExp(`\\[dir=${dir}\\] \\.cardMeta \\{\\s*display: flex;`));
+        expect(row).toMatch(new RegExp(`\\[dir=${dir}\\] \\.dotRead \\{\\s*display: block;`));
         expect(row).toMatch(
-          new RegExp(`\\.open:dir\\(${dir}\\) \\{\\s*margin-inline-start: auto;`),
+          new RegExp(`\\[dir=${dir}\\] \\.open \\{\\s*margin-inline-start: auto;`),
         );
         // One direction a query: the other language's row is not in it.
-        expect(row).not.toMatch(new RegExp(`:dir\\(${dir === "ltr" ? "rtl" : "ltr"}\\)`));
+        expect(row).not.toMatch(new RegExp(`dir=${dir === "ltr" ? "rtl" : "ltr"}`));
       },
     );
 

@@ -128,17 +128,6 @@
       }
     }
 
-    // Bone on brown-800. It does not share solid's hover: it steps darker, to
-    // brown-900, instead.
-    &[data-variant="soft"] {
-      background-color: $brown-800;
-      color: var(--color-text-inverse);
-
-      &:hover:not(:disabled) {
-        background-color: var(--color-bg-inverse);
-      }
-    }
-
     // At rest it takes the ink of what it sits on for its border and text.
     // Its swipe is the rule above; its ink is set here, since at rest it has
     // another, or the swipe would end in it.

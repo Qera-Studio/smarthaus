@@ -608,20 +608,35 @@ $hero-ground-end: calc(190vw * 9 / 16);
         animation-duration: var(--intro-word-duration);
         animation-timing-function: var(--ease-in-out);
         animation-fill-mode: both;
+        --ones: 0;
+        --tens: 0;
+        --place: calc(var(--tens) * 10 + var(--ones) - 1);
       }
 
       // The delay by position: no inline style, which the strict CSP twin
-      // would report. HomeHero.test.tsx holds the copy under these counts.
-      @for $i from 1 through $hero-title-words {
-        .title .word:nth-of-type(#{$i}) {
-          animation-delay: calc(#{$i - 1} * var(--intro-title-stagger));
+      // would report. A word's place is its ones and its tens, as in
+      // RollingText. HomeHero.test.tsx holds the copy under both counts.
+      @for $one from 1 through 9 {
+        .word:nth-of-type(10n + #{$one}) {
+          --ones: #{$one};
         }
       }
 
-      @for $i from 1 through $hero-lede-words {
-        .lede .word:nth-of-type(#{$i}) {
-          animation-delay: calc(var(--intro-lede-start) + #{$i - 1} * var(--intro-lede-stagger));
+      @for $ten
+        from 1
+        through math.floor(math.div(math.max($hero-title-words, $hero-lede-words), 10))
+      {
+        .word:nth-of-type(n + #{$ten * 10}) {
+          --tens: #{$ten};
         }
+      }
+
+      .title .word {
+        animation-delay: calc(var(--place) * var(--intro-title-stagger));
+      }
+
+      .lede .word {
+        animation-delay: calc(var(--intro-lede-start) + var(--place) * var(--intro-lede-stagger));
       }
 
       .leadForm,
@@ -740,9 +755,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
     overflow: hidden;
     isolation: isolate;
 
-    // The page's own direction for the words, out of the strip's ltr:
-    // :dir() reads the dir attribute, which the strip's CSS does not change.
-    &:dir(rtl) {
+    // The page's own direction for the words, out of the strip's ltr, by the
+    // page's attribute, which the strip's CSS does not change.
+    [dir="rtl"] & {
       direction: rtl;
     }
   }

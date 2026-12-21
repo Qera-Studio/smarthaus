@@ -6,23 +6,24 @@
 // scale: 36px for an article's title, 16px text on a 1.4 line.
 
 // A card's tag, date and reading time on one row, the arrow at its end, for
-// the pages in one direction (.cardMeta, where each language's width is).
+// the pages in one direction (.cardMeta, where each language's width is). By
+// the page's attribute: the build writes :dir() out as twenty languages.
 @mixin card-one-row($dir) {
-  .cardMeta:dir(#{$dir}) {
+  [dir="#{$dir}"] .cardMeta {
     display: flex;
     gap: $space-2;
   }
 
-  .dotRead:dir(#{$dir}) {
+  [dir="#{$dir}"] .dotRead {
     display: block;
   }
 
-  .cardRead:dir(#{$dir}),
-  .cardMeta:dir(#{$dir}) time {
+  [dir="#{$dir}"] .cardRead,
+  [dir="#{$dir}"] .cardMeta time {
     white-space: nowrap;
   }
 
-  .open:dir(#{$dir}) {
+  [dir="#{$dir}"] .open {
     margin-inline-start: auto;
   }
 }

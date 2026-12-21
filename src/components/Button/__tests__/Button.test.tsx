@@ -60,13 +60,6 @@ describe("Button", () => {
       </Button>,
     );
     expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("data-variant", "outline");
-
-    rerender(
-      <Button href="/a" variant="soft">
-        Go
-      </Button>,
-    );
-    expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("data-variant", "soft");
   });
 
   it("defaults to the md size, so every existing call site is unchanged", () => {
@@ -89,11 +82,11 @@ describe("Button", () => {
     expect(button).toHaveAttribute("type", "button");
   });
 
-  it("marks the soft variant on the button arm too", () => {
-    // The Maple banner uses it as a link; the button arm must carry it the
-    // same way, or a future form using it would render unstyled.
-    render(<Button variant="soft">Send</Button>);
-    expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("data-variant", "soft");
+  it("marks the variant on the button arm too", () => {
+    // Most calls are links; a form's button must carry it the same way, or it
+    // would render unstyled.
+    render(<Button variant="outline">Send</Button>);
+    expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("data-variant", "outline");
   });
 
   it("stays focusable while loading, announced as busy and unavailable", () => {

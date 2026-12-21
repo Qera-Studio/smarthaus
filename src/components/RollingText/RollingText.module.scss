@@ -56,14 +56,23 @@
     transition-property: transform;
     transition-duration: var(--roll-duration);
     transition-timing-function: var(--roll-ease);
-    transition-delay: calc(var(--char-index, 0) * var(--roll-stagger, 0.02s));
+    // The stagger, from position rather than an inline style on every span: a
+    // character's place is its ones and its tens, up to 49. Zero here, or a
+    // tenth one would take its ones from a counter further up the page.
+    --ones: 0;
+    --tens: 0;
+    transition-delay: calc((var(--tens) * 10 + var(--ones) - 1) * var(--roll-stagger, 0.02s));
   }
 
-  // The stagger, from position rather than an inline style on every span.
-  // Labels beyond this length share the last delay, which is imperceptible.
-  @for $i from 1 through 48 {
-    .char:nth-child(#{$i}) {
-      --char-index: #{$i - 1};
+  @for $one from 1 through 9 {
+    .char:nth-child(10n + #{$one}) {
+      --ones: #{$one};
+    }
+  }
+
+  @for $ten from 1 through 4 {
+    .char:nth-child(n + #{$ten * 10}) {
+      --tens: #{$ten};
     }
   }
 
