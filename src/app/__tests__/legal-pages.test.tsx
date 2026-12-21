@@ -179,9 +179,9 @@ describe("/privacy", () => {
     );
     expect(
       valuesFor(
-        "Where the property is: the community or area and, for a site visit, the emirate, the street or building and the home number",
+        "Where the property is, for a site visit: the emirate, the community or area, the street or building and the home number",
       )[0],
-    ).toContain("to find the property when we visit");
+    ).toContain("To scope the site visit, and to find the property when we visit");
     expect(valuesFor("Your company, if you give one")[0]).toContain("who we are visiting");
     expect(
       valuesFor(
@@ -191,6 +191,21 @@ describe("/privacy", () => {
     expect(valuesFor("The date and time of day you would like a site visit")[0]).toContain(
       "To arrange the visit with you",
     );
+  });
+
+  // The contact form stopped asking for the community (row 219, 2026-12-21), so
+  // where the property is belongs to the site visit alone, in both languages.
+  it("asks where the property is for a site visit only, and no longer to say whether we serve the area", async () => {
+    expect(document.body).not.toHaveTextContent(/whether we serve your area/i);
+    const arabic = arabicFile("legal-privacy");
+    const row = "sections[2].body[3].rows[3]";
+    expect(arabic[`${row}.cells[0]`]).toBe(
+      "مكان العقار، عند طلب زيارة المعاينة: الإمارة، والمجمّع السكني أو المنطقة، والشارع أو المبنى، ورقم الوحدة السكنية",
+    );
+    expect(arabic[`${row}.cells[1]`]).toBe(
+      "لتحديد نطاق زيارة المعاينة، وللوصول إلى العقار عند الزيارة",
+    );
+    expect(Object.values(arabic).join("\n")).not.toContain("نقدم خدماتنا في منطقتك");
   });
 
   // lead-events.ts sends both tools that a form was sent or a link pressed.

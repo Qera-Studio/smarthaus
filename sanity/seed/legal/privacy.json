@@ -321,8 +321,8 @@
               "_type": "row",
               "_key": "k16",
               "cells": [
-                "Where the property is: the community or area and, for a site visit, the emirate, the street or building and the home number",
-                "To tell you whether we serve your area, to scope a site visit, and to find the property when we visit",
+                "Where the property is, for a site visit: the emirate, the community or area, the street or building and the home number",
+                "To scope the site visit, and to find the property when we visit",
                 "Steps toward a contract, taken at your request"
               ]
             },
@@ -1904,7 +1904,7 @@
     {
       "version": "1.4.1",
       "date": "2026-12-21",
-      "note": "The footer link for changing your cookie choice is now called Cookies. Nothing else changed."
+      "note": "The footer link for changing your cookie choice is now called Cookies. The contact form no longer asks where your property is. Only the site visit form does, and we use it to scope the visit and find the property. Nothing else changed."
     },
     {
       "version": "1.4.0",
