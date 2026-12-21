@@ -1150,6 +1150,24 @@ describe("StripControls", () => {
       expect(document.documentElement.hasAttribute("data-intro")).toBe(false);
     });
 
+    // On a slow phone the script can come after the opening is over: its end is
+    // never heard, and the nav, held at its own end, would never hide.
+    test("takes it off at once if that row had already faded in before the script ran", () => {
+      // The track answers for itself, so this is the row's.
+      const animations = jest.spyOn(Element.prototype, "getAnimations");
+      const played = (playState: AnimationPlayState) =>
+        animations.mockReturnValue([{ playState } as Animation]);
+      document.documentElement.setAttribute("data-intro", "");
+      played("running");
+      const { unmount } = setup();
+      expect(document.documentElement.hasAttribute("data-intro")).toBe(true);
+      unmount();
+      played("finished");
+      setup();
+      expect(document.documentElement.hasAttribute("data-intro")).toBe(false);
+      animations.mockRestore();
+    });
+
     test("not when the strip lands, which is sooner, or when anything else ends", () => {
       document.documentElement.setAttribute("data-intro", "");
       const { strip, link } = setup();

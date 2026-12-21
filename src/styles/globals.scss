@@ -313,8 +313,10 @@ $reveal-word-wait: 400ms;
 }
 
 // The homepage's scroll reveal (ScrollReveal.tsx). Each runs once and lets go:
-// fill backwards, never forwards, and an animation rather than a transition, so
-// a card's own hover keeps its timing and no stagger is left on it. Screen only,
+// an animation rather than a transition, held at its end only until the script
+// hears it end, so a card's own hover keeps its timing and no stagger is left
+// on it. Unheld, one in five blinked out for its last frame in WebKit
+// (2026-12-21). Screen only,
 // so a print of the page never comes out with blanks. No motion, and nothing
 // hidden, under reduced motion.
 @layer utilities {
@@ -327,7 +329,7 @@ $reveal-word-wait: 400ms;
       animation-name: reveal-rise;
       animation-duration: 800ms;
       animation-timing-function: var(--ease-out);
-      animation-fill-mode: backwards;
+      animation-fill-mode: both;
     }
 
     // By its place among its siblings, in the sheet: an inline style would trip
@@ -353,7 +355,7 @@ $reveal-word-wait: 400ms;
       animation-duration: 1200ms;
       animation-delay: $reveal-word-wait;
       animation-timing-function: var(--ease-out);
-      animation-fill-mode: backwards;
+      animation-fill-mode: both;
 
       // Blur is hard work for a low-end phone.
       @media (max-width: 40rem) {

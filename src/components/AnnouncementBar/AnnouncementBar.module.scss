@@ -171,7 +171,7 @@
       animation-duration: var(--intro-duration);
       animation-timing-function: var(--ease-out);
       animation-delay: var(--intro-together);
-      animation-fill-mode: backwards;
+      animation-fill-mode: both;
     }
 
     :where(:root[data-intro]:is([data-splash="show"], [data-splash="parsing"])) .bar {

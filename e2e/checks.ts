@@ -431,3 +431,45 @@ export async function expectElevateLegible(page: Page, mouse: boolean) {
     expectLegible(await read(), `${turn / 1000}s into its turn`);
   }
 }
+
+/**
+ * Notes every piece an animation brings in that is faint again once it should
+ * be all but there: WebKit drew the first frame of some as their last, a blink
+ * (checklist 221, 2026-12-21). Call before the page loads; `names` picks the
+ * animations by their keyframes' names.
+ *
+ * Judged on the page's own timeline, not by comparing one frame with the last,
+ * so a slow machine that draws few frames sees fewer blinks and never a false
+ * one. The word and its animation, in the order they were caught.
+ */
+export async function watchBlinks(page: Page, names: RegExp) {
+  await page.addInitScript((source) => {
+    const wanted = new RegExp(source);
+    const there = new Map<Element, { at: number; name: string }>();
+    const blinks = new Set<string>();
+    Object.assign(window, { __blinks: () => ({ watched: there.size, blinks: [...blinks] }) });
+    const look = () => {
+      const now = Number(document.timeline.currentTime);
+      for (const animation of document.getAnimations()) {
+        const name = (animation as CSSAnimation).animationName ?? "";
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        if (!wanted.test(name) || !target || animation.startTime === null) continue;
+        const { delay, duration } = animation.effect!.getComputedTiming();
+        const at = Number(animation.startTime) + Number(delay) + Number(duration) * 0.95;
+        there.set(target, { at, name });
+      }
+      for (const [el, { at, name }] of there) {
+        if (now >= at && el.isConnected && Number(getComputedStyle(el).opacity) < 0.5)
+          blinks.add(`${name} on ${el.textContent?.slice(0, 40)}`);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, names.source);
+}
+
+/** What `watchBlinks` has caught, and over how many pieces. */
+export const blinks = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __blinks: () => { watched: number; blinks: string[] } }).__blinks(),
+  );

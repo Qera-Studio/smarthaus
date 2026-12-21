@@ -417,6 +417,10 @@ export function StripControls({
       if (event.target === row && event.animationName.endsWith("hero-in"))
         document.documentElement.removeAttribute("data-intro");
     };
+    // On a slow phone it can be over before this runs, its end unheard, and
+    // each piece holds its end until data-intro goes: the nav would never hide.
+    if (row?.getAnimations().some((animation) => animation.playState === "finished"))
+      document.documentElement.removeAttribute("data-intro");
 
     // A drag ends on a card's link; the click it produces is not a click.
     const onClick = (event: MouseEvent) => {

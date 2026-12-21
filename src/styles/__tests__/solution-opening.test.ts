@@ -306,8 +306,8 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
     expect(arriving).toMatch(/animation-name:\s*nav-inverse-in/);
     expect(arriving).toMatch(/animation-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
     expect(arriving).toMatch(/animation-duration:\s*calc\(var\(--solution-open\) \* 0\.4\)/);
-    // Hidden until then, and its own again once it is in.
-    expect(arriving).toMatch(/animation-fill-mode:\s*backwards/);
+    // Hidden until then, held once in, and its own again as the opening ends.
+    expect(arriving).toMatch(/animation-fill-mode:\s*both/);
     expect(nav).toMatch(/@keyframes nav-inverse-in \{ from \{ opacity: 0; \} \}/);
   });
 

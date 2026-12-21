@@ -1,5 +1,11 @@
 import { HOME_PAGE } from "../sanity/seed/home-page";
-import { expectAccessible, withConsentDecided, withoutScrollTimelines } from "./checks";
+import {
+  blinks,
+  expectAccessible,
+  watchBlinks,
+  withConsentDecided,
+  withoutScrollTimelines,
+} from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
 /**
@@ -31,9 +37,9 @@ type Read = Start & { at: number };
  * 2026-12-14).
  *
  * So every opening animation is read off document.getAnimations() each
- * frame, from while it waits out its delay: a stall that outlasts a word
- * finishes it before its event is sent, and a finished animation, filling
- * backwards only, is gone from getAnimations() by then (CI, 2026-12-14). One
+ * frame, from while it waits out its delay: a stall that outlasts the opening
+ * finishes it before its events are sent, and once data-intro goes a finished
+ * animation is gone from getAnimations() (CI, 2026-12-14). One
  * held paused at its start has no startTime yet, and is read again next frame.
  *
  * The frame is a requestAnimationFrame count: animation events are sent in a
@@ -240,6 +246,44 @@ test.describe("the homepage opening", () => {
     ]) {
       await expect(target).toHaveCSS("opacity", "1");
     }
+  });
+
+  // Held at their ends until data-intro goes: some words blinked out for one
+  // last frame in WebKit when each let go by itself (checklist 221, 2026-12-21).
+  test("no piece blinks as it lands, and every one is let go after", async ({ page }) => {
+    await watchBlinks(page, /hero-in|hero-word|nav-in|bar-in/);
+    await page.goto("/");
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro", { timeout: OPENING_MS });
+    const seen = await blinks(page);
+    expect(seen.watched).toBeGreaterThan(15);
+    expect(seen.blinks).toEqual([]);
+    const held = await page.evaluate(
+      (source) =>
+        document
+          .getAnimations()
+          .filter((a) => new RegExp(source).test((a as CSSAnimation).animationName ?? "")).length,
+      OPENING.source,
+    );
+    expect(held).toBe(0);
+  });
+
+  // The script that lets them go can come after they have all landed. Held for
+  // good, the nav would stand over the footer, where it hides.
+  test("lets go on a slow connection too, whose script comes after it is over", async ({
+    page,
+  }) => {
+    let send = () => {};
+    const late = new Promise<void>((done) => (send = done));
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      await late;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await expect.poll(() => running(page)).toBeGreaterThan(0);
+    await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
+    await expect(page.locator("html")).toHaveAttribute("data-intro", "");
+    send();
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro", { timeout: 15_000 });
   });
 
   test("the strip ends where it rests, with its drift running", async ({ page }) => {

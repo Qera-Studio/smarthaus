@@ -10,6 +10,12 @@ if (typeof Element !== "undefined" && typeof Element.prototype.scrollTo !== "fun
   Element.prototype.scrollTo = function scrollTo() {};
 }
 
+// Nor has it Element.getAnimations: nothing animates, so there are none. A test
+// that cares gives its element its own.
+if (typeof Element !== "undefined" && typeof Element.prototype.getAnimations !== "function") {
+  Element.prototype.getAnimations = () => [];
+}
+
 // jsdom has no CSS.supports. Most browsers can follow the scroll in CSS, which
 // is what the nav asks, so the answer is yes; a test of one that cannot says no.
 if (typeof CSS !== "undefined" && typeof CSS.supports !== "function") {

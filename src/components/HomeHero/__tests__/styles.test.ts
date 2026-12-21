@@ -565,13 +565,16 @@ describe("HomeHero.module.scss", () => {
       expect(rule(`${gate} .track`, motion())).toMatch(/animation-name:\s*hero-strip, hero-arrive/);
     });
 
-    test("fills backwards only, so nothing is held once it has played", () => {
-      // Both only on the scroll-driven parallax, which holds its place at
+    // Let go at its own end, a piece could draw its first frame again as its
+    // last in WebKit (2 in 12 loads, 2026-12-21). The hold ends with data-intro.
+    test("holds each piece at its end, and only under the gate, so nothing is held for good", () => {
+      expect(css).not.toMatch(/animation-fill-mode:\s*(forwards|backwards)/);
+      expect(rule(fades, motion())).toMatch(/animation-fill-mode:\s*both/);
+      expect(rule(`${gate} .word`, motion())).toMatch(/animation-fill-mode:\s*both/);
+      expect(rule(`${gate} .track`, motion())).toMatch(/animation-fill-mode:\s*none, both/);
+      // The third is the scroll-driven parallax, which holds its place at
       // either end of the scroll by design.
-      expect(css).not.toMatch(/animation-fill-mode:\s*forwards/);
-      expect(css.match(/animation-fill-mode:\s*backwards/g)).toHaveLength(2);
-      expect(rule(`${gate} .track`, motion())).toMatch(/animation-fill-mode:\s*none, backwards/);
-      expect(css.match(/animation-fill-mode:\s*both/g)).toHaveLength(1);
+      expect(css.match(/animation-fill-mode:\s*both/g)).toHaveLength(3);
     });
 
     test("its timings sit on <html>, so the nav and the bar share them", () => {

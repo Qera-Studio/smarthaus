@@ -582,8 +582,10 @@ $hero-ground-end: calc(190vw * 9 / 16);
     // five seconds is the ceiling, since motion that starts by itself and runs
     // past that would need a pause control (WCAG 2.2.2).
     //
-    // Fill backwards, never forwards: the start state holds through each
-    // delay, and once an animation ends it lets go of opacity and translate.
+    // Filled both ways: the start state holds through each delay, and the end
+    // holds until data-intro goes, some 1.4s later at most, when opacity and
+    // translate are the element's own again. Let go at its end instead, some
+    // pieces blinked out for one last frame in WebKit (2026-12-21).
     // Paused while the splash covers the page, so it begins as the splash
     // fades rather than finishing unseen beneath it, and while a seen tab's
     // HTML is still coming in (`parsing`, splash-boot.ts), so pieces styled in
@@ -605,7 +607,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
         animation-name: hero-word;
         animation-duration: var(--intro-word-duration);
         animation-timing-function: var(--ease-in-out);
-        animation-fill-mode: backwards;
+        animation-fill-mode: both;
       }
 
       // The delay by position: no inline style, which the strict CSP twin
@@ -630,7 +632,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
         animation-name: hero-in;
         animation-duration: var(--intro-duration);
         animation-timing-function: var(--ease-out);
-        animation-fill-mode: backwards;
+        animation-fill-mode: both;
       }
 
       .leadForm,
@@ -653,7 +655,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
         animation-timing-function: linear, var(--hero-arrive-ease);
         animation-iteration-count: infinite, 1;
         animation-delay: 0s, var(--intro-together);
-        animation-fill-mode: none, backwards;
+        animation-fill-mode: none, both;
         animation-composition: replace, add;
       }
     }
