@@ -779,20 +779,17 @@ $hero-ground-end: calc(190vw * 9 / 16);
     @include focus-ring($color: var(--color-text-inverse), $offset: -4px);
   }
 
-  // The tag, the link's words: it follows the pointer over the card in the
-  // pointer's place (StripControls moves it by translate, from wherever this
-  // rests it), shows still at the card's foot on a touch screen, and centred
-  // under keyboard focus.
+  // The tag, a card's link's words, and the one label that takes the pointer's
+  // place over the strip and says them (StripControls, Shivanshu, 2026-12-21).
   //
   // The site's glass, square, as its buttons are, in its light tint: the ink
   // on it is dark and the photograph behind it can be black, where the brown
   // glass at 55% gave 2.9:1 as browsers blend; the light glass gives 6.5:1
   // (_tokens.scss, 2026-12-13). Then it reads on any picture, the ones to
   // come included. Less blur, so it stays light on the photograph.
+  .label,
   .tag {
     position: absolute;
-    inset-block-end: $space-4;
-    inset-inline-start: $space-4;
     @include glass(0);
     --glass-blur: 6px;
     padding-block: $space-2;
@@ -812,11 +809,58 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
-  // :hover only until StripControls sets data-hand: after that the card it
-  // marks data-hover is the one under the pointer, which :hover stops being
-  // once a swipe or the drift moves the cards under a still pointer.
+  // At rest at its card's foot: where a touch screen shows it, still.
+  .tag {
+    inset-block-end: $space-4;
+    inset-inline-start: $space-4;
+  }
+
+  // On the screen, not in the strip, which would clip it at its edges. Its
+  // middle is where StripControls puts it, whatever width it has eased to, so
+  // it counts from the left in Arabic too; the words keep their direction.
+  .label {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 1;
+    display: grid;
+    justify-content: center;
+    justify-items: center;
+    overflow: clip;
+    direction: ltr;
+    transform: translate(-50%, -50%);
+
+    // The words that leave go up as the new ones come in under them.
+    > span {
+      grid-area: 1 / 1;
+      opacity: 0;
+      translate: 0 -100%;
+
+      &:not([data-now]) {
+        transition-property: opacity, translate;
+        transition-duration: var(--duration-normal);
+        transition-timing-function: var(--ease-out);
+      }
+
+      &[data-now] {
+        opacity: 1;
+        translate: 0 0;
+        animation-name: hero-words;
+        animation-duration: var(--duration-normal);
+        animation-timing-function: var(--ease-out);
+      }
+    }
+  }
+
+  @keyframes hero-words {
+    from {
+      opacity: 0;
+      translate: 0 100%;
+    }
+  }
+
+  // :hover only without StripControls: with it, the label says the words.
   :where(.strip:not([data-hand])) .card:hover .tag,
-  .card[data-hover] .tag,
   .link:focus-visible .tag {
     opacity: 1;
   }
@@ -831,11 +875,15 @@ $hero-ground-end: calc(190vw * 9 / 16);
     block-size: fit-content;
   }
 
-  // The tag stands in for the pointer, so the pointer goes, over the cards
-  // alone, and only where a mouse can hover and StripControls moves the tag.
+  // The label stands in for the pointer, so the pointer goes for as long as it
+  // shows, gaps and all (the links inherit it), where a mouse can hover.
   @media (hover: hover) {
-    .strip[data-hand] .link {
-      cursor: none;
+    .label[data-on] {
+      opacity: 1;
+
+      + .strip {
+        cursor: none;
+      }
     }
   }
 

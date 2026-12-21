@@ -59,9 +59,9 @@ function Card({ item, load, copy }: { item: HeroCard; load: Load; copy?: boolean
         loading="eager"
         fetchPriority={load === "first" ? "high" : load === "late" ? "low" : undefined}
       />
-      {/* The whole card is the link, and the tag is its words: the tag that
-          follows the pointer over the card (StripControls), still at the
-          card's foot on a touch screen, centred under keyboard focus. The
+      {/* The whole card is the link, and the tag is its words: at the card's
+          foot on a touch screen, centred under keyboard focus, and read off
+          by the strip's label for a mouse (StripControls, 2026-12-21). The
           title and the line are no longer shown (Shivanshu, 2026-12-13). */}
       {item.href && (
         <Link className={styles.link} href={item.href} tabIndex={copy ? -1 : undefined}>
@@ -127,8 +127,8 @@ function Brands({ label }: { label: string }) {
  * card is read and focused once, and takes the pointer as the first does. The
  * lead cards off the start of the track are inert, since only the opening ever
  * brings them on screen. Focus inside the strip stops it (the stylesheet); a
- * pointer over it slows it to a crawl, and the card under the pointer shows
- * its tag there in the pointer's place (StripControls, 2026-12-13).
+ * pointer over it slows it to a crawl, and one label takes the pointer's place
+ * with the words of the card under it (StripControls, 2026-12-21).
  * StripControls also holds the pause button WCAG 2.2.2 asks for, and lets a
  * mouse drag or a trackpad swipe move the strip. The rail of marks stands still in
  * the middle (2026-12-12); its drift is kept, off, for more makers.
@@ -177,7 +177,13 @@ export async function HomeHero() {
         </div>
       </div>
 
-      <StripControls className={styles.controls} buttonClassName={styles.control} />
+      {/* Its label comes last in it: the stylesheet hides the pointer over the
+          strip next to a label that shows. */}
+      <StripControls
+        className={styles.controls}
+        buttonClassName={styles.control}
+        labelClassName={styles.label}
+      />
 
       <div className={styles.strip} data-hero-strip>
         <div className={styles.track}>
