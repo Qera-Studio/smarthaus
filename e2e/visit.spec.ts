@@ -36,11 +36,28 @@ async function open(page: Page, path = "/visit") {
   await page.goto(path);
   await expectHydrated(page);
 }
+/**
+ * The step Next opened has the focus on its heading. Should it not, the error
+ * says what has it, and whether the page has the focus at all: WebKit on
+ * Linux, in CI, once opened the property step from a press and left its
+ * heading without it, which no run on a Mac has repeated (checklist 208).
+ */
+async function expectOpened(page: Page, name: string) {
+  try {
+    await expect(heading(page, name)).toBeFocused();
+  } catch (error) {
+    const held = await page.evaluate(
+      () =>
+        `${document.activeElement?.outerHTML.slice(0, 160)}, the page ${document.hasFocus() ? "with" : "without"} the focus`,
+    );
+    throw new Error(`${(error as Error).message}\nThe focus is on ${held}`, { cause: error });
+  }
+}
 async function toAddress(page: Page, name = "Amal Haddad") {
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Phone").fill("0501234567");
   await next(page).click();
-  await expect(heading(page, "Where is the property?")).toBeFocused();
+  await expectOpened(page, "Where is the property?");
 }
 /**
  * What is left of an address once its area is picked: all of it is asked for.
@@ -56,12 +73,12 @@ async function toProperty(page: Page, name?: string) {
   await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
   await fillHome(page);
   await next(page).click();
-  await expect(heading(page, "Tell us about the property")).toBeFocused();
+  await expectOpened(page, "Tell us about the property");
 }
 async function toVisit(page: Page, name?: string) {
   await toProperty(page, name);
   await next(page).click();
-  await expect(heading(page, "When should we come?")).toBeFocused();
+  await expectOpened(page, "When should we come?");
 }
 
 /** The day the visitor asked for may be in the next month shown. */
