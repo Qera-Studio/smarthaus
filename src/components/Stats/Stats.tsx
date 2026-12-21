@@ -3,15 +3,14 @@ import { Fragment } from "react";
 import type { Locale } from "../../lib/locale";
 import { requestLocale } from "../../lib/request-locale";
 import { getHomePage } from "../../sanity/content";
-import { Words } from "../Words";
 import { RollingFigures } from "./RollingFigures";
 import styles from "./Stats.module.scss";
 
 /**
  * Four figures above the hardware: the evidence James & Emma look for
- * before trusting a young brand. The title on the left and a line of its own
- * on the right, which fills in as it scrolls up the screen; under them the
- * four figures, spread from edge to edge (Shivanshu, 2026-12-12).
+ * before trusting a young brand. One large line across the column, which fills
+ * in as it scrolls up the screen, and under it the four figures, spread from
+ * edge to edge. The title is read, not shown (Shivanshu, 2026-12-21).
  *
  * A list, not a table or a <dl>: each item reads as one sentence ("150+
  * Households we've worked for"), number first, as it is drawn. The figures roll
@@ -21,12 +20,10 @@ export async function Stats() {
   const [{ stats }, locale] = await Promise.all([getHomePage(), requestLocale()]);
   return (
     <section className={styles.stats} aria-labelledby="stats" data-stats="">
-      <div className={styles.intro}>
-        <h2 className={styles.heading} id="stats" data-reveal="" data-reveal-words="">
-          <Words text={stats.heading} />
-        </h2>
-        <Statement text={stats.statement} locale={locale} />
-      </div>
+      <h2 className="visually-hidden" id="stats">
+        {stats.heading}
+      </h2>
+      <Statement text={stats.statement} locale={locale} />
       <RollingFigures className={styles.grid}>
         {stats.items.map((stat) => (
           <li key={stat.label} className={styles.card} data-reveal="">
@@ -42,7 +39,7 @@ export async function Stats() {
 }
 
 /**
- * The line beside the title, one span to a character: the stylesheet fills
+ * The line above the figures, one span to a character: the stylesheet fills
  * them in order as the line scrolls up the screen, counting them itself
  * (sibling-index), since a style attribute here would trip the strict CSP. The
  * spaces stay plain text and the spans inline, so it wraps as one paragraph
