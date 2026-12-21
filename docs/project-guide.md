@@ -637,13 +637,11 @@ Mobile bottom nav must account for `env(safe-area-inset-bottom)` — iOS home in
 
 The three pipeline scripts for hero phases 2 and 3 are **planned, not written**: they arrive with those phases, and nothing in the build calls them yet.
 
-| Script                                 | Purpose                                               | Status  |
-| -------------------------------------- | ----------------------------------------------------- | ------- |
-| `scripts/optimise-process-images.mjs`  | One-shot: shrink the Process photographs in place     | Exists  |
-| `scripts/optimise-hardware-images.mjs` | One-shot: shrink the hardware renders in place        | Exists  |
-| render-export.sh                       | Wraps Blender CLI render → raw frames/clips           | Planned |
-| encode-video.sh                        | ffmpeg: raw → AV1 (`.mp4` container) + H.264 fallback | Planned |
-| optimise-images.sh                     | Sharp: raw stills → AVIF primary + WebP fallback      | Planned |
+| Script             | Purpose                                               | Status  |
+| ------------------ | ----------------------------------------------------- | ------- |
+| render-export.sh   | Wraps Blender CLI render → raw frames/clips           | Planned |
+| encode-video.sh    | ffmpeg: raw → AV1 (`.mp4` container) + H.264 fallback | Planned |
+| optimise-images.sh | Sharp: raw stills → AVIF primary + WebP fallback      | Planned |
 
 ### Asset naming
 
