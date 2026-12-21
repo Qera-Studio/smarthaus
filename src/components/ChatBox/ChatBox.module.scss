@@ -234,10 +234,6 @@
     padding: $space-4;
     overflow-y: auto;
     overscroll-behavior: contain;
-
-    p {
-      margin: 0;
-    }
   }
 
   .away,
@@ -314,7 +310,6 @@
   }
 
   .popular {
-    margin-block-start: $space-2;
     color: var(--chat-muted);
     font-size: var(--chat-small);
     font-weight: $font-weight-semibold;
@@ -355,7 +350,7 @@
   }
 
   .day {
-    margin-block: $space-2 !important;
+    margin-block: $space-2;
     font-weight: $font-weight-medium;
   }
 
@@ -375,7 +370,7 @@
   }
 
   .sender {
-    margin-block-start: $space-2 !important;
+    margin-block-start: $space-2;
     font-size: var(--chat-small);
     font-weight: $font-weight-semibold;
   }
