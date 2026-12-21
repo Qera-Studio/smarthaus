@@ -70,6 +70,20 @@ describe("the cursor is the dot everywhere", () => {
     expect(globals).not.toMatch(/cursor\s*:\s*(none|pointer|default)\b/);
   });
 
+  // Shivanshu, 2026-12-21: a solution page's feature turns linen under a
+  // pointer, so it takes html's dark dot back while it is.
+  it("gives a box that turns light under a pointer html's dark dot, in html's own rule", () => {
+    const globals = readFileSync(GLOBALS, "utf8");
+    const dark = globals.indexOf("%2314110E");
+    const open = globals.lastIndexOf("{", dark);
+    const selectors = globals
+      .slice(globals.lastIndexOf("}", open) + 1, open)
+      .replace(/^\s*\/\/.*$/gm, "")
+      .split(",")
+      .map((s) => s.trim());
+    expect(selectors).toEqual(["html", '[data-hover-ground="light"]:hover']);
+  });
+
   it("every kind of control inherits the dot", () => {
     const globals = readFileSync(GLOBALS, "utf8");
     // The selector list is everything between the rule before it and its own

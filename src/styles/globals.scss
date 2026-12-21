@@ -266,8 +266,11 @@
       auto;
   }
 
-  // The dark dot, html's, which every light ground inherits.
-  html {
+  // The dark dot, html's, which every light ground inherits, and a box on a
+  // dark ground that turns light under a pointer takes it back while it is
+  // light (`data-hover-ground="light"`, the solution pages' features).
+  html,
+  [data-hover-ground="light"]:hover {
     // Brown-900 dot at 75% opacity, 8px radius (16px across), drawn in a 40px
     // canvas so the circle is not clipped at the image edge, with the hotspot
     // at its centre. `auto` is the fallback if the SVG cursor is unsupported.

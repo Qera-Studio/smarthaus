@@ -191,8 +191,16 @@ test.describe(PAGE, () => {
     const features = page.locator(`${FEATURES} h3`).filter({ hasNot: page.locator("a") });
     await expect(features).toHaveCount(9);
     await expect(page.locator(`${FEATURES} svg.lucide`)).toHaveCount(9);
-    const icon = await page.locator(`${FEATURES} svg.lucide`).first().boundingBox();
-    expect(icon).toMatchObject({ width: 28, height: 28 });
+    // Shivanshu, 2026-12-21: 20px, centred in a 40px square with only a line.
+    const icon = page.locator(`${FEATURES} svg.lucide`).first();
+    const glyph = (await icon.boundingBox())!;
+    const frame = (await icon.locator("..").boundingBox())!;
+    expect(glyph).toMatchObject({ width: 20, height: 20 });
+    expect(frame).toMatchObject({ width: 40, height: 40 });
+    expect(glyph.x - frame.x).toBe(10);
+    expect(glyph.y - frame.y).toBe(10);
+    await expect(icon.locator("..")).toHaveCSS("border-top-width", "1px");
+    await expect(icon.locator("..")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   });
 
   test("sends the dark box's button to the contact page", async ({ page }) => {
@@ -353,8 +361,8 @@ test.describe("its layout, from lg", () => {
     near(slab.y, 1 + 2 * row);
     near(slab.w, 2 * column - 1);
     near(slab.h, row - 1);
-    // Brown-800, apart from the features' black since 2026-12-19.
-    await expect(slabOf(page)).toHaveCSS("background-color", "rgb(43, 36, 29)");
+    // Brown-900 since 2026-12-21.
+    await expect(slabOf(page)).toHaveCSS("background-color", "rgb(20, 17, 14)");
   });
 
   test("keeps each box about as tall as it is wide, as the design's are", async ({ page }) => {
@@ -369,34 +377,49 @@ test.describe("its layout, from lg", () => {
     expect(Math.round(words.y + words.height)).toBe(Math.round(box.y + box.height - 16));
   });
 
-  // A feature answers a pointer with nothing (Shivanshu, 2026-12-19, in place
-  // of a box that grew over it).
-  test("leaves a feature as it is under the pointer", async ({ page }) => {
-    const features = await page.locator(`${FEATURES} h3`).locator("..").all();
+  // A feature turns over under the pointer (Shivanshu, 2026-12-21): linen
+  // with the black's ink, the frame's line and the dot turning with it, and
+  // back as the pointer leaves.
+  test("turns a feature over under the pointer, and back as it leaves", async ({ page }) => {
+    const features = await page.locator(`${FEATURES} h3`).locator("../..").all();
     expect(features).toHaveLength(9);
+    const look = (feature: (typeof features)[number]) =>
+      feature.evaluate((el) => ({
+        ground: getComputedStyle(el).backgroundColor,
+        ink: [...el.querySelectorAll("h3, p")].map((part) => getComputedStyle(part).color),
+        frame: getComputedStyle(el.querySelector("svg")!.parentElement!).borderTopColor,
+        dot: /%23F8F5F0/.test(getComputedStyle(el).cursor) ? "light" : "dark",
+      }));
+    const LINEN = "rgb(240, 233, 221)";
+    const BLACK = "rgb(10, 8, 7)";
     for (const feature of features) {
-      const look = () =>
-        feature.evaluate((el) => [
-          getComputedStyle(el).backgroundColor,
-          getComputedStyle(el).cursor,
-          getComputedStyle(el, "::before").content,
-          ...[...el.querySelectorAll("h3, p")].map((part) => getComputedStyle(part).color),
-        ]);
       await page.mouse.move(0, 0);
-      const rest = await look();
-      expect(rest[2]).toBe("none");
+      await expect.poll(async () => (await look(feature)).ground).toBe(BLACK);
+      const rest = await look(feature);
+      expect(rest.ink).toEqual([LINEN, LINEN]);
+      expect(rest.dot).toBe("light");
       await feature.hover();
-      // Past the longest of the old turns (400ms).
-      await page.waitForTimeout(450);
-      expect(await look()).toEqual(rest);
+      await expect.poll(async () => (await look(feature)).ground).toBe(LINEN);
+      const over = await look(feature);
+      expect(over.ink).toEqual([BLACK, BLACK]);
+      expect(over.dot).toBe("dark");
+      expect(over.frame).not.toBe(rest.frame);
     }
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await look(features.at(-1)!)).ground).toBe(BLACK);
   });
 
-  // Shivanshu, 2026-11-15: 4px under the design's 24 over 20. The h2 is a
-  // section title like any other since 2026-12-12; it was 4px under them.
-  test("sets a feature 20px over 16px, the dark box's line 20px", async ({ page }) => {
+  // The title 4px under the design's 24 (Shivanshu, 2026-11-15); its line 14px
+  // at 70%, 8px under it (Shivanshu, 2026-12-21). The h2 is a section title
+  // like any other since 2026-12-12.
+  test("sets a feature 20px over a 14px line at 70%, 8px below, the dark box's line 20px", async ({
+    page,
+  }) => {
     await expect(page.locator(`${FEATURES} h3`).first()).toHaveCSS("font-size", "20px");
-    await expect(page.locator(`${FEATURES} h3 + p`).first()).toHaveCSS("font-size", "16px");
+    const line = page.locator(`${FEATURES} h3 + p`).first();
+    await expect(line).toHaveCSS("font-size", "14px");
+    await expect(line).toHaveCSS("opacity", "0.7");
+    await expect(line).toHaveCSS("margin-top", "8px");
     await expect(slabOf(page).locator("p")).toHaveCSS("font-size", "20px");
     await expect(page.locator(`${FEATURES} h2`)).toHaveCSS("font-size", "40px");
   });
@@ -524,6 +547,23 @@ test.describe("its layout on a phone", () => {
         titles.slice(0, 9).map((t) => Math.round(t.getBoundingClientRect().x)),
       );
     expect(new Set(xs).size).toBe(1);
+  });
+
+  // The turn is for a pointer that hovers (Shivanshu, 2026-12-21): a tap
+  // leaves a feature on the black.
+  test("leaves a feature on the black under a tap", async ({ page }) => {
+    await page.goto(PAGE);
+    const feature = page.locator(`${FEATURES} h3`).first().locator("../..");
+    await feature.scrollIntoViewIfNeeded();
+    await feature.tap();
+    await page.waitForTimeout(300);
+    await expect(feature).toHaveCSS("background-color", "rgb(10, 8, 7)");
+  });
+
+  // Shivanshu, 2026-12-21: more room between Works With and the features.
+  test("opens the features 32px under the band above, as a desktop does", async ({ page }) => {
+    await page.goto(PAGE);
+    await expect(page.locator(FEATURES)).toHaveCSS("padding-top", "32px");
   });
 });
 

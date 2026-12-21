@@ -444,6 +444,15 @@ describe("Wiring", () => {
       expect(glyphs).toHaveLength(2);
       for (const glyph of glyphs) expect(glyph).toHaveAttribute("aria-hidden", "true");
     });
+
+    // Shivanshu, 2026-12-21: 2px smaller, 18 from 20, in the same 40px button.
+    it("draws each glyph 18px across", () => {
+      draw();
+      for (const glyph of pauseButton()!.querySelectorAll("svg")) {
+        expect(glyph).toHaveAttribute("width", "18");
+        expect(glyph).toHaveAttribute("height", "18");
+      }
+    });
   });
 
   describe("the observer", () => {

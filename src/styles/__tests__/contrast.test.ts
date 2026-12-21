@@ -284,24 +284,93 @@ describe("the solution pages' features on the black (4.5:1)", () => {
   };
 
   it("a feature's words and icon, linen on the black, at 16.6:1", () => {
-    expect(declared("  .feature", "background-color")).toBe("var(--brown-950)");
+    expect(declared("\n  .feature", "background-color")).toBe("var(--brown-950)");
     expect(token("--color-text-inverse")).toBe(brown["100"]);
-    expect(ratio(brown["100"]!, step(declared("  .feature", "background-color")))).toBeGreaterThan(
-      16.5,
-    );
+    expect(
+      ratio(brown["100"]!, step(declared("\n  .feature", "background-color"))),
+    ).toBeGreaterThan(16.5);
   });
 
   it("the standfirst on the black, at 12.1:1", () => {
     expect(ratio(step(declared("    .standfirst", "color")), brown["950"]!)).toBeGreaterThan(12);
   });
 
-  it("the box that asks for a visit: its words on brown-800, at 12.7:1", () => {
+  // Shivanshu, 2026-12-21: brown-900, after brown-800 from 2026-12-19.
+  it("the box that asks for a visit: its words on brown-900, at 15.6:1", () => {
     const ground = step(declared("  .slab", "background-color"));
-    expect(ground).toBe(brown["800"]);
-    expect(ratio(step(declared("  .slab", "color")), ground)).toBeGreaterThan(12);
+    expect(ground).toBe(brown["900"]);
+    expect(ratio(step(declared("  .slab", "color")), ground)).toBeGreaterThan(15.5);
   });
 
-  it("stands apart from the black: brown-800 is lighter than brown-950", () => {
-    expect(luminance(brown["800"]!)).toBeGreaterThan(luminance(brown["950"]!));
+  it("the box's buttons: the linen one's words, and the outline in the box's own ink", () => {
+    // Button.module.scss: inverse is linen (--color-bg-surface) under the
+    // primary text; outline takes the box's brown-100 for its line and words.
+    const button = token("--color-bg-surface");
+    expect(ratio(token("--color-text-primary"), button)).toBeGreaterThan(4.5);
+    // The linen button against the box, as a component (1.4.11).
+    expect(ratio(button, brown["900"]!)).toBeGreaterThan(3);
+    expect(ratio(brown["100"]!, brown["900"]!)).toBeGreaterThan(4.5);
+  });
+
+  it("is lighter than the black, if only just: brown-900 on brown-950", () => {
+    expect(luminance(brown["900"]!)).toBeGreaterThan(luminance(brown["950"]!));
+  });
+
+  // Shivanshu, 2026-12-21: the line under a feature's title at 70%, and the
+  // feature turned over under a pointer.
+  const over = (ink: string, ground: string, alpha: number) => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const [a, b] = [rgb(ink), rgb(ground)];
+    return `#${a
+      .map((v, i) =>
+        Math.round(v * alpha + b[i]! * (1 - alpha))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")}`;
+  };
+  const opacity = Number(/\.featureText \{[^}]*opacity: ([\d.]+);/.exec(solution)![1]);
+
+  it("a feature's line at 70% on the black, at 8.2:1", () => {
+    expect(opacity).toBe(0.7);
+    expect(ratio(over(brown["100"]!, brown["950"]!, opacity), brown["950"]!)).toBeGreaterThan(8);
+  });
+
+  it("a feature turned over: its title the black on linen at 16.6:1, its line at 70%, 7.1:1", () => {
+    const hover = solution.slice(solution.indexOf(".feature:hover {"));
+    const ground = step(/background-color: (var\(--brown-\d+\));/.exec(hover)![1]!);
+    const ink = step(/\n\s*color: (var\(--brown-\d+\));/.exec(hover)![1]!);
+    expect([ground, ink]).toEqual([brown["100"], brown["950"]]);
+    expect(ratio(ink, ground)).toBeGreaterThan(16.5);
+    expect(ratio(over(ink, ground, opacity), ground)).toBeGreaterThan(7);
+  });
+});
+
+describe("the Works With pause button at 70% (3:1 for its glyph)", () => {
+  // Shivanshu, 2026-12-21: no border, 70% at rest. The glyph is the button's
+  // only mark, so it is held to 1.4.11's 3:1 on the card.
+  const works = readFileSync(
+    join(process.cwd(), "src/components/WorksWith/WorksWith.module.scss"),
+    "utf8",
+  );
+  const pause = works.slice(works.indexOf("  .pause {"));
+  const alpha = Number(/opacity: ([\d.]+);/.exec(pause)![1]);
+
+  it("draws its glyph in the light ink at 70% on the card's brown-900, at 8.0:1", () => {
+    expect(alpha).toBe(0.7);
+    expect(
+      /\n\s*color: var\(--color-text-inverse\);/.test(pause.slice(0, pause.indexOf("}"))),
+    ).toBe(true);
+    expect(token("--color-bg-inverse")).toBe(brown["900"]);
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const [ink, card] = [rgb(brown["100"]!), rgb(brown["900"]!)];
+    const glyph = `#${ink
+      .map((v, i) =>
+        Math.round(v * alpha + card[i]! * (1 - alpha))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")}`;
+    expect(ratio(glyph, brown["900"]!)).toBeGreaterThan(7.9);
   });
 });

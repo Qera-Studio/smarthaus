@@ -124,15 +124,20 @@ describe("SolutionPage", () => {
       });
     });
 
-    it("each wear their icon, as decoration, at 28px: 4px under the design's 32", async () => {
+    // Shivanshu, 2026-12-21: smaller, each in a frame of its own.
+    it("each wear their icon, as decoration, at 20px in a frame of its own", async () => {
       await render();
       const features = section(CAMERAS.features.heading);
       const icons = features.querySelectorAll("svg.lucide");
       expect(icons).toHaveLength(FEATURE_COUNT);
       icons.forEach((icon, index) => {
         expect(icon).toHaveAttribute("aria-hidden", "true");
-        expect(icon).toHaveAttribute("width", "28");
-        expect(icon).toHaveAttribute("height", "28");
+        expect(icon).toHaveAttribute("width", "20");
+        expect(icon).toHaveAttribute("height", "20");
+        expect(icon.parentElement).toHaveClass("icon");
+        expect(icon.parentElement!.childElementCount).toBe(1);
+        // The frame is the box's first child: the icon at its head.
+        expect(icon.parentElement!.parentElement!.firstElementChild).toBe(icon.parentElement);
         expect(icon).toHaveClass(`lucide-${CAMERAS.features.items[index]!.icon}`);
       });
     });
@@ -148,7 +153,7 @@ describe("SolutionPage", () => {
       const box = section(CAMERAS.features.heading)
         .querySelector("h3")!
         .closest("div")!.parentElement!;
-      expect(box.firstElementChild!.tagName.toLowerCase()).toBe("svg");
+      expect(box.firstElementChild!.querySelector("svg.lucide")).not.toBeNull();
       expect(box.lastElementChild!.querySelector("h3")).not.toBeNull();
     });
 
@@ -200,6 +205,16 @@ describe("SolutionPage", () => {
       expect(features).toHaveAttribute("data-ground", "dark");
       const button = within(features).getByRole("link", { name: CAMERAS.features.ctaLabel });
       expect(button.parentElement).not.toHaveAttribute("data-ground");
+    });
+
+    // Shivanshu, 2026-12-21: a feature turns light under a pointer, and takes
+    // the dark dot back while it is (globals.scss).
+    it("mark each feature as turning light under a pointer, and nothing else", async () => {
+      await render();
+      const features = section(CAMERAS.features.heading);
+      const marked = features.querySelectorAll('[data-hover-ground="light"]');
+      expect(marked).toHaveLength(FEATURE_COUNT);
+      marked.forEach((box) => expect(box.querySelector("h3")).not.toBeNull());
     });
 
     it("put the picture and the box after the nine, so they read last", async () => {
@@ -377,7 +392,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     ]);
   });
 
-  it("draws its nine features, each under its own Lucide icon at 28px", async () => {
+  it("draws its nine features, each under its own Lucide icon at 20px", async () => {
     await draw();
     const features = section(page.features.heading);
     expect(
@@ -389,7 +404,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     expect(icons).toHaveLength(FEATURE_COUNT);
     icons.forEach((icon, index) => {
       expect(icon).toHaveClass(`lucide-${page.features.items[index]!.icon}`);
-      expect(icon).toHaveAttribute("width", "28");
+      expect(icon).toHaveAttribute("width", "20");
     });
   });
 

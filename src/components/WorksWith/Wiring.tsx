@@ -231,8 +231,8 @@ export function Wiring({ centre, nodes }: Props) {
             <svg
               className={styles.glyphPause}
               viewBox="0 0 24 24"
-              width="20"
-              height="20"
+              width="18"
+              height="18"
               aria-hidden="true"
               fill="currentColor"
             >
@@ -241,8 +241,8 @@ export function Wiring({ centre, nodes }: Props) {
             <svg
               className={styles.glyphPlay}
               viewBox="0 0 24 24"
-              width="20"
-              height="20"
+              width="18"
+              height="18"
               aria-hidden="true"
               fill="currentColor"
             >
