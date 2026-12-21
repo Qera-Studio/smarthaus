@@ -746,6 +746,24 @@ describe("StripControls", () => {
       expect(at()).toBe(placed(300));
     });
 
+    // A wheel's place comes in whole pixels: taken from it, the label twitched
+    // by the pointer's fraction at every swipe (found 2026-12-21).
+    it("does not move for a swipe, whose place is rounded", () => {
+      const { strip, hover, at } = labelled();
+      hover(300.75, 200.5);
+      const before = at();
+      expect(before).toBe(placed(300.75, 200.5));
+      fireEvent.wheel(strip, { deltaX: 20, deltaY: 0, clientX: 300, clientY: 200 });
+      expect(at()).toBe(before);
+    });
+
+    it("opens on a swipe that comes before the mouse has moved at all", () => {
+      const { strip, open, at } = labelled();
+      fireEvent.wheel(strip, { deltaX: 20, deltaY: 0, clientX: 300, clientY: 200 });
+      expect(open()).toBe(true);
+      expect(at()).toBe(placed(300));
+    });
+
     it("follows the hand that drags the strip, and says the card it lets go on", () => {
       const { strip, said, at } = labelled();
       drag(strip, [300, 400, 600], { pointerType: "mouse", clientY: 200 });

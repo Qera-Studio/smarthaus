@@ -246,6 +246,15 @@ describe("HomeHero.module.scss", () => {
   // Shivanshu, 2026-12-21: one label for the whole strip, which follows the
   // pointer everywhere over it and never closes between two cards.
   describe("the strip's one label", () => {
+    /** The roll: the one motion block that has the label's keyframes in it. */
+    const rolls = () => {
+      const start = css.lastIndexOf(
+        "@media (prefers-reduced-motion: no-preference)",
+        css.indexOf("animation-name: hero-label"),
+      );
+      return css.slice(start, css.indexOf("@keyframes hero-label"));
+    };
+
     test("is the tag's glass and type, so the tag is its measure", () => {
       // One rule draws both: a tag of another size would give the label a
       // width its words do not fill.
@@ -279,9 +288,8 @@ describe("HomeHero.module.scss", () => {
       expect(rule(".label")).toMatch(/white-space:\s*pre;/);
       expect(css).not.toMatch(/\.label > :first-child|\.label > span\s*\{/);
       // Every animated part is a slot: a span inside a span.
-      for (const [, selector] of css.matchAll(/\n\s*(\.label[^{}]*?)\s*\{[^}]*animation-name/g)) {
-        expect(selector).toMatch(/^\.label span span/);
-      }
+      const moved = [...rolls().matchAll(/(\.label[^{}]*?)\s*\{/g)].map((m) => m[1]);
+      expect(moved).toEqual([".label span span:not([data-now])", ".label [data-now]"]);
     });
 
     test("shows only where a mouse can hover, and hides the pointer only while it shows", () => {
@@ -297,28 +305,36 @@ describe("HomeHero.module.scss", () => {
       const slot = rule(".label span span");
       expect(slot).toMatch(/grid-row:\s*1/);
       expect(slot).toMatch(/grid-column:\s*1/);
-      expect(slot).toMatch(/opacity:\s*0/);
-      expect(rule(".label span span[data-now]")).toMatch(/opacity:\s*1/);
+      expect(rule(".label span span:not([data-now])")).toMatch(/opacity:\s*0/);
     });
 
     test("rolls the old name up and out, and the new one in from under it", () => {
-      expect(rule(".label span span")).toMatch(/translate:\s*0 -100%/);
+      const out = rule(".label span span:not([data-now])", rolls());
+      expect(out).toMatch(/translate:\s*0 -100%/);
+      expect(out).toMatch(/transition-property:\s*opacity, translate/);
       expect(css).toMatch(
         /@keyframes hero-label\s*\{\s*from\s*\{\s*opacity:\s*0;\s*translate:\s*0 100%/,
       );
       // Only the words that leave transition: on the ones that come in, a
       // transition would outrank the keyframes and bring them down from above.
-      expect(rule(".label span span[data-now]")).not.toMatch(/transition/);
-      expect(rule(".label span span:not([data-now])")).toMatch(
-        /transition-property:\s*opacity, translate/,
-      );
+      expect(rule(".label [data-now]", rolls())).not.toMatch(/transition/);
+    });
+
+    // The reset only shortens an animation to a hundredth of a millisecond,
+    // which still draws its first frame: the new name out of sight and out of
+    // place, for one frame of every change (found 2026-12-21).
+    test("has nothing to roll under reduced motion, not even for a frame", () => {
+      const still = css.replace(rolls(), "");
+      for (const [, body] of still.matchAll(/\.label[^{},]*\{([^}]*)\}/g)) {
+        expect(body).not.toMatch(/animation|translate|transition-property:[^;]*translate/);
+      }
     });
 
     test("rolls both on one clock, so neither waits for the other", () => {
       const time = /duration:\s*(var\([^)]*\))/;
-      const leaves = rule(".label span span:not([data-now])").match(time)?.[1];
+      const leaves = rule(".label span span:not([data-now])", rolls()).match(time)?.[1];
       expect(leaves).toBe("var(--duration-normal)");
-      expect(rule(".label span span[data-now]").match(time)?.[1]).toBe(leaves);
+      expect(rule(".label [data-now]", rolls()).match(time)?.[1]).toBe(leaves);
     });
   });
 

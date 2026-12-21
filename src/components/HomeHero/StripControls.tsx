@@ -430,7 +430,9 @@ export function StripControls({
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault();
       endGlide();
-      pointer = { x: event.clientX, y: event.clientY };
+      // A wheel's place is in whole pixels, the pointer's own may not be: the
+      // label, already there, would twitch by the difference.
+      pointer ??= { x: event.clientX, y: event.clientY };
       move(-event.deltaX);
     };
 
