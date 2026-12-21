@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { JsonLd, serializeJsonLd } from "../JsonLd";
 import { pageGraph, priceRange, siteGraph, SITE_URL, streetAddress } from "../schema";
+import { seedDoc } from "../../../../sanity/seed";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
@@ -65,6 +66,14 @@ describe("siteGraph", () => {
       "The Iridium, 2nd Floor, Office 225, Umm Suqeim St, Al Barsha First",
     );
     expect(streetAddress(["One St,", "Dubai"])).toBe("One St");
+  });
+
+  it("takes the Arabic address's trailing comma (،) off too, as the English one's", () => {
+    const { contact } = seedDoc("siteSettings", "ar") as typeof SITE_SETTINGS;
+    expect(streetAddress(contact.addressLines)).toBe(
+      "مبنى ذا إيريديوم، الطابق الثاني، مكتب 225، شارع أم سقيم، البرشاء الأولى",
+    );
+    expect(streetAddress(["شارع واحد، ", "دبي"])).toBe("شارع واحد");
   });
 
   it("names the legal entity, and neither of its licence numbers", () => {

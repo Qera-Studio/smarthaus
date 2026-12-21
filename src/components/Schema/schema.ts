@@ -30,9 +30,15 @@ export function priceRange(tiers: readonly Pick<PricingTier, "price">[]): string
   return `AED ${lowest.toLocaleString("en-US")} and up`;
 }
 
-/** The street part of the registered address: every line before the city. */
+/**
+ * The street part of the registered address: every line before the city,
+ * without the comma that ends it, Latin or Arabic (،).
+ */
 export function streetAddress(lines: readonly string[]): string {
-  return lines.slice(0, -1).join(" ").replace(/,\s*$/, "");
+  return lines
+    .slice(0, -1)
+    .join(" ")
+    .replace(/[,،]\s*$/, "");
 }
 
 const pageUrl = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
