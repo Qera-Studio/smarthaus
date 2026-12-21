@@ -55,8 +55,7 @@
 
 // --- Glass surface ----------------------------------------------------------
 // Dark brown-tinted frosted panel with a fine grain. Text on it uses
-// --glass-text / --glass-text-muted, which the mixin sets as the inherited
-// colour.
+// --glass-text, which the mixin sets as the inherited colour.
 //
 // Degrades to an opaque brown-800 panel where backdrop-filter is unsupported:
 // the tint and every contrast ratio are identical, only the see-through is
@@ -70,7 +69,7 @@
 // the grain is absolutely positioned against it. This mixin deliberately does
 // not set `position` itself: it would silently override a caller's `fixed` or
 // `sticky`, which is exactly the bug that shipped the first time.
-@mixin glass($radius: var(--glass-radius)) {
+@mixin glass($radius) {
   isolation: isolate;
   background-color: var(--glass-bg-opaque);
   // Longhands: var() inside the `border` shorthand is substituted before the

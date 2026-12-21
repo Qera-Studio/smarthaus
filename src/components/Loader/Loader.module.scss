@@ -41,20 +41,17 @@
     //
     // Those two numbers are what every timing below is derived from, and the
     // 90% rule is exactly what they encode: a step of 1/6 against a duration of
-    // 1/5.4 is 0.9 of a duration. Change --loader-chain and both follow.
+    // 1/5.4 is 0.9 of a duration. The keyframes below are written from both.
     //
     // The wrap is part of the chain, not an afterthought: the outer pair's
     // swallow runs 83.33% -> 101.85%, crossing the cycle boundary, so the next
     // cycle's centre strand begins while they still have 10% to go. That
     // overlap is the requirement, and `animation-delay` with an infinite count
     // handles it without a second track.
-    --loader-chain: 0.9;
     // Three groups, each with a grow and a swallow = six events in the chain.
     --loader-events: 6;
     // Fraction of the cycle between consecutive events.
     --loader-stagger: calc(1 / var(--loader-events));
-    // Fraction of the cycle one event occupies.
-    --loader-event: calc(1 / (var(--loader-events) * var(--loader-chain)));
 
     display: grid;
     place-items: center;
@@ -166,7 +163,7 @@
   // ## Where these percentages come from
   //
   // Keyframe selectors must be literal percentages — `var()` is not allowed in
-  // a selector — so the chain arithmetic from --loader-chain above is baked in
+  // a selector — so the chain arithmetic above is baked in
   // here. With six events chained at 90%:
   //
   //   event duration = 1 / (6 * 0.9) = 18.5185% of the cycle
@@ -179,8 +176,8 @@
   // share this one track and differ only by --step, and it is why the two
   // phases sit exactly half a cycle apart rather than at some tuned-by-eye gap.
   //
-  // Keep these in step with --loader-events and --loader-chain. If either
-  // changes, recompute: grow end = 100/(events*chain), swallow start = 100 *
+  // Keep these in step with --loader-events and the 90%. If either changes,
+  // recompute: grow end = 100/(events*chain), swallow start = 100 *
   // (events/2)/events, swallow end = swallow start + grow end.
   //
   // The percentages are identical for every strand; the per-strand delay above

@@ -64,10 +64,6 @@
   // canvas; brown-500 is 3.9:1. src/styles/__tests__/contrast.test.ts holds it.
   --color-border-input: #{$brown-500};
   --color-border-focus: #{$brown-600}; // 5.5:1 on canvas — replaces bronze for focus rings
-
-  // Interactive states
-  --color-hover: #{$brown-800};
-  --color-active: #{$brown-900};
 }
 
 :root {
@@ -75,22 +71,16 @@
   --space-2: #{$space-2};
   --space-3: #{$space-3};
   --space-4: #{$space-4};
-  --space-5: #{$space-5};
   --space-6: #{$space-6};
   --space-8: #{$space-8};
   --space-10: #{$space-10};
   --space-12: #{$space-12};
   --space-16: #{$space-16};
-  --space-20: #{$space-20};
-  --space-24: #{$space-24};
-  --space-32: #{$space-32};
 }
 
 :root {
   --radius-sm: #{$radius-sm};
   --radius-md: #{$radius-md};
-  --radius-lg: #{$radius-lg};
-  --radius-xl: #{$radius-xl};
   --radius-full: #{$radius-full};
 }
 
@@ -120,7 +110,6 @@
   // that reads as "pane of glass" is a shadow, not a highlight.
   --glass-border: rgb(20 17 14 / 0.1);
   --glass-shadow: #{$shadow-lg};
-  --glass-radius: #{$radius-lg};
   // Grain. A single tiled SVG turbulence — no image request, no extra bytes on
   // the wire beyond this declaration, and it scales to any panel size.
   // baseFrequency is high so the grain is fine rather than cloudy.
@@ -151,7 +140,6 @@
   // Text on glass. Dark, and the same semantics the canvas uses — the tint is
   // light enough that there is no separate inverse scale to keep in step.
   --glass-text: var(--color-text-primary); // 13.7:1 on canvas, 2.7:1 over black
-  --glass-text-muted: var(--color-text-secondary);
 }
 
 :root {
@@ -167,8 +155,6 @@
 }
 
 :root {
-  --z-base: #{$z-base};
-  --z-dropdown: #{$z-dropdown};
   --z-sticky: #{$z-sticky};
   --z-overlay: #{$z-overlay};
   --z-modal: #{$z-modal};
@@ -181,10 +167,7 @@
   --font-size-md: #{$font-size-md};
   --font-size-lg: #{$font-size-lg};
   --font-size-xl: #{$font-size-xl};
-  --font-size-2xl: #{$font-size-2xl};
   --font-size-3xl: #{$font-size-3xl};
-  --font-size-4xl: #{$font-size-4xl};
-  --font-size-5xl: #{$font-size-5xl};
 }
 
 :root {
@@ -194,8 +177,6 @@
   --type-h1: clamp(#{$font-size-2xl}, 3.5vw + 0.5rem, #{$font-size-4xl});
   // H2
   --type-h2: clamp(#{$font-size-xl}, 2.5vw + 0.5rem, #{$font-size-3xl});
-  // H3
-  --type-h3: clamp(#{$font-size-lg}, 1.5vw + 0.5rem, #{$font-size-2xl});
   // H4
   --type-h4: clamp(#{$font-size-base}, 1vw + 0.5rem, #{$font-size-xl});
   // Body large — subtitles, lead paragraphs
@@ -227,7 +208,6 @@
 }
 
 :root {
-  --measure-prose: 65ch;
   // Site-wide viewport cap. Content stops growing here and centres in the
   // canvas on wider screens.
   --content-max: #{$content-max};

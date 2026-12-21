@@ -121,8 +121,8 @@
       }
     }
 
-    // Bone on brown-800. --color-hover IS brown-800, so this one cannot share
-    // solid's hover: it steps darker to brown-900 instead.
+    // Bone on brown-800. It does not share solid's hover: it steps darker, to
+    // brown-900, instead.
     &[data-variant="soft"] {
       background-color: $brown-800;
       color: var(--color-text-inverse);

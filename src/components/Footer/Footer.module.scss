@@ -30,11 +30,8 @@
 
     // --- Field -------------------------------------------------------------
     --footer-field-bg: #{$brown-800};
-    // brown-800 on brown-950 is 1.31:1 — the field's own boundary is
-    // effectively invisible and fails WCAG 1.4.11 (3:1 for the boundary of a
-    // UI component). The 4px border is what fixes it: brown-300 measures
-    // 8.45:1 on this ground.
-    --footer-field-border: #{$brown-300};
+    // brown-800 on brown-950 is 1.31:1, and the 4px border below is drawn in
+    // the field's own colour, so the field's edge has no more contrast than that.
     --footer-field-border-size: #{$space-1}; // 4px
     --footer-field-padding: #{$space-1}; // 4px
 
