@@ -590,13 +590,25 @@ test.describe("the opening, from the Solutions menu", () => {
       }
     });
 
-    test("warms the page's picture when the pointer reaches the link", async ({ page }) => {
-      await openMenuOn(page);
-      await expect(
-        page.locator(
-          'head link[rel=preload][as=image][imagesizes="(min-width: 64rem) 50vw, 100vw"]',
-        ),
-      ).toHaveCount(1);
+    test("warms the page's picture when the pointer reaches the link, and the page shows that very file", async ({
+      page,
+    }) => {
+      const asked: string[] = [];
+      page.on("request", (request) => {
+        if (request.resourceType() === "image") asked.push(request.url());
+      });
+      const link = await openMenuOn(page);
+      await page.waitForLoadState("networkidle");
+      const before = [...asked];
+      await link.click();
+      await expect(page).toHaveURL(PAGE);
+      const shown = await page
+        .locator("[data-solution-picture] img")
+        .first()
+        .evaluate((img) => (img as HTMLImageElement).currentSrc);
+      expect(before).toContain(shown);
+      // Not a preload link, which Chrome reports when nobody clicks.
+      await expect(page.locator('head link[rel=preload][imagesizes*="50vw"]')).toHaveCount(0);
     });
 
     test("grows the picture into the page in one view transition", async ({ page }) => {

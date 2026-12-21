@@ -1,5 +1,4 @@
 import { getImageProps } from "next/image";
-import { preload } from "react-dom";
 
 import type { Picture } from "../sanity/localize";
 import { focusMain } from "./focus-main";
@@ -128,14 +127,21 @@ export const plainClick = (
   !event.shiftKey &&
   !event.altKey;
 
+/** Kept, so each file is sent for once and stays in memory for the page. */
+const warmed = new Map<string, HTMLImageElement>();
+
 /**
  * A picture at the size a solution's page asks for, so it is in the cache when
- * the opening needs it. React sends each file once.
+ * the opening needs it. An image rather than a preload link, which Chrome
+ * reports in the console when the visitor moves on without a click.
  */
 export function warmPicture(picture: Picture) {
   const { props } = getImageProps(solutionPictureProps(picture));
-  if (!props.src) return;
-  preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes });
+  if (!props.src || warmed.has(props.src)) return;
+  const image = new Image();
+  // The src last: the browser picks a file as soon as it is set.
+  Object.assign(image, { sizes: props.sizes, srcset: props.srcSet, src: props.src });
+  warmed.set(props.src, image);
 }
 
 /**

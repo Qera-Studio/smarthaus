@@ -1,5 +1,20 @@
-import { FROM_CARD, LEAVING, OPENING, openPressed } from "../solution-opening";
-import { noteOpening, openedWith, pressPicture, SOLUTION_PICTURE_NAME } from "../solution-picture";
+import { getImageProps } from "next/image";
+
+import {
+  FROM_CARD,
+  LEAVING,
+  OPENING,
+  openPressed,
+  warmPicture,
+  warmPressed,
+} from "../solution-opening";
+import {
+  noteOpening,
+  openedWith,
+  pressPicture,
+  SOLUTION_PICTURE_NAME,
+  solutionPictureProps,
+} from "../solution-picture";
 
 /**
  * A card's picture opening its solution's page and staying as the page's
@@ -117,5 +132,74 @@ describe("which picture a page keeps", () => {
     pressPicture(PATH, PICTURE);
     noteOpening("/solutions/audio", "push");
     expect(openedWith("/solutions/audio")).toBeUndefined();
+  });
+});
+
+// Reaching a link sends for its page's picture. By an image and never a preload
+// link: Chrome wrote a warning for each one a visitor did not click, and on
+// Linux it takes the mouse to be at the screen's corner, so scrolling past the
+// hero strip was enough (2026-12-21).
+describe("the warm-up", () => {
+  /** What each new image was given, in the order it was given it. */
+  let made: [string, unknown][][];
+  const RealImage = window.Image;
+  beforeEach(() => {
+    made = [];
+    window.Image = function () {
+      const given: [string, unknown][] = [];
+      made.push(given);
+      return new Proxy({}, { set: (_, key, value) => given.push([String(key), value]) > 0 });
+    } as unknown as typeof Image;
+  });
+  afterEach(() => {
+    window.Image = RealImage;
+  });
+  /** A picture no other test has warmed, since each is sent for once. */
+  const fresh = (name: string) => ({ ...PICTURE, src: `/hero/${name}.jpg` });
+
+  it("asks for the page's own files at the page's own sizes, the src last", () => {
+    warmPicture(fresh("sizes"));
+    const { props } = getImageProps(solutionPictureProps(fresh("sizes")));
+    expect(made).toEqual([
+      [
+        ["sizes", props.sizes],
+        ["srcset", props.srcSet],
+        ["src", props.src],
+      ],
+    ]);
+  });
+
+  it("sends for each file once, however often its link is reached", () => {
+    for (let i = 0; i < 3; i += 1) warmPicture(fresh("once"));
+    warmPicture(fresh("another"));
+    expect(made).toHaveLength(2);
+  });
+
+  it("puts nothing in the page's head", () => {
+    const before = document.head.innerHTML;
+    warmPicture(fresh("head"));
+    expect(document.head.innerHTML).toBe(before);
+  });
+
+  it("asks for nothing without a picture", () => {
+    warmPicture({ ...PICTURE, src: "" });
+    expect(made).toEqual([]);
+  });
+
+  it("warms the picture of the card an event is on, and nothing off a card", () => {
+    const image = document.querySelector("img")!;
+    image.src = "/_next/image?url=%2Fhero%2Fcard.jpg&w=384&q=75";
+    const reach = (selector: string) => {
+      const el = document.querySelector(selector)!;
+      el.addEventListener("pointerover", warmPressed, { once: true });
+      el.dispatchEvent(new Event("pointerover"));
+    };
+    reach('a[href="/visit"]');
+    expect(made).toEqual([]);
+    reach("li span");
+    expect(made).toHaveLength(1);
+    expect(decodeURIComponent(String(Object.fromEntries(made[0]!).src))).toContain(
+      "/hero/card.jpg",
+    );
   });
 });
