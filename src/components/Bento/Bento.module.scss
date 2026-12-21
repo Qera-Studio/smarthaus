@@ -42,6 +42,9 @@ $figure: 15.25rem;
     background-color: var(--bento-light);
     color: var(--color-text-primary);
     container-type: inline-size;
+    // Gradients and drawings outlive the colours the system would change over
+    // them, as in the standards section.
+    forced-color-adjust: none;
 
     // Side by side they are one height; stacked, each is its own words' and
     // drawing's.
@@ -183,8 +186,9 @@ $figure: 15.25rem;
       content: "";
       position: absolute;
       inset-block-start: calc(50% - 9.53rem);
-      // Further out on a phone, where the words reach it.
-      inset-inline-end: -10rem;
+      // Further out on a phone, clear of the words from 360px. Where a
+      // narrower screen's words cross it, its brightest line holds 5.1:1.
+      inset-inline-end: -13rem;
       inline-size: 19.0625rem;
       block-size: 19.0625rem;
       background-image: linear-gradient(

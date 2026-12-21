@@ -15,13 +15,15 @@ import { PRICING_PAGE } from "../sanity/seed/pricing-page";
  * (src/styles/__tests__/headings.test.ts); this holds every page to them.
  *
  * Outside the system: the homepage hero's display title, the "How a job runs"
- * label and "The work so far", which are read and not shown, the 404's particle
- * title and the footer's labels. The coming-soon pages' plain title is a page
+ * label and "The work so far", which are read and not shown, the homepage's six
+ * cards, whose titles are 64px as drawn, larger than any role (2026-12-21,
+ * e2e/bento.spec.ts), the 404's particle title and the footer's labels. The coming-soon pages' plain title is a page
  * heading, centred as the 404's (2026-12-12).
  */
 
 const ROLES = { page: 1.1, section: 1.1, group: 1.25, card: 1.25, minor: 1.25 };
-const OUTSIDE = ["#hero-title", "#our-process", "#stats"];
+const BENTO = "section[aria-labelledby='bento'] :is(h2, h3)";
+const OUTSIDE = ["#hero-title", "#our-process", "#stats", BENTO];
 const CENTRED = [
   PRICING_PAGE.closing.heading,
   FAQ_PAGE.closing.heading,

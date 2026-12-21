@@ -1,0 +1,139 @@
+import { compile } from "sass";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * The six cards' stylesheet, on the compiled CSS: jsdom applies none of it.
+ * What is measured in a browser is in e2e/bento.spec.ts.
+ */
+
+const css = compile(join(__dirname, "../Bento.module.scss")).css;
+
+/** What the sheet says inside a media query, and what it says outside all of them. */
+const within = (query: string) =>
+  [...css.matchAll(/@media \(([^{]+)\) \{([\s\S]*?)\n {2}\}/g)]
+    .filter((match) => match[1] === query)
+    .map((match) => match[2])
+    .join("\n");
+const md = within("min-width: 768px");
+const lg = within("min-width: 1024px");
+const base = css.replace(/@media \([^{]+\) \{[\s\S]*?\n {2}\}/g, "");
+
+function rule(selector: string, sheet = base) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const all = [...sheet.matchAll(new RegExp(`(?:^|[};\\s])${escaped}\\s*\\{([^}]*)\\}`, "gm"))];
+  if (!all.length) throw new Error(`no rule for ${selector}`);
+  return all.map((match) => match[1]).join("\n");
+}
+
+describe("Bento.module.scss", () => {
+  describe("the grid", () => {
+    test("is one column on a phone, 16px between the cards", () => {
+      expect(rule(".grid")).toMatch(/gap:\s*16px/);
+      expect(rule(".grid")).not.toMatch(/grid-template/);
+    });
+
+    test("is two across from md, the wide cards the whole row", () => {
+      expect(rule(".grid", md)).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+      expect(rule(".licence", md)).toMatch(/grid-column:\s*span 2/);
+    });
+
+    test("is the design's three rows from lg: wide and narrow, narrow and wide, two halves", () => {
+      const columns = rule(".grid", lg).replace(/\s+/g, " ");
+      const parts = [...columns.matchAll(/minmax\(0, (\d+)fr\)/g)].map((m) => Number(m[1]));
+      expect(parts).toEqual([304, 353, 353, 304]);
+      expect(rule(".licence", lg)).toMatch(/grid-column:\s*span 3/);
+      expect(rule(".demo", lg)).toMatch(/grid-column:\s*span 2/);
+      // Three of the four columns and one, twice, then two and two: whole rows.
+      expect(3 + 1 + 1 + 3 + 2 + 2).toBe(3 * parts.length);
+    });
+
+    test("gives a card the design's 275px only once it has a neighbour to match", () => {
+      expect(rule(".card", md)).toMatch(/min-block-size:\s*17\.1875rem/);
+      expect(rule(".card")).not.toMatch(/block-size/);
+    });
+  });
+
+  describe("a card", () => {
+    test("has square corners, no frame and no shadow, and cuts what runs past it", () => {
+      expect(css).not.toMatch(/border-radius|box-shadow|border:/);
+      expect(rule(".card")).toMatch(/overflow:\s*clip/);
+    });
+
+    test("keeps its colours under forced colours, whose text would sit on its gradients", () => {
+      expect(rule(".card")).toMatch(/forced-color-adjust:\s*none/);
+    });
+
+    test("mirrors by the page's sign and by logical sides, never by a physical one", () => {
+      const gradients = css.match(/linear-gradient\(\s*[^,]+/g)!;
+      expect(gradients.length).toBeGreaterThanOrEqual(4);
+      for (const gradient of gradients)
+        expect(gradient).toMatch(/calc\(90deg \* var\(--inline-sign\)\)|to bottom/);
+      expect(css).not.toMatch(/(^|[\s;{])(left|right|width|height|margin-left|padding-right):/m);
+    });
+  });
+
+  describe("the words", () => {
+    test("the title takes the heading system's weight and leading, at the design's size", () => {
+      expect(rule(".title")).toMatch(/font-weight:\s*(500|var\(--)/);
+      expect(rule(".title")).toMatch(/font-size:\s*clamp\([^;]*4\.45vw, 4rem\)/);
+    });
+
+    test("the digits are Manrope in both languages, fading into their card", () => {
+      const figure = rule(".figure");
+      expect(figure).toMatch(/font-family:\s*var\(--font-sans\)/);
+      expect(figure).toMatch(/background-clip:\s*text/);
+      // Its last colour is the card's own, so the foot is gone rather than cut.
+      const ground = rule(".narrow").match(/background-color:\s*(var\([^)]+\))/)![1]!;
+      expect(figure.replace(/\s+/g, " ")).toContain(`${ground} 98%`);
+    });
+
+    test("the digits never run out of a narrow card, whatever its width", () => {
+      expect(rule(".figure")).toMatch(/font-size:\s*min\(15\.25rem, 88cqi\)/);
+      expect(rule(".card")).toMatch(/container-type:\s*inline-size/);
+    });
+  });
+
+  describe("the SIRA emblem", () => {
+    const emblem = () => rule(".licence::after");
+
+    test("is his file, drawn as decoration by the stylesheet", () => {
+      const file = emblem().match(/mask-image:\s*url\("(.+?)"\)/)![1]!;
+      expect(existsSync(join(process.cwd(), "public", file))).toBe(true);
+      expect(emblem()).toMatch(/content:\s*""/);
+    });
+
+    test("is his round emblem alone: no wordmark, no picture inside, no embedded data", () => {
+      const svg = readFileSync(join(process.cwd(), "public/bento/sira.svg"), "utf8");
+      expect(svg).not.toMatch(/<(image|text|metadata|script|foreignObject)\b|base64/i);
+      expect(svg.length).toBeLessThan(60_000);
+    });
+
+    test("takes no press and stands further out on a phone, clear of the words", () => {
+      expect(emblem()).toMatch(/pointer-events:\s*none/);
+      const out = (sheet: string) =>
+        Number(rule(".licence::after", sheet).match(/inset-inline-end:\s*-([\d.]+)rem/)![1]);
+      expect(out(base)).toBeGreaterThan(out(md));
+    });
+  });
+
+  describe("the demo's link", () => {
+    test("covers its whole card, the only one that does", () => {
+      expect(rule(".cta::after")).toMatch(/position:\s*absolute/);
+      expect(rule(".cta::after")).toMatch(/inset:\s*0/);
+      expect(rule(".card")).toMatch(/position:\s*relative/);
+      expect(rule(".cta")).not.toMatch(/position:/);
+    });
+
+    test("rings the card inside its edge, which the card would cut outside", () => {
+      const ring = rule(".cta:focus-visible::after");
+      expect(ring).toMatch(/outline:\s*2px solid var\(--color-border-focus\)/);
+      expect(ring).toMatch(/outline-offset:\s*-6px/);
+    });
+
+    test("underlines under a pointer only, never left on after a tap", () => {
+      expect(css).toMatch(/@media \(hover: hover\) \{\s*\.demo:hover \.cta \{/);
+      expect(base).not.toMatch(/:hover/);
+    });
+  });
+});
