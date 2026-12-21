@@ -1,0 +1,21 @@
+@use "../../styles/variables" as *;
+
+@layer components {
+  // The caller sizes the box; the drawing fills its width.
+  .box {
+    position: relative;
+  }
+
+  .drawing {
+    inline-size: 100%;
+  }
+
+  // Stops the loop, and draws nothing but the focus ring.
+  .stop {
+    position: absolute;
+    inset: 0;
+    background: none;
+    border: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
