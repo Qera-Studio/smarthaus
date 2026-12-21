@@ -5,7 +5,7 @@ The enquiry email is the system of record: there is no database. When a send fai
 ## How it shows
 
 - A visitor says they sent the form and heard nothing, or the WhatsApp number receives "the form did not work".
-- The Vercel runtime logs carry `[contact] delivery failed`, followed by the error. The error carries Resend's own name for the failure, for example `monthly_quota_exceeded` or `validation_error`.
+- The Worker's logs (Cloudflare, Workers & Pages, `smarthaus`, Logs, or `pnpm exec wrangler tail`) carry `[contact] delivery failed`, followed by the error. The error carries Resend's own name for the failure, for example `monthly_quota_exceeded` or `validation_error`.
 - At start-up: `{"event":"config-invalid", ...}`, naming a missing variable.
 - `{"event":"honeypot","form":"contact"}` means the hidden spam field came back filled, so the enquiry was dropped and the sender thanked. The line names the form (`contact`, `short`, `hero`, `visit` or `chat`) and nothing that was typed. A few are bots. Many, on days with few leads, mean something is filling the field in for real visitors, as Chrome's autofill did while it was called "company".
 
@@ -13,7 +13,7 @@ A refusal by the send limit (five per visitor per ten minutes) is not a delivery
 
 ## What to check, in order
 
-1. **The variables.** `RESEND_API_KEY`, `LEAD_EMAIL`, `LEAD_FROM_EMAIL` in Vercel, Production scope. A missing one logs `config-invalid` at every start-up. After fixing, redeploy.
+1. **The secrets.** `RESEND_API_KEY`, `LEAD_EMAIL`, `LEAD_FROM_EMAIL` on the Worker: `pnpm exec wrangler secret list` names them, never their values. A missing one logs `config-invalid` at every start-up. Set it with `pnpm exec wrangler secret put`; it is live at once, with no redeploy.
 2. **The Resend dashboard, Logs.** Each send attempt is listed with its status. A rejection says why.
 3. **The quota.** The account ran out on 2026-09-26, when the e2e suite still sent real email. The suite now writes to a local sink and sends one real email per CI run (the `delivery` job), so CI cannot exhaust it again, but a plan limit can still be reached.
 4. **The sending domain.** `LEAD_FROM_EMAIL` must be on a domain verified in Resend, with SPF and DKIM in DNS. An unverified domain is a `validation_error`.

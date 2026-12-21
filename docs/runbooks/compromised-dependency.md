@@ -16,7 +16,7 @@ Security System §12 asks for this decision to be made before it is needed: this
 2. **If it is not, stop.** Note the check and the date in the catch log.
 3. **If it is:**
    - Pin a known-good version under `overrides:` in `pnpm-workspace.yaml`, where the patched transitive dependencies already are, with a comment naming the advisory. Reinstall, and open a PR. CI proves the build.
-   - Assume every credential on any machine that installed the bad version is exposed: rotate the Resend API key (Resend dashboard, then the GitHub secret and the Vercel environment variable), GitHub tokens, and anything else on that machine.
+   - Assume every credential on any machine that installed the bad version is exposed: rotate the Resend API key (`docs/runbooks/rotate-resend-key.md`), the Worker's other secrets, the Cloudflare API token the deploy uses and any `wrangler login` on that machine, GitHub tokens, and anything else on that machine.
    - If the bad version ran in CI, rotate the repository secrets and review the Actions logs for the affected runs.
 4. **Tell the client** if any credential that touches their data or their inbox was exposed. Legal System's breach clocks apply if personal data was reachable.
 
