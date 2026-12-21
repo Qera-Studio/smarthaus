@@ -999,8 +999,9 @@ test.describe("without JavaScript", () => {
 });
 
 // Row 186: in Arabic the prefix stood at one end of the row and the digits
-// began at the other, so one number read as two things.
-for (const path of ["/ar/visit", "/ar/contact", "/ar", "/ar/about", "/ar/solutions/cameras"]) {
+// began at the other, so one number read as two things. The two pages with a
+// form: the others end on the contact card (Shivanshu, 2026-12-21).
+for (const path of ["/ar/visit", "/ar/contact"]) {
   test(`the phone number reads as one number at ${path}`, async ({ page }) => {
     await page.goto(path);
     const field = page.locator("main #phone");

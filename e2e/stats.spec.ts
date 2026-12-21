@@ -138,7 +138,7 @@ test("sits directly after the hero, then the standards, the process cards and th
   // 2026-11-16: the standards section goes between them. 2026-12-12: the
   // hardware is a section of its own again. 2026-12-20: the three process
   // cards come above it, from the solution pages, and the Process sheets that
-  // followed it are /visit's.
+  // followed it are /visit's. 2026-12-21: the bento follows the hardware.
   const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => {
     const cards = el.nextElementSibling?.nextElementSibling;
     const hardware = cards?.nextElementSibling;
@@ -155,7 +155,7 @@ test("sits directly after the hero, then the standards, the process cards and th
     next: "connectivity",
     then: "process-cards",
     last: "hardware",
-    after: "care",
+    after: "bento",
   });
 });
 

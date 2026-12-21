@@ -652,14 +652,12 @@ test("is not sent for by the pages that link to this one", async ({ page }) => {
   await page.goto("/contact");
   await expectHydrated(page);
   await page.waitForLoadState("networkidle");
-  const src = await page.evaluate(async () => {
-    const html = await (await fetch("/about")).text();
-    return new DOMParser()
-      .parseFromString(html, "text/html")
-      .querySelector("[data-about-hero] img")!
-      .getAttribute("src")!;
-  });
-  const file = new URL(src, "http://x").searchParams.get("url")!;
+  // Read outside the page: a page that parses HTML itself is reported by our
+  // own Trusted Types header.
+  const html = await (await page.request.get("/about")).text();
+  const src = html.match(/data-about-hero[^]*?<img[^>]* src="([^"]+)"/)![1]!;
+  const file = new URL(src.replaceAll("&amp;", "&"), "http://x").searchParams.get("url")!;
+  expect(file).toMatch(/^(\/|https:)/);
   expect(asked.filter((url) => url.includes(file))).toEqual([]);
 });
 
