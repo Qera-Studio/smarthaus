@@ -497,8 +497,14 @@ test.describe("below lg", () => {
   test("a list left at its foot opens next time at its start", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await openSolutions(page);
+    // The hand goes to Close before the list moves. On CI's Linux WebKit a
+    // tap leaves the emulated mouse where it landed, and the scroll below
+    // slid Smart lock under it, which a mouse rightly picks (PR #105,
+    // 2026-12-21); an iPhone has no mouse to rest there.
+    const close = page.getByRole("button", { name: "Close menu" });
+    await close.hover();
     await sub(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    await page.getByRole("button", { name: "Close menu" }).click();
+    await close.click();
     await expect(header(page)).not.toHaveAttribute("data-sub");
     await openSolutions(page);
     expect(await sub(page).evaluate((el) => el.scrollTop)).toBe(0);
@@ -633,17 +639,26 @@ test.describe("the menu at 400% zoom @zoom", () => {
       );
     });
 
-  /** A finger drawn up (down, if negative) over the open menu. */
+  /**
+   * A finger drawn up (down, if negative) over the open menu, at most 120px,
+   * inside the list. CDP's touch events, the way Playwright's own tap goes:
+   * Input.synthesizeScrollGesture moved nothing on CI's Linux Chromium (PR
+   * #105, 2026-12-21). Each event's time is set, and the finger rests 100ms
+   * before it lifts, so nothing is thrown on past it however busy the runner.
+   */
   async function drag(page: Page, by: number) {
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Input.synthesizeScrollGesture", {
-      x: 160,
-      y: 100,
-      yDistance: -by,
-      gestureSourceType: "touch",
-      // No throw at the end of it: what it moves is what was asked.
-      preventFling: true,
-    });
+    const start = Date.now() / 1000;
+    const from = 100 + by / 2;
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", step: number, ms: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: 160, y: from - (by * step) / 6 }],
+        timestamp: start + ms / 1000,
+      });
+    await finger("touchStart", 0, 0);
+    for (let step = 1; step <= 6; step += 1) await finger("touchMove", step, step * 16);
+    await finger("touchEnd", 6, 6 * 16 + 100);
     await cdp.detach();
   }
 
@@ -700,7 +715,7 @@ test.describe("the menu at 400% zoom @zoom", () => {
       }
       expect([...reached].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
 
-      await drag(page, -600);
+      for (let pulls = 0; pulls < 3; pulls += 1) await drag(page, -120);
       await expect.poll(() => inReach(back(page))).toBe(true);
       await back(page).tap();
       await expect(header(page)).not.toHaveAttribute("data-sub");
