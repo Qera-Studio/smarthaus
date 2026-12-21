@@ -6,13 +6,11 @@
     display: flex;
     flex-direction: column;
     gap: $space-8;
-    // Matches the legal pages' vertical rhythm: this sits beside Privacy and
-    // Terms in the footer and a visitor moves between them.
+    // The legal pages' rhythm: it sits beside Privacy and Terms in the footer.
     padding-block: clamp(#{$space-16}, 12vw, #{$space-24}) $space-16;
     padding-inline: var(--content-gutter);
-    // Narrower than the prose pages. The panel is a control surface, not a
-    // document, and stretching two switch rows across a full measure leaves the
-    // control an inch from the copy it belongs to.
+    // Narrower than the prose pages: a full measure leaves each switch an inch
+    // from the copy it belongs to.
     max-inline-size: 720px;
     margin-inline: auto;
   }

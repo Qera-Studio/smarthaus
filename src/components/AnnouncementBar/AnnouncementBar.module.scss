@@ -54,8 +54,7 @@
     color: color-mix(in srgb, var(--brown-100) 70%, transparent);
     font-size: var(--font-size-sm);
     line-height: $line-height-normal;
-    // The contact items, then the language toggle at the inline end, which
-    // is the left in Arabic without a rule of its own.
+    // The toggle at the inline end, the left in Arabic with no rule of its own.
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -147,11 +146,9 @@
     }
   }
 
-  // The row from md in English, from lg in Arabic. Arabic's three lines run
+  // The row from md in English, from lg in Arabic: Arabic's three lines run
   // about 825px with their rules, more than the row has beside the language
-  // link until about 1000px: at 768 the phone ran off the screen's edge and
-  // WhatsApp under "English" (the responsiveness sweep, 2026-12-13). So
-  // Arabic keeps arrow, item, arrow to lg.
+  // link until about 1000px, and at 768 they ran off the screen.
   @include bp-md {
     :where(:root:not(:lang(ar))) {
       @include row;

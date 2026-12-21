@@ -2,10 +2,8 @@
 @use "../../styles/mixins" as *;
 
 @layer components {
-  // The corner the chat box and the WhatsApp link share: one gap above the
-  // back-to-top button, with every clearance that button has
-  // (ScrollToTop.module.scss). It holds its place while back-to-top is hidden
-  // at the top of the page, so nothing moves as the page scrolls.
+  // One gap above back-to-top, with all its clearances (ScrollToTop.module.scss).
+  // Held while back-to-top is hidden, so nothing moves as the page scrolls.
   .whatsapp,
   .launcher {
     position: fixed;
@@ -21,9 +19,8 @@
     }
   }
 
-  // Standing aside for the hero's pause button, or the site-visit form's own
-  // (ChatBox.tsx): faded and nudged down, as back-to-top hides. The server's
-  // HTML marks it before anything is known, which only a hero acts on.
+  // Stands aside for the hero's pause button or the site-visit form's own
+  // (ChatBox.tsx). The server's HTML marks it early; only a hero acts on that.
   .whatsapp,
   .launcher {
     transition-property: opacity, translate, visibility;
@@ -38,9 +35,8 @@
     translate: 0 $space-2;
   }
 
-  // And for the open phone menu, whose links it lay over and took the taps of.
-  // Hidden, not unmounted, so a message half typed is kept. The WhatsApp square
-  // stays: it is clear of the links, which are centred.
+  // And for the open phone menu, whose links' taps it took. Hidden, not
+  // unmounted, to keep a half-typed message. WhatsApp's square clears the links.
   @include bp-max($bp-lg) {
     :global(body):has(:global(header)[data-open]) .launcher {
       visibility: hidden;
@@ -59,7 +55,6 @@
     background-color: #{$brown-600};
   }
 
-  // A person, said before anything is opened, and whether they are in.
   .launcher {
     display: flex;
     align-items: center;
@@ -102,7 +97,7 @@
     background-color: #{$brown-400};
   }
 
-  // The initial, square as every surface on the site is.
+  // Square, as every surface on the site is.
   .avatar,
   .portrait {
     position: relative;
@@ -126,7 +121,7 @@
     font-size: $font-size-md;
   }
 
-  // In or away. Never alone: the words beside it say which.
+  // Never alone: the words beside it say in or away.
   .dot {
     position: absolute;
     inset-block-end: calc(#{$space-1} * -1);
@@ -144,16 +139,14 @@
     }
   }
 
-  // The open box. A sheet over the whole screen on a phone; a panel in the
-  // corner from md up.
   .panel {
     // No L0 token this small; the footer's legal line is 12px for the same reason.
     --chat-small: 12px;
     // Halfway from walnut to cocoa: cocoa itself is 4.27:1 on the glass's
     // darkest grain, under AA at 12px; halfway is 5.31:1.
     --chat-muted: color-mix(in srgb, #{$brown-700}, #{$brown-600});
-    // Between linen and oat: the notice and the WhatsApp offer, a step darker
-    // than the cards so they read as a word from the box, not a message.
+    // A step darker than the cards, so the notice and the WhatsApp offer read
+    // as a word from the box, not a message.
     --chat-tint: color-mix(in srgb, #{$brown-100}, #{$brown-200});
 
     position: fixed;
@@ -170,12 +163,10 @@
       inset-inline-start: auto;
       inset-inline-end: $space-6;
       inset-block-end: $space-6;
-      // 448px: wide enough that the popular questions pair up two to a row
-      // (Shivanshu asked for it wider than 384, 2026-12-12).
+      // 448px: wide enough for the popular questions to pair up.
       inline-size: min(calc(#{$space-32} * 3.5), calc(100vw - #{$space-12}));
       block-size: min(calc(#{$space-32} * 5.5), calc(100dvh - #{$space-24}));
-      // No edge: the glass border drew a light rim over the dark header
-      // (Shivanshu, 2026-12-12). The shadow lifts it off the page.
+      // No border: the glass one drew a light rim over the dark header.
       box-shadow: var(--shadow-xl);
     }
   }
@@ -229,7 +220,6 @@
     @include focus-ring(#{$brown-50});
   }
 
-  // The glass the conversation sits on.
   .body {
     @include glass(0);
 
@@ -285,7 +275,6 @@
     }
   }
 
-  // Who answers, and that nothing is asked of you to ask.
   .intro {
     display: grid;
     gap: $space-3;
@@ -365,7 +354,7 @@
     }
   }
 
-  // Between days, and the box's own lines: centred, small, never a bubble.
+  // Day breaks and the box's own lines: never a bubble.
   .day,
   .line {
     align-self: center;
@@ -421,7 +410,7 @@
     }
   }
 
-  // A page of the site named in a reply. A link, so the box stays open on the way.
+  // A page named in a reply: a link, so the box stays open on the way.
   .card {
     display: flex;
     align-items: center;
@@ -488,7 +477,6 @@
     text-decoration: underline;
   }
 
-  // Once, under the first reply: the chat lives on this page unless moved.
   .keep {
     display: flex;
     align-items: center;
@@ -565,7 +553,6 @@
     }
   }
 
-  // The field and send button in one box; the box's edge shows the focus.
   .box {
     display: flex;
     align-items: flex-end;
@@ -576,14 +563,13 @@
     border-color: var(--color-border-input);
     background-color: #{$brown-50};
 
-    // No ring on the field (Shivanshu, 2026-12-12): focus shows as the edge
-    // turning to ink.
+    // No ring on the field, the owner's call: focus turns the box's edge to ink.
     &:focus-within {
       border-color: #{$brown-900};
     }
   }
 
-  // 40px with one line in it (Shivanshu, 2026-12-12), growing to four.
+  // 40px with one line in it, growing to four.
   .field {
     flex: 1;
     min-block-size: $space-10;
@@ -640,7 +626,6 @@
     font-size: var(--chat-small);
   }
 
-  // After hours, under the question: where the answer should reach them.
   .capture {
     display: grid;
     gap: $space-3;

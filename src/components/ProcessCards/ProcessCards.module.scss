@@ -1,17 +1,13 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// Visit, install, maintain: three cards over their drawings, above the
-// hardware on the homepage (Shivanshu, 2026-12-20; on the solution
-// pages from 2026-11-16 until then).
+// Visit, install, maintain: three cards over their drawings, on the homepage.
 
-// How much larger a process card's title stands while its line is hidden:
-// 20px drawn 32.
+// How much larger a title stands while its line is hidden: 20px drawn 32.
 $title-rest: 1.6;
 
-// Each moving part of a process drawing (see "The drawings' motion"): the
-// loop, paused until a pointer arrives, and the run of $runs, added only while
-// its card is on screen. $step staggers the parts of a kind by their order.
+// A moving part of a drawing (see "The drawings' motion"): the loop, and the
+// run of $runs while its card is on screen. $step staggers parts by order.
 @mixin part($name, $period, $runs, $step: 0s) {
   animation-name:
     #{$name}-loop,
@@ -40,15 +36,12 @@ $title-rest: 1.6;
 }
 
 @layer components {
-  // Padded and led in as every section of the homepage is (Care's and the
-  // hardware's values). Three framed cards, one column on a phone and a row
-  // from md. In each, its drawing large and centred at the top, the title and
-  // its line left aligned at the foot. A row stretches its cards to one
-  // height, so the feet line up.
+  // Padded and led in as every homepage section (Care's and the hardware's
+  // values).
 
   .section {
-    // Ink at a quarter pixel in the design; one pixel at half strength reads
-    // the same and does not vanish on a 1x screen.
+    // A quarter pixel in the design; one pixel at half strength reads the same
+    // and does not vanish on a 1x screen.
     --cards-rule: color-mix(in srgb, var(--brown-950) 50%, transparent);
 
     padding-block: $space-24;
@@ -74,9 +67,8 @@ $title-rest: 1.6;
     text-wrap: pretty;
   }
 
-  // The reset strips markers only from ol[role="list"], and the role is
-  // redundant on an <ol> (jsx-a11y/no-redundant-roles): stripped here, as the
-  // footer and the nav do.
+  // The reset strips markers only from ol[role="list"], a role lint calls
+  // redundant (jsx-a11y/no-redundant-roles), so they are stripped here.
   .steps {
     display: grid;
     gap: $space-4;
@@ -93,7 +85,6 @@ $title-rest: 1.6;
     flex-direction: column;
     justify-content: space-between;
     gap: $space-8;
-    // 16px at every width (Shivanshu, 2026-11-16), as a solution's features.
     padding: $space-4;
     border-style: solid;
     border-width: 1px;
@@ -101,9 +92,8 @@ $title-rest: 1.6;
     background-color: var(--color-bg-canvas);
     @include focus-ring;
 
-    // In a row, the cards share two rows, the drawings' and the words', so
-    // every title starts level however long the line under it; the longest
-    // reaches the foot. The gap above is the rows' gap here.
+    // Two shared rows, the drawings' and the words', so every title starts
+    // level. The gap above is the rows' gap here.
     @include bp-md {
       display: grid;
       grid-row: span 2;
@@ -112,13 +102,9 @@ $title-rest: 1.6;
   }
 
   // The drawings are 480 by 440; 20rem is about three quarters of a card at
-  // 1440, and a phone's card is narrower than that. Auto margins centre it in
-  // the flex column and the grid alike. Drawn inline (drawings.json), so its
-  // parts can move (below).
-  //
-  // Not styled or drawn until it is near the screen: the three come to some
-  // 300 elements the homepage's first paint would otherwise pay for. The box
-  // keeps the drawing's shape meanwhile, so nothing moves when it comes.
+  // 1440. Inline SVG (drawings.json), so parts can move. content-visibility
+  // spares the first paint some 300 elements; the aspect ratio keeps the box,
+  // so nothing moves when it is drawn.
   .drawing {
     inline-size: min(100%, 20rem);
     aspect-ratio: 480 / 440;
@@ -145,22 +131,13 @@ $title-rest: 1.6;
   }
 
   // --- Under a pointer ---------------------------------------------------------
-  //
-  // A process card at rest shows its drawing and, at its foot, its title,
-  // $title-rest times its size. Under a pointer the title glides up and comes
-  // down to its own size, and the step's line fades in below it, a letter at a
-  // time (Shivanshu, 2026-12-19, in place of a box that grew over the card).
-  //
-  // The layout is the card with its line shown, and never changes: the title
-  // is moved to the foot by transforms, so nothing shifts. .stepRise is as
-  // tall as the title and its line together, so down by all of itself, with
-  // the title up by all of its own, puts the title's foot on the card's,
-  // however many lines either runs to. The title's own place is kept by a
-  // copy of it, drawn by ::before and seen by no one.
-  //
-  // Only where a pointer hovers, or a keyboard is on the card, and never under
-  // reduced motion: there, and on a touch screen, the title and its line
-  // simply stand.
+  // At rest the title stands at the foot, $title-rest times its size; under a
+  // pointer or focus it glides home and its line fades in a letter at a time.
+  // The layout is the card with its line shown and never changes: transforms
+  // move the title, so nothing shifts. .stepRise is as tall as title and line,
+  // so down by all of itself, with the title up by all of its own, puts the
+  // title's foot on the card's at any line count. ::before keeps the title's
+  // place, unseen. On a touch screen and under reduced motion both just stand.
 
   .stepWords {
     position: relative;
@@ -189,8 +166,8 @@ $title-rest: 1.6;
       }
     }
 
-    // Both by one clock, so together they are one straight glide. Back a
-    // moment after the pointer leaves, once the line has gone from under it.
+    // One clock, so one straight glide. Back a moment after the pointer
+    // leaves, once the line has gone from under it.
     .stepRise,
     .stepRise > span {
       transition-property: translate, scale;
@@ -245,28 +222,12 @@ $title-rest: 1.6;
   }
 
   // --- The drawings' motion ---------------------------------------------------
-  //
-  // More of each drawing moves, and moves as its step does (Shivanshu,
-  // 2026-12-19). The visit: the measuring plane scans up through the house,
-  // its markers ping, the dimension lines and the plane's outline run, the
-  // plan floats above the roof and its points blink, and a line runs down
-  // from it. The installation: current runs out of the panel along the
-  // wires, the devices it reaches ping and blink, and the upper floors lower
-  // towards the walls they sit on along their guides. The upkeep: a light
-  // runs round the ring, the devices ping, and the check mark floats and is
-  // drawn again over the house.
-  //
-  // Each card plays its run once it is on screen, under five seconds with
-  // every delay and ease (ProcessMotion sets data-motion; e2e/process-cards.spec.ts
-  // holds the five seconds), and rests; again each time it comes back on
-  // screen. A pointer on the card loops them, and leaving holds every part
-  // where it is: the visitor starts that and stops it (WCAG 2.2.2). Never
-  // under reduced motion, and without JavaScript nothing moves.
-  //
-  // Each part runs two animations of one set of keyframes: the loop, paused
-  // until a pointer arrives, and the run over it, added only while the card
-  // is in, so each return starts it afresh. Every keyframe set starts and
-  // ends at the drawing as drawn, so neither ever jumps.
+  // Each card plays its run once on screen (ProcessMotion sets data-motion),
+  // all of it inside five seconds with every delay and ease, which
+  // e2e/process-cards.spec.ts holds, so no pause button (WCAG 2.2.2). A pointer
+  // loops the parts and leaving holds them. Not under reduced motion, nor
+  // without JavaScript. Every keyframe set starts and ends at the drawing as
+  // drawn, so nothing jumps.
 
   @media (prefers-reduced-motion: no-preference) {
     .drawing [data-part] {

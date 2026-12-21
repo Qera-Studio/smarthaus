@@ -2,28 +2,23 @@
 
 @layer components {
   .roll {
-    // L2 component tokens — override per usage site.
+    // L2 component tokens, overridden per usage site.
     --roll-duration: #{$duration-normal};
     --roll-ease: #{$ease-out};
-    // Extra line height reserved for descenders. Applied as line-height rather
-    // than padding: the clip window must equal the travel distance exactly, so
-    // any padding would leave a gap for a departing "g" to show through. A
-    // taller line box grows both together and keeps them equal.
+    // Room for descenders as line-height, not padding: the line box is the clip
+    // window and the travel distance at once, and padding would part the two,
+    // leaving a gap for a departing "g" to show through.
     --roll-line-height: 1.5;
 
     position: relative;
     display: inline-block;
-    // The line box is the clip window and the travel distance at once, so a
-    // departing copy ends up exactly fully hidden. --roll-line-height gives
-    // glyphs room to draw inside it instead of padding around it.
     line-height: var(--roll-line-height);
     vertical-align: bottom;
   }
 
-  // The real, announced text. It sets the element's width and stays in the
-  // accessibility tree — `visibility: hidden` would remove it and leave the
-  // link with no accessible name, since the animated copy is aria-hidden.
-  // Transparent ink keeps it present but unseen.
+  // The real, announced text, which sets the width. Transparent, not
+  // `visibility: hidden`, which would leave the link with no accessible name,
+  // since the animated copy is aria-hidden.
   .label {
     color: transparent;
   }
@@ -33,11 +28,9 @@
     inset-block-start: 0;
     inset-inline-start: 0;
     display: flex;
-    // .label is transparent to stay in the a11y tree, so the visible copy must
-    // take the colour from the link itself.
+    // From the link itself, since .label is transparent.
     color: currentColor;
-    // The clip window for every character at once: one row. Each character
-    // used to clip itself, which took a wrapper span per character.
+    // The clip window for every character at once: one row.
     overflow: hidden;
     block-size: 1lh;
   }
@@ -76,16 +69,15 @@
     }
   }
 
-  // Hover and focus both trigger it, so keyboard users get the same feedback.
-  // :focus-visible on an ancestor link is matched via :focus-within.
+  // Focus too, so keyboard users get the same feedback. :focus-visible on an
+  // ancestor link is matched via :focus-within.
   .roll:hover .char,
   .roll:focus-within .char {
     transform: translateY(-1lh);
   }
 
-  // _reset.scss zeroes transition-duration globally under reduced motion, so
-  // the characters would jump rather than roll. Hold them at the top row
-  // instead: the text simply stays put.
+  // _reset.scss zeroes transitions under reduced motion, so the characters
+  // would jump rather than roll: they stay put instead.
   @media (prefers-reduced-motion: reduce) {
     .roll:hover .char,
     .roll:focus-within .char {
@@ -93,10 +85,8 @@
     }
   }
 
-  // Forced colours drops text-shadow, and with it the incoming copy: a roll
-  // there would slide the word out of its window and show nothing. The text
-  // stays put, and the link's own forced-colours focus and hover styling is
-  // the feedback.
+  // Forced colours drop text-shadow, and with it the incoming copy: a roll would
+  // slide the word out and show nothing. The link's own styling is the feedback.
   @media (forced-colors: active) {
     .roll:hover .char,
     .roll:focus-within .char {

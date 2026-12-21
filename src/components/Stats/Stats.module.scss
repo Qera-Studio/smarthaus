@@ -9,8 +9,7 @@
 }
 
 @layer components {
-  // The line, then the figures as a block of their own, 128px under it from lg
-  // and 80px below it (Shivanshu, 2026-12-14). Positioned for its hidden title.
+  // Positioned for its hidden title.
   .stats {
     position: relative;
     display: grid;
@@ -22,9 +21,8 @@
     }
   }
 
-  // 32px at every width, 8px up on the 24px it had beside its title, on lines
-  // 8px up with it, and as wide as the column is at 1440: about 100 characters
-  // (Shivanshu, 2026-12-21). Past that it stops, or its last word drops alone.
+  // As wide as the column at 1440, about 100 characters, and no wider, or its
+  // last word drops alone.
   .statement {
     max-inline-size: $content-max - 2 * $page-gutter;
     font-size: $font-size-2xl;
@@ -34,19 +32,16 @@
     color: var(--color-text-primary);
   }
 
-  // The fill (Shivanshu, 2026-12-12): each character faint until the line's
-  // progress reaches it, then full over its own step, in reading order.
-  // Faint is 30%, 1.97:1 on the canvas, under the large text minimum (3:1),
-  // at Shivanshu's word after the shortfall was put to him (2026-12-14: "30%
-  // no matter what"). Accepted as a risk: only until the fill reaches a
-  // character, and the line is whole wherever the fill cannot run.
-  // --stats-fill runs 0 to 1 as the line rises from the foot of the screen
-  // to its middle; sibling-index() and sibling-count() place each character
-  // on that run. Wherever the fill cannot run (no scroll timelines or sibling
-  // counts, reduced motion, forced colours) the line is simply whole.
-  // Registered at the top of the file: @property is not allowed in a layer.
-  // The inset is zeroed, or it takes html's scroll-padding (globals.scss) and
-  // the fill runs late by the nav's height, and on a phone the consent's.
+  // Each character faint until the line's progress reaches it, then full, in
+  // reading order. Faint is 30%, 1.97:1 on the canvas, under large text's 3:1:
+  // the owner's call, an accepted risk, and only until the fill arrives.
+  // --stats-fill runs 0 to 1 as the line rises from the screen's foot to its
+  // middle; sibling-index() and sibling-count() place each character on it.
+  // Without scroll timelines or sibling counts, under reduced motion or forced
+  // colours, the line is simply whole. @property is at the top of the file: it
+  // is not allowed in a layer. The inset is zeroed, or it takes html's
+  // scroll-padding (globals.scss) and the fill runs late by the nav's height,
+  // and on a phone the consent's.
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     @supports (animation-timeline: view()) and (width: calc(sibling-index() * 1px)) {
       .statement {
@@ -77,9 +72,6 @@
     }
   }
 
-  // Large type with nothing round it (Shivanshu, 2026-12-12): two by two on
-  // a phone; from lg one row, the first figure on the start edge and the last
-  // on the end edge, the space between them shared.
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -99,8 +91,7 @@
     gap: $space-3;
   }
 
-  // The figure is the section's type: the display size, regular against the
-  // headings' medium, so its size alone carries it.
+  // Regular, against the headings' medium: its size alone carries it.
   .value {
     font-size: var(--type-display);
     font-weight: $font-weight-regular;
@@ -110,11 +101,10 @@
     color: var(--color-text-primary);
   }
 
-  // The rolling figure (RollingFigures), drawn over the real one, which stays
-  // in the page: a screen reader, a crawler, a search in the page and a print
-  // all only ever get the true number. Empty alt text, for browsers that take
-  // it, keeps the passing digits out of the accessibility tree. Not where a
-  // colour cannot be made transparent, which would draw the two on each other.
+  // The rolling figure (RollingFigures), drawn over the real one, so a screen
+  // reader, a crawler, a find in page and a print only get the true number.
+  // Empty alt text keeps the passing digits out of the accessibility tree. Not
+  // where a colour cannot be made transparent, which would draw the two at once.
   @media screen and (forced-colors: none) {
     .value[data-roll] {
       position: relative;
@@ -129,9 +119,8 @@
         color: var(--color-text-primary);
       }
 
-      // Motion blur (Shivanshu, 2026-11-04): hazy and soft while the digits run
-      // fast, in focus as they settle. As long as ROLL_MS, on the same fast
-      // start, so the blur falls with their speed.
+      // Motion blur, as long as ROLL_MS on the same fast start, so the blur
+      // falls with the digits' speed.
       &[data-rolling]::after {
         animation-name: stats-roll-blur;
         animation-duration: 1600ms;

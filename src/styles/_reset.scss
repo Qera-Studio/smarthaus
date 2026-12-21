@@ -1,7 +1,4 @@
-// ============================================================================
-// Modern CSS Reset — Smarthaus
-// Based on Andy Bell's modern reset + logical property additions
-// ============================================================================
+// Modern CSS reset, after Andy Bell's, with logical properties.
 
 // Layered so component styles can override it. Unlayered, `* { padding: 0 }`
 // and `a { color: inherit }` would beat every @layer components rule.
@@ -17,9 +14,8 @@
     padding: 0;
   }
 
-  // 100%, not none. Both stop a phone inflating text when it turns sideways;
-  // `none` can also stop a visitor enlarging text with their own browser
-  // setting, which is a WCAG 1.4.4 Resize Text risk.
+  // 100%, not none: both stop a phone inflating text sideways, but `none` can
+  // also block a visitor's own text enlarging, a WCAG 1.4.4 risk.
   html {
     -moz-text-size-adjust: 100%;
     -webkit-text-size-adjust: 100%;

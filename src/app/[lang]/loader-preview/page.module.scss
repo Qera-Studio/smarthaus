@@ -1,8 +1,6 @@
 @use "../../../styles/variables" as *;
 
-// Development-only harness, so this is deliberately plain — no brand polish, no
-// responsive refinement beyond wrapping. It exists to make the animation
-// legible while tuning it, and it 404s in production.
+// A development-only harness, deliberately plain; it 404s in production.
 @layer blocks {
   .page {
     display: flex;
@@ -38,8 +36,7 @@
     gap: $space-3;
   }
 
-  // A bordered box so the mark's bounds are visible — the point is partly to
-  // check that the strands stay inside the viewBox as they animate.
+  // Bordered, to check the strands stay inside the viewBox as they animate.
   .stage {
     display: grid;
     place-items: center;
@@ -50,8 +47,7 @@
     background-color: var(--color-bg-surface);
   }
 
-  // The loader takes its colour from `currentColor`, so this verifies it
-  // inverts cleanly rather than being hardcoded to the ink token.
+  // Checks the loader takes `currentColor`, not a hardcoded ink.
   .inverse {
     background-color: var(--color-bg-inverse);
     color: var(--color-text-inverse);

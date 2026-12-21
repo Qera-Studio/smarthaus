@@ -1,19 +1,15 @@
-// The cascade layer order statement is emitted by _variables.scss, which every
-// module (this one included) `@use`s first — see the note there for why it
-// cannot live in this file alone.
+// The cascade layer order is emitted by _variables.scss, which every module,
+// this one included, `@use`s first: the note there says why it cannot live here.
 @use "variables" as *;
 @use "mixins" as *;
 @use "tokens";
 @use "reset";
 
-// ============================================================================
-// Global base styles — Smarthaus
-// ============================================================================
+// --- Global base styles -------------------------------------------------------
 
 // The faces' fallbacks (src/lib/fonts.ts): local Arial sized to each face, so
-// the swap moves nothing. The metrics are next/font/google's for these
-// families, kept as they were when the faces were self-hosted (row 199).
-// Unlayered, as next/font's own were.
+// the swap moves nothing. next/font/google's metrics for these families (row
+// 199), unlayered as next/font's own were.
 @font-face {
   font-family: "Manrope Fallback";
   src: local(Arial);
@@ -38,21 +34,15 @@
   html {
     background-color: var(--color-bg-canvas);
 
-    // Focus never lands under a fixed bar (WCAG 2.4.11 Focus Not Obscured,
-    // Accessibility System §5). When Tab or a fragment link scrolls something
-    // into view, the browser keeps it this far from each edge. Below lg the nav
-    // is a bar floating at the bottom, so the bottom is reserved; from lg up it
-    // is at the top. The consent banner publishes its height while it shows
-    // (--consent-block-size, ConsentShell) and is reserved on both, and so is
-    // the corner back-to-top and the chat launcher float in.
-    //
-    // Trap: a view timeline's inset defaults to this padding, and the padding
-    // moves: the banner's height arrives after hydration, and the chat
-    // standing aside below gives room back. Every view() and view-timeline
-    // states a zero inset, the screen's own edges, so its range never moves
-    // with either.
-    // A picture's slide began 236px early before the banner's height arrived
-    // (CI, 2026-12-13).
+    // Focus never lands under a fixed bar (WCAG 2.4.11, Accessibility System §5):
+    // Tab or a fragment link scrolls its target this far from each edge. The nav
+    // floats at the bottom below lg and at the top from lg; the consent banner
+    // (--consent-block-size, ConsentShell), back-to-top and the chat launcher are
+    // reserved too.
+    // Trap: a view timeline's inset defaults to this padding, which moves as the
+    // banner's height arrives after hydration and as the chat stands aside. Every
+    // view() and view-timeline states a zero inset, or its range moves with them
+    // (a picture's slide began 236px early).
     --room-start: #{$space-4};
     --room-end: calc(
       var(--nav-float-inset) * 3 + var(--nav-bar-block-size) + var(--scroll-top-block-size) +
@@ -65,17 +55,15 @@
     @media (min-height: $bp-short) {
       --consent-block-size: var(--consent-card-block-size, 0px);
 
-      // Below lg the banner spans the foot of the screen, and what floats in the
-      // corner there, back-to-top and the chat, stands above it by this much. No
-      // value while there is no banner to stand above.
+      // Below lg the banner spans the screen's foot, and back-to-top and the chat
+      // stand above it by this much; no value while there is no banner.
       @include bp-max($bp-lg) {
         --consent-lift: calc(var(--consent-card-block-size) + var(--nav-float-inset));
 
-        // Before the card has measured itself, for a visitor it is about to ask,
-        // so the corner is clear of its place from the first paint. 22rem is above
-        // every height measured. Not for a visitor who has answered, or with
-        // JavaScript off: the banner is in the HTML then but never shown, and the
-        // WhatsApp square hung in the middle of the screen (checklist 193).
+        // Before the card measures itself, for a visitor about to be asked, so the
+        // corner is clear from the first paint; 22rem is above every height measured.
+        // Not once answered or without JavaScript: the banner is in the HTML but
+        // never shown, and the WhatsApp square hung mid-screen (checklist 193).
         &[data-consent="ask"]:has([data-consent-banner]) {
           --consent-card-block-size: 22rem;
         }
@@ -92,10 +80,9 @@
       );
     }
 
-    // While the chat stands aside for the hero's pause button (ChatBox.tsx),
-    // the corner holds nothing to keep focus from, and the button itself sits
-    // in that room: focus on it scrolled the page, which glides the strip
-    // (found 2026-12-13). The room the page kept before the chat came.
+    // While the chat stands aside for the hero's pause button (ChatBox.tsx), the
+    // button sits in the reserved corner, and focus on it scrolled the page,
+    // which glides the strip. So the room without the chat.
     &:has([data-hero]):has([data-chat][data-shy]) {
       scroll-padding-block-end: calc(
         var(--nav-float-inset) + var(--nav-bar-block-size) + var(--consent-block-size) + #{$space-4}
@@ -106,71 +93,36 @@
       }
     }
 
-    // No rubber-band at the top or bottom of the page.
-    //
-    // Overscrolling past either end dragged the whole document and exposed
-    // html's own ground behind it — brown-100 above the dark footer, and the
-    // same gap under the nav at the top. It reads as the page coming unstuck
-    // from its own background, and a finger drag on a phone pulls much further
-    // than a trackpad's two-finger swipe, so it is worse there.
-    //
-    // `-block`, not the `overscroll-behavior` shorthand: the inline axis must
-    // stay `auto`. `none` on both axes would also kill horizontal
-    // overscroll-chaining, and the legal pages rely on their own
-    // `overscroll-behavior-x: contain` for the ToC rail and wide tables.
-    //
-    // `none` rather than `contain`: `contain` only stops the scroll
-    // PROPAGATING to a parent, which is already moot on the root element — it
-    // leaves the bounce itself intact. `none` is what suppresses the effect.
-    //
-    // This is set on <html> because that is the scrolling element (same reason
-    // as the scroll-behavior rule below). Browsers read overscroll-behavior
-    // from the viewport's propagating element, so `body` would be ignored here.
-    // Pull-to-refresh on Android is suppressed as a side effect; that is
-    // acceptable on a marketing site with no feed to refresh, and the page is
-    // still reloadable from browser chrome.
+    // No rubber-band at either end: it dragged the page off html's own ground,
+    // worst under a finger on a phone. `-block`, not the shorthand: the legal
+    // pages rely on their own `overscroll-behavior-x: contain` for the ToC rail
+    // and wide tables. `none`, not `contain`, which on the root leaves the bounce.
+    // On <html>, the scrolling element: browsers read this from the viewport's
+    // propagating element, so `body` is ignored. Android's pull-to-refresh goes
+    // too, acceptable with no feed to refresh.
     overscroll-behavior-block: none;
 
-    // No horizontal scroll, ever. The footer's ground is a pseudo-element
-    // sized with 100vw, which on a classic-scrollbar OS (Windows) is wider
-    // than the viewport by the scrollbar; without this that is an 8px
-    // horizontal scrollbar. `clip` rather than `hidden`: on the root the two
-    // behave the same for the viewport, and `clip` says what is meant. The
-    // block axis stays `visible` so the viewport scrolls as normal, and the
-    // sticky nav is unaffected — no new scroll container is created.
+    // No horizontal scroll, ever: the footer's 100vw ground is wider than the
+    // viewport by a classic scrollbar (Windows). `clip` says what is meant; the
+    // block axis stays visible, so no scroll container and the sticky nav holds.
     overflow-x: clip;
   }
 
-  // Smooth anchor scrolling for the legal pages' table of contents.
-  //
-  // It has to be on <html>: that is the scrolling element, and the property is
-  // read from whatever actually scrolls — setting it on the page container
-  // computes correctly but does nothing (measured: the container read
-  // `smooth` while html read `auto`, and ToC clicks still jumped).
-  //
-  // Scoped by :has() so only these pages get it; the ToC is plain anchor links
-  // that must work without JS, so the smoothing is CSS-only. The
-  // prefers-reduced-motion block in _reset.scss sets
-  // `scroll-behavior: auto !important`, which overrides this.
-  //
-  // `:target` is what keeps this to ANCHOR clicks. Smooth scrolling on <html>
-  // also applies to the scroll reset a route change performs, so arriving from
-  // another page ANIMATED down-to-up instead of starting at the top — and, on a
-  // long page, settled short of it (measured: landing at scrollY 75 rather than
-  // 0, which left the nav stuck in its scrolled capsule on a page the reader
-  // had not scrolled). Requiring an active :target means the smoothing is armed
-  // only once a #hash is in play, which is exactly when the ToC wants it.
-  //
-  // The first ToC click on a page still smooths: the href sets the hash, so
-  // :target matches before the scroll is performed.
+  // Smooth anchor scrolling for the legal pages' ToC, CSS only so the links work
+  // without JS; _reset.scss turns it off under reduced motion. On <html>, the
+  // scrolling element: on the page container it computed `smooth` and clicks
+  // still jumped. Only under :target: on <html> it also animates a route
+  // change's scroll reset, which on a long page settled short (scrollY 75) and
+  // left the nav in its scrolled capsule. The first ToC click still smooths:
+  // the hash is set before the scroll.
   html:has([data-legal-page]):has(:target) {
     scroll-behavior: smooth;
   }
 
-  // Arabic pages (2.1.0): in Readex Pro, whose Latin faces draw the Latin
-  // inside them too; Manrope only for what Readex Pro lacks. Body only,
-  // not every :lang(ar): an English page's toggle says العربية in the
-  // system's Arabic rather than fetch 23KB of font for one word.
+  // Arabic pages in Readex Pro, which has no basic Latin, so Manrope draws the
+  // Latin inside them. Body only, not every :lang(ar): an
+  // English page's toggle says العربية in the system's Arabic rather than fetch
+  // 23KB of font for one word.
   body:lang(ar) {
     font-family: var(--font-arabic), var(--font-sans), sans-serif;
   }
@@ -181,29 +133,22 @@
     line-height: $line-height-normal;
     color: var(--color-text-primary);
 
-    // Site-wide viewport cap: content stops growing at --content-max and
-    // centres beyond it. Applied to body so every page and the nav inherit one
-    // shared edge, rather than each block re-declaring its own container.
+    // The site-wide cap, on body so every page and the nav share one edge.
     max-inline-size: var(--content-max);
     margin-inline: auto;
 
-    // A single declaration instead of a breakpoint, because the two spacings
-    // must not stack. Below the cap the auto margin is 0 and this is the full
-    // gutter; above it the margin grows and this shrinks to 0 at the width
-    // where the margin alone equals a gutter. The gap therefore only ever
-    // increases with viewport width — a media query on the cap leaves a band
-    // just above it hugging the edge, and one on cap + 2 gutters makes the gap
-    // bulge then shrink again.
+    // One declaration, not a breakpoint, so gutter and auto margin never stack:
+    // below the cap this is the full gutter, above it shrinks to 0 as the margin
+    // grows, so the gap only ever increases. A media query on the cap left a band
+    // hugging the edge; one on cap + 2 gutters made the gap bulge.
     padding-inline: max(
       0px,
       min(var(--page-gutter), (var(--content-max) + 2 * var(--page-gutter) - 100vw) / 2)
     );
   }
 
-  // Below lg the nav is a fixed bar floating above the bottom edge, which is
-  // out of flow and would otherwise cover the end of every page. Reserve its
-  // height, the gap it floats by, and the home indicator, so the last element
-  // stays reachable.
+  // Below lg the fixed nav floats over the foot of every page: reserve its
+  // height, its gap and the home indicator, so the last element stays reachable.
   main {
     @include bp-max($bp-lg) {
       padding-block-end: calc(
@@ -228,12 +173,10 @@
     outline: none;
   }
 
-  // The dot is the cursor everywhere, controls included, on the client's
-  // call: no hand over links and buttons, no arrow or I-beam over form
-  // fields, and never hidden. Every control inherits it from html (or the
-  // light dot from a [data-ground="dark"] ancestor). No component stylesheet
-  // sets a cursor of its own; src/styles/__tests__/cursor.test.ts fails if
-  // one does, since a components-layer rule would beat this one.
+  // The dot is the cursor everywhere, the client's call: no hand, arrow or
+  // I-beam, never hidden. Controls inherit it from html or a [data-ground="dark"]
+  // ancestor; src/styles/__tests__/cursor.test.ts fails if a component sets its
+  // own, since a components-layer rule would beat this one.
   a,
   button,
   [role="button"],
@@ -245,20 +188,14 @@
     cursor: inherit;
   }
 
-  // The dot inverts on dark grounds. brown-900 at 75% is 1.06:1 on brown-950 —
-  // the cursor disappears entirely on the footer and on anything darker than
-  // roughly brown-500, which is where a light dot starts winning.
-  //
-  // An attribute on the section rather than a per-component rule: any block
-  // that paints a dark ground opts in with `data-ground="dark"` and its
-  // descendants inherit, so this cannot drift from the surfaces it describes.
-  // The value is re-inlined rather than shared, because var() and SCSS
-  // interpolation are both unresolved inside a data URI.
+  // The dot inverts on dark grounds: brown-900 at 75% is 1.06:1 on brown-950,
+  // gone on anything darker than about brown-500. A block opts in with
+  // `data-ground="dark"`, so this cannot drift from the surfaces. The value is
+  // inlined: var() and SCSS interpolation are unresolved inside a data URI.
   [data-ground="dark"] {
-    // The focus ring on a dark ground. brown-600, the light-ground ring, is
-    // 3.0:1 on brown-950 and fails on brown-900 (2.85) and brown-800 (2.32);
-    // brown-300 is 6.5:1 or better on all three (WCAG 1.4.11, 2.4.7). Every
-    // ring drawn in the default colour, the global one first, inherits this.
+    // The focus ring on a dark ground: brown-600 is 3.0:1 on brown-950 and fails
+    // on brown-900 (2.85) and brown-800 (2.32); brown-300 is 6.5:1 or better on
+    // all three (WCAG 1.4.11, 2.4.7). Every ring in the default colour inherits it.
     --color-border-focus: #{$brown-300};
     cursor:
       url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="%23F8F5F0" fill-opacity="0.75"/></svg>')
@@ -266,19 +203,13 @@
       auto;
   }
 
-  // The dark dot, html's, which every light ground inherits, and a box on a
-  // dark ground that turns light under a pointer takes it back while it is
-  // light (`data-hover-ground="light"`, the solution pages' features).
+  // The dark dot: html's, which light grounds inherit, and taken back by a dark
+  // box that turns light under a pointer (`data-hover-ground="light"`).
   html,
   [data-hover-ground="light"]:hover {
-    // Brown-900 dot at 75% opacity, 8px radius (16px across), drawn in a 40px
-    // canvas so the circle is not clipped at the image edge, with the hotspot
-    // at its centre. `auto` is the fallback if the SVG cursor is unsupported.
-    //
-    // Opacity is a fill-opacity attribute rather than a CSS opacity: the data
-    // URI is rasterised by the image loader in isolation, so CSS on the element
-    // never reaches it. Same reason the colour is inlined — var() and SCSS
-    // interpolation are not resolved inside the URI either.
+    // Brown-900 at 75%, 8px radius in a 40px canvas so it is not clipped, the
+    // hotspot at its centre; `auto` without SVG cursors. fill-opacity, not CSS
+    // opacity: the URI is rasterised in isolation, so CSS never reaches it.
     cursor:
       url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="%2314110E" fill-opacity="0.75"/></svg>')
         20 20,
@@ -286,9 +217,7 @@
   }
 
   a {
-    // Longhands, not the `transition` shorthand: var() substitution happens
-    // before the shorthand is parsed, so one missing token would silently
-    // invalidate the whole declaration.
+    // Longhands: one missing token would silently void a `transition` shorthand.
     transition-property: color;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
@@ -312,13 +241,11 @@ $reveal-word-wait: 400ms;
   }
 }
 
-// The homepage's scroll reveal (ScrollReveal.tsx). Each runs once and lets go:
-// an animation rather than a transition, held at its end only until the script
-// hears it end, so a card's own hover keeps its timing and no stagger is left
-// on it. Unheld, one in five blinked out for its last frame in WebKit
-// (2026-12-21). Screen only,
-// so a print of the page never comes out with blanks. No motion, and nothing
-// hidden, under reduced motion.
+// The homepage's scroll reveal (ScrollReveal.tsx). An animation, not a
+// transition, held at its end only until the script hears it end, so a card's
+// own hover keeps its timing; unheld, one in five blinked out for its last
+// frame in WebKit. Screen only, so a print never has blanks; nothing hidden
+// under reduced motion.
 @layer utilities {
   @media screen and (prefers-reduced-motion: no-preference) {
     [data-reveal="waiting"] {
@@ -332,8 +259,8 @@ $reveal-word-wait: 400ms;
       animation-fill-mode: both;
     }
 
-    // By its place among its siblings, in the sheet: an inline style would trip
-    // the strict CSP twin. The sixth and on share a delay, so none waits long.
+    // By its place among its siblings. The sixth and on share a delay, so none
+    // waits long.
     @for $i from 2 through 6 {
       [data-reveal="in"]:not([data-reveal-words]):nth-child(#{$i}) {
         animation-delay: #{($i - 1) * 90ms};
@@ -345,9 +272,8 @@ $reveal-word-wait: 400ms;
       animation-delay: #{$reveal-word-wait + 300ms};
     }
 
-    // Word by word: these are inline, so they fade and sharpen but do not rise.
-    // Held back and slow (Shivanshu, 2026-11-04): started on arrival, it was
-    // over by the time the visitor stopped scrolling.
+    // Inline, so they fade and sharpen but do not rise. Held back and slow:
+    // started on arrival, it was over before the visitor stopped scrolling.
     [data-reveal="in"][data-reveal-words] > span {
       --reveal-blur: 6px;
 
@@ -386,10 +312,9 @@ $reveal-word-wait: 400ms;
 }
 
 @layer utilities {
-  // Pinned to its containing block's corner. Left at its static position, a
-  // hidden span inside a sideways scroller whose containing block is outside
-  // it (the contact bar's "opens in a new tab", 2026-12-04) escapes the
-  // scroller's clip where it would have stood, off screen, and widens the page.
+  // Pinned to its containing block's corner: at its static position, a hidden
+  // span in a sideways scroller whose containing block is outside it (the
+  // contact bar's "opens in a new tab") escapes the clip and widens the page.
   .visually-hidden {
     @include visually-hidden;
 
@@ -418,13 +343,10 @@ $reveal-word-wait: 400ms;
 }
 
 // --- The solution opening ---------------------------------------------------
-//
-// lib/solution-opening.ts: a solution's picture, in the nav's menu, the hero
-// strip or the hardware rows, grows into its page's, half the screen, in one
-// native view transition (Shivanshu, 2026-11-15 and 2026-12-21), over the page it was opened from, which gives way only near
-// the end; the title and its line rise in once the picture has landed. Here
-// and not in a module, which refuses a selector without a class of its own.
-// Never under reduced motion: the menu does not start one.
+// lib/solution-opening.ts: a solution's picture grows into its page's in one
+// view transition, over the page it was opened from; the title rises in once it
+// has landed. Here, not in a module, which refuses a selector without a class
+// of its own. Never under reduced motion: the menu does not start one.
 @layer base {
   :root {
     --solution-open: calc(var(--duration-slower) * 1.5);
@@ -436,10 +358,8 @@ $reveal-word-wait: 400ms;
     animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
   }
 
-  // Both pictures fill the moving box as they fill their own frames, cropped
-  // rather than stretched while its shape changes. A snapshot shows what
-  // overflows it unless told to clip: without it both crops showed at once,
-  // one wider and one taller than the box.
+  // Cropped, not stretched, as the box changes shape. A snapshot shows its
+  // overflow unless clipped: without it both crops showed at once.
   ::view-transition-old(solution-picture),
   ::view-transition-new(solution-picture) {
     block-size: 100%;
@@ -448,13 +368,11 @@ $reveal-word-wait: 400ms;
     animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
   }
 
-  // From lg the bar stays drawn above the picture as it grows, as it is on
-  // the page it opens: its own layer, held still. Named on the old screen
-  // too, so the bar as it was, open panel and all, leaves at once: held under
-  // the picture, the panel was an empty frame where the picture had been, and
-  // a scrolled capsule showed beside the new bar. Named here and not in
-  // Nav.module.scss, which renamed it as it does a class, so until
-  // 2026-11-15 none of the rules below reached the bar.
+  // From lg the bar is its own layer above the growing picture, held still.
+  // Named on the old screen too, so the old bar, open panel and all, leaves at
+  // once: under the picture the panel was an empty frame and a scrolled capsule
+  // showed beside the new bar. Named here, not in Nav.module.scss, which renames
+  // it as it does a class, so no rule below reached the bar.
   @include bp-lg {
     :root[data-solution-leaving] [data-site-nav],
     :root[data-solution-opening] [data-site-nav] {
@@ -481,11 +399,10 @@ $reveal-word-wait: 400ms;
     z-index: var(--z-sticky);
   }
 
-  // From a picture on the page there is no panel to hide, and the page has
-  // most often been scrolled: the new bar, with no glass, lay on its text. So
-  // at every width the bar stays as it was, above the picture, and changes
-  // for the new one in one step as the page gives way (66%, below). So does
-  // the chat box, or the picture covered it for as long as it grew.
+  // From a picture on the page there is no panel, and on a scrolled page the
+  // new bar, with no glass, lay on its text. So at every width the bar stays as
+  // it was, above the picture, and swaps in one step as the page gives way (66%,
+  // below). So does the chat box, or the picture covered it as it grew.
   :root[data-solution-leaving="card"] [data-site-nav],
   :root[data-solution-opening="card"] [data-site-nav] {
     view-transition-name: solution-nav;
@@ -524,12 +441,10 @@ $reveal-word-wait: 400ms;
     }
   }
 
-  // The page it was opened from stays whole under the growing picture
-  // (Shivanshu, 2026-11-15), rather than emptying from the first frame, and
-  // gives way to the page it opens once the picture has come nine tenths of
-  // its way: at 66% of the time, on the curve above, over the next tenth.
-  // The two opacities always sum to one, since the browser adds the pair's
-  // light. Keyed on the opening's attribute, so no other root transition
+  // The old page stays whole under the growing picture and gives way once the
+  // picture is nine tenths of its way: at 66% of the time, on the curve above,
+  // over the next tenth. The opacities sum to one, since the browser adds the
+  // pair's light. Keyed on the opening's attribute, so no other root transition
   // changes.
   :root[data-solution-opening]::view-transition-old(root),
   :root[data-solution-opening]::view-transition-new(root) {
@@ -586,18 +501,15 @@ $reveal-word-wait: 400ms;
   }
 }
 
-// The 404 pages (app/[lang]/not-found.tsx, and app/global-not-found.tsx for an
-// address no page answers). Here rather than in a module of their own: Next
-// preloads the not-found page's stylesheet on every page, and every visitor's
-// browser warned that it went unused (2026-12-04).
+// The 404 pages (app/[lang]/not-found.tsx, app/global-not-found.tsx). Here, not
+// in a module: Next preloads the not-found stylesheet on every page, and every
+// browser warned that it went unused.
 @layer blocks {
   [data-not-found="page"] {
     display: grid;
     place-items: center;
     align-content: center;
-    // Fills the viewport minus the space the layout already reserves for the
-    // bottom nav below lg, so the block is optically centred rather than
-    // centred in a box that extends behind the nav.
+    // Less the bottom nav below lg, so it centres in what shows, not behind the nav.
     min-block-size: calc(100svh - var(--nav-bar-block-size));
     padding-inline: var(--content-gutter);
     padding-block: $space-16;
@@ -610,10 +522,8 @@ $reveal-word-wait: 400ms;
 
   [data-not-found="stage"] {
     inline-size: 100%;
-    // The stage box is deliberately taller than the glyphs: the particles need
-    // room to swing outside the letterforms without being clipped at the canvas
-    // edge. That headroom reads as dead space below the numerals, so pull the
-    // copy back up into it rather than shrinking the box and cropping the warp.
+    // The stage is deliberately taller than the glyphs, so the particles swing
+    // unclipped: pull the copy up into that headroom rather than crop the warp.
     margin-block-end: clamp(-#{$space-16}, -6vw, -#{$space-8});
   }
 
@@ -667,16 +577,11 @@ $reveal-word-wait: 400ms;
 }
 
 // --- The page fade ------------------------------------------------------------
-//
-// Going from page to page, the new page's content fades in gradually under a
-// nav, a contact bar and a footer that stand still (Shivanshu, 2026-12-19).
-// @starting-style holds only for an element's first frame in the document, so
-// this plays once, on content the router has just put in, and nothing has to
-// take it away again: opacity is its own from the end of it, so the glass and
-// the sticky sheets inside are untouched. The mark on <html> is the router's
-// (instrumentation-client.ts), so a first load never fades. Not under the
-// solution opening, which has its own way in, and never under reduced motion.
-// A browser without @starting-style shows the page at once.
+// The new page's content fades in under a nav, bar and footer that stand still.
+// @starting-style holds for an element's first frame only, so this plays once
+// and leaves nothing behind to trip the glass and sticky sheets inside. The
+// mark on <html> is the router's (instrumentation-client.ts), so a first load
+// never fades. Not under the solution opening, which has its own way in.
 @layer base {
   @media (prefers-reduced-motion: no-preference) {
     :root[data-page-fade] main > * {

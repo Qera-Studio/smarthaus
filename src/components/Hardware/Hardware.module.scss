@@ -9,15 +9,13 @@ $picture: 49%;
 $open-row: 13rem;
 $open-row-narrow: 17rem;
 
-// How long each row stays open while they take turns, counted from the start
-// of each change (Shivanshu, 2026-12-21).
+// How long each row stays open while they take turns, from each change's start.
 $turn: 4s;
 
-// One change on one clock (Shivanshu, 2026-12-21): the rows, the names, the
-// picture and the new words start together, are 90% of the way at 0.3s and take
-// the last 10% over the other 1.2s. The old words fade as it starts. Two
-// numbers to change it by: how long in all, and the curve, whose steepest
-// frame covers 7% of the way, so a start this quick is still a movement.
+// One change on one clock: rows, names, picture and new words are 90% of the
+// way at 0.3s and take the last 10% over 1.2s; the old words fade as it
+// starts. The curve's steepest frame covers 7% of the way, so a start this
+// quick still reads as movement.
 $fade: 0.2s;
 $change: 1.5s;
 $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
@@ -29,8 +27,6 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
 
   // --- Lead-in (Care's, same values) -----------------------------------------
 
-  // Start aligned, as every section's title is but a closing band's
-  // (Shivanshu, 2026-12-12); it was centred.
   .lead {
     max-inline-size: 80ch;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
@@ -67,7 +63,7 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     border-block-start: 1px solid var(--color-border);
   }
 
-  // The name under its line, the whole row its target.
+  // The whole row is the target.
   .name {
     position: relative;
     padding-block: $space-2 $space-8;
@@ -84,10 +80,8 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     }
   }
 
-  // A shut row's name is faded ink, darker than the frame's 40%, which read
-  // at 2.7:1. An open one grows to a group's heading and full ink as its row
-  // glides open (Shivanshu, 2026-12-21), and the one shutting does the reverse
-  // on the same clock.
+  // A shut row's name at 65%, darker than the frame's 40%, which read 2.7:1.
+  // An open one grows to a group heading at full ink on the row's clock.
   .title {
     @include heading(minor);
     color: var(--color-text-primary);
@@ -103,10 +97,8 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     }
   }
 
-  // One height for every row, the longest one's, with the button at its foot:
-  // so the list never changes height as the rows take turns, and nothing
-  // under the section moves (e2e/hardware.spec.ts). Below lg it is the longest
-  // at 320px, since the picture is in the row there.
+  // Every row the longest one's height, so nothing under the section moves as
+  // rows take turns (e2e/hardware.spec.ts). Below lg, the longest at 320px.
   .copy {
     display: flex;
     flex-direction: column;
@@ -129,7 +121,6 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     text-wrap: pretty;
   }
 
-  // Clips its picture as it slides.
   .frame {
     aspect-ratio: 693 / 565;
     margin-block-end: $space-8;
@@ -151,15 +142,12 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     object-fit: cover;
   }
 
-  // One row folds as the next unfolds, on one clock and one curve, so their
-  // heights add up to the same at every moment. ::details-content as in
-  // Faq.module.scss, but hidden by visibility rather than the browser's
-  // content-visibility: WebKit drops a shutting row's content at once, which
-  // took its height with it. visibility holds it to the fold's end. flow-root
-  // keeps the picture's margin inside the fold, or it was lost while the
-  // height moved and came back at the end, 32px. A browser without it swaps
-  // at once, as one does under reduced motion (below: _reset.scss does not
-  // reach ::details-content). A row HardwareRows marks data-snap shuts at once.
+  // One row folds as the next unfolds on one clock and curve, so the heights
+  // always sum the same. Hidden by visibility, not content-visibility: WebKit
+  // drops a shutting row's content at once, height and all. flow-root keeps
+  // the picture's margin inside the fold, or 32px jumped back at the end.
+  // Reduced motion swaps at once (below: _reset.scss does not reach
+  // ::details-content), as does a row HardwareRows marks data-snap.
   .name,
   .title {
     transition-property: padding, font-size, opacity;
@@ -189,16 +177,13 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     }
   }
 
-  // From lg the open row's picture lies over the last, which stays still and
-  // goes once it is covered.
+  // From lg the open row's picture covers the last, which stays still.
   .row[open] .frame {
     z-index: 1;
   }
 
-  // The change, all of it from the same moment: the rows fold, the names grow
-  // or give way, the new picture slides over the last, up when its row is
-  // below the last, down when above, and the new words rise into place, while
-  // the old ones fade. Never under reduced motion, nor on load.
+  // The new picture slides up when its row is below the last, down when
+  // above. Never under reduced motion, nor on load.
   @media (prefers-reduced-motion: no-preference) {
     .name,
     .title,
@@ -207,8 +192,8 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
       transition-timing-function: $settle;
     }
 
-    // Held too, not a transition: after an animation held on the same words
-    // Chromium cuts one (39 of 40), and WebKit ends some a frame at full (6 of 40).
+    // Held, not a transition: after an animation held on the same words
+    // Chromium cuts one (39 of 40), and WebKit ends some a frame at full.
     .row:not([open]) .copy {
       opacity: 0;
       animation-name: hardware-fade;
@@ -221,8 +206,8 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
       animation-name: hardware-in;
       animation-duration: $change;
       animation-timing-function: $settle;
-      // Held at its end: without it WebKit draws the last frame of some
-      // changes back where the slide began (31 of 120, 2026-12-21).
+      // Without it WebKit draws some changes' last frame back where the slide
+      // began (31 of 120).
       animation-fill-mode: both;
     }
 
@@ -237,10 +222,9 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
 
   // --- The turns ------------------------------------------------------------
 
-  // The pause button, above the list at the column's end, in the gap under
-  // the lead, so its coming with the script moves nothing. The glyph is all
-  // that shows: 60%, 4.8:1 on the canvas where a control needs 3:1, full on
-  // hover or pressed. Forced colours draw its transparent edge.
+  // In the gap under the lead, so its coming with the script moves nothing.
+  // The glyph at 60% is 4.8:1 on the canvas (3:1 needed). Forced colours draw
+  // its transparent edge.
   .pause {
     position: absolute;
     inset-block-end: calc(100% + #{$space-1});
@@ -271,10 +255,9 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     }
   }
 
-  // The timer: a line over the open row's rule, filling from the start edge
-  // (the right in Arabic). Each turn opens the next row (HardwareRows). It
-  // holds while the section is off screen or paused, and under keyboard focus
-  // in the list, so a reader tabbing through is not raced.
+  // The timer, over the open row's rule; each turn opens the next row
+  // (HardwareRows). It holds off screen, paused, and under keyboard focus in
+  // the list, so a reader tabbing through is not raced.
   [data-timer] .row[open] .name::before {
     content: "";
     position: absolute;

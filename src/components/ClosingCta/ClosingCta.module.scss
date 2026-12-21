@@ -6,8 +6,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    // Generous top space: this closes the page, and the gap is what separates
-    // "more content" from "we are done, here is the next step".
+    // Generous space: the gap separates "more content" from "the next step".
     padding-block-start: clamp(#{$space-16}, 10vw, #{$space-24});
     padding-block-end: clamp(#{$space-16}, 10vw, #{$space-24});
     padding-inline: $space-6;
@@ -15,16 +14,14 @@
   }
 
   .heading {
-    // A section title, and one of the two that stay centred: the closing
-    // band is centred as a whole (Shivanshu, 2026-12-12).
+    // One of the two section titles that stay centred: the band is centred whole.
     @include heading(section);
     color: var(--color-text-primary);
   }
 
   .body {
-    // Narrower than the prose column. Centred text is harder to read across a
-    // long measure, so this is tighter than the 60-70ch a left-aligned
-    // paragraph would take.
+    // Tighter than a start-aligned paragraph's 60-70ch: centred text is harder
+    // to read across a long measure.
     max-inline-size: 52ch;
     margin-block-start: $space-4;
     font-size: var(--type-body-lg);
@@ -33,9 +30,7 @@
     // where avoiding a short last line matters more than evening every line.
   }
 
-  // The band itself is now the Button component — this note used to say the
-  // third copy of it should become one, and the pricing section was the third.
-  // What is left here is placement only.
+  // Placement only: the band is the Button component.
   .ctaRow {
     display: flex;
     flex-wrap: wrap;

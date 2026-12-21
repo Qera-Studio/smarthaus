@@ -10,8 +10,8 @@
   initial-value: 0;
 }
 
-// The gap between the bar and the panel, as the same layer sees it. Registered
-// for the same reason: it closes on the panel's own clock.
+// The bar-to-panel gap as that layer sees it, registered so it closes on
+// the panel's own clock.
 @property --nav-reach-gap {
   syntax: "<length>";
   inherits: false;
@@ -19,9 +19,8 @@
 }
 
 // How far the desktop bar has shrunk into its capsule, 0 to 1. Registered so
-// it interpolates, and inherited, because the bar's own box never moves: the
-// pieces that draw the capsule (the logo, the button, the frame and the glass)
-// each read it and move or clip themselves (see "The shrink, without layout").
+// it interpolates, and inherited, because the box never moves: the logo,
+// button, frame and glass each read it ("The shrink, without layout").
 @property --nav-shrink {
   syntax: "<number>";
   inherits: true;
@@ -62,8 +61,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 }
 
 @layer components {
-  // Marks the top of the document. Once it leaves the viewport the nav is
-  // "stuck" and picks up the glass. Zero-height so it occupies no space.
+  // Marks the page's top: once it leaves the viewport the nav is stuck. Its
+  // negative margin makes it take no space.
   .sentinel {
     block-size: 1px;
     margin-block-end: -1px;
@@ -74,169 +73,115 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     display: none;
   }
 
-  // The two widths below in Arabic, set in Readex Pro: the link row is
-  // narrower and the button wider (measured on /ar at 1440px, macOS Chrome,
-  // 2026-12-21). Without these the capsule took the English sizes until the
-  // script measured, and moved on first paint.
+  // The link row and CTA widths in Arabic (Readex Pro), measured on /ar at
+  // 1440px in macOS Chrome. Without them the capsule took the English sizes
+  // until the script measured, and moved on first paint.
   [dir="rtl"] .nav {
     --nav-links-row: 278px;
     --nav-cta-width: 137px;
   }
 
   .nav {
-    // L2 component tokens — the override surface for this component.
+    // L2 component tokens: the override surface for this component.
     --nav-padding: #{$space-6};
-    // The scrolled capsule's padding, 8px on all four sides. The tall bar
-    // carries the same 8px on top and on both sides too (only its bottom is
-    // the 24px of --nav-padding), so the content's distance from the frame is
-    // identical in both states and the shrink moves the box, not the content.
+    // The capsule's padding, 8px all round; the tall bar carries it too, so the
+    // shrink moves the frame, not the content.
     --nav-padding-stuck: #{$space-2};
-    // The scrolled capsule's width from lg up. A max, not a fixed size: on a
-    // 1024px window the content column is already narrower than this, and the
-    // capsule should never grow past the gutters it sits inside.
-    // The rendered widths of the link row (four labels, three gaps) and the
-    // CTA. NavShell measures both and writes them inline on this element
-    // (see measure.ts), because text width depends on the platform's font
-    // rendering: Linux Chrome draws the row about 10px wider than macOS. These
-    // fallbacks are the macOS measurements, used before hydration and
-    // without JS. The mark is an SVG, so its 23px is the same everywhere.
+    // The link row's and CTA's rendered widths. NavShell measures and writes them
+    // inline (measure.ts), since font rendering differs by platform (Linux Chrome
+    // draws the row ~10px wider). These are the macOS figures, used before
+    // hydration and without JS. The mark is an SVG: its 23px holds everywhere.
     --nav-links-row: 292px;
     --nav-cta-width: 129px;
-    // Half the link row plus one gap: the distance from the middle track's
-    // centre to an edge track's inner boundary.
+    // From the middle track's centre to an edge track's inner boundary.
     --nav-links-half: calc(var(--nav-links-row) / 2 + var(--nav-gap));
-    // Half the difference between the two end pieces. See the grid note in
-    // the desktop band for why the link row sits this far off centre.
+    // Half the difference between the end pieces (the 23px mark and the CTA);
+    // why, in the desktop band's grid note.
     --nav-end-offset: calc((var(--nav-cta-width) - 23px) / 2);
-    // The capsule hugs its content: mark, gap, links, gap, CTA, plus padding
-    // and border. Derived rather than a round number, so it cannot drift out
-    // of step with the tracks above.
+    // The capsule hugs its content, padding and border; derived so it cannot
+    // drift from the tracks above. Capped at the content column where used
+    // (--nav-shift), which is narrower on a 1024px window.
     --nav-stuck-size: calc(
       2 * (var(--nav-cta-width) + var(--nav-gap) + var(--nav-padding-stuck) + 1px) +
         var(--nav-links-row)
     );
-    // How far the bar's BOX sits below the viewport top, in both states: the
-    // tall bar's reserved top margin and the capsule's sticky inset, so
-    // sticking never moves the box. 16, not 24: it is the tall bar's 24px of
-    // top spacing minus the capsule's 8px padding, which puts the content row
-    // at the same y (25px) in both states. The box used to stay at 24 and grow
-    // 8px of top padding on stick, so every item dropped 8px as the shrink
-    // began. See the padding notes in the desktop band.
+    // How far the bar's box sits below the viewport top once stuck, the same
+    // in both states. 16: 24px of top spacing less the capsule's 8px padding, so
+    // the content row sits at the same y in both states. Growing 8px of padding
+    // on stick instead dropped every item 8px.
     --nav-stuck-inset: #{$space-4};
-    // How long the capsule takes to shrink and to come back.
-    //
-    // --duration-normal (240ms) was too short for the distance: the box travels
-    // ~640px of width plus 32px of padding, and at that speed the last stretch
-    // arrives while the eye is still following the first.
-    //
-    // 450ms, not the 700ms first tried. An in-out curve spends its opening on
-    // acceleration, so at 700ms the bar showed no visible movement for 214ms
-    // after the scroll began and read as lagging the input. At 450ms the first
-    // movement lands around 140ms, which tracks the scroll instead of trailing
-    // it, and the eased shape is unchanged.
+    // How long the shrink takes. 240ms was too short for ~640px of travel;
+    // 700ms read as lagging, since the in-out curve showed no movement for its
+    // first ~214ms. At 450ms movement starts around 140ms.
     --nav-stuck-duration: 450ms;
-    // Expanding back to the full bar is quicker than collapsing. Returning to
-    // the top of a page is a decisive move and the bar should already be there;
-    // collapsing happens while reading and should not pull the eye.
+    // Quicker than the collapse: returning to the top is decisive and the bar
+    // should already be there; collapsing happens while reading.
     --nav-expand-back-duration: 320ms;
-    // How long the capsule's glass and the open panel's own take to cross as
-    // the bar changes state: whichever way the bar is going.
+    // How long the capsule's glass and the open panel's take to cross, either way.
     --nav-glass-fade: var(--nav-expand-back-duration);
-    // A symmetric in-out curve. Not --ease-in-out (0.45, 0, 0.55, 1), which is
-    // gentler than this over the middle and leaves the long shrink feeling
-    // slack; this holds a firmer centre while still starting and ending at
-    // rest. See the note at the transition for the measurements.
+    // Symmetric in-out. Not --ease-in-out, which is gentler over the middle and
+    // leaves the long shrink slack. Measurements at the transition.
     --nav-stuck-ease: cubic-bezier(0.65, 0, 0.35, 1);
     --nav-gap: #{$space-6};
     --nav-link-size: #{$font-size-sm};
     --nav-link-weight: #{$font-weight-medium};
-    // 2px under the links (14 -> 12). Its own token because the CTA and the
-    // links no longer share a size and a future tweak to one must not move the
-    // other.
+    // Its own token, so a change to the links' size cannot move the CTA.
     --nav-cta-size: 14px;
-    // One notch above the links, so the CTA reads as the primary action even
-    // at the smaller size. Its own token so a change to --nav-link-weight
-    // cannot silently drag it along.
+    // A notch above the links, so the CTA reads as the primary action; its own
+    // token so --nav-link-weight cannot drag it along.
     --nav-cta-weight: #{$font-weight-bold};
-    // --- Colour surface ------------------------------------------------------
-    // Every colour in the nav resolves through these four rather than being
-    // restated on each descendant. The glass is a light mid-tone, so the ink
-    // stays dark on every surface and in every state — see _variables.scss for
-    // why light ink is not an option on this tint.
+    // --- Colour surface: every colour in the nav resolves through these. The
+    // glass is a light mid-tone, so its ink is dark (_variables.scss says why).
     --nav-ink: var(--color-text-primary); // brand mark, burger
     --nav-cta-bg: var(--color-bg-inverse-strong);
     --nav-cta-ink: var(--color-text-inverse);
     --nav-link-ink: var(--color-text-primary);
-    // The solution whose picture is showing. brown-200, the Figma's fill.
+    // The shown solution's ground: brown-200, the Figma's fill.
     --nav-shown-bg: var(--brown-200);
     // Laid over the glass where the bar and its menu lie over dark ground.
     --nav-glass-over: transparent;
-    // How long the panel takes to open. The link stagger is derived from it.
-    // Off the duration scale deliberately: the scale stops at 600ms and this
-    // is the one surface that wants longer, so a bespoke value beats adding a
-    // $duration-slowest that nothing else would ever use.
+    // The panel's opening; the stagger derives from it. Off the duration scale
+    // on purpose: the scale stops at 600ms and nothing else wants longer.
     --nav-expand-duration: 850ms;
-    // The expansion has its OWN ease, not the global --ease-out. $ease-out is
-    // cubic-bezier(0.22, 1, ...), which covers ~90% of its distance in the
-    // first third — fine for a 160ms colour fade, but on a panel travelling
-    // 300px+ it reads as a snap followed by a crawl. This is a gentler curve
-    // with no overshoot: it leaves slowly, moves through the middle, and
-    // settles without bouncing the glass edge.
+    // Not --ease-out, which covers ~90% of its distance in the first third: on a
+    // panel travelling 300px+ that reads as a snap then a crawl. No overshoot,
+    // so the glass edge does not bounce.
     --nav-expand-ease: cubic-bezier(0.32, 0.72, 0, 1);
-    // Gap between consecutive links fading in.
     --nav-stagger-step: #{$duration-fast};
-    // How long each item takes to fade in.
     --nav-item-duration: #{$duration-slower};
 
-    // --- Closing runs the same choreography, faster --------------------------
-    // Opening is a reveal and can take its time; closing is an acknowledgement
-    // of a click and wants to get out of the way. Same shape, ~40% of the
-    // clock — these exist so the collapse can be quickened without touching
-    // the open feel, which is tuned.
+    // --- Closing: the same choreography at ~40% of the clock, since it
+    // acknowledges a click; separate tokens keep the tuned opening untouched.
     --nav-stagger-step-out: 60ms;
     --nav-item-duration-out: #{$duration-normal};
-    // The glass closes faster than it opens, for the same reason. Off the
-    // duration scale, like --nav-expand-duration and for the same reason: the
-    // scale stops at 600ms and this surface sits just past it.
+    // Faster than the opening, and off the duration scale like it.
     --nav-collapse-duration: 650ms;
-    // How long the collapse waits for the contents to fade out. The last item
-    // to leave starts at 4 * step-out and takes --nav-item-duration-out, so the
-    // fade-out window is (4 * step-out + duration-out); the panel starts moving
-    // at 90% of it — the same handover the opening uses in the other direction.
-    // The 4 is the link count; it and the two fallbacks in the stagger rules
-    // below move together with NAV_LINKS.
+    // The collapse waits for 90% of the contents' fade-out (the last item starts
+    // at 4 steps), the opening's handover reversed. The 4 is the link count: it
+    // and the stagger rules' fallbacks move together with NAV_LINKS.
     --nav-collapse-hold: calc(
       (4 * var(--nav-stagger-step-out) + var(--nav-item-duration-out)) * 0.9
     );
-    // How far each link travels as it fades in.
     --nav-link-rise: #{$space-3};
-    // The capsule's width for the whole sub-1024px band — one value, not a
-    // per-breakpoint set. It is a MAX only: below it the capsule shrinks with
-    // the viewport (keeping its float gutter), above it the width holds and
-    // the capsule centres. Nothing about the nav changes at 768px any more.
+    // The capsule's max width below lg, one value for the whole band; narrower
+    // screens shrink it, keeping its float gutter.
     --nav-capsule-size: 400px;
-    // Height of the wordmark in the open panel's footer. Off the spacing scale
-    // on purpose: this is optical sizing of artwork against the label beneath
-    // it, not layout rhythm.
+    // The panel footer's wordmark: off the spacing scale on purpose, sized
+    // optically against the label under it.
     --nav-footer-mark-size: 12px;
-    // The bar's two lockups, by height: the mark alone below lg, the full
-    // lockup from it. Optical sizes, as the footer mark's is.
+    // Lockup heights: the mark alone below lg, the full lockup from it. Optical.
     --nav-mark-size: 24px;
     --nav-lockup-size: 19.2px;
-    // --nav-float-inset is global (see _variables.scss) — `main` reserves it
-    // as well, so it cannot live on this component.
+    // --nav-float-inset is global (_variables.scss): `main` reserves it too.
 
-    // --- The Solutions menu --------------------------------------------------
-    // How far the desktop panel floats below the tall bar. It closes to 0 as
-    // the bar shrinks, and the panel joins the capsule (see the lg band).
+    // --- The Solutions menu
+    // The desktop panel's float below the tall bar; 0 once joined to the capsule.
     --nav-menu-gap: #{$space-2};
-    // The panel lists eight solutions, so its stagger steps are 3/8 of the
-    // phone menu's: a window close to its four links, rather than eight full
-    // steps that leave the last item waiting.
+    // 3/8 of the phone menu's step: eight solutions in about four links' window,
+    // so the last is not left waiting.
     --nav-menu-step: calc(var(--nav-stagger-step) * 3 / 8);
     --nav-menu-step-out: calc(var(--nav-stagger-step-out) * 3 / 8);
-    // On a phone, the links leave sideways first, then the menu changes
-    // height, then the solutions arrive; and the same in reverse for Back.
+    // Phone: the links slide out, the menu resizes, the solutions slide in.
     --nav-sub-slide: #{$duration-normal};
     --nav-sub-resize: #{$duration-slow};
     // The tallest the solutions may stand before they scroll: the screen less
@@ -246,18 +191,12 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     color: var(--nav-ink);
   }
 
-  // --- Hidden over the footer -----------------------------------------------
+  // --- Hidden over the footer
 
-  // The footer carries the same links, so once it owns the screen the bar has
-  // nothing to add and — below lg, where it floats over the page — is covering
-  // the footer's own links. NavShell sets this at 70% viewport coverage.
-  //
-  // opacity and transform only: both are compositor-driven, so this cannot
-  // cause layout or reflow the footer it sits over. `visibility` finishes the
-  // job after the fade so the hidden bar stops taking pointer events, and
-  // needs its own zero-duration entry to switch at the END of the transition
-  // rather than the start. Each band sets its own translate direction, since
-  // the bar is sticky at the top on desktop and fixed at the bottom below it.
+  // The footer has the same links, which the floating bar below lg covers.
+  // NavShell sets this at 70% coverage. Opacity and transform only, so no
+  // layout; `visibility`, switched at the fade's end by its own 0s entry,
+  // stops pointer events. Each band sets the translate's direction.
   .nav[data-at-footer] {
     opacity: 0;
     visibility: hidden;
@@ -267,19 +206,17 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     transition-timing-function: var(--ease-out);
   }
 
-  // --- The persistent row: brand, toggle, CTA -------------------------------
+  // --- The persistent row: brand, toggle, CTA
 
-  // The persistent row. Its grid is declared per band: below lg it is a real
-  // three-column row, from lg up it dissolves (display: contents) so brand,
-  // links and CTA become direct children of .nav's own grid.
+  // Each band dissolves it into .nav's own grid (display: contents).
   .bar {
     display: grid;
     align-items: center;
     gap: var(--nav-gap);
   }
 
-  // The lockups' heights, which .logo svg reads as --logo-size. Each matches
-  // its size attribute in Nav.tsx, the no-CSS size.
+  // Read by .logo svg. Each matches its size attribute in Nav.tsx, the no-CSS
+  // size.
   .brandMark {
     --logo-size: var(--nav-mark-size);
   }
@@ -293,9 +230,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     align-items: center;
     color: var(--nav-ink);
 
-    // The phone capsule's mark alone is 23.1px wide: the link is never under
-    // the floor (checklist 86). Not from lg, where the shrink's geometry is
-    // built on the 23px mark (e2e/nav-shrink.spec.ts).
+    // The mark alone is 23.1px wide, so the link takes the target floor. Not
+    // from lg, where the shrink is built on the 23px mark (e2e/nav-shrink.spec.ts).
     @include bp-max($bp-lg) {
       justify-content: center;
       min-inline-size: var(--size-target-min);
@@ -303,41 +239,12 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     }
 
     svg {
-      // WebKit rendered the lockup at 0×0 — the logo was simply missing from
-      // the nav on iOS while Chromium showed it correctly. Measured on both
-      // engines at iPhone width, the only computed difference was the block
-      // axis: `block-size: 0px` in WebKit against `23.97px` in Chromium, from
-      // identical `max-inline-size: 100%`.
-      //
-      // The artwork carries a `height` ATTRIBUTE and no `width`. The rule here
-      // used to be `max-inline-size: 100%` + `block-size: auto`, which:
-      //
-      //   - discards the height attribute (the CSS `auto` wins), so the height
-      //     has to come from the width via the viewBox ratio, and
-      //   - caps that width against a parent chain — <a> then <span>, both
-      //     shrink-to-fit flex boxes — that is itself sizing to this child.
-      //
-      // Nothing in that chain establishes a definite size, and the engines
-      // disagree on how to break the cycle: Chromium falls back to the
-      // attribute, WebKit resolves it to zero. WebKit is not obviously wrong.
-      //
-      // The fix is to stop depending on the parent at all. --logo-ratio comes
-      // from the component's own viewBox, so `aspect-ratio` makes the inline
-      // axis definite from the block axis, and the block axis is pinned to the
-      // requested size rather than left as `auto`. Both axes are then resolved
-      // without consulting an ancestor, which is why it holds in both engines.
-      //
-      // Do NOT reintroduce a percentage max-inline-size here: that is the
-      // declaration that reopens the cycle. If a lockup ever has to shrink to
-      // fit a narrow bar, cap --logo-size instead — it drives the block axis,
-      // and the width follows the ratio down with it.
-      //
-      // `none` overrides the reset's `max-inline-size: 100%`, which otherwise
-      // still applies. On desktop the two lockups share one grid cell whose
-      // track can be narrower than the full lockup: at 100% the artwork was
-      // squeezed to the cell and drawn tiny in its middle, then grew back as
-      // the track widened. With no cap both axes come from --logo-size and
-      // the ratio alone, so the lockup is always its own size.
+      // Both axes from --logo-size and the viewBox ratio, consulting no ancestor.
+      // With `max-inline-size: 100%` and `block-size: auto` the size hung on
+      // shrink-to-fit parents sizing to this child, and WebKit resolved that cycle
+      // to 0x0: no logo on iOS. Do not reintroduce a percentage max-inline-size;
+      // to shrink a lockup, cap --logo-size. `none` also beats the reset's 100%,
+      // which squeezed the lockup to its shared desktop cell as the track widened.
       block-size: var(--logo-size);
       aspect-ratio: var(--logo-ratio);
       max-inline-size: none;
@@ -350,8 +257,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     align-items: center;
     // Shrink to the artwork so the focus ring hugs the logo, not the column.
     justify-self: start;
-    // The full lockup is ~7:1, so it must be allowed to scale down rather than
-    // crowd the CTA on narrow screens.
+    // So neither lockup holds its track open or crowds the CTA.
     min-inline-size: 0;
   }
 
@@ -363,28 +269,23 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
   // --- The expanding panel --------------------------------------------------
 
   .panel {
-    // 0fr -> 1fr is the only height animation that interpolates a real value:
-    // max-block-size needs a guessed target (so the easing runs against the
-    // wrong distance and visibly snaps), scaleY distorts the glass border and
-    // radius, and clip-path reserves the full height in layout.
+    // 0fr to 1fr animates the real height. max-block-size needs a guessed
+    // target and snaps, scaleY distorts the glass, and clip-path reserves the
+    // full height in layout.
     display: grid;
     grid-template-rows: 0fr;
     transition-property: grid-template-rows;
-    // This rule is the CLOSED state, so these are the collapse values; the
-    // [data-open] rule below carries the slower expansion ones.
+    // The closed state, so these are the collapse values.
     transition-duration: var(--nav-collapse-duration);
     transition-timing-function: var(--nav-expand-ease);
-    // Collapsing waits for the contents to clear. Declared here rather than on
-    // [data-open] for the same reason, and the open rule zeroes it so
-    // expansion starts at once. Below lg only — on desktop the panel is not a
-    // disclosure.
+    // Collapsing waits for the contents to clear; the open rule zeroes it.
+    // Below lg only: on desktop the panel is not a disclosure.
     @include bp-max($bp-lg) {
       transition-delay: var(--nav-collapse-hold);
 
       // Without JavaScript the phone menu cannot open, so its closed panel is
-      // hidden from everyone here, as `inert` hides it once NavShell runs.
-      // Not by `inert` in the server's HTML: that took the desktop's links,
-      // which live in the same panel, with it.
+      // hidden here, as `inert` hides it later. Not `inert` in the server HTML:
+      // that also took the desktop's links, in the same panel.
       @media (scripting: none) {
         visibility: hidden;
       }
@@ -403,14 +304,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
   .nav[data-open] .panel {
     grid-template-rows: 1fr;
     transition-duration: var(--nav-expand-duration);
-    // Opening starts immediately; only the collapse holds back.
     transition-delay: 0ms;
   }
 
-  // Each item's place in its list, which the open and close staggers read
-  // (--nav-stagger-step, --nav-menu-step). From the stylesheet rather than a
-  // style attribute, which the strict CSP twin reports (2026-12-04). Twelve
-  // places: the bar has four links and the menu eight solutions.
+  // Each item's place, for the staggers: from the stylesheet, not a style
+  // attribute. Twelve: the bar's four links and the menu's eight.
   @for $i from 1 through 12 {
     :is(.item, .menuItem, .subItem):nth-child(#{$i}) {
       --link-index: #{$i - 1};
@@ -448,26 +346,21 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
     // Hover feedback is the character roll (see RollingText), not a fade.
 
-    // The page being viewed carries aria-current="page" and nothing visual:
-    // the 1px rule under it was removed at Shivanshu's request (2026-09-28).
-    // CLAUDE.md's 2.4.8 row records the location cue as programmatic only.
+    // The current page has aria-current="page" and nothing visual, the
+    // owner's call: WCAG 2.4.8 is met programmatically only
+    // (docs/project-guide.md).
   }
 
   .cta {
-    // Off the 4/8 scale on purpose. The CTA is a control, so it is sized
-    // optically against its own label rather than to the layout rhythm the
-    // rest of the bar follows: 6px block keeps it compact, 12px inline gives
-    // the text room to sit in.
+    // 6px is off the 4/8 scale on purpose: sized optically against its label.
     padding-block: 6px;
     padding-inline: $space-3;
     font-size: var(--nav-cta-size);
     font-weight: var(--nav-cta-weight);
     line-height: $line-height-normal;
-    // brown-950 ground with brown-100 text: 16.6:1 as text, and the box itself
-    // is 12.5:1 against the glass, so it holds as a shape too.
+    // brown-950 and brown-100: 16.6:1 as text, 12.5:1 as a shape on the glass.
     background-color: var(--nav-cta-bg);
     color: var(--nav-cta-ink);
-    // Square, at every breakpoint and in both nav states.
     border-radius: 0;
     text-decoration: none;
     white-space: nowrap;
@@ -502,13 +395,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     }
   }
 
-  // The Solutions panel exists from lg only; below it the phone menu shows
-  // the solutions in place of the links instead (.sub).
+  // From lg only; below it .sub shows the solutions in place of the links.
   .menu {
     display: none;
-    // The panel has its own glass in every state, so its ink is always the
-    // dark one, whatever the bar around it is drawn in (the homepage's dark
-    // hero turns the bar's light: below).
+    // Its own glass, so its own dark ink, whatever the bar's (light over the
+    // homepage's dark hero, below).
     --nav-ink: var(--color-text-primary);
     --nav-link-ink: var(--color-text-primary);
   }
@@ -549,17 +440,14 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
   .burgerTop,
   .burgerMid,
   .burgerBot {
-    // `view-box` is what makes the morph work. Without it transform-origin on
-    // an SVG child resolves against that child's own bounding box — and a
-    // <line> has a ZERO-HEIGHT box, so "12px 12px" lands far outside it and
-    // each line swings through a wide arc instead of pivoting on the icon's
-    // centre. view-box resolves the origin against the 24x24 viewBox, which is
-    // the coordinate space the 12,12 was written in.
+    // view-box resolves the origin against the 24x24 viewBox. Without it the
+    // origin is each <line>'s zero-height box, and the lines swing wide instead
+    // of pivoting on the icon's centre.
     transform-box: view-box;
     transform-origin: 12px 12px;
     transition-property: transform, opacity;
     transition-duration: var(--duration-normal);
-    // Slight overshoot — this is the spring the brief asked for.
+    // Slight overshoot: the spring the brief asked for.
     transition-timing-function: var(--ease-spring);
   }
 
@@ -576,12 +464,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     transition-delay: 0ms;
   }
 
-  // ROTATE FIRST, THEN TRANSLATE. Transform functions apply right-to-left in
-  // the element's own frame, so `translateY() rotate()` does the move in the
-  // ALREADY-ROTATED frame and slides each arm along its own diagonal: the two
-  // arms then cross off-centre and the X reads short and lopsided. Measured on
-  // the broken form, the arm centres sat 2.3px apart and each arm's box was
-  // 11.3px inside a 24px icon; this order puts both centres on the same point.
+  // Keep `rotate()` before `translateY()`: the other way each arm slides along
+  // its own diagonal and the X crosses off-centre (2.3px apart, measured).
   .nav[data-open] .burgerTop {
     transform: rotate(45deg) translateY(#{$space-1});
   }
@@ -600,21 +484,14 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     display: flex;
     flex-direction: column;
     align-items: center;
-    // Tight: the wordmark and the parent-company line are one lockup, not two
-    // stacked items, so they sit closer than the 8px the scale would give.
+    // Tight: the wordmark and the parent-company line are one lockup.
     gap: $space-1;
     color: var(--nav-ink);
   }
 
-  // The reset gives every svg `max-inline-size: 100%; block-size: auto`, which
-  // makes an unconstrained lockup stretch to its container and recompute its
-  // height from that width, ignoring the `height` attribute. Pin the height
-  // and derive the width from the artwork's own ratio so it cannot stretch.
-  //
-  // --logo-ratio comes from the Logo component's own viewBox, so the ratio is
-  // not restated here — this used to carry a literal `865.5 / 155`, which is
-  // the wordmark's viewBox copied by hand and silently wrong the moment the
-  // artwork changes.
+  // A pinned height and the artwork's own ratio, so the reset's
+  // `max-inline-size: 100%; block-size: auto` cannot stretch it. --logo-ratio
+  // comes from Logo's viewBox: never restate it here as a literal.
   .footerMark {
     block-size: var(--nav-footer-mark-size);
     inline-size: auto;
@@ -623,9 +500,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
   }
 
   .footerBy {
-    // 2px under the links. Not --nav-link-size minus a step: this is a
-    // sign-off sized against the wordmark above it, so it gets its own value
-    // rather than tracking a token that exists for navigation.
+    // Its own size, set against the wordmark, not the links' token.
     font-size: 12px;
     font-weight: var(--nav-link-weight);
     // 75% of the wordmark's weight in the hierarchy, not a separate colour.
@@ -635,129 +510,73 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
   // --- Desktop (>= lg): links always visible, glass on scroll ---------------
 
   @include bp-lg {
-    // html's scroll padding keeps focus clear of this bar, and the stuck bar
-    // lies in it: focus on its own controls scrolled the page 300px up to
-    // show what was on screen already. Their margin gives the padding back.
-    // From lg only: below it the bar is at the foot, and the phone menu's
-    // list scrolls, where the margin left a focused link part hidden.
+    // html's scroll padding reserves this bar's room, so focusing the bar's own
+    // controls scrolled the page 300px; this margin gives it back. Not below lg,
+    // where it left a focused link in the scrolling menu part hidden.
     .nav :is(a, button) {
       scroll-margin-block-start: calc(-1 * var(--room-start));
     }
 
-    // .bar and .panel are siblings, so on desktop the grid lives on .nav and
-    // .bar dissolves into it — that puts brand, links and CTA in one row of
-    // three columns without duplicating the links into a second element.
+    // The grid is on .nav and .bar dissolves into it, so brand, links and CTA
+    // share one row without duplicating the links.
     .nav {
       position: sticky;
-      // The SAME inset in both states, so sticking does not move the bar.
-      //
-      // This used to be 0 here and --nav-stuck-inset once stuck. The observer
-      // that sets [data-stuck] fires a frame after the sentinel leaves, and a
-      // wheel or trackpad flick scrolls well past 24px inside that frame — so
-      // the bar stuck to the viewport top at 0, then hopped down 24px when the
-      // stuck inset landed. Logo, links and CTA all jumped together at the
-      // exact moment the shrink began. At rest nothing changes: the reserved
-      // margin-block-start below already puts the tall bar 24px from the top,
-      // so an inset of the same value only ever holds it there.
+      // The same inset in both states. [data-stuck] lands a frame after the
+      // sentinel leaves, and a flick scrolls past the inset in that frame, so an
+      // inset set on stick made the bar hop down as the shrink began.
       inset-block-start: var(--nav-stuck-inset);
       z-index: var(--z-sticky);
       display: grid;
-      // Edge tracks that keep the two GAPS equal at every width.
-      //
-      // The end pieces differ: a 23px mark on one side, a 129px CTA on the
-      // other. For the gap beside the mark to match the gap beside the CTA,
-      // the mark's track must stay exactly 106px narrower than the CTA's at
-      // any box width — so each track is half the leftover space, shifted by
-      // half that difference in opposite directions. `1fr` edges cannot do
-      // this: they are always equal, which puts all 106px of slack in one gap
-      // and none in the other.
-      //
-      // The same list in both states, so there is nothing to tween and no
-      // frame where the pair could snap — the grid simply re-solves the two
-      // calc()s against the animating width. (The old pair of DIFFERENT lists,
-      // 1fr auto 1fr against auto 1fr auto, snapped the CTA 379px in one
-      // frame; it was the mismatch, not the fr edges.)
-      //
-      // The consequence, and it is deliberate: with equal gaps the link row
-      // cannot also sit on the page's centre line. It settles 53px (on macOS) to the
-      // start of it — half the difference between the two end pieces — and,
-      // because that offset is the SAME constant at every width, it is already
-      // there in the tall bar and never travels during the shrink.
+      // Edge tracks that keep the two gaps equal at every width: the mark's track
+      // stays the end pieces' difference (106px) narrower than the CTA's, each half
+      // the leftover space shifted by half that. Equal 1fr edges would put all the
+      // slack in one gap. The same list in both states, so nothing snaps: two
+      // different lists snapped the CTA 379px in a frame. Deliberately, the link
+      // row then sits half the difference (53px on macOS) off the page's centre,
+      // constant at every width, so it never travels during the shrink.
       grid-template-columns:
         calc(50% - var(--nav-links-half) - var(--nav-end-offset)) auto
         calc(50% - var(--nav-links-half) + var(--nav-end-offset));
       align-items: center;
-      // Each item is placed by its own justify-self below, in both states, so
-      // nothing flips on stick. The old rule set justify-items only on
-      // [data-stuck], which re-placed every item in a single frame — that is
-      // the CTA's hop and the links' small vertical lift, separate from the
-      // horizontal jump.
+      // Each item places itself by justify-self, in both states: justify-items
+      // set only on stick re-placed every item in one frame.
       gap: var(--nav-gap);
-      // --content-max is the width the body caps at; the capsule's 8px padding
-      // is added on each side so that, with the negative margin below, the
-      // CONTENT spans exactly the content column. The box keeps this width in
-      // both states: the shrink moves nothing in layout (see "The shrink,
-      // without layout" below).
+      // The content column plus the capsule's padding each side, so with the
+      // negative margin the content spans the column exactly. The same in both
+      // states: the shrink moves nothing in layout.
       max-inline-size: calc(var(--content-max) + 2 * var(--nav-padding-stuck));
-      // Negative by the capsule's padding, so the box reaches 8px past the
-      // content column on each side while its content stays flush with it.
-      // That is what lets the tall bar carry the same 8px inline padding as
-      // the capsule: the content-to-frame distance is 9px in both states, and
-      // the logo and CTA simply ride the frame's edges inward. The gutter
-      // outside the column is never under 24px, so the 8px never leaves the
-      // viewport.
+      // The box reaches 8px past the column each side, so the tall bar can carry
+      // the capsule's padding with its content flush to the column. The gutter is
+      // never under 24px, so the 8px stays on screen.
       margin-inline: calc(-1 * var(--nav-padding-stuck));
-      // Reserved in BOTH states so sticking changes nothing in the document
-      // flow, and the padding below is reduced so the bar's overall height —
-      // and everything under it — is unchanged.
-      //
-      // 4px, not the 16px sticky inset (2026-10-28, Shivanshu): the contact
-      // bar now sits above the nav, so the nav reaches its 16px sticky inset
-      // by scrolling, continuously, and the two no longer need to match.
+      // Reserved in both states, so sticking changes nothing in the flow. Not the
+      // sticky inset: the contact bar above means the nav reaches that by
+      // scrolling, so the two need not match.
       margin-block-start: var(--nav-rest-inset);
-      // The capsule's padding on all four sides, so nothing about the box's
-      // inside changes on stick: the content row and the logo/CTA insets are
-      // identical in both states.
-      //
-      // The bottom used to be --nav-padding (24px), which held the bar at its
-      // original 82px to the bottom edge. Evening it up shortens the bar to
-      // 67px, so the page below sits 15px higher than it did — a deliberate
-      // trade, taken over keeping the height by padding the top, which would
-      // have put the content row 15px lower in the tall bar than in the
-      // capsule and reintroduced the vertical hop this all exists to remove.
+      // The capsule's padding in both states, so the box's inside never changes
+      // on stick. Do not pad the top to keep the tall bar taller: the content row
+      // would sit lower than in the capsule and hop on stick.
       padding: var(--nav-padding-stuck);
-      // Transparent in both states: the capsule's frame is drawn by the two
-      // .frame halves, and the glass by ::after. Reserved all the same, so
-      // the box is the same size whatever paints it.
+      // Transparent: the .frame halves draw the frame and ::after the glass.
+      // Reserved, so the box's size never changes.
       border-style: solid;
       border-width: 1px;
       border-color: transparent;
 
-      // --- The shrink, without layout ---------------------------------------
+      // --- The shrink, without layout
       //
-      // The bar shrinks into its capsule without its box moving, because a
-      // box that moves in layout is a layout shift, on every frame. Until
-      // 2026-12-12 the shrink animated this box's max-inline-size and
-      // margin-inline, so the logo and the CTA took a new place in layout on
-      // every frame: Clarity measured the site's CLS at 0.39, and three trips
-      // past the top at 1280px scored 0.148, three times the project's 0.05.
+      // The box keeps its rest geometry, because a box that moves in layout is a
+      // layout shift on every frame (animating its size scored a CLS of 0.148 for
+      // three trips past the top at 1280px). --nav-shrink (0 at rest, 1 stuck)
+      // drives transforms and clips only: the logo, the CTA and the frame's halves
+      // translate inward by --nav-shift, and the glass and grain are clipped to
+      // the capsule. e2e/nav-shrink.spec.ts holds the geometry, e2e/nav-cls.spec.ts
+      // the CLS under 0.05.
       //
-      // Now the box keeps its rest geometry, and one number, --nav-shrink (0
-      // at rest, 1 stuck, registered above so it interpolates), drives what is
-      // drawn, by transforms and clips, which are not layout: the logo and
-      // the CTA translate inward by --nav-shift, the frame's two halves
-      // translate with them, and the glass and its grain are clipped to the
-      // capsule. Same curve, same clocks, same geometry on every frame as the
-      // old box (e2e/nav-shrink.spec.ts), and e2e/nav-cls.spec.ts holds the
-      // CLS under 0.05.
-      //
-      // A size container, so --nav-shift can read this box's width (100cqi is
-      // its content box, so the border box is 100cqi + 18px): how far each
-      // edge of the capsule sits inside the bar's, scaled by the shrink. The
-      // capsule is --nav-stuck-size, or the content column where that is
-      // narrower (100cqi + 2px, the box less the 8px it reaches past the
-      // column on each side). Unregistered, so each element that reads it
-      // resolves the units against this box.
+      // A size container, so --nav-shift can read the box's width (100cqi is its
+      // content box, the border box 100cqi + 18px). The capsule is
+      // --nav-stuck-size, or the column where narrower (100cqi + 2px). Left
+      // unregistered, so each reader resolves the units against this box.
       container-type: inline-size;
       --nav-shrink: 0;
       --nav-shift: calc(
@@ -765,20 +584,15 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
           var(--nav-shrink) / 2
       );
       transition-property: --nav-shrink;
-      // This rule is the EXPANDED state, so these are the expand values — a
-      // transition reads its duration from the state it is moving TO. The
-      // collapse values live on [data-stuck] below.
+      // The expanded state's values: a transition reads its duration from the
+      // state it moves to.
       transition-duration: var(--nav-expand-back-duration);
-      // An in-out curve, because this is a SIZE CHANGE in both directions —
-      // unlike the mobile panel, which is a reveal and wants to leave fast.
-      //
-      // Both of the obvious candidates front-load and read as a snap. Measured
-      // as percentage of distance covered at the halfway point:
+      // In-out, because this is a size change both ways. Distance covered at the
+      // halfway point:
       //   --ease-out          (0.22, 1, 0.36, 1)  97% by 1/3 of the time
       //   --nav-expand-ease   (0.32, 0.72, 0, 1)  94% shrink / 100% restore
       //   this curve          (0.65, 0, 0.35, 1)  ~50%, symmetric
-      // Easing in as well as out is what makes it seamless: the box starts from
-      // rest rather than jumping, and arrives without a visible crawl.
+      // The first two front-load and read as a snap.
       transition-timing-function: var(--nav-stuck-ease);
     }
 
@@ -786,16 +600,14 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       display: contents;
     }
 
-    // Every slot pins BOTH its column and its row. Source order here is panel,
-    // brand, toggle, CTA — nothing like the visual order — so auto-placement
-    // would scatter them across extra rows and tracks. Pinning all three makes
-    // this band immune to the source order the mobile band needs.
+    // Every slot pins its column and row: source order is not visual order, and
+    // auto-placement would scatter them.
     .brandFull {
       grid-column: 1;
       grid-row: 1;
     }
 
-    // Not a disclosure here — it is simply the centre column, always open.
+    // Not a disclosure here: the centre column, always open.
     .panel {
       grid-column: 2;
       grid-row: 1;
@@ -805,8 +617,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       justify-self: center;
     }
 
-    // Inward with the frame as the bar shrinks, by a transform (see "The
-    // shrink, without layout" above).
+    // Inward with the frame, by a transform ("The shrink, without layout").
     .ctaSlot {
       grid-column: 3;
       grid-row: 1;
@@ -822,18 +633,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       display: none;
     }
 
-    // The two lockups share one grid cell and cross-fade between them. Both
-    // are IN FLOW at all times, in both states. The hidden one used to be
-    // absolutely positioned "so it leaves the track's sizing", from when the
-    // brand track was `auto` and sized to the wider lockup. The edges are fr
-    // tracks now, and the spans' min-inline-size: 0 keeps either lockup from
-    // holding a track open: the full lockup fits the capsule's 134px edge
-    // anyway, and would simply overflow it, invisibly. The absolute position
-    // itself was the remaining glitch: an absolutely-positioned grid child is
-    // aligned against a different box than an in-flow one, and with the tall
-    // bar's asymmetric padding that put the fading-out lockup 11px below the
-    // fading-in mark for the whole cross-fade — the logo visibly dropped the
-    // moment the shrink began. In flow, both centre on the same line.
+    // The two lockups share one cell and cross-fade, both in flow in both
+    // states. Do not position the hidden one absolutely: an absolute grid child
+    // aligns against a different box, and the fading lockup sat 11px below the
+    // mark, so the logo dropped as the shrink began. Their min-inline-size: 0
+    // keeps either from holding its track open.
     .brandFull,
     .brandMark {
       grid-column: 1;
@@ -841,9 +645,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transition-timing-function: var(--nav-stuck-ease);
     }
 
-    // Inward with the frame, as the CTA is. The wrappers only: Nav.tsx gives
-    // each logo's svg the same class, and a second translate on it carried
-    // the mark twice as far, under the CTA.
+    // Inward with the frame. The wrappers only: Nav.tsx gives each svg the same
+    // class, and translating it too carried the mark twice as far, under the CTA.
     .nav > :is(.brandFull, .brandMark) {
       translate: calc(var(--nav-shift) * var(--inline-sign)) 0;
     }
@@ -856,12 +659,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transition-delay: 0s, 0s;
     }
 
-    // The inactive lockup is faded AND taken out of the a11y tree. Opacity
-    // alone leaves both links focusable and announced: measured, the nav
-    // exposed two "Smarthaus, home" links and two tab stops. `visibility`
-    // does both jobs — it removes the element from the tree and from hit
-    // testing — and unlike `display` it still animates, switching at the END
-    // of the fade via its own zero-duration entry.
+    // The inactive lockup is also `visibility: hidden`: opacity alone left two
+    // "Smarthaus, home" links and two tab stops. Unlike display it animates,
+    // switching at the fade's end by its own 0s entry.
     .brandMark {
       display: flex;
       opacity: 0;
@@ -884,58 +684,34 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transition-delay: 0s, 0s;
     }
 
-    // Once the sentinel at the top of the page scrolls away, the nav picks up
-    // the glass so it stays legible over whatever is passing beneath it. No
-    // colour change: the glass is a light mid-tone and the ink that works on
-    // the page works on it too (11.4:1).
-    //
-    // It also shrinks to a capsule: narrower than the content column, padded
-    // down to 8px on all four sides, and with the wordmark swapped for the mark
-    // alone. The full lockup is ~7:1, so at this height it would either crowd
-    // the links or force the capsule wider than it wants to be.
+    // Stuck: the glass, so the bar stays legible over the page, whose ink holds
+    // on it (11.4:1). The ~7:1 lockup gives way to the mark, since it would
+    // crowd the links or widen the capsule.
     .nav[data-stuck] {
-      // 0, not $radius-md: the shrunk bar keeps square corners. The mixin takes
-      // the radius as an argument, so this is the single place it is set —
-      // overriding border-radius after the include would leave the mixin's own
-      // value in the cascade for anything else that reads it.
+      // Square: the radius is the mixin's argument, set here rather than by
+      // overriding border-radius after the include.
       @include glass(0);
 
-      // The capsule: --nav-stuck-size wide, or the content column where that
-      // is narrower, centred on the page (--nav-shift on the base rule). The
-      // box itself keeps its rest geometry, so the mixin's frame and shadow
-      // are drawn by the two .frame halves instead, which move with it.
+      // The box keeps its rest geometry, so the mixin's frame and shadow are
+      // drawn by the .frame halves instead, which move with it.
       --nav-shrink: 1;
       border-color: transparent;
       box-shadow: none;
-      // The box still spans the content column, but only the capsule is the
-      // bar: outside it a press reaches the page passing under, as it did
-      // when the box itself shrank. The bar's own pieces and its glass take
-      // presses again below.
+      // Only the capsule is the bar: outside it a press reaches the page under
+      // it. The bar's own pieces take presses again below.
       pointer-events: none;
-      // The collapse is the slower of the two — see --nav-stuck-duration.
+      // The collapse, the slower of the two (--nav-stuck-duration).
       transition-duration: var(--nav-stuck-duration);
       --nav-glass-fade: var(--nav-stuck-duration);
-      // No inset change here: the sticky inset is --nav-stuck-inset in both
-      // states (see the base rule), and the margin that creates the gap is
-      // reserved on the unstuck nav too. Adding either on stick would grow the
-      // document by 26px and push every following element down mid-scroll.
-      // Measured before the split: main moved 81 -> 107 and the page grew
-      // 8911 -> 8937, which is exactly the layout shift the project's CLS
-      // budget exists to prevent.
-      // 8px on every side, replacing the 24px block padding of the tall bar.
-      // The shorthand is safe here — a single token, no var() composition.
+      // Change no inset or margin on stick: either grows the document by 26px and
+      // pushes the page down mid-scroll, a layout shift. The shorthand is safe
+      // here: a single token, no var() composition.
       padding: var(--nav-padding-stuck);
       border-radius: 0;
     }
 
-    // Mark only once stuck; the full lockup is the top-of-page state.
-    //
-    // Both occupy the SAME grid cell and cross-fade, rather than one being
-    // display:none. A display swap happens in a single frame while the capsule
-    // is still resizing around it, so the lockup vanished and the mark appeared
-    // mid-flight — and because the two have different widths (133px vs 23px)
-    // the grid re-measured under them at the same time. Stacking them keeps the
-    // cell's width settled by the capsule alone.
+    // Mark only once stuck. A cross-fade, not display: none, which swapped
+    // mid-shrink and re-measured the grid under them (133px against 23px).
     .nav[data-stuck] .brandFull {
       opacity: 0;
     }
@@ -944,28 +720,22 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       opacity: 1;
     }
 
-    // What takes presses on the stuck bar: its own pieces, and the glass's
-    // grain (::before), which is cut to the capsule, so a press between the
-    // links lands on the bar and not on the page behind the glass. Not the
-    // glass itself (::after): it reaches down over the menu, and folds back
-    // for about half a second once the menu closes, when it swallowed every
-    // press in a column 370px deep under the capsule (found 2026-12-12). The
-    // open menu's panel takes its own.
+    // Presses on the stuck bar: its pieces, and the grain (::before), cut to the
+    // capsule, so a press between links lands on the bar. Not the glass
+    // (::after): folding back from the menu, it swallowed presses 370px deep.
     .nav[data-stuck] :is(.brandFull, .brandMark, .panel, .ctaSlot),
     .nav[data-stuck]::before {
       pointer-events: auto;
     }
 
-    // --- The capsule's frame, in two halves ----------------------------------
+    // --- The capsule's frame, in two halves
     //
-    // The frame and the shadow the glass mixin gives the bar, drawn by two
-    // boxes that keep their place in layout and only translate: each runs
-    // from one end of the bar to past its middle, moves inward by
-    // --nav-shift with the logo and the CTA, and is cut at the centre line,
-    // where the two meet. A whole frame could be neither clipped to the
-    // capsule (the clip takes its sides) nor scaled to it (its 1px sides and
-    // its shadow would stretch). Each runs --nav-frame-overlap past the
-    // centre before the cut, so the end of its own shadow is never seen.
+    // The glass mixin's frame and shadow, drawn by two boxes that only
+    // translate: each runs from one end past the middle, moves inward by
+    // --nav-shift and is cut at the centre line. A whole frame could be neither
+    // clipped (the clip takes its sides) nor scaled (its 1px sides and shadow
+    // would stretch). Each overlaps the centre by --nav-frame-overlap, so its
+    // shadow's end is never seen.
     .frame {
       --nav-frame-overlap: #{$space-12};
       // How far outside the box the shadow (0 8px 24px) may show.
@@ -978,11 +748,10 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       inset-block: -1px;
       // Half the padding box, the 1px border it starts under, and the overlap.
       inline-size: calc(50% + 1px + var(--nav-frame-overlap));
-      // Over the glass (::after, -2) and its grain (::before, -1, which comes
-      // first in the tree). Under them, Chromium rounded the glass's clipped
-      // edge outward over the frame's 1px side and hid it (found 2026-12-12).
-      // The frame is clear inside, and its shadow falls outside the capsule,
-      // so neither covers the glass.
+      // Over the glass (-2) and its grain (-1, earlier in the tree): under them
+      // Chromium rounded the glass's clipped edge over the frame's 1px side and
+      // hid it. The frame is clear inside and its shadow outside, so it covers
+      // neither.
       z-index: -1;
       pointer-events: none;
       border-style: solid;
@@ -1025,11 +794,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transition-duration: var(--nav-stuck-duration);
     }
 
-    // Forced colours draw a transparent border, so the bar's reserved one
-    // outlined the whole bar around the shrunk capsule. Here the same pixel
-    // is padding, so the box is the same size with no border to draw, and the
-    // halves, whose own border is drawn in both states, are the outline, as
-    // the bar's border was before the shrink moved off layout.
+    // Forced colours draw a transparent border, which outlined the whole bar
+    // round the capsule. Here that pixel is padding, and the halves, whose own
+    // border is drawn in both states, are the outline.
     @media (forced-colors: active) {
       .nav,
       .nav[data-stuck] {
@@ -1056,8 +823,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transform: translateY(-100%);
     }
 
-    // The phone's solutions and the wrapper that swaps them with the links
-    // have no part here.
+    // The phone's solutions and their swap wrapper have no part here.
     .sub {
       display: none;
     }
@@ -1068,16 +834,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
     // --- The Solutions panel -------------------------------------------------
 
-    // Always the capsule's width and place, in both states of the bar, so a
-    // menu open while the bar shrinks never changes size: the bar closes in to
-    // meet it. Under the tall bar it floats --nav-menu-gap below with a frame
-    // of its own; once the bar has shrunk the gap is gone and the frame
-    // between the two is dropped, so they read as one box.
-    //
-    // It hangs from the Solutions item, so hovering it is hovering the item
-    // (NavShell), but it is placed against the header: the item is not
-    // positioned, the sticky header is. 50% of the header is the page's
-    // centre in both states, as the capsule's own auto margins are.
+    // Always the capsule's width and place, so a menu open while the bar shrinks
+    // never changes size. Under the tall bar it floats with its own frame;
+    // joined to the capsule, the gap and the frame between go. It hangs from the
+    // Solutions item, so hovering it hovers the item (NavShell), but is placed
+    // against the sticky header, since the item is not positioned.
     .menu {
       position: absolute;
       // Just under the bar's 1px frame.
@@ -1095,17 +856,10 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       @include glass(0);
       background-image: linear-gradient(var(--nav-glass-over), var(--nav-glass-over));
 
-      // This is the CLOSED state, so these are the closing values: the
-      // panel waits for its items to leave, then folds up, then hides. The
-      // gap and the frame move with the bar's own shrink.
-      //
-      // Its own glass, the last two, crosses with the capsule's as the bar
-      // changes state: on the clock of the capsule's fade (--nav-glass-fade).
-      //
-      // Both spellings of backdrop-filter, each with its own entry: the build
-      // adds the prefixed one to this list if it is not here, and every list
-      // after it then runs one short and wraps round to the first value (the
-      // panel's blur took the fold's clock, and cut at once for the keyboard).
+      // The closed state: items leave, the panel folds, then hides. Gap and frame
+      // move with the shrink; its glass crosses on --nav-glass-fade. List both
+      // backdrop-filter spellings: the build otherwise adds the prefixed one, and
+      // every list after it runs one short and wraps round to the first value.
       transition-property:
         grid-template-rows,
         translate,
@@ -1124,9 +878,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
         var(--nav-expand-ease), var(--nav-stuck-ease), var(--nav-stuck-ease), linear,
         var(--nav-stuck-ease), var(--nav-stuck-ease), var(--nav-stuck-ease);
 
-      // Bridges the gap to the bar, so the pointer crossing it stays inside
-      // the Solutions item. Only while the panel shows: hidden, it takes no
-      // pointer. ::before is the glass's grain.
+      // Bridges the gap so a pointer crossing it stays in the Solutions item;
+      // hidden, it takes no pointer. ::before is the glass's grain.
       &::after {
         content: "";
         position: absolute;
@@ -1136,10 +889,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       }
     }
 
-    // A solution's opening (lib/solution-opening.ts) grows its picture out of the
-    // panel: on the page it opens, the panel is gone at once rather than
-    // folding up beside the picture. The old screen's snapshot keeps it until
-    // that screen gives way (globals.scss).
+    // In a solution's opening (lib/solution-opening.ts) the panel goes at once on
+    // the new page rather than folding beside the picture; the old screen's
+    // snapshot keeps it (globals.scss).
     :global(html[data-solution-opening]) .menu {
       visibility: hidden;
       transition: none;
@@ -1157,10 +909,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transition-delay: 0s;
     }
 
-    // Without JavaScript Solutions is a button that does nothing, so the
-    // panel opens by CSS while the pointer or focus is in its item, at once,
-    // as the keyboard's does. With it, NavShell decides (data-menu), since a
-    // closing delay, Escape and a touch screen's first tap need a say.
+    // Without JavaScript the panel opens by CSS while pointer or focus is in its
+    // item. With it NavShell decides (data-menu), for the closing delay, Escape
+    // and a touch screen's first tap.
     @media (scripting: none) {
       .item:is(:hover, :focus-within) .menu {
         grid-template-rows: 1fr;
@@ -1190,10 +941,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transition-duration: 0s;
     }
 
-    // Joined to the shrunk bar. The clip cuts the panel's shadow off at its
-    // top edge so it does not rise over the bar (and with it the bridge,
-    // which the joined pair no longer needs: only the bar's 8px padding lies
-    // between the link and the panel, and the close delay covers it).
+    // Joined to the shrunk bar. The clip cuts the panel's shadow at its top so
+    // it does not rise over the bar, and the bridge with it: the close delay
+    // covers the bar's 8px padding between link and panel.
     .nav[data-stuck] .menu {
       translate: calc(-50% * var(--inline-sign)) 0;
       border-block-start-color: transparent;
@@ -1202,20 +952,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
     // --- One glass for the capsule and the panel --------------------------
 
-    // The capsule's glass, blur and tint, is a layer behind its content, not
-    // the header's own background, so that it can reach down over the panel
-    // when the menu opens and the two are one sheet of glass (2026-10-28).
-    //
-    // Two surfaces, each with its own blur, never match at a seam: a blur
-    // has to invent what lies past its own edge, and the bar's foot and the
-    // panel's head invent it differently. And a header that carries
-    // backdrop-filter is a backdrop root, so a panel inside it cannot blur
-    // the page at all. So: one layer, one blur, one tint. Its edges sit
-    // inside the frames, so both frames lie over the same thing, and under
-    // the grain (-1), which must not be blurred.
-    //
-    // Present in both states and faded, as the glass always was; the frame,
-    // shadow and grain stay on the header.
+    // The capsule's glass is a layer (::after), not the header's background, so
+    // it reaches over the open panel as one sheet. Do not move it back: two
+    // blurs never match at a seam, and a header with backdrop-filter is a
+    // backdrop root, so a panel inside it cannot blur the page. Its edges sit
+    // inside the frames, under the grain (-1), which must not be blurred.
     .nav[data-stuck] {
       background-color: transparent;
       -webkit-backdrop-filter: none;
@@ -1233,26 +974,20 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       opacity: 0;
-      // How far down over the panel, 0 to 1 (registered above so it
-      // interpolates). The foot and the clip both read it, so they agree on
-      // where the bar ends in every frame.
+      // Read by both the foot and the clip, so they agree on every frame.
       --nav-reach: 0;
       --nav-reach-gap: var(--nav-menu-gap);
-      // Exactly the panel's foot, every frame of the fold: its frame (2px, a
-      // constant, on from the first moment and off at the last) and the gap,
-      // which do not scale with the fold, and its height, which does. Scaling
-      // the lot left the glass up to 2px short of the panel as it closed.
+      // The panel's foot on every frame: its 2px frame and the gap are constant
+      // (on at the first moment, off at the last), only its height scales. Scaling
+      // all of it left the glass up to 2px short as it closed.
       --nav-reach-block: calc(
         min(1, var(--nav-reach) * 1000000) * (2px + var(--nav-reach-gap)) + var(--nav-reach) *
           var(--nav-menu-block, 0px)
       );
       inset-block-end: calc(-1 * var(--nav-reach-block));
-      // Above the bar's foot the layer is the capsule, as wide as the bar
-      // has shrunk (--nav-shift in from each side: the box never moves, see
-      // "The shrink, without layout"). Below it the layer is only the
-      // panel's width. Joined, the two are the same width; but a menu open on
-      // the tall bar joins it while the bar is still shrinking, and the reach
-      // then hung the bar's full width of glass under it.
+      // Above the bar's foot, the capsule (--nav-shift in from each side); below
+      // it, only the panel's width, or a menu open while the bar shrinks hangs the
+      // bar's full width of glass under it.
       --nav-reach-foot: calc(100% - var(--nav-reach-block));
       --nav-reach-start: max(0px, calc(50% - var(--nav-stuck-size) / 2 + 1px));
       --nav-reach-end: min(100%, calc(50% + var(--nav-stuck-size) / 2 - 1px));
@@ -1281,17 +1016,10 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       --nav-reach-gap: 0px;
     }
 
-    // Down over the panel: its two clear frame rows at the seam and its open
-    // height, which NavShell measures (--nav-menu-block). On the panel's own
-    // duration, curve and delay, so the glass and the panel's rows move as
-    // one: both interpolate a length on the same clock.
-    //
-    // In both states of the bar, faded out on the tall one. Reaching only
-    // once stuck was the curtain (found 2026-11-04): a bar collapsing over an
-    // open menu dropped the panel's glass at once and grew the capsule's down
-    // from nothing on this slow clock, so the panel stood clear for half a
-    // second, the title sharp through it, with the tint's edge sliding down.
-    // This way the state change moves nothing: the two glasses only cross.
+    // Over the panel's open height (--nav-menu-block, NavShell) on the panel's
+    // own duration, curve and delay, so glass and panel move as one. In both
+    // bar states, faded on the tall one: reaching only once stuck left the panel
+    // clear for half a second as the bar collapsed. The two glasses only cross.
     .nav[data-menu]::after {
       --nav-reach: 1;
       transition-duration:
@@ -1311,26 +1039,22 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       backdrop-filter: none;
     }
 
-    // Joined, the two read as one box: no frame between them, and no shadow
-    // across the seam. The bar's shadow fell through the panel's glass as a
-    // dark band under the bar, and the panel's rose over the bar; the bar
-    // drops its own and the panel's is cut off at its top edge. On the tall
-    // bar the frame is clear already, so this holds whichever comes first.
+    // Joined: no frame or shadow across the seam. The bar's shadow showed
+    // through the panel's glass as a dark band, so it drops; the panel's is cut
+    // at its top. On the tall bar the frame is clear already, so order is moot.
     .nav[data-menu] .frame {
       border-block-end-color: transparent;
       box-shadow: none;
     }
 
-    // The grain, cut to the capsule as the glass is, and its tile started
-    // from the capsule's edge, where it started when the box itself shrank.
+    // The grain, cut to the capsule, its tile starting at the capsule's edge.
     .nav::before {
       clip-path: inset(0 var(--nav-shift));
       background-position: var(--nav-shift) 0;
     }
 
-    // The grain (the glass's ::before) stops inside the frame, so the two
-    // clear frame rows at the seam showed as a 2px line with no grain. Each
-    // grain reaches over its own side of the seam.
+    // The grain stops inside the frame, so the seam's two clear frame rows
+    // showed as a 2px line without it. Each grain reaches over its own side.
     .nav[data-menu]::before {
       inset-block-end: -1px;
     }
@@ -1399,9 +1123,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       }
     }
 
-    // The phone menu's choreography: items rise and fade in once the panel
-    // is 90% open, one step apart, and leave in reverse before it folds. The
-    // picture comes with the first item. This is the CLOSING state.
+    // As the phone menu: items rise in once the panel is 90% open, a step
+    // apart, the picture with the first, and leave in reverse before it folds.
+    // This is the closing state.
     .menuItem,
     .menuMedia {
       opacity: 0;
@@ -1427,52 +1151,33 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
   @include bp-max($bp-lg) {
     .nav {
-      // 8px here, not on the token at :root — the desktop band reads
-      // --nav-padding too, and this override must not reach it.
+      // Here, not at :root: the desktop band reads --nav-padding too.
       --nav-padding: #{$space-2};
 
       position: fixed;
-      // Floats clear of all three edges rather than spanning the screen. The
-      // bottom inset stacks on top of the home-indicator inset so the glass
-      // never sits under the gesture bar.
+      // The home-indicator inset is added, so the glass never sits under the
+      // gesture bar.
       inset-block-end: calc(var(--nav-float-inset) + env(safe-area-inset-bottom));
-      // One capsule width for the whole band, centred. `inset-inline: 0` plus
-      // auto margins rather than a left/right inset pair: that gives the box a
-      // definite containing width to centre within, which `inset-inline: auto`
-      // would not.
+      // `inset-inline: 0` and auto margins give a definite width to centre in,
+      // which `inset-inline: auto` would not.
       inset-inline: 0;
-      // Below the capsule width the box shrinks with the viewport but keeps
-      // its float gutter, so it never touches the screen edges. Above it the
-      // width is capped and the auto margins centre it.
+      // Shrinks with the viewport, keeping its float gutter.
       max-inline-size: min(var(--nav-capsule-size), calc(100% - 2 * var(--nav-float-inset)));
       margin-inline: auto;
       z-index: var(--z-sticky);
-      // Keep paint and layout local — the panel animates margin and rows, and
-      // nothing outside the nav should be asked to re-layout for it.
+      // The panel animates margin and rows; nothing outside should re-layout.
       contain: layout paint;
-      // Two rows: the panel on top, the bar's three controls below it. The box
-      // is pinned by its BOTTOM edge, so opening the panel moves only its top
-      // edge and the bar does not move at all. Rows are placed explicitly
-      // because source order is focus order (brand, links, toggle, CTA; see
-      // NavShell.tsx), which is not top-to-bottom order here. The bar's own
-      // box dissolves below, as it does from lg up, so its controls are cells
-      // of this grid.
-      //
-      // Symmetric outer tracks, not `auto 1fr auto`. The mark (23px) and the
-      // toggle (40px) are different widths, so with auto tracks the centre
-      // column is not the bar's centre and the CTA sits ~8px off. Equal 1fr
-      // edges put the middle track dead centre whatever the two controls
-      // measure; `auto` on the middle lets the CTA keep its own width.
+      // The panel over the controls, pinned by its bottom edge, so opening moves
+      // only the top. Rows are explicit because source order is focus order
+      // (NavShell.tsx). Equal 1fr edges centre the CTA: the mark (23px) and the
+      // toggle (40px) differ, and auto tracks put it ~8px off.
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       column-gap: var(--nav-gap);
-      // What the bar's own padding was: around the controls, so on every side
-      // but the top, which the controls' own margin gives (below).
+      // Round the controls on every side but the top, which their margin gives.
       padding-inline: var(--nav-padding);
       padding-block-end: var(--nav-padding);
-      // Square on mobile too, in both states: the collapsed bar and the
-      // expanded menu panel share this box.
       border-radius: 0;
 
       @include glass(0);
@@ -1487,18 +1192,16 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       display: contents;
     }
 
-    // Row 1, the full width. The negative margin undoes .nav's inline padding,
-    // which is there for the controls, so the open panel keeps the width it
-    // had when the padding lived on the bar.
+    // Row 1, the full width: the negative margin undoes .nav's inline padding,
+    // which is for the controls.
     .panel {
       grid-column: 1 / -1;
       grid-row: 1;
       margin-inline: calc(-1 * var(--nav-padding));
     }
 
-    // Row 2: brand, CTA, toggle. The top margin is the bar's old top padding.
-    // The row's own children only: Nav.tsx gives the mark's svg its wrapper's
-    // class, and a second margin on it hung the mark 4px low (2026-12-19).
+    // Row 2. Its own children only: Nav.tsx gives the mark's svg its wrapper's
+    // class, and a margin on it too hung the mark 4px low.
     .nav > .brandMark,
     .toggle,
     .ctaSlot {
@@ -1506,9 +1209,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       margin-block-start: var(--nav-padding);
     }
 
-    // Fixed at the bottom here, so it leaves downwards. The float inset is
-    // added so the capsule clears its own gutter and the home indicator, not
-    // just its own height.
+    // Fixed at the bottom here, so it leaves downwards, past its gutter too.
     .nav[data-at-footer] {
       transform: translateY(calc(100% + var(--nav-float-inset)));
     }
@@ -1517,10 +1218,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       display: none;
     }
 
-    // Swap the two controls: the CTA takes the centre column, the hamburger
-    // moves to the end. Explicit columns rather than reordering the DOM — the
-    // toggle must stay before the CTA in source so Tab reaches the menu
-    // control before the call to action. Rows are set above.
+    // The CTA centred and the toggle at the end, by columns, not DOM order: the
+    // toggle stays first in source so Tab reaches the menu before the CTA.
     .brandMark {
       grid-column: 1;
     }
@@ -1540,26 +1239,20 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       display: flex;
       flex-direction: column;
       align-items: center;
-      // Its own value, not --nav-padding: the bar is now 8px so the collapsed
-      // capsule stays tight, but the open panel's content still wants room to
-      // breathe against the glass edge.
+      // Not --nav-padding: the bar's 8px keeps the capsule tight, but the open
+      // panel wants room against the glass edge.
       padding-inline: $space-3;
-      // MUST stay 0. This is the element the 0fr track sizes, and a 0fr track
-      // zeroes only the FREE space — padding is part of the box and survives,
-      // so 24px here left the collapsed panel permanently 24px tall. Any top
-      // spacing for the open panel goes on .list instead, which the track is
-      // free to collapse along with everything else.
+      // MUST stay 0: a 0fr track zeroes only free space, so padding here held the
+      // collapsed panel open. Top spacing goes on .list.
       padding-block-start: 0;
     }
 
     .list {
       flex-direction: column;
       align-items: center;
-      // Tighter than the old $space-4 — the links read as one block rather
-      // than a loose list.
+      // Tight, so the links read as one block.
       gap: $space-2;
-      // The panel's top spacing lives here, not on .panelInner — see the note
-      // there about the 0fr track.
+      // The panel's top spacing, here and not on .panelInner (its 0fr track).
       padding-block-start: $space-6;
     }
 
@@ -1569,11 +1262,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
     // --- The solutions, in place of the links -------------------------------
 
-    // Each its own 0fr/1fr row, one closing as the other opens, so the menu
-    // changes height smoothly between the two. Two rows of ONE grid would
-    // not do: with no definite height the 1fr row sizes to the taller of the
-    // two contents, so the menu would stand as tall as the solutions even on
-    // the links. The rows wait for the side that is leaving to slide away.
+    // Each its own 0fr/1fr row, so the menu's height moves between the two. Not
+    // two rows of one grid: the 1fr row would size to the taller content, even
+    // on the links. The rows wait for the leaving side to slide away.
     .sub,
     .main {
       display: grid;
@@ -1585,8 +1276,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
     .sub {
       grid-template-rows: 0fr;
-      // The panel centres its children, which suits the links; the solutions
-      // run the full width, picture and list flush to the start edge.
+      // The panel centres its children; the solutions run the full width.
       align-self: stretch;
     }
 
@@ -1620,10 +1310,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       min-block-size: 0;
     }
 
-    // The links leave to the left, the solutions arrive from the right, and
-    // Back reverses it; in Arabic the other way round, towards the end edge.
-    // The base rules are the links' side: the solutions leave at once and the
-    // links return after the height has changed.
+    // The links leave towards the start and the solutions come from the end
+    // (--inline-sign); Back reverses it. The base rules are the links' side:
+    // the solutions leave at once, the links return once the height has changed.
     .subInner {
       opacity: 0;
       translate: calc(100% * var(--inline-sign)) 0;
@@ -1658,7 +1347,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       gap: $space-1;
       margin-block-start: $space-3;
       padding-block: $space-1;
-      // None (2026-10-28): the chevron sits on the panel's start edge.
+      // The chevron sits on the panel's start edge.
       padding-inline: 0;
       font-size: var(--font-size-base);
       font-weight: var(--nav-link-weight);
@@ -1679,8 +1368,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       }
     }
 
-    // The picture on top, the eight centred below it (2026-10-28: with the
-    // picture above rather than beside them, they centre as the links do).
+    // The picture on top, the solutions centred under it as the links are.
     .subBody {
       display: flex;
       flex-direction: column;
@@ -1735,20 +1423,14 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       }
     }
 
-    // Pinned close to the bar, after a deliberate gap from the links.
     .panelFooter {
       margin-block-start: $space-12;
       margin-block-end: $space-2;
     }
 
-    // Each link fades and rises. This block is the CLOSING state, because a
-    // transition's delay is read from the state being transitioned TO — so the
-    // reverse stagger lives here and the forward one on [data-open] below.
-    //
-    // Closing runs bottom-up, the mirror of opening: the footer leaves first
-    // (--link-index falls back to 4, so 4 - 4 = 0), then Contact, About,
-    // Packages, Solutions. The panel itself then waits for this to be 90% done
-    // before collapsing (see the .panel rule below).
+    // The closing state, since a delay is read from the state transitioned to.
+    // Bottom-up: the footer first (--link-index falls back to 4), then the
+    // links in reverse. The panel waits for 90% of it (--nav-collapse-hold).
     .item,
     .panelFooter {
       opacity: 0;
@@ -1763,9 +1445,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     .nav[data-open] .panelFooter {
       opacity: 1;
       transform: none;
-      // Long and on the panel's own curve, so a link arriving does not read as
-      // a separate, faster event layered on top of the expansion. Restated
-      // here because the base rule now carries the quicker closing duration.
+      // Long and on the panel's curve, so a link arriving is not a separate event.
       transition-duration: var(--nav-item-duration);
       // Hold until the expansion is 90% done, then one step per link.
       transition-delay: calc(
@@ -1773,12 +1453,10 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       );
     }
 
-    // A very short screen: 1280 by 1024 at 400% zoom is a page 320 by 256, and
-    // the menu must work there (WCAG 1.4.10). The links alone stand 303px with
-    // the bar and its gutters, so they scroll as the solutions do, and the two
-    // have all the room above the bar. Two drawings are left out to make it:
-    // the picture, a second way to the link under it, and the lockup, which
-    // the page's footer has too.
+    // A very short screen: 1280 by 1024 at 400% zoom is 320 by 256, and the
+    // menu must work there (WCAG 1.4.10). The links stand 303px with the bar, so
+    // they scroll as the solutions do. The picture and the lockup go: one is a
+    // second way to its link, the other is in the page's footer.
     @media (max-height: 20rem) {
       .nav {
         --nav-sub-max: calc(
@@ -1803,9 +1481,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
         display: none;
       }
 
-      // Tighter: all four links fit at 256px, which they missed by 8px, and
-      // the fourth solution shows at the edge, where three alone fitted to the
-      // pixel and looked like all there were.
+      // Tighter: all four links fit at 256px, which they missed by 8px, and a
+      // fourth solution shows at the edge, where three looked like all there were.
       .list,
       .subInner {
         gap: $space-1;
@@ -1824,22 +1501,14 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     }
   }
 
-  // There is deliberately NO tablet band. Everything from 0 to 1023px is the
-  // one capsule above: a single max width that shrinks responsively beneath
-  // itself. The previous md..lg block gave tablets their own layout — a
-  // percentage-inset capsule that animated out to full width, links in a
-  // horizontal row, footer hidden — which is exactly the per-breakpoint
-  // divergence this replaces. A 400px capsule has no room for a link row, and
-  // the footer belongs wherever the vertical menu is, which is now everywhere.
+  // Deliberately no tablet band: 0 to 1023px is the one capsule above, and a
+  // 400px capsule has no room for a link row.
 
   // --- Over the homepage's dark hero ------------------------------------------
 
   // From lg the bar at rest has no glass and lies on the hero's dark ground
-  // (HomeHero.module.scss), so its ink is the light one and the CTA the light
-  // button, with JavaScript or without. Once it shrinks to the capsule, the
-  // light copy below takes over where the ground is dark. The Solutions panel
-  // sets its own ink (.menu). In :where(), adding no specificity beyond the
-  // state's own.
+  // (HomeHero.module.scss), so light ink, without JavaScript too; stuck, the
+  // light copy below takes over. In :where(), adding no specificity.
   @include bp-lg {
     :where(:root:has([data-hero])) .nav:not([data-stuck]) {
       @include light-ink;
@@ -1851,11 +1520,10 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       --nav-ink: var(--color-text-inverse);
     }
 
-    // In a solution's opening the picture reaches the bar only as it lands,
-    // so the logo turns over the opening's last 40%, and the links' light
-    // copy comes with it; any earlier and they were light on the page's light
-    // ground. The title rises after (globals.scss). Not from a picture on the
-    // page, where the bar changes only once the picture is nearly there.
+    // In a solution's opening the picture reaches the bar only as it lands, so
+    // the logo and the links' light copy turn over its last 40%: earlier, they
+    // were light on light ground. The title rises after (globals.scss). Not from
+    // a picture on the page, where the bar changes once it is nearly there.
     :global(html[data-solution-opening=""]) .logo {
       transition-property: color;
       transition-duration: calc(var(--solution-open) * 0.4);
@@ -1880,23 +1548,16 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
   // --- Over dark ground -------------------------------------------------------
 
-  // The capsule's glass is a light mid-tone and its ink is dark, which reads at
-  // 1.4 to 2.3:1 over a dark section (checklist 71). So the bar's row is drawn
-  // a second time (.inverse, NavShell), light ink on dark glass, and only the
-  // part of it that lies over something dark is seen: the bar turns along the
-  // section's own edge as it passes under (Shivanshu, 2026-12-19).
+  // The light glass and dark ink read 1.4 to 2.3:1 over a dark section, so
+  // the bar's row is drawn again (.inverse, NavShell), light ink on dark glass,
+  // seen only where it lies over dark ground. Not a blend mode: difference ink
+  // meets itself at mid-tones (under 4.5:1 from grey 29 to 170). The dark glass
+  // holds the light ink at 5.2:1 even over white, so it may lie over anything.
   //
-  // Not a blend mode. Ink that inverts what is behind it (difference) meets
-  // itself at mid-tones: 1:1 at grey 100, and under 4.5:1 on every ground from
-  // grey 29 to 170. The dark glass holds the light ink at 5.2:1 over white, so
-  // it may lie over anything, and over too much does no harm.
-  //
-  // .plane is the page: its clip is the page's dark boxes in the page's own
-  // coordinates (ground.ts), and a scroll timeline moves it exactly as far as
-  // the page scrolls. .inverse takes the same movement back, so the copy never
-  // leaves the bar. Two transforms, which the compositor runs, and no script on
-  // a scroll. It moves under reduced motion too: the edge is the section's own,
-  // and it goes where the visitor scrolls.
+  // .plane is the page: its clip is the page's dark boxes (ground.ts) and a
+  // scroll timeline moves it with the page; .inverse takes that back, so the
+  // copy stays in the bar. Compositor transforms, no script on a scroll. It
+  // moves under reduced motion too: it goes only where the visitor scrolls.
   .plane {
     @include light-ink;
 
@@ -1940,8 +1601,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: scroll(root block);
-      // Pixel for pixel: longer than any page, so the page's own length does
-      // not come into it. The keyframes' figure, below.
+      // Pixel for pixel: longer than any page, the keyframes' figure.
       animation-range: 0px 100000px;
     }
 
@@ -2038,11 +1698,10 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     }
   }
 
-  // One sheet: a menu open over anything dark, the bar under keyboard focus
-  // there, or any dark ground at all on a phone, on a touch screen, or where
-  // CSS cannot follow the scroll. The
-  // real bar turns, whole (ground.ts, watchGround). At rest from lg the bar has
-  // no glass to turn, so there only the menu does.
+  // One sheet, the real bar turning whole (ground.ts, watchGround): a menu
+  // open over anything dark, the bar under keyboard focus there, or any dark
+  // ground on a phone, a touch screen or where CSS cannot follow the scroll.
+  // At rest from lg the bar has no glass to turn, so only the menu does.
   .nav[data-ground="dark"] {
     .menu {
       @include dark-glass;
@@ -2061,10 +1720,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
   // --- The homepage opening -------------------------------------------------
 
-  // With the hero's CTAs and strip, on the timings HomeHero.module.scss sets
-  // on <html> ("The opening"), so the page arrives as one. Only on the homepage, only while <html> carries
-  // data-intro, and paused under the splash. Its end holds until data-intro
-  // goes, just after, and then the bar's opacity and translate are its own.
+  // With the hero, on the timings HomeHero.module.scss sets on <html> ("The
+  // opening"). Only while <html> has data-intro, and paused under the splash;
+  // once it goes, the bar's opacity and translate are its own again.
   @media (prefers-reduced-motion: no-preference) {
     :where(:root[data-intro]:has([data-hero])) .nav {
       // From below where the bar floats at the bottom, from above from lg.
@@ -2095,15 +1753,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
 
   // --- Reduced motion -------------------------------------------------------
 
-  // The global reset zeroes transition-duration but NOT transition-delay, so
-  // without this the panel would snap open instantly and the links would then
-  // pop in one by one over the following half second — worse than either
-  // extreme. Zero the delays so open/close is a single state change.
+  // The reset zeroes durations, not delays: without this the panel snapped
+  // open and the links then popped in one by one.
   @media (prefers-reduced-motion: reduce) {
-    // Every delay, in BOTH directions — the open stagger, the reverse close
-    // stagger, and the collapse hold. Durations are already ~0 via the reset,
-    // so any surviving delay would strand the panel open for the best part of
-    // a second after the contents had gone, with nothing animating.
+    // Every delay, both ways: one that survives strands the panel open for
+    // most of a second after its contents have gone.
     .nav[data-open] .item,
     .nav[data-open] .panelFooter,
     .item,
@@ -2126,9 +1780,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transition-delay: 0s;
     }
 
-    // The burger's middle line holds back so the outer two cross a clear
-    // field. With durations zeroed that delay would strand it visible for
-    // 160ms after the X had already formed.
+    // Its delay would leave the middle line showing 160ms after the X formed.
     .burgerMid {
       transition-delay: 0s;
     }
@@ -2141,10 +1793,8 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       transform: none;
     }
 
-    // The bar disappears rather than sliding away. The reset zeroes the
-    // durations, so the slide would be an instant jump — and the delayed
-    // `visibility` would otherwise still wait out its full delay, leaving a
-    // hidden-but-present bar for a quarter second.
+    // Gone rather than an instant jump, and without the delayed visibility
+    // that left a hidden but present bar for a quarter second.
     .nav[data-at-footer] {
       transform: none;
       transition-delay: 0s;

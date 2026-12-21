@@ -2,49 +2,34 @@
 
 @layer components {
   .splash {
-    // How long the overlay takes to fade once the page is ready. In step with
-    // SPLASH_EXIT_MS in src/lib/splash-boot.ts, which waits this long before
-    // hiding it.
+    // In step with SPLASH_EXIT_MS in src/lib/splash-boot.ts.
     --splash-exit: 320ms;
-    // Thin, per the brief. A hairline that holds its weight on a 3x phone
-    // screen rather than disappearing.
+    // A hairline that still shows on a 3x phone screen.
     --splash-bar-size: 2px;
-    // The mark's rendered width. Must match the `size` passed to Loader in
-    // Splash.tsx — the bar is positioned off the mark's HEIGHT, and the Loader
-    // derives its height from this width via the 149.5 x 155 viewBox, so the
-    // two cannot be decoupled.
+    // Must match the `size` passed to Loader in Splash.tsx: the bar sits off
+    // the mark's height, from this width and the 149.5 x 155 viewBox.
     --splash-mark-size: 96px;
-    // The mark's height, from that ratio.
     --splash-mark-block: calc(var(--splash-mark-size) * 155 / 149.5);
-    // Clear air between the mark's base and the bar.
     --splash-gap: #{$space-10};
-    // Where the bar sits. The mark is centred on 50svh, so its base is half its
-    // own height below that — the bar has to clear THAT, not the centre line,
-    // or the line cuts across the bottom of the strands.
+    // The mark is centred on 50svh, so the bar clears its base, not the centre
+    // line, or it cuts across the strands. svh, so the bar does not jump as a
+    // phone's browser chrome shows or hides.
     --splash-bar-inset: calc(50svh + var(--splash-mark-block) / 2 + var(--splash-gap));
 
     // Hidden unless the boot script has shown it. See the rule below.
     display: none;
     position: fixed;
-    // `inset: 0` rather than logical longhands: this is a viewport-filling
-    // overlay with no writing-mode-dependent edges, so there is nothing for
-    // logical properties to express here.
+    // Not logical longhands: a full-screen overlay has no writing-mode edges.
     inset: 0;
-    // Above everything: the nav (--z-sticky) and the consent banner
-    // (--z-overlay), which shared this layer once and, later in the page, won
-    // it. The banner is still painted underneath from the first frame, and is
-    // there when the splash lifts.
+    // Above the nav and the consent banner, which won when they shared a
+    // layer. The banner is painted underneath from the first frame.
     z-index: var(--z-modal);
 
-    // The mark sits in the middle of the viewport; the bar and readout are
-    // pinned near the bottom by their own rules below.
     place-items: center;
 
-    // Opaque, and the same ground the page uses, so the splash lifting does not
-    // read as a colour change: on a fast load, which never shows the loader,
-    // this ground is all there is, and it gives way to the page as any page
-    // arrives. Set as a flat colour rather than inherited: this paints before
-    // the page's own background is necessarily resolved.
+    // The page's own ground, opaque, so lifting is no colour change; on a fast
+    // load it is all that shows. A flat colour, not inherited: it paints before
+    // the page's background is resolved.
     --splash-ground: var(--color-bg-canvas);
     --splash-ink: var(--color-text-primary);
     --splash-rule: var(--color-border);
@@ -53,7 +38,6 @@
     background-color: var(--splash-ground);
     color: var(--splash-ink);
 
-    // Cannot be interacted with or scrolled behind.
     overflow: hidden;
 
     opacity: 1;
@@ -62,26 +46,24 @@
     transition-timing-function: var(--ease-out);
   }
 
-  // Shown only while src/lib/splash-boot.ts says so on <html>: `show` on the
-  // first full load in a tab, then `leaving` for the fade. `skip`, `done` and
-  // no attribute at all (JavaScript off, or storage blocked) all leave it
-  // hidden, which is the default above. Hidden by CSS state rather than
-  // removed, because the element belongs to React's tree; see Splash.tsx.
+  // Shown only on `show` (first full load in a tab) and `leaving` (the fade)
+  // from src/lib/splash-boot.ts. `skip`, `done` and no attribute (JavaScript
+  // off, storage blocked) leave it hidden. Hidden by CSS, not removed, because
+  // the element is React's; see Splash.tsx.
   :global(html[data-splash="show"]) .splash,
   :global(html[data-splash="leaving"]) .splash {
     display: grid;
   }
 
-  // The fade. No clicks are swallowed during it.
+  // No clicks are swallowed during the fade.
   :global(html[data-splash="leaving"]) .splash {
     opacity: 0;
     pointer-events: none;
   }
 
-  // The homepage opens on its dark hero, so the ground there is the hero's
-  // and the loader is drawn in the light ink, or a fast load would flash.
-  // The boot script marks it from the address (SPLASH_DARK_PATHS), since the
-  // hero itself arrives too far into the HTML to decide the first paint.
+  // The homepage's dark hero takes a dark ground, or a fast load would flash.
+  // Marked from the address (SPLASH_DARK_PATHS): the hero arrives too far into
+  // the HTML to decide the first paint.
   :global(html[data-splash-ground="dark"]) .splash {
     --splash-ground: var(--brown-950);
     --splash-ink: var(--color-text-inverse);
@@ -89,9 +71,8 @@
     --splash-soft: color-mix(in srgb, var(--color-text-inverse) 75%, var(--brown-950));
   }
 
-  // The loader itself, unseen until the page has taken longer than its grace
-  // (src/lib/splash-boot.ts sets data-splash-busy), so a fast load shows only
-  // the ground. Then it comes in quickly, and stays at least its hold.
+  // Unseen until the page outlasts its grace (data-splash-busy), so a fast
+  // load shows only the ground.
   .centre,
   .track,
   .readout {
@@ -124,58 +105,40 @@
 
   // --- The progress bar -----------------------------------------------------
 
-  // Full viewport width, per the brief, pinned below the centred mark rather
-  // than sitting directly under it — so its ends reach the screen edges and the
-  // line reads as a full-width rule.
+  // Full screen width, per the brief.
   .track {
     position: absolute;
     inset-inline: 0;
-    // Clear of the mark's base — see --splash-bar-inset. svh rather than vh so
-    // the bar does not jump when mobile browser chrome shows or hides.
     inset-block-start: var(--splash-bar-inset);
     block-size: var(--splash-bar-size);
-    // The unfilled part of the line. Faint: the filled portion is the signal,
-    // and a strong track would read as two competing rules.
+    // Faint, or the track and the fill read as two competing rules.
     background-color: var(--splash-rule);
   }
 
-  // The boot script writes the page's real progress to --splash-progress on
-  // the splash, 0 to 1, every frame. A scale rather than a width, so it stays
-  // on the compositor.
+  // The boot script writes progress, 0 to 1, to --splash-progress every frame.
+  // A scale rather than a width, so it stays on the compositor.
   .fill {
     block-size: 100%;
     inline-size: 100%;
     background-color: var(--splash-ink);
-    // No logical transform-origin, so the sign picks the start edge: the
-    // right in Arabic.
+    // No logical transform-origin, so the sign picks the start edge.
     transform-origin: calc(50% - 50% * var(--inline-sign)) center;
     scale: var(--splash-progress, 0) 1;
   }
 
   // --- The percentage readout ----------------------------------------------
 
-  // Parked at the END of the bar, and it does NOT move.
-  //
-  // An earlier version animated this along with the fill so the number sat
-  // under the bar's leading edge. It tracked correctly and was useless: a
-  // digit sliding the full width of the viewport in two seconds cannot be
-  // read, which is the whole job of a counter. It is pinned to where the bar
-  // FINISHES instead, so the eye has one fixed place to look and only the
-  // digits change.
-  //
-  // Right-aligned against the viewport edge, pulled in by the same gutter the
-  // rest of the page uses, and the box is wide enough for "100%" so the text
-  // does not shift as it grows from one digit to three.
+  // Parked at the end of the bar, and it does not move: a number sliding the
+  // full width of the screen with the fill cannot be read.
   .readout {
     position: absolute;
     inset-block-start: calc(var(--splash-bar-inset) + var(--splash-bar-size) + #{$space-3});
     inset-inline-end: $space-4;
     display: flex;
     align-items: baseline;
-    // Tight, so "100" and "%" read as one token rather than two words.
+    // Tight, so "100" and "%" read as one token.
     gap: 0.1em;
-    // Right-align the pair, so the % sign is the fixed anchor and the digits
-    // grow leftward into the space instead of pushing the sign along.
+    // The % sign is the fixed anchor; the digits grow towards the start.
     justify-content: flex-end;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-regular;
@@ -183,20 +146,9 @@
     white-space: nowrap;
   }
 
-  // The number itself. Two things stop it twitching as it counts:
-  //
-  //   - tabular-nums, so every digit occupies the same advance width and the
-  //     value does not breathe as, say, a 1 becomes an 8;
-  //   - a fixed 3-character box, so growing from "0" to "100" does not shove
-  //     the % sign along. Right-aligned inside that box so the ones column
-  //     stays put and the hundreds column fills leftward.
-  //
-  // ch rather than a measured px value: with tabular figures 1ch is one
-  // digit's width, so this tracks the font size automatically. 3.25 not 3 —
-  // measured, three tabular digits came to 26px against a 3ch box of 25.6px,
-  // so a flat 3ch grew the box by 0.4px on the step to "100". The % sign did
-  // not visibly move either way, but the slack costs nothing and removes the
-  // last reflow.
+  // Tabular digits in a fixed box, so the count never twitches or shoves the
+  // % sign. 3.25ch, not 3: three tabular digits measured 26px against a 3ch
+  // box of 25.6px, a 0.4px reflow on the step to "100".
   .pct {
     display: inline-block;
     min-inline-size: 3.25ch;

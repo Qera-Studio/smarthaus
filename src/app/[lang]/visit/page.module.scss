@@ -1,9 +1,8 @@
 @use "../../../styles/variables" as *;
 @use "../../../styles/mixins" as *;
 
-// The site-visit page (checklist 40). Its head, its text fields and their
-// errors are the contact page's styles; what is here is the card, the steps
-// and the choices that are tapped rather than typed.
+// The site-visit page. Its head, text fields and errors are the contact page's
+// styles; here are the card, the steps and the choices tapped, not typed.
 
 @layer blocks {
   .body {
@@ -11,7 +10,6 @@
     gap: $space-4;
 
     @include bp-lg {
-      // The answers beside the card, which keeps to the end of the column.
       grid-template-columns: minmax(17.5rem, 1fr) minmax(0, 52.5rem);
       align-items: start;
       gap: $space-6;
@@ -77,7 +75,6 @@
     }
   }
 
-  // Its answers, with the way back to change them at the end of the first.
   .section {
     display: flex;
     align-items: flex-start;
@@ -264,9 +261,7 @@
     --columns: 3;
   }
 
-  // Turned over when it is chosen: ink under linen. Under forced colours the
-  // system draws the tiles, all the same, so the chosen one takes its own
-  // colours for a choice.
+  // Forced colours draw every tile alike, so the chosen one takes its own.
   .tile,
   .day {
     position: relative;
@@ -308,10 +303,8 @@
     }
   }
 
-  // The radio lies over its whole tile, unseen. As a pixel in its corner it
-  // was all the page scrolled clear of the chat for a keyboard, the rest of
-  // the tile left under it; and a tap, which reached it through its label,
-  // scrolled the page too.
+  // The radio covers its whole tile, unseen. As a pixel in a corner, keyboard
+  // focus scrolled only that pixel clear of the chat, and a tap scrolled the page.
   .radio {
     position: absolute;
     inset: 0;
@@ -356,7 +349,7 @@
     }
   }
 
-  // The card's full width (Shivanshu, 2026-12-20, of the privacy line).
+  // The card's full width, with no measure: the owner's call.
   .hint {
     font-size: var(--font-size-sm);
     line-height: $line-height-normal;
@@ -398,11 +391,10 @@
 
   // --- The stage ------------------------------------------------------------
 
-  // From edge to edge, as the fields above and below it are (Shivanshu,
-  // 2026-12-20). A native range keeps its dot inside its ends, so the stops
-  // stand half a dot in from them, a third of the rest apart, and the two
-  // outer columns are cut to put the inner stops in their own columns' middles.
-  // A drawing, so it keeps its colours under forced colours, and its ground.
+  // A native range keeps its dot inside its ends, so the stops stand half a dot
+  // in from them, a third of the rest apart; the outer columns are cut to put
+  // the inner stops in their columns' middles. A drawing, so it keeps its
+  // colours and ground under forced colours.
   .slider {
     --dot: 22px;
     --along: calc((100% - var(--dot)) * var(--at, 0) / 3);
@@ -510,7 +502,6 @@
     }
   }
 
-  // Hollow until a stage is chosen, then filled.
   .thumb {
     position: absolute;
     inset-block-start: calc((var(--size-touch-target) - var(--dot)) / 2);

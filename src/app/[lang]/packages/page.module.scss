@@ -2,10 +2,8 @@
 @use "../../../styles/mixins" as *;
 
 @layer components {
-  // The page's own gutter above the 1440px cap, for the same reason the
-  // homepage pricing section has one: a row of filled cards reads as clipped
-  // with none. The reasoning is with the mixin. Below the cap it is 0 and body
-  // pays, so the header sits where every other inner page's does.
+  // A gutter above the 1440px cap, as the homepage pricing has: a row of
+  // filled cards reads as clipped with none (reasoning with the mixin).
   .page {
     @include card-gutter;
     padding-block: $space-12 0;
@@ -40,8 +38,6 @@
     margin-block-start: clamp(#{$space-10}, 5vw, #{$space-16});
   }
 
-  // Three upright pictures in a row. On a phone the first is the row's width
-  // and the other two share the one under it.
   .pictures {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -73,11 +69,9 @@
   }
 
   // --- FAQs -------------------------------------------------------------------
-  // The contact page's FAQ section, copied: title on the left, accordion on the
-  // right, a rule above. Restated because a CSS Module's classes are local to
-  // its file. The one departure is the bottom padding, which the contact page
-  // doubles because nothing follows its FAQs; here ClosingCta follows and
-  // carries its own gap.
+  // The contact page's FAQ section, restated, as a CSS Module's classes are
+  // local to its file. One departure: no doubled bottom padding, since here
+  // ClosingCta follows with its own gap.
 
   .section {
     --contact-section-gap: #{$space-10};

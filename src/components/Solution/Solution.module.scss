@@ -7,10 +7,8 @@
 
 @layer blocks {
   .page {
-    // L2 component tokens.
-    //
-    // The design's hairlines are ink at a quarter pixel; one pixel at half
-    // strength reads the same and does not vanish on a 1x screen.
+    // The design's hairlines are a quarter pixel; one pixel at half strength
+    // reads the same and does not vanish on a 1x screen.
     --solution-rule: color-mix(in srgb, var(--brown-950) 50%, transparent);
     // The nav at rest on a desktop, which the picture runs up under.
     --solution-nav-over: calc(var(--nav-rest-inset) + var(--nav-top-block-size));
@@ -19,10 +17,8 @@
   }
 
   // --- The hero ---------------------------------------------------------------
-  //
-  // Below lg the picture spans the screen and the copy follows it. From lg the
-  // picture is the screen's left half, from under the nav to the foot of the
-  // screen, and the copy is centred down beside it, 64px off.
+  // From lg the picture is the screen's left half, from under the nav to the
+  // screen's foot, with the copy centred beside it.
 
   .hero {
     display: grid;
@@ -41,7 +37,6 @@
 
   .picture {
     position: relative;
-    // To the screen's edges, past the page's gutter.
     margin-inline: calc(50% - 50vw);
     // A 4:5 frame on a phone, never taller than most of its screen.
     block-size: min(125vw, 75svh);
@@ -53,17 +48,14 @@
       align-self: stretch;
       block-size: auto;
       margin-inline: 0;
-      // None here: at a zoomed browser's fractional sizes it showed through
-      // the picture's last row, a light line over the dark band under it.
+      // At a zoomed browser's fractional sizes it showed through the
+      // picture's last row, a light line over the dark band under it.
       background-color: transparent;
 
-      // From lg the bar at rest lies on the picture, and the logo and the
-      // links over it are light (Nav.module.scss). This shade across the top
-      // keeps them legible on every picture; it holds under the bar, then
-      // fades out within 64px. As light as the lightest picture allows, the
-      // curtains' ceiling: at 50% the links read at 2.8:1 there (checklist 71).
-      // e2e/nav-dark-ground.spec.ts measures the bar on all 24 pictures, and
-      // e2e/solutions.spec.ts the logo.
+      // A shade under the bar's light logo and links (Nav.module.scss), as
+      // light as the lightest picture allows, the curtains' ceiling: at 50%
+      // the links read 2.8:1 there. e2e/nav-dark-ground.spec.ts measures the
+      // bar on all 24 pictures, e2e/solutions.spec.ts the logo.
       &::after {
         content: "";
         position: absolute;
@@ -96,19 +88,17 @@
     min-inline-size: 0;
 
     @include bp-lg {
-      // The nav covers the picture's top, not the copy's: centre it on the
-      // screen, not on the box that runs up under the nav.
+      // Centred on the screen, not on the box that runs up under the nav.
       padding-block-start: var(--solution-nav-over);
     }
   }
 
-  // The design's 48px semibold and 24px regular, on its 1.4 line.
   .title {
     @include heading(page);
     text-wrap: balance;
   }
 
-  // 24px from xl, as the design's; a size down below it.
+  // The design's 24px on its 1.4 line from xl; a size down below it.
   .lede {
     font-size: var(--font-size-lg);
     line-height: 1.4;
@@ -128,14 +118,9 @@
     }
   }
 
-  // On the dark ground, joined to the Works With band above it (Shivanshu,
-  // 2026-12-19): to the screen's edges as that band is, giving the distance
-  // back as padding so the grid stays in the page's column. Its heading and
-  // features are brown-100 on brown-950, 16.6:1, the standfirst brown-200,
-  // 12.1:1. The band above closes with its own padding, and this opens with
-  // 32px more, so the two sections stand apart inside the one dark band
-  // (Shivanshu, 2026-12-21). data-ground="dark" on it brings the light ring
-  // and dot.
+  // One dark band with Works With above, edge to edge, its distance back as
+  // padding. brown-100 on brown-950 16.6:1, the standfirst brown-200 12.1:1.
+  // data-ground="dark" brings the light ring and dot.
   .features {
     --solution-rule: color-mix(in srgb, var(--brown-100) 20%, transparent);
 
@@ -162,14 +147,12 @@
     margin-block-end: $space-8;
   }
 
-  // The features section runs 4px under the design's sizes (Shivanshu,
-  // 2026-11-15): the h2 4px under the page's, never under 24px.
   .heading {
     @include heading(section);
     text-wrap: balance;
   }
 
-  // 16px, not 4px under its 18: smaller would sit under the features' lines.
+  // 16px: any smaller would sit under the features' lines.
   .standfirst {
     max-inline-size: 46ch;
     font-size: var(--font-size-base);
@@ -178,11 +161,9 @@
     text-wrap: pretty;
   }
 
-  // Five columns by three rows from lg (Shivanshu, 2026-11-15): the picture
-  // takes the bottom-left two by two, the dark box the bottom row's last two,
-  // and the nine features flow round them in order. Two columns from md, with
-  // the box beside the ninth feature and the picture across the foot; one on
-  // a phone. The hairlines are the grid's own gaps over its ground.
+  // From lg five by three: the picture bottom left two by two, the box the
+  // bottom row's last two, the features flowing round them. The hairlines are
+  // the grid's own gaps over its ground.
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -204,7 +185,6 @@
     }
   }
 
-  // The icon at the top, the title and its line pinned to the foot.
   .feature {
     display: flex;
     flex-direction: column;
@@ -214,10 +194,8 @@
     background-color: var(--brown-950);
   }
 
-  // Under a pointer a feature turns over, linen with the black's ink
-  // (Shivanshu, 2026-12-21): the title 16.6:1, its line 7.1:1. Only where a
-  // pointer hovers; the reset makes it instant under reduced motion, and
-  // forced colours keep the system's own.
+  // Turned over under a pointer: the title 16.6:1, its line 7.1:1. The reset
+  // makes it instant under reduced motion; forced colours keep the system's.
   @media (hover: hover) {
     .feature {
       transition-property: background-color, color;
@@ -231,9 +209,7 @@
     }
   }
 
-  // A 20px icon in a 40px square with a line and no fill (Shivanshu,
-  // 2026-12-21), the line the hairlines' fifth of the ink, so it turns over
-  // with the feature.
+  // The line is a fifth of currentcolor, so it turns over with the feature.
   .icon {
     display: grid;
     flex: none;
@@ -245,14 +221,12 @@
     border-color: color-mix(in srgb, currentcolor 20%, transparent);
   }
 
-  // A 20px title at every width: the design's 24, 4px under (Shivanshu,
-  // 2026-11-15).
+  // The features run 4px under the design's sizes, the owner's call.
   .featureTitle {
     @include heading(card);
   }
 
-  // 14px at 70% under its title, 8px below it (Shivanshu, 2026-12-21): 8.2:1
-  // on the black, 7.1:1 turned over.
+  // 70%: 8.2:1 on the black, 7.1:1 turned over.
   .featureText {
     margin-block-start: $space-2;
     font-size: var(--font-size-sm);
@@ -279,8 +253,8 @@
       z-index: 1;
     }
 
-    // The button's ring, drawn round the pictures, on the black: on them it
-    // would be lost on a light one, and past its own edge it is clipped.
+    // The button's ring, round the pictures: on a light one it would be lost,
+    // and past the button's edge it is clipped.
     &:has(:focus-visible) {
       outline: 2px solid var(--color-border-focus);
     }
@@ -307,10 +281,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  // The box that asks for a visit: a line and the button to the contact page,
-  // the line at its top left and the button at its bottom right (Shivanshu,
-  // 2026-11-15). brown-900 on the black (Shivanshu, 2026-12-21), its words
-  // brown-100, 15.6:1.
+  // The box that asks for a visit. brown-100 on brown-900, 15.6:1.
   .slab {
     display: flex;
     flex-direction: column;
@@ -333,8 +304,7 @@
     justify-content: flex-end;
     gap: $space-3;
 
-    // Side by side where they fit and one above the other where they do not,
-    // each as wide as the row gives it: at their own widths they sat ragged.
+    // As wide as the row gives each: at their own widths they sat ragged.
     > * {
       flex: 1 0 auto;
     }
@@ -355,10 +325,7 @@
     text-wrap: pretty;
   }
 
-  // --- The questions ----------------------------------------------------------
-  //
-  // The About page's pattern: a rule across the top, the title on the left
-  // half and the answers on the right.
+  // --- The questions: the About page's pattern -------------------------------
 
   .ruled {
     margin-block: $space-24;
@@ -386,8 +353,7 @@
     @include heading(section);
   }
 
-  // The way on to every question: under the answers on a phone, and from lg at
-  // the section's foot on the title's side (About's pattern).
+  // The way on to every question: from lg at the foot, on the title's side.
   .patternFoot {
     @include bp-lg {
       grid-column: 1;

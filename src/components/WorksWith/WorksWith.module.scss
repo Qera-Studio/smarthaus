@@ -23,17 +23,13 @@ $glyphs: (
 
 @layer components {
   // --- The section: a dark band, edge to edge ---------------------------------
-  //
-  // Dark (Shivanshu, 2026-11-16), and to the screen's edges, as the hero's
-  // picture is, giving the distance back as padding so its content stays in
-  // the page's column. data-ground="dark" on it brings the light focus ring
-  // and the light cursor dot (globals.scss).
+  // The distance to the screen's edges comes back as padding, so the content
+  // stays in the column. data-ground="dark" brings the light focus ring and
+  // cursor dot (globals.scss).
 
   .section {
-    // L2 component tokens, measured on brown-950: brown-100 is 17.6:1, the
-    // soft ink (brown-200) 11.6:1 and bronze 5.4:1 (text-legal on dark). The
-    // icons are brown-900 on brown-100, 15.6:1. The track (brown-700) is
-    // decoration only: the lit wire is what shows the pick.
+    // On brown-950: brown-100 17.6:1, brown-200 11.6:1, bronze 5.4:1. Icons,
+    // brown-900 on brown-100, 15.6:1. The track is decoration only.
     --works-ground: var(--brown-950);
     --works-lit: var(--brown-100);
     --works-lit-hover: var(--brown-50);
@@ -56,18 +52,16 @@ $glyphs: (
       padding-block: $space-24;
     }
 
-    // From lg the picture reaches the hero's foot, and the band starts there,
-    // with no light strip between them (Shivanshu, 2026-12-21). A pixel of it
-    // lies under the picture: at a zoomed browser's fractional sizes the
-    // picture's last row is half clear, and showed the page's light ground.
+    // From lg the band starts at the picture's foot, tucked a pixel under it:
+    // at a zoomed browser's fractional sizes the picture's last row is half
+    // clear and showed the light ground.
     @include bp-lg {
       margin-block-start: -1px;
     }
   }
 
   // --- The header: the heading and the line under it, no label above ---------
-  //
-  // Sized as the features section under it is (Solution.module.scss).
+  // Sized as the features section under it (Solution.module.scss).
 
   .header {
     display: flex;
@@ -86,7 +80,6 @@ $glyphs: (
     text-wrap: balance;
   }
 
-  // About 600px wide (Shivanshu, 2026-12-21).
   .subtext {
     max-inline-size: 37.5rem;
     font-size: var(--font-size-base);
@@ -114,25 +107,17 @@ $glyphs: (
   }
 
   // --- The diagram ------------------------------------------------------------
-  //
-  // The middle at the left edge, centred on a column of three rows of tabs at
-  // the right, and the wires between them (Shivanshu, 2026-11-16). Every
-  // length below comes from four: the middle's side, a tab's height, the gap
-  // between tabs, and the column's width. A wire has one turn at most, and
-  // the bottom one is the top one turned over, so the drawing is symmetrical
-  // about the middle by construction. Mirrored in Arabic (2.1.0): the middle
-  // at the right edge, the tabs at the left. Every inset is logical, so only
-  // the progress bar's origin and its gradients need --inline-sign.
+  // Every length comes from four: the middle's side, a tab's height, the gap
+  // and the column's width. The bottom wire is the top one turned over, so it
+  // is symmetrical by construction. Insets are logical, so in Arabic only the
+  // bar's origin and gradients need --inline-sign.
 
   .diagram {
-    // The middle at half its old size (Shivanshu, 2026-12-21): 48px, and 64
-    // from md.
     --works-centre: #{$space-12};
     --works-tab: #{$space-12 + $space-2};
     --works-gap: #{$space-6};
     --works-reach: #{$space-8};
-    // The tabs take what the middle and the shortest wire leave on a phone,
-    // and 18rem once there is room.
+    // What the middle and the shortest wire leave on a phone, 18rem at most.
     --works-tabs: min(18rem, 100% - var(--works-centre) - var(--works-reach));
     --works-icon: #{$space-6};
     --works-centre-icon: #{$space-6};
@@ -153,9 +138,7 @@ $glyphs: (
   }
 
   // --- The wires --------------------------------------------------------------
-  //
-  // 2px, so each is centred exactly on the middle's centre line and on its
-  // tab's. Each ends at the middle's edge and at its tab's.
+  // 2px, so each is centred exactly on the centre lines it joins.
 
   .wires {
     position: absolute;
@@ -172,9 +155,8 @@ $glyphs: (
     border-color: var(--works-track);
   }
 
-  // Up out of the middle's top edge, from its centre, and one turn across
-  // into the top tab's middle. The bottom wire is the same box, set from the
-  // foot and turned over.
+  // Up from the middle's top edge and one turn into the top tab. The bottom
+  // wire is the same box, set from the foot and turned over.
   .wire[data-slot="top"],
   .wire[data-slot="bottom"] {
     inset-block-start: calc(var(--works-tab) / 2 - 1px);
@@ -198,16 +180,14 @@ $glyphs: (
     border-block-start-width: 2px;
   }
 
-  // Picked and still (picked by hand, or under reduced motion): lit end to
-  // end. This is what shows the pick; the tabs themselves carry no ring.
+  // Picked and still (by hand, or under reduced motion): lit end to end. This
+  // shows the pick; the tabs carry no ring.
   .wire[data-lit] {
     border-color: var(--works-glow);
   }
 
-  // The progress bar, while the panel cycles: on the picked wire only, it
-  // rises out of the middle, turns, and runs across to the tab, brightest at
-  // its head, its glow growing all the way there (Shivanshu, 2026-11-16). It
-  // holds full until the panel moves on, which takes it away.
+  // The progress bar on the picked wire while the panel cycles, brightest at
+  // its head. It holds full until the panel moves on.
 
   .rise,
   .run {
@@ -271,9 +251,8 @@ $glyphs: (
   }
 
   // --- The middle and the tabs ------------------------------------------------
-  //
-  // Square, sharp and lit, all four the same (Shivanshu, 2026-11-16): linen
-  // with dark icons. No ring, no glow and no dot on any of them.
+  // All alike, linen with dark icons. Deliberately no ring, glow or dot on any,
+  // the owner's call.
 
   .icon {
     display: block;
@@ -326,7 +305,7 @@ $glyphs: (
     }
   }
 
-  // This page's solution: a square, its name under its icon.
+  // This page's solution.
   .centre {
     display: flex;
     flex: none;
@@ -345,8 +324,8 @@ $glyphs: (
     }
   }
 
-  // The square is too small for its name since it halved, so the name is the
-  // screen reader's; the page's own title above says it.
+  // Too small for its name, so the name is for screen readers; the page's
+  // title says it.
   .centreName {
     @include visually-hidden;
   }
@@ -376,7 +355,6 @@ $glyphs: (
     grid-row: 3;
   }
 
-  // A sharp rectangle: its icon, then its name.
   .tab {
     display: flex;
     align-items: center;
@@ -387,8 +365,8 @@ $glyphs: (
     text-align: start;
   }
 
-  // Picked, under forced colours, where the wires' colours are the system's:
-  // the one state shown on the box itself.
+  // Under forced colours the system owns the wires' colours, so the pick is
+  // also shown on the box.
   @media (forced-colors: active) {
     .tab[aria-pressed="true"] {
       border-color: Highlight;
@@ -418,11 +396,9 @@ $glyphs: (
   }
 
   // --- The panel --------------------------------------------------------------
-  //
-  // Every panel stacked in one cell, so the box is as tall as the longest and
-  // never jumps; the one picked fades in over the last. Each fills the cell,
-  // so its link sits at the card's foot, on the left, whatever is above it
-  // (Shivanshu, 2026-11-16). The pause button holds the opposite corner.
+  // Every variant stacked in one cell, so the box is as tall as the longest
+  // and never jumps. Each fills the cell, so its link sits at the foot
+  // whatever is above it; the pause button holds the opposite corner.
 
   .panel {
     position: relative;
@@ -507,7 +483,6 @@ $glyphs: (
     color: var(--works-soft);
   }
 
-  // In the card's foot, opposite its link.
   .pause {
     position: absolute;
     inset-block-end: $space-6;
@@ -517,9 +492,8 @@ $glyphs: (
     inline-size: $space-10;
     block-size: $space-10;
     padding: 0;
-    // No line, and the glyph at 70% until a pointer or focus reaches it
-    // (Shivanshu, 2026-12-21): 8.0:1 on the card at 70%. The border is kept
-    // transparent, so forced colours still draw the button.
+    // The glyph at 70% until hover or focus: 8.0:1 on the card. The border
+    // stays, transparent, so forced colours still draw the button.
     border-width: 1px;
     border-style: solid;
     border-color: transparent;
@@ -563,7 +537,6 @@ $glyphs: (
   }
 }
 
-// Then across to the tab.
 @keyframes works-run {
   from,
   #{$rise} {
@@ -586,7 +559,6 @@ $glyphs: (
   }
 }
 
-// Its glow rises all the way to the tab.
 @keyframes works-glow {
   from {
     opacity: 0;

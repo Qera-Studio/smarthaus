@@ -1,28 +1,18 @@
-// Cascade layer order. Later layers win; unlayered CSS beats every layer, so
-// keep styles in one.
-//
-// It lives HERE, not in globals.scss, because a layer's precedence is fixed by
-// where its name FIRST appears across every stylesheet the browser has seen,
-// and that order is not always the layout's import order. A route that calls
-// notFound() ships an HTML document with no stylesheet links at all; React
-// then inserts the page's own CSS chunk before the globals chunk, and if this
-// statement were only in globals, that chunk's `@layer components {}` would
-// register components BEFORE reset and the reset would win everywhere
-// (measured on /loader-preview: ink-on-ink CTAs, a 1123px footer mark, the
-// capsule pinned to the left gutter). Every module `@use`s this file, so Sass
-// emits the statement at the top of every compiled chunk and whichever chunk
-// arrives first establishes the right order.
+// Cascade layer order. Later layers win; unlayered CSS beats every layer.
+// It lives here, not in globals.scss, because a layer's precedence is fixed
+// where its name first appears in any stylesheet. A notFound() route lets React
+// insert the page's chunk before the globals chunk, and the reset would then
+// win everywhere. Every module @uses this file, so every chunk opens with it.
 @layer reset, base, components, blocks, utilities;
 
 // ============================================================================
-// Design Tokens — Smarthaus
+// Design Tokens: Smarthaus
 // L0 primitives (raw values) + L1 semantics (contextual meaning)
 // ============================================================================
 
 // --- L0: Color Primitives ---------------------------------------------------
-// Full brown ramp. Components never reference these directly — use L1 semantics.
-// Each step's name is for talking about the palette, not for code: the
-// variables stay numbered so their order is obvious.
+// Components use the L1 semantics, never these. The names are for talking
+// about the palette; the variables stay numbered so their order is obvious.
 
 $brown-950: #0a0807; // soot
 $brown-900: #14110e; // espresso
@@ -71,22 +61,9 @@ $shadow-md: 0 4px 12px rgba(20, 17, 14, 0.08);
 $shadow-lg: 0 8px 24px rgba(20, 17, 14, 0.12);
 $shadow-xl: 0 16px 48px rgba(20, 17, 14, 0.16);
 
-// --- L1: Glass surface ------------------------------------------------------
-// A light brown-tinted frosted panel, applied via the glass() mixin in
-// _mixins.scss. Declared here rather than with the other L1 colours because it
-// depends on the radius and shadow scales above, and Sass resolves top to
-// bottom.
-//
-// THE TINT IS A LIGHT MID-TONE, SO THE INK ON IT MUST BE DARK
-//
-// Light ink is not an option at any alpha on this tint — it tops out around
-// 1.6:1 over the canvas. Anything sitting on this glass stays dark.
-//
-// WHY 0.25
-//
-// brown-900 ink on brown-300 glass, blended as browsers blend, channel by
-// channel in sRGB (mid-tone is #777; corrected 2026-12-13, when the table's
-// linear-light sums had put 0.55 at 4.78 over black):
+// --- L1: Glass surface (--glass-alpha in _tokens.scss) ---------------------
+// The tint is light, so the ink on it must be dark: light ink tops out near
+// 1.6:1. brown-900 on brown-300 glass, blended per channel in sRGB:
 //
 //   alpha   canvas    white   mid-tone   black
 //   0.55    11.56    12.06      6.02     2.85
@@ -94,24 +71,12 @@ $shadow-xl: 0 16px 48px rgba(20, 17, 14, 0.16);
 //   0.25    14.45    15.50      4.97     1.31   <- here
 //   0.20    15.09    16.18      4.81     1.18
 //
-// So no alpha of this tint that still reads as glass clears 4.5:1 over black
-// (0.8 does, as a tan block). The hero cards' tag, dark ink over a photograph,
-// stands on the light glass instead, linen at 65% (--glass-light, _tokens.scss).
-//
-// Counter-intuitively a LOWER alpha reads better on the light canvas: less
-// tint means less is interposed between dark ink and a light ground. The cost
-// is all at the dark end, where the glass no longer lifts the backdrop enough.
-//
-// 0.25 clears AA against the canvas and against mid-tones by a wide margin, and
-// fails only over a dark backdrop. Over those the nav does not use it alone:
-// the part of the bar that lies over dark ground or a photograph is drawn again
-// in light ink on --glass-dark (_tokens.scss, Nav.module.scss "Over dark
-// ground", checklist 71).
-//
-// Re-run the maths before touching this: each composite channel is
-// alpha * tint + (1 - alpha) * backdrop, in sRGB values. The worst case is
-// the DARKEST backdrop, because the tint is light — the inverse of the
-// old dark-tint rule, which is exactly the sort of thing that gets missed.
+// A lower alpha reads better on the light canvas. No alpha that still reads as
+// glass clears 4.5:1 over black, so over dark ground or a photograph the nav
+// draws light ink on --glass-dark (Nav.module.scss "Over dark ground"), and
+// the hero cards' tag uses --glass-light. Re-run the maths before touching
+// this: each channel is alpha * tint + (1 - alpha) * backdrop, and the worst
+// case is the darkest backdrop.
 
 // --- L0: Motion -------------------------------------------------------------
 
@@ -158,11 +123,7 @@ $font-weight-semibold: 600;
 $font-weight-bold: 700;
 $font-weight-extrabold: 800;
 
-// --- L1: Fluid type scale ---------------------------------------------------
-// clamp(mobile, fluid-mid, desktop) — scales between 320px and 1280px viewport
-// Headings use tight line-height, body uses normal
-
-// --- L0: Breakpoints (SCSS only — CSS has no native breakpoint vars) --------
+// --- L0: Breakpoints (SCSS only: CSS has no breakpoint variables) -------
 
 $bp-xs: 320px;
 $bp-sm: 480px;
@@ -171,19 +132,17 @@ $bp-lg: 1024px;
 $bp-xl: 1280px;
 $bp-2xl: 1536px;
 
-// A screen shorter than this, a phone on its side or a desktop at 200% zoom and
-// past it, has no room for a layer that stays put over the page: the Process
-// sheets stop pinning, the comparison table's heading row stops sticking, and
-// the cookie banner stands aside for the keyboard.
+// Below this height (a phone on its side, a desktop at 200% zoom) nothing
+// stays put over the page: the Process sheets stop pinning, the comparison
+// table's heading row stops sticking, the cookie banner stands aside.
 $bp-short: 32rem;
 
 // --- L1: Layout -------------------------------------------------------------
 
-// Compile-time forms of the layout customs below, for any media query that
-// needs them — media queries cannot read CSS custom properties. Keep in step
-// with the :root values.
+// Compile-time forms of the :root layout values, since media queries cannot
+// read custom properties. Keep in step with them.
 $content-max: 1440px;
-// The contact card and the standards card, which stand on the homepage
-// together (Shivanshu, 2026-12-21; Figma drew both 1200px).
+// The contact card and the standards card, which stand together on the
+// homepage (Figma drew both 1200px).
 $card-max: 76.25rem; // 1220px
 $page-gutter: $space-6;
