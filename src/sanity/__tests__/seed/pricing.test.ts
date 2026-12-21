@@ -36,7 +36,8 @@ function allCopy(): string[] {
 /** The deck's device counts by row id: Starter, Aura, Elevate, Luxe. */
 const DECK: Record<string, [number, number, number, number]> = {
   "lighting-keypads": [3, 6, 13, 20],
-  "colour-lighting": [0, 2, 4, 3],
+  // The deck has these two the wrong way round (Shivanshu, 2026-12-21).
+  "colour-lighting": [0, 2, 3, 4],
   "ac-thermostats": [2, 3, 4, 6],
   curtains: [2, 3, 5, 7],
   "roller-shutters": [0, 0, 0, 2],

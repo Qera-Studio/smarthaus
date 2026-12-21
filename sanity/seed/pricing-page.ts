@@ -10,6 +10,10 @@
 // and thermostats come in both finishes in every package, the CCTV count is a
 // count of cameras, and both controllers in Elevate and Luxe are intended.
 // Smoke and CO sensors are worded as alerts, not as fire protection.
+//
+// One count is not the deck's: it gives Elevate 4 colour lighting controllers
+// and Luxe 3, the wrong way round (Shivanshu, 2026-12-21), so Elevate has 3
+// and Luxe 4 here.
 import type { ComparisonSection, PricingPage, PricingTier } from "../../src/sanity/types";
 
 /** Starter, Aura, Elevate, Luxe: the deck's order, and the cells' order. */
@@ -49,7 +53,7 @@ const SYSTEMS: System[] = [
         description: "Smart RGBW modules that set the colour and brightness of lighting strips.",
         one: "colour lighting controller",
         many: "colour lighting controllers",
-        counts: [0, 2, 4, 3],
+        counts: [0, 2, 3, 4],
       },
     ],
   },

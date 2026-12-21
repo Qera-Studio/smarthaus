@@ -315,7 +315,7 @@ describe("the seeded solution pages", () => {
       );
       // Starter has no colour controller, so it is left out rather than given a 0.
       expect(answer("lighting", "colour")).toContain(
-        "three of our four packages: 2 colour lighting controllers in Aura, 4 in Elevate and 3 in Luxe.",
+        "three of our four packages: 2 colour lighting controllers in Aura, 3 in Elevate and 4 in Luxe.",
       );
       expect(answer("curtains", "what-it-costs")).toContain(
         "AED 16,000 for Starter, AED 25,000 for Aura, AED 42,000 for Elevate and AED 68,000 for Luxe, each price covering the whole package.",
