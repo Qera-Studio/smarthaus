@@ -59,12 +59,13 @@ export const SITE_SETTINGS: SiteSettings = {
     { href: "/faq", label: "FAQs" },
     { href: "/blog", label: "Articles" },
     { href: "/contact", label: "Contact" },
+    { href: "/visit", label: "Book a site visit" },
   ],
   legalLinks: [
     { href: "/terms", label: "Terms" },
     { href: "/privacy", label: "Privacy" },
     { href: "/accessibility", label: "Accessibility" },
-    { href: "/cookie-preferences", label: "Cookie preferences" },
+    { href: "/cookie-preferences", label: "Cookies" },
   ],
   socials: [
     { id: "whatsapp", label: "Smarthaus on WhatsApp", href: "https://wa.me/971543755150" },

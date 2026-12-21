@@ -1,9 +1,8 @@
 // Seed for the contactPage document, verbatim from src/app/contact/page.tsx
 // and ContactForm.tsx on 2026-11-11.
 //
-// Every answer is confirmed (2026-11-19): the visit is free and the founding
-// year is 2019, as /faq says, so /contact emits its questions as FAQPage
-// structured data.
+// Every answer is confirmed (2026-11-19), the founding year, 2019, among them,
+// as /faq says, so /contact emits its questions as FAQPage structured data.
 import type { ContactPage } from "../../src/sanity/types";
 
 export const CONTACT_PAGE: ContactPage = {
@@ -11,12 +10,12 @@ export const CONTACT_PAGE: ContactPage = {
     title: "Contact our smart home team in Dubai | Smarthaus",
     absolute: true,
     description:
-      "Call, WhatsApp or email our team in Dubai, or send us your question and we will call you back during business hours. Our office is in Al Barsha First.",
+      "Call, WhatsApp or email our team in Dubai, or send us your question and we will reply within 6 hours. Our office is in Al Barsha First.",
     index: true,
   },
   title: "Contact our team in Dubai",
   standfirst:
-    "Ask us anything about your home, or about a system you already have. Call, message or write to us, or send your question here and we’ll call you back during business hours.",
+    "Ask us anything about your home, or about a system you already have. Call, message or write to us, or send your question here and we’ll reply within 6 hours.",
   formHeading: "Your details",
   channelsHeading: "Get in touch",
   channels: {
@@ -38,8 +37,7 @@ export const CONTACT_PAGE: ContactPage = {
   faqs: [
     {
       question: "Is the visit an obligation?",
-      answer:
-        "No. The site visit is free. If you decide not to go ahead, you keep the report and owe us nothing.",
+      answer: "No. If you decide not to go ahead, you keep the report.",
     },
     {
       question: "What happens during the visit?",
@@ -59,14 +57,13 @@ export const CONTACT_PAGE: ContactPage = {
     {
       question: "Do you work outside Dubai?",
       answer:
-        "We work in all seven emirates. Outside Dubai, tell us where the home is and we will confirm what we can install before we visit.",
+        "Yes. We install anywhere in the UAE. Tell us where the home is when you get in touch.",
     },
   ],
   form: {
     name: { label: "Name", placeholder: "enter full name" },
     email: { label: "Email", placeholder: "enter email" },
     phone: { label: "Phone (UAE mobile)", placeholder: "enter phone number" },
-    community: { label: "Community", placeholder: "eg. Dubai Hills" },
     interest: { label: "What are you looking for?" },
     message: { label: "Message", placeholder: "enter message" },
     submit: "Send your message",

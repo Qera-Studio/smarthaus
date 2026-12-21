@@ -31,11 +31,8 @@ import styles from "./Button.module.scss";
  *   section or an image (the hero strip's card CTA).
  * - `outline` — transparent, a 1px border in the inherited ink. For sitting on
  *   a tinted card where a filled band would be too loud.
- * - `soft` — brown-800 ground, bone text. A filled band one step lighter than
- *   solid, for a light section where brown-950 read as too heavy (the Maple
- *   banner).
  */
-type Variant = "solid" | "inverse" | "outline" | "soft";
+type Variant = "solid" | "inverse" | "outline";
 
 /**
  * - `md` — the default band, every existing call site.

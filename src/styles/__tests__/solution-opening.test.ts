@@ -2,11 +2,13 @@ import { compile } from "sass";
 import { join } from "node:path";
 
 import { SOLUTION_COPY_NAME, SOLUTION_PICTURE_NAME } from "../../lib/solution-picture";
-import { LEAVING, OPENING } from "../../components/Nav/SolutionsMenu";
+import { FROM_CARD, LEAVING, OPENING } from "../../lib/solution-opening";
 
 /**
- * The solution opening's CSS (2026-11-15): the view transition SolutionsMenu
- * starts, animated here, and the nav's part in it. jsdom runs no view
+ * The solution opening's CSS (2026-11-15): the view transition
+ * lib/solution-opening.ts starts, animated here, and the nav's part in it. The
+ * marks on <html> are empty from the nav's menu and "card" from a picture on
+ * the page (2026-12-21), where the bar behaves another way. jsdom runs no view
  * transitions; this holds the rules, e2e/solutions.spec.ts the running thing.
  */
 
@@ -97,7 +99,7 @@ describe("the solution opening, in globals.scss", () => {
     expect(
       rule(
         globals,
-        `${group(SOLUTION_COPY_NAME)}, ${group("solution-nav")}, ::view-transition-new(solution-nav)`,
+        `${group(SOLUTION_COPY_NAME)}, :root:not([${OPENING}=${FROM_CARD}])${group("solution-nav")}, ::view-transition-new(solution-nav)`,
       ),
     ).toMatch(/animation-name:\s*none/);
   });
@@ -109,7 +111,9 @@ describe("the solution opening, in globals.scss", () => {
   });
 
   test("keeps the bar's layer above the picture's, which the old screen paints inside it", () => {
-    expect(rule(globals, group("solution-nav"))).toMatch(/z-index:\s*var\(--z-sticky\)/);
+    expect(rule(globals, `${group("solution-nav")}, ${group("solution-chat")}`)).toMatch(
+      /z-index:\s*var\(--z-sticky\)/,
+    );
   });
 
   test("uses longhands, so a missing token cannot void the animation", () => {
@@ -200,6 +204,78 @@ describe("the page under the picture, in globals.scss", () => {
   });
 });
 
+/** The same selector on both marks, set by a picture on the page. */
+const card = (rest: string) =>
+  [LEAVING, OPENING].map((mark) => `:root[${mark}=${FROM_CARD}]${rest}`).join(", ");
+
+/**
+ * From a card of the hero strip or a hardware row (Shivanshu, 2026-12-21).
+ * Filmed: with the menu's rules the new bar, with no glass, lay on the old
+ * page's text from lg, and the growing picture covered the bar on a phone and
+ * the chat button at both.
+ */
+describe("opened from a picture on the page, in globals.scss", () => {
+  const opening = `:root[${OPENING}=${FROM_CARD}]`;
+  const each = (part: string) =>
+    ["solution-nav", "solution-chat"]
+      .map((name) => `${opening}::view-transition-${part}(${name})`)
+      .join(", ");
+
+  test("the mark's value is the one the script sets, and never the menu's empty one", () => {
+    expect(FROM_CARD).toBe("card");
+    expect(globals).toContain(opening);
+  });
+
+  test("lifts the bar and the chat out of both screens, at every width", () => {
+    expect(rule(globals, card(" [data-site-nav]"))).toMatch(/view-transition-name:\s*solution-nav/);
+    expect(rule(globals, card(" [data-chat] > *"))).toMatch(
+      /view-transition-name:\s*solution-chat/,
+    );
+    expect(media(globals, "(min-width: 1024px)")).not.toContain(card(" [data-site-nav]"));
+  });
+
+  test("shows the old bar and chat whole until the page gives way, then the new", () => {
+    const old = rule(globals, each("old"));
+    expect(old).toMatch(/animation-name:\s*solution-page-out/);
+    // The menu's rule hides the old bar from the first frame; here it stays.
+    expect(old).toMatch(/opacity:\s*1/);
+    expect(rule(globals, each("new"))).toMatch(/animation-name:\s*solution-page-in/);
+  });
+
+  test("changes them in one step, on the opening's own clock: two bars never show at once", () => {
+    const both = rule(globals, `${each("old")}, ${each("new")}`);
+    expect(both).toMatch(/animation-duration:\s*var\(--solution-open\)/);
+    expect(both).toMatch(/animation-timing-function:\s*step-start/);
+  });
+
+  test("keeps their boxes where they were until that step, then the new page's", () => {
+    const boxes = rule(globals, each("group"));
+    expect(boxes).toMatch(/animation-timing-function:\s*step-end/);
+    const share = Number(
+      boxes.match(/animation-duration:\s*calc\(var\(--solution-open\) \* ([\d.]+)\)/)![1],
+    );
+    const held = [...opacities("solution-page-out")]
+      .filter(([, value]) => value === 1)
+      .map(([offset]) => offset);
+    expect(share * 100).toBeCloseTo(Math.max(...held), 5);
+  });
+
+  test("keeps within the house's specificity", () => {
+    for (const selector of card(" [data-chat] > *").split(", ")) {
+      expect(selector.match(/\[|:root/g)).toHaveLength(3);
+    }
+  });
+
+  test("leaves the card's own words behind, so they do not ride on the picture", () => {
+    const strip = compile(
+      join(__dirname, "../../components/HomeHero/HomeHero.module.scss"),
+    ).css.replace(/\s+/g, " ");
+    const words = rule(strip, `:global(html[${LEAVING}]) :is(.label, .tag)`);
+    expect(words).toMatch(/opacity:\s*0/);
+    expect(words).toMatch(/transition:\s*none/);
+  });
+});
+
 describe("the bar's layer, in globals.scss", () => {
   const desktop = () => media(globals, "(min-width: 1024px)");
   const naming = `:root[${LEAVING}] [data-site-nav], :root[${OPENING}] [data-site-nav]`;
@@ -208,10 +284,13 @@ describe("the bar's layer, in globals.scss", () => {
     expect(rule(desktop(), naming)).toMatch(/view-transition-name:\s*solution-nav/);
   });
 
-  test("leaves the phone's bar alone: its sheet would cover the picture's start", () => {
+  // From the menu, whose sheet the picture is in. From a picture on the page
+  // the bar is named at every width (below).
+  test("leaves the phone's bar alone from the menu: its sheet would cover the picture's start", () => {
     const count = (css: string) => css.split("view-transition-name: solution-nav").length - 1;
-    expect(count(globals)).toBe(1);
     expect(count(desktop())).toBe(1);
+    expect(count(globals)).toBe(2);
+    expect(rule(globals, card(" [data-site-nav]"))).toMatch(/view-transition-name:\s*solution-nav/);
   });
 
   // Found 2026-11-15: a module renamed it as it does a class, so the rules
@@ -245,7 +324,10 @@ describe("the solution opening, in Nav.module.scss", () => {
   test("stays within the house's specificity: an attribute on html, then one class", () => {
     // 0,2,1 at most: html, [data-solution-opening], one class. The limit is 0,3,0.
     // Three: the panel, the logo, and the light copy's parts by one class.
-    const uses = [...nav.matchAll(new RegExp(`:global\\(html\\[${OPENING}\\]\\)([^{]*)\\{`, "g"))];
+    // The last two are the menu's alone, by its empty mark.
+    const uses = [
+      ...nav.matchAll(new RegExp(`:global\\(html\\[${OPENING}(?:="")?\\]\\)([^{]*)\\{`, "g")),
+    ];
     expect(uses.length).toBe(3);
     for (const [, rest] of uses) expect(rest!.trim()).toMatch(/^\.[a-zA-Z]+( > \*)?$/);
   });
@@ -292,9 +374,10 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
   });
 
   // Measured at a tenth speed: at 0.3 the logo was light on the page's light
-  // ground, with the picture still short of its corner.
+  // ground, with the picture still short of its corner. From the menu only:
+  // from a picture on the page the bar changes whole, in globals.scss.
   test("turns over the opening's last 40%, as the picture reaches it", () => {
-    const turning = rule(desktop(), `:global(html[${OPENING}]) .logo`);
+    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
     expect(turning).toMatch(/transition-property:\s*color/);
     expect(turning).toMatch(/transition-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
     expect(turning).toMatch(/transition-duration:\s*calc\(var\(--solution-open\) \* 0\.4\)/);
@@ -302,12 +385,12 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
   });
 
   test("brings the links' light copy with the logo, on the same clock", () => {
-    const arriving = rule(desktop(), `:global(html[${OPENING}]) .inverse > *`);
+    const arriving = rule(desktop(), `:global(html[${OPENING}=""]) .inverse > *`);
     expect(arriving).toMatch(/animation-name:\s*nav-inverse-in/);
     expect(arriving).toMatch(/animation-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
     expect(arriving).toMatch(/animation-duration:\s*calc\(var\(--solution-open\) \* 0\.4\)/);
-    // Hidden until then, and its own again once it is in.
-    expect(arriving).toMatch(/animation-fill-mode:\s*backwards/);
+    // Hidden until then, held once in, and its own again as the opening ends.
+    expect(arriving).toMatch(/animation-fill-mode:\s*both/);
     expect(nav).toMatch(/@keyframes nav-inverse-in \{ from \{ opacity: 0; \} \}/);
   });
 
@@ -316,12 +399,12 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
   test("has turned before the title rises", () => {
     const copy = rule(globals, `::view-transition-new(${SOLUTION_COPY_NAME})`);
     expect(copy).toMatch(/animation-delay:\s*var\(--solution-open\)/);
-    const turning = rule(desktop(), `:global(html[${OPENING}]) .logo`);
+    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
     expect(turning).toMatch(/transition-delay:\s*calc\(var\(--solution-open\) \* 0\.6\)/);
   });
 
   test("has finished turning by the time the picture lands", () => {
-    const turning = rule(desktop(), `:global(html[${OPENING}]) .logo`);
+    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
     const share = (property: string) =>
       Number(
         turning.match(
@@ -332,7 +415,7 @@ describe("the bar over a solution's picture, in Nav.module.scss", () => {
   });
 
   test("animates only colour, so the lockups' own cross-fade is untouched", () => {
-    const turning = rule(desktop(), `:global(html[${OPENING}]) .logo`);
+    const turning = rule(desktop(), `:global(html[${OPENING}=""]) .logo`);
     expect(turning).not.toMatch(/opacity|visibility/);
   });
 });

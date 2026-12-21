@@ -57,18 +57,22 @@
   // row is the count under the list and takes the slack, so a short list
   // leaves space beneath it rather than shrinking its card.
   //
-  // The text is at the start on both surfaces, as every section sets it
-  // (Shivanshu, 2026-12-19; /packages centred it until then).
+  // The text is at the start on both surfaces (Shivanshu, 2026-12-19;
+  // /packages centred it until then).
+  //
+  // Each --tier value is the homepage's, set in Pricing.module.scss, where the
+  // cards are taller; what stands behind it is /packages'.
   .tier {
     position: relative;
     // Stacked, below md: a plain column sized by its own content.
     display: flex;
     flex-direction: column;
-    gap: $space-2;
+    gap: var(--tier-gap, #{$space-2});
     // Tighter than the $space-6 this shipped with: four cards in one row have
     // roughly 300px each at the 1440px cap, and 24px of padding on both sides
     // of that leaves too little for an eleven-line list to breathe.
-    padding: $space-5;
+    padding-block: var(--tier-pad, #{$space-5});
+    padding-inline: var(--tier-pad-inline, #{$space-5});
     min-inline-size: 0;
 
     // Declared on every card even though only the Connected one draws it, so
@@ -119,7 +123,7 @@
       background-origin: border-box;
       color: var(--color-text-inverse);
 
-      &:dir(rtl) {
+      [dir="rtl"] & {
         background-image: url("/landing/connectivity/ground-portrait.webp");
       }
 
@@ -148,7 +152,15 @@
       // dark half and never shows brighter than its own colour. Between them
       // the light copy holds 4.5:1 at every turn, whichever pools meet under
       // it. Paused at rest and faded out, so coming back carries on from
-      // there. A mouse only, never under reduced motion.
+      // there. A mouse only, never under reduced motion. The homepage's turn is
+      // faster and starker, by the --tier values it sets.
+      //
+      // Hidden at rest, and not only faded out: at no opacity each sheet is
+      // still a layer of its own to the browser, which puts the words over
+      // them in another. That one went undrawn in Shivanshu's browser, and the
+      // card stood as a gradient with nothing on it (2026-12-21). Hidden, they
+      // are drawn as no layer at all, and the words with their picture.
+      // Visibility holds through the fade both ways.
       isolation: isolate;
       overflow: clip;
 
@@ -160,12 +172,13 @@
         inset: -35%;
         z-index: -1;
         pointer-events: none;
+        visibility: hidden;
         opacity: 0;
-        transition-property: opacity;
+        transition-property: opacity, visibility;
         transition-duration: var(--duration-slower);
         transition-timing-function: var(--ease-in-out);
         animation-name: tier-turn;
-        animation-duration: 26s;
+        animation-duration: var(--tier-dark-turn, 26s);
         animation-timing-function: linear;
         animation-iteration-count: infinite;
         animation-play-state: paused;
@@ -173,13 +186,13 @@
 
       &::before {
         background-image:
-          radial-gradient(34% 26% at 34% 32%, var(--brown-400), transparent),
+          radial-gradient(34% 26% at 34% 32%, var(--tier-dark, var(--brown-400)), transparent),
           radial-gradient(
             30% 34% at 72% 56%,
-            color-mix(in srgb, var(--brown-500) 90%, transparent),
+            var(--tier-dark, color-mix(in srgb, var(--brown-500) 90%, transparent)),
             transparent
           ),
-          radial-gradient(30% 24% at 38% 74%, var(--brown-300), transparent);
+          radial-gradient(30% 24% at 38% 74%, var(--tier-dark, var(--brown-300)), transparent);
         mix-blend-mode: multiply;
       }
 
@@ -189,22 +202,23 @@
         background-image:
           radial-gradient(
             34% 22% at 62% 72%,
-            color-mix(in srgb, var(--brown-600) 80%, transparent),
+            var(--tier-light, color-mix(in srgb, var(--brown-600) 80%, transparent)),
             transparent
           ),
           radial-gradient(
             22% 26% at 30% 40%,
-            color-mix(in srgb, var(--brown-600) 65%, transparent),
+            var(--tier-light, color-mix(in srgb, var(--brown-600) 65%, transparent)),
             transparent
           );
         mix-blend-mode: lighten;
-        animation-duration: 18s;
+        animation-duration: var(--tier-light-turn, 18s);
         animation-direction: reverse;
       }
 
       @media (hover: hover) and (prefers-reduced-motion: no-preference) {
         &:hover::before,
         &:hover::after {
+          visibility: visible;
           opacity: 1;
           animation-play-state: running;
         }
@@ -262,7 +276,6 @@
 
   .tierName {
     @include heading(card);
-    color: inherit;
   }
 
   .tierDescription {
@@ -274,9 +287,7 @@
     // clear of 4.5:1. Elevate's picture lifts it to 90% (data-tone="image").
     font-size: var(--type-body);
     line-height: $line-height-snug;
-    color: inherit;
     opacity: 0.7;
-    text-wrap: pretty;
   }
 
   // The deck's line under the name, at the description's strength.
@@ -284,7 +295,6 @@
     font-size: var(--type-body);
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
-    color: inherit;
     opacity: 0.7;
   }
 
@@ -293,7 +303,6 @@
   .price {
     display: grid;
     margin-block-start: $space-2;
-    color: inherit;
   }
 
   .priceLabel {
@@ -312,11 +321,10 @@
   // Extra space above: the card's break between "what this tier is" and "what
   // it contains".
   .includesLabel {
-    margin-block-start: $space-6;
+    margin-block-start: var(--tier-break, #{$space-6});
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
-    color: inherit;
   }
 
   // No auto margin: the parent grid's last row is 1fr and already takes the
@@ -329,12 +337,11 @@
   .includes {
     display: flex;
     flex-direction: column;
-    gap: $space-2;
+    gap: var(--tier-gap, #{$space-2});
     align-content: start;
     list-style: none;
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
-    color: inherit;
 
     li {
       // The tick sits in the first column, the text in the second, so a line
@@ -363,17 +370,23 @@
 
   // The lines left to the comparison table, as quiet as the lines above, and
   // clear of them: at the list's own gap it read as one more line of it
-  // (Shivanshu, 2026-12-19).
+  // (Shivanshu, 2026-12-19). The homepage's cards have no price, so there it
+  // takes the seventh row too, whose gap was empty room at the card's foot.
   .more {
-    margin-block-start: $space-4;
+    grid-row-end: var(--tier-last, auto);
+    margin-block-start: var(--tier-more, #{$space-4});
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
     opacity: 0.8;
   }
 }
 
-// Elevate's two sheets of pools, once round.
+// Elevate's two sheets of pools, once round, swelling on the homepage.
 @keyframes tier-turn {
+  50% {
+    scale: var(--tier-swell, 1);
+  }
+
   to {
     rotate: 1turn;
   }

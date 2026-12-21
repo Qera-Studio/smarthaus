@@ -66,7 +66,6 @@ describe("a form that was refused", () => {
       expect([id, value(id)]).toEqual([id, FULL[id as keyof typeof FULL]]);
     for (const name of ["emirate", "propertyType", "automation", "time"])
       expect([name, picked(name)]).toEqual([name, FULL[name as keyof typeof FULL]]);
-    expect(screen.getByText(v.outsideDubai)).toBeInTheDocument();
   });
 
   // A refusal the form has no field for is still an answer: the first step.

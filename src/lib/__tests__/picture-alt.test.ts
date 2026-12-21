@@ -4,12 +4,13 @@ import { join } from "node:path";
 import { altFor } from "../picture-alt";
 import { claimProblem } from "../../sanity/claims";
 import { ABOUT_ICONS } from "../../sanity/schema/pages";
+import { BENTO_DRAWINGS } from "../../components/Bento/Bento";
 import DRAWINGS from "../../components/ProcessCards/drawings.json";
 import { PROCESS_DRAWINGS } from "../../components/ProcessCards/ProcessCards";
 
 /**
  * The alt text of the pictures kept in code: the About page's icons, which
- * the Studio picks by file name, and the process cards' drawings. No
+ * the Studio picks by file name, and the process and six cards' drawings. No
  * picture on the site is decoration (Shivanshu, 2026-12-03). What fails
  * quietly: a file added to a list with no words, words that say nothing, a
  * description that repeats another's, and copy that breaks the house rules.
@@ -20,6 +21,7 @@ const GROUPS = [
   { dir: "about/icons", files: ABOUT_ICONS },
   // Drawn inline since 2026-12-19, so their words name drawings.json's keys.
   { dir: "drawings.json", files: PROCESS_DRAWINGS },
+  { dir: "bento", files: BENTO_DRAWINGS },
 ] as const;
 const ALL = GROUPS.flatMap(({ dir, files }) => files.map((file) => ({ dir, file })));
 

@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe("trackLead", () => {
-  it.each<LeadSource>(["contact_form", "home_form", "hero_email", "visit_form"])(
+  it.each<LeadSource>(["contact_form", "hero_email", "visit_form"])(
     "tells Clarity a lead was sent from %s, tagging the session with the form",
     (source) => {
       withTools();
@@ -71,7 +71,7 @@ describe("trackLead", () => {
 
   it("tells whichever one is loaded: Clarity runs without cookies before a choice, GA4 never does", () => {
     window.clarity = clarity;
-    trackLead("home_form");
+    trackLead("hero_email");
     expect(clarity).toHaveBeenCalledWith("event", "lead_sent");
     expect(gtag).not.toHaveBeenCalled();
   });

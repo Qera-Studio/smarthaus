@@ -6,21 +6,24 @@
  *
  * This file knows where the dark is. Nothing here listens to the scroll: the
  * places are written once in the page's own coordinates, and the stylesheet
- * moves them with the page (trackGround); while the bar is one sheet with an
- * open menu, an observer says whether anything dark is under it (watchGround).
+ * moves them with the page (trackGround). Where the bar is one sheet, on a
+ * phone or a touch screen always and elsewhere with an open menu, an observer
+ * says whether anything dark is under it (watchGround).
  */
 
 /**
  * Sections, cards and buttons that paint a dark ground. The Process sheets pin
- * and cover one another, so their list is one stretch of dark.
+ * and cover one another, so their list is one stretch of dark. The contact
+ * card's ground is a mid-brown, and its own ink dark: with its title blurred
+ * under the bar the menu's words read at 3.9:1, on neither side of dark.
  */
 const GROUNDS = [
   "[data-hero]",
+  "[data-contact-card]",
   "[data-process] > ol",
   "[data-solution-picture]",
   '[data-ground="dark"]',
   '[data-variant="solid"]',
-  '[data-variant="soft"]',
 ].join();
 
 /** A shut row's button and picture keep their size, and are not painted. */
@@ -28,6 +31,10 @@ const SHUT = "details:not([open])";
 
 /** These paint to both edges of the screen, past their own box. */
 const FULL_WIDTH = "[data-hero], footer";
+
+/** How long the light must last before the bar turns back to it. Boxes go past
+ *  one after another in a fast scroll, and the dark glass holds over anything. */
+export const LIGHT_HOLD_MS = 200;
 
 /** Light this narrow is no ground of its own. A box whose end is this close
  *  inside the bar's reaches it (a phone's cards are 8px narrower than the bar
@@ -157,9 +164,10 @@ export function trackGround(header: HTMLElement, plane: HTMLElement): () => void
 }
 
 /**
- * Says "dark" while anything dark lies under the bar or its open menu, and
- * "light" otherwise: for when the two are one sheet and take one colour. The
- * sheet is measured again as it grows.
+ * Says "dark" as soon as anything dark lies under the bar or its open menu, and
+ * "light" once nothing has for LIGHT_HOLD_MS: for when the two are one sheet
+ * and take one colour. The sheet is measured again as it grows, and as the
+ * screen does: a phone's browser folds its own bars away in a scroll.
  */
 export function watchGround(
   header: HTMLElement,
@@ -168,6 +176,7 @@ export function watchGround(
   const panel = header.querySelector<HTMLElement>("[data-menu-panel]");
   const under = new Set<Element>();
   let observer: IntersectionObserver | undefined;
+  let hold = 0;
   const look = () => {
     observer?.disconnect();
     under.clear();
@@ -189,15 +198,20 @@ export function watchGround(
           if (entry.isIntersecting) under.add(entry.target);
           else under.delete(entry.target);
         }
-        onChange(under.size ? "dark" : "light");
+        window.clearTimeout(hold);
+        if (under.size) onChange("dark");
+        else hold = window.setTimeout(onChange, LIGHT_HOLD_MS, "light");
       },
       { rootMargin: edges.map((edge) => `${-Math.floor(edge)}px`).join(" ") },
     );
     for (const box of darkBoxes()) observer.observe(box);
   };
   const stop = onLayout(header, look);
+  window.addEventListener("resize", look);
   return () => {
     stop();
+    window.removeEventListener("resize", look);
+    window.clearTimeout(hold);
     observer?.disconnect();
   };
 }

@@ -22,8 +22,8 @@ import styles from "./HomeHero.module.scss";
  * (CLAUDE.md, 2.4.6). There is no privacy notice beside it (removed at
  * Shivanshu's call, 2026-11-14): the policy is one link away in the footer.
  *
- * Its ids are its own: the homepage also carries the enquiry form, with
- * id="email" and the honeypot's id="extra".
+ * Its ids are its own: the enquiry form's are id="email" and, for the
+ * honeypot, id="extra".
  */
 export function HeroLead({ cta }: { cta: string }) {
   const [state, formAction, isPending] = useActionState(submitHeroLead, INITIAL_STATE);

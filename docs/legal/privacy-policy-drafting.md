@@ -208,13 +208,12 @@ You can change your choice at any time from **Cookie preferences** in the footer
 
 This website and our services are directed at adults arranging work on property. We do not knowingly collect information from anyone under 18. If you believe a child has sent us personal information, contact us at the privacy address above and we will delete it.
 
-<!-- COUNSEL REVIEW POINT: UAE Federal Decree-Law 26/2025 (Child Digital Safety)
-     adds age-verification, parental-consent and no-behavioural-advertising
-     obligations for minors, with full enforcement from January 2027. Legal System
-     §3 tags this (counsel). Current assessment: the site does not target or
-     knowingly reach minors and runs no behavioural advertising, so the
-     substantive obligations are not expected to bite. Confirm with counsel and
-     re-check before January 2027. -->
+<!-- COUNSEL REVIEW POINT: UAE Federal Decree-Law 26/2025 (Child Digital
+     Safety), in force since 1 January 2026. Its scope is use by children, not
+     whether a site targets them. The platform classification that sets the age
+     checks and platform controls was not found as issued (checked 2026-12-21). The site
+     has no accounts, no public comments and no advertising. Look again when the
+     classification is issued (checklist 55). -->
 
 ---
 
@@ -421,7 +420,8 @@ IDENTITY
   [x] Trade licence number — 897839
   [x] SIRA licence number — SSP202210037219, not in this page's company details
       since 2026-12-20 (Shivanshu, checklist 177)
-  [ ] Commercial Register Number, to go in the company details (checklist 177)
+  [x] Commercial Register Number, in the company details since 1.4.1 (Shivanshu,
+      2026-12-21, checklist 177)
   [ ] Licensing authority — THIS ALSO SETTLES THE REGIME QUESTION (federal vs DIFC/ADGM)
   [x] Registered address — The Iridium, 2nd Floor, Office 225, Umm Suqeim St,
       Al Barsha First, Dubai (confirmed 2026-09-26 against the trade licence)

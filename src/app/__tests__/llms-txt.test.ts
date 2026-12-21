@@ -70,9 +70,7 @@ describe("llms.txt", () => {
   });
 
   it("names each page by its own search title and description", () => {
-    expect(text).toContain(
-      `- [${SITE_SETTINGS.seo.defaultTitle}](${SITE_URL}): ${SITE_SETTINGS.seo.defaultDescription}`,
-    );
+    expect(text).toContain(`- [${HOME_PAGE.seo.title}](${SITE_URL}): ${HOME_PAGE.seo.description}`);
   });
 
   it("links on the same origin as the sitemap and the structured data", () => {
@@ -139,10 +137,10 @@ describe("llms.txt: the facts block (checklist 94)", () => {
     expect(text.match(/^## Facts$/gm)).toHaveLength(1);
   });
 
-  it("states the free visit in the words agreed with the FAQ", () => {
-    expect(facts()).toContain(
-      "\n- The site visit is free, with no obligation, whether or not you go ahead.\n",
-    );
+  // Shivanshu, 2026-12-21 (row 210).
+  it("says nothing of what a site visit costs", () => {
+    expect(text).toContain("site visit");
+    expect(text).not.toMatch(/\bfree\b|obligation|\bowe\b/i);
   });
 
   it("states the packages in the agreed line, from the pricing document", () => {
@@ -159,7 +157,7 @@ describe("llms.txt: the facts block (checklist 94)", () => {
   });
 
   it("follows the area changed in the Studio, what comes after the first sentence included", async () => {
-    const answer = "Across the UAE. Outside Dubai, we confirm what we can install before we visit.";
+    const answer = "Anywhere in the UAE. Tell us where the home is when you get in touch.";
     const changed = await buildWith("faqPage", (doc: FaqPage) => {
       const entries = doc.categories.flatMap((c) => c.entries);
       entries.find((e) => e.id === "where-you-work")!.answer = [answer];
@@ -203,13 +201,13 @@ describe("llms.txt: the facts block (checklist 94)", () => {
     expect(changed).toContain("- Hours: Monday to Saturday, 9am to 7pm\n");
   });
 
-  it("fails the build, rather than state nothing, once the free-visit entry is gone", async () => {
+  it("fails the build, rather than state nothing, once an entry it reads is gone", async () => {
     await expect(
       buildWith("faqPage", (doc: FaqPage) => {
-        for (const c of doc.categories) c.entries = c.entries.filter((e) => e.id !== "free-visit");
+        for (const c of doc.categories) c.entries = c.entries.filter((e) => e.id !== "new-company");
         return doc;
       }),
-    ).rejects.toThrow('the FAQ has no sentence 0 in "free-visit"');
+    ).rejects.toThrow('the FAQ has no sentence 1 in "new-company"');
   });
 });
 

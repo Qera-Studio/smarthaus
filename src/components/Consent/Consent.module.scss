@@ -328,7 +328,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink-muted);
-    text-wrap: pretty;
   }
 
   // The re-ask line. Sits above the body, and only ever appears for the two
@@ -361,12 +360,8 @@
 
   // --- The three banner buttons ---------------------------------------------
 
-  // All three controls on one row.
-  //
-  // `nowrap`, which is why --consent-size is 560px: the point of putting
-  // "Choose what to share" on the same line as the two decisions is that it
-  // cannot wrap to a line of its own, where a control on its own row reads as
-  // a heavier, more deliberate step than the two above it.
+  // All three controls on one row from md, which is why --consent-size is
+  // 560px; on a phone the third has a row of its own, below.
   .actions {
     display: flex;
     flex-wrap: nowrap;
@@ -458,27 +453,26 @@
     @include focus-ring(var(--consent-ink));
   }
 
-  // A phone: the three in one row of equal thirds (2026-12-12), each label
-  // on two lines at most, so the banner is not a card with a control on a row
-  // of its own (the wrap this replaced gave "Choose what to share" the full
-  // second row, the heavier step the rule above is there to avoid). Equal
-  // thirds keep Accept and Decline the same size; the third stays quieter by
-  // its fill and ink alone. The inline padding is 8px so "Accept analytics"
-  // and "Choose what to share" break once rather than twice.
+  // A phone: the two decisions share the first row, "Accept analytics" on one
+  // line, and "Choose what to share" has the row under them (Shivanshu,
+  // 2026-12-21, in place of three equal thirds, which broke the labels over
+  // two and three lines). Halves rather than each at its own text's width, so
+  // Accept and Decline stay the same size. The inline padding is 4px so the
+  // longer one still fits half of a 320px phone's row; the text is centred, so
+  // wider it only shows as room at its sides. The third has its height as room
+  // enough, so no gap over it.
   @include bp-max($bp-md) {
     .actions {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      flex-wrap: wrap;
+      row-gap: 0;
     }
 
-    .action,
-    .customise {
-      padding-inline: $space-2;
+    .action {
+      padding-inline: $space-1;
     }
 
     .customise {
-      white-space: normal;
-      text-wrap: balance;
+      flex-basis: 100%;
     }
   }
 
@@ -566,7 +560,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink-muted);
-    text-wrap: pretty;
   }
 
   // The Clarity session-recording disclosure.
@@ -585,7 +578,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink);
-    text-wrap: pretty;
   }
 
   .rowMeta {
@@ -622,7 +614,6 @@
     inline-size: 52px;
     block-size: 30px;
     flex: 0 0 auto;
-    margin: 0;
     border-radius: 0;
     border-style: solid;
     border-width: 1px;
@@ -649,7 +640,6 @@
       inset-inline-start: 3px;
       inline-size: 22px;
       block-size: 22px;
-      box-sizing: border-box;
       border-radius: 0;
       border-style: solid;
       border-width: 1px;
@@ -789,7 +779,6 @@
     font-size: var(--font-size-sm);
     line-height: $line-height-relaxed;
     color: var(--consent-ink-muted);
-    text-wrap: pretty;
   }
 
   // Back to the banner. Styled like .customise, which is the control it

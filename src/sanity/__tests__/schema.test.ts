@@ -6,7 +6,7 @@ import { FAQ_DATA_BUDGET } from "../../lib/faq-data";
 import { HERO_LEDE_WORDS, HERO_TITLE_WORDS } from "../schema/home-page";
 import { IMAGES_PER_LAYOUT, processRule } from "../schema/visit-page";
 import { ANCHOR_ID, anchor, hasPlaceholder, legalRule } from "../schema/legal";
-import { ABOUT_ICONS, faqPage, pricingPage } from "../schema/pages";
+import { ABOUT_ICONS, aboutPage, faqPage, pricingPage } from "../schema/pages";
 import {
   figure,
   link,
@@ -428,6 +428,10 @@ describe("the site settings", () => {
   it("refuses a Solutions menu item without its picture", () => {
     const item = field(field(siteSettings, "solutionsMenu"), "items").of![0] as SchemaField;
     expect(validate(field(item, "image"), undefined)).toBe("Required");
+    // About's opening (2026-12-21), as its mission's: the page does without it
+    // only until the document has it, and an editor cannot take it away.
+    expect(validate(field(field(aboutPage, "opening"), "image"), undefined)).toBe("Required");
+    expect(field(field(aboutPage, "opening"), "image").type).toBe("figure");
   });
 });
 

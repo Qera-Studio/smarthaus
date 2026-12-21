@@ -31,7 +31,6 @@
     font-size: var(--type-body-lg);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // The homepage's button under its cards, restated.
@@ -100,7 +99,6 @@
   .sectionTitle {
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   .faqs {
@@ -192,6 +190,5 @@
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 }

@@ -20,10 +20,11 @@ import { join, relative } from "node:path";
  * because components sit in a later cascade layer than the base rule. So the
  * check is on source: any cursor declaration outside globals.scss fails.
  *
- * One exception, on the client's call (Shivanshu, 2026-12-13): over the hero
- * strip's cards the pointer is hidden, and the card's tag, which follows it,
- * takes its place. HomeHero.module.scss declares that one `cursor: none`,
- * and nothing else.
+ * One exception, on the client's call (Shivanshu, 2026-12-13, and one label
+ * for the whole strip since 2026-12-21): over the hero strip the pointer is
+ * hidden for as long as the strip's label shows in its place, over the gaps
+ * between the cards too. HomeHero.module.scss declares that one
+ * `cursor: none`, and nothing else.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -42,7 +43,7 @@ function walk(dir: string, match: RegExp): string[] {
 const DECLARATION = /^\s*cursor\s*:/m;
 
 describe("the cursor is the dot everywhere", () => {
-  it("no stylesheet but globals.scss declares a cursor, but the hero's for its tag", () => {
+  it("no stylesheet but globals.scss declares a cursor, but the hero's for its label", () => {
     const offenders = walk(SRC, /\.s?css$/)
       .filter((file) => file !== GLOBALS && file !== HERO)
       .filter((file) => DECLARATION.test(readFileSync(file, "utf8")))
@@ -50,11 +51,11 @@ describe("the cursor is the dot everywhere", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the hero's one cursor hides the pointer over its cards' links, for the tag", () => {
+  it("the hero's one cursor hides the pointer over its strip, only while its label shows", () => {
     const hero = readFileSync(HERO, "utf8");
     const values = [...hero.matchAll(/^\s*cursor\s*:\s*([^;]+);/gm)].map((m) => m[1]!.trim());
     expect(values).toEqual(["none"]);
-    expect(hero).toMatch(/\.strip\[data-hand\] \.link\s*\{\s*cursor:\s*none;/);
+    expect(hero).toMatch(/\.label\[data-on\]\s*\{[^}]*\+ \.strip\s*\{\s*cursor:\s*none;/);
   });
 
   it("globals.scss declares only the two dots and inherit", () => {

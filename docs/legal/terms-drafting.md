@@ -357,7 +357,8 @@ IDENTITY (same set as the privacy policy — fill both together)
   [x] Trade licence number — 897839
   [x] SIRA licence number — SSP202210037219, not in this page's company details
       since 2026-12-20 (Shivanshu, checklist 177)
-  [ ] Commercial Register Number, to go in the company details (checklist 177)
+  [x] Commercial Register Number, in the company details since 1.1.0 (Shivanshu,
+      2026-12-21, checklist 177)
   [x] Registered address — The Iridium, 2nd Floor, Office 225, Umm Suqeim St,
       Al Barsha First, Dubai (confirmed 2026-09-26 against the trade licence)
   [ ] hello@ inbox
@@ -375,6 +376,9 @@ COUNSEL TO ADVISE (do not guess any of these)
   [ ] §14 — whether to add a dispute-resolution mechanism
 
 CONSISTENCY CHECKS
+  [x] §6 — reply time: "We cannot guarantee a response time" came out in 1.1.0
+      (2026-12-21, checklist 212), since the site says every enquiry gets a
+      reply within 6 hours (Shivanshu). These terms state no time of their own
   [ ] Entity details identical across both documents
   [ ] /privacy route live before these terms link to it
   [ ] No partner or manufacturer brand named anywhere on the site without

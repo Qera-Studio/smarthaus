@@ -68,7 +68,9 @@ test.describe("with JavaScript off", () => {
     await expect(page.locator("html")).not.toHaveAttribute("data-consent", /.*/);
     await expect(banner(page)).toBeHidden();
     // The no-JS way to the same controls is still there.
-    await expect(page.getByRole("link", { name: /cookie preferences/i }).first()).toBeAttached();
+    await expect(
+      page.locator("footer").getByRole("link", { name: "Cookies", exact: true }),
+    ).toBeAttached();
   });
 });
 

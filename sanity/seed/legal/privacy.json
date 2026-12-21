@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "effective",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -81,6 +81,12 @@
               "_key": "k9",
               "label": "Trade licence number",
               "value": "897839"
+            },
+            {
+              "_type": "defRow",
+              "_key": "cr1",
+              "label": "Commercial Register Number",
+              "value": "1505109"
             },
             {
               "_type": "defRow",
@@ -321,8 +327,8 @@
               "_type": "row",
               "_key": "k16",
               "cells": [
-                "Where the property is: the community or area and, for a site visit, the emirate, the street or building and the home number",
-                "To tell you whether we serve your area, to scope a site visit, and to find the property when we visit",
+                "Where the property is, for a site visit: the emirate, the community or area, the street or building and the home number",
+                "To scope the site visit, and to find the property when we visit",
                 "Steps toward a contract, taken at your request"
               ]
             },
@@ -735,7 +741,7 @@
             {
               "_type": "span",
               "_key": "k2e",
-              "text": "Cookie preferences",
+              "text": "Cookies",
               "marks": ["strong"]
             },
             {
@@ -1902,6 +1908,11 @@
   ],
   "changelog": [
     {
+      "version": "1.4.1",
+      "date": "2026-12-22",
+      "note": "The footer link for changing your cookie choice is now called Cookies. The contact form no longer asks where your property is. Only the site visit form does, and we use it to scope the visit and find the property. The company details now give our Commercial Register Number. Nothing else changed."
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-21",
       "note": "Adds the site visit form. Says what it asks for and why: where the property is, its type and stage, a company if you give one, and the date and time of day you would like. Also says two things this policy left out: that Google Analytics and Microsoft Clarity count actions such as sending a form, and never what you typed; and that with each form we record the language of the page, the time you sent it and the version of this policy."
@@ -1977,5 +1988,5 @@
       "note": "Corrected three statements the build contradicted: Resend in use, the only cookie is the consent record, and which form fields are required."
     }
   ],
-  "updated": "2026-12-21"
+  "updated": "2026-12-22"
 }

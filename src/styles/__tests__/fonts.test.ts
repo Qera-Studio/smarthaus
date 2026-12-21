@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { compile } from "sass";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -77,12 +78,33 @@ describe("the faces the site loads", () => {
     expect(fonts).not.toMatch(/from "next\/font\/google"/);
   });
 
-  it("each cover their own subset, Google's range for it", () => {
+  it("each cover their own subset, Google's range for the four Latin files", () => {
     expect(range(call("Manrope"))).toBe(LATIN);
     expect(range(call("ManropeLatinExt"))).toBe(LATIN_EXT);
     expect(range(call("ReadexProLatin"))).toBe(LATIN);
     expect(range(call("ReadexProLatinExt"))).toBe(LATIN_EXT);
-    expect(range(call("ReadexPro"))).toMatch(/^U\+0600-06FF, U\+0750-077F,/);
+  });
+
+  it("list for the Arabic file the blocks it draws, not the fifty it has no glyph for", () => {
+    expect(range(call("ReadexPro"))).toBe(
+      "U+0600-06FF, U+0750-077F, U+200C-200E, U+2010-2011, U+FB50-FDFF",
+    );
+  });
+
+  it("leave no Arabic glyph of the file outside its range", () => {
+    // Read by the parser next/font/local reads files with, in a Node of its own,
+    // since next/jest puts a mock in its place. Below U+0300 are the letters
+    // Google puts in every subset file, which the Latin faces draw.
+    const points = execFileSync(process.execPath, [
+      "-p",
+      `const { default: open } = require("next/dist/compiled/@next/font/dist/fontkit");
+       JSON.stringify(open(fs.readFileSync("src/fonts/readex-pro-arabic.woff2")).characterSet)`,
+    ]).toString();
+    const drawn = (JSON.parse(points) as number[]).filter((p) => p >= 0x0300 && p !== 0xffff);
+    const listed = spans(range(call("ReadexPro")) ?? "");
+    const outside = drawn.filter((point) => !listed.some(([a, b]) => point >= a && point <= b));
+    expect(drawn.length).toBeGreaterThan(70);
+    expect(outside.map((point) => point.toString(16))).toEqual([]);
   });
 
   it("reach no Cyrillic, Greek or Vietnamese the five dropped faces held", () => {

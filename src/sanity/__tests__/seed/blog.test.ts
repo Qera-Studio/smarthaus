@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { pixelSize } from "../../../__tests__/helpers/pixel-size";
 import ARABIC_COST from "../../../../sanity/seed/ar/post-home-automation-cost-dubai.json";
+import { seedDocs } from "../../../../sanity/seed";
 import { BLOG_PAGE, POSTS } from "../../../../sanity/seed/blog";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { DESCRIPTION_RANGE, fullTitle, TITLE_RANGE } from "../../../lib/metadata";
@@ -19,7 +20,8 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
  */
 
 const PUBLIC = join(process.cwd(), "public");
-const TODAY = "2026-12-20";
+/** The day the four newest go live, the release's. */
+const TODAY = "2026-12-22";
 
 /** The one article that quotes prices (row 132), and only the deck's. */
 const PRICED = "home-automation-cost-dubai";
@@ -123,10 +125,26 @@ describe("the articles", () => {
     ]);
   });
 
-  it("are listed newest first, with no two on one day", () => {
-    const dates = POSTS.map((p) => p.date);
-    expect(dates).toEqual([...dates].sort().reverse());
-    expect(new Set(dates).size).toBe(dates.length);
+  it("are listed newest first, the four that go live together by id, A to Z", () => {
+    // The date has no time, so a tie goes by document id (LIST_QUERY in
+    // src/sanity/fetch.ts). The four live ones keep their dates.
+    expect(POSTS.map((p) => [p.slug, p.date])).toEqual([
+      ["garage-doors-and-gates", "2026-12-22"],
+      ["home-automation-cost-dubai", "2026-12-22"],
+      ["room-control-systems", "2026-12-22"],
+      ["smart-home-in-an-existing-villa", "2026-12-22"],
+      ["installation-day", "2026-11-12"],
+      ["one-home-five-vendors", "2026-11-05"],
+      ["something-on-the-wall", "2026-10-29"],
+      ["wifi-is-not-enough", "2026-10-20"],
+    ]);
+  });
+
+  it("come from the seed in that order in both languages, as the site's query gives them", () => {
+    for (const locale of ["en", "ar"]) {
+      const listed = seedDocs("post", locale) as Post[];
+      expect(listed.map((p) => [p.slug, p.date])).toEqual(POSTS.map((p) => [p.slug, p.date]));
+    }
   });
 
   it("have no two with one address or one title", () => {
@@ -135,9 +153,8 @@ describe("the articles", () => {
   });
 
   it("lead with the newest, which the articles page features", () => {
-    // Installation day led until the two drafted on 2026-12-13, and room
-    // control until row 132's: the cost article, then the existing villa.
-    expect(POSTS[0]!.slug).toBe("smart-home-in-an-existing-villa");
+    // Garage doors leads the four of 2026-12-22, by its id (Manager, 2026-12-21).
+    expect(POSTS[0]!.slug).toBe("garage-doors-and-gates");
   });
 
   it("use every tag at least once between them, or leave it out of the filter", () => {

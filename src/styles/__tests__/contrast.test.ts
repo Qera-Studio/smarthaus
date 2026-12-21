@@ -30,6 +30,17 @@ function ratio(a: string, b: string) {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
+/** A colour at `a` over another, as browsers blend it: in sRGB, channel by channel. */
+const mix = (top: string, under: string, a: number) =>
+  `#${[1, 3, 5]
+    .map(
+      (i) => a * parseInt(top.slice(i, i + 2), 16) + (1 - a) * parseInt(under.slice(i, i + 2), 16),
+    )
+    .map((c) => Math.round(c).toString(16).padStart(2, "0"))
+    .join("")}`;
+
+const about = readFileSync(join(process.cwd(), "src/components/About/About.module.scss"), "utf8");
+
 /** The palette step a custom property is set to, e.g. --color-border-input. */
 function token(name: string, source = scss): string {
   const match = source.match(new RegExp(`${name}:\\s*#\\{\\$brown-(\\d+)\\}`));
@@ -70,8 +81,8 @@ describe("text on the canvas (4.5:1)", () => {
 describe("the figures' line while it fills (3:1, large text)", () => {
   // Each character waits faint and fills to full as the line rises
   // (Stats.module.scss). Faint was held to the large text minimum, which its
-  // smallest size, the h2's 24px floor, qualifies for (Shivanshu, 2026-12-13),
-  // until he set it at 30% on 2026-12-14, under it by an accepted risk
+  // size, 32px at every width, qualifies for (Shivanshu, 2026-12-13), until he
+  // set it at 30% on 2026-12-14, under it by an accepted risk
   // (docs/launch-gate/accepted-risks.md, checklist row 106).
   const stats = readFileSync(join(process.cwd(), "src/components/Stats/Stats.module.scss"), "utf8");
   const faint = Number(stats.match(/opacity: clamp\(\s*([\d.]+),/)?.[1]);
@@ -84,9 +95,11 @@ describe("the figures' line while it fills (3:1, large text)", () => {
     return ratio(`#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`, ground);
   };
 
-  it("is large text at its smallest: the h2's floor is 24px", () => {
-    expect(scss).toMatch(/--type-h2: clamp\(#\{\$font-size-xl\},/);
-    expect(scss).toMatch(/^\$font-size-xl: 1\.5rem;/m);
+  it("is large text at every width: 32px, set once", () => {
+    const line = stats.match(/\.statement \{[^}]*\}/)?.[0];
+    expect(line).toMatch(/font-size: \$font-size-2xl;/);
+    expect(line?.match(/font-size:/g)).toHaveLength(1);
+    expect(scss).toMatch(/^\$font-size-2xl: 2rem;/m);
   });
 
   it("is 30% at its faintest, 1.97:1, under 3:1 by the accepted risk", () => {
@@ -196,23 +209,41 @@ describe("the dark glass, light ink over whatever passes under the bar (4.5:1)",
   });
 });
 
+describe("the How we work cards' text on their tint (4.5:1)", () => {
+  // 14px in the title's own ink at 80% (Shivanshu, 2026-12-21), on brown-200 at
+  // half strength over the canvas.
+  const rule = (name: string) => {
+    const from = about.indexOf(`  .${name} {`);
+    return about.slice(from, about.indexOf("\n  }", from));
+  };
+  const [, step, alpha] =
+    rule("approachCard").match(/background-color: rgba\(\$brown-(\d+), ([\d.]+)\);/) ?? [];
+  const faded = Number(rule("approachBody").match(/\n {4}opacity: ([\d.]+);/)?.[1]);
+  const ink = token("--color-text-primary");
+  const tint = mix(brown[step!]!, token("--color-bg-canvas"), Number(alpha));
+
+  it("sets the text in the ink the title has, and only fades it", () => {
+    expect([step, Number(alpha), faded]).toEqual(["200", 0.5, 0.8]);
+    for (const name of ["approachCard", "approachStep", "approachBody"])
+      expect(rule(name)).not.toMatch(/\n {4}color:/);
+  });
+
+  it("holds the text at 8.5:1, and the title above it", () => {
+    const text = ratio(mix(ink, tint, faded), tint);
+    expect(text).toBeGreaterThanOrEqual(4.5);
+    expect(text).toBeCloseTo(8.47, 1);
+    expect(ratio(ink, tint)).toBeGreaterThan(text);
+  });
+});
+
 describe("the mission and the vision over their photograph (4.5:1)", () => {
   // Pinned to the foot of the picture since 2026-12-19, so the veil alone
   // stands between the words and whatever the picture holds there, and the
   // picture moves under them. Held over white, the worst any picture can be, so
   // a new one in the Studio never needs measuring.
-  const about = readFileSync(join(process.cwd(), "src/components/About/About.module.scss"), "utf8");
   const alphaOf = (pattern: RegExp) => Number(about.match(pattern)?.[1]);
   const veil = alphaOf(/&::after \{[^}]*background-color: rgba\(\$brown-900, ([\d.]+)\);/);
   const body = alphaOf(/\.dark \.body \{\s*color: rgba\(\$brown-100, ([\d.]+)\);/);
-  const mix = (top: string, under: string, a: number) =>
-    `#${[1, 3, 5]
-      .map(
-        (i) =>
-          a * parseInt(top.slice(i, i + 2), 16) + (1 - a) * parseInt(under.slice(i, i + 2), 16),
-      )
-      .map((c) => Math.round(c).toString(16).padStart(2, "0"))
-      .join("")}`;
   const worst = (a: number) => mix(brown["900"]!, "#ffffff", a);
 
   it("veils the picture in brown-900 at 70%", () => {

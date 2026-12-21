@@ -50,15 +50,13 @@
   }
 
   // Before the script runs, or while the chat is off: back-to-top's square
-  // and colour, with WhatsApp's mark.
+  // and colours, with WhatsApp's one-colour mark.
   .whatsapp {
     display: grid;
     place-items: center;
     inline-size: var(--scroll-top-block-size);
     block-size: var(--scroll-top-block-size);
     background-color: #{$brown-600};
-
-    @include focus-ring;
   }
 
   // A person, said before anything is opened, and whether they are in.
@@ -75,8 +73,6 @@
     color: #{$brown-50};
     box-shadow: var(--shadow-lg);
     text-align: start;
-
-    @include focus-ring;
   }
 
   .launcherText {
@@ -205,7 +201,6 @@
   }
 
   .title {
-    margin: 0;
     font-size: $font-size-base;
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
@@ -216,7 +211,6 @@
   }
 
   .status {
-    margin: 0;
     color: #{$brown-300};
     font-size: var(--chat-small);
     line-height: $line-height-snug;
@@ -228,7 +222,6 @@
     place-items: center;
     inline-size: $space-10;
     block-size: $space-10;
-    padding: 0;
     border: 0;
     background-color: transparent;
     color: #{$brown-200};
@@ -352,8 +345,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: $space-2;
-    margin: 0;
-    padding: 0;
     list-style: none;
   }
 
@@ -372,8 +363,6 @@
     &:hover {
       border-color: #{$brown-900};
     }
-
-    @include focus-ring;
   }
 
   // Between days, and the box's own lines: centred, small, never a bubble.
@@ -451,8 +440,6 @@
     &:hover {
       border-color: var(--color-border-input);
     }
-
-    @include focus-ring;
   }
 
   .tile {
@@ -494,14 +481,11 @@
   // Errors in ink, as the forms' are: the palette has no error hue on purpose
   // (contact/page.module.scss), and the words carry the meaning.
   .retry {
-    padding: 0;
     border: 0;
     background: none;
     color: var(--color-text-primary);
     font-weight: $font-weight-medium;
     text-decoration: underline;
-
-    @include focus-ring;
   }
 
   // Once, under the first reply: the chat lives on this page unless moved.
@@ -530,8 +514,6 @@
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
     text-decoration: none;
-
-    @include focus-ring;
   }
 
   .move {
@@ -554,12 +536,9 @@
     box-shadow: var(--shadow-md);
     font-size: var(--chat-small);
     translate: calc(-50% * var(--inline-sign)) 0;
-
-    @include focus-ring;
   }
 
   .problem {
-    margin: 0;
     padding-block: $space-2;
     padding-inline: $space-4;
     border-block-start: 1px solid var(--color-border);
@@ -570,8 +549,6 @@
   .link {
     color: var(--color-text-secondary);
     text-decoration: underline;
-
-    @include focus-ring;
   }
 
   .composer {
@@ -639,7 +616,6 @@
     place-items: center;
     inline-size: $space-10;
     block-size: $space-10;
-    padding: 0;
     border: 0;
     border-radius: 0;
     background-color: #{$brown-400};
@@ -653,8 +629,6 @@
       background-color: #{$brown-100};
       color: #{$brown-300};
     }
-
-    @include focus-ring;
   }
 
   .footer {
@@ -662,7 +636,6 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: $space-2;
-    margin: 0;
     color: var(--chat-muted);
     font-size: var(--chat-small);
   }
@@ -691,7 +664,6 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: $space-1;
-    margin: 0;
     padding: $space-1;
     border: 0;
     background-color: var(--color-bg-surface);
@@ -707,7 +679,6 @@
     input {
       position: absolute;
       inset: 0;
-      margin: 0;
       opacity: 0;
     }
 
@@ -766,14 +737,11 @@
 
   .decline {
     justify-self: center;
-    padding: 0;
     border: 0;
     background: none;
     color: var(--color-text-secondary);
     font-size: $font-size-sm;
     text-decoration: underline;
-
-    @include focus-ring;
   }
 }
 

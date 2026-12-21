@@ -13,12 +13,14 @@ $open-row-narrow: 17rem;
 // of each change (Shivanshu, 2026-12-21).
 $turn: 4s;
 
-// One change in two beats, 0.8s in all (Shivanshu, 2026-12-21): the open
-// row's words fade first, then everything else moves together on one curve
-// that covers most of its way at once and settles slowly, the hero's arrival.
+// One change on one clock (Shivanshu, 2026-12-21): the rows, the names, the
+// picture and the new words start together, are 90% of the way at 0.3s and take
+// the last 10% over the other 1.2s. The old words fade as it starts. Two
+// numbers to change it by: how long in all, and the curve, whose steepest
+// frame covers 7% of the way, so a start this quick is still a movement.
 $fade: 0.2s;
-$change: 0.6s;
-$settle: cubic-bezier(0.16, 1, 0.3, 1);
+$change: 1.5s;
+$settle: cubic-bezier(0.22, 1.1, 0, 0.98);
 
 @layer components {
   .hardware {
@@ -193,32 +195,35 @@ $settle: cubic-bezier(0.16, 1, 0.3, 1);
     z-index: 1;
   }
 
-  // The two beats. First the open row's words fade where they stand. Then the
-  // rows fold, the names grow or give way, the new picture slides over the
-  // last, up when its row is below the last, down when above, and the new
-  // words rise into place. Never under reduced motion, nor on load.
+  // The change, all of it from the same moment: the rows fold, the names grow
+  // or give way, the new picture slides over the last, up when its row is
+  // below the last, down when above, and the new words rise into place, while
+  // the old ones fade. Never under reduced motion, nor on load.
   @media (prefers-reduced-motion: no-preference) {
     .name,
     .title,
     .row::details-content {
       transition-duration: $change;
-      transition-delay: $fade;
       transition-timing-function: $settle;
     }
 
+    // Held too, not a transition: after an animation held on the same words
+    // Chromium cuts one (39 of 40), and WebKit ends some a frame at full (6 of 40).
     .row:not([open]) .copy {
       opacity: 0;
-      transition-property: opacity;
-      transition-duration: $fade;
-      transition-timing-function: var(--ease-in-out);
+      animation-name: hardware-fade;
+      animation-duration: $fade;
+      animation-timing-function: var(--ease-in-out);
+      animation-fill-mode: both;
     }
 
     [data-from] .row[open] :is(.copy, .image) {
       animation-name: hardware-in;
       animation-duration: $change;
-      animation-delay: $fade;
       animation-timing-function: $settle;
-      animation-fill-mode: backwards;
+      // Held at its end: without it WebKit draws the last frame of some
+      // changes back where the slide began (31 of 120, 2026-12-21).
+      animation-fill-mode: both;
     }
 
     [data-from] .row[open] .image {
@@ -298,6 +303,12 @@ $settle: cubic-bezier(0.16, 1, 0.3, 1);
   @keyframes hardware-slide {
     from {
       translate: 0 var(--slide, 100%);
+    }
+  }
+
+  @keyframes hardware-fade {
+    from {
+      opacity: 1;
     }
   }
 

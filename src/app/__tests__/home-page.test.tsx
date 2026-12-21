@@ -11,13 +11,9 @@ import { BRAND_RUNS } from "../../components/HomeHero/brands";
  * production build.
  */
 
-// The enquiry form imports the server action, which imports Resend, which
+// The hero's email field imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../[lang]/contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
+jest.mock("../[lang]/contact/actions", () => ({ submitHeroLead: jest.fn() }));
 
 const html = () => renderMarkup(<Home />);
 

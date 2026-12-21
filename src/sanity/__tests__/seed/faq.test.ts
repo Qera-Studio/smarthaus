@@ -24,18 +24,9 @@ describe("FAQ content", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("leads the free visit with the plain line llms.txt also states (row 108)", () => {
-    // Row 94's facts block says the same words; an assistant quoting either
-    // page should find one sentence, not two that differ.
-    const visit = allEntries.find((entry) => entry.id === "free-visit")!;
-    expect(visit.answer[0]).toMatch(
-      /^The site visit is free, with no obligation, whether or not you go ahead\. /,
-    );
-  });
-
-  it("says on both pages that the work is in all seven emirates, as Shivanshu worded it (row 184)", () => {
-    // Confirmed and approved word for word, 2026-12-20. The licence has a
-    // question of its own, so neither answer speaks of it.
+  it("says on both pages that the work is anywhere in the UAE, with no condition on it", () => {
+    // Shivanshu's final answer, 2026-12-21. The licence has a question of its
+    // own, so neither answer speaks of it.
     const category = FAQ_CATEGORIES.findIndex((c) =>
       c.entries.some((entry) => entry.id === "where-you-work"),
     );
@@ -48,16 +39,16 @@ describe("FAQ content", () => {
       CONTACT_PAGE.faqs[contact]!.answer,
     ];
     expect(english).toEqual([
-      "Across the UAE. Outside Dubai, we confirm what we can install before we visit.",
-      "We work in all seven emirates. Outside Dubai, tell us where the home is and we will confirm what we can install before we visit.",
+      "Anywhere in the UAE.",
+      "Yes. We install anywhere in the UAE. Tell us where the home is when you get in touch.",
     ]);
     const arabic = [
       (ARABIC as Record<string, string>)[`categories[${category}].entries[${entry}].answer[0]`],
       (CONTACT_ARABIC as Record<string, string>)[`faqs[${contact}].answer`],
     ];
     expect(arabic).toEqual([
-      expect.stringMatching(/^في جميع أنحاء الإمارات\. وخارج دبي، /),
-      expect.stringMatching(/^نعمل في الإمارات السبع جميعها\. /),
+      "في أي مكان في الإمارات.",
+      "نعم. نركّب أنظمتنا في أي مكان في الإمارات. أخبرنا بموقع منزلك عند تواصلك معنا.",
     ]);
     for (const answer of [...english, ...arabic])
       expect(answer).not.toMatch(/SIRA|licen[cs]e|ترخيص/i);
@@ -125,21 +116,19 @@ describe("FAQ content", () => {
     expect(FAQ_PAGE.seo.index).toBe(true);
   });
 
-  it("states the confirmed founding year and the free visit", () => {
+  it("states the confirmed founding year", () => {
     const text = allEntries.flatMap((entry) => entry.answer).join(" ");
     expect(text).toContain("operating since 2019");
-    expect(text).not.toMatch(/paid visit|visit is paid|credited in full/);
   });
 
-  it("ticks six core questions for /faq's FAQPage, within its budget", () => {
+  it("ticks five core questions for /faq's FAQPage, within its budget", () => {
     // Chosen 2026-12-04: what a reader asks an answer engine first, and the
-    // facts the claims audit confirms (where, the free visit, the licence, the
-    // fixed price, the deck's range, no lock-in).
+    // facts the claims audit confirms (where, the licence, the fixed price, the
+    // deck's range, no lock-in).
     const ticked = allEntries.filter((entry) => entry.structured);
     expect(ticked.map((entry) => entry.id).sort()).toEqual([
       "brand-lock-in",
       "fixed-price",
-      "free-visit",
       "licensed",
       "system-cost",
       "where-you-work",

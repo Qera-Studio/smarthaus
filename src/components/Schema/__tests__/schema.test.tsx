@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { JsonLd, serializeJsonLd } from "../JsonLd";
-import { DUBAI_ONLY, pageGraph, priceRange, siteGraph, SITE_URL, streetAddress } from "../schema";
+import { pageGraph, priceRange, siteGraph, SITE_URL, streetAddress } from "../schema";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
@@ -226,29 +226,24 @@ describe("pageGraph", () => {
   });
 
   it.each(["en", "ar"] as const)(
-    "gives Dubai as the area on the two pages that name the SIRA licence, in %s",
+    "offers every solution across the UAE, as the business does, in %s",
     (locale) => {
-      const areaOf = (path: string) =>
-        byType(
-          pageGraph({ ...contact, path, locale }, EDITED, { name: "x", description: "y" }),
-          "Service",
-        ).areaServed;
-      const everywhere = byType(siteGraph(SITE_SETTINGS, TIERS), "LocalBusiness").areaServed;
       const paths = Object.keys(SOLUTION_PAGES).map((slug) => `/solutions/${slug}`);
-      const dubai = paths.filter(
-        (path) => JSON.stringify(areaOf(path)) === '{"@type":"City","name":"Dubai"}',
+      expect(paths).toEqual(
+        expect.arrayContaining(["/solutions/cameras", "/solutions/smart-lock"]),
       );
-      expect(dubai).toEqual(["/solutions/cameras", "/solutions/smart-lock"]);
-      for (const path of paths.filter((p) => !dubai.includes(p))) {
-        expect(areaOf(path)).toEqual(everywhere);
+      for (const path of paths) {
+        const graph = pageGraph({ ...contact, path, locale }, EDITED, {
+          name: "x",
+          description: "y",
+        });
+        expect([path, byType(graph, "Service").areaServed]).toEqual([
+          path,
+          { "@type": "Country", name: "United Arab Emirates" },
+        ]);
       }
     },
   );
-
-  it("lists only pages that exist as Dubai only, so a renamed one cannot widen unseen", () => {
-    const paths = Object.keys(SOLUTION_PAGES).map((slug) => `/solutions/${slug}`);
-    expect(paths).toEqual(expect.arrayContaining([...DUBAI_ONLY]));
-  });
 
   it("names a service in the page's language, at its /ar address", () => {
     const graph = pageGraph({ ...contact, locale: "ar" }, EDITED, {

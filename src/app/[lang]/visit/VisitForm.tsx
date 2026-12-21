@@ -132,8 +132,11 @@ export function VisitForm({
 
   const form = useRef<HTMLFormElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  // What takes the focus once the next render is on the page.
-  const aim = useRef<VisitField | "heading">(undefined);
+  // What takes the focus once it is on the page. State, not a ref: it has to
+  // arrive with the step it was set for. A redraw just before Next, its effects
+  // still to run, took it to the heading of the step being left, which was then
+  // hidden with the focus on it (2026-12-21, WebKit on a slow machine).
+  const [aim, setAim] = useState<{ at: VisitField | "heading" }>();
   // The card's height as a step is left, for the next one to grow from.
   const tall = useRef<number>(undefined);
   // The move to come, when the last one was made, and what may stand in its
@@ -179,10 +182,8 @@ export function VisitForm({
   useEffect(() => {
     // The step that opened by itself is drawn: Next is held from here.
     if (moved.current === Infinity) moved.current = performance.now();
-    const target = aim.current;
-    aim.current = undefined;
-    if (!target) return;
-    if (target === "heading") {
+    if (!aim) return;
+    if (aim.at === "heading") {
       card.current!.querySelector<HTMLElement>("div:not([hidden]) > [data-heading]")!.focus({
         preventScroll: true,
       });
@@ -192,12 +193,12 @@ export function VisitForm({
     }
     // A field by its id, or a group by the first choice in it that can be made.
     (
-      document.getElementById(target) ??
+      document.getElementById(aim.at) ??
       form.current!.querySelector<HTMLInputElement>(
-        `[aria-labelledby="visit-${target}"] [type="radio"]:enabled`,
+        `[aria-labelledby="visit-${aim.at}"] [type="radio"]:enabled`,
       )
     )?.focus();
-  });
+  }, [aim]);
 
   useEffect(() => {
     if (state.status === "ok") trackLead("visit_form");
@@ -215,7 +216,7 @@ export function VisitForm({
       way: step > place.step ? "on" : "back",
     });
     untouched.current = step <= place.reached;
-    aim.current = "heading";
+    setAim({ at: "heading" });
     tall.current = card.current!.offsetHeight;
   }
 
@@ -283,7 +284,7 @@ export function VisitForm({
     setErrors(found);
     const step = stepWith(found);
     if (step !== place.step) go(step, place.from ?? place.step);
-    aim.current = VISIT_FIELDS.find((name) => found[name]);
+    setAim({ at: VISIT_FIELDS.find((name) => found[name])! });
   }
 
   function send(data: FormData) {
@@ -297,7 +298,7 @@ export function VisitForm({
       }
       if (reply.status === "invalid") return refuse(reply.fieldErrors);
       if (reply.status === "ok") {
-        aim.current = "heading";
+        setAim({ at: "heading" });
         tall.current = card.current!.offsetHeight;
       }
       setAnswer(reply);
@@ -433,7 +434,7 @@ export function VisitForm({
       .current!.querySelectorAll<HTMLInputElement>(`[name="${name}"]:checked`)
       .forEach((input) => (input.checked = false));
     update({ [name]: "" });
-    aim.current = name;
+    setAim({ at: name });
   }
 
   const areas = AREAS[locale][values.emirate as Emirate];
@@ -575,9 +576,6 @@ export function VisitForm({
                       ),
                     )}
                   </div>
-                  <p className={styles.hint} role="status">
-                    {values.emirate !== "Dubai" && v.outsideDubai}
-                  </p>
                 </Group>
                 <div>
                   {text("community", {
@@ -602,7 +600,7 @@ export function VisitForm({
                             // The button goes with the choice. From a keyboard
                             // the field takes the focus; from a finger it would
                             // only bring the phone's keyboard up.
-                            if (event.detail === 0) aim.current = "community";
+                            if (event.detail === 0) setAim({ at: "community" });
                             else moveOn();
                           }}
                         >

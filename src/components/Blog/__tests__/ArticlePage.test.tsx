@@ -77,6 +77,23 @@ describe("related", () => {
     expect(related(self, [])).toEqual([]);
   });
 
+  it.each([
+    [
+      "one-home-five-vendors",
+      ["garage-doors-and-gates", "home-automation-cost-dubai", "room-control-systems"],
+    ],
+    [
+      "garage-doors-and-gates",
+      ["room-control-systems", "one-home-five-vendors", "something-on-the-wall"],
+    ],
+    [
+      "home-automation-cost-dubai",
+      ["room-control-systems", "smart-home-in-an-existing-villa", "installation-day"],
+    ],
+  ])("sends the reader of %s on to these three, in this order", (slug, next) => {
+    expect(related(bySlug(slug), posts).map((p) => p.slug)).toEqual(next);
+  });
+
   it("does not reorder the list it was given", () => {
     const before = posts.map((p) => p.slug);
     related(POST, posts);

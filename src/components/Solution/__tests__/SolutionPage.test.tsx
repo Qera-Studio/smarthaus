@@ -16,14 +16,6 @@ import { SolutionPage } from "../SolutionPage";
  * looks for: the picture and the copy, marked.
  */
 
-// The enquiry form imports the server action, which imports Resend, which
-// wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../../../app/[lang]/contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
-
 const CAMERAS = SOLUTION_PAGES.cameras!;
 const ITEM = SITE_SETTINGS.solutionsMenu.items.find((entry) => entry.id === "cameras")!;
 const mockedGetDocs = getDocs as jest.MockedFunction<typeof getDocs>;
@@ -167,6 +159,41 @@ describe("SolutionPage", () => {
       expect(picture).toHaveAttribute("alt", CAMERAS.features.image.alt);
     });
 
+    // Shivanshu, 2026-12-21: the two take turns (TurningPictures).
+    it("have a second picture under the first, asked for late, with its own words", async () => {
+      await render();
+      const second = CAMERAS.features.secondImage!;
+      const [first, under, ...rest] = Array.from(
+        section(CAMERAS.features.heading).querySelectorAll("img"),
+      );
+      expect(rest).toEqual([]);
+      expect(first).toHaveAttribute("alt", CAMERAS.features.image.alt);
+      expect(under).toHaveAttribute("alt", second.alt);
+      expect(second.alt).not.toBe(CAMERAS.features.image.alt);
+      expect(decodeURIComponent(under!.getAttribute("src")!)).toContain(second.src);
+      expect(first).toHaveAttribute("data-top", "");
+      expect(under).not.toHaveAttribute("data-top");
+      expect(under).toHaveAttribute("loading", "lazy");
+      // Asked for at one size, so the two are cropped from the same file width.
+      expect(under).toHaveAttribute("sizes", first!.getAttribute("sizes"));
+    });
+
+    it("keep one still picture, and no button over it, where there is no second", async () => {
+      const features = { ...CAMERAS.features, secondImage: undefined };
+      const actual =
+        jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
+      mockedGetDoc.mockImplementation(
+        async (id: string) =>
+          (id === "solution-cameras" ? { ...CAMERAS, features } : actual.seedDoc(id)) as never,
+      );
+      await render();
+      const box = section(CAMERAS.features.heading);
+      const pictures = box.querySelectorAll("img");
+      expect(pictures).toHaveLength(1);
+      expect(pictures[0]).toHaveAttribute("alt", features.image.alt);
+      expect(within(box).queryByRole("button")).toBeNull();
+    });
+
     it("end on the dark box: its line, then its button to the site-visit page", async () => {
       await render();
       const features = section(CAMERAS.features.heading);
@@ -293,7 +320,7 @@ describe("SolutionPage", () => {
     });
   });
 
-  describe("the enquiry", () => {
+  describe("the contact card", () => {
     it("follows the questions, under the page's own heading", async () => {
       await render();
       const heading = screen.getByRole("heading", { name: CAMERAS.enquiry.title });
@@ -301,11 +328,12 @@ describe("SolutionPage", () => {
       expect(screen.getByText(CAMERAS.enquiry.standfirst)).toBeInTheDocument();
     });
 
-    it("is the short form", async () => {
-      await render();
-      const form = section(CAMERAS.enquiry.title).querySelector("form")!;
-      expect(within(form).getByLabelText("Name")).toBeInTheDocument();
-      expect(within(form).getByLabelText("Email (optional)")).toBeInTheDocument();
+    // Shivanshu, 2026-12-21: a card with two buttons, in place of the form.
+    it("offers a site visit and contact, and no form", async () => {
+      const { container } = await render();
+      const links = within(section(CAMERAS.enquiry.title)).getAllByRole("link");
+      expect(links.map((a) => a.getAttribute("href"))).toEqual(["/visit", "/contact"]);
+      expect(container.querySelector("form")).toBeNull();
     });
   });
 
@@ -339,7 +367,7 @@ describe("SolutionPage", () => {
   });
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads hero, works with, features, questions, enquiry, articles, in that order", async () => {
+  it("reads hero, works with, features, questions, contact card, articles, in that order", async () => {
     await render();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
@@ -380,7 +408,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
   const draw = () => renderServer(<SolutionPage slug={slug} />);
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads its own hero, works with, features, questions, enquiry and articles, in that order", async () => {
+  it("reads its own hero, works with, features, questions, contact card and articles, in that order", async () => {
     await draw();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(page.title);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([

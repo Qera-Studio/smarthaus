@@ -19,7 +19,6 @@
     // band is centred as a whole (Shivanshu, 2026-12-12).
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   .body {
@@ -30,9 +29,8 @@
     margin-block-start: $space-4;
     font-size: var(--type-body-lg);
     color: var(--color-text-secondary);
-    // `pretty` over `balance`: this is two lines of running copy, where
-    // avoiding a short last line matters more than evening every line.
-    text-wrap: pretty;
+    // The reset's `pretty`, not `balance`: this is two lines of running copy,
+    // where avoiding a short last line matters more than evening every line.
   }
 
   // The band itself is now the Button component — this note used to say the

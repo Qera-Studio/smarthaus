@@ -25,14 +25,6 @@ beforeEach(() => {
   stubBrowser();
 });
 
-// The enquiry form imports the server action, which imports Resend, which
-// wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../[lang]/contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
-
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const CAMERAS = SOLUTION_PAGES.cameras!;
 const mockedGetDoc = getDoc as jest.MockedFunction<typeof getDoc>;
@@ -174,14 +166,14 @@ describe("/solutions/[slug]", () => {
     });
   });
 
-  it("offers a solution that is not security work across the UAE", async () => {
-    const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params("lighting"))));
+  it.each(["cameras", "smart-lock", "lighting"])("offers %s across the UAE", async (slug) => {
+    const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params(slug))));
     expect(graph!["@graph"].find((node) => node["@type"] === "Service")).toMatchObject({
       areaServed: { "@type": "Country", name: "United Arab Emirates" },
     });
   });
 
-  it("names the service the page offers in its own heading and lede, from the business, in Dubai for security work", async () => {
+  it("names the service the page offers in its own heading and lede, from the business", async () => {
     const html = await renderMarkup(await SolutionRoute(params("cameras")));
     const [graph] = jsonLd(html);
     const [page, service] = graph!["@graph"];
@@ -192,7 +184,7 @@ describe("/solutions/[slug]", () => {
       description: CAMERAS.lede,
       url: "https://smarthaus.ae/solutions/cameras",
       provider: { "@id": "https://smarthaus.ae/#organization" },
-      areaServed: { "@type": "City", name: "Dubai" },
+      areaServed: { "@type": "Country", name: "United Arab Emirates" },
     });
     expect(page).toMatchObject({ mainEntity: { "@id": service!["@id"] } });
     // Schema must match what the page shows (SEO System §9).

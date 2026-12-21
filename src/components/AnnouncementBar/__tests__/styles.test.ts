@@ -148,7 +148,7 @@ describe("AnnouncementBar.module.scss", () => {
       expect(arrive).toMatch(/animation-name:\s*bar-in/);
       expect(arrive).toMatch(/animation-delay:\s*var\(--intro-together\)/);
       expect(arrive).toMatch(/animation-duration:\s*var\(--intro-duration\)/);
-      expect(arrive).toMatch(/animation-fill-mode:\s*backwards/);
+      expect(arrive).toMatch(/animation-fill-mode:\s*both/);
       expect(css.match(/animation-name:\s*bar-in/g)).toHaveLength(1);
     });
 

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./fixtures";
+import { expectHydrated, withConsentDecided } from "./checks";
 import { LEGAL } from "../sanity/seed/legal";
-import { line, mailFor, sentMail, uniqueName } from "./mail";
+import { line, mailFor, sentMail, uniqueAddress, uniqueName } from "./mail";
 
 /**
  * The email a lead produces, read back from the e2e mail sink: what reaches
@@ -9,7 +10,6 @@ import { line, mailFor, sentMail, uniqueName } from "./mail";
  */
 
 const contactForm = (page: Page) => page.locator("main");
-const homeForm = (page: Page) => page.locator('section[aria-labelledby="home-enquiry"]');
 
 const USE =
   "Use these details to answer this enquiry only. The visitor was not asked about marketing, so send none.";
@@ -69,6 +69,21 @@ test.describe("the full contact form's email", () => {
     expect(sentAt).toBeLessThanOrEqual(Date.now() + 1000);
   });
 
+  test("has no address to reply to when none was given", async ({ page }) => {
+    const name = uniqueName("Phone only");
+    await page.goto("/contact");
+    const form = contactForm(page);
+    await form.getByLabel("Name").fill(name);
+    await form.getByLabel("Phone").fill("0543755150");
+    await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
+    await page.getByRole("button", { name: "Send your message" }).click();
+    await expect(page.getByRole("status")).toBeVisible();
+    const mail = await sentMail(name);
+    expect(mail.text).toContain(USE);
+    expect(line(mail, "Email")).toBe("not given");
+    expect(mail.replyTo).toBeUndefined();
+  });
+
   test("is written once per submission", async ({ page }) => {
     const name = uniqueName("Once");
     await sendFullForm(page, name);
@@ -88,18 +103,18 @@ test.describe("the full contact form's email", () => {
   });
 });
 
-test.describe("the homepage short form's email", () => {
+test.describe("the homepage email field's email", () => {
   test("says the same of the details, and names no interest", async ({ page }) => {
-    const name = uniqueName("Short");
+    const address = uniqueAddress("Hero lead");
+    await withConsentDecided(page);
     await page.goto("/");
-    const form = homeForm(page);
-    await form.getByLabel("Name").fill(name);
-    await form.getByLabel("Phone").fill("0543755150");
-    await form.getByRole("button", { name: "Book a site visit" }).click();
-    await expect(page.getByRole("status")).toBeVisible();
-    const mail = await sentMail(name);
+    await expectHydrated(page);
+    const hero = page.locator("section[data-hero]");
+    await hero.getByRole("textbox", { name: "Email" }).fill(address);
+    await hero.getByRole("button", { name: "Book a site visit" }).click();
+    await expect(hero.getByRole("status")).toBeVisible();
+    const mail = await sentMail(address);
     expect(mail.text).toContain(USE);
     expect(line(mail, "Interest")).toBe("not given");
-    expect(mail.replyTo).toBeUndefined();
   });
 });

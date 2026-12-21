@@ -9,8 +9,8 @@ import { withConsentDecided } from "./checks";
  * same dot html carries, or the light dot on a dark ground.
  *
  * One exception, on the client's call (Shivanshu, 2026-12-13): over the hero
- * strip's cards there is no cursor, and the card's tag, which follows the
- * pointer, takes its place (StripControls).
+ * strip there is no cursor for as long as the strip's one label shows, which
+ * follows the pointer and takes its place (StripControls, 2026-12-21).
  */
 
 test.skip(({ isMobile }) => isMobile, "the cursor is a mouse concern");
@@ -96,21 +96,35 @@ test("no element on the homepage uses any cursor but a dot, but the cards' tags"
   expect(others).toEqual([]);
 });
 
-test("over the hero's cards there is no cursor, and nowhere else", async ({ page }) => {
+test("while the hero strip's label shows there is no cursor on the strip, and nowhere else", async ({
+  page,
+}) => {
   // StripControls sets data-hand once hydrated; before that nothing moves
-  // the tag, so the dot rightly stays. Read only after it is set.
-  await expect(page.locator("[data-hero-strip]")).toHaveAttribute("data-hand", "");
-  const cursors = await page
-    .locator(TAG_LINKS)
-    .evaluateAll((links) => links.map((link) => getComputedStyle(link).cursor));
-  expect(cursors.length).toBeGreaterThan(0);
-  expect(new Set(cursors)).toEqual(new Set(["none"]));
-  const none = await page.evaluate(
-    (tagLinks) =>
-      Array.from(document.querySelectorAll("body *")).filter(
-        (el) => getComputedStyle(el).cursor === "none" && !el.closest(tagLinks),
-      ).length,
-    TAG_LINKS,
-  );
-  expect(none).toBe(0);
+  // the label, so the dot rightly stays.
+  const strip = page.locator("[data-hero-strip]");
+  await expect(strip).toHaveAttribute("data-hand", "");
+  const cursors = () =>
+    page
+      .locator(TAG_LINKS)
+      .evaluateAll((links) => [
+        ...new Set(
+          links.map((link) => (getComputedStyle(link).cursor === "none" ? "none" : "dot")),
+        ),
+      ]);
+  const off = () =>
+    page.evaluate(
+      () =>
+        Array.from(document.querySelectorAll("body *")).filter(
+          (el) => getComputedStyle(el).cursor === "none" && !el.closest("[data-hero-strip]"),
+        ).length,
+    );
+  await page.mouse.move(5, 5);
+  await expect.poll(cursors).toEqual(["dot"]);
+  await strip.scrollIntoViewIfNeeded();
+  const { x, y, width } = (await strip.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + 20);
+  await expect.poll(cursors).toEqual(["none"]);
+  expect(await off()).toBe(0);
+  await page.mouse.move(5, 5);
+  await expect.poll(cursors).toEqual(["dot"]);
 });

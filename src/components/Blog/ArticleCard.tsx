@@ -88,11 +88,11 @@ export function ArticleCard({
         </Heading>
         {featured ? <p className={styles.cardExcerpt}>{post.excerpt}</p> : null}
         <p className={styles.cardMeta}>
-          <span>{post.tags[0] ? (t.tags[post.tags[0]] ?? post.tags[0]) : null}</span>
-          <span className={styles.dot} aria-hidden="true" />
+          <bdi>{post.tags[0] ? (t.tags[post.tags[0]] ?? post.tags[0]) : null}</bdi>
+          <span className={styles.dot}> </span>
           <time dateTime={post.date}>{post.dateText}</time>
-          <span className={`${styles.dot} ${styles.dotRead}`} aria-hidden="true" />
-          <span className={styles.cardRead}>{t.blog.minRead(post.minutes)}</span>
+          <span className={styles.dot}> </span>
+          <span>{t.blog.minRead(post.minutes)}</span>
           <span className={styles.open} aria-hidden="true" />
         </p>
       </div>

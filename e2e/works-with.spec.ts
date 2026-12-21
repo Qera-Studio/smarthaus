@@ -80,12 +80,34 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
         const next = [...document.querySelectorAll("main section")];
         return {
           after: next[next.indexOf(hero) + 1] === own,
-          below: own.getBoundingClientRect().top >= hero.getBoundingClientRect().bottom,
+          gap: Math.round(own.getBoundingClientRect().top - hero.getBoundingClientRect().bottom),
           first: own.querySelector("h2")!.previousElementSibling === null,
         };
       }, SECTION);
-      expect(order).toEqual({ after: true, below: true, first: true });
+      // From lg the band meets the hero's picture, a pixel of it under the
+      // picture's last row; below lg it stands 64px under the hero's words.
+      const gap = browser.viewportSize()!.width >= 1024 ? -1 : 64;
+      expect(order).toEqual({ after: true, gap, first: true });
       await expect(section(browser).locator("h2")).toHaveText(page.worksWith.heading);
+    });
+
+    // Shivanshu, 2026-12-21: no light strip between the picture and the band.
+    // A pixel of the band lies under the picture. 1645 is the width he saw it at.
+    test("starts where the hero ends, on its picture from lg and 64px under its words below", async ({
+      page: browser,
+      isMobile,
+    }) => {
+      const ends = isMobile ? "[data-solution-copy]" : "[data-solution-picture]";
+      for (const width of isMobile ? [0] : [1024, 1440, 1645]) {
+        if (width) await browser.setViewportSize({ width, height: 900 });
+        const gap = await browser.evaluate(
+          ([band, end]) =>
+            document.querySelector(band!)!.getBoundingClientRect().top -
+            document.querySelector(end!)!.getBoundingClientRect().bottom,
+          [SECTION, ends],
+        );
+        expect(gap, `at ${width || "a phone's"} px`).toBeCloseTo(isMobile ? 64 : -1, 1);
+      }
     });
 
     test("draws its own solution as a square at the left edge, and only its pairs as tabs", async ({

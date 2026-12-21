@@ -297,6 +297,76 @@ export function contrast(a: number[], b: number[]) {
 /** A computed colour's channels, alpha last when it has one. */
 export const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
 
+/** Hides whatever is fixed or sticky over `box`, so a picture of it is all its own. */
+export const clearOver = (box: Locator) =>
+  box.evaluate((el) => {
+    for (const other of document.querySelectorAll<HTMLElement>("body *"))
+      if (!el.contains(other) && /fixed|sticky/.test(getComputedStyle(other).position))
+        for (const part of [other, ...other.querySelectorAll<HTMLElement>("*")])
+          if (!part.contains(el)) part.style.visibility = "hidden";
+  });
+
+/**
+ * Every line of text in `box`, read back from a picture of it: letters have
+ * edges, and a gradient has none. The page can hold the words, sized, coloured
+ * and at full opacity, and the browser still not draw them: Elevate's card stood
+ * as a bare gradient in Shivanshu's (2026-12-21), which no computed style shows.
+ */
+export async function expectWordsDrawn(page: Page, box: Locator, at = "") {
+  await clearOver(box);
+  // The middle of the screen, by hand: scrollIntoViewIfNeeded keeps to the page's
+  // scroll padding and left a Galaxy's card with its head cut off.
+  const { top, height, screen } = await box.evaluate((el) => {
+    const { top, height } = el.getBoundingClientRect();
+    scrollBy({ top: top - (innerHeight - height) / 2, behavior: "instant" });
+    return { top: el.getBoundingClientRect().top, height, screen: innerHeight };
+  });
+  expect(Math.min(top, screen - top - height), "the box is not wholly on screen").toBeGreaterThan(
+    -1,
+  );
+  const lines = await box.evaluate((el) => {
+    const origin = el.getBoundingClientRect();
+    const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const found = [];
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      if (!node.textContent!.trim() || !node.parentElement!.checkVisibility()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 2 && r.height > 2);
+      for (const r of rects)
+        found.push({
+          text: node.textContent!.trim(),
+          letters: node.textContent!.replace(/\s/g, "").length / rects.length,
+          box: [r.x - origin.x, r.y - origin.y, Math.ceil(r.width), Math.ceil(r.height)],
+        });
+    }
+    return found;
+  });
+  expect(lines.length, "no words in it at all").toBeGreaterThan(3);
+  const png = await page.screenshot({ clip: (await box.boundingBox())!, scale: "css" });
+  const edges = await page.evaluate(
+    async ({ b64, boxes }) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d", {
+        willReadFrequently: true,
+      })!;
+      context.drawImage(bitmap, 0, 0);
+      return boxes.map(([x, y, width, height]) => {
+        const { data } = context.getImageData(x!, y!, width!, height!);
+        let count = 0;
+        for (let i = 4; i < data.length; i += 4)
+          if ((i / 4) % width! && Math.abs(data[i]! - data[i - 4]!) > 40) count++;
+        return count;
+      });
+    },
+    { b64: png.toString("base64"), boxes: lines.map((line) => line.box) },
+  );
+  // A letter is several edges a row over several rows: one each is the least.
+  const bare = lines.filter((line, i) => edges[i]! < line.letters).map((line) => line.text);
+  expect(bare, `words the browser did not draw${at && `, ${at}`}`).toEqual([]);
+}
+
 /**
  * The contrast of words set on a picture, which axe cannot see through. Hides
  * the words and whatever is fixed or sticky over them, and returns a reading to
@@ -336,11 +406,8 @@ export async function wordsOnPicture(page: Page, box: Locator, texts: string) {
   }, texts);
   expect(lines.length, `nothing to read in ${texts}`).toBeGreaterThan(0);
 
+  await clearOver(box);
   await box.evaluate((el, texts) => {
-    for (const other of document.querySelectorAll<HTMLElement>("body *"))
-      if (!el.contains(other) && /fixed|sticky/.test(getComputedStyle(other).position))
-        for (const part of [other, ...other.querySelectorAll<HTMLElement>("*")])
-          if (!part.contains(el)) part.style.visibility = "hidden";
     for (const text of el.querySelectorAll<HTMLElement>(texts)) text.style.visibility = "hidden";
   }, texts);
 
@@ -388,8 +455,9 @@ export function expectLegible(reading: { text: string; floor: number; ratio: num
  * The Elevate package card, on the homepage and on /packages: every line
  * against the standards section's picture under it (Shivanshu, 2026-12-15), at
  * rest and, with a mouse, through the turns its ground makes under one
- * (2026-12-19). Its two sheets come round together every 234s, so the readings
- * are spread over all of that.
+ * (2026-12-19). Its two sheets come round together every 234s on /packages, so
+ * the readings are spread over all of that; the homepage's are quicker, every
+ * 20s, and the same readings fall all through that.
  */
 export async function expectElevateLegible(page: Page, mouse: boolean) {
   const card = page.locator('[data-tone="image"]');
@@ -431,3 +499,45 @@ export async function expectElevateLegible(page: Page, mouse: boolean) {
     expectLegible(await read(), `${turn / 1000}s into its turn`);
   }
 }
+
+/**
+ * Notes every piece an animation brings in that is faint again once it should
+ * be all but there: WebKit drew the first frame of some as their last, a blink
+ * (checklist 221, 2026-12-21). Call before the page loads; `names` picks the
+ * animations by their keyframes' names.
+ *
+ * Judged on the page's own timeline, not by comparing one frame with the last,
+ * so a slow machine that draws few frames sees fewer blinks and never a false
+ * one. The word and its animation, in the order they were caught.
+ */
+export async function watchBlinks(page: Page, names: RegExp) {
+  await page.addInitScript((source) => {
+    const wanted = new RegExp(source);
+    const there = new Map<Element, { at: number; name: string }>();
+    const blinks = new Set<string>();
+    Object.assign(window, { __blinks: () => ({ watched: there.size, blinks: [...blinks] }) });
+    const look = () => {
+      const now = Number(document.timeline.currentTime);
+      for (const animation of document.getAnimations()) {
+        const name = (animation as CSSAnimation).animationName ?? "";
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        if (!wanted.test(name) || !target || animation.startTime === null) continue;
+        const { delay, duration } = animation.effect!.getComputedTiming();
+        const at = Number(animation.startTime) + Number(delay) + Number(duration) * 0.95;
+        there.set(target, { at, name });
+      }
+      for (const [el, { at, name }] of there) {
+        if (now >= at && el.isConnected && Number(getComputedStyle(el).opacity) < 0.5)
+          blinks.add(`${name} on ${el.textContent?.slice(0, 40)}`);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, names.source);
+}
+
+/** What `watchBlinks` has caught, and over how many pieces. */
+export const blinks = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __blinks: () => { watched: number; blinks: string[] } }).__blinks(),
+  );

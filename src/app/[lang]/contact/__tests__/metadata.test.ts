@@ -16,7 +16,7 @@ import { getDoc } from "../../../../sanity/fetch";
  */
 
 // The form's server action imports the mail client, which jsdom cannot load.
-jest.mock("../actions", () => ({ submitEnquiry: jest.fn(), submitShortEnquiry: jest.fn() }));
+jest.mock("../actions", () => ({ submitEnquiry: jest.fn() }));
 
 const SKYLINE = { en: CONTACT_PAGE.locationPhoto.alt, ar: ARABIC["locationPhoto.alt"] };
 const card = async (locale: Locale) => {

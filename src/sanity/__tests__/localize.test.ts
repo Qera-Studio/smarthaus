@@ -110,6 +110,19 @@ describe("localize", () => {
     );
   });
 
+  // The Studio's Remove leaves {_type, alt}: the page goes back to one picture
+  // rather than failing its build.
+  it("leaves out a second picture that was removed, whose words stay behind", () => {
+    const alt = { _type: "localeString", en: "x" };
+    const image = { _type: "figure", asset: { _ref: REF }, alt };
+    for (const removed of [{ _type: "figure", alt }, { _type: "figure" }, null]) {
+      const page = localize({ image, secondImage: removed });
+      expect(page).toEqual({ image: expect.objectContaining({ alt: "x" }) });
+    }
+    expect(localize({ image, secondImage: image })).toHaveProperty("secondImage.alt", "x");
+    expect(() => localize({ image: { _type: "figure", alt } })).toThrow("no image uploaded");
+  });
+
   it("drops Sanity's bookkeeping and keeps when the document was last edited", () => {
     expect(
       localize({

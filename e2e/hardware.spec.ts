@@ -198,6 +198,47 @@ test.describe("the turns", () => {
     expect(await openIndex(page)).toBe(held);
   });
 
+  // The row shut under the finger, its button gone by the release, so the
+  // press opened nothing: 9 of 12 held 180 to 260ms across a turn (2026-12-21).
+  test("hold while the list is pressed, so a turn never takes the button from under it", async ({
+    page,
+  }) => {
+    await visit(page, "/", { turns: true });
+    const held = await openIndex(page);
+    await section(page).getByRole("link").hover();
+    await page.mouse.down();
+    await page.waitForTimeout(5000);
+    expect(await openIndex(page)).toBe(held);
+    await page.mouse.up();
+    await expect(page).toHaveURL(new RegExp(`${ITEMS[held]!.href}$`), { timeout: 15_000 });
+  });
+
+  test("run on from where they stood once a press lets go, with no fresh 4 seconds", async ({
+    page,
+  }) => {
+    await visit(page, "/", { turns: true });
+    const held = await openIndex(page);
+    // A second from the end, whatever the page took to get here.
+    const line = (to?: number) =>
+      page.evaluate((to) => {
+        const turn = document
+          .getAnimations()
+          .find((a) => (a as CSSAnimation).animationName?.includes("hardware-turn"))!;
+        if (to !== undefined) turn.currentTime = to;
+        return turn.currentTime as number;
+      }, to);
+    await page.getByText(ITEMS[held]!.description).hover();
+    await page.mouse.down();
+    await line(3000);
+    await page.waitForTimeout(1500);
+    expect(await line()).toBeCloseTo(3000, 0);
+    await page.mouse.up();
+    const from = Date.now();
+    await expect.poll(() => openIndex(page), { intervals: [50] }).toBe(held + 1);
+    expect(Date.now() - from).toBeGreaterThan(700);
+    expect(Date.now() - from).toBeLessThan(3000);
+  });
+
   test("end for good at a press on a row, and the pause button goes with them", async ({
     page,
   }) => {
@@ -231,7 +272,7 @@ test.describe("the turns", () => {
           for (const row of [...all.slice(1), all[0]!]) {
             read();
             row.open = true;
-            const end = performance.now() + 1000;
+            const end = performance.now() + 1700;
             while (performance.now() < end) {
               await new Promise(requestAnimationFrame);
               read();
@@ -246,10 +287,13 @@ test.describe("the turns", () => {
   }
 });
 
-// A change in two beats (Shivanshu, 2026-12-21): the open row's words fade
-// where they stand, and only then does anything move: the rows, the names,
-// the pictures and the new words, done by 800ms. The last picture never moves.
-test("a change comes in two beats: the open row's words go before anything moves", async ({
+// One change, 1.5s on one clock and one curve: 90% of the way at 0.3s, the last
+// 10% over the other 1.2s (Shivanshu, 2026-12-21). It had stood still for 0.2s
+// first. Every part is read in each frame, so a delay, a second curve or a
+// duration of its own shows, whichever part it is on. Within one frame: some
+// parts are transitions and some animations, and WebKit on a slow machine reads
+// the two a few milliseconds apart. The last picture never moves.
+test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s", async ({
   page,
 }) => {
   await visit(page);
@@ -257,47 +301,80 @@ test("a change comes in two beats: the open row's words go before anything moves
   // row on a phone shuts it at once instead, to keep the pressed row in place.
   await name(page, 3).click();
   await settled(page);
-  const frames = await rows(page)
+  const { before, seen, began } = await rows(page)
     .nth(1)
     .evaluate(async (row) => {
       const last = row.parentElement!.querySelector("details[open]")!;
       const words = (el: Element) => el.querySelector("summary")!.nextElementSibling!;
-      const going = words(last);
-      const coming = words(row);
-      const title = last.querySelector("h3")!;
-      const picture = last.querySelector("img")!;
+      const size = (el: Element) => parseFloat(getComputedStyle(el.querySelector("h3")!).fontSize);
+      /** How far a picture stands from its frame, in its own heights. */
+      const off = (el: Element) => {
+        const picture = el.querySelector("img")!;
+        const { top, height } = picture.getBoundingClientRect();
+        return (top - picture.parentElement!.getBoundingClientRect().top) / height;
+      };
       const read = () => ({
-        at: performance.now(),
-        going: +getComputedStyle(going).opacity,
-        coming: +getComputedStyle(coming).opacity,
-        heights: [last, row].map((el) => el.getBoundingClientRect().height),
-        size: getComputedStyle(title).fontSize,
-        picture:
-          picture.getBoundingClientRect().top - picture.parentElement!.getBoundingClientRect().top,
+        at: document.timeline.currentTime as number,
+        going: +getComputedStyle(words(last)).opacity,
+        stays: off(last),
+        parts: {
+          opens: row.getBoundingClientRect().height,
+          shuts: last.getBoundingClientRect().height,
+          grows: size(row),
+          shrinks: size(last),
+          slides: off(row),
+          words: +getComputedStyle(words(row)).opacity,
+        },
       });
       const before = read();
       row.querySelector("summary")!.click();
       const seen = [];
-      while (performance.now() - before.at < 1000) {
+      do {
         await new Promise(requestAnimationFrame);
         seen.push(read());
-      }
-      return { before, seen };
+      } while (seen.at(-1)!.at - seen[0]!.at < 1800);
+      const change = row
+        .getAnimations({ subtree: true })
+        .find((a) => (a as CSSAnimation).animationName?.includes("hardware-in"))!;
+      return { before, seen, began: change.startTime as number };
     });
-  const { before, seen } = frames;
-  const moved = (f: (typeof seen)[number]) =>
-    f.size !== before.size || f.heights.some((h, i) => Math.abs(h - before.heights[i]!) > 0.5);
-  // A fade, not a cut.
-  expect(seen.some((f) => f.going > 0.02 && f.going < 0.98)).toBe(true);
-  for (const f of seen) {
-    if (moved(f)) expect(f.going).toBeLessThan(0.02);
-    if (f.going > 0.02) expect(f.coming).toBe(0);
-    expect(Math.abs(f.picture)).toBeLessThan(1);
+  const end = seen.at(-1)!.parts;
+  const start = { ...before.parts, slides: -1, words: 0 };
+  const parts = Object.keys(end) as (keyof typeof end)[];
+  // On the change's own clock: a slow machine's first frame comes well into it.
+  const frames = [
+    { ms: 0, done: parts.map(() => 0) },
+    ...seen.map(({ at, parts: now }) => ({
+      ms: at - began,
+      done: parts.map((part) => (now[part] - start[part]) / (end[part] - start[part])),
+    })),
+  ];
+  for (const [i, { ms, done }] of frames.entries()) {
+    const last = frames[i - 1] ?? frames[0]!;
+    expect(Math.min(...done), `${ms}ms: ${done}`).toBeGreaterThan(Math.max(...last.done) - 0.01);
   }
-  expect(seen.find((f) => f.going < 0.02)!.at - before.at).toBeLessThan(320);
-  expect(seen.some(moved)).toBe(true);
-  // Done by 800ms.
-  for (const f of seen.filter((f) => f.at - before.at > 900)) expect(f.coming).toBe(1);
+  // By hand between the two frames round a moment, since none falls on it.
+  const at = (moment: number) => {
+    const next = frames.findIndex(({ ms }) => ms >= moment);
+    const [a, b] = [frames[next - 1]!, frames[next]!];
+    return a.done[0]! + ((moment - a.ms) / (b.ms - a.ms)) * (b.done[0]! - a.done[0]!);
+  };
+  expect(at(300)).toBeGreaterThan(0.86);
+  expect(at(300)).toBeLessThan(0.93);
+  // Moving from the first frame, and never a cut: a rush, then a settling.
+  expect(at(50)).toBeGreaterThan(0.08);
+  expect(at(50)).toBeLessThan(0.25);
+  expect(at(600)).toBeGreaterThan(0.95);
+  expect(at(600)).toBeLessThan(0.995);
+  expect(at(1560)).toBeCloseTo(1, 2);
+  // The old words fade, not cut, never come back up, and are gone early; the
+  // last picture stays.
+  expect(seen.some((f) => f.going > 0.02 && f.going < 0.98)).toBe(true);
+  for (const [i, f] of seen.entries()) {
+    expect(f.going).toBeLessThanOrEqual((seen[i - 1]?.going ?? 1) + 0.01);
+    if (f.at - began > 260) expect(f.going).toBeLessThan(0.02);
+    expect(Math.abs(f.stays)).toBeLessThan(0.005);
+  }
 });
 
 test("loads every picture as the section nears, before its row is opened", async ({ page }) => {
@@ -404,7 +481,7 @@ test.describe("from lg, beside the list", () => {
         const list = row.parentElement!;
         const seen = [list.getBoundingClientRect().height];
         row.querySelector("summary")!.click();
-        const end = performance.now() + 1000;
+        const end = performance.now() + 1700;
         while (performance.now() < end) {
           await new Promise(requestAnimationFrame);
           seen.push(list.getBoundingClientRect().height);
@@ -458,7 +535,7 @@ test.describe("from lg, beside the list", () => {
             document.elementsFromPoint(x, y).find((el) => el.tagName === "IMG");
           row.querySelector("summary")!.click();
           const seen = [];
-          const end = performance.now() + 1000;
+          const end = performance.now() + 1700;
           while (performance.now() < end) {
             await new Promise(requestAnimationFrame);
             const frame = into.parentElement!.getBoundingClientRect();

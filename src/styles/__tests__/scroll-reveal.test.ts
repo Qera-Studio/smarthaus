@@ -41,9 +41,11 @@ describe("the scroll reveal", () => {
     expect(frames).toMatch(/filter:\s*blur\(var\(--reveal-blur\)\)/);
   });
 
-  test("lets go once played: backwards fill, an animation and not a transition", () => {
+  // ScrollReveal lets go of it, once it has ended: let go here, one in five
+  // blinked out for its last frame in WebKit (2026-12-21).
+  test("holds its end, and only while marked in: an animation and not a transition", () => {
     for (const selector of [rise, word]) {
-      expect(rule(selector)).toMatch(/animation-fill-mode:\s*backwards/);
+      expect(rule(selector)).toMatch(/animation-fill-mode:\s*both/);
     }
     expect(block).not.toMatch(/transition/);
     expect(block).not.toMatch(/forwards;/);

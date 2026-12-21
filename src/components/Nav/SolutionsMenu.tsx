@@ -1,129 +1,21 @@
 "use client";
 
-import Image, { getImageProps } from "next/image";
+import Image from "next/image";
 import { LocaleLink as Link } from "../LocaleLink";
 import { isRtl, localePath } from "../../lib/locale";
 import { usePage } from "../../lib/use-page";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { flushSync, preload } from "react-dom";
+import { flushSync } from "react-dom";
 
-import {
-  SOLUTION_COPY_NAME,
-  SOLUTION_PICTURE_NAME,
-  solutionPictureProps,
-} from "../../lib/solution-picture";
+import { canOpen, openSolution, plainClick, warmPicture } from "../../lib/solution-opening";
 import type { SolutionsMenu as SolutionsMenuData } from "../../sanity/types";
 
 /** How far a finger has to travel across the picture to count as a swipe. */
 export const SWIPE_MIN_PX = 40;
 
-/** How long the opening holds the screen for the page's picture, at most. */
-export const OPENING_WAIT_MS = 1500;
-
-/** On <html> while an opening runs: Nav.module.scss hides the panel at once. */
-export const OPENING = "data-solution-opening";
-
-/**
- * On <html> only while the old screen is taken: from lg the bar, open panel
- * and all, is its own layer of it, which globals.scss hides from the first
- * frame. Not OPENING, which collapses the panel the picture is still in.
- */
-export const LEAVING = "data-solution-leaving";
-
 /** A solution in the menu and its page, which the picture can grow into. */
 export type SolutionLink = SolutionsMenuData["items"][number] & { href: string };
-
-/**
- * The page's picture and copy, named for the view transition, once the page
- * is in the document and its picture decoded; nothing if that takes longer
- * than OPENING_WAIT_MS, so a slow page arrives without the opening rather
- * than holding the screen.
- */
-function arrival(slug: string): Promise<HTMLElement[]> {
-  return new Promise((resolve) => {
-    let done = false;
-    let found = false;
-    const finish = (named: HTMLElement[]) => {
-      done = true;
-      observer.disconnect();
-      window.clearTimeout(timer);
-      resolve(named);
-    };
-    const look = () => {
-      if (found) return;
-      const picture = document.querySelector<HTMLElement>(`[data-solution-picture="${slug}"]`);
-      const image = picture?.querySelector("img");
-      if (!picture || !image) return;
-      found = true;
-      observer.disconnect();
-      const name = () => {
-        if (done) return;
-        const copy = document.querySelector<HTMLElement>("[data-solution-copy]");
-        picture.style.viewTransitionName = SOLUTION_PICTURE_NAME;
-        if (copy) copy.style.viewTransitionName = SOLUTION_COPY_NAME;
-        finish(copy ? [picture, copy] : [picture]);
-      };
-      image.decode().then(name, name);
-    };
-    const observer = new MutationObserver(look);
-    const timer = window.setTimeout(() => finish([]), OPENING_WAIT_MS);
-    observer.observe(document.body, { childList: true, subtree: true });
-    look();
-  });
-}
-
-/**
- * The opening (Shivanshu, 2026-11-15): the menu's picture grows into the
- * page's, half the screen, while the rest of the page cross-fades and the
- * title arrives after it. One native view transition, animated by CSS in
- * globals.scss; the navigation runs inside it, so the browser holds the old
- * screen until the new page and its picture are ready, and nothing loads in
- * view. The picture was warmed when the pointer reached its link.
- */
-export function openSolution(
-  picture: HTMLElement,
-  item: Pick<SolutionLink, "id" | "href">,
-  push: (href: string) => void,
-) {
-  // The picture as it shows now, whatever its fade was doing.
-  picture.style.transition = "none";
-  picture.style.opacity = "1";
-  picture.style.viewTransitionName = SOLUTION_PICTURE_NAME;
-  let named: HTMLElement[] = [];
-  const root = document.documentElement;
-  root.toggleAttribute(LEAVING, true);
-  const transition = document.startViewTransition(async () => {
-    // The old screen is taken: from here on is the page it opens.
-    picture.style.viewTransitionName = "";
-    root.removeAttribute(LEAVING);
-    root.toggleAttribute(OPENING, true);
-    push(item.href);
-    named = await arrival(item.id);
-  });
-  const settle = () => {
-    root.removeAttribute(OPENING);
-    picture.style.removeProperty("transition");
-    picture.style.removeProperty("opacity");
-    picture.style.removeProperty("view-transition-name");
-    for (const element of named) element.style.removeProperty("view-transition-name");
-  };
-  transition.finished.then(settle, settle);
-}
-
-/** No opening without the API, or under reduced motion: a plain navigation. */
-const canOpen = () =>
-  typeof document.startViewTransition === "function" &&
-  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** A click the browser would open in a new tab or window is left to it. */
-const plainClick = (event: React.MouseEvent) =>
-  !event.defaultPrevented &&
-  event.button === 0 &&
-  !event.metaKey &&
-  !event.ctrlKey &&
-  !event.shiftKey &&
-  !event.altKey;
 
 // CSS Module lookups are string | undefined under noUncheckedIndexedAccess.
 type ClassName = string | undefined;
@@ -151,8 +43,8 @@ export type SolutionsMenuClasses = {
  * The picture is a second way to the same link, for a pointer: hidden from
  * AT and out of the tab order, since the text link beside it is the real one.
  *
- * A solution opens its page with the opening above. Reaching a link warms its
- * page's picture.
+ * A solution opens its page with the opening (lib/solution-opening.ts).
+ * Reaching a link warms its page's picture.
  */
 export function SolutionsMenu({
   menu: { items },
@@ -175,14 +67,9 @@ export function SolutionsMenu({
   // and the opening add the /ar (LocaleLink, openSolution's push below).
   const { path: pathname, locale } = usePage();
 
-  // The page's picture at the size the page asks for, so it is in the cache
-  // when the opening needs it. React sends each file once.
   const warm = (index: number) => {
     const item = items[index];
-    if (!item) return;
-    const { props } = getImageProps(solutionPictureProps(item.image));
-    if (!props.src) return;
-    preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes });
+    if (item) warmPicture(item.image);
   };
 
   const show = (index: number) => {
@@ -198,7 +85,7 @@ export function SolutionsMenu({
     if (!picture || picture.getClientRects().length === 0) return;
     event.preventDefault();
     flushSync(() => setActive(index));
-    openSolution(picture, item, (href) => router.push(localePath(href, locale)));
+    openSolution(picture, item.id, () => router.push(localePath(item.href, locale)));
   };
 
   const step = (by: number) => show((active + by + items.length) % items.length);

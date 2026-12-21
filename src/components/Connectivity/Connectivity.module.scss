@@ -1,24 +1,24 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// The frame in Figma (4914:839): 1200 by 594, its content 88px in. Cut to
+// The frame in Figma (4914:839): 594px tall, its content 88px in. Cut to
 // its content's height on 2026-12-12, and back to the frame's on 2026-12-14
 // (Shivanshu: too short), with no button in it.
-$frame-inline: 75rem;
 $frame-block: 37.125rem;
 $frame-padding: $space-20 + $space-2;
 // The line under the heading stops at 900px, as drawn.
 $lead-max: 56.25rem;
 
 @layer components {
-  // A 1200px block, centred in the page's column (Shivanshu, 2026-11-16), and
+  // A 1220px block, centred in the page's column (Shivanshu, 2026-11-16), and
   // edge to edge on a phone, where the column's gutters would leave a strip.
   .section {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: $space-16;
-    max-inline-size: $frame-inline;
+    // More room above the marks on a phone (Shivanshu, 2026-12-21).
+    gap: $space-24;
+    max-inline-size: $card-max;
     margin-inline: calc(-1 * var(--page-gutter));
     // 64px above and below (Shivanshu, 2026-11-16: 32px, then doubled).
     margin-block: $space-16;
@@ -39,6 +39,7 @@ $lead-max: 56.25rem;
     color: var(--color-text-inverse);
 
     @include bp-md {
+      gap: $space-16;
       margin-inline: auto;
       padding: $space-12;
     }
@@ -66,30 +67,31 @@ $lead-max: 56.25rem;
   .heading {
     @include heading(section);
     color: var(--color-text-inverse);
-    text-wrap: balance;
   }
 
   .lead {
     max-inline-size: $lead-max;
-    font-size: var(--font-size-lg);
+    // 16px on a close line and fainter than the heading (Shivanshu,
+    // 2026-12-21; it was 20px in the full ink). He asked for 70%: these are
+    // the least that hold 4.5:1 on the ground, on a phone and from there up,
+    // where the words start nearer its light corner (e2e/connectivity.spec.ts).
+    font-size: var(--font-size-base);
     font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
-    color: var(--brown-50);
+    line-height: 1.2;
+    color: rgba($brown-50, 0.77);
+
+    @include bp-sm {
+      color: rgba($brown-50, 0.9);
+    }
   }
 
-  // Two to a row on a phone, three from md, one row spread across from lg.
+  // Three to a row and two rows, one row spread across from lg.
   .marks {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: $space-8 $space-6;
-    margin: 0;
-    padding: 0;
     list-style: none;
-
-    @include bp-md {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
 
     @include bp-lg {
       display: flex;
@@ -102,5 +104,20 @@ $lead-max: 56.25rem;
     display: block;
     max-inline-size: 100%;
     block-size: auto;
+
+    // On a phone every mark is fitted to one box, centred, so the long words
+    // run its width and the two badges its height, and they weigh the same to
+    // the eye at any width (Shivanshu, 2026-12-21).
+    @include bp-max($bp-md) {
+      inline-size: 100%;
+      max-block-size: $space-8;
+      aspect-ratio: 7 / 2;
+      object-fit: contain;
+
+      // CoSS, the heaviest of the six: at the box's width it shouts.
+      :first-child > & {
+        scale: 0.8;
+      }
+    }
   }
 }

@@ -5,28 +5,6 @@
 // Both are set in the design's own sizes, a little apart from the site's type
 // scale: 36px for an article's title, 16px text on a 1.4 line.
 
-// A card's tag, date and reading time on one row, the arrow at its end, for
-// the pages in one direction (.cardMeta, where each language's width is).
-@mixin card-one-row($dir) {
-  .cardMeta:dir(#{$dir}) {
-    display: flex;
-    gap: $space-2;
-  }
-
-  .dotRead:dir(#{$dir}) {
-    display: block;
-  }
-
-  .cardRead:dir(#{$dir}),
-  .cardMeta:dir(#{$dir}) time {
-    white-space: nowrap;
-  }
-
-  .open:dir(#{$dir}) {
-    margin-inline-start: auto;
-  }
-}
-
 // L2 component tokens: the two pages', and the related articles' where they
 // stand on a page of their own (a solution page's foot).
 @mixin blog-tokens {
@@ -95,7 +73,6 @@
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
     text-decoration-line: none;
-    @include focus-ring;
 
     &:hover {
       text-decoration-line: underline;
@@ -135,7 +112,6 @@
 
   .title {
     @include heading(page);
-    text-wrap: balance;
   }
 
   // Who, what and when, in three columns: the first two share what the date
@@ -238,10 +214,8 @@
     }
 
     a {
-      color: inherit;
       text-decoration-line: underline;
       text-underline-offset: 0.2em;
-      @include focus-ring;
     }
 
     figure {
@@ -291,7 +265,7 @@
     overflow-x: clip;
   }
 
-  // At a solution page's foot, under the enquiry form's own 96px, and the
+  // At a solution page's foot, under the contact card's own 96px, and the
   // last thing before the footer.
   .related.standalone {
     margin-block-start: 0;
@@ -401,8 +375,6 @@
     flex: 1;
     flex-direction: column;
     gap: $space-3;
-    // So the meta can ask whether its one row fits (.cardMeta).
-    container-type: inline-size;
   }
 
   .cardTitle {
@@ -411,7 +383,6 @@
 
   // The link covers the card, so the card is one target named by its title.
   .cardLink {
-    color: inherit;
     text-decoration-line: none;
 
     &::after {
@@ -435,47 +406,30 @@
     letter-spacing: -0.02em;
   }
 
-  // One row, the tag, the date and how long it reads, the arrow at its end,
-  // on every card wide enough to hold it (Shivanshu, 2026-12-15), whatever an
-  // editor publishes: 368px in English and 416px in Arabic (2026-12-18,
-  // ONE_ROW_MIN_PX in one-row.ts). That is the widest row the fixed tags, a
-  // date and five minutes can make, 341.6px ("Everyday use", 28 September,
-  // 4 min read) and 384.7px (الاستخدام اليومي, 28 أغسطس, دقيقتين) on macOS, with
-  // 8% for Linux's and Windows's hinting, which sets some of Manrope's glyphs
-  // a pixel wider. 328px, measured against the six articles alone, let a
-  // 331px card three across at 1280 run off its edge on Linux. A narrower
-  // card, three across at 1280 (331px) and 1024 (245px) or a phone's
-  // (312px), keeps the two lines it had from 2026-11-15: the tag and the
-  // date, and under them the reading time and the arrow, so no card ever
-  // runs off its edge or leaves a dot at a line's end.
+  // The tag, the date and how long it reads as a line of text, and the arrow
+  // floated to its end: a float stands on the line it follows where it fits
+  // there and drops to the next where it does not, so no width is asked
+  // (Shivanshu, 2026-12-21). A line too long for its card breaks before the
+  // reading time, and the arrow is then at the end of that line. The line is
+  // the arrow's height, so the two are level.
   .cardMeta {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: $space-1 $space-3;
+    display: flow-root;
     margin-block-start: auto;
     padding-block-start: $space-8;
     font-size: var(--font-size-sm);
-
-    // The date runs to the row's end: the arrow is on the line below.
-    time {
-      grid-column: 3 / -1;
-    }
+    line-height: $space-5;
+    white-space: nowrap;
   }
 
-  .cardRead {
-    grid-column: 1 / 4;
-  }
-
-  // The dot before the reading time: only in the one row.
-  .dotRead {
-    display: none;
-  }
-
+  // Drawn on a space, so it is the gap between two words, the only place the
+  // line may break, and where it does the dot goes with the space.
   .dot {
-    inline-size: 2px;
-    block-size: 2px;
-    background-color: currentcolor;
+    background-image: linear-gradient(currentcolor, currentcolor);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 2px 2px;
+    white-space: normal;
+    word-spacing: $space-4;
   }
 
   // The design's arrow in its dark square, up and towards the end edge: up and
@@ -489,8 +443,9 @@
   // and unseen, and the arrow never runs backwards.
   .open {
     position: relative;
-    grid-column: 4;
+    float: inline-end;
     overflow: clip;
+    margin-inline-start: $space-2;
     inline-size: $space-5;
     block-size: $space-5;
     background-color: var(--brown-950);
@@ -528,15 +483,6 @@
     &::after {
       translate: 0 0;
     }
-  }
-
-  // The one row, where the card holds it (.cardMeta), in each language.
-  @container (min-width: 23rem) {
-    @include card-one-row(ltr);
-  }
-
-  @container (min-width: 26rem) {
-    @include card-one-row(rtl);
   }
 
   // The newest article on the articles page: the picture wide, the words
@@ -600,7 +546,6 @@
     padding-inline: $space-3;
     border-radius: 0;
     background-color: transparent;
-    font-family: inherit;
     font-size: var(--type-field);
     color: var(--color-text-primary);
   }
@@ -644,7 +589,6 @@
     place-items: center;
     inline-size: var(--size-touch-target);
     block-size: var(--size-touch-target);
-    padding: 0;
     border-style: none;
     background-color: transparent;
     color: var(--color-text-primary);
@@ -748,13 +692,10 @@
 
   .clear {
     min-block-size: var(--size-touch-target);
-    padding: 0;
     border-style: none;
     background-color: transparent;
     font: inherit;
-    color: inherit;
     text-decoration-line: underline;
     text-underline-offset: 0.2em;
-    @include focus-ring;
   }
 }

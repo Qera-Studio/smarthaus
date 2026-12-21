@@ -25,6 +25,5 @@
 
   .title {
     @include heading(page);
-    text-wrap: balance;
   }
 }

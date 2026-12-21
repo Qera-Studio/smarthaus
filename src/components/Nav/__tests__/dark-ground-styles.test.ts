@@ -1,5 +1,6 @@
 import { compile } from "sass";
 import { join } from "node:path";
+import { NAV_LINKS } from "../../../lib/nav-links";
 
 /**
  * The bar over dark ground (Nav.module.scss, checklist 71): its row drawn a
@@ -108,14 +109,16 @@ describe("the bar's light copy", () => {
       expect(rule(shown, within(TIMELINE, lg()))).toContain("opacity: 1;");
     });
 
-    it("below lg at every scroll, since the capsule always floats there", () => {
-      const shown = ".nav:not([data-ground]) .plane";
-      expect(rule(shown, within(TIMELINE, phone()))).toContain("opacity: 1;");
+    // An iPhone drew the copy off the bar in a fast scroll (2026-12-21).
+    it("never below lg, where the bar turns whole", () => {
+      expect(rule(".plane", phone())).toBe(" display: none; ");
+      expect(phone()).not.toContain(TIMELINE);
+      expect(phone()).not.toContain(".inverse");
     });
 
     it("never where CSS cannot follow the scroll, but over a solution's picture at rest", () => {
-      const outside = css.split(within(TIMELINE, lg())).join("").split(within(TIMELINE, phone()));
-      const showing = outside.join("").match(/[^{}]*\.plane \{[^{}]*opacity: 1;/g) ?? [];
+      const outside = css.split(within(TIMELINE, lg())).join("");
+      const showing = outside.match(/[^{}]*\.plane \{[^{}]*opacity: 1;/g) ?? [];
       expect(showing).toHaveLength(1);
       expect(showing[0]).toContain("[data-solution-picture]");
       expect(showing[0]).toContain(":not([data-stuck])");
@@ -134,35 +137,28 @@ describe("the bar's light copy", () => {
       expect(columns(".inverse")).toBe(columns(".nav"));
     });
 
-    it("below lg is as tall as the screen, so its top is the screen's", () => {
-      const plane = rule(".plane", phone());
-      expect(plane).toContain("block-size: 100dvh;");
-      expect(plane).toContain("env(safe-area-inset-bottom)");
-      expect(rule(".inverse", phone())).toContain("inset-block-end: var(--nav-foot);");
-    });
-
     // Both were on the mark's wrapper and on the svg in it, which shares the
     // class: the second margin hung the mark 4px low (2026-12-19).
     it("gives the mark's margin to the row's own child, never the svg in it too", () => {
-      expect(phone()).toContain(":is(.nav, .inverse) > .brandMark, .toggle, .ctaSlot {");
+      expect(phone()).toContain(".nav > .brandMark, .toggle, .ctaSlot {");
     });
   });
 
   it("rolls its links with the real ones under it, and never under reduced motion", () => {
     const moving = within("@media (prefers-reduced-motion: no-preference)");
-    for (const n of [1, 2, 3]) {
+    for (const n of NAV_LINKS.keys()) {
       expect(moving).toContain(
-        `.nav:has(.item:nth-child(${n}) > .link:is(:hover, :focus)) .inverse li:nth-child(${n}) { --roll-char: translateY(-1lh); }`,
+        `.nav:has(.item:nth-child(${n + 1}) > .link:is(:hover, :focus)) .inverse li:nth-child(${n + 1}) { --roll-char: translateY(-1lh); }`,
       );
     }
-    expect(css.match(/--roll-char/g)).toHaveLength(3);
+    expect(css.match(/--roll-char/g)).toHaveLength(NAV_LINKS.length);
     const roll = compile(join(__dirname, "../../RollingText/RollingText.module.scss")).css;
     expect(roll).toMatch(/transform: var\(--roll-char, none\);/);
   });
 });
 
 describe("the bar and its menu as one sheet over dark ground", () => {
-  const OVER = "--nav-glass-over: linear-gradient(var(--glass-dark), var(--glass-dark));";
+  const OVER = "--nav-glass-over: var(--glass-dark);";
   const menu = ".nav[data-ground=dark] .menu";
   const stuck = ".nav[data-ground=dark][data-stuck]";
   const bar = ".nav[data-ground=dark]";
@@ -187,9 +183,22 @@ describe("the bar and its menu as one sheet over dark ground", () => {
     expect(forced.filter((block) => block.includes(OVER))).toHaveLength(3);
   });
 
+  it("fades from one set of colours to the other on a phone", () => {
+    const colours = LIGHT.map((line) => line.split(":")[0]!).filter((c) => c !== "--nav-link-ink");
+    const faded = [...colours, "--nav-glass-over"];
+    expect(rule(".nav", phone())).toContain(`transition-property: ${faded.join(", ")};`);
+    // Only a registered property is anything but a jump.
+    for (const name of faded) {
+      expect(css).toContain(
+        `@property ${name} { syntax: "<color>"; inherits: true; initial-value: transparent; }`,
+      );
+    }
+  });
+
   it("is on every sheet of the glass, and off the joined panel, whose glass is the capsule's", () => {
-    expect(rule(".nav")).toContain("--nav-glass-over: none;");
-    expect(css.match(/background-image: var\(--nav-glass-over\);/g)).toHaveLength(3);
+    expect(rule(".nav")).toContain("--nav-glass-over: transparent;");
+    const laid = "background-image: linear-gradient(var(--nav-glass-over), var(--nav-glass-over));";
+    expect(css.split(laid)).toHaveLength(4);
     expect(rule(".nav[data-stuck] .menu", lg())).toContain("background-image: none;");
   });
 });

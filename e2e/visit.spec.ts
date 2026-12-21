@@ -170,7 +170,7 @@ test("an email alone is enough to be answered on", async ({ page }) => {
   await pickDay(page, FIRST);
   await submit(page).click();
   await expect(page.getByText(/^You asked for/)).toContainText(
-    "We’ll email you at amal@example.com during business hours",
+    "We’ll email you at amal@example.com within 6 hours",
   );
   await expectNoHorizontalOverflow(page);
   const mail = await sentMail(name);
@@ -199,7 +199,6 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await on('[name="emirate"][value="Abu Dhabi"]');
   await keys.press("ArrowRight");
   await on('[name="emirate"][value="Sharjah"]');
-  await expect(page.getByRole("status").filter({ hasText: "Outside Dubai" })).toBeVisible();
   await keys.press("Tab");
   await on("#community");
   await keys.type("Alj");
@@ -627,6 +626,29 @@ for (const [path, language] of [
   });
 }
 
+// The focus went to the heading of the step being left, and was lost with it, when
+// Next came between a redraw and its effects. The redraw here is the error a beat
+// after a bad number is left; Next is pressed in the microtask that follows it.
+test("a step opened just as the form redraws still has the focus on its heading", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByLabel("Name").fill("Amal Haddad");
+  await page.locator("#phone").evaluate((phone: HTMLInputElement) => {
+    new MutationObserver((_, watch) => {
+      if (phone.ariaInvalid !== "true") return;
+      watch.disconnect();
+      phone.value = "0501234567";
+      [...phone.form!.querySelectorAll("button")]
+        .find((el) => el.checkVisibility() && el.textContent === "Next")!
+        .click();
+    }).observe(phone, { attributes: true });
+  });
+  await page.locator("#phone").fill("123");
+  await page.locator("#phone").blur();
+  await expectOpened(page, "Where is the property?");
+});
+
 for (const banner of [true, false])
   test(`nothing floats over the button that goes on, the cookie banner ${banner ? "up" : "answered"}`, async ({
     page,
@@ -1000,8 +1022,9 @@ test.describe("without JavaScript", () => {
 });
 
 // Row 186: in Arabic the prefix stood at one end of the row and the digits
-// began at the other, so one number read as two things.
-for (const path of ["/ar/visit", "/ar/contact", "/ar", "/ar/about", "/ar/solutions/cameras"]) {
+// began at the other, so one number read as two things. The two pages with a
+// form: the others end on the contact card (Shivanshu, 2026-12-21).
+for (const path of ["/ar/visit", "/ar/contact"]) {
   test(`the phone number reads as one number at ${path}`, async ({ page }) => {
     await page.goto(path);
     const field = page.locator("main #phone");

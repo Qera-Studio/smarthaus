@@ -10,7 +10,7 @@ import { VISIT_PAGE } from "../../../../../sanity/seed/visit-page";
 import { AREAS } from "../../../../content/visit";
 import { ui } from "../../../../content/ui";
 import { HONEYPOT_FIELD, LOCALE_FIELD } from "../../../../lib/contact-fields";
-import { VISIT_START } from "../../../../lib/visit-fields";
+import { EMIRATES, VISIT_START } from "../../../../lib/visit-fields";
 import type { ContactState } from "../../contact/state";
 import { VisitForm } from "../VisitForm";
 
@@ -242,6 +242,37 @@ describe("going on and back", () => {
     expect(heading()).toHaveAccessibleDescription("Step 2 of 4");
   });
 
+  // React runs a render's effects a moment after it is on the page. A press in
+  // that moment, on the render the form's own look at the step makes, once had
+  // the old step's heading take the focus and go with it, which left it on the
+  // page's body (WebKit on Linux, 2026-12-21, checklist 208).
+  it.each([0, 1, 2, 3, 4, 5, 6])(
+    "puts the focus there from a press %i turns after the form looked the step over",
+    async (turns) => {
+      await toAddress();
+      const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      const turn = () => new Promise((done) => setTimeout(done));
+      const later = jest.spyOn(window, "setTimeout");
+      fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
+      const [look] = later.mock.calls.find(([, ms]) => ms === 200)!;
+      later.mockRestore();
+      type("unit", "Villa 24");
+      type("street", "Golf Place");
+      // As a browser runs it: act() would leave no moment between the two.
+      env.IS_REACT_ACT_ENVIRONMENT = false;
+      try {
+        (look as () => void)();
+        for (let i = 0; i < turns; i += 1) await turn();
+        screen.getByRole("button", { name: "Next" }).click();
+        for (let i = 0; i < 20; i += 1) await turn();
+      } finally {
+        env.IS_REACT_ACT_ENVIRONMENT = true;
+      }
+      expect(heading()).toHaveTextContent("Tell us about the property");
+      expect(heading()).toHaveFocus();
+    },
+  );
+
   it("finds everything as it was on the way back", async () => {
     await toAddress();
     await press("Back");
@@ -352,17 +383,16 @@ describe("the address", () => {
     expect(input("community")).toHaveValue("Street 14, behind the school");
   });
 
-  it("says outside Dubai that what can be installed is confirmed first, and nothing inside it", async () => {
+  // Anywhere in the UAE is the same to us (Shivanshu, 2026-12-21).
+  it("says nothing under the emirates, whichever is chosen", async () => {
     await toAddress();
-    const status = screen.getByRole("status");
-    expect(status).toBeEmptyDOMElement();
-    pick("emirate", "Ajman");
-    // Already on the page when its words arrive, so a screen reader says them.
-    expect(status).toHaveTextContent(
-      "Outside Dubai, we will confirm what we can install before we visit.",
-    );
-    pick("emirate", "Dubai");
-    expect(status).toBeEmptyDOMElement();
+    const group = screen.getByRole("radiogroup", { name: "Emirate" });
+    const words = group.textContent;
+    for (const emirate of EMIRATES) {
+      pick("emirate", emirate);
+      expect([emirate, group.textContent]).toEqual([emirate, words]);
+    }
+    expect(words).toBe(`Emirate${EMIRATES.join("")}`);
   });
 
   // Shivanshu, 2026-12-20: nobody can visit a home without its address.
@@ -1137,7 +1167,7 @@ describe("sending it", () => {
     expect(heading()).toHaveFocus();
     const said = screen.getByText(/^You asked for/);
     expect(said.textContent!.replace(/\u00a0/g, " ")).toMatch(
-      /^You asked for Thursday,? 10 December 2026, in the morning \(9am to 12pm\)\. We’ll call you on \+971 50 123 4567 during business hours to confirm it\. Nothing is fixed until we have agreed it with you\.$/,
+      /^You asked for Thursday,? 10 December 2026, in the morning \(9am to 12pm\)\. We’ll call or message you on \+971 50 123 4567 within 6 hours to confirm it\. Nothing is fixed until we have agreed it with you\.$/,
     );
     expect(heading()).toHaveAccessibleDescription(said.textContent!);
     expect(screen.getByRole("link", { name: t.backHome })).toHaveAttribute("href", "/");
@@ -1149,9 +1179,9 @@ describe("sending it", () => {
     await press("Book my site visit");
     const said = screen.getByText(/^You asked for/);
     expect(said).toHaveTextContent(
-      "We’ll email you at amal@example.com during business hours to confirm it.",
+      "We’ll email you at amal@example.com within 6 hours to confirm it.",
     );
-    expect(said).not.toHaveTextContent("call you");
+    expect(said).not.toHaveTextContent("call or message");
   });
 
   it("is one lead, and the answers stay to be read but not changed", async () => {

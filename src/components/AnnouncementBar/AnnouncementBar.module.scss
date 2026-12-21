@@ -66,7 +66,6 @@
   .toggle {
     padding-block: $space-2;
     padding-inline: var(--page-gutter);
-    color: inherit;
     text-decoration: none;
 
     &:hover {
@@ -106,7 +105,6 @@
   .link {
     display: inline-block;
     padding-block: $space-2;
-    color: inherit;
     text-decoration: none;
 
     &:hover {
@@ -130,7 +128,6 @@
     block-size: var(--size-touch-target);
     border: 0;
     background: none;
-    color: inherit;
 
     &:hover {
       color: var(--brown-100);
@@ -174,7 +171,7 @@
       animation-duration: var(--intro-duration);
       animation-timing-function: var(--ease-out);
       animation-delay: var(--intro-together);
-      animation-fill-mode: backwards;
+      animation-fill-mode: both;
     }
 
     :where(:root[data-intro]:is([data-splash="show"], [data-splash="parsing"])) .bar {

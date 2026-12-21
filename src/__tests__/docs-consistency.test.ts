@@ -196,3 +196,15 @@ describe("the branch flow the docs describe", () => {
     },
   );
 });
+
+// A tick on 2026-12-21 wrote the done list over with its one new row, and 134
+// finished rows went to latest missing. A number is never reused or dropped.
+describe("the master checklist", () => {
+  it("keeps every row, each in one file only, open or done", () => {
+    const numbers = (path: string) =>
+      [...read(path).matchAll(/^\| *(\d+) *\|/gm)].map(([, n]) => Number(n));
+    const all = [...numbers("docs/checklist.md"), ...numbers("docs/checklist-done.md")];
+    expect(all.length).toBeGreaterThan(200);
+    expect(all.sort((a, b) => a - b)).toEqual(all.map((_, i) => i + 1));
+  });
+});

@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import PrivacyPolicy, { generateMetadata as privacyMeta } from "../[lang]/privacy/page";
 import TermsAndConditions, { generateMetadata as termsMeta } from "../[lang]/terms/page";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
+import { arabicFile } from "../../../sanity/seed/ar";
 import { LEGAL } from "../../../sanity/seed/legal";
 import { renderServer } from "../../__tests__/helpers/server";
 import { INDEXABLE_ROBOTS } from "../../lib/metadata";
@@ -66,12 +67,29 @@ function valuesFor(label: string): string[] {
     .map((header) => header.closest("tr")!.textContent!.replace(header.textContent!, "").trim());
 }
 
-/** Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA number". */
-function expectTradeLicenceAlone() {
+/**
+ * Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA
+ * number". The register number beside it is its own, never the licence's (177).
+ */
+function expectCompanyNumbers() {
   expect(valuesFor("Trade licence number")).toEqual(["897839"]);
+  expect(valuesFor("Commercial Register Number")).toEqual(["1505109"]);
   expect(screen.queryByRole("rowheader", { name: /SIRA/ })).toBeNull();
   expect(document.body).not.toHaveTextContent(/SSP\s*\d/);
 }
+
+// The page shows the version and the date; the changelog, which it does not
+// show, says what changed on it. A launch that slips a day moves both (2026-12-21).
+it.each([
+  ["privacy", LEGAL.privacy],
+  ["terms", LEGAL.terms],
+])("dates %s, and numbers it, as its newest changelog entry", (_, doc) => {
+  const [newest] = doc.changelog!;
+  expect({ version: doc.version, date: doc.updated }).toEqual({
+    version: newest!.version,
+    date: newest!.date,
+  });
+});
 
 describe("/privacy", () => {
   beforeEach(async () => {
@@ -84,10 +102,10 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("1.4.0");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.4.1");
   });
 
-  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
+  it("gives the trade licence and register numbers and not the SIRA one", expectCompanyNumbers);
 
   it("states the registered address from the one shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);
@@ -178,9 +196,9 @@ describe("/privacy", () => {
     );
     expect(
       valuesFor(
-        "Where the property is: the community or area and, for a site visit, the emirate, the street or building and the home number",
+        "Where the property is, for a site visit: the emirate, the community or area, the street or building and the home number",
       )[0],
-    ).toContain("to find the property when we visit");
+    ).toContain("To scope the site visit, and to find the property when we visit");
     expect(valuesFor("Your company, if you give one")[0]).toContain("who we are visiting");
     expect(
       valuesFor(
@@ -190,6 +208,21 @@ describe("/privacy", () => {
     expect(valuesFor("The date and time of day you would like a site visit")[0]).toContain(
       "To arrange the visit with you",
     );
+  });
+
+  // The contact form stopped asking for the community (row 219, 2026-12-21), so
+  // where the property is belongs to the site visit alone, in both languages.
+  it("asks where the property is for a site visit only, and no longer to say whether we serve the area", async () => {
+    expect(document.body).not.toHaveTextContent(/whether we serve your area/i);
+    const arabic = arabicFile("legal-privacy");
+    const row = "sections[2].body[3].rows[3]";
+    expect(arabic[`${row}.cells[0]`]).toBe(
+      "مكان العقار، عند طلب زيارة المعاينة: الإمارة، والمجمّع السكني أو المنطقة، والشارع أو المبنى، ورقم الوحدة السكنية",
+    );
+    expect(arabic[`${row}.cells[1]`]).toBe(
+      "لتحديد نطاق زيارة المعاينة، وللوصول إلى العقار عند الزيارة",
+    );
+    expect(Object.values(arabic).join("\n")).not.toContain("نقدم خدماتنا في منطقتك");
   });
 
   // lead-events.ts sends both tools that a form was sent or a link pressed.
@@ -304,7 +337,7 @@ describe("/terms", () => {
     expect(document.body).toHaveTextContent(TERMS_VERSION);
   });
 
-  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
+  it("gives the trade licence and register numbers and not the SIRA one", expectCompanyNumbers);
 
   it("states the registered and postal address from the shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);
@@ -319,7 +352,7 @@ describe("/terms", () => {
 
   it("is in search, in effect, with no placeholder left", async () => {
     expect(termsMetadata.robots).toEqual(INDEXABLE_ROBOTS);
-    expect(TERMS_VERSION).toBe("1.0.1");
+    expect(TERMS_VERSION).toBe("1.1.0");
     expect(document.querySelector("mark[data-placeholder]")).toBeNull();
   });
 
@@ -327,5 +360,20 @@ describe("/terms", () => {
     const text = document.body.textContent!.replace(/\s+/g, " ");
     expect(text).toContain("it is limited to AED 1,000.");
     expect(text).toContain("The courts of the Emirate of Dubai have jurisdiction");
+  });
+
+  // The site says every enquiry gets a reply within 6 hours (Shivanshu,
+  // 2026-12-21), so no section may take that back. The changelog says what went.
+  it("neither denies nor sets a reply time, in either language", () => {
+    const arabic = Object.entries(arabicFile("legal-terms")).filter(([key]) =>
+      key.startsWith("sections["),
+    );
+    const english = JSON.stringify(LEGAL.terms.sections);
+    expect(english).toContain(
+      "We aim to respond to every genuine enquiry. We may decline an enquiry",
+    );
+    expect(english).not.toMatch(/response time|reply time|\bhours?\b/i);
+    expect(JSON.stringify(arabic)).toContain("نسعى إلى الرد على كل استفسار جاد. ويجوز لنا رفض");
+    expect(JSON.stringify(arabic)).not.toMatch(/مدة الرد|وقت الرد|ساع(?:ة|ات)/);
   });
 });

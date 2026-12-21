@@ -2,27 +2,43 @@ import Image from "next/image";
 
 import { ui } from "../../content/ui";
 import { requestLocale } from "../../lib/request-locale";
-import { solutionPictureProps } from "../../lib/solution-picture";
 import { getPosts, getSettings, getSolutionPage } from "../../sanity/content";
+import type { Picture } from "../../sanity/types";
 import { byTags, RelatedArticles } from "../Blog";
 import { Button } from "../Button";
 import { FaqAccordion } from "../Faq";
-import { HomeEnquiry } from "../HomeEnquiry";
+import { ContactCard } from "../ContactCard";
 import { WorksWith } from "../WorksWith";
 import { solutionIcon } from "./icons";
 import styles from "./Solution.module.scss";
+import { SolutionPicture } from "./SolutionPicture";
+import { TurningPictures } from "./TurningPictures";
+
+/** A picture filling the features grid's frame, `onTop` of the one it takes turns with. */
+function FeaturePicture({ picture, onTop }: { picture: Picture; onTop?: boolean }) {
+  return (
+    <Image
+      src={picture.src}
+      alt={picture.alt}
+      fill
+      sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 100vw, 100vw"
+      data-top={onTop ? "" : undefined}
+    />
+  );
+}
 
 /**
  * One solution's page (Figma 4903:4464, Shivanshu 2026-11-15): its picture on
  * the screen's left half and its name beside it; nine features round a
- * picture and a dark box that asks for a visit; then the questions, the
- * enquiry form and the articles, in that order on every solution page. The
- * three process cards under the features went to the homepage (Shivanshu,
- * 2026-12-20; ProcessCards).
+ * picture, or two taking turns, and a dark box that asks for a visit; then
+ * the questions, the contact card and the articles, in that order on every
+ * solution page. The three process cards under the features went to the
+ * homepage (Shivanshu, 2026-12-20; ProcessCards).
  *
- * The picture is the Solutions menu's own, which the menu grows into this
- * place when it opens the page (SolutionsMenu.tsx). It and the copy are
- * marked by data attributes for that, and the picture is the page's largest
+ * The picture is the Solutions menu's own, or the one the page was opened with
+ * (SolutionPicture), which grows into this place as the page opens
+ * (lib/solution-opening.ts). It and the copy are marked by data attributes for
+ * that, and the picture is the page's largest
  * paint, so it alone is fetched at high priority. A page whose item has gone
  * from the menu has no picture, and fails the build.
  */
@@ -40,19 +56,12 @@ export async function SolutionPage({
   ]);
   const item = solutionsMenu.items.find((entry) => entry.id === slug);
   if (!item) throw new Error(`Solution page "${slug}": no item with that id in the Solutions menu`);
-  const picture = item.image;
   const { features } = page;
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="solution-title">
         <div className={styles.picture} data-solution-picture={slug}>
-          <Image
-            {...solutionPictureProps(picture)}
-            alt={picture.alt}
-            className={styles.pictureImage}
-            loading="eager"
-            fetchPriority="high"
-          />
+          <SolutionPicture picture={item.image} className={styles.pictureImage} />
         </div>
         <div className={styles.copy} data-solution-copy="">
           <h1 className={styles.title} id="solution-title">
@@ -94,12 +103,13 @@ export async function SolutionPage({
               );
             })}
             <div className={styles.featureImage}>
-              <Image
-                src={features.image.src}
-                alt={features.image.alt}
-                fill
-                sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 100vw, 100vw"
-              />
+              {features.secondImage ? (
+                <TurningPictures second={<FeaturePicture picture={features.secondImage} />}>
+                  <FeaturePicture picture={features.image} onTop />
+                </TurningPictures>
+              ) : (
+                <FeaturePicture picture={features.image} />
+              )}
             </div>
             <div className={styles.slab}>
               <p className={styles.slabText}>{features.ctaText}</p>
@@ -135,7 +145,7 @@ export async function SolutionPage({
           </div>
         </section>
 
-        <HomeEnquiry title={page.enquiry.title} standfirst={page.enquiry.standfirst} />
+        <ContactCard title={page.enquiry.title} text={page.enquiry.standfirst} />
 
         <RelatedArticles
           heading={page.articlesHeading}

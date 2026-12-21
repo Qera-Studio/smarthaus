@@ -59,12 +59,11 @@ export type Seo = { title: string; absolute?: boolean; description: string; inde
 
 export type FormField = { label: string; placeholder: string };
 
-/** The enquiry form's labels, shared by /contact and the homepage. */
+/** The enquiry form's labels, on /contact. */
 export type ContactFormCopy = {
   name: FormField;
   email: FormField;
   phone: FormField;
-  community: FormField;
   interest: { label: string };
   message: FormField;
   submit: string;
@@ -205,10 +204,21 @@ export type HomePage = {
   connectivity: { heading: string; lead: string };
   /** Visit, install, maintain: exactly PROCESS_CARD_COUNT steps, in that order. */
   processCards: { heading: string; subtext: string; steps: { title: string; text: string }[] };
+  /** Six cards under the hardware; the `title` beside a figure is read, not shown. */
+  bento: {
+    heading: string;
+    lead: string;
+    privacy: { title: string; text: string };
+    team: { figure: string; word: string; title: string; text: string };
+    response: { figure: string; title: string; text: string };
+    licence: { title: string; text: string };
+    lockIn: { title: string };
+    demo: { cta: string; title: string; text: string };
+  };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
   enquiry: { title: string; standfirst: string };
-  /** Over the three newest articles, under the enquiry form. */
+  /** Over the three newest articles, under the contact card. */
   articlesHeading: string;
 };
 
@@ -307,8 +317,12 @@ export type AboutPage = {
   /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
-  /** The opening: its lead is the page's h1, its body the line under it. */
-  opening: Statement;
+  /**
+   * The opening: its lead is the page's h1, its body the line under it, then
+   * its picture. The Studio requires the picture; a dataset that has not been
+   * given it yet opens on the words alone.
+   */
+  opening: Statement & { image?: Picture };
   approachHeading: string;
   approach: { title: string; body: string; icon: string }[];
   missionImage: Picture;
@@ -406,7 +420,7 @@ export type ConsentCopy = {
   };
   state: { on: string; off: string; expired: string; changed: string };
   form: {
-    /** What the details are for, above every enquiry form's button. */
+    /** What the details are for, above the contact form's button. */
     required: { helperLead: string; helperLinkText: string; helperHref: string };
   };
 };
@@ -478,6 +492,8 @@ export type SolutionPage = {
     /** Names from SOLUTION_ICONS. Exactly FEATURE_COUNT of them. */
     items: { icon: string; title: string; text: string }[];
     image: Picture;
+    /** Shown in turn with the first. Without it the first stands alone. */
+    secondImage?: Picture;
     ctaText: string;
     ctaLabel: string;
   };

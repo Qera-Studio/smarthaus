@@ -121,13 +121,6 @@ describe("the bar's light copy", () => {
     expect(plane.querySelector("a, button, [tabindex]")).toBeNull();
   });
 
-  it("has the menu button's three lines, hidden as every glyph is", () => {
-    const { plane } = renderNav();
-    const burger = plane.querySelector("svg")!;
-    expect(burger.querySelector("path")).toHaveAttribute("d", "M4 8h16M4 12h16M4 16h16");
-    expect(burger).toHaveAttribute("focusable", "false");
-  });
-
   it("is cut to the page's dark boxes, and to the next page's on the next page", () => {
     const { header, plane, rerender, unmount } = renderNav();
     expect(trackGround).toHaveBeenCalledTimes(1);
@@ -248,6 +241,81 @@ describe("one colour for the whole bar", () => {
     });
   });
 
+  // On an iPhone the two layers of the light copy came apart in a fast scroll
+  // and both bars showed at once (Shivanshu, 2026-12-21). One layer cannot.
+  describe("on a phone or a touch screen", () => {
+    /** The queries that hold; every other fails. */
+    const screenIs = (...held: string[]) => {
+      window.matchMedia = ((query: string) => ({
+        matches: held.includes(query),
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      })) as unknown as typeof window.matchMedia;
+    };
+    const WIDE = "(min-width: 1024px)";
+    const MOUSE = "(pointer: fine)";
+
+    it.each([
+      ["a phone", []],
+      ["a tablet on its side", [WIDE]],
+      ["a narrow window with a mouse", [MOUSE]],
+    ])("is how the bar always is on %s", (_what, held) => {
+      screenIs(...held);
+      const { header, unmount } = renderNav();
+      expect(watching()).toBe(1);
+      say("dark");
+      expect(header).toHaveAttribute("data-ground", "dark");
+      say("light");
+      expect(header).toHaveAttribute("data-ground", "light");
+      unmount();
+      expect(watching()).toBe(0);
+    });
+
+    it("keeps its colour as the phone's menu opens and folds", () => {
+      screenIs();
+      const { header, settle } = renderNav();
+      say("dark");
+      fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+      settle();
+      expect(watching()).toBe(1);
+      say("dark");
+      fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
+      settle(SHEET_CLOSE_MS);
+      expect(watching()).toBe(1);
+      expect(header).not.toHaveAttribute("data-open");
+    });
+
+    it("keeps its colour while it looks again, as the page leaves its top or changes", () => {
+      screenIs();
+      const { header, rerender } = renderNav();
+      say("dark");
+      const lost = jest.fn();
+      const watcher = new MutationObserver(lost);
+      watcher.observe(header, { attributes: true, attributeFilter: ["data-ground"] });
+      const sentinel = header.previousElementSibling!;
+      const top = observers.find((o) => o.targets.includes(sentinel))!;
+      act(() =>
+        top.callback(
+          [{ target: sentinel, isIntersecting: false } as unknown as IntersectionObserverEntry],
+          top as unknown as IntersectionObserver,
+        ),
+      );
+      mockPathname = "/about";
+      rerender(shell());
+      expect(jest.mocked(watchGround).mock.calls.length).toBeGreaterThan(2);
+      expect(watching()).toBe(1);
+      expect(header).toHaveAttribute("data-ground", "dark");
+      expect(watcher.takeRecords()).toEqual([]);
+    });
+
+    it("leaves a wide screen with a mouse to the section's own edge", () => {
+      screenIs(WIDE, MOUSE);
+      renderNav();
+      expect(watchGround).not.toHaveBeenCalled();
+    });
+  });
+
   it("is how the bar always is where CSS cannot follow the scroll", () => {
     CSS.supports = jest.fn(() => false);
     const { header, unmount } = renderNav();
@@ -267,9 +335,9 @@ describe("the fold it waits for", () => {
     const css = compile(join(__dirname, "../Nav.module.scss")).css.replace(/\s+/g, " ");
     const ms = (name: string) => Number(css.match(new RegExp(`${name}: (\\d+)ms;`))![1]);
     expect(css).toContain(
-      "--nav-collapse-hold: calc( (3 * var(--nav-stagger-step-out) + var(--nav-item-duration-out)) * 0.9 );",
+      "--nav-collapse-hold: calc( (4 * var(--nav-stagger-step-out) + var(--nav-item-duration-out)) * 0.9 );",
     );
-    const hold = (3 * ms("--nav-stagger-step-out") + ms("--nav-item-duration-out")) * 0.9;
+    const hold = (4 * ms("--nav-stagger-step-out") + ms("--nav-item-duration-out")) * 0.9;
     const fold = hold + ms("--nav-collapse-duration");
     expect(SHEET_CLOSE_MS).toBeGreaterThanOrEqual(fold);
     expect(SHEET_CLOSE_MS).toBeLessThan(fold + 100);

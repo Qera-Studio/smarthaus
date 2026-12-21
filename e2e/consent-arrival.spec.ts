@@ -191,10 +191,7 @@ test("the footer's link opens the preferences without waiting for it", async ({ 
   await page.goto("/terms");
   await expectHydrated(page);
   await expectWaiting(page);
-  await page
-    .locator("footer")
-    .getByRole("link", { name: /cookie preferences/i })
-    .click();
+  await page.locator("footer").getByRole("link", { name: "Cookies", exact: true }).click();
   await expect(page.getByRole("switch", { name: "Analytics" })).toBeVisible();
   await expect(banner(page)).toHaveCSS("opacity", "1");
   await expect(banner(page)).not.toHaveAttribute("inert", /.*/);

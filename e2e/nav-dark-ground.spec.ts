@@ -5,7 +5,8 @@ import { expect, test, type Page } from "./fixtures";
  * The floating bar over dark ground (checklist 71, Shivanshu, 2026-12-19). Its
  * dark ink read at 1.4 to 2.3:1 over a dark section, so the part of the bar
  * that lies over one is drawn again in light ink on dark glass, cut along the
- * section's own edge (Nav/ground.ts, Nav.module.scss "Over dark ground").
+ * section's own edge (Nav/ground.ts, Nav.module.scss "Over dark ground"). On a
+ * phone or a touch screen the whole bar turns instead, in one layer.
  *
  * axe sees none of it: the ground is a picture, a blur and a clip. So this
  * reads the pixels. At each stop every word in the bar is hidden and what is
@@ -27,6 +28,26 @@ async function scrollTo(page: Page, y: number) {
   // frame or two after the scroll.
   if (y > 100) await expect(bar(page)).toHaveAttribute("data-stuck", /.*/);
   else await expect(bar(page)).not.toHaveAttribute("data-stuck", /.*/);
+  // On a phone the whole bar turns, and stays dark for a moment after the dark
+  // has gone (LIGHT_HOLD_MS), so what it says is read once it has settled. It
+  // says nothing for its first moment on a page, so an unset ground is no answer.
+  // The frames are the observer's and React's, however slow the machine: on
+  // GitHub's the bar turned between the reading of its ink and of its glass.
+  await page.evaluate(async () => {
+    const bar = document.querySelector<HTMLElement>("[data-site-nav]")!;
+    const copy = getComputedStyle(document.querySelector("[data-nav-inverse]")!);
+    const frames = async () => {
+      for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
+    };
+    await frames();
+    if (!bar.dataset.ground && copy.display !== "none") return;
+    let was;
+    do {
+      was = bar.dataset.ground;
+      await new Promise((done) => setTimeout(done, 250));
+      await frames();
+    } while (bar.dataset.ground !== was);
+  });
   // The bar's own fades and its shrink, and anything the stop set off.
   await expect
     .poll(() =>
@@ -190,10 +211,48 @@ for (const path of [
     expect(seen.light, "the light copy never showed").toBeGreaterThan(0);
   });
 
+// The contact card's ground is a mid-brown, darkest in the middle of the screen,
+// where the bar is. Its title, blurred there under the glass, brought the dark
+// ink to 3.9:1 on Arabic pages, over 40px of scroll the stops above can step
+// over. So the title's own way under the bar is read closely.
+for (const path of [
+  "/about",
+  "/solutions/smart-lock",
+  "/ar/solutions/audio",
+  "/ar/solutions/cameras",
+])
+  test(`the bar holds its contrast as the contact card's title passes under it on ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    await open(page, path);
+    for (const width of isMobile ? [null] : [1024, 1440]) {
+      if (width) await page.setViewportSize({ width, height: 800 });
+      await scrollTo(page, 200);
+      const from = await page.locator("#contact-card").evaluate((title) => {
+        const bar = document.querySelector("[data-site-nav]")!.getBoundingClientRect();
+        return title.getBoundingClientRect().top + scrollY - bar.bottom;
+      });
+      for (let y = from; y < from + 150; y += 15) {
+        await scrollTo(page, y);
+        const { ratio, at, light } = await read(page);
+        expect(ratio, `${at}, ${y - from}px in, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+          floor(isMobile),
+        );
+        expect(light, "the light copy shows over the card").toBeGreaterThan(0);
+      }
+    }
+  });
+
 // At rest from lg the bar has no glass of its own. On a solution page it lies
 // half on the picture, where the light copy shows on the picture's own shade,
 // and half past its edge. Every solution, and in Arabic, where the picture and
 // the row change sides. In dark ink alone it read at 1.0 to 3.8:1.
+//
+// A page can be opened with any of its three pictures, and keeps it: the
+// menu's, its hero strip card's and its hardware row's (Shivanshu, 2026-12-21).
+// So all 24 are measured, the homepage's two put in the page's own frame.
 for (const path of [
   ...["cameras", "lighting", "audio", "ac", "garage", "smart-lock", "wall-controller", "curtains"],
 ].flatMap((slug) => [`/solutions/${slug}`, `/ar/solutions/${slug}`]))
@@ -202,16 +261,32 @@ for (const path of [
     isMobile,
   }) => {
     test.skip(isMobile, "below lg the bar floats at the screen's foot, in its glass");
+    test.setTimeout(120_000);
+    await open(page, path.startsWith("/ar") ? "/ar" : "/");
+    const others = await page
+      .locator(`:is([data-hero-strip] ul:not([data-copy]) li, details):has(a[href="${path}"]) img`)
+      .evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src));
+    expect(others, "a card of the strip and a hardware row lead here").toHaveLength(2);
     await open(page, path);
     for (const width of [1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await scrollTo(page, 0);
-      await expect
-        .poll(async () => (await read(page)).ratio, { message: `at ${width}px` })
-        .toBeGreaterThanOrEqual(4.5);
-      const { dark, light } = await read(page);
-      expect(dark, `at ${width}px nothing lies past the picture`).toBeGreaterThan(0);
-      expect(light, `at ${width}px nothing lies on the picture`).toBeGreaterThan(0);
+      for (const picture of [null, ...others]) {
+        const at = `${picture ?? "its own picture"} at ${width}px`;
+        await page.locator("[data-solution-picture] img").evaluate(async (el, src) => {
+          const image = el as HTMLImageElement;
+          image.dataset.own ??= image.src;
+          image.srcset = "";
+          image.src = (src ?? image.dataset.own!).replace(/w=\d+/, "w=1920");
+          await image.decode();
+        }, picture);
+        await expect
+          .poll(async () => (await read(page)).ratio, { message: at })
+          .toBeGreaterThanOrEqual(4.5);
+        const { dark, light } = await read(page);
+        expect(dark, `nothing lies past ${at}`).toBeGreaterThan(0);
+        expect(light, `nothing lies on ${at}`).toBeGreaterThan(0);
+      }
     }
   });
 
@@ -241,7 +316,12 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
     : page.locator("[data-menu-zone] > button");
 
   await scrollTo(page, dark);
-  await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+  // A phone's bar is always one sheet; from lg it is only while a menu is open.
+  const alone = async () =>
+    isMobile
+      ? await expect(bar(page)).toHaveAttribute("data-ground", "dark")
+      : await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+  await alone();
   if (isMobile) await menu.tap();
   else await menu.hover();
   await expect(bar(page)).toHaveAttribute("data-ground", "dark");
@@ -253,7 +333,8 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
 
   if (isMobile) await menu.tap();
   else await page.mouse.move(5, 500);
-  await expect(bar(page)).not.toHaveAttribute("data-ground", /.*/);
+  await expect(bar(page)).not.toHaveAttribute(isMobile ? "data-open" : "data-ground", /.*/);
+  await alone();
 
   // Nothing dark under it here, nor under as much as the open menu covers.
   await page.goto("/faq");
@@ -262,6 +343,53 @@ test("turns whole while its menu is open over the dark, and back when it shuts",
   if (isMobile) await menu.tap();
   else await menu.hover();
   await expect(bar(page)).toHaveAttribute("data-ground", "light");
+});
+
+// On an iPhone the light copy came off the bar in a fast scroll, and both bars
+// showed at once until it stopped (Shivanshu, 2026-12-21, checklist 232). The
+// phone scrolls ahead of the page's drawing, which no emulator does, so this
+// holds what makes it impossible: one bar is drawn there, at every frame.
+test("a phone's bar is one layer through a fast scroll, and turns whole", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "with a mouse the bar turns along the section's own edge");
+  await open(page, "/");
+  await expect(copy(page)).toBeHidden();
+  const seen = await page.evaluate(async () => {
+    const [bar, copy] = ["[data-site-nav]", "[data-nav-inverse]"].map((selector) =>
+      document.querySelector<HTMLElement>(selector)!,
+    );
+    const end = document.querySelector("footer")!.offsetTop - innerHeight;
+    const frames = { drawn: 0, copies: 0, grounds: [] as string[] };
+    for (const to of [end, 0, end]) {
+      const from = scrollY;
+      const start = performance.now();
+      for (let at = 0; at < 1;) {
+        await new Promise((frame) => requestAnimationFrame(frame));
+        at = Math.min(1, (performance.now() - start) / 600);
+        window.scrollTo({ top: from + (to - from) * at, behavior: "instant" });
+        frames.drawn += 1;
+        if (copy!.getClientRects().length) frames.copies += 1;
+        const ground = bar!.dataset.ground!;
+        if (ground !== frames.grounds.at(-1)) frames.grounds.push(ground);
+      }
+    }
+    return frames;
+  });
+  expect(seen.drawn).toBeGreaterThan(10);
+  expect(seen.copies, "frames with a second bar").toBe(0);
+  // Never without a colour, and never flickering through the page's many edges.
+  expect(new Set(seen.grounds)).not.toContain(undefined);
+  expect(seen.grounds.length, seen.grounds.join(", ")).toBeLessThan(12);
+  const { dark, light } = await page.goto("/visit").then(() => places(page));
+  for (const [y, ground] of [
+    [dark, "dark"],
+    [light, "light"],
+  ] as const) {
+    await scrollTo(page, y);
+    await expect(bar(page)).toHaveAttribute("data-ground", ground);
+  }
 });
 
 // The hardware's rows on the homepage: on a phone the open one holds its

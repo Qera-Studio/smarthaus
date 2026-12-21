@@ -1,8 +1,11 @@
 // The form's fields as rendered: the caps the browser enforces, and an error
 // slot on every field the server can refuse, so no rejection is invisible.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ContactForm } from "../ContactForm";
-import { contactSchema, MAX_LENGTH } from "../../../../lib/contact-schema";
+import styles from "../page.module.scss";
+import { contactSchema, HONEYPOT_FIELD, MAX_LENGTH } from "../../../../lib/contact-schema";
 import { CONSENT_COPY } from "../../../../../sanity/seed/consent-copy";
 import { CONTACT_PAGE } from "../../../../../sanity/seed/contact-page";
 import { SITE_SETTINGS } from "../../../../../sanity/seed/site-settings";
@@ -14,6 +17,9 @@ const FORM = {
   whatsapp: SITE_SETTINGS.contact.whatsapp,
 };
 
+/** The fields a visitor meets, in the order they are read. */
+const ORDER = ["name", "email", "phone", "interest", "message"];
+
 let mockPathname = "/contact";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
 afterEach(() => {
@@ -23,7 +29,6 @@ afterEach(() => {
 const submitEnquiry = jest.fn();
 jest.mock("../actions", () => ({
   submitEnquiry: (...args: unknown[]) => submitEnquiry(...args),
-  submitShortEnquiry: jest.fn(),
 }));
 
 async function submitWith(state: unknown) {
@@ -39,28 +44,18 @@ describe("field caps", () => {
     ["Name", MAX_LENGTH.name],
     ["Email (optional)", MAX_LENGTH.email],
     ["Phone (UAE mobile)", MAX_LENGTH.phone],
-    ["Community (optional)", MAX_LENGTH.community],
     ["Message (optional)", MAX_LENGTH.message],
   ])("caps %s at %i characters in the browser", (label, max) => {
     render(<ContactForm {...FORM} />);
     expect(screen.getByLabelText(label)).toHaveAttribute("maxLength", String(max));
   });
-
-  it("caps the short form's fields the same way", () => {
-    render(<ContactForm {...FORM} variant="short" />);
-    expect(screen.getByLabelText("Name")).toHaveAttribute("maxLength", "120");
-    expect(screen.getByLabelText("Message (optional)")).toHaveAttribute("maxLength", "2000");
-  });
 });
 
 describe("session recording", () => {
-  it.each([["full"], ["short"]] as const)(
-    "tells Clarity to mask the whole %s form, a second layer over its own setting",
-    (variant) => {
-      render(<ContactForm {...FORM} variant={variant} />);
-      expect(document.querySelector("form")).toHaveAttribute("data-clarity-mask", "true");
-    },
-  );
+  it("tells Clarity to mask the whole form, a second layer over its own setting", () => {
+    render(<ContactForm {...FORM} />);
+    expect(document.querySelector("form")).toHaveAttribute("data-clarity-mask", "true");
+  });
 });
 
 describe("errors on the optional fields", () => {
@@ -76,59 +71,73 @@ describe("errors on the optional fields", () => {
     expect(field).toHaveAccessibleDescription("Keep the message to 2,000 characters or fewer.");
   });
 
-  it("shows a community error beside the community field, tied to it", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { community: "Keep the community to 120 characters or fewer." },
-      values: {},
-    });
-    const field = screen.getByLabelText("Community (optional)");
-    expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(field).toHaveAccessibleDescription("Keep the community to 120 characters or fewer.");
-  });
-
   it("moves focus to the message field when it is the only error", async () => {
     await submitWith({ status: "invalid", fieldErrors: { message: "Too long." }, values: {} });
     expect(screen.getByLabelText("Message (optional)")).toHaveFocus();
   });
 
-  it("focuses the first error in visual order: community before message", async () => {
+  // From each field on, everything after it refused too: the one the visitor
+  // meets first takes the focus, and the summary lists them in the same order.
+  it.each([0, 1, 2, 3, 4])("focuses the first of the fields refused, from field %i", async (at) => {
+    const refused = ORDER.slice(at);
     await submitWith({
       status: "invalid",
-      fieldErrors: { message: "Too long.", community: "Too long." },
+      // Backwards, so the order is the form's and not the server's.
+      fieldErrors: Object.fromEntries([...refused].reverse().map((name) => [name, "Look again."])),
       values: {},
     });
-    expect(screen.getByLabelText("Community (optional)")).toHaveFocus();
-  });
-
-  it("focuses phone before community, as they appear on the page", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { community: "Too long.", phone: "Check the number." },
-      values: {},
-    });
-    expect(screen.getByLabelText("Phone (UAE mobile)")).toHaveFocus();
+    expect(document.activeElement).toHaveAttribute("name", refused[0]);
+    expect(
+      [...screen.getByRole("alert").querySelectorAll("a")].map((link) => link.getAttribute("href")),
+    ).toEqual(refused.map((name) => `#${name}`));
   });
 
   it("marks neither optional field invalid when they have no error", async () => {
     await submitWith({ status: "invalid", fieldErrors: { name: "Add your name." }, values: {} });
     expect(screen.getByLabelText("Message (optional)")).not.toHaveAttribute("aria-invalid");
-    expect(screen.getByLabelText("Community (optional)")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Email (optional)")).not.toHaveAttribute("aria-invalid");
   });
 });
 
-// Shivanshu, 2026-12-20: three of the fields can be left empty, and nothing
-// said which.
+// Shivanshu, 2026-12-21: no community, the interest in its place beside the
+// phone, and the message in a row of its own.
+describe("the fields and their order", () => {
+  it.each(["/contact", "/ar/contact"])("are five, in the order they are read, at %s", (path) => {
+    mockPathname = path;
+    render(<ContactForm {...FORM} />);
+    const fields = [
+      ...document.querySelectorAll<HTMLInputElement>("input:not([type=hidden]), select, textarea"),
+    ].filter((field) => field.name !== HONEYPOT_FIELD);
+    expect(fields.map((field) => field.name)).toEqual(ORDER);
+    // Tab follows the HTML, with nothing set to jump the queue.
+    for (const field of fields) expect(field).not.toHaveAttribute("tabindex");
+    expect(document.querySelector('[autocomplete^="address"]')).toBeNull();
+  });
+
+  it("give the message, and only the message, the whole row", () => {
+    render(<ContactForm {...FORM} />);
+    const wide = [...document.querySelectorAll(`.${styles.wide}`)];
+    expect(wide.map((field) => field.querySelector("label")!.htmlFor)).toEqual(["message"]);
+    expect(
+      readFileSync(join(process.cwd(), "src/app/[lang]/contact/page.module.scss"), "utf8"),
+    ).toMatch(/\.wide \{\s*grid-column: 1 \/ -1;\s*\}/);
+  });
+
+  it("have no words in Sanity for a field the form does not have", () => {
+    const { submit, sending, failedMessage, sentMessage, ...fields } = CONTACT_PAGE.form;
+    expect([submit, sending, failedMessage, sentMessage].every(Boolean)).toBe(true);
+    expect(Object.keys(fields).sort()).toEqual([...ORDER].sort());
+  });
+});
+
+// Shivanshu, 2026-12-20: nothing said which of the fields can be left empty.
 describe("the fields that can be left empty", () => {
-  it.each([
-    ["full", ["email", "community", "message"]],
-    ["short", ["email", "message"]],
-  ] as const)("say so in the %s form, and no other does", (variant, optional) => {
-    render(<ContactForm {...FORM} variant={variant} />);
+  it("say so, and no other does", () => {
+    render(<ContactForm {...FORM} />);
     const said = Array.from(document.querySelectorAll("label"))
       .filter((label) => label.textContent!.includes("(optional)"))
       .map((label) => label.htmlFor);
-    expect(said).toEqual(optional);
+    expect(said).toEqual(["email", "message"]);
   });
 
   it("say it in Arabic on an Arabic page", () => {
@@ -139,15 +148,13 @@ describe("the fields that can be left empty", () => {
 
   it("are the ones the server lets through empty, and the rest are the ones it asks for", () => {
     render(<ContactForm {...FORM} />);
-    const empty = Object.fromEntries(
-      ["name", "phone", "email", "community", "message", "interest"].map((name) => [name, ""]),
-    );
+    const empty = Object.fromEntries(ORDER.map((name) => [name, ""]));
     const refused = contactSchema
       .safeParse(empty)
       .error!.issues.map((issue) => String(issue.path[0]));
     // Every field a visitor sees: the honeypot's label is off the page.
     const labels = [...document.querySelectorAll("label")].filter((l) => l.htmlFor in empty);
-    expect(labels).toHaveLength(6);
+    expect(labels).toHaveLength(5);
     for (const label of labels) {
       expect([label.htmlFor, label.textContent!.includes("(optional)")]).toEqual([
         label.htmlFor,
@@ -159,15 +166,12 @@ describe("the fields that can be left empty", () => {
 
 describe("the message", () => {
   // A line at the foot of the form asked for a sentence and got one line high.
-  it.each([["full"], ["short"]] as const)(
-    "is a box of three lines in the %s form, taking line breaks",
-    (variant) => {
-      render(<ContactForm {...FORM} variant={variant} />);
-      const message = screen.getByLabelText("Message (optional)");
-      expect(message.tagName).toBe("TEXTAREA");
-      expect(message).toHaveAttribute("rows", "3");
-    },
-  );
+  it("is a box of three lines, taking line breaks", () => {
+    render(<ContactForm {...FORM} />);
+    const message = screen.getByLabelText("Message (optional)");
+    expect(message.tagName).toBe("TEXTAREA");
+    expect(message).toHaveAttribute("rows", "3");
+  });
 
   it("comes back with its lines after a failed attempt", async () => {
     await submitWith({
@@ -183,20 +187,17 @@ describe("the message", () => {
 // for taking them out: the line saying what the details are for stands
 // before the button, on every form that asks for a name and a number.
 describe("what the details are for", () => {
-  it.each([["full"], ["short"]] as const)(
-    "is said in the %s form, before its button, with no box to tick",
-    (variant) => {
-      render(<ContactForm {...FORM} variant={variant} />);
-      expect(screen.queryAllByRole("checkbox")).toEqual([]);
-      const { helperLead, helperLinkText } = CONSENT_COPY.form.required;
-      const link = screen.getByRole("link", { name: helperLinkText });
-      expect(link).toHaveAttribute("href", "/privacy");
-      expect(link.parentElement).toHaveTextContent(`${helperLead} ${helperLinkText}.`);
-      expect(link.compareDocumentPosition(screen.getByRole("button"))).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    },
-  );
+  it("is said before the button, with no box to tick", () => {
+    render(<ContactForm {...FORM} />);
+    expect(screen.queryAllByRole("checkbox")).toEqual([]);
+    const { helperLead, helperLinkText } = CONSENT_COPY.form.required;
+    const link = screen.getByRole("link", { name: helperLinkText });
+    expect(link).toHaveAttribute("href", "/privacy");
+    expect(link.parentElement).toHaveTextContent(`${helperLead} ${helperLinkText}.`);
+    expect(link.compareDocumentPosition(screen.getByRole("button"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
 });
 
 describe("the interest, with none chosen for the visitor", () => {
@@ -271,15 +272,10 @@ describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
     expect(screen.getByRole("textbox", { name: "Phone (UAE mobile)" })).toBeInTheDocument();
   });
 
-  it("does the same on the short form", () => {
-    render(<ContactForm {...FORM} variant="short" />);
-    expect(screen.getByRole("textbox", { name: "Phone (UAE mobile)" })).toBeInTheDocument();
-  });
-
   it("describes no field before the visitor has submitted anything", () => {
     render(<ContactForm {...FORM} />);
     const fields = document.querySelectorAll("input:not([type=hidden]), select, textarea");
-    expect(fields.length).toBeGreaterThanOrEqual(6);
+    expect(fields.length).toBeGreaterThanOrEqual(5);
     for (const field of fields) {
       expect(field).not.toHaveAttribute("aria-describedby");
     }

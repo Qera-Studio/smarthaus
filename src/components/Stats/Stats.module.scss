@@ -9,51 +9,27 @@
 }
 
 @layer components {
-  // A rule across the top with 96px above it, as the enquiry's sections; the
-  // title and its line, then the figures as a block of their own, 128px under
-  // them from lg and 80px below it (Shivanshu, 2026-12-12; one step more on
-  // 2026-12-14, from 96px and 64px).
+  // The line, then the figures as a block of their own, 128px under it from lg
+  // and 80px below it (Shivanshu, 2026-12-14). Positioned for its hidden title.
   .stats {
+    position: relative;
     display: grid;
     gap: $space-20;
-    margin-block-start: $space-24;
-    padding-block: $space-3 $space-24;
-    border-block-start-style: solid;
-    border-block-start-width: 1px;
-    border-block-start-color: var(--color-border);
+    padding-block: $space-24;
 
     @include bp-lg {
       gap: $space-32;
-      padding-block-start: $space-4;
     }
   }
 
-  // The title on the left half and its line on the right from lg, the house
-  // pattern (About's); stacked on a phone.
-  .intro {
-    display: grid;
-    gap: $space-6;
-
-    @include bp-lg {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: $space-8;
-    }
-  }
-
-  .heading {
-    @include heading(section);
-    color: var(--color-text-primary);
-    text-wrap: balance;
-  }
-
-  // Regular, against the title's medium, and 24px at every width (Shivanshu,
-  // 2026-12-14): large text, the size the faint state's 3:1 depends on.
+  // 32px at every width, 8px up on the 24px it had beside its title, on lines
+  // 8px up with it, and as wide as the column is at 1440: about 100 characters
+  // (Shivanshu, 2026-12-21). Past that it stops, or its last word drops alone.
   .statement {
-    font-size: $font-size-xl;
+    max-inline-size: $content-max - 2 * $page-gutter;
+    font-size: $font-size-2xl;
     font-weight: $font-weight-regular;
-    // 32px lines on the 24px type, a little more air than snug's 30px
-    // (Shivanshu, 2026-12-14); normal's 36px would be a step too far.
-    line-height: $space-8;
+    line-height: $space-10;
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
   }
@@ -108,8 +84,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: $space-10 $space-6;
-    margin: 0;
-    padding: 0;
     list-style: none;
 
     @include bp-lg {

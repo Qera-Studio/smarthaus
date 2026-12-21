@@ -93,9 +93,7 @@ describe("HomeHero", () => {
   it("keeps the published lede word for word", async () => {
     const { container } = await renderServer(<HomeHero />);
     expect(LEDE).toBe(
-      // The last sentence is Shivanshu's, 2026-12-20: "The visit is free, you
-      // can add it to the hero".
-      "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team. The site visit is free.",
+      "Cameras, entry, audio and home automation for Dubai villas. Installed, connected and looked after by one licensed team.",
     );
     expect(container.querySelector("h1 + p")?.textContent).toBe(LEDE);
   });
@@ -224,6 +222,21 @@ describe("HomeHero", () => {
         expect(link.firstElementChild).toHaveAttribute("data-tag");
         expect(link).toHaveTextContent(HERO_CAROUSEL_ITEMS[index]!.cta);
       }
+    });
+
+    // Shivanshu, 2026-12-21: one label over the whole strip, for a mouse.
+    it("has one empty label, hidden from AT, right before the strip", async () => {
+      await renderServer(<HomeHero />);
+      const labels = document.querySelectorAll("[data-strip-label]");
+      expect(labels).toHaveLength(1);
+      const label = labels[0]!;
+      expect(label).toHaveAttribute("aria-hidden", "true");
+      expect(label).toHaveTextContent("");
+      expect(label).not.toHaveAttribute("data-on");
+      // The stylesheet hides the pointer on `.label[data-on] + .strip`.
+      expect(label.nextElementSibling).toBe(strip());
+      // Not in the strip, whose words are the cards' alone.
+      expect(strip()).not.toContainElement(label as HTMLElement);
     });
 
     it("no longer shows a card's title or line (Shivanshu, 2026-12-13)", async () => {

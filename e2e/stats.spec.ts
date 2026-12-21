@@ -11,10 +11,10 @@ import {
 
 /**
  * "The work so far", above the hardware. What only a browser shows:
- * the title and its line side by side from lg, the line filling in one
- * character at a time as it rises up the screen, and under them the four
- * figures, two by two on a phone and from lg one row from edge to edge, with
- * nothing round them (Shivanshu, 2026-12-12).
+ * the line across the column, filling in one character at a time as it rises
+ * up the screen, with the title read and not shown (Shivanshu, 2026-12-21),
+ * and under it the four figures, two by two on a phone and from lg one row from
+ * edge to edge, with nothing round them (2026-12-12).
  */
 
 const section = (page: Page) => page.getByRole("region", { name: "The work so far" });
@@ -138,7 +138,7 @@ test("sits directly after the hero, then the standards, the process cards and th
   // 2026-11-16: the standards section goes between them. 2026-12-12: the
   // hardware is a section of its own again. 2026-12-20: the three process
   // cards come above it, from the solution pages, and the Process sheets that
-  // followed it are /visit's.
+  // followed it are /visit's. 2026-12-21: the bento follows the hardware.
   const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => {
     const cards = el.nextElementSibling?.nextElementSibling;
     const hardware = cards?.nextElementSibling;
@@ -155,7 +155,7 @@ test("sits directly after the hero, then the standards, the process cards and th
     next: "connectivity",
     then: "process-cards",
     last: "hardware",
-    after: "care",
+    after: "bento",
   });
 });
 
@@ -198,24 +198,83 @@ test("keeps every label inside its figure", async ({ page }) => {
   expect(overflowing).toEqual([]);
 });
 
-test("puts the title and its line above the figures, side by side from lg", async ({ page }) => {
-  const heading = (await section(page).getByRole("heading", { level: 2 }).boundingBox())!;
-  const line = (await statement(page).boundingBox())!;
-  const edges = (await section(page).locator("ul").boundingBox())!;
-  const [first] = await boxes(page);
-  expect(first!.y).toBeGreaterThanOrEqual(
-    Math.max(heading.y + heading.height, line.y + line.height),
-  );
-  expect(first!.x).toBeCloseTo(heading.x, 0);
-  const lg = await page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches);
-  if (lg) {
-    // The title on the left half, the line on the right half.
-    expect(line.y).toBeCloseTo(heading.y, -1);
-    expect(line.x).toBeGreaterThanOrEqual(edges.x + edges.width / 2);
-  } else {
-    expect(line.y).toBeGreaterThanOrEqual(heading.y + heading.height);
-    expect(line.x).toBeCloseTo(heading.x, 0);
+/** The line's characters, counted row by row as the browser breaks it. */
+const rows = (page: Page) =>
+  statement(page).evaluate((el) => {
+    const counts: number[] = [];
+    let top = NaN;
+    for (const span of el.querySelectorAll("span")) {
+      const at = span.getBoundingClientRect().top;
+      if (Math.abs(at - top) < 8) counts[counts.length - 1]! += span.textContent!.length;
+      else counts.push(span.textContent!.length);
+      top = at;
+    }
+    return counts;
+  });
+
+for (const path of ["/", "/ar"]) {
+  // Shivanshu, 2026-12-21: 8px larger, on the start edge, its lines about 50
+  // characters longer.
+  test(`runs the line from the column's start edge at 32px, on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const { line, column, size, rule } = await page.locator("[data-stats]").evaluate((el) => {
+      const p = el.querySelector("[data-stats-statement]")!;
+      const rtl = getComputedStyle(el).direction === "rtl";
+      const edges = (r: DOMRect) => ({
+        start: rtl ? -r.right : r.left,
+        width: r.width,
+        bottom: r.bottom,
+      });
+      return {
+        line: edges(p.getBoundingClientRect()),
+        column: edges(el.querySelector("ul")!.getBoundingClientRect()),
+        size: getComputedStyle(p).fontSize,
+        rule: getComputedStyle(el).borderTopWidth,
+      };
+    });
+    expect(size).toBe("32px");
+    expect(rule).toBe("0px");
+    expect(line.start).toBeCloseTo(column.start, 0);
+    // The whole column, up to what it is at 1440.
+    expect(line.width).toBeCloseTo(Math.min(column.width, 1392), 0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test(`no word of the line runs past it, on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const past = await statement(page).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return Array.from(el.querySelectorAll("span"))
+        .map((span) => span.getBoundingClientRect())
+        .filter((r) => r.left < box.left - 1 || r.right > box.right + 1).length;
+    });
+    expect(past).toBe(0);
+  });
+}
+
+test("breaks the line at about 100 characters at 1440, its last row never one word", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a wide screen's");
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const counts = await rows(page);
+    const last = counts.pop()!;
+    // Spaces are not spans, so a row of 100 characters counts about 82.
+    for (const count of counts) expect(count).toBeGreaterThan(70);
+    expect(last).toBeGreaterThan(10);
   }
+});
+
+test("reads its title, and shows none", async ({ page }) => {
+  const title = section(page).getByRole("heading", { level: 2 });
+  await expect(title).toHaveText("The work so far");
+  const [box, own] = [(await title.boundingBox())!, (await section(page).boundingBox())!];
+  expect([box.width, box.height]).toEqual([1, 1]);
+  // Pinned inside its own section, not at the head of the page.
+  expect(box.y).toBeGreaterThanOrEqual(own.y - 1);
+  expect(box.y).toBeLessThan(own.y + own.height);
 });
 
 test("draws each figure on the canvas, with no rule and no box", async ({ page }) => {
@@ -234,12 +293,12 @@ test("draws each figure on the canvas, with no rule and no box", async ({ page }
   edges.forEach((edge) => expect(edge).toEqual(["rgba(0, 0, 0, 0)", "0px", "0px", "0px", "0px"]));
 });
 
-test("sets each figure larger than the section's title", async ({ page }) => {
+test("sets each figure larger than the line above it", async ({ page }) => {
   const size = (locator: ReturnType<typeof section>) =>
     locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  const title = await size(section(page).getByRole("heading", { level: 2 }));
+  const line = await size(statement(page));
   const figure = await size(section(page).locator("[data-stat-value]").first());
-  expect(figure).toBeGreaterThan(title);
+  expect(figure).toBeGreaterThan(line);
 });
 
 test("is accessible, and fits the screen", async ({ page }) => {
@@ -269,7 +328,7 @@ test("the figures are 40px apart down and 24px across on a phone, spread out fro
   }
 });
 
-test.describe("the line beside the title", () => {
+test.describe("the line above the figures", () => {
   const opacities = (page: Page) =>
     statement(page)
       .locator("span")

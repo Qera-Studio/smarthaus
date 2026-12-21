@@ -76,9 +76,13 @@ export function seedDoc(id: string, locale?: string): unknown {
   return inLocale(entry, locale);
 }
 
-/** Every seeded document of a type, newest first, as getDocs would return them. */
+/**
+ * Every seeded document of a type, newest first and by id on one day, as
+ * getDocs would return them (LIST_QUERY in src/sanity/fetch.ts).
+ */
 export function seedDocs(type: string, locale?: string): unknown[] {
   return SEED.filter((e) => e.type === type)
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
     .map((e) => inLocale(e, locale) as { date?: string })
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 }

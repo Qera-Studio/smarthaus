@@ -1,9 +1,10 @@
 import { RELATED, RelatedArticles } from "../../components/Blog";
+import { Bento } from "../../components/Bento";
 import { Care } from "../../components/Care";
 import { Connectivity } from "../../components/Connectivity";
+import { ContactCard } from "../../components/ContactCard";
 import { Hardware } from "../../components/Hardware";
 import { HomeHero } from "../../components/HomeHero";
-import { HomeEnquiry } from "../../components/HomeEnquiry";
 import { Pricing } from "../../components/Pricing";
 import { ProcessCards } from "../../components/ProcessCards";
 import { Stats } from "../../components/Stats";
@@ -48,9 +49,10 @@ export default async function Home() {
       {/* Visit, install, maintain (Shivanshu, 2026-12-20). */}
       <ProcessCards />
       <Hardware />
+      <Bento />
       <Care />
       <Pricing />
-      <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />
+      <ContactCard title={enquiry.title} text={enquiry.standfirst} />
       {/* The three newest articles, last, directly above the footer, as at
           the foot of a solution page (Shivanshu, 2026-11-20). */}
       <RelatedArticles

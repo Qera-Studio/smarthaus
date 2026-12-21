@@ -55,8 +55,7 @@
 
 // --- Glass surface ----------------------------------------------------------
 // Dark brown-tinted frosted panel with a fine grain. Text on it uses
-// --glass-text / --glass-text-muted, which the mixin sets as the inherited
-// colour.
+// --glass-text, which the mixin sets as the inherited colour.
 //
 // Degrades to an opaque brown-800 panel where backdrop-filter is unsupported:
 // the tint and every contrast ratio are identical, only the see-through is
@@ -70,7 +69,7 @@
 // the grain is absolutely positioned against it. This mixin deliberately does
 // not set `position` itself: it would silently override a caller's `fixed` or
 // `sticky`, which is exactly the bug that shipped the first time.
-@mixin glass($radius: var(--glass-radius)) {
+@mixin glass($radius) {
   isolation: isolate;
   background-color: var(--glass-bg-opaque);
   // Longhands: var() inside the `border` shorthand is substituted before the
@@ -107,6 +106,9 @@
 }
 
 // --- Focus ring (visible on keyboard, hidden on pointer) --------------------
+// Only where a ring differs from the global one in its colour or its offset:
+// globals.scss draws `:focus-visible` with these defaults on every element, so
+// including this with none of its own sent the same rule again.
 @mixin focus-ring($color: var(--color-border-focus), $offset: 2px) {
   &:focus-visible {
     outline: 2px solid #{$color};
@@ -189,10 +191,11 @@ $heading-roles: (page, section, group, card, minor);
 }
 
 // --- Tick mark --------------------------------------------------------------
-// A tick drawn in the element's own ink. An inline SVG in a data URI applied
-// as a mask rather than as a background-image, so the stroke is `currentcolor`
-// and one asset serves brown-900 on a light card and brown-100 on a dark one;
-// a background-image bakes its colour in.
+// A tick drawn in the element's own ink. An inline SVG in a data URI
+// (--tick-mark, kept once in _tokens.scss) applied as a mask rather than as a
+// background-image, so the stroke is `currentcolor` and one asset serves
+// brown-900 on a light card and brown-100 on a dark one; a background-image
+// bakes its colour in.
 //
 // Sets size and the mask only. The caller positions it (a pseudo-element in a
 // list, an inline block in a table cell) and sets `content` if it is one.
@@ -200,7 +203,7 @@ $heading-roles: (page, section, group, card, minor);
   inline-size: 0.75em;
   block-size: 0.75em;
   background-color: currentcolor;
-  mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  mask-image: var(--tick-mark);
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-position: center;

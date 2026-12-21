@@ -1,6 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { isRtl } from "@/lib/locale";
+import { openPressed, warmPressed } from "@/lib/solution-opening";
 import { usePage } from "@/lib/use-page";
 import { glideFrames, planGlide, type GlidePlan } from "./glide";
 
@@ -33,8 +36,8 @@ export const HOVER_RATE = 0.08;
  */
 export const HOVER_EASE_MS = 150;
 
-/** How near a card's edge the tag that follows the pointer may come. */
-export const TAG_INSET_PX = 12;
+/** The label's width eases to its new words, e-fold each this long. */
+export const LABEL_EASE_MS = 90;
 
 /**
  * The strip's pause button, above it, and the hand on the strip itself.
@@ -78,28 +81,38 @@ export const TAG_INSET_PX = 12;
  *
  * Hover (Shivanshu, 2026-12-13, in place of a stop and an overlay): a mouse
  * over the strip slows its drift to HOVER_RATE, easing there and back,
- * through the drift's own rate, so there is still one source of motion. Over
- * a card the pointer is hidden (the stylesheet) and the card's tag, its link's
- * words, takes its place, kept a little inside the card's edges.
+ * through the drift's own rate, so there is still one source of motion. The
+ * pointer is hidden (the stylesheet) and one label takes its place, saying the
+ * words of the card under it (Shivanshu, 2026-12-21, in place of a tag to each
+ * card, which stopped short of the card's edge, closed there and opened again
+ * on the next). It stays open and on the pointer to every edge, and over the
+ * gaps, where it keeps the last card's words; only the screen's own edge holds
+ * it. The words two labels share at their start ("View") never move: the rest
+ * rolls over, and the label's end eases to it. It is for a mouse alone: each
+ * card's link keeps its own words, shown under keyboard focus and on a touch
+ * screen.
  *
  * The browser works out :hover only when the pointer moves, so a swipe, a
  * drag or the drift that carried the cards under a still pointer left the
  * mark on the card it began on (2026-10-28). So a frame loop runs while the
  * pointer is over the strip, or the pace is still easing: each frame it hit
- * tests the card under the pointer, marks it data-hover (the stylesheet shows
- * its tag by that once data-hand is set), moves the tag to the pointer and
- * steps the pace.
+ * tests the card under the pointer, gives the label its words, moves it to the
+ * pointer and steps its width and the pace.
  */
 export function StripControls({
   className,
   buttonClassName,
+  labelClassName,
 }: {
   className?: string;
   buttonClassName?: string;
+  labelClassName?: string;
 }) {
   const [paused, setPaused] = useState(false);
   const { t } = usePage();
+  const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
   // The pause button pressed mid-glide stops it; a later fling is a new one.
   const stopGlide = useRef(() => {});
 
@@ -115,62 +128,100 @@ export function StripControls({
 
   useEffect(() => {
     const el = strip();
-    if (!el) return;
+    const label = labelRef.current;
+    if (!el || !label) return;
     el.setAttribute("data-hand", "");
 
-    // The card under the pointer, by hit test rather than :hover, and
-    // whether the pointer is over the strip at all.
+    // Whether the pointer is over the strip, by hit test rather than :hover,
+    // and the card the label speaks for.
     let pointer: { x: number; y: number } | null = null;
-    let hovered: Element | null = null;
     let over = false;
-    // Where the hovered card's tag sits untranslated, from the card's corner,
-    // and its size: measured as the card is marked, so the stylesheet alone
-    // says where the tag rests, in either direction.
-    let rest: { x: number; y: number; width: number; height: number } | null = null;
-    const tagOf = (card: Element | null) => card?.querySelector<HTMLElement>("[data-tag]") ?? null;
+    let said: Element | null = null;
+    // Those words, their size, the width the label has eased to, and how far
+    // before the pointer it starts.
+    let words: string[] = [];
+    let size = { width: 0, height: 0 };
+    let width = 0;
+    let lead = 0;
+    const [kept, flip] = label.children as unknown as [HTMLElement, HTMLElement];
 
-    const mark = () => {
-      const hit = pointer ? document.elementFromPoint(pointer.x, pointer.y) : null;
-      over = Boolean(hit && el.contains(hit));
-      const card = over ? hit!.closest("li") : null;
-      const next = card && el.contains(card) ? card : null;
-      if (next === hovered) return;
-      // The card left keeps its tag where the pointer had it while it fades
-      // out. Sent back to its rest in the same moment, it showed at the
-      // card's foot for the length of the fade (Shivanshu, 2026-12-14).
-      // onFaded puts it back once it is gone.
-      hovered?.removeAttribute("data-hover");
-      next?.setAttribute("data-hover", "");
-      hovered = next;
-      const tag = tagOf(next);
-      if (!next || !tag) {
-        rest = null;
+    /**
+     * Says a card's words. The whole words the last label and this one share
+     * at their start ("View") stay as they are, untouched; only the rest rolls
+     * over, in two slots: the new take the one the last but one left. A label
+     * that opens has nothing to roll over, so its first word is what may stay.
+     */
+    const say = (next: string[], open: boolean) => {
+      const was = open ? words : next.slice(0, 1);
+      words = next;
+      let same = 0;
+      while (same < next.length && next[same] === was[same]) same += 1;
+      if (open && same === was.length && same === next.length) return;
+      const still = next.slice(0, same).map((word) => `${word} `);
+      if (kept.textContent !== still.join("")) kept.textContent = still.join("");
+      const now = flip.querySelector("[data-now]")!;
+      const rest = next.slice(same).join(" ");
+      if (!open) {
+        now.textContent = rest;
         return;
       }
-      // Measured at its rest: a tag still fading from the last visit keeps
-      // that visit's translate, and follow() sets this one's in this frame.
-      tag.style.removeProperty("translate");
-      const from = next.getBoundingClientRect();
-      const box = tag.getBoundingClientRect();
-      rest = {
-        x: box.left - from.left,
-        y: box.top - from.top,
-        width: box.width,
-        height: box.height,
-      };
+      const slot = (now.nextElementSibling ?? now.previousElementSibling)!;
+      now.textContent = was.slice(same).join(" ");
+      slot.textContent = rest;
+      slot.setAttribute("data-now", "");
+      now.removeAttribute("data-now");
     };
 
-    // The hovered card's tag, centred on the pointer and kept TAG_INSET_PX
-    // inside the card. A translate, which no CSP restricts from a script.
+    const mark = () => {
+      const hit = pointer && document.elementFromPoint(pointer.x, pointer.y);
+      const inside = Boolean(hit && el.contains(hit));
+      // A hand that has dragged off the strip still holds it.
+      over = inside || Boolean(pointer && el.hasAttribute("data-dragging"));
+      // A gap keeps the last card's words; entered by a gap, the next card's.
+      const card = !over
+        ? null
+        : (inside && hit!.closest("li")) ||
+          said ||
+          Array.from(el.querySelectorAll("li")).find(
+            (li) => li.getBoundingClientRect().right > pointer!.x,
+          ) ||
+          null;
+      if (card === said) return;
+      said = card;
+      const tag = card?.querySelector("[data-tag]");
+      const open = label.hasAttribute("data-on");
+      label.toggleAttribute("data-on", Boolean(tag));
+      if (!tag) return;
+      // The cards' own tags wear the same type and padding, so they are the
+      // measure: read as the words change, never in a frame between.
+      size = tag.getBoundingClientRect();
+      if (!open) {
+        width = size.width;
+        // Half the narrowest label's width, for them all, so its start stands
+        // still against the pointer, which is always inside it (Shivanshu,
+        // 2026-12-21).
+        const widths = Array.from(
+          el.querySelectorAll("[data-tag]"),
+          (it) => it.getBoundingClientRect().width,
+        );
+        lead = Math.min(...widths) / 2;
+      }
+      say(tag.textContent!.split(" "), open);
+    };
+
+    // The label's start a fixed lead before the pointer, so it grows and
+    // shrinks at its end alone, and its middle on the pointer's height; held
+    // whole on the screen at the screen's edges. Counted from the side the
+    // page starts at. A script's style property, which no CSP restricts.
     const follow = () => {
-      const tag = tagOf(hovered);
-      if (!tag || !rest || !pointer || !hovered) return;
-      const card = hovered.getBoundingClientRect();
-      const clamp = (at: number, room: number) =>
-        Math.min(Math.max(at, TAG_INSET_PX), room - TAG_INSET_PX);
-      const x = clamp(pointer.x - card.left - rest.width / 2, card.width - rest.width);
-      const y = clamp(pointer.y - card.top - rest.height / 2, card.height - rest.height);
-      tag.style.translate = `${x - rest.x}px ${y - rest.y}px`;
+      if (!pointer || !said) return;
+      const { clientWidth, clientHeight } = document.documentElement;
+      const hold = (at: number, room: number) => Math.max(Math.min(at, room), 0);
+      const rtl = isRtl(label);
+      const x = hold((rtl ? clientWidth - pointer.x : pointer.x) - lead, clientWidth - width);
+      const y = hold(pointer.y - size.height / 2, clientHeight - size.height);
+      label.style.translate = `${rtl ? -x : x}px ${y}px`;
+      label.style.inlineSize = `${width}px`;
     };
 
     // The frame loop, and the pace it eases the drift to.
@@ -180,11 +231,15 @@ export function StripControls({
     const tick = (now: number) => {
       frame = 0;
       mark();
+      const [drift] = el.firstElementChild?.getAnimations() ?? [];
+      const past = last === null ? 0 : now - last;
+      width = size.width + (width - size.width) * Math.exp(-past / LABEL_EASE_MS);
+      // Under reduced motion there is no drift, and the width does not ease.
+      if (!drift || Math.abs(width - size.width) < 0.5) width = size.width;
       follow();
       const target = over ? HOVER_RATE : 1;
-      if (last !== null) rate = target + (rate - target) * Math.exp(-(now - last) / HOVER_EASE_MS);
+      rate = target + (rate - target) * Math.exp(-past / HOVER_EASE_MS);
       if (Math.abs(rate - target) < 0.005) rate = target;
-      const [drift] = el.firstElementChild?.getAnimations() ?? [];
       if (drift && drift.playbackRate !== rate) drift.updatePlaybackRate(rate);
       last = pointer || rate !== target ? now : null;
       if (last !== null) frame = requestAnimationFrame(tick);
@@ -207,18 +262,6 @@ export function StripControls({
       mark();
       wake();
     };
-    // A tag that has faded out goes back to its rest, where keyboard focus
-    // centres it, unless the pointer is over its card again. A fade cut short
-    // counts too: a card the glide carries under the pointer for a frame is
-    // let go before its tag has begun to show, and a fade reversed where it
-    // began is cancelled, not ended, which left the tag off its rest (PR #92's
-    // CI, 2026-12-18).
-    const onFaded = (event: TransitionEvent) => {
-      const tag = event.target as HTMLElement;
-      if (event.propertyName !== "opacity" || !tag.hasAttribute("data-tag")) return;
-      if (tag.closest("li") !== hovered) tag.style.removeProperty("translate");
-    };
-
     /**
      * Move the strip by dx pixels: right is positive, as the hand moves.
      *
@@ -377,10 +420,15 @@ export function StripControls({
       if (event.target === row && event.animationName.endsWith("hero-in"))
         document.documentElement.removeAttribute("data-intro");
     };
+    // On a slow phone it can be over before this runs, its end unheard, and
+    // each piece holds its end until data-intro goes: the nav would never hide.
+    if (row?.getAnimations().some((animation) => animation.playState === "finished"))
+      document.documentElement.removeAttribute("data-intro");
 
-    // A drag ends on a card's link; the click it produces is not a click.
+    // A drag ends on a card's link; the click it produces is not a click. Any
+    // other opens the card's page out of its picture.
     const onClick = (event: MouseEvent) => {
-      if (!dragged) return;
+      if (!dragged) return openPressed(event, router.push);
       dragged = false;
       event.preventDefault();
       event.stopPropagation();
@@ -390,7 +438,9 @@ export function StripControls({
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault();
       endGlide();
-      pointer = { x: event.clientX, y: event.clientY };
+      // A wheel's place is in whole pixels, the pointer's own may not be: the
+      // label, already there, would twitch by the difference.
+      pointer ??= { x: event.clientX, y: event.clientY };
       move(-event.deltaX);
     };
 
@@ -435,11 +485,11 @@ export function StripControls({
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onHover);
     el.addEventListener("pointerleave", onLeave);
-    el.addEventListener("transitionend", onFaded);
-    el.addEventListener("transitioncancel", onFaded);
     el.addEventListener("focusin", onFocusIn);
     el.addEventListener("scroll", settle);
     el.addEventListener("click", onClick, true);
+    el.addEventListener("pointerover", warmPressed);
+    el.addEventListener("focusin", warmPressed);
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("dragstart", onDragStart);
     row?.addEventListener("animationend", onOpened);
@@ -453,34 +503,42 @@ export function StripControls({
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onHover);
       el.removeEventListener("pointerleave", onLeave);
-      el.removeEventListener("transitionend", onFaded);
-      el.removeEventListener("transitioncancel", onFaded);
       el.removeAttribute("data-hand");
-      hovered?.removeAttribute("data-hover");
-      tagOf(hovered)?.style.removeProperty("translate");
+      label.removeAttribute("data-on");
       el.removeEventListener("focusin", onFocusIn);
       el.removeEventListener("scroll", settle);
       stopFollowing();
       el.removeEventListener("click", onClick, true);
+      el.removeEventListener("pointerover", warmPressed);
+      el.removeEventListener("focusin", warmPressed);
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("dragstart", onDragStart);
     };
-  }, []);
+  }, [router]);
 
   return (
-    <div ref={root} className={className}>
-      <button
-        type="button"
-        className={buttonClassName}
-        aria-label={t.pauseImages}
-        aria-pressed={paused}
-        data-pause
-        onClick={togglePause}
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor">
-          {paused ? <path d="M8 5v14l11-7z" /> : <path d="M6 5h4v14H6zm8 0h4v14h-4z" />}
-        </svg>
-      </button>
-    </div>
+    <>
+      <div ref={root} className={className}>
+        <button
+          type="button"
+          className={buttonClassName}
+          aria-label={t.pauseImages}
+          aria-pressed={paused}
+          data-pause
+          onClick={togglePause}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor">
+            {paused ? <path d="M8 5v14l11-7z" /> : <path d="M6 5h4v14H6zm8 0h4v14h-4z" />}
+          </svg>
+        </button>
+      </div>
+      <div ref={labelRef} className={labelClassName} aria-hidden="true" data-strip-label="">
+        <span />
+        <span>
+          <span data-now="" />
+          <span />
+        </span>
+      </div>
+    </>
   );
 }

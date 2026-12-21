@@ -6,7 +6,7 @@ import { ValuesHover } from "../../../components/About/ValuesHover";
 import styles from "../../../components/About/About.module.scss";
 import { FaqAccordion } from "../../../components/Faq";
 import faq from "../../../components/Faq/Faq.module.scss";
-import { HomeEnquiry } from "../../../components/HomeEnquiry";
+import { ContactCard } from "../../../components/ContactCard";
 import { Button } from "../../../components/Button";
 import { ui } from "../../../content/ui";
 import { JsonLd, pageGraph } from "../../../components/Schema";
@@ -28,14 +28,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The About page: its opening, the approach, then the mission and the vision
- * over their photograph and the values, closing on the homepage's enquiry form
+ * over their photograph and the values, closing on the homepage's contact card
  * and a short FAQ. A Server Component; the only client code is the values'
  * hover (ValuesHover), and the photograph's parallax is CSS.
  *
  * It opens on its own words, not on "About Us" over a photograph of office
  * towers (the design review, 2026-12-12). The words are Shivanshu's of
  * 2026-12-19; the vision had stood there since 2026-12-12 and went back beside
- * the mission.
+ * the mission. His picture stands under them since 2026-12-21.
  */
 export default async function AboutPage() {
   const [page, { enquiry }, locale] = await Promise.all([
@@ -54,6 +54,22 @@ export default async function AboutPage() {
           {page.opening.lead}
         </h1>
         <p className={styles.openingLead}>{page.opening.body}</p>
+        {/* The page's largest paint, so fetched at once. Below md the crop is
+            upright, and the picture is drawn twice as wide as the screen. */}
+        {page.opening.image ? (
+          <div className={styles.openingFrame}>
+            <Image
+              src={page.opening.image.src}
+              fill
+              alt={page.opening.image.alt}
+              sizes="(min-width: 90rem) 1440px, (min-width: 48rem) 100vw, 200vw"
+              className={styles.openingImage}
+              data-parallax="opening"
+              loading="eager"
+              fetchPriority="high"
+            />
+          </div>
+        ) : null}
       </section>
 
       <section className={styles.approach} aria-labelledby="approach" data-about-approach="">
@@ -63,18 +79,19 @@ export default async function AboutPage() {
         <ul className={styles.approachGrid}>
           {page.approach.map((step) => (
             <li key={step.title} className={styles.approachCard}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- a 32px SVG, as the hardware icons are */}
-              <img
-                className={styles.approachIcon}
-                src={`/about/icons/${step.icon}`}
-                alt={altFor(step.icon, locale)}
-                width={32}
-                height={32}
-                // Below the fold. Eager, React preloaded each in the head, and
-                // a page that prefetched /about got the preloads too, unused
-                // there: a console warning apiece (2026-12-04).
-                loading="lazy"
-              />
+              <span className={styles.approachIcon}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a 20px SVG, as the hardware icons are */}
+                <img
+                  src={`/about/icons/${step.icon}`}
+                  alt={altFor(step.icon, locale)}
+                  width={20}
+                  height={20}
+                  // Below the fold. Eager, React preloaded each in the head, and
+                  // a page that prefetched /about got the preloads too, unused
+                  // there: a console warning apiece (2026-12-04).
+                  loading="lazy"
+                />
+              </span>
               <div>
                 <h3 className={styles.approachStep}>{step.title}</h3>
                 <p className={styles.approachBody}>{step.body}</p>
@@ -95,7 +112,7 @@ export default async function AboutPage() {
               fill
               // Below lg the band is far taller than it is wide, and the
               // picture is cut from its height.
-              sizes="(min-width: 64rem) 100vw, 200vw"
+              sizes="(min-width: 90rem) 1440px, (min-width: 64rem) 100vw, 200vw"
               className={styles.cover}
             />
           </div>
@@ -132,9 +149,9 @@ export default async function AboutPage() {
         </Pattern>
       </section>
 
-      {/* The homepage's own enquiry, then a short FAQ in the contact page's
+      {/* The homepage's own contact card, then a short FAQ in the contact page's
           pattern below it (Shivanshu, 2026-10-07). */}
-      <HomeEnquiry title={enquiry.title} standfirst={enquiry.standfirst} />
+      <ContactCard title={enquiry.title} text={enquiry.standfirst} />
 
       <section className={styles.ruled} aria-labelledby="about-faqs" data-about-faqs="">
         <Pattern

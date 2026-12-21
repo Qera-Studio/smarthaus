@@ -31,8 +31,6 @@
     // (globals.scss), and adding --content-gutter on top of it squeezed the
     // text into a narrow ribbon on a phone. From md up the page has room for
     // its own breathing space again.
-    padding-inline: 0;
-
     @include bp-md {
       padding-inline: var(--content-gutter);
     }
@@ -77,7 +75,6 @@
     font-size: var(--type-body-lg);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- Metadata strip -------------------------------------------------------
@@ -345,8 +342,6 @@
       background-color: var(--color-bg-surface);
     }
 
-    @include focus-ring;
-
     // --- The active section ------------------------------------------------
     // "A subtle bg", as specified: the warm surface tint, one step off the
     // canvas. No border, no accent bar — the shift in weight and colour is
@@ -391,7 +386,6 @@
     scroll-margin-block-start: var(--legal-anchor-offset);
     @include heading(group);
     color: var(--color-text-primary);
-    text-wrap: balance;
     counter-increment: legal-body;
 
     // Numbered to match the rail. Same counter approach, so a reader following
@@ -410,7 +404,6 @@
     p {
       margin-block-start: $space-4;
       line-height: $line-height-relaxed;
-      text-wrap: pretty;
     }
 
     // Tightens the gap between a heading and its first paragraph, which the

@@ -124,25 +124,40 @@ describe("ArticleCard", () => {
     expect(time).toHaveTextContent("5 November 2026");
   });
 
-  it("hides the dot and the arrow from a screen reader", () => {
+  it("hides the arrow from a screen reader", () => {
     const hidden = card().querySelectorAll('[aria-hidden="true"]');
-    expect(Array.from(hidden, (el) => el.className).sort()).toEqual(["dot", "dot dotRead", "open"]);
-    for (const el of hidden) expect(el).toBeEmptyDOMElement();
+    expect(Array.from(hidden, (el) => el.className)).toEqual(["open"]);
+    expect(hidden[0]).toBeEmptyDOMElement();
+  });
+
+  // Drawn on the space between two words, so a line that breaks there takes
+  // the dot with it, and a reader hears the words apart (2026-12-21).
+  it("sets each dot on a space, so the three read as separate words", () => {
+    const meta = card().querySelector(".cardMeta")!;
+    for (const dot of meta.querySelectorAll(".dot")) expect(dot.textContent).toBe(" ");
+    expect(meta.textContent).toBe(`${POST.tags[0]} 5 November 2026 3 min read`);
+  });
+
+  // A stored tag with no Arabic word is English in an Arabic line, and beside
+  // the date's digits it would draw them to its own side.
+  it("keeps the tag's own direction to itself", () => {
+    expect(card().querySelector(".cardMeta")!.firstElementChild!.tagName).toBe("BDI");
   });
 
   it("says how long it takes to read, after the date and before the arrow", () => {
     const meta = card().querySelector(".cardMeta")!;
     expect(Array.from(meta.children, (el) => el.className || el.tagName)).toEqual([
-      "SPAN",
+      "BDI",
       "dot",
       "TIME",
-      "dot dotRead",
-      "cardRead",
+      "dot",
+      "SPAN",
       "open",
     ]);
     const said = Array.from(meta.children)
       .filter((el) => el.getAttribute("aria-hidden") !== "true")
-      .map((el) => el.textContent);
+      .map((el) => el.textContent!.trim())
+      .filter(Boolean);
     expect(said).toEqual([POST.tags[0], "5 November 2026", "3 min read"]);
   });
 

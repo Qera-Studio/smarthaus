@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { screen, within } from "@testing-library/react";
 
 import AboutPage, { generateMetadata } from "../page";
+import { seedDoc } from "../../../../../sanity/seed";
 import { ABOUT_PAGE } from "../../../../../sanity/seed/about-page";
 import { DESCRIPTION_RANGE } from "../../../../lib/metadata";
 import { altFor } from "../../../../lib/picture-alt";
 import { renderServer } from "../../../../__tests__/helpers/server";
+import { getDoc } from "../../../../sanity/fetch";
 
 // The page's metadata is built from its document in Sanity; the seed stands in.
 let metadata: Metadata;
@@ -27,11 +29,10 @@ const VISION = ABOUT_PAGE.vision;
  * one-at-a-time group, or the page sliding back to noindex.
  */
 
-// The enquiry is the homepage's own section, with its own suites; here it is
-// a marker, because its form imports the server action and jsdom cannot load
-// the mail client behind it.
-jest.mock("../../../../components/HomeEnquiry", () => ({
-  HomeEnquiry: () => <section data-testid="home-enquiry" aria-labelledby="home-enquiry" />,
+// The contact card has its own suites; here it is a marker, so that the
+// headings counted below are the page's own.
+jest.mock("../../../../components/ContactCard", () => ({
+  ContactCard: () => <section data-testid="contact-card" aria-labelledby="contact-card" />,
 }));
 
 const values = () => document.querySelectorAll<HTMLDetailsElement>("[data-about-values] details");
@@ -46,7 +47,62 @@ describe("About page", () => {
       expect(h1s).toHaveLength(1);
       expect(h1s[0]).toHaveTextContent(OPENING.lead);
       expect(h1s[0]!.nextElementSibling).toHaveTextContent(OPENING.body);
-      expect(container.querySelector("[data-about-hero] img")).toBeNull();
+      // Shivanshu's picture, under the words and never above them (2026-12-21).
+      const frame = container.querySelector("[data-about-hero] img")!.parentElement;
+      expect(h1s[0]!.nextElementSibling!.nextElementSibling).toBe(frame);
+      expect(container.querySelector("[data-about-hero]")!.lastElementChild).toBe(frame);
+    });
+
+    // The page's largest paint: asked for at once, and the only one that is.
+    it("fetches the opening's picture first, and leaves every other for the scroll", async () => {
+      const { container } = await renderServer(<AboutPage />);
+      const [first, ...rest] = container.querySelectorAll("img");
+      expect(first).toHaveAttribute("alt", OPENING.image!.alt);
+      expect(first).toHaveAttribute("loading", "eager");
+      expect(first).toHaveAttribute("fetchpriority", "high");
+      expect(rest).toHaveLength(APPROACH.length + 1);
+      for (const img of rest) {
+        expect(img).toHaveAttribute("loading", "lazy");
+        expect(img).not.toHaveAttribute("fetchpriority", "high");
+      }
+    });
+
+    it("asks for the picture as wide as it is drawn: the upright crop's is twice the screen", async () => {
+      const { container } = await renderServer(<AboutPage />);
+      const sizes = container.querySelector("[data-about-hero] img")!.getAttribute("sizes")!;
+      expect(sizes.split(", ")).toEqual([
+        "(min-width: 90rem) 1440px",
+        "(min-width: 48rem) 100vw",
+        "200vw",
+      ]);
+      // 4:5 of the column, filled by a 16:9 picture.
+      const { width, height } = OPENING.image!;
+      expect((5 / 4) * (width / height)).toBeGreaterThan(2);
+    });
+
+    it("describes the picture in the page's own language", async () => {
+      const inArabic = seedDoc("aboutPage", "ar") as typeof ABOUT_PAGE;
+      expect(inArabic.opening.image).toEqual({ ...OPENING.image, alt: expect.any(String) });
+      expect(inArabic.opening.image!.alt).toMatch(/\p{Script=Arabic}{3}/u);
+    });
+
+    // The Studio requires it; a dataset not given it yet still builds.
+    it("opens on its words alone where the document has no picture yet", async () => {
+      jest.mocked(getDoc).mockImplementation(async (id, locale) => {
+        const doc = seedDoc(id, locale) as typeof ABOUT_PAGE;
+        if (id !== "aboutPage") return doc;
+        const { lead, body } = doc.opening;
+        return { ...doc, opening: { lead, body } };
+      });
+      try {
+        const { container } = await renderServer(<AboutPage />);
+        const hero = container.querySelector("[data-about-hero]")!;
+        expect(hero.querySelector("img")).toBeNull();
+        expect(hero).toHaveTextContent(`${OPENING.lead}${OPENING.body}`);
+        expect(container.querySelectorAll("img")).toHaveLength(APPROACH.length + 1);
+      } finally {
+        jest.mocked(getDoc).mockImplementation(async (id, locale) => seedDoc(id, locale));
+      }
     });
 
     it("has the five sections as h2, in order", async () => {
@@ -68,10 +124,11 @@ describe("About page", () => {
       }
     });
 
-    it("describes the photograph and every icon: no picture is decoration", async () => {
+    it("describes both photographs and every icon: no picture is decoration", async () => {
       const { container } = await renderServer(<AboutPage />);
       const alts = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("alt"));
       expect(alts).toEqual([
+        OPENING.image!.alt,
         ...APPROACH.map((step) => altFor(step.icon)),
         ABOUT_PAGE.missionImage.alt,
       ]);
@@ -88,11 +145,12 @@ describe("About page", () => {
       }
     });
 
-    it("gives the photograph its parallax layer", async () => {
+    it("gives each photograph its parallax layer, the opening's its own picture", async () => {
       const { container } = await renderServer(<AboutPage />);
       const layers = Array.from(container.querySelectorAll("[data-parallax]"));
-      expect(layers.map((el) => el.getAttribute("data-parallax"))).toEqual(["mission"]);
-      expect(layers[0]!.querySelector("img")).not.toBeNull();
+      expect(layers.map((el) => el.getAttribute("data-parallax"))).toEqual(["opening", "mission"]);
+      expect(layers[0]!.tagName).toBe("IMG");
+      expect(layers[1]!.querySelector("img")).not.toBeNull();
     });
   });
 
@@ -110,7 +168,7 @@ describe("About page", () => {
       });
     });
 
-    it("loads each icon lazily, at its 32px, so no page preloads it", async () => {
+    it("loads each icon lazily, at its 20px, so no page preloads it", async () => {
       // An eager <img> is a preload in the head; a page that prefetched
       // /about got those too, unused (2026-12-04).
       const { container } = await renderServer(<AboutPage />);
@@ -118,8 +176,8 @@ describe("About page", () => {
       expect(icons).toHaveLength(APPROACH.length);
       for (const icon of icons) {
         expect(icon).toHaveAttribute("loading", "lazy");
-        expect(icon).toHaveAttribute("width", "32");
-        expect(icon).toHaveAttribute("height", "32");
+        expect(icon).toHaveAttribute("width", "20");
+        expect(icon).toHaveAttribute("height", "20");
       }
     });
 
@@ -142,7 +200,7 @@ describe("About page", () => {
         "mission",
         "vision",
         "values",
-        "home-enquiry",
+        "contact-card",
         "about-faqs",
       ]);
     });
@@ -209,7 +267,7 @@ describe("About page", () => {
     });
   });
 
-  describe("faq and enquiry", () => {
+  describe("faq and contact card", () => {
     const faqRows = () =>
       document.querySelectorAll<HTMLDetailsElement>("[data-about-faqs] details");
 
@@ -245,12 +303,12 @@ describe("About page", () => {
       ]);
     });
 
-    it("puts the FAQ last, directly below the enquiry", async () => {
-      // 2026-10-07, at Shivanshu's call: the form, then the questions.
+    it("puts the FAQ last, directly below the contact card", async () => {
+      // 2026-10-07, at Shivanshu's call: the way to reach us, then the questions.
       const { container } = await renderServer(<AboutPage />);
       const sections = container.querySelectorAll("section");
       expect(sections[sections.length - 1]).toHaveAttribute("data-about-faqs");
-      expect(sections[sections.length - 2]).toHaveAttribute("data-testid", "home-enquiry");
+      expect(sections[sections.length - 2]).toHaveAttribute("data-testid", "contact-card");
     });
 
     it("emits no FAQPage structured data, only the page's own", async () => {
@@ -281,6 +339,13 @@ describe("About page", () => {
       const scripts = container.querySelectorAll('script[type="application/ld+json"]');
       expect(scripts).toHaveLength(1);
       expect(scripts[0]!.textContent).toContain("/about");
+    });
+
+    // Unchanged by the opening's picture (the Manager, 2026-12-21).
+    it("shares the mission's photograph, not the opening's", async () => {
+      const card = JSON.stringify([metadata.openGraph, metadata.twitter]);
+      expect(card).toContain(ABOUT_PAGE.missionImage.src);
+      expect(card).not.toContain(OPENING.image!.src);
     });
 
     it("titles the page for search, not as a bare label", async () => {

@@ -1,5 +1,5 @@
 import { compile } from "sass";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
@@ -66,5 +66,43 @@ describe("the error pages", () => {
   it("have no stylesheet of their own for Next to preload on every page", () => {
     expect(existsSync(join(SRC, "app/[lang]/not-found.module.scss"))).toBe(false);
     expect(existsSync(join(SRC, "app/global-error.module.scss"))).toBe(false);
+  });
+});
+
+/**
+ * A token nothing reads is sent to every visitor for nothing (17 were, found
+ * 2026-12-21), and one read but never set drops its whole declaration without
+ * a word.
+ */
+describe("the tokens and what reads them", () => {
+  const sheets = [join(SRC, "styles/globals.scss"), ...modules(SRC)]
+    .map((path) => compile(path).css.replace(/\/\*[\s\S]*?\*\//g, ""))
+    .join("\n");
+  const code = (readdirSync(SRC, { recursive: true }) as string[])
+    .filter((name) => /\.tsx?$/.test(name) && !name.includes("__tests__"))
+    .map((name) => readFileSync(join(SRC, name), "utf8"))
+    .join("\n");
+  const tokens = [
+    ...readFileSync(join(SRC, "styles/_tokens.scss"), "utf8").matchAll(/^\s*(--[\w-]+):/gm),
+  ].map(([, name]) => name!);
+
+  it("are found in the file, so the checks below never pass on nothing", () => {
+    expect(tokens.length).toBeGreaterThan(80);
+    expect(tokens).toContain("--color-text-primary");
+  });
+
+  it("have a stylesheet or a script that reads each token", () => {
+    const unread = tokens.filter(
+      (name) => !new RegExp(`var\\(\\s*${name}[\\s,)]`).test(sheets) && !code.includes(name),
+    );
+    expect(unread).toEqual([]);
+  });
+
+  it("have a value for every property read with no fallback", () => {
+    const set = new Set(
+      [...sheets.matchAll(/(--[\w-]+)\s*:/g), ...code.matchAll(/(--[\w-]+)/g)].map(([, n]) => n),
+    );
+    const read = [...sheets.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map(([, name]) => name!);
+    expect([...new Set(read)].filter((name) => !set.has(name))).toEqual([]);
   });
 });

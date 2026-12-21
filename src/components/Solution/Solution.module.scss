@@ -53,13 +53,16 @@
       align-self: stretch;
       block-size: auto;
       margin-inline: 0;
+      // None here: at a zoomed browser's fractional sizes it showed through
+      // the picture's last row, a light line over the dark band under it.
+      background-color: transparent;
 
       // From lg the bar at rest lies on the picture, and the logo and the
       // links over it are light (Nav.module.scss). This shade across the top
       // keeps them legible on every picture; it holds under the bar, then
       // fades out within 64px. As light as the lightest picture allows, the
       // curtains' ceiling: at 50% the links read at 2.8:1 there (checklist 71).
-      // e2e/nav-dark-ground.spec.ts measures the bar on all eight, and
+      // e2e/nav-dark-ground.spec.ts measures the bar on all 24 pictures, and
       // e2e/solutions.spec.ts the logo.
       &::after {
         content: "";
@@ -263,10 +266,23 @@
     position: relative;
     aspect-ratio: 1;
     overflow: clip;
+    // The two pictures' order, and the button over them, stay in here.
+    isolation: isolate;
     background-color: var(--brown-900);
 
     img {
       object-fit: cover;
+    }
+
+    // The picture whose turn it is (TurningPictures).
+    [data-top] {
+      z-index: 1;
+    }
+
+    // The button's ring, drawn round the pictures, on the black: on them it
+    // would be lost on a light one, and past its own edge it is clipped.
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-border-focus);
     }
 
     @include bp-md {
@@ -279,6 +295,16 @@
       grid-row: 2 / span 2;
       aspect-ratio: auto;
     }
+  }
+
+  // Stops the pictures' turns, and draws nothing (TurningPictures).
+  .stop {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: none;
+    border: 0;
+    -webkit-tap-highlight-color: transparent;
   }
 
   // The box that asks for a visit: a line and the button to the contact page,
@@ -332,11 +358,10 @@
   // --- The questions ----------------------------------------------------------
   //
   // The About page's pattern: a rule across the top, the title on the left
-  // half and the answers on the right. The enquiry form under it brings its
-  // own 96px and rule.
+  // half and the answers on the right.
 
   .ruled {
-    margin-block-start: $space-24;
+    margin-block: $space-24;
     padding-block-start: $space-3;
     border-block-start-style: solid;
     border-block-start-width: 1px;

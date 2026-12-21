@@ -9,10 +9,11 @@
  * Snapchat are the real glyphs, from Shivanshu's files (2026-12-12), scaled to
  * the 20 in 24 the others draw on (his files fill all 24); and WhatsApp is its
  * official one-colour glyph, the bubble's ring and the handset from its logo
- * file (public/whatsapp.svg), drawn 20 in 24 and centred on the glyph itself,
- * 128 by 128.574 (the bubble's tail dips under the logo's 128 grid). Its
- * full-colour logo in a light chip read as a template beside the rest (design
- * review, 2026-11-17), so since 2026-12-13 every mark is in the chip's ink.
+ * file, as the square in the corner has it (public/whatsapp.svg), drawn 20 in
+ * 24 and centred on the glyph itself, 128 by 128.574 (the bubble's tail dips
+ * under the logo's 128 grid). Its full-colour logo in a light chip read as a
+ * template beside the rest (design review, 2026-11-17), so since 2026-12-13
+ * every mark is in the chip's ink.
  * Replace each placeholder `path` with the real brand glyph.
  *
  * A profile not live yet is marked pending in the Studio, and its accessible

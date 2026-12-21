@@ -10,7 +10,7 @@ import { whatsappLink } from "../../../lib/contact";
 import { trackLead } from "../../../lib/lead-events";
 import { usePage } from "../../../lib/use-page";
 import type { ConsentCopy, ContactFormCopy } from "../../../sanity/types";
-import { submitEnquiry, submitShortEnquiry } from "./actions";
+import { submitEnquiry } from "./actions";
 import { describedBy, Field } from "./Field";
 import { INITIAL_STATE, type ContactState, type FieldErrors } from "./state";
 import styles from "./page.module.scss";
@@ -25,7 +25,7 @@ import styles from "./page.module.scss";
 
 /** Fields that can carry an error, in DOM order — the first one gets focus. */
 // Visual order, so the first field focused is the first one the eye meets.
-const FOCUS_ORDER = ["name", "email", "phone", "community", "interest", "message"] as const;
+const FOCUS_ORDER = ["name", "email", "phone", "interest", "message"] as const;
 
 /**
  * Every problem at once, above the form, as the one announcement
@@ -55,24 +55,11 @@ function ErrorSummary({ errors }: { errors: FieldErrors }) {
   );
 }
 
-/**
- * `short` is the homepage form above the footer: name, email, phone, message.
- *
- * It is a variant of this component rather than a copy so the two cannot drift
- * — the autofill handling, the focus-on-error behaviour, the honeypot and the
- * confirmation are the parts most likely to rot in a duplicate.
- *
- * The variant picks the server action, and the action picks the schema. It is
- * deliberately NOT a field in the payload: a variant read from FormData is
- * attacker-controlled, and the full form's interest is what it would skip.
- */
 export function ContactForm({
-  variant = "full",
   copy,
   consent,
   whatsapp,
 }: {
-  variant?: "full" | "short";
   /** Labels and placeholders, from the contact page in Sanity. */
   copy: ContactFormCopy;
   /** The consent wording, from the consent document in Sanity. */
@@ -80,11 +67,7 @@ export function ContactForm({
   /** The WhatsApp number, digits only, from the site settings. */
   whatsapp: string;
 }) {
-  const short = variant === "short";
-  const [state, formAction, isPending] = useActionState(
-    short ? submitShortEnquiry : submitEnquiry,
-    INITIAL_STATE,
-  );
+  const [state, formAction, isPending] = useActionState(submitEnquiry, INITIAL_STATE);
   const formRef = useRef<HTMLFormElement>(null);
   const { locale, t } = usePage();
 
@@ -102,8 +85,8 @@ export function ContactForm({
   // bot with the same success on purpose, so one that runs scripts counts too;
   // both tools drop the bots they know.
   useEffect(() => {
-    if (state.status === "ok") trackLead(short ? "home_form" : "contact_form");
-  }, [state, short]);
+    if (state.status === "ok") trackLead("contact_form");
+  }, [state]);
 
   if (state.status === "ok") {
     return <Confirmation state={state} whatsapp={whatsappLink(whatsapp, copy.sentMessage)} />;
@@ -212,53 +195,34 @@ export function ContactForm({
           />
         </Field>
 
-        {!short && (
-          <Field id="community" label={copy.community.label} error={errors.community} optional>
-            <input
-              id="community"
-              name="community"
-              type="text"
-              autoComplete="address-level2"
-              maxLength={MAX_LENGTH.community}
-              defaultValue={values.community}
-              placeholder={copy.community.placeholder}
-              className={styles.input}
-              aria-invalid={errors.community ? true : undefined}
-              aria-describedby={describedBy("community", errors.community)}
-            />
-          </Field>
-        )}
-
-        {!short && (
-          <Field id="interest" label={copy.interest.label} error={errors.interest}>
-            <select
-              // A select reads defaultValue only as it mounts, so the choice a
-              // failed attempt sent back mounts a new one: kept, it would have
-              // to be picked again, a second error on the next send.
-              key={values.interest ?? ""}
-              id="interest"
-              name="interest"
-              // None chosen for the visitor (checklist 86): a default logged
-              // every lead that skipped it as its default. The blank option
-              // is disabled, so it posts nothing and the server asks.
-              defaultValue={values.interest ?? ""}
-              className={styles.select}
-              aria-invalid={errors.interest ? true : undefined}
-              aria-describedby={describedBy("interest", errors.interest)}
-            >
-              <option value="" disabled>
-                {t.form.chooseOne}
+        <Field id="interest" label={copy.interest.label} error={errors.interest}>
+          <select
+            // A select reads defaultValue only as it mounts, so the choice a
+            // failed attempt sent back mounts a new one: kept, it would have
+            // to be picked again, a second error on the next send.
+            key={values.interest ?? ""}
+            id="interest"
+            name="interest"
+            // None chosen for the visitor (checklist 86): a default logged
+            // every lead that skipped it as its default. The blank option
+            // is disabled, so it posts nothing and the server asks.
+            defaultValue={values.interest ?? ""}
+            className={styles.select}
+            aria-invalid={errors.interest ? true : undefined}
+            aria-describedby={describedBy("interest", errors.interest)}
+          >
+            <option value="" disabled>
+              {t.form.chooseOne}
+            </option>
+            {INTERESTS.map((interest) => (
+              <option key={interest} value={interest}>
+                {t.interests[interest] ?? interest}
               </option>
-              {INTERESTS.map((interest) => (
-                <option key={interest} value={interest}>
-                  {t.interests[interest] ?? interest}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
+            ))}
+          </select>
+        </Field>
 
-        <Field id="message" label={copy.message.label} error={errors.message} optional>
+        <Field id="message" label={copy.message.label} error={errors.message} optional wide>
           <textarea
             id="message"
             name="message"
@@ -303,7 +267,7 @@ export function ContactForm({
         <Link href={consent.required.helperHref}>{consent.required.helperLinkText}</Link>.
       </p>
 
-      <Submit label={short ? t.bookVisit : copy.submit} sending={copy.sending} />
+      <Submit label={copy.submit} sending={copy.sending} />
     </form>
   );
 }

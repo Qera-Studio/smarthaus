@@ -11,12 +11,15 @@ import { arabicFile } from "../../../../sanity/seed/ar";
  * Neither licence number is on the site (Shivanshu, 2026-12-20: "Remove the
  * trade license and Sira license numbers from the website"), but for the trade
  * licence number in the two legal pages' tables of who the company is (the same
- * day: "yes, keep the trade licence there and remove the SIRA number").
+ * day: "yes, keep the trade licence there and remove the SIRA number"). The
+ * Commercial Register Number stands beside it there and nowhere else: a
+ * company has to state it on its website (Cabinet Decision 107 of 2022,
+ * Article 7), and it is not the trade licence's number (checklist 177).
  * The words "SIRA licence" stay: the licence is real, and a fact about it.
  */
 
 const SIRA_NUMBER = /SSP\s*\d{6,}/i;
-const NUMBERS = /897839|SSP\s*\d{6,}/i;
+const NUMBERS = /897839|1505109|SSP\s*\d{6,}/i;
 const LEGAL_TABLES = ["legal-privacy", "legal-terms"];
 
 /** Each legal page's table of who the company is, row by row, in both languages. */
@@ -25,6 +28,7 @@ const COMPANY_ROWS = {
     ["Legal entity", "الكيان القانوني"],
     ["Trading as", "الاسم التجاري"],
     ["Trade licence number", "رقم الرخصة التجارية"],
+    ["Commercial Register Number", "رقم السجل التجاري"],
     ["Licensing authority", "جهة الترخيص"],
     ["Registered address", "العنوان المسجل"],
     ["Privacy contact", "التواصل بشأن الخصوصية"],
@@ -35,6 +39,7 @@ const COMPANY_ROWS = {
     ["Legal entity", "الكيان القانوني"],
     ["Trading as", "الاسم التجاري"],
     ["Trade licence number", "رقم الرخصة التجارية"],
+    ["Commercial Register Number", "رقم السجل التجاري"],
     ["Registered address", "العنوان المسجّل"],
     ["Contact", "التواصل"],
     ["Phone", "الهاتف"],
@@ -58,7 +63,7 @@ describe("the licence numbers", () => {
   });
 
   it.each(Object.entries(COMPANY_ROWS))(
-    "leave %s the trade licence number alone, each row beside its own Arabic",
+    "leave %s the trade licence and register numbers alone, each row beside its own Arabic",
     (id, rows) => {
       const { value } = SEED.find((entry) => entry.id === id)!;
       const arabic = arabicFile(id);
@@ -74,8 +79,12 @@ describe("the licence numbers", () => {
       expect(table.map((row, index) => [row.label, at(index, "label")])).toEqual(rows);
       expect(at(rows.length, "label")).toBeUndefined();
 
-      const licence = table.findIndex((row) => row.label === "Trade licence number");
-      expect([table[licence]!.value, at(licence, "value")]).toEqual(["897839", "897839"]);
+      const inBoth = (label: string) => {
+        const index = table.findIndex((row) => row.label === label);
+        return [table[index]!.value, at(index, "value")];
+      };
+      expect(inBoth("Trade licence number")).toEqual(["897839", "897839"]);
+      expect(inBoth("Commercial Register Number")).toEqual(["1505109", "1505109"]);
     },
   );
 

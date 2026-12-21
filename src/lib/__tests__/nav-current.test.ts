@@ -33,7 +33,7 @@ describe("isCurrentPath", () => {
   });
 
   it("marks no primary nav link current on pages outside it", () => {
-    for (const pathname of ["/", "/contact", "/privacy", "/faq", "/nope"]) {
+    for (const pathname of ["/", "/visit", "/privacy", "/faq", "/nope"]) {
       expect(NAV_LINKS.filter((link) => isCurrentPath(pathname, link.href))).toEqual([]);
     }
   });

@@ -1,0 +1,98 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+// The card in Figma (5221:550): 594px tall, its text 900px at most.
+$card-block: 37.125rem;
+$text-max: 56.25rem;
+// Four by five of the widest phone, about 410px. A window between that and a
+// tablet stays this tall.
+$phone-block-max: 32rem;
+
+@layer components {
+  // Centred in the page's column, and edge to edge on a phone, as the
+  // standards section is.
+  .card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: $space-16;
+    // On a phone a tall card, four wide to five high, its words at the head and
+    // its buttons at the foot (Shivanshu, 2026-12-21). The least it is, so more
+    // words make it taller.
+    min-block-size: min(125vw, $phone-block-max);
+    max-inline-size: $card-max;
+    // The section before it closes 96px clear, on every page that has it.
+    margin-block-end: $space-24;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding-block: $space-12 ($space-12 + $space-2);
+    padding-inline: var(--page-gutter);
+    isolation: isolate;
+    position: relative;
+
+    // Figma's ground (bg.svg) drawn once as a picture, by
+    // scripts/bake-connectivity-ground.mjs. A layer of its own, so an Arabic
+    // page turns the picture over and not the words. A tall box keeps its
+    // light side, where the words start.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-color: var(--color-bg-surface);
+      background-image: url("/landing/contact/ground.webp");
+      background-size: cover;
+      scale: var(--inline-sign) 1;
+    }
+
+    // As the standards section: forced colours would repaint the words over a
+    // picture they leave alone.
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+
+    @include bp-md {
+      min-block-size: auto;
+      margin-inline: auto;
+      padding-inline: $space-8;
+    }
+
+    @include bp-lg {
+      min-block-size: $card-block;
+    }
+  }
+
+  .heading {
+    @include heading(section);
+    color: var(--color-text-primary);
+    text-wrap: balance;
+  }
+
+  .text {
+    max-inline-size: $text-max;
+    margin-block-start: $space-3;
+    font-size: var(--font-size-base);
+    font-weight: $font-weight-medium;
+    line-height: normal;
+    // The title's ink, fainter (Shivanshu, 2026-12-21). He asked for 70%: 80% is
+    // the least that holds 4.5:1 on the ground (e2e/contact-card.spec.ts).
+    color: rgba($brown-900, 0.8);
+    text-wrap: pretty;
+
+    @include bp-md {
+      font-size: var(--font-size-lg);
+    }
+  }
+
+  .actions {
+    display: flex;
+    // The words are set wider on some systems. With no room for both, the second
+    // goes under the first and neither breaks its words.
+    flex-wrap: wrap;
+    gap: $space-4;
+
+    // In Arabic on Linux the two want a pixel more than a 320px phone has.
+    @media (max-width: 22rem) {
+      column-gap: $space-2;
+    }
+  }
+}

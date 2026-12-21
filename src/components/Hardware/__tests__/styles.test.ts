@@ -111,28 +111,71 @@ describe("Hardware.module.scss", () => {
     });
   });
 
-  describe("the change, in two beats", () => {
+  describe("the change, on one clock", () => {
     const together = () => rule(".name,\n    .title,\n    .row::details-content", moving);
+    const coming = () => rule("[data-from] .row[open] :is(.copy, .image)", moving);
 
-    test("first the open row's words fade where they stand, in 200ms", () => {
+    test("the open row's words fade where they stand, in 200ms, as it starts", () => {
       const going = rule(".row:not([open]) .copy", moving);
       expect(going).toMatch(/opacity:\s*0/);
-      expect(going).toMatch(/transition-property:\s*opacity/);
-      expect(going).toMatch(/transition-duration:\s*0\.2s/);
-      expect(going).toMatch(/transition-timing-function:\s*var\(--ease-in-out\)/);
+      expect(going).toMatch(/animation-name:\s*hardware-fade/);
+      expect(going).toMatch(/animation-duration:\s*0\.2s/);
+      expect(going).toMatch(/animation-timing-function:\s*var\(--ease-in-out\)/);
       expect(going).not.toMatch(/delay|translate|transform/);
+      expect(css).toMatch(/@keyframes hardware-fade \{\s*from \{\s*opacity:\s*1;\s*\}\s*\}/);
     });
 
-    // Most of the way at once, then a slow settle (Shivanshu, 2026-12-21).
-    test("then the names, the rows and the new picture and words move for 600ms, on one curve", () => {
-      for (const body of [together(), rule("[data-from] .row[open] :is(.copy, .image)", moving)]) {
-        expect(body).toMatch(/-duration:\s*0\.6s/);
-        expect(body).toMatch(/-delay:\s*0\.2s/);
-        expect(body).toMatch(/-timing-function:\s*cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
-      }
-      expect(rule("[data-from] .row[open] :is(.copy, .image)", moving)).toMatch(
-        /animation-fill-mode:\s*backwards/,
-      );
+    // Chromium cuts a transition that follows an animation held on the same
+    // words, and WebKit draws some a frame at full as they end (2026-12-21).
+    test("and are held at the end of that fade, never left to a transition", () => {
+      const going = rule(".row:not([open]) .copy", moving);
+      expect(going).toMatch(/animation-fill-mode:\s*both/);
+      expect(going).not.toMatch(/transition/);
+    });
+
+    // Shivanshu, 2026-12-21: 1.5s in all, with nothing still before it.
+    test("the names, the rows and the new picture and words move for 1.5s, on one curve, from the first moment", () => {
+      const clock = (body: string) => ({
+        duration: body.match(/-duration:\s*([^;]+);/)![1],
+        curve: body.match(/-timing-function:\s*([^;]+);/)![1],
+      });
+      expect(clock(together()).duration).toBe("1.5s");
+      expect(clock(coming())).toEqual(clock(together()));
+      expect(moving).not.toMatch(/delay/);
+    });
+
+    test("is 90% of the way at 0.3s without a jump, and takes the other 1.2s over the rest", () => {
+      const [x1, y1, x2, y2] = together()
+        .match(/cubic-bezier\(([^)]+)\)/)![1]!
+        .split(",")
+        .map(Number) as [number, number, number, number];
+      const along = (a: number, b: number, t: number) =>
+        3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
+      /** How far along the change is once `share` of its time has gone. */
+      const done = (share: number) => {
+        let [from, to] = [0, 1];
+        for (let i = 0; i < 40; i += 1) {
+          const t = (from + to) / 2;
+          if (along(x1, x2, t) < share) from = t;
+          else to = t;
+        }
+        return along(y1, y2, from);
+      };
+      expect(Math.abs(done(0.3 / 1.5) - 0.9)).toBeLessThan(0.02);
+      // Frame by frame at 60 a second: no frame jumps, none goes back, none
+      // passes the end, and the first one already moves.
+      const frames = Array.from({ length: 91 }, (_, frame) => done(frame / 90));
+      const steps = frames.slice(1).map((at, i) => at - frames[i]!);
+      expect(Math.max(...steps)).toBeLessThan(0.08);
+      expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1e-6);
+      expect(steps[0]).toBeGreaterThan(0.02);
+      expect(Math.max(...frames)).toBeLessThanOrEqual(1);
+    });
+
+    // WebKit drew the last frame of 31 changes in 120 back where the slide
+    // began, a flash of the old picture; held at its end, none (2026-12-21).
+    test("holds the new picture and words at their end, so no last frame jumps back", () => {
+      expect(coming()).toMatch(/animation-fill-mode:\s*both/);
     });
 
     test("grows a name and darkens it, at every width", () => {
@@ -151,7 +194,7 @@ describe("Hardware.module.scss", () => {
     // _reset.scss zeroes durations on every element and ::before and ::after,
     // never a delay, and never reaches ::details-content.
     test("moves only without reduced motion: no clock and no delay is set anywhere else", () => {
-      expect(still).not.toMatch(/(transition|animation)-(duration|delay):\s*0\.[26]s/);
+      expect(still).not.toMatch(/(transition|animation)-(duration|delay):\s*(0\.2|1\.5)s/);
       expect(still).not.toMatch(/animation-name:\s*hardware-(slide|in)\b/);
     });
 

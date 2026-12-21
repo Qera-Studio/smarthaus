@@ -367,9 +367,7 @@ describe("ChatBox, the first open", () => {
     await openBox();
     expect(within(log()).getByText("Sara is back at 9am tomorrow")).toBeVisible();
     expect(
-      within(log()).getByText(
-        "Dubai time. Leave your question and Sara will answer it first thing.",
-      ),
+      within(log()).getByText("Dubai time. Leave your question and Sara will answer it."),
     ).toBeVisible();
     expect(within(log()).getByText("Back at 9am tomorrow, Dubai time.")).toBeVisible();
     expect(field()).toBeEnabled();

@@ -30,11 +30,8 @@
 
     // --- Field -------------------------------------------------------------
     --footer-field-bg: #{$brown-800};
-    // brown-800 on brown-950 is 1.31:1 — the field's own boundary is
-    // effectively invisible and fails WCAG 1.4.11 (3:1 for the boundary of a
-    // UI component). The 4px border is what fixes it: brown-300 measures
-    // 8.45:1 on this ground.
-    --footer-field-border: #{$brown-300};
+    // brown-800 on brown-950 is 1.31:1, and the 4px border below is drawn in
+    // the field's own colour, so the field's edge has no more contrast than that.
     --footer-field-border-size: #{$space-1}; // 4px
     --footer-field-padding: #{$space-1}; // 4px
 
@@ -299,23 +296,17 @@
 
   .tagline {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     line-height: $line-height-normal;
     color: var(--footer-ink);
   }
 
   .brandParent {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
   }
 
   .brandParentLink {
-    color: inherit;
     text-decoration: none;
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
 
     &:hover {
       color: var(--footer-ink);
@@ -335,13 +326,11 @@
 
   .newsletterTitle {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink);
   }
 
   .newsletterSubtitle {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
     margin-block-end: var(--space-2);
   }
@@ -380,9 +369,10 @@
     // 0.6 over brown-950 and read as a dull grey — the button looked broken
     // rather than disabled. Muting the ground and letting each control state
     // its own disabled colour keeps the button legible as a button.
-    // The border keeps its brown-300 so the field's boundary still clears the
-    // 3:1 of WCAG 1.4.11 — brown-900 against the brown-950 footer is 1.06:1
-    // and would make the field vanish rather than read as disabled.
+    // The border is drawn in the field's own colour, so its edge is 1.06:1
+    // against the brown-950 footer, under the 3:1 of WCAG 1.4.11. That passes
+    // only because the field is disabled, which 1.4.11 exempts: the border
+    // needs a colour of its own when the newsletter opens (row 176).
     &[data-disabled] {
       --footer-field-bg: #{$brown-900};
     }
@@ -476,7 +466,6 @@
 
   .contactItem {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
     text-decoration: none;
     transition-property: color;
@@ -614,12 +603,8 @@
 
   .link {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
     text-decoration: none;
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
 
     &:hover {
       color: var(--footer-ink);
@@ -656,7 +641,6 @@
     align-items: center;
     gap: var(--space-6);
     font-size: var(--footer-legal-size);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-60);
 
     @media (max-width: #{$bp-lg - 1px}) {
@@ -682,11 +666,7 @@
   }
 
   .legalLink {
-    color: inherit;
     text-decoration: none;
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
 
     &:hover {
       color: var(--footer-ink);
@@ -711,11 +691,7 @@
   // At the legal links' strength, with their hover; no roll, since it is
   // in the other language's script (RollingText rolls Arabic whole anyway).
   .toggle {
-    color: inherit;
     text-decoration: none;
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
 
     &:hover {
       color: var(--footer-ink);
@@ -732,7 +708,6 @@
   // Already at full strength via .credit, so there is no hover colour change
   // to make — the roll is the whole hover affordance here.
   .creditLink {
-    color: inherit;
     text-decoration: none;
 
     @include focus-ring(var(--footer-focus), 2px);

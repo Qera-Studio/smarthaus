@@ -194,8 +194,11 @@ describe("WorksWith.module.scss", () => {
       expect(flat).not.toContain(".eyebrow");
     });
 
-    it("stands clear of the hero, and pads its own ground", () => {
+    // Shivanshu, 2026-12-21: from lg the picture reaches the hero's foot, and
+    // a light strip showed between it and the band.
+    it("stands clear of the hero's words, meets its picture from lg, and pads its own ground", () => {
       expect(rule(".section")).toContain("margin-block-start: 64px");
+      expect(rule(".section", media(LG))).toContain("margin-block-start: -1px");
       expect(rule(".section")).toContain("padding-block: 64px");
       expect(rule(".section", media(MD))).toContain("padding-block: 96px");
     });

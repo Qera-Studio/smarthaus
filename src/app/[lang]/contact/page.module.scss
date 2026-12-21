@@ -41,7 +41,6 @@
     font-size: var(--type-body-lg);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- The section pattern --------------------------------------------------
@@ -75,7 +74,6 @@
   .sectionTitle {
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   .sectionBody {
@@ -96,7 +94,6 @@
     font-size: var(--type-body);
     line-height: $line-height-normal;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- Form -----------------------------------------------------------------
@@ -117,6 +114,11 @@
     flex-direction: column;
     gap: $space-2;
     min-inline-size: 0;
+  }
+
+  // The message, under the two columns (Shivanshu, 2026-12-21).
+  .wide {
+    grid-column: 1 / -1;
   }
 
   // The site-visit form (/visit) wears these fields on its card, and sets
@@ -172,10 +174,8 @@
   .select {
     flex: 1 1 auto;
     min-inline-size: 0;
-    padding: 0;
     background-color: transparent;
     border: 0;
-    font-family: inherit;
     font-size: var(--type-field);
     line-height: $line-height-normal;
     min-block-size: var(--size-target-min);
@@ -203,21 +203,9 @@
     //
     // The shadow is canvas-coloured rather than transparent — transparent would
     // let the blue show straight through.
-    // Each state repaints, so hover/focus/active are listed alongside the
-    // resting state rather than inherited from it.
-    &:autofill,
-    &:autofill:hover,
-    &:autofill:focus,
-    &:autofill:active {
-      box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
-      -webkit-text-fill-color: var(--color-text-primary);
-      caret-color: var(--color-text-primary);
-    }
-
-    &:-webkit-autofill,
-    &:-webkit-autofill:hover,
-    &:-webkit-autofill:focus,
-    &:-webkit-autofill:active {
+    //
+    // Neither lists :hover, :focus or :active: both match in every state.
+    &:autofill {
       box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
       -webkit-text-fill-color: var(--color-text-primary);
       caret-color: var(--color-text-primary);
@@ -227,6 +215,14 @@
     // nested boxes look like a rendering fault.
     &:focus-visible {
       outline: 0;
+    }
+
+    // Not directly after :autofill: the minifier joins two neighbouring rules
+    // that say the same, and drops this name as it does.
+    &:-webkit-autofill {
+      box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
+      -webkit-text-fill-color: var(--color-text-primary);
+      caret-color: var(--color-text-primary);
     }
   }
 
@@ -348,7 +344,6 @@
     color: inherit;
     text-decoration-line: underline;
     text-underline-offset: 3px;
-    @include focus-ring;
   }
 
   // The band is the Button component. This places it: left-aligned rather than
@@ -396,7 +391,6 @@
     color: var(--color-text-primary);
     text-decoration-line: underline;
     text-underline-offset: 4px;
-    @include focus-ring;
   }
 
   // --- Get in touch ---------------------------------------------------------
@@ -474,8 +468,6 @@
     &:focus-visible {
       text-decoration-color: currentcolor;
     }
-
-    @include focus-ring;
   }
 
   // --- Location -------------------------------------------------------------
@@ -681,7 +673,6 @@
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- What the details are for -----------------------------------------------
@@ -696,10 +687,8 @@
     color: var(--color-text-secondary);
 
     a {
-      color: inherit;
       text-decoration-line: underline;
       text-underline-offset: 3px;
-      @include focus-ring;
     }
   }
 }

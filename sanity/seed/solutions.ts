@@ -8,7 +8,8 @@ type Faq = SolutionPage["faqs"][number];
 // What every page says the same way: confirmed facts (AGENTS.md), so they are
 // written once.
 const BUTTON = "Book a site visit";
-const ENQUIRY = "Tell us a little about your home and we’ll call you back during business hours.";
+const ENQUIRY =
+  "Ask us anything about your home, or choose a day for us to visit it. We reply to every enquiry within 6 hours.";
 const ARTICLES = "Related articles";
 const ONE_TEAM: Feature = {
   icon: "wrench",
@@ -35,7 +36,7 @@ function costs(question: string, lead: string, deviceId: string): Faq {
     id: "what-it-costs",
     question,
     answer: [
-      `${lead} in all four of our packages: ${perPackage(deviceId)}. The packages start from ${STARTING_PRICES}, each price covering the whole package. The final price is fixed and itemised after a free site visit, where a technician and a technical lead go through the house with you.`,
+      `${lead} in all four of our packages: ${perPackage(deviceId)}. The packages start from ${STARTING_PRICES}, each price covering the whole package. The final price is fixed and itemised after a site visit, where a technician and a technical lead go through the house with you.`,
     ],
   };
 }
@@ -136,6 +137,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         width: 1817,
         height: 2272,
         alt: "A camera under the canopy of a villa's side gate, beside an intercom",
+      },
+      secondImage: {
+        src: "/solutions/cameras/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A white camera on a stone wall, with a villa's wooden front door behind it",
       },
       ctaText: "Every home is different. We plan the cameras with you at a site visit.",
       ctaLabel: BUTTON,
@@ -263,6 +270,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         height: 2272,
         alt: "Wall lights either side of a villa's wooden double door at dusk",
       },
+      secondImage: {
+        src: "/solutions/lighting/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A crystal chandelier over a villa's entrance hall at night, with small lights up the stairs",
+      },
       ctaText: "Every home is different. We plan the lighting with you at a site visit.",
       ctaLabel: BUTTON,
     },
@@ -369,6 +382,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         height: 2272,
         alt: "A small speaker on a marble kitchen island by the window",
       },
+      secondImage: {
+        src: "/solutions/audio/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A home cinema with speakers either side of the screen and set into its wooden walls",
+      },
       ctaText: "Every home is different. We plan the audio with you at a site visit.",
       ctaLabel: BUTTON,
     },
@@ -470,6 +489,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         height: 2272,
         alt: "A bedroom with a split air conditioner on the wall beside the window to the garden",
       },
+      secondImage: {
+        src: "/solutions/ac/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A dark grey air conditioner on a living room wall, beside a tall window with a sheer curtain",
+      },
       ctaText: "Every home is different. We plan the AC control with you at a site visit.",
       ctaLabel: BUTTON,
     },
@@ -518,7 +543,7 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
 
   garage: {
     seo: {
-      title: "Garage door automation for Dubai homes",
+      title: "Automatic garage doors and gates in Dubai",
       description:
         "Garage doors that open from your phone, show whether they are shut from anywhere, and close behind you. Planned at a site visit, installed by one team.",
       index: true,
@@ -574,6 +599,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         width: 1817,
         height: 2272,
         alt: "A keypad on a stone pillar beside a closed garage door, lights set in the drive",
+      },
+      secondImage: {
+        src: "/solutions/garage/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A closed roller garage door at night, under a canopy with its lights on",
       },
       ctaText: "Every home is different. We plan the garage with you at a site visit.",
       ctaLabel: BUTTON,
@@ -680,6 +711,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         height: 2272,
         alt: "A keypad lock on a dark side door under a concrete canopy",
       },
+      secondImage: {
+        src: "/solutions/smart-lock/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A black keypad lock on a slatted wooden front door, beside an olive tree in a stone planter",
+      },
       ctaText: "Every home is different. We choose the locks with you at a site visit.",
       ctaLabel: BUTTON,
     },
@@ -728,9 +765,9 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
 
   "wall-controller": {
     seo: {
-      title: "Wall controllers for Dubai homes",
+      title: "Smart home switches and control panels in Dubai",
       description:
-        "One panel on the wall for a room’s lights, AC, curtains and music, so nobody in the house needs the app. Planned with you at a site visit.",
+        "Smart switches and panels that run a room’s lights, AC, curtains and music from the wall, no app needed. Planned at a site visit, fitted by our own team.",
       index: true,
     },
     title: "Wall controllers",
@@ -780,6 +817,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         width: 1817,
         height: 2272,
         alt: "A bronze keypad on a marble wall beside a tall door handle",
+      },
+      secondImage: {
+        src: "/solutions/wall-controller/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "A touch screen on a wall with the time and six buttons, beside a living room at night",
       },
       ctaText: "Every home is different. We plan the controls with you at a site visit.",
       ctaLabel: BUTTON,
@@ -877,6 +920,12 @@ export const SOLUTION_PAGES: Record<string, SolutionPage> = {
         width: 1817,
         height: 2272,
         alt: "A majlis with full-height curtains along one wall under a chandelier",
+      },
+      secondImage: {
+        src: "/solutions/curtains/features-2.jpg",
+        width: 1817,
+        height: 2272,
+        alt: "Heavy curtains drawn back beside sheer ones, along a wide window onto a garden",
       },
       ctaText: "Every home is different. We plan the curtains with you at a site visit.",
       ctaLabel: BUTTON,

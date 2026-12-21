@@ -52,10 +52,12 @@ const en = {
 
   // The nav, the bars and the footer.
   nav: { primary: "Primary", openMenu: "Open menu", closeMenu: "Close menu" },
-  navLinks: { "/solutions": "Solutions", "/packages": "Packages", "/about": "About" } as Record<
-    string,
-    string
-  >,
+  navLinks: {
+    "/solutions": "Solutions",
+    "/packages": "Packages",
+    "/about": "About",
+    "/contact": "Contact",
+  } as Record<string, string>,
   contactLink: "Contact",
   bookVisit: "Book a site visit",
   // Under a package card's first lines (PricingTiers).
@@ -74,13 +76,18 @@ const en = {
   brands: "Brands we work with",
   protocols: "Standards we install",
   hardware: { pause: "Pause automatic advance" },
+  // The solution pages' two pictures (TurningPictures).
+  pictures: { stop: "Stop the pictures changing", start: "Let the pictures change" },
+  // The homepage's two looping drawings (Bento/LoopingDrawing).
+  villa: { stop: "Stop the villa moving", start: "Let the villa move" },
+  rings: { stop: "Stop the rings moving", start: "Let the rings move" },
   feature: "Feature",
 
   // The hero's email field and the enquiry form.
   heroLead: {
     label: "Email",
     placeholder: "Enter email",
-    done: "Thank you. We will reply by email to arrange your site visit.",
+    done: "Thank you. We will reply by email within 6 hours to arrange your site visit.",
     more: "Tell us more about your home",
     rateLimited: "That is a lot of tries in a short time. Please wait a few minutes and try again.",
     failed: "That did not send. Please try again in a moment.",
@@ -93,12 +100,12 @@ const en = {
     rateLimited:
       "Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes.",
     failed: "That didn’t send.",
-    pickUp: "and we’ll pick it up straight away.",
+    pickUp: "and we’ll pick it up there.",
     thanks: (name: string | undefined) => (name ? `Thanks, ${name}.` : "Thanks."),
     callBack: (phone: string | undefined) =>
       phone
-        ? `We’ll usually call you on ${phone} during business hours.`
-        : "We’ll usually call you during business hours.",
+        ? `We’ll call or message you on ${phone} within 6 hours.`
+        : "We’ll reply within 6 hours.",
     ratherNotWait:
       "If you’d rather not wait, message us directly. In the meantime, here is what we install.",
     seeInstall: "See what we install",
@@ -159,8 +166,6 @@ const en = {
     // Between the parts of an address, as one is written.
     comma: ", ",
     suggested: "Suggested areas",
-    // While any emirate but Dubai is chosen.
-    outsideDubai: "Outside Dubai, we will confirm what we can install before we visit.",
     emirates: {
       "Abu Dhabi": "Abu Dhabi",
       Dubai: "Dubai",
@@ -209,9 +214,8 @@ const en = {
       `You asked for ${day}, ${time} (${hours}). ${next} Nothing is fixed until we have agreed it with you.`,
     // The sentence in the middle of it: a call, or an email without a number.
     doneByCall: (phone: string) =>
-      `We’ll call you on ${phone} during business hours to confirm it.`,
-    doneByEmail: (email: string) =>
-      `We’ll email you at ${email} during business hours to confirm it.`,
+      `We’ll call or message you on ${phone} within 6 hours to confirm it.`,
+    doneByEmail: (email: string) => `We’ll email you at ${email} within 6 hours to confirm it.`,
     doneChange: "Need to change something? Just tell us when we get in touch.",
   },
 
@@ -304,8 +308,7 @@ const en = {
     when: (time: string, inDays: number, day: string) =>
       inDays === 0 ? time : inDays === 1 ? `${time} tomorrow` : `${time} on ${day}`,
     awayTitle: (alias: string, back: string) => `${alias} is back at ${back}`,
-    awaySub: (alias: string) =>
-      `Dubai time. Leave your question and ${alias} will answer it first thing.`,
+    awaySub: (alias: string) => `Dubai time. Leave your question and ${alias} will answer it.`,
     popular: "Popular questions",
     starters: [
       "What does a smart villa cost?",
@@ -411,7 +414,12 @@ const ar: Ui = {
   notFoundBody: "لا توجد صفحة على هذا العنوان.",
 
   nav: { primary: "القائمة الرئيسية", openMenu: "افتح القائمة", closeMenu: "أغلق القائمة" },
-  navLinks: { "/solutions": "الحلول", "/packages": "الباقات", "/about": "من نحن" },
+  navLinks: {
+    "/solutions": "الحلول",
+    "/packages": "الباقات",
+    "/about": "من نحن",
+    "/contact": "تواصل معنا",
+  },
   contactLink: "تواصل معنا",
   bookVisit: "احجز زيارة معاينة",
   moreIncludes: (count: number) => `و${count} غيرها في جدول المقارنة`,
@@ -427,12 +435,15 @@ const ar: Ui = {
   brands: "العلامات التجارية التي نعمل معها",
   protocols: "المعايير التي نركّبها",
   hardware: { pause: "أوقف التقدّم التلقائي" },
+  pictures: { stop: "أوقف تبدّل الصور", start: "دع الصور تتبدّل" },
+  villa: { stop: "أوقف حركة الفيلا", start: "دع الفيلا تتحرّك" },
+  rings: { stop: "أوقف حركة الحلقات", start: "دع الحلقات تتحرّك" },
   feature: "الميزة",
 
   heroLead: {
     label: "البريد الإلكتروني",
     placeholder: "بريدك الإلكتروني",
-    done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني لترتيب زيارة المعاينة.",
+    done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني خلال 6 ساعات لترتيب زيارة المعاينة.",
     more: "أخبرنا المزيد عن منزلك",
     rateLimited: "وصلتنا محاولات كثيرة في وقت قصير. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
     failed: "لم يُرسَل الطلب. يُرجى المحاولة مرة أخرى بعد قليل.",
@@ -444,13 +455,13 @@ const ar: Ui = {
     rateLimited:
       "وصلتنا عدة طلبات من هنا خلال الدقائق الماضية، لذلك لم يُرسَل هذا الطلب. حاول مرة أخرى بعد بضع دقائق.",
     failed: "لم يُرسَل الطلب.",
-    pickUp: "وسنتابعه فورًا.",
+    pickUp: "وسنتابعه من هناك.",
     // Isolated, since a name or number in Latin script would turn the line.
     thanks: (name: string | undefined) => (name ? `شكرًا لك يا \u2068${name}\u2069.` : "شكرًا لك."),
     callBack: (phone: string | undefined) =>
       phone
-        ? `عادةً ما نتصل بك على الرقم \u2068${phone}\u2069 خلال ساعات العمل.`
-        : "عادةً ما نتصل بك خلال ساعات العمل.",
+        ? `سنتصل بك أو نراسلك على الرقم \u2068${phone}\u2069 خلال 6 ساعات.`
+        : "سنردّ عليك خلال 6 ساعات.",
     ratherNotWait: "إن كنت تفضّل ألّا تنتظر، راسلنا مباشرة. وإلى ذلك الحين، هذا ما نركّبه.",
     seeInstall: "تعرّف على ما نركّبه",
     leaveEmpty: "اترك هذا الحقل فارغًا",
@@ -499,7 +510,6 @@ const ar: Ui = {
     reachHint: "الهاتف أو البريد الإلكتروني: يكفي أحدهما.",
     comma: "، ",
     suggested: "مناطق مقترحة",
-    outsideDubai: "خارج دبي، سنؤكد لك ما يمكننا تركيبه قبل أن نزورك.",
     emirates: {
       "Abu Dhabi": "أبوظبي",
       Dubai: "دبي",
@@ -561,9 +571,9 @@ const ar: Ui = {
     doneBody: (day: string, time: string, hours: string, next: string) =>
       `طلبت زيارة يوم ${day}، ${time} (${hours}). ${next} ولا يُحدَّد شيء قبل أن نتفق عليه معك.`,
     doneByCall: (phone: string) =>
-      `وسنتصل بك على الرقم \u2068${phone}\u2069 خلال ساعات العمل لتأكيد الزيارة.`,
+      `وسنتصل بك أو نراسلك على الرقم \u2068${phone}\u2069 خلال 6 ساعات لتأكيد الزيارة.`,
     doneByEmail: (email: string) =>
-      `وسنراسلك على البريد الإلكتروني \u2068${email}\u2069 خلال ساعات العمل لتأكيد الزيارة.`,
+      `وسنراسلك على البريد الإلكتروني \u2068${email}\u2069 خلال 6 ساعات لتأكيد الزيارة.`,
     doneChange: "هل تريد تغيير شيء؟ أخبرنا عندما نتواصل معك.",
   },
 
@@ -664,7 +674,7 @@ const ar: Ui = {
           ? `غدًا الساعة ${time}`
           : `يوم ${day} الساعة ${time}`,
     awayTitle: (alias: string, back: string) => `يمكنك التحدث مع ${alias} ${back}`,
-    awaySub: (alias: string) => `بتوقيت دبي. اترك سؤالك وسيصلك الرد من ${alias} أول الصباح.`,
+    awaySub: (alias: string) => `بتوقيت دبي. اترك سؤالك وسيصلك الرد من ${alias}.`,
     popular: "أسئلة شائعة",
     starters: [
       "كم تكلفة الفيلا الذكية؟",

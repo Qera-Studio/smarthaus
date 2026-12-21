@@ -156,7 +156,7 @@ describe("the seed's Arabic (sanity/seed/ar/)", () => {
     expect([...latinOnly].sort()).toEqual(
       [
         ...[".", "1", "2", "3", "4", "5", "6", "7", "13", "20"],
-        ...["897839", "Maple Technologies Security Systems LLC"],
+        ...["897839", "1505109", "Maple Technologies Security Systems LLC"],
         ...["Smarthaus", "Starter", "Aura", "Elevate", "Luxe", "Standard Care", "Premium Care"],
         ...["Fibaro Home Center 3"],
         ...["Sanity", "Cloudflare, Inc.", "Resend", "Cloudflare Turnstile", "Google Workspace"],
@@ -251,9 +251,9 @@ describe("the converter, strict both ways", () => {
       value.pageLinks,
       "at",
     ) as { _key: string; _type: string }[];
-    // Five: the articles page joined the footer (2026-11-14) and the
-    // coming-soon Solutions left it (2026-12-12).
-    expect(links.map((l) => l._key)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
+    // Six: the articles page joined the footer (2026-11-14), the coming-soon
+    // Solutions left it (2026-12-12), and the visit page joined (2026-12-21).
+    expect(links.map((l) => l._key)).toEqual(["k0", "k1", "k2", "k3", "k4", "k5"]);
     expect(links[0]!._type).toBe("link");
   });
 });

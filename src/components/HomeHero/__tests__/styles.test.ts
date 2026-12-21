@@ -159,7 +159,8 @@ describe("HomeHero.module.scss", () => {
   });
 
   // Shivanshu, 2026-12-13: in place of the overlay, the link's words in a
-  // tag of glass that takes the pointer's place over the card.
+  // tag of glass. Since 2026-12-21 a mouse has the strip's one label instead,
+  // and a card's tag is for keyboard focus and a touch screen.
   describe("the card's tag", () => {
     /** Every plain .tag rule's declarations: the glass mixin's, then its own. */
     const tag = () =>
@@ -178,15 +179,16 @@ describe("HomeHero.module.scss", () => {
       expect(css).not.toMatch(/\.overlay|--hero-card-shade|--hero-card-blur|\.card::before/);
     });
 
-    test("is hidden until hover or keyboard focus", () => {
+    test("is hidden until keyboard focus, or a hover where there is no label", () => {
       expect(tag()).toMatch(/opacity:\s*0/);
       expect(css).toMatch(
-        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.tag,\s*\.card\[data-hover\] \.tag,\s*\.link:focus-visible \.tag\s*\{\s*opacity:\s*1/,
+        /:where\(\.strip:not\(\[data-hand\]\)\) \.card:hover \.tag,\s*\.link:focus-visible \.tag\s*\{\s*opacity:\s*1/,
       );
     });
 
-    test("trusts :hover only until StripControls marks the card under the pointer", () => {
+    test("never shows under a mouse that has the label, which would say it twice", () => {
       expect(css).not.toMatch(/(^|[,}]\s*)\.card:hover/m);
+      expect(css).not.toMatch(/\[data-hover\]/);
     });
 
     test("always shows where there is no hover to bring it, still, at the foot", () => {
@@ -206,11 +208,6 @@ describe("HomeHero.module.scss", () => {
 
     test("never takes the pointer, which goes to the link under it", () => {
       expect(tag()).toMatch(/pointer-events:\s*none/);
-    });
-
-    test("hides the pointer over the cards only where a mouse hovers and the tag follows", () => {
-      expect(rule(".strip[data-hand] .link", media("(hover: hover)"))).toMatch(/cursor:\s*none/);
-      expect(css.match(/cursor:\s*none/g)).toHaveLength(1);
     });
 
     test("is the site's glass, square, as its buttons are", () => {
@@ -243,6 +240,101 @@ describe("HomeHero.module.scss", () => {
         /\.link:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
       );
       expect(rule(".card")).toMatch(/overflow:\s*hidden/);
+    });
+  });
+
+  // Shivanshu, 2026-12-21: one label for the whole strip, which follows the
+  // pointer everywhere over it and never closes between two cards.
+  describe("the strip's one label", () => {
+    /** The roll: the one motion block that has the label's keyframes in it. */
+    const rolls = () => {
+      const start = css.lastIndexOf(
+        "@media (prefers-reduced-motion: no-preference)",
+        css.indexOf("animation-name: hero-label"),
+      );
+      return css.slice(start, css.indexOf("@keyframes hero-label"));
+    };
+
+    test("is the tag's glass and type, so the tag is its measure", () => {
+      // One rule draws both: a tag of another size would give the label a
+      // width its words do not fill.
+      expect(css).toMatch(/\.label,\s*\.tag\s*\{[^}]*font-size:\s*var\(--font-size-sm\)/);
+      expect(css).toMatch(/\.label,\s*\.tag\s*\{[^}]*padding-inline:\s*12px/);
+      expect(css).toMatch(/\.label,\s*\.tag\s*\{\s*background-color:\s*var\(--glass-light\)/);
+      const alone = [...css.matchAll(/([^,\s])\s*\.(?:label|tag)\s*\{([^}]*)\}/g)].map(
+        (m) => m[2]!,
+      );
+      expect(alone.length).toBeGreaterThanOrEqual(2);
+      for (const own of alone) expect(own).not.toMatch(/font-size|padding/);
+    });
+
+    test("is on the screen, not in the strip, which clips what runs past it", () => {
+      expect(rule(".strip")).toMatch(/overflow:\s*hidden/);
+      expect(rule(".label")).toMatch(/position:\s*fixed/);
+    });
+
+    // Shivanshu, 2026-12-21: "View" never moves, so the box is pinned by the
+    // side its words start at, right in Arabic, and nothing centres it.
+    test("grows and shrinks at its end alone", () => {
+      const own = rule(".label");
+      expect(own).toMatch(/inset-inline-start:\s*0/);
+      expect(own).toMatch(/display:\s*flex/);
+      expect(own).not.toMatch(/transform|center|direction/);
+      // What it has not grown to yet is cut, not spilled past the glass.
+      expect(own).toMatch(/overflow:\s*clip/);
+    });
+
+    test("gives the words that stay no motion of their own, and the space after them", () => {
+      expect(rule(".label")).toMatch(/white-space:\s*pre;/);
+      expect(css).not.toMatch(/\.label > :first-child|\.label > span\s*\{/);
+      // Every animated part is a slot: a span inside a span.
+      const moved = [...rolls().matchAll(/(\.label[^{}]*?)\s*\{/g)].map((m) => m[1]);
+      expect(moved).toEqual([".label span span:not([data-now])", ".label [data-now]"]);
+    });
+
+    test("shows only where a mouse can hover, and hides the pointer only while it shows", () => {
+      const hover = media("(hover: hover)");
+      expect(rule(".label[data-on]", hover)).toMatch(/opacity:\s*1/);
+      expect(rule(".label[data-on] + .strip", hover)).toMatch(/cursor:\s*none/);
+      expect(css.match(/cursor:\s*none/g)).toHaveLength(1);
+      // Nowhere else: a touch screen has each card's own tag.
+      expect(css.match(/\.label\[data-on\]\s*\{/g)).toHaveLength(1);
+    });
+
+    test("keeps both names in one place, one in and one out", () => {
+      const slot = rule(".label span span");
+      expect(slot).toMatch(/grid-row:\s*1/);
+      expect(slot).toMatch(/grid-column:\s*1/);
+      expect(rule(".label span span:not([data-now])")).toMatch(/opacity:\s*0/);
+    });
+
+    test("rolls the old name up and out, and the new one in from under it", () => {
+      const out = rule(".label span span:not([data-now])", rolls());
+      expect(out).toMatch(/translate:\s*0 -100%/);
+      expect(out).toMatch(/transition-property:\s*opacity, translate/);
+      expect(css).toMatch(
+        /@keyframes hero-label\s*\{\s*from\s*\{\s*opacity:\s*0;\s*translate:\s*0 100%/,
+      );
+      // Only the words that leave transition: on the ones that come in, a
+      // transition would outrank the keyframes and bring them down from above.
+      expect(rule(".label [data-now]", rolls())).not.toMatch(/transition/);
+    });
+
+    // The reset only shortens an animation to a hundredth of a millisecond,
+    // which still draws its first frame: the new name out of sight and out of
+    // place, for one frame of every change (found 2026-12-21).
+    test("has nothing to roll under reduced motion, not even for a frame", () => {
+      const still = css.replace(rolls(), "");
+      for (const [, body] of still.matchAll(/\.label[^{},]*\{([^}]*)\}/g)) {
+        expect(body).not.toMatch(/animation|translate|transition-property:[^;]*translate/);
+      }
+    });
+
+    test("rolls both on one clock, so neither waits for the other", () => {
+      const time = /duration:\s*(var\([^)]*\))/;
+      const leaves = rule(".label span span:not([data-now])", rolls()).match(time)?.[1];
+      expect(leaves).toBe("var(--duration-normal)");
+      expect(rule(".label [data-now]", rolls()).match(time)?.[1]).toBe(leaves);
     });
   });
 
@@ -473,13 +565,16 @@ describe("HomeHero.module.scss", () => {
       expect(rule(`${gate} .track`, motion())).toMatch(/animation-name:\s*hero-strip, hero-arrive/);
     });
 
-    test("fills backwards only, so nothing is held once it has played", () => {
-      // Both only on the scroll-driven parallax, which holds its place at
+    // Let go at its own end, a piece could draw its first frame again as its
+    // last in WebKit (2 in 12 loads, 2026-12-21). The hold ends with data-intro.
+    test("holds each piece at its end, and only under the gate, so nothing is held for good", () => {
+      expect(css).not.toMatch(/animation-fill-mode:\s*(forwards|backwards)/);
+      expect(rule(fades, motion())).toMatch(/animation-fill-mode:\s*both/);
+      expect(rule(`${gate} .word`, motion())).toMatch(/animation-fill-mode:\s*both/);
+      expect(rule(`${gate} .track`, motion())).toMatch(/animation-fill-mode:\s*none, both/);
+      // The third is the scroll-driven parallax, which holds its place at
       // either end of the scroll by design.
-      expect(css).not.toMatch(/animation-fill-mode:\s*forwards/);
-      expect(css.match(/animation-fill-mode:\s*backwards/g)).toHaveLength(2);
-      expect(rule(`${gate} .track`, motion())).toMatch(/animation-fill-mode:\s*none, backwards/);
-      expect(css.match(/animation-fill-mode:\s*both/g)).toHaveLength(1);
+      expect(css.match(/animation-fill-mode:\s*both/g)).toHaveLength(3);
     });
 
     test("its timings sit on <html>, so the nav and the bar share them", () => {
@@ -552,18 +647,35 @@ describe("HomeHero.module.scss", () => {
         expect(css).not.toMatch(/\.word\s*\{[^}]*display/);
       });
 
-      test("the title's words follow one another by the stagger", () => {
-        expect(rule(`${gate} .title .word:nth-of-type(1)`, motion())).toMatch(
-          /animation-delay:\s*calc\(0 \* var\(--intro-title-stagger\)\)/,
+      // Every word's place, as the browser would count it: its ones, and the
+      // last tens rule that reaches it.
+      test("gives every word a place of its own, in order, from none", () => {
+        const ones = [
+          ...motion().matchAll(/\.word:nth-of-type\(10n ?\+ ?(\d+)\)\s*\{\s*--ones: (\d+)/g),
+        ];
+        const tens = [
+          ...motion().matchAll(/\.word:nth-of-type\(n ?\+ ?(\d+)\)\s*\{\s*--tens: (\d+)/g),
+        ];
+        const place = (n: number) =>
+          Number(tens.filter(([, from]) => n >= Number(from)).at(-1)?.[2] ?? 0) * 10 +
+          Number(ones.find(([, at]) => n % 10 === Number(at))?.[2] ?? 0) -
+          1;
+        for (let n = 1; n <= 24; n += 1) expect(place(n)).toBe(n - 1);
+        // Zero on the word itself, so one never takes a count from further up.
+        expect(rule(`${gate} .word`, motion())).toMatch(
+          /--ones: 0;\s*--tens: 0;\s*--place: calc\(var\(--tens\) \* 10 \+ var\(--ones\) - 1\)/,
         );
-        expect(rule(`${gate} .title .word:nth-of-type(4)`, motion())).toMatch(
-          /animation-delay:\s*calc\(3 \* var\(--intro-title-stagger\)\)/,
+      });
+
+      test("the title's words follow one another by the stagger", () => {
+        expect(rule(`${gate} .title .word`, motion())).toMatch(
+          /animation-delay:\s*calc\(var\(--place\) \* var\(--intro-title-stagger\)\)/,
         );
       });
 
       test("the lede's follow on from its own start", () => {
-        expect(rule(`${gate} .lede .word:nth-of-type(18)`, motion())).toMatch(
-          /animation-delay:\s*calc\(var\(--intro-lede-start\) \+ 17 \* var\(--intro-lede-stagger\)\)/,
+        expect(rule(`${gate} .lede .word`, motion())).toMatch(
+          /animation-delay:\s*calc\(var\(--intro-lede-start\) \+ var\(--place\) \* var\(--intro-lede-stagger\)\)/,
         );
       });
 
@@ -901,7 +1013,7 @@ describe("the strip and the marks in Arabic", () => {
   });
 
   test("a card's words read in the page's direction again, by its dir attribute", () => {
-    expect(rule(".card:dir(rtl)")).toMatch(/direction:\s*rtl/);
+    expect(rule("[dir=rtl] .card")).toMatch(/direction:\s*rtl/);
   });
 
   test("nothing above the strip is pinned: the copy and the field follow the page", () => {

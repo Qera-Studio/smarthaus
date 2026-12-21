@@ -7,7 +7,8 @@ import { join } from "node:path";
  * of its own: sitemap.xml, robots.txt, llms.txt, a raw image. The HTML pages
  * use icon.svg, so for months nobody saw that this file was still the
  * create-next-app default, the Vercel triangle, until /sitemap.xml showed it
- * in the tab (2026-10-02). It is now the dome mark, rendered from icon.svg.
+ * in the tab (2026-10-02). It is now the dome mark, on linen: an .ico
+ * cannot answer a dark tab bar, as icon.svg does.
  */
 
 const ico = readFileSync(join(__dirname, "..", "favicon.ico"));
@@ -48,5 +49,20 @@ describe("favicon.ico", () => {
       expect(data.length).toBeGreaterThan(PNG.length);
       expect(data.subarray(0, 4).equals(PNG)).toBe(true);
     }
+  });
+});
+
+// A ground of its own showed as a square inside the round plate Safari puts
+// behind a tab's icon (Shivanshu, 2026-12-21).
+describe("icon.svg", () => {
+  const svg = readFileSync(join(__dirname, "..", "icon.svg"), "utf8");
+
+  it("is the mark alone, with no ground behind it", () => {
+    expect(svg).not.toMatch(/<(rect|circle|image)\b/);
+    expect(svg.match(/<path\b/g)).toHaveLength(5);
+  });
+
+  it("turns light on a dark tab bar, where the dark mark would vanish", () => {
+    expect(svg).toMatch(/@media \(prefers-color-scheme:dark\)\{path\{fill:#F0E9DD\}\}/);
   });
 });

@@ -63,8 +63,6 @@ $parallax-spare: 22.5%;
   }
 
   .sheets {
-    margin: 0;
-    padding: 0;
     list-style: none;
     // Out to the screen's edges, on any screen (Shivanshu, 2026-11-14: the
     // ground used to stop at the column's cap, 1440). Each sheet gives the
@@ -200,7 +198,6 @@ $parallax-spare: 22.5%;
   .title {
     @include heading(section);
     color: var(--process-ink);
-    text-wrap: balance;
   }
 
   .body {
@@ -208,7 +205,6 @@ $parallax-spare: 22.5%;
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--process-ink-dim);
-    text-wrap: pretty;
   }
 
   .duration {
@@ -223,8 +219,6 @@ $parallax-spare: 22.5%;
   // one column, its copy already a screen's worth, so the index is left out.
   .index {
     display: none;
-    margin: 0;
-    padding: 0;
     list-style: none;
     border-block-end: 1px solid var(--process-edge);
 

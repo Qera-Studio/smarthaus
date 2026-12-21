@@ -215,7 +215,44 @@ describe("the cards' stylesheet", () => {
 
   // At the list's own gap it read as one more line of it (Shivanshu, 2026-12-19).
   it("stands the count of the rest clear of the list", () => {
-    expect(scss).toMatch(/\.more \{\s*margin-block-start: \$space-4;/);
+    expect(scss).toMatch(/\.more \{[^}]*margin-block-start: var\(--tier-more, #\{\$space-4\}\);/);
+  });
+
+  /**
+   * Shivanshu, 2026-12-21: the homepage's cards taller, its title centred over
+   * them, and nothing on /packages changed. So each value the homepage sets has
+   * /packages' own behind it, and only the homepage's section sets any.
+   */
+  describe("the homepage's own cards", () => {
+    const home = readFileSync(join(__dirname, "../Pricing.module.scss"), "utf8");
+    const step = (source: string, name: string) =>
+      Number(source.match(new RegExp(`${name}(?::|,) #\\{\\$space-(\\d+)\\}`))![1]);
+
+    it("reads every value the homepage sets, with /packages' own behind it", () => {
+      const set = [...home.matchAll(/(--tier-[\w-]+):/g)].map(([, name]) => name).sort();
+      const read = [...scss.matchAll(/var\((--tier-[\w-]+)(, \S)?/g)];
+      expect(set.length).toBeGreaterThan(0);
+      expect([...new Set(read.map(([, name]) => name))].sort()).toEqual(set);
+      expect(read.filter(([, , behind]) => !behind)).toEqual([]);
+      expect(scss).not.toMatch(/--tier-[\w-]+:/);
+    });
+
+    it("gives every part of a card more room than /packages does", () => {
+      for (const name of [
+        "--tier-pad",
+        "--tier-pad-inline",
+        "--tier-gap",
+        "--tier-break",
+        "--tier-more",
+      ])
+        expect([name, step(home, name) > step(scss, name)]).toEqual([name, true]);
+    });
+
+    it("centres the title and its line, and leaves the cards at the start", () => {
+      expect(home).toMatch(/\.intro \{[^.]*text-align: center;/);
+      expect(home).toMatch(/\.standfirst \{[^}]*margin-inline: auto;/);
+      expect(home.match(/text-align/g)).toHaveLength(1);
+    });
   });
 
   describe("Elevate's card", () => {
@@ -243,7 +280,7 @@ describe("the cards' stylesheet", () => {
     // Under the light corner the name read 3.8:1 (2026-12-19).
     it("keeps the light corner away from the words in either language", () => {
       const [, ltr, rtl] = image.match(
-        /connectivity\/([\w-]+\.webp)"\);[\s\S]*?&:dir\(rtl\) \{\s*background-image: url\("\/landing\/connectivity\/([\w-]+\.webp)"\)/,
+        /connectivity\/([\w-]+\.webp)"\);[\s\S]*?\[dir="rtl"\] & \{\s*background-image: url\("\/landing\/connectivity\/([\w-]+\.webp)"\)/,
       )!;
       expect([ltr, rtl]).toEqual(["ground-portrait-right.webp", "ground-portrait.webp"]);
       for (const name of [ltr!, rtl!]) {
@@ -258,17 +295,57 @@ describe("the cards' stylesheet", () => {
       );
       expect(rest).toMatch(/animation-play-state: paused;/);
       expect(rest).not.toMatch(/animation-play-state: running;/);
-      expect(hover).toMatch(/&:hover::before,\s*&:hover::after \{\s*opacity: 1;/);
+      expect(hover).toMatch(/&:hover::before,\s*&:hover::after \{[^}]*opacity: 1;/);
       expect(hover).toMatch(/animation-play-state: running;/);
+    });
+
+    // At no opacity alone, each sheet was still a layer, and the words over
+    // them a layer apart from their picture, which Shivanshu's browser left
+    // undrawn (2026-12-21). Visibility holds through the fade both ways.
+    it("hides both sheets at rest, so its words are drawn with their picture", () => {
+      const [rest, hover] = image.split(
+        "@media (hover: hover) and (prefers-reduced-motion: no-preference)",
+      );
+      expect(rest).toMatch(
+        /&::before,\s*&::after \{[^}]*visibility: hidden;\s*opacity: 0;\s*transition-property: opacity, visibility;/,
+      );
+      expect(rest).not.toMatch(/visibility: visible;/);
+      expect(hover).toMatch(
+        /&:hover::before,\s*&:hover::after \{\s*visibility: visible;\s*opacity: 1;/,
+      );
     });
 
     it("only darkens with the one sheet, and only lightens to its own cocoa with the other", () => {
       expect(image).toMatch(/&::before \{[^}]*mix-blend-mode: multiply;/);
       expect(image).toMatch(/&::after \{[^}]*mix-blend-mode: lighten;/);
       // Against each other, and not in step.
-      expect(image).toMatch(/animation-duration: 26s;/);
-      expect(image).toMatch(/animation-duration: 18s;\s*animation-direction: reverse;/);
-      expect(scss).toMatch(/@keyframes tier-turn \{\s*to \{\s*rotate: 1turn;/);
+      expect(image).toMatch(/animation-duration: var\(--tier-dark-turn, 26s\);/);
+      expect(image).toMatch(
+        /animation-duration: var\(--tier-light-turn, 18s\);\s*animation-direction: reverse;/,
+      );
+      expect(scss).toMatch(
+        /@keyframes tier-turn \{\s*50% \{\s*scale: var\(--tier-swell, 1\);\s*\}\s*to \{\s*rotate: 1turn;/,
+      );
+    });
+
+    // Shivanshu, 2026-12-21: faster, more aggressive, more dramatic, and on the
+    // homepage alone. Contrast is measured in e2e (expectElevateLegible).
+    it("turns faster on the homepage, its pools darker and swelling", () => {
+      const home = readFileSync(join(__dirname, "../Pricing.module.scss"), "utf8");
+      const turns = ["dark", "light"].map((sheet) => [
+        Number(home.match(`--tier-${sheet}-turn: (\\d+)s;`)![1]),
+        Number(scss.match(`--tier-${sheet}-turn, (\\d+)s`)![1]),
+      ]);
+      for (const [here, there] of turns) expect(here! * 4).toBeLessThan(there!);
+      // expectElevateLegible reads every 13s, 18 times: turns that share few
+      // moments, or the readings would fall on the same few again and again.
+      const [dark, light] = turns.map(([here]) => here!);
+      const read = new Set(
+        Array.from({ length: 18 }, (_, i) => `${(i * 13) % dark!} ${(i * 13) % light!}`),
+      );
+      expect(read.size).toBe(18);
+      expect(Number(home.match(/--tier-swell: ([\d.]+);/)![1])).toBeGreaterThan(1);
+      expect(home).toMatch(/--tier-dark: var\(--brown-800\);/);
     });
 
     it("keeps both sheets in the card, behind its words, and out of the pointer's way", () => {

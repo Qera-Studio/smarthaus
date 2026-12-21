@@ -666,7 +666,8 @@ test.describe("beside the open phone menu", () => {
 
       await menuButton(page, nav.openMenu).click();
       await expect(button).toBeHidden();
-      await expect(menuLinks(page)).toHaveCount(3);
+      // Solutions, Packages, About and Contact (Shivanshu, 2026-12-21).
+      await expect(menuLinks(page)).toHaveCount(4);
       await expect(menuLinks(page).last()).toBeVisible();
       for (const link of await menuLinks(page).all()) {
         await expect.poll(() => onTop(link), await link.innerText()).toBe(true);

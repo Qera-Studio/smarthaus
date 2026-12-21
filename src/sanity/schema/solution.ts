@@ -5,7 +5,18 @@
 // and the page's are one file and the opening can grow one into the other.
 import { BLOG_TAGS } from "./blog";
 import { faqList } from "./faq";
-import { list, maxChars, obj, pic, plain, seoField, singleton, str, txt } from "./primitives";
+import {
+  list,
+  maxChars,
+  obj,
+  optional,
+  pic,
+  plain,
+  seoField,
+  singleton,
+  str,
+  txt,
+} from "./primitives";
 
 /**
  * The icons a feature can wear: Lucide's (lucide-react), by name. Adding one
@@ -144,12 +155,14 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
       { validation: (rule) => rule.required().length(FEATURE_COUNT) },
     ),
     pic("image", "Picture, beside the features"),
+    // Shown in turn with the first (Shivanshu, 2026-12-21).
+    optional(pic("secondImage", "Second picture, shown in turn with the first (optional)")),
     str("ctaText", "Dark box: the line above its button"),
-    str("ctaLabel", "Dark box: its button, to the contact page"),
+    str("ctaLabel", "Dark box: its button, to the visit page"),
   ]),
   str("faqHeading", "Questions heading"),
   faqList("faqs", "Questions"),
-  obj("enquiry", "Enquiry form", [str("title", "Heading"), txt("standfirst", "The line under it")]),
+  obj("enquiry", "Contact card", [str("title", "Heading"), txt("standfirst", "The line under it")]),
   str("articlesHeading", "Articles heading"),
   plain("articlesTag", "Articles: those with this tag first", {
     options: { list: [...BLOG_TAGS] },

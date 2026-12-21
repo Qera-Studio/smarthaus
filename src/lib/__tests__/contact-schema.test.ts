@@ -4,7 +4,6 @@
 import {
   contactSchema,
   heroLeadSchema,
-  shortContactSchema,
   INTERESTS,
   MAX_LENGTH,
   schemasFor,
@@ -21,7 +20,6 @@ const valid = (): any => ({
   name: "Nadia",
   phone: "+971 54 375 5150",
   email: "nadia@example.com",
-  community: "Dubai Hills",
   message: "Six villas next year.",
   interest: INTERESTS[0],
 });
@@ -36,7 +34,6 @@ describe("contact schema", () => {
       name: "Ravi",
       phone: "0543755150",
       email: "",
-      community: "",
       message: "",
       interest: INTERESTS[2],
     });
@@ -144,7 +141,6 @@ describe("contact schema", () => {
       const result = contactSchema.safeParse(valid());
       expect(result.success).toBe(true);
       expect(Object.keys(result.data!).sort()).toEqual([
-        "community",
         "email",
         "interest",
         "message",
@@ -195,63 +191,6 @@ describe("contact schema", () => {
   });
 });
 
-/**
- * The short form at the foot of the homepage and of each solution page: four
- * fields, and not the interest the contact page asks for.
- */
-describe("short contact schema", () => {
-  const short = () => ({
-    name: "James",
-    phone: "0543755150",
-    email: "james@example.com",
-    message: "Palm Jumeirah villa.",
-  });
-
-  it("accepts the four fields the homepage form posts", () => {
-    const result = shortContactSchema.safeParse(short());
-    expect(result.success).toBe(true);
-  });
-
-  it("still requires name and phone", () => {
-    expect(shortContactSchema.safeParse({ ...short(), name: "" }).success).toBe(false);
-    expect(shortContactSchema.safeParse({ ...short(), phone: "" }).success).toBe(false);
-  });
-
-  it("normalises the phone the same way the full form does", () => {
-    const result = shortContactSchema.safeParse(short());
-    expect(result.data?.phone).toBe("+971543755150");
-  });
-
-  it("validates a given email and treats an empty one as absent", () => {
-    expect(shortContactSchema.safeParse({ ...short(), email: "nope" }).success).toBe(false);
-
-    const blank = shortContactSchema.safeParse({ ...short(), email: "" });
-    expect(blank.success).toBe(true);
-    expect(blank.data?.email).toBeUndefined();
-  });
-
-  /**
-   * The load-bearing one: the short form omits its missing fields rather than
-   * loosening them, so this schema must not be a way around the interest the
-   * full form requires.
-   */
-  it("strips the fields the short form does not ask for", () => {
-    const result = shortContactSchema.safeParse({
-      ...short(),
-      community: "Dubai Hills",
-      interest: INTERESTS[0],
-    });
-
-    expect(result.success).toBe(true);
-    expect(result.data).not.toHaveProperty("community");
-    expect(result.data).not.toHaveProperty("interest");
-  });
-
-  it("leaves the full form's interest required", () => {
-    expect(contactSchema.safeParse(short()).success).toBe(false);
-  });
-});
-
 describe("length caps", () => {
   const issue = (field: string, value: string) => {
     const result = contactSchema.safeParse({ ...valid(), [field]: value });
@@ -267,7 +206,6 @@ describe("length caps", () => {
 
   it.each([
     ["name", MAX_LENGTH.name, "Keep the name to 120 characters or fewer."],
-    ["community", MAX_LENGTH.community, "Keep the community to 120 characters or fewer."],
     [
       "message",
       MAX_LENGTH.message,
@@ -278,10 +216,10 @@ describe("length caps", () => {
     expect(issue(field, letters(max + 1))).toBe(message);
   });
 
-  it.each(["name", "community", "message"])(
+  it.each(["name", "message"])(
     "measures %s after trimming, so surrounding spaces never push it over",
     (field) => {
-      const max = MAX_LENGTH[field as "name" | "community" | "message"];
+      const max = MAX_LENGTH[field as "name" | "message"];
       expect(issue(field, `   ${letters(max)}   `)).toBeUndefined();
     },
   );
@@ -314,25 +252,11 @@ describe("length caps", () => {
     expect(issue("phone", `+971${"5".repeat(29)}`)).toBe("Please enter a valid UAE mobile number.");
   });
 
-  it("applies the name, phone, email and message caps to the short form too", () => {
-    const short = (field: string, value: string) => {
-      const result = shortContactSchema.safeParse({
-        name: "James",
-        phone: "0501234567",
-        [field]: value,
-      });
-      return result.success;
-    };
-    expect(short("name", letters(121))).toBe(false);
-    expect(short("message", letters(2001))).toBe(false);
-    expect(short("message", letters(2000))).toBe(true);
-  });
-
   it("still treats an empty optional field as absent, not as zero-length text", () => {
-    const result = contactSchema.safeParse({ ...valid(), community: "", message: "   " });
+    const result = contactSchema.safeParse({ ...valid(), email: "", message: "   " });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.community).toBeUndefined();
+      expect(result.data.email).toBeUndefined();
       expect(result.data.message).toBeUndefined();
     }
   });
@@ -396,7 +320,6 @@ describe("the schemas in each language", () => {
 
   it("is the English schema when nothing else is asked for", () => {
     expect(schemasFor("en").contactSchema).toBe(contactSchema);
-    expect(schemasFor("en").shortContactSchema).toBe(shortContactSchema);
     expect(schemasFor("en").heroLeadSchema).toBe(heroLeadSchema);
   });
 
@@ -408,7 +331,6 @@ describe("the schemas in each language", () => {
       { ...valid(), email: "nope" },
       { ...valid(), interest: undefined },
       { ...valid(), name: "x".repeat(MAX_LENGTH.name + 1) },
-      { ...valid(), community: "x".repeat(MAX_LENGTH.community + 1) },
       { ...valid(), message: "x".repeat(MAX_LENGTH.message + 1) },
     ];
     for (const input of cases) {
@@ -439,12 +361,11 @@ describe("the schemas in each language", () => {
 
   it("gives the lengths in Arabic with the same limits", () => {
     const ar = schemasFor("ar").contactSchema;
-    const long = (field: "name" | "community" | "message") =>
+    const long = (field: "name" | "message") =>
       errors(ar.safeParse({ ...valid(), [field]: "x".repeat(MAX_LENGTH[field] + 1) }) as any)[
         field
       ];
     expect(long("name")).toBe(`اجعل الاسم ${MAX_LENGTH.name} حرفًا أو أقل.`);
-    expect(long("community")).toBe(`اجعل اسم المنطقة ${MAX_LENGTH.community} حرفًا أو أقل.`);
     expect(long("message")).toContain(MAX_LENGTH.message.toLocaleString("en"));
   });
 });
@@ -494,41 +415,27 @@ describe("the name drops control and direction characters (checklist 99)", () =>
     expect(parsed(`${"a".repeat(MAX_LENGTH.name)}\u202E`).success).toBe(true);
   });
 
-  it("strips it on the short form too, and in Arabic", () => {
-    const short = shortContactSchema.safeParse({
-      name: "Ja\u200Emes",
-      phone: "0543755150",
-      email: "",
-      message: "",
-    });
-    expect(short.data?.name).toBe("James");
+  it("strips it in Arabic too", () => {
     const ar = schemasFor("ar").contactSchema.safeParse({ ...valid(), name: "\u202Bنادية" });
     expect(ar.data?.name).toBe("نادية");
   });
 });
 
-describe("the area, on the contact form", () => {
+// The form stopped asking for it (Shivanshu, 2026-12-21); /visit still does,
+// under its own rule (visit-check.test.ts).
+describe("a community, which only the site visit asks for", () => {
+  it.each(["en", "ar"] as const)("is dropped when posted, and refuses nothing, in %s", (locale) => {
+    const { contactSchema: schema } = schemasFor(locale);
+    for (const community of ["Dubai Hills", "", null, "x".repeat(MAX_LENGTH.community + 1)]) {
+      const result = schema.safeParse({ ...valid(), community });
+      expect(result.success).toBe(true);
+      expect(result.data).not.toHaveProperty("community");
+    }
+  });
+});
+
+describe("the message, on the contact form", () => {
   const parsed = (over: object) => contactSchema.safeParse({ ...valid(), ...over });
-
-  it("is kept on one line and runs one way, since the email gives it a line", () => {
-    expect(parsed({ community: "Dubai Hills\r\nPhone: 050\u202E" }).data?.community).toBe(
-      "Dubai HillsPhone: 050",
-    );
-  });
-
-  it("is an area left out when nothing of it stays", () => {
-    const result = parsed({ community: " \u200F\n " });
-    expect(result.success).toBe(true);
-    expect(result.data?.community).toBeUndefined();
-  });
-
-  it("is held to its cap as kept, and can be missing from the form altogether", () => {
-    const full = "a".repeat(MAX_LENGTH.community);
-    expect(parsed({ community: `${full}\u202E` }).success).toBe(true);
-    expect(parsed({ community: `${full}a` }).success).toBe(false);
-    expect(parsed({ community: null }).data?.community).toBeUndefined();
-    expect(parsed({ community: undefined }).success).toBe(true);
-  });
 
   it("leaves a message its lines, which is where they belong", () => {
     expect(parsed({ message: "Six villas.\r\nThe first in May." }).data?.message).toBe(

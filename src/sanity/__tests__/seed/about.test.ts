@@ -45,10 +45,20 @@ describe("About content", () => {
 
   // Shivanshu's words, 2026-12-19.
   it("opens on one team, and what it does, word for word", () => {
-    expect(OPENING).toEqual({
+    expect(OPENING).toMatchObject({
       lead: "One team for everything that runs your home",
       body: "We design, install and maintain home automation and security for Dubai villas.",
     });
+  });
+
+  it("stands Shivanshu's own picture under its opening, not a stock one", () => {
+    expect(OPENING.image).toEqual({
+      src: "/about/meeting-over-dubai.jpg",
+      width: 2560,
+      height: 1440,
+      alt: "Three people in suits at a meeting room window high over Downtown Dubai at sunset, reading a page together",
+    });
+    expect(existsSync(join(process.cwd(), "public", OPENING.image!.src))).toBe(true);
   });
 
   it("claims nothing in its opening that the search description does not", () => {
@@ -69,6 +79,7 @@ describe("About content", () => {
     for (const key of [
       "opening.lead",
       "opening.body",
+      "opening.image.alt",
       "missionHeading",
       "visionHeading",
       "vision.lead",
@@ -113,6 +124,17 @@ describe("About content", () => {
       "We stay afterwards",
     ]);
   });
+
+  // Shivanshu, 2026-12-21: every card's text about as long as the next, so six
+  // cards of one height read as a set.
+  it.each(APPROACH.map((step) => [step.title, step.body]))(
+    'holds the text of "%s" to 20 to 25 words',
+    (_, body) => {
+      const words = body.split(/\s+/).length;
+      expect(words).toBeGreaterThanOrEqual(20);
+      expect(words).toBeLessThanOrEqual(25);
+    },
+  );
 
   it("keeps the visit's confirmed facts word for word", () => {
     // Confirmed by Shivanshu, 2026-10-07: who visits, for how long, and what

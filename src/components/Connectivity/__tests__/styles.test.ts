@@ -2,12 +2,14 @@ import { compile } from "sass";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { PROTOCOLS } from "../protocols";
+
 /**
  * The section's stylesheet contract, on the compiled CSS (Figma 4914:839).
- * jsdom applies no CSS Modules, so the layout is held here: a 1200 by 594
+ * jsdom applies no CSS Modules, so the layout is held here: a 1220 by 594
  * block centred in the column from md and edge to edge on a phone, 64px from
- * what is above and below it, on Figma's ground, and the marks in two, three,
- * then one spread row. e2e/connectivity.spec.ts measures it drawn.
+ * what is above and below it, on Figma's ground, and the marks in two rows of
+ * three, then one spread row. e2e/connectivity.spec.ts measures it drawn.
  */
 
 const SOURCE = join(__dirname, "../Connectivity.module.scss");
@@ -41,6 +43,7 @@ function media(query: string) {
   return blocks.join(" ");
 }
 
+const PHONE = "(max-width: 767px)";
 const MD = "(min-width: 768px)";
 const LG = "(min-width: 1024px)";
 
@@ -51,8 +54,11 @@ describe("Connectivity.module.scss", () => {
   });
 
   describe("the block", () => {
-    it("is capped at the frame's 1200px", () => {
-      expect(rule(".section")).toMatch(/max-inline-size: 75rem/);
+    // One value for the two, so they cannot drift apart (Shivanshu, 2026-12-21).
+    it("is capped at 1220px, as the contact card is", () => {
+      expect(rule(".section")).toMatch(/max-inline-size: 76.25rem/);
+      const { css: card } = compile(join(__dirname, "../../ContactCard/ContactCard.module.scss"));
+      expect(card).toMatch(/\.card \{[^}]*max-inline-size: 76.25rem/);
     });
 
     it("runs edge to edge on a phone, out past the column's gutters", () => {
@@ -74,7 +80,11 @@ describe("Connectivity.module.scss", () => {
       const block = rule(".section");
       expect(block).toMatch(/flex-direction: column/);
       expect(block).toMatch(/justify-content: space-between/);
-      expect(block).toMatch(/gap: 64px/);
+      expect(rule(".section", media(MD))).toMatch(/gap: 64px/);
+    });
+
+    it("gives the marks 96px of room on a phone (Shivanshu, 2026-12-21)", () => {
+      expect(rule(".section")).toMatch(/gap: 96px/);
     });
 
     it("stands 64px from what is above and below it (Shivanshu, 2026-11-16)", () => {
@@ -114,11 +124,21 @@ describe("Connectivity.module.scss", () => {
       expect(rule(".heading")).toMatch(/color: var\(--color-text-inverse\)/);
     });
 
-    it("sets the line at 20px in the light ink, no wider than 900px", () => {
+    // Shivanshu, 2026-12-21: 4px smaller, on a closer line and fainter, so it
+    // no longer reads as large as the heading.
+    it("sets the line at 16px on 1.2, no wider than 900px", () => {
       const lead = rule(".lead");
-      expect(lead).toMatch(/font-size: var\(--font-size-lg\)/);
-      expect(lead).toMatch(/color: var\(--brown-50\)/);
+      expect(lead).toMatch(/font-size: var\(--font-size-base\)/);
+      expect(lead).toMatch(/line-height: 1\.2/);
       expect(lead).toMatch(/max-inline-size: 56\.25rem/);
+    });
+
+    // The least of each that holds 4.5:1; e2e/connectivity.spec.ts measures it.
+    it("fades the line to 77% on a phone and 90% from there up", () => {
+      expect(rule(".lead")).toMatch(/color: rgba\(248, 245, 240, 0\.77\)/);
+      expect(media("(min-width: 480px)")).toMatch(
+        /\.lead \{ color: rgba\(248, 245, 240, 0\.9\); \}/,
+      );
     });
 
     it("sets the line 12px under the heading, with nothing under it to clear", () => {
@@ -128,14 +148,12 @@ describe("Connectivity.module.scss", () => {
   });
 
   describe("the marks", () => {
-    it("are two to a row on a phone", () => {
-      expect(rule(".marks")).toMatch(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-    });
-
-    it("are three to a row from md", () => {
-      expect(rule(".marks", media(MD))).toMatch(
-        /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/,
-      );
+    it("are three to a row in equal columns until lg, on a phone too", () => {
+      expect(rule(".marks").match(/grid-template-columns: [^;]+/g)).toEqual([
+        "grid-template-columns: repeat(3, minmax(0, 1fr))",
+      ]);
+      expect(rule(".marks")).toMatch(/align-items: center/);
+      expect(flat).not.toMatch(/repeat\(2,/);
     });
 
     it("are one row spread edge to edge from lg", () => {
@@ -147,6 +165,43 @@ describe("Connectivity.module.scss", () => {
     it("shrink only where a column is narrower than the file", () => {
       expect(rule(".mark")).toMatch(/max-inline-size: 100%/);
       expect(rule(".mark")).toMatch(/block-size: auto/);
+    });
+
+    describe("on a phone", () => {
+      const fitted = rule(".mark", media(PHONE));
+
+      it("are fitted whole into one box each, no taller than the files", () => {
+        expect(fitted).toMatch(/inline-size: 100%/);
+        expect(fitted).toMatch(/object-fit: contain/);
+        expect(fitted).toMatch(/max-block-size: 32px/);
+        expect(PROTOCOLS.every(({ height }) => height === 32)).toBe(true);
+      });
+
+      // The box's shape is what matches them: a word wider than it is held by
+      // its width, a badge narrower than it by its height. A box as wide as
+      // the widest word would hold every mark by its height, as before.
+      it("in a box between the badges' shape and the words'", () => {
+        const [, across, down] = fitted.match(/aspect-ratio: (\d+) ?\/ ?(\d+)/)!;
+        const box = Number(across) / Number(down);
+        const shape = (name: string) => {
+          const { width, height } = PROTOCOLS.find((p) => p.name === name)!;
+          return width / height;
+        };
+        for (const badge of ["Wi-Fi", "Z-Wave"]) expect(shape(badge)).toBeLessThan(box);
+        for (const word of ["CoSS", "Matter", "Zigbee", "Bluetooth"]) {
+          expect(shape(word)).toBeGreaterThan(box);
+        }
+      });
+
+      it("draw the first, CoSS, smaller, since it carries the most ink", () => {
+        expect(PROTOCOLS[0]!.name).toBe("CoSS");
+        expect(rule(":first-child > .mark", media(PHONE))).toMatch(/scale: 0\.8;/);
+      });
+
+      it("and only there: from md each is its file's own size", () => {
+        const wider = flat.replace(media(PHONE), "");
+        expect(wider).not.toMatch(/object-fit|aspect-ratio|scale:/);
+      });
     });
   });
 

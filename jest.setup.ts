@@ -10,6 +10,12 @@ if (typeof Element !== "undefined" && typeof Element.prototype.scrollTo !== "fun
   Element.prototype.scrollTo = function scrollTo() {};
 }
 
+// Nor has it Element.getAnimations: nothing animates, so there are none. A test
+// that cares gives its element its own.
+if (typeof Element !== "undefined" && typeof Element.prototype.getAnimations !== "function") {
+  Element.prototype.getAnimations = () => [];
+}
+
 // jsdom has no CSS.supports. Most browsers can follow the scroll in CSS, which
 // is what the nav asks, so the answer is yes; a test of one that cannot says no.
 if (typeof CSS !== "undefined" && typeof CSS.supports !== "function") {
@@ -70,6 +76,14 @@ jest.mock("./src/sanity/fetch", () => {
 // The page's language, which Next generates from the [lang] route at build:
 // English, unless a test sets jest.mocked(lang).mockResolvedValue("ar").
 jest.mock("next/root-params", () => ({ lang: jest.fn(async () => "en") }), { virtual: true });
+
+// The app router, which only Next's own tree provides: a push that goes
+// nowhere. One object, as Next's is, so an effect that names it runs once. A
+// test that cares where it was sent mocks its own.
+jest.mock("next/navigation", () => {
+  const router = { push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() };
+  return { ...jest.requireActual("next/navigation"), useRouter: () => router };
+});
 
 // The Studio's click-to-edit overlay, mounted by the root layout in draft
 // mode only. ESM that Jest cannot load; e2e/preview.spec.ts covers the real one.

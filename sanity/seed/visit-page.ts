@@ -1,21 +1,22 @@
 // Seed for the visitPage document (checklist 40): the steps and their wording
-// are Shivanshu's design of 2026-12-20. The visit's facts are confirmed: free,
+// are Shivanshu's design of 2026-12-20. The visit's facts are confirmed:
 // about 90 minutes, a technician and a technical lead, a fixed and itemised
-// price after it. The day is asked for, never booked, and no reply time is
-// promised: a person confirms it, by phone or by email.
+// price after it. The day is asked for, never booked: a
+// person confirms it within 6 hours, by phone or by email (Shivanshu,
+// 2026-12-21, for every website enquiry).
 import type { VisitPage } from "../../src/sanity/types";
 
 export const VISIT_PAGE: VisitPage = {
   seo: {
-    title: "Book a free smart home site visit in Dubai",
+    title: "Book a smart home site visit in Dubai",
     absolute: false,
     description:
-      "Book a free site visit in Dubai. A technician and a technical lead spend about 90 minutes in your home, then send a fixed, itemised proposal within 48 hours.",
+      "Book a site visit in Dubai. A technician and a technical lead spend about 90 minutes in your home, then send a fixed, itemised proposal within 48 hours.",
     index: true,
   },
   title: "Let us visit you",
   standfirst:
-    "Book a free smart home site visit, anywhere in the UAE. A technician and a technical lead spend about 90 minutes in your home, then send you a fixed, itemised proposal within 48 hours.",
+    "Book a smart home site visit, anywhere in the UAE. A technician and a technical lead spend about 90 minutes in your home, then send you a fixed, itemised proposal within 48 hours.",
   steps: {
     about: {
       name: "About you",
@@ -50,7 +51,8 @@ export const VISIT_PAGE: VisitPage = {
     date: { label: "Preferred date" },
     time: { label: "Preferred time" },
   },
-  confirmNote: "We’ll confirm the day and the exact time with you before anyone comes over.",
+  confirmNote:
+    "We’ll reply within 6 hours to confirm the day and the exact time with you, before anyone comes over.",
   privacyLead:
     "We use these details to arrange and carry out your site visit, and to send you the proposal that follows, and nothing else. Read how we handle",
   submit: "Book my site visit",

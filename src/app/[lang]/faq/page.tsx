@@ -16,9 +16,9 @@ const PATH = "/faq";
 // LAUNCH GATE ITEM
 //
 // Answers holding an unconfirmed fact carry a pending note in the Studio (the
-// founding year, the assessment fee, what the price includes, the payment
-// split, the three designer commitments), and a {braced} value renders
-// through the <Placeholder> marker. The schema refuses a brace without a note.
+// founding year, what the price includes, the payment split, the three
+// designer commitments), and a {braced} value renders through the
+// <Placeholder> marker. The schema refuses a brace without a note.
 //
 // While any note remains the page ships noindex and emits no schema, whatever
 // "Show in search" says: an unconfirmed figure that an answer engine repeats

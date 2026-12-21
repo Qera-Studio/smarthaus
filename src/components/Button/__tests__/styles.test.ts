@@ -80,12 +80,6 @@ describe("the swipe", () => {
       [...SWIPING, "outline"].map((v) => `.button[data-variant=${v}]:hover:not(:disabled)`),
     );
   });
-
-  test("soft keeps a plain fill on hover", () => {
-    const hover = rules(".button[data-variant=soft]:hover:not(:disabled)");
-    expect(hover).not.toMatch(/animation|--button-/);
-    expect(hover).toMatch(/background-color:/);
-  });
 });
 
 // Starter's and Aura's buttons only changed colour (Shivanshu, 2026-11-20).

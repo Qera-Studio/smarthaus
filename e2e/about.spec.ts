@@ -4,10 +4,12 @@ import { test, expect } from "./fixtures";
 import {
   expectAccessible,
   expectFaqButton,
+  expectHydrated,
+  expectLegible,
   expectNoEmDash,
   expectNoHorizontalOverflow,
+  wordsOnPicture,
 } from "./checks";
-import { line, sentMail, uniqueName } from "./mail";
 
 /**
  * /about: its opening, the approach, the mission and the vision on their
@@ -36,7 +38,7 @@ test("sets out every section in order, ending on the FAQ", async ({ page }) => {
     "mission",
     "vision",
     "values",
-    "home-enquiry",
+    "contact-card",
     "about-faqs",
   ]);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -47,7 +49,7 @@ test("sets out every section in order, ending on the FAQ", async ({ page }) => {
 // The layer's vertical offset inside its frame, in px, read two frames after
 // any scroll so the scroll-driven style has caught up: read straight after a
 // jump it was sometimes the old position (iPhone 17 on CI, 2026-10-07).
-const shift = async (page: Page, which: "mission") => {
+const shift = async (page: Page, which: "mission" | "opening") => {
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
@@ -65,15 +67,41 @@ test("drifts the mission photograph as it passes", async ({ page }) => {
   await expect.poll(async () => (await shift(page, "mission")) - before).toBeGreaterThanOrEqual(20);
 });
 
+// Shivanshu, 2026-12-21: the opening's picture slides down through its frame,
+// from the page's top until it has left.
+test("drifts the opening's picture as the page scrolls, down through its frame", async ({
+  page,
+}) => {
+  const moves = [];
+  for (const top of [0, 150, 300]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+    moves.push(await shift(page, "opening"));
+  }
+  expect(moves[0]!).toBeLessThan(0);
+  expect(moves[1]! - moves[0]!).toBeGreaterThan(8);
+  expect(moves[2]! - moves[1]!).toBeGreaterThan(8);
+});
+
 test.describe("under reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
+
+  test("the opening's picture stands still, at its frame's own size", async ({ page }) => {
+    const box = () =>
+      page.locator('[data-parallax="opening"]').evaluate((el) => {
+        const [img, frame] = [el, el.parentElement!].map((it) => it.getBoundingClientRect());
+        return [img!.top - frame!.top, img!.height - frame!.height];
+      });
+    expect(await box()).toEqual([0, 0]);
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
+    expect(await box()).toEqual([0, 0]);
+  });
 
   test("keeps the photograph still", async ({ page }) => {
     const names = () =>
       page
         .locator("[data-parallax]")
         .evaluateAll((all) => all.map((el) => getComputedStyle(el).animationName));
-    expect(await names()).toEqual(["none"]);
+    expect(await names()).toEqual(["none", "none"]);
     await page.locator("[data-about-mission-media]").scrollIntoViewIfNeeded();
     const before = await shift(page, "mission");
     await page.evaluate(() => window.scrollBy(0, 300));
@@ -81,33 +109,106 @@ test.describe("under reduced motion", () => {
   });
 });
 
-test("keeps the photograph's edge out of sight while it travels", async ({ page }) => {
-  // Each layer overhangs its frame above and below at every scroll position.
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  for (const y of [0, 150, 300, 600, height * 0.25, height * 0.35, height * 0.45]) {
-    await page.evaluate((top) => window.scrollTo(0, top), y);
-    const overhangs = await page.locator("[data-parallax]").evaluateAll((all) =>
-      all.map((el) => {
-        const frame = el.parentElement!.getBoundingClientRect();
-        const layer = el.getBoundingClientRect();
-        return layer.top <= frame.top + 0.5 && layer.bottom >= frame.bottom - 0.5;
-      }),
-    );
-    expect(overhangs, `at scrollY ${y}`).toEqual([true]);
-  }
-});
+// At 1920 the photograph stands 1440px wide in a taller screen (2026-12-21).
+for (const [size, which] of [
+  [null, "mission"],
+  [{ width: 1920, height: 1080 }, "mission"],
+  [null, "opening"],
+  [{ width: 1920, height: 1080 }, "opening"],
+] as const) {
+  test(`keeps the ${which} photograph's edge out of sight while it travels${size ? ", at 1920 too" : ""}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile && size !== null, "a phone has its own width");
+    if (size) await page.setViewportSize(size);
+    // Its whole pass, from its head at the screen's foot to its foot at the
+    // screen's head: the layer overhangs its frame at every step of it.
+    for (let step = 0; step <= 10; step += 1) {
+      const layers = page.locator(`[data-parallax="${which}"]`);
+      const covered = await layers.evaluateAll(async (all, part) => {
+        const frame = all[0]!.parentElement!;
+        const { top, height } = frame.getBoundingClientRect();
+        const from = scrollY + top - innerHeight;
+        scrollTo({ top: from + part * (innerHeight + height), behavior: "instant" });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return all.map((el) => {
+          const [edge, layer] = [frame, el].map((it) => it.getBoundingClientRect());
+          return (
+            layer!.top <= edge!.top + 0.5 &&
+            layer!.bottom >= edge!.bottom - 0.5 &&
+            layer!.left <= edge!.left + 0.5 &&
+            layer!.right >= edge!.right - 0.5
+          );
+        });
+      }, step / 10);
+      expect(covered, `${step} tenths of the way`).toEqual([true]);
+    }
+  });
+}
 
 test.describe("mission and vision", () => {
   const dark = (page: Page) => page.locator("[data-about-dark]");
 
-  test("runs from edge to edge", async ({ page }) => {
-    const { box, vw } = await dark(page).evaluate((el) => ({
-      box: el.getBoundingClientRect().toJSON() as DOMRect,
-      vw: document.documentElement.clientWidth,
-    }));
-    expect(box.left).toBeLessThanOrEqual(0.5);
-    expect(box.right).toBeGreaterThanOrEqual(vw - 0.5);
-  });
+  // Edge to edge up to 1440px and no wider: past that the photograph stands in
+  // the middle, the page's own ground on both sides (Shivanshu, 2026-12-21, in
+  // place of the whole screen at every width). At 1470 the page's gutter is
+  // part of the way from its 24px to nothing.
+  for (const path of ["/about", "/ar/about"]) {
+    test(`${path}: runs the screen's width up to 1440px, and stands centred past it`, async ({
+      page,
+      isMobile,
+    }) => {
+      await page.goto(path);
+      for (const at of isMobile ? [null] : [1920, 1470, 1440, 1024]) {
+        if (at) await page.setViewportSize({ width: at, height: 900 });
+        const { left, right, vw, beside } = await dark(page).evaluate((el) => {
+          el.scrollIntoView({ block: "center", behavior: "instant" });
+          const { left, right } = el.getBoundingClientRect();
+          const vw = document.documentElement.clientWidth;
+          const beside = [left / 2, (right + vw) / 2].map((x) => {
+            const ground = document.elementFromPoint(Math.min(x, vw - 1), innerHeight / 2)!;
+            return [ground.tagName, getComputedStyle(ground).backgroundColor];
+          });
+          return { left, right, vw, beside };
+        });
+        expect(right - left, `at ${vw}px`).toBeCloseTo(Math.min(vw, 1440), 1);
+        expect(left, `at ${vw}px`).toBeCloseTo(vw - right, 1);
+        const canvas = ["HTML", "rgb(248, 245, 240)"];
+        if (vw > 1440) expect(beside, `at ${vw}px`).toEqual([canvas, canvas]);
+        await expectNoHorizontalOverflow(page);
+      }
+    });
+
+    // contrast.test.ts holds the words over a picture as light as white. This is
+    // the photograph itself, under the letters, from one end of its travel to
+    // the other.
+    test(`${path}: every word holds its contrast on the photograph at 1920`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "the desktop's; no phone shows the band whole on one screen");
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.goto(path);
+      const photo = dark(page).locator("img");
+      await photo.evaluate(async (el: HTMLImageElement) => {
+        el.loading = "eager";
+        await el.decode();
+        scrollTo({
+          top: scrollY + el.closest("[data-about-dark]")!.getBoundingClientRect().top,
+          behavior: "instant",
+        });
+      });
+      const read = await wordsOnPicture(page, dark(page), "h2, p");
+      for (const travel of [-10, 0, 10]) {
+        await page.locator('[data-parallax="mission"]').evaluate((el, travel) => {
+          el.style.animation = "none";
+          el.style.translate = `0 ${travel}%`;
+        }, travel);
+        expectLegible(await read(), `the photograph ${travel}% down its travel`);
+      }
+    });
+  }
 
   // Both float on the photograph, pinned to its foot (Shivanshu, 2026-12-19),
   // in place of a block of their own under it. The veil is what keeps the words
@@ -273,16 +374,17 @@ test.describe("approach", () => {
     for (const style of styles) expect(style).toEqual(["rgba(216, 199, 172, 0.5)", "1px", "0px"]);
   });
 
-  test("sets each card's text at body size in the softer ink", async ({ page }) => {
-    // 2026-12-12: it was 12px at 70%, small grey on beige. The titles still
-    // lead, a card heading in the full ink; brown-700 is 7.74:1 on the tint.
-    const bodies = await region(page, "How we work")
-      .locator("li p")
-      .evaluateAll((all) =>
-        all.map((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).color]),
-      );
-    expect(bodies).toHaveLength(6);
-    for (const body of bodies) expect(body).toEqual(["16px", "rgb(82, 60, 42)"]);
+  // The feature cards' (Shivanshu, 2026-12-21, in place of 16px in brown-700):
+  // contrast.test.ts holds it on the tint.
+  test("sets each card's text at 14px, in the title's own ink at 80%", async ({ page }) => {
+    const words = await cards(page).evaluateAll((all) =>
+      all.map((el) => {
+        const [title, body] = ["h3", "p"].map((it) => getComputedStyle(el.querySelector(it)!));
+        return [title!.opacity, body!.fontSize, body!.opacity, body!.color === title!.color];
+      }),
+    );
+    expect(words).toHaveLength(6);
+    for (const card of words) expect(card).toEqual(["1", "14px", "0.8", true]);
   });
 
   test("loads every icon", async ({ page }) => {
@@ -296,19 +398,70 @@ test.describe("approach", () => {
     }
   });
 
-  // The design review (2026-12-12): icon at the head and words at the foot
-  // left every card an empty middle. Now they read down from the top together.
-  test("keeps the icon, the title and the words together, with no empty middle", async ({
-    page,
-  }) => {
-    const gaps = await cards(page).evaluateAll((all) =>
-      all.map((el) => {
-        const icon = el.querySelector("img")!.getBoundingClientRect();
-        const title = el.querySelector("h3")!.getBoundingClientRect();
-        return title.top - icon.bottom;
-      }),
-    );
-    for (const gap of gaps) expect(gap).toBeLessThanOrEqual(24);
+  // Built like the solution pages' feature cards (Shivanshu, 2026-12-21), in
+  // place of the icon, the title and the words read down from the top together
+  // (2026-12-12): the icon in its square at the top start corner, mirrored in
+  // Arabic, and the title and its words pinned to the foot.
+  for (const path of ["/about", "/ar/about"]) {
+    test(`${path}: an icon in a square at the head of each card, its words at the foot`, async ({
+      page,
+      isMobile,
+    }) => {
+      await page.goto(path);
+      for (const at of isMobile ? [null] : [1920, 1440, 1024, 900]) {
+        if (at) await page.setViewportSize({ width: at, height: 900 });
+        const all = await page.locator("[data-about-approach] li").evaluateAll((all) => {
+          const rtl = document.documentElement.dir === "rtl";
+          return all.map((el) => {
+            const box = (it: string) => el.querySelector(it)!.getBoundingClientRect();
+            const [card, square] = [el.getBoundingClientRect(), box("span")];
+            const [icon, title, words] = [box("img"), box("h3"), box("p")];
+            return {
+              drawn: {
+                square: [square.width, square.height].map(Math.round),
+                icon: [icon.width, icon.height].map(Math.round),
+                centred: [icon.left - square.left, icon.top - square.top].map(Math.round),
+                // 16px of padding inside the card's 1px line, on every side.
+                start: Math.round(rtl ? card.right - square.right : square.left - card.left),
+                head: Math.round(square.top - card.top),
+                foot: Math.round(card.bottom - words.bottom),
+                under: Math.round(words.top - title.bottom),
+              },
+              clear: Math.round(title.top - square.bottom),
+              row: Math.round(card.top),
+              height: card.height,
+              cut: el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth,
+            };
+          });
+        });
+        expect(all).toHaveLength(6);
+        for (const { drawn, clear, row, height, cut } of all) {
+          expect(drawn, `at ${at ?? "the phone's width"}`).toEqual({
+            square: [40, 40],
+            icon: [20, 20],
+            centred: [10, 10],
+            start: 17,
+            head: 17,
+            foot: 17,
+            under: 8,
+          });
+          expect(clear).toBeGreaterThanOrEqual(32);
+          expect(cut).toBe(false);
+          // From lg none is under the feature cards' 260px.
+          if (at && at >= 1024) expect(height).toBeGreaterThanOrEqual(260);
+          for (const other of all)
+            if (other.row === row) expect(other.height).toBeCloseTo(height, 1);
+        }
+      }
+    });
+  }
+
+  test("draws the square with a line alone, a fifth of the ink", async ({ page }) => {
+    const square = cards(page).first().locator("span");
+    await expect(square).toHaveCSS("border-top-width", "1px");
+    await expect(square).toHaveCSS("border-top-left-radius", "0px");
+    await expect(square).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(square).toHaveCSS("border-top-color", /[ /]0\.2\)$/);
   });
 });
 
@@ -432,17 +585,121 @@ test.describe("without JavaScript", () => {
 test("waits to load the photograph, below the fold, then loads it", async ({ page }) => {
   const img = page.locator("[data-about-mission-media] img");
   await expect(img).toHaveAttribute("loading", "lazy");
+  await expect(page.locator("[data-about-hero] img")).toHaveAttribute("loading", "eager");
   await img.scrollIntoViewIfNeeded();
   await expect
     .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
 });
 
+// Shivanshu's picture, 2026-12-21: the people and the tower stand at its right,
+// from 58% to 87% of its width, and the crop keeps them in both languages.
+for (const path of ["/about", "/ar/about"]) {
+  test(`stands the opening's picture across the column, its people and its tower in: ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    for (const width of isMobile ? [320, page.viewportSize()!.width] : [768, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const img = page.locator("[data-about-hero] img");
+      const { box, cards, title, shown } = await img.evaluate((el) => {
+        const box = el.parentElement!.getBoundingClientRect();
+        const drawn = el.getBoundingClientRect();
+        const [x, y] = getComputedStyle(el).objectPosition.split(" ").map(parseFloat);
+        // Covering its own box, which is taller than its frame and slides in it:
+        // the part of the picture on show, as shares of it.
+        const { naturalWidth, naturalHeight } = el as HTMLImageElement;
+        const scale = Math.max(drawn.width / naturalWidth, drawn.height / naturalHeight);
+        const part = (size: number, whole: number, at: number, slid: number, frame: number) => {
+          const from = (1 - size / (whole * scale)) * (at / 100) + slid / (whole * scale);
+          return [from, from + frame / (whole * scale)];
+        };
+        return {
+          box: box.toJSON() as DOMRect,
+          cards: document
+            .querySelector("[data-about-approach] ul")!
+            .getBoundingClientRect()
+            .toJSON(),
+          title: document.querySelector("#approach")!.getBoundingClientRect().top,
+          shown: {
+            x: part(drawn.width, naturalWidth, x!, box.left - drawn.left, box.width),
+            y: part(drawn.height, naturalHeight, y!, box.top - drawn.top, box.height),
+          },
+        };
+      });
+      expect([box.left, box.right], `the cards' edges at ${width}`).toEqual([
+        cards.left,
+        cards.right,
+      ]);
+      expect(box.height).toBeLessThanOrEqual(630.5);
+      expect(box.width / box.height).toBeCloseTo(
+        width < 768 ? 4 / 5 : Math.max(16 / 7, box.width / 630),
+        1,
+      );
+      expect(title - box.bottom, "the section's room").toBeCloseTo(96, 0);
+      expect(shown.x[0]!, `the first of the people at ${width}`).toBeLessThan(0.575);
+      expect(shown.x[1]!, `the tower at ${width}`).toBeGreaterThan(0.87);
+      // Before a scroll, the tower but for its spire. The rest slides in.
+      expect(shown.y[0]!, `the tower at ${width}`).toBeLessThan(0.18);
+      expect(shown.y[1]!, `the people to the knee at ${width}`).toBeGreaterThan(0.7);
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+}
+
+// Its height is its box's, never the file's: held back, nothing under it moves
+// as it lands.
+test("holds the picture's place before it comes, and moves nothing as it does", async ({
+  page,
+}) => {
+  let land = () => {};
+  const held = new Promise<void>((done) => (land = done));
+  await page.route(/_next\/image/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/about", { waitUntil: "commit" });
+  const img = page.locator("[data-about-hero] img");
+  await expect(page.locator("#approach")).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  const places = () =>
+    page.evaluate(() =>
+      ["[data-about-hero] img", "#approach"].map((at) => {
+        const { top, height } = document.querySelector(at)!.getBoundingClientRect();
+        return [top + scrollY, height];
+      }),
+    );
+  const before = await places();
+  expect(before[0]![1]).toBeGreaterThan(200);
+  land();
+  await expect
+    .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  expect(await places()).toEqual(before);
+});
+
+// The nav and the footer link About on every page, and Next fetches it ahead
+// from each: its picture must not come too.
+test("is not sent for by the pages that link to this one", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(decodeURIComponent(request.url())));
+  await page.goto("/contact");
+  await expectHydrated(page);
+  await page.waitForLoadState("networkidle");
+  // Read outside the page: a page that parses HTML itself is reported by our
+  // own Trusted Types header.
+  const html = await (await page.request.get("/about")).text();
+  const src = html.match(/data-about-hero[^]*?<img[^>]* src="([^"]+)"/)![1]!;
+  const file = new URL(src.replaceAll("&amp;", "&"), "http://x").searchParams.get("url")!;
+  expect(file).toMatch(/^(\/|https:)/);
+  expect(asked.filter((url) => url.includes(file))).toEqual([]);
+});
+
 test("opens on its words at the start, with no photograph above them", async ({ page }) => {
   // 2026-12-12: "About Us" over office towers gave way to words, the vision's
-  // until 2026-12-19 and the page's own since.
+  // until 2026-12-19 and the page's own since, over their picture (2026-12-21).
   const opening = page.locator("[data-about-hero]");
-  await expect(opening.locator("img")).toHaveCount(0);
   const box = async (el: ReturnType<Page["locator"]>) => (await el.boundingBox())!;
   const title = await box(opening.locator("h1"));
   const lead = await box(opening.locator("p"));
@@ -450,6 +707,8 @@ test("opens on its words at the start, with no photograph above them", async ({ 
   expect(Math.abs(title.x - approach.x)).toBeLessThan(1);
   expect(Math.abs(lead.x - title.x)).toBeLessThan(1);
   expect(lead.y).toBeGreaterThan(title.y + title.height);
+  const frame = await box(opening.locator("img").locator(".."));
+  expect(frame.y).toBeGreaterThan(lead.y + lead.height);
 });
 
 test.describe("approach on a tablet", () => {
@@ -500,7 +759,8 @@ test("describes each approach icon beside its card's title", async ({ page }) =>
 
 test("lines the approach title up with the section titles below it", async ({ page }) => {
   const lefts = await page
-    .locator("main h2")
+    // The contact card's is inside its frame.
+    .locator("main h2:not(#contact-card)")
     .evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
   expect(new Set(lefts).size, lefts.join(", ")).toBe(1);
 });
@@ -541,18 +801,17 @@ test.describe("faq", () => {
     await expect(rows(page).nth(0)).toHaveAttribute("open", "");
   });
 
-  // 2026-12-12: one size for every section title; it was the enquiry's, a
-  // step under the rest.
-  test("sets its title as every section's, Values and the enquiry too", async ({ page }) => {
+  // 2026-12-12: one size for every section title, the contact card's too.
+  test("sets its title as every section's, Values and the contact card too", async ({ page }) => {
     const size = (name: string) =>
       region(page, name)
         .getByRole("heading", { level: 2 })
         .evaluate((el) => getComputedStyle(el).fontSize);
-    const enquiry = await page
-      .locator('section[aria-labelledby="home-enquiry"] h2')
+    const card = await page
+      .locator("#contact-card")
       .evaluate((el) => getComputedStyle(el).fontSize);
-    expect(await size("Frequently asked questions")).toBe(enquiry);
-    expect(await size("Values")).toBe(enquiry);
+    expect(await size("Frequently asked questions")).toBe(card);
+    expect(await size("Values")).toBe(card);
   });
 
   test("does not open on hover; the questions are click-only, as on /contact", async ({
@@ -601,48 +860,12 @@ test.describe("faq", () => {
   });
 });
 
-test.describe("enquiry", () => {
-  const enquiry = (page: Page) => page.locator('section[aria-labelledby="home-enquiry"]');
-
-  test("shows the homepage's short form, above the FAQ", async ({ page }) => {
-    const section = enquiry(page);
-    await expect(section.getByRole("heading", { level: 2 })).toHaveText("Book a site visit");
-    for (const label of ["Name", "Email", "Phone", "Message"]) {
-      await expect(section.getByLabel(label)).toBeVisible();
-    }
-    const sectionBox = (await section.boundingBox())!;
-    const faqBox = (await region(page, "Frequently asked questions").boundingBox())!;
-    expect(faqBox.y).toBeGreaterThanOrEqual(sectionBox.y + sectionBox.height - 1);
-  });
-
-  test("sends a lead from /about, as from the homepage, and thanks them", async ({ page }) => {
-    // The form is the homepage's own, so this checks the wiring on this page:
-    // one email reaches the inbox, addressed with the lead's name.
-    const name = uniqueName("Emma");
-    const section = enquiry(page);
-    await section.getByLabel("Name").fill(name);
-    await section.getByLabel("Phone").fill("0543755150");
-    await section.getByLabel("Email").fill("emma@example.com");
-    await section.getByRole("button", { name: "Book a site visit" }).click();
-    await expect(page.getByRole("status")).toContainText(name);
-    const mail = await sentMail(name);
-    expect(line(mail, "Name")).toBe(name);
-    expect(line(mail, "Phone")).toBe("+971543755150");
-  });
-
-  test("still names the field when the number is wrong", async ({ page }) => {
-    const section = enquiry(page);
-    await section.getByLabel("Name").fill("Emma");
-    await section.getByLabel("Phone").fill("12345");
-    await section.getByRole("button", { name: "Book a site visit" }).click();
-    await expect(section.getByRole("alert")).toContainText(
-      "Please enter a valid UAE mobile number",
-    );
-  });
-
-  test("names one form on the page, so its ids cannot clash", async ({ page }) => {
-    await expect(page.locator("main form")).toHaveCount(1);
-  });
+// Shivanshu, 2026-12-21: a card in place of the homepage's short form.
+test("puts the contact card above the questions, and no form on the page", async ({ page }) => {
+  const card = (await page.locator('section[aria-labelledby="contact-card"]').boundingBox())!;
+  const faq = (await region(page, "Frequently asked questions").boundingBox())!;
+  expect(faq.y - (card.y + card.height)).toBeCloseTo(96, 0);
+  await expect(page.locator("main form")).toHaveCount(0);
 });
 
 test("rules the values and questions without a double line at the top", async ({ page }) => {

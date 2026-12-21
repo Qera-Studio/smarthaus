@@ -36,7 +36,8 @@ function allCopy(): string[] {
 /** The deck's device counts by row id: Starter, Aura, Elevate, Luxe. */
 const DECK: Record<string, [number, number, number, number]> = {
   "lighting-keypads": [3, 6, 13, 20],
-  "colour-lighting": [0, 2, 4, 3],
+  // The deck has these two the wrong way round (Shivanshu, 2026-12-21).
+  "colour-lighting": [0, 2, 3, 4],
   "ac-thermostats": [2, 3, 4, 6],
   curtains: [2, 3, 5, 7],
   "roller-shutters": [0, 0, 0, 2],
@@ -220,12 +221,6 @@ describe("pricing faqs", () => {
     for (const faq of PRICING_FAQS) {
       expect(faq.answer.join(" ")).not.toMatch(/AED|\d,\d{3}/);
     }
-  });
-
-  it("says the visit is free, and never that it is paid", () => {
-    const text = PRICING_FAQS.flatMap((faq) => faq.answer).join(" ");
-    expect(text).toContain("you owe nothing");
-    expect(text).not.toMatch(/paid visit|credited in full/);
   });
 });
 

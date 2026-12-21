@@ -96,7 +96,7 @@ export function clientIp(headers: Pick<Headers, "get">): string {
 /**
  * Enquiry sends: five per client, refilling one every two minutes. A person
  * sends one enquiry, maybe two after a correction; five in ten minutes is
- * already a script. Shared by both forms, since both deliver to one inbox.
+ * already a script. Shared by every form, since all deliver to one inbox.
  */
 export const enquiryLimiter = createLimiter({ capacity: 5, windowMs: 10 * 60_000 });
 

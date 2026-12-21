@@ -29,7 +29,6 @@
   .leadHeading {
     @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   .leadBody {
@@ -38,7 +37,6 @@
     font-size: var(--type-body-lg);
     line-height: $line-height-snug;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- The packages ---------------------------------------------------------
@@ -53,7 +51,6 @@
   .title {
     @include heading(group);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   // Two equal panels, identical in both dimensions: equal width from 1fr/1fr,
@@ -100,17 +97,14 @@
     font-size: var(--font-size-md);
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
-    color: inherit;
   }
 
   .packageDescription {
     max-inline-size: 34ch;
     font-size: var(--type-body);
     line-height: $line-height-snug;
-    color: inherit;
     // 70% of the card's own ink, so one rule covers both tones. On the light
     // card that is brown-900 over brown-100, which clears 4.5:1 comfortably.
     opacity: 0.7;
-    text-wrap: pretty;
   }
 }

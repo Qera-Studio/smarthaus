@@ -43,6 +43,25 @@ describe("Stats", () => {
     expect(within(region).getByRole("heading", { level: 2 })).toHaveTextContent("The work so far");
   });
 
+  // Shivanshu, 2026-12-21: no visible title. Hidden the way a screen reader
+  // still reads it, so the section keeps its name and the page its outline.
+  it("reads its title and does not show it, and never waits for it to arrive", async () => {
+    await renderServer(<Stats />);
+    const title = screen.getByRole("heading", { level: 2 });
+    expect(title).toHaveClass("visually-hidden", { exact: true });
+    expect(title).not.toHaveAttribute("hidden");
+    expect(title).not.toHaveAttribute("aria-hidden");
+    // A reveal would hold a hidden title at no opacity, and count its words.
+    expect(title).not.toHaveAttribute("data-reveal");
+    expect(title.children).toHaveLength(0);
+  });
+
+  it("opens on the line, then the figures, with nothing between them", async () => {
+    await renderServer(<Stats />);
+    const region = screen.getByRole("region");
+    expect(Array.from(region.children).map((el) => el.tagName)).toEqual(["H2", "P", "UL"]);
+  });
+
   it("lists every figure once, in order", async () => {
     await renderServer(<Stats />);
     expect(items()).toHaveLength(STATS.length);
@@ -65,7 +84,7 @@ describe("Stats", () => {
   });
 });
 
-describe("the line beside the title", () => {
+describe("the line above the figures", () => {
   const LINE = HOME_PAGE.stats.statement;
   const line = () => document.querySelector<HTMLElement>("[data-stats-statement]")!;
   const units = () => Array.from(line().querySelectorAll<HTMLElement>("span"));
@@ -73,7 +92,7 @@ describe("the line beside the title", () => {
   it("reads as the seed's one sentence, after the title", async () => {
     await renderServer(<Stats />);
     expect(line().tagName).toBe("P");
-    expect(line().textContent).toBe(LINE);
+    expect(line().textContent!.replaceAll("\u00a0", " ")).toBe(LINE);
     expect(line().previousElementSibling).toHaveAttribute("id", "stats");
   });
 
@@ -96,7 +115,25 @@ describe("the line beside the title", () => {
     expect(units().filter((el) => /\s/.test(el.textContent!))).toEqual([]);
   });
 
-  it("is left out, title and figures standing, where the dataset has no line yet", async () => {
+  // Linux and Windows set the face a little wider, and "up to." dropped to a row
+  // of its own there (2026-12-21).
+  // Four in English; four in Arabic ran off a 360px phone, and three off 320.
+  it.each([
+    ["en", 4],
+    ["ar", 2],
+  ] as const)("ties its last words, and no others: in %s, %i", async (locale, tied) => {
+    jest.mocked(lang).mockResolvedValue(locale);
+    try {
+      await renderServer(<Stats />);
+      const runs = line().textContent!.split(" ");
+      expect(runs.at(-1)!.split("\u00a0")).toHaveLength(tied);
+      expect(runs.slice(0, -1).join("")).not.toContain("\u00a0");
+    } finally {
+      jest.mocked(lang).mockResolvedValue("en");
+    }
+  });
+
+  it("is left out, the name and figures standing, where the dataset has no line yet", async () => {
     const seed = jest.requireActual("../../../../sanity/seed") as {
       seedDoc: (id: string) => object;
     };
@@ -121,7 +158,7 @@ describe("the line beside the title", () => {
     jest.mocked(lang).mockResolvedValue("ar");
     try {
       await renderServer(<Stats />);
-      const words = line().textContent!.split(" ");
+      const words = line().textContent!.split(/[ \u00a0]/);
       expect(units().map((el) => el.textContent)).toEqual(words);
       expect(line().children).toHaveLength(words.length);
     } finally {

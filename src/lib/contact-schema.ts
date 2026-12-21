@@ -56,8 +56,8 @@ function build(e: Ui["formErrors"]) {
    * string, so without this an untouched email field would fail format checks.
    *
    * `null` is accepted alongside it because `FormData.get` returns null for a
-   * field that is not in the payload at all — which is every optional field the
-   * short form omits, and any field a future variant stops rendering. A rendered
+   * field that is not in the payload at all — which is every choice left
+   * unpicked on the visit form, and any field a form stops rendering. A rendered
    * -but-empty input posts "", so this does not affect the current page; it stops
    * a dropped field from failing validation with a message about the wrong thing.
    */
@@ -91,7 +91,6 @@ function build(e: Ui["formErrors"]) {
     name,
     phone,
     email: optionalEmail,
-    community: boundedLine(MAX_LENGTH.community, e.communityLong(MAX_LENGTH.community)),
     message: boundedText(
       MAX_LENGTH.message,
       e.messageLong(MAX_LENGTH.message.toLocaleString("en-US")),
@@ -101,17 +100,9 @@ function build(e: Ui["formErrors"]) {
      * unrecognised value means the payload was not produced by our form.
      * Required, and the form picks none for the visitor (checklist 86): a
      * default logged every lead that skipped it as its default.
-     * Omitted entirely by the short form — see shortContactSchema.
      */
     interest: z.enum(INTERESTS, { message: e.interestMissing }),
   });
-
-  /**
-   * The short homepage form: name, email, phone, message, and nothing else.
-   * Omitted rather than loosened, so the contact page's interest stays
-   * required: the two forms cannot drift into one permissive schema.
-   */
-  const shortContactSchema = contactSchema.omit({ community: true, interest: true });
 
   /**
    * The hero's one field (HomeHero/HeroLead.tsx): an email and nothing else, so
@@ -177,7 +168,7 @@ function build(e: Ui["formErrors"]) {
     { path: ["phone"], message: e.reachMissing, when: () => true },
   );
 
-  return { contactSchema, shortContactSchema, heroLeadSchema, visitSchema };
+  return { contactSchema, heroLeadSchema, visitSchema };
 }
 
 const BY_LOCALE = Object.fromEntries(
@@ -188,7 +179,7 @@ const BY_LOCALE = Object.fromEntries(
 export const schemasFor = (locale: Locale) => BY_LOCALE[locale];
 
 /** In English, as the tests and the types read them. */
-export const { contactSchema, shortContactSchema, heroLeadSchema } = BY_LOCALE.en;
+export const { contactSchema, heroLeadSchema } = BY_LOCALE.en;
 
 export type ContactInput = z.input<typeof contactSchema>;
 export type ContactData = z.infer<typeof contactSchema>;

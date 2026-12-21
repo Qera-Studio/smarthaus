@@ -61,14 +61,15 @@ test("a form refused by the send limit", async ({ page }) => {
       `a11y-refused:${info.project.name}:${info.retry}:${info.repeatEachIndex}`,
     ),
   });
-  const form = page.locator('section[aria-labelledby="home-enquiry"]');
+  const form = page.locator("main");
   const marker = uniqueName("Axe limit");
   // Enter in the phone field submits without a tap the banner could take.
   for (let i = 1; i <= 6; i += 1) {
-    await page.goto("/");
+    await page.goto("/contact");
     await expectHydrated(page);
     await form.getByLabel("Name").fill(`${marker} ${i}`);
     await form.getByLabel("Phone").fill("0543755150");
+    await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
     await form.getByLabel("Phone").press("Enter");
     if (i < 6) await expect(page.getByRole("status")).toBeVisible();
   }

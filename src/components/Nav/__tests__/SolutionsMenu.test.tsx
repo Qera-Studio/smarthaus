@@ -1,15 +1,16 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { getImageProps } from "next/image";
 
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { solutionLinks } from "../Nav";
-import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
-import { LEAVING, OPENING, OPENING_WAIT_MS, SWIPE_MIN_PX, SolutionsMenu } from "../SolutionsMenu";
+import { LEAVING, OPENING, OPENING_WAIT_MS } from "../../../lib/solution-opening";
+import { SWIPE_MIN_PX, SolutionsMenu } from "../SolutionsMenu";
 
-const mockPreload = jest.fn();
-jest.mock("react-dom", () => ({
-  ...jest.requireActual<typeof import("react-dom")>("react-dom"),
-  preload: (...args: unknown[]) => mockPreload(...args),
+const mockWarm = jest.fn();
+jest.mock("../../../lib/solution-opening", () => ({
+  ...jest.requireActual<typeof import("../../../lib/solution-opening")>(
+    "../../../lib/solution-opening",
+  ),
+  warmPicture: (picture: unknown) => mockWarm(picture),
 }));
 
 const mockPush = jest.fn();
@@ -700,80 +701,49 @@ describe("the opening", () => {
 });
 
 /**
- * Reaching a solution's link warms its page's picture at the size the page
- * asks for, so the opening finds it loaded. React's preload writes the link
- * into the head, and sends each file once however often it is asked.
+ * Reaching a solution's link warms its page's picture, so the opening finds it
+ * loaded. What is sent for, and once, is solution-opening.test.ts's.
  */
 describe("the warm-up", () => {
-  beforeEach(() => mockPreload.mockReset());
+  beforeEach(() => mockWarm.mockReset());
 
-  /** The page's picture, as next/image would ask for it at the page's sizes. */
-  const pageImage = () => {
-    const { props } = getImageProps({
-      src: SOLUTIONS_MENU_ITEMS[0]!.image.src,
-      width: SOLUTIONS_MENU_ITEMS[0]!.image.width,
-      height: SOLUTIONS_MENU_ITEMS[0]!.image.height,
-      alt: SOLUTIONS_MENU_ITEMS[0]!.image.alt,
-      sizes: SOLUTION_PICTURE_SIZES,
-    });
-    return props;
-  };
-
-  it("warms a solution's page picture when the mouse reaches its link", () => {
+  it("warms a solution's own picture when the mouse reaches its link", () => {
     const { links } = setup();
     fireEvent.pointerEnter(links[0]!, { pointerType: "mouse" });
-    expect(mockPreload).toHaveBeenCalledTimes(1);
-  });
-
-  it("asks for the page's own file and sizes, so the browser picks what the page will", () => {
-    const { links } = setup();
-    fireEvent.pointerEnter(links[0]!, { pointerType: "mouse" });
-    const props = pageImage();
-    expect(mockPreload).toHaveBeenCalledWith(props.src, {
-      as: "image",
-      imageSrcSet: props.srcSet,
-      imageSizes: SOLUTION_PICTURE_SIZES,
-    });
-  });
-
-  it("asks for the solution's own picture", () => {
-    const { links } = setup();
-    fireEvent.pointerEnter(links[0]!, { pointerType: "mouse" });
-    const [, options] = mockPreload.mock.calls[0] as [string, { imageSrcSet: string }];
-    expect(decodeURIComponent(options.imageSrcSet)).toContain(SOLUTIONS_MENU_ITEMS[0]!.image.src);
+    expect(mockWarm.mock.calls).toEqual([[SOLUTIONS_MENU_ITEMS[0]!.image]]);
   });
 
   it("warms each solution's own picture, every one of them a page", () => {
     const { links } = setup();
     links.forEach((link) => fireEvent.pointerEnter(link, { pointerType: "mouse" }));
-    expect(mockPreload).toHaveBeenCalledTimes(SOLUTIONS_MENU_ITEMS.length);
+    expect(mockWarm.mock.calls).toEqual(SOLUTIONS_MENU_ITEMS.map(({ image }) => [image]));
   });
 
   it("warms on keyboard focus", () => {
     const { links } = setup();
     act(() => links[0]!.focus());
-    expect(mockPreload).toHaveBeenCalledTimes(1);
+    expect(mockWarm).toHaveBeenCalledTimes(1);
   });
 
   it("warms as a finger lands, which has no hover", () => {
     const { links } = setup();
     fireEvent.pointerDown(links[0]!, { pointerType: "touch" });
-    expect(mockPreload).toHaveBeenCalledTimes(1);
+    expect(mockWarm).toHaveBeenCalledTimes(1);
   });
 
   it("warms nothing as a mouse button goes down: the hover already did", () => {
     const { links } = setup();
     fireEvent.pointerDown(links[0]!, { pointerType: "mouse" });
-    expect(mockPreload).not.toHaveBeenCalled();
+    expect(mockWarm).not.toHaveBeenCalled();
   });
 
   it("warms a solution a swipe brings up", () => {
     const { media, links } = setup({ swipe: true });
     act(() => links[1]!.focus());
-    mockPreload.mockClear();
+    mockWarm.mockClear();
     swipe(media, 100, 100 + SWIPE_MIN_PX);
     expect(activeLink(links)).toBe(0);
-    expect(mockPreload).toHaveBeenCalledTimes(1);
+    expect(mockWarm).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -798,7 +768,7 @@ describe("SolutionsMenu swiped in Arabic", () => {
 // solutionLinks drops every solution the code has no page for, so the menu it
 // hands over can be empty.
 describe("SolutionsMenu with no solution to show", () => {
-  beforeEach(() => mockPreload.mockReset());
+  beforeEach(() => mockWarm.mockReset());
 
   it("links its picture home, and a swipe across it changes and warms nothing", () => {
     const { container } = render(
@@ -808,6 +778,6 @@ describe("SolutionsMenu with no solution to show", () => {
     expect(media).toHaveAttribute("href", "/");
     swipe(media, 300, 100);
     expect(media).toHaveAttribute("href", "/");
-    expect(mockPreload).not.toHaveBeenCalled();
+    expect(mockWarm).not.toHaveBeenCalled();
   });
 });

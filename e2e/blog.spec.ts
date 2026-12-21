@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
   expectAccessible,
@@ -6,7 +7,6 @@ import {
   expectNoHorizontalOverflow,
   withConsentDecided,
 } from "./checks";
-import { ONE_ROW_MIN_PX } from "../src/components/Blog/one-row";
 
 /**
  * The blog (2026-11-14): the articles page, with its search and tag filter,
@@ -16,14 +16,15 @@ import { ONE_ROW_MIN_PX } from "../src/components/Blog/one-row";
 
 const ARTICLE = "/blog/one-home-five-vendors";
 const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
-const NEWEST = "Fitting a smart home into a villa you already live in";
+const VILLA = "Fitting a smart home into a villa you already live in";
 const COST = "What home automation costs in Dubai";
 const ROOM = "Room control systems: how a villa works one room at a time";
 const GARAGE = "Automatic garage doors and gates: what to check before you connect them";
 const INSTALLATION = "What actually happens on installation day";
 const WALL = "Why the best smart homes still have something on the wall";
 const WIFI = "Wi-Fi isn’t enough: the network your smart home really runs on";
-const ALL = [NEWEST, COST, ROOM, GARAGE, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
+// The first four share a date, so they go by document id (src/sanity/fetch.ts).
+const ALL = [GARAGE, COST, ROOM, VILLA, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
 
 // The cost and existing villa articles have links in their text; arabic.spec.ts
 // checks the cost article's Arabic twin.
@@ -66,7 +67,7 @@ test.describe("the articles page", () => {
     await page.goto("/blog");
     await expect(page.getByRole("heading", { level: 1, name: "Articles" })).toBeVisible();
     expect(await titles(page)).toEqual(ALL);
-    await expect(page.locator("article[data-featured]")).toContainText(NEWEST);
+    await expect(page.locator("article[data-featured]")).toContainText(GARAGE);
   });
 
   test("searches titles and tags as you type", async ({ page }) => {
@@ -460,14 +461,14 @@ test.describe("the review's fixes", () => {
 
 /**
  * How long each article takes to read (Shivanshu, 2026-11-15): on its card,
- * beside the tag and the date with the arrow at the row's end where the card
- * holds all three (2026-12-15), under them on a narrower card, and
- * in the article's details. 238 words a minute, rounded up; the
+ * beside the tag and the date wherever the card holds all three, with the
+ * arrow at the row's end wherever that fits too (2026-12-21), and in the
+ * article's details. 238 words a minute, rounded up; the
  * articles read in two to four minutes, and none may read longer than five.
  */
 test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
-    [NEWEST]: 4,
+    [VILLA]: 4,
     [COST]: 3,
     [ROOM]: 3,
     [GARAGE]: 3,
@@ -486,122 +487,147 @@ test.describe("the reading time", () => {
     }
   });
 
-  // One row, the arrow at its end, on every card that holds it (Shivanshu,
-  // 2026-12-15): ONE_ROW_MIN_PX of words in each language, the widest row an
-  // editor can publish with room for Linux's hinting (2026-12-18). A narrower
-  // card keeps the two lines, the reading time under the tag and the date.
-  // Never off the card's edge.
+  // One row wherever the card holds it (Shivanshu, 2026-12-21): the tag, the
+  // date and the reading time where the three fit, and the arrow at its end
+  // where there is room for it 8px clear of them. A line too long for its card
+  // breaks before the reading time, and the arrow is at that line's end. What
+  // fits is read off each card, by its own words, so no width is assumed.
+  const layout = (page: Page) =>
+    page.locator("[data-blog-index] article").evaluateAll((cards) =>
+      cards.map((card) => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const text = card.lastElementChild!;
+        const meta = text.lastElementChild!;
+        const [tag, dot, date, dotRead, read, arrow] = Array.from(meta.children);
+        const c = box(text);
+        const middle = (el: Element) => box(el).top + box(el).height / 2;
+        const level = (a: Element, b: Element) => Math.abs(middle(a) - middle(b)) <= 1.5;
+        const rtl = getComputedStyle(card).direction === "rtl";
+        // What the three take side by side, and the arrow after the last line.
+        const three = [tag, dot, date, dot, read].reduce((sum, el) => sum + box(el!).width, 0);
+        const last = three <= c.width ? three : box(read!).width;
+        return {
+          threeFit: three <= c.width,
+          arrowFits: last + 8 + box(arrow!).width <= c.width,
+          dateBesideTag: level(tag!, date!),
+          readBesideDate: level(date!, read!),
+          arrowBesideRead: level(read!, arrow!),
+          arrowUnder: box(arrow!).top >= box(read!).bottom - 2,
+          arrowAtEnd: Math.abs(rtl ? box(arrow!).left - c.left : box(arrow!).right - c.right) <= 1,
+          // A dot with the reading time on the next line would hang at the line's end.
+          dotDrawn: box(dotRead!).width > 0,
+          inside: [tag, date, read, arrow].every(
+            (el) => box(el!).left >= c.left - 0.5 && box(el!).right <= c.right + 0.5,
+          ),
+          oneLineEach: [tag, date, read].every((el) => box(el!).height <= 24),
+        };
+      }),
+    );
+
+  const expected = ({ threeFit, arrowFits }: Awaited<ReturnType<typeof layout>>[number]) => ({
+    threeFit,
+    arrowFits,
+    dateBesideTag: true,
+    readBesideDate: threeFit,
+    dotDrawn: threeFit,
+    arrowBesideRead: arrowFits,
+    arrowUnder: !arrowFits,
+    arrowAtEnd: true,
+    inside: true,
+    oneLineEach: true,
+  });
+
   for (const path of ["/blog", "/ar/blog"]) {
-    test(`puts the tag, the date and the reading time on one row where the card holds them, on ${path}`, async ({
+    test(`puts the tag, the date, the reading time and the arrow on one row, on ${path}`, async ({
       page,
     }) => {
       await page.goto(path);
-      const min = ONE_ROW_MIN_PX[path === "/ar/blog" ? "ar" : "en"];
-      const rows = await page.locator("[data-blog-index] article").evaluateAll(
-        (cards, min) =>
-          cards.map((card) => {
-            const box = (el: Element) => el.getBoundingClientRect();
-            const meta = card.lastElementChild!.lastElementChild!;
-            const [tag, , date, , read, arrow] = Array.from(meta.children);
-            const c = box(card);
-            const middle = (el: Element) => box(el).top + box(el).height / 2;
-            const rtl = getComputedStyle(card).direction === "rtl";
-            const shared = {
-              arrowAtEnd: rtl
-                ? Math.abs(box(arrow!).left - c.left) <= 1
-                : Math.abs(box(arrow!).right - c.right) <= 1,
-              // What is drawn: the dot before the reading time is not, on two lines.
-              inside: Array.from(meta.children)
-                .filter((el) => getComputedStyle(el).display !== "none")
-                .every((el) => box(el).left >= c.left - 0.5 && box(el).right <= c.right + 0.5),
-              oneLineEach: [tag, date, read].every((el) => box(el!).height <= 24),
-            };
-            const wide = (meta.parentElement as HTMLElement).clientWidth >= min;
-            return wide
-              ? {
-                  wide,
-                  oneRow: [date, read, arrow].every(
-                    (el) => Math.abs(middle(el!) - middle(tag!)) <= 1,
-                  ),
-                  ...shared,
-                }
-              : {
-                  wide,
-                  dateBesideTag: Math.abs(box(tag!).top - box(date!).top) <= 1,
-                  readUnder: box(read!).top >= box(date!).bottom,
-                  arrowOnReadLine: Math.abs(middle(arrow!) - middle(read!)) <= 1,
-                  ...shared,
-                };
-          }),
-        min,
-      );
+      const rows = await layout(page);
       expect(rows).toHaveLength(ALL.length);
-      for (const row of rows) {
-        expect(row).toEqual(
-          row.wide
-            ? { wide: true, oneRow: true, arrowAtEnd: true, inside: true, oneLineEach: true }
-            : {
-                wide: false,
-                dateBesideTag: true,
-                readUnder: true,
-                arrowOnReadLine: true,
-                arrowAtEnd: true,
-                inside: true,
-                oneLineEach: true,
-              },
-        );
-      }
+      for (const row of rows) expect(row).toEqual(expected(row));
+      // Every article published today, on an iPhone: the widest takes 328px of
+      // the card's 354. On a 360px phone's 312 a few have the arrow under.
+      if (page.viewportSize()!.width === 402)
+        expect(rows.filter((row) => !row.threeFit || !row.arrowBesideRead)).toEqual([]);
       await expectNoHorizontalOverflow(page);
+    });
+
+    // The widest an editor can publish, down to the narrowest phone, where the
+    // line breaks before the reading time with no dot left at its end.
+    test(`holds the widest row an editor can publish inside its card, on ${path}`, async ({
+      page,
+      isMobile,
+    }) => {
+      const widest =
+        path === "/ar/blog"
+          ? ["الاستخدام اليومي", "24 أغسطس 2026", "قراءة في 4 دقائق"]
+          : ["Everyday use", "28 September 2026", "4 min read"];
+      await page.goto(path);
+      const PHONES = [320, 344, 360, 390, 402];
+      // 21px of card apart, less than the arrow's place: each system sets the
+      // words its own width, and the row that has room for them but not for the
+      // arrow is met on every one.
+      const DESKTOPS = [1024, 1088, 1152, 1216, 1280, 1344, 1408, 1440];
+      const seen = new Set<string>();
+      const every = async (what: string) => {
+        for (const width of isMobile ? PHONES : DESKTOPS) {
+          await page.setViewportSize({ width, height: 900 });
+          for (const row of await layout(page)) {
+            expect(row, `${what} at ${width}px`).toEqual(expected(row));
+            seen.add(`three ${row.threeFit}, arrow ${row.arrowFits}`);
+          }
+          await expectNoHorizontalOverflow(page);
+        }
+      };
+      await every("as published");
+      await page.locator("[data-blog-index] article").evaluateAll((cards, words) => {
+        for (const card of cards) {
+          const [tag, , date, , read] = Array.from(
+            card.lastElementChild!.lastElementChild!.children,
+          );
+          [tag, date, read].forEach((el, i) => (el!.textContent = words[i]!));
+        }
+      }, widest);
+      await every("the widest");
+      // All three shapes were met, so none passed for want of a card.
+      expect([...seen].sort()).toEqual([
+        "three false, arrow true",
+        "three true, arrow false",
+        "three true, arrow true",
+      ]);
     });
   }
 
-  test("is one row on every card at 1440, and two lines three across at 1024", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, "the desktop's widths");
-    const rows = async () =>
-      page.locator("[data-blog-index] article").evaluateAll((cards) =>
-        cards.map((card) => {
-          const meta = card.lastElementChild!.lastElementChild!;
-          const [tag, , , , read] = Array.from(meta.children);
-          return (
-            Math.abs(tag!.getBoundingClientRect().top - read!.getBoundingClientRect().top) <= 1
-          );
-        }),
-      );
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/blog");
-    expect(new Set(await rows())).toEqual(new Set([true]));
-    await page.setViewportSize({ width: 1024, height: 900 });
-    // The featured card is wide at 1024 too; the three across are not.
-    expect((await rows()).slice(1)).not.toContain(true);
-  });
-
   // Within each row of cards, a row being the cards whose tops lie within a
-  // pixel of each other. The featured card stands alone in its row, and from
-  // 2026-12-18 holds one line where the three across at 1280 hold two; until
-  // then every card at 1280 happened to be one row, so all of them matched.
-  test("every card's foot is the same height, so a row of cards lines up", async ({
+  // pixel of each other. Each card asks for itself whether its arrow fits
+  // (2026-12-21), so one may take a line more than its neighbour: the last
+  // lines stay level, which is where every arrow is.
+  test("every card's arrow is level with its neighbours', so a row of cards lines up", async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, "one card a row on a phone: no row to line up");
     await page.goto("/blog");
-    const cards = await page.locator("[data-blog-index] article").evaluateAll((all) =>
-      all.map((card) => ({
-        top: card.getBoundingClientRect().top,
-        foot: Math.round(card.lastElementChild!.lastElementChild!.clientHeight),
-      })),
-    );
-    const rows: (typeof cards)[] = [];
-    for (const card of [...cards].sort((a, b) => a.top - b.top)) {
-      const row = rows.at(-1);
-      if (row && Math.abs(card.top - row[0]!.top) <= 1) row.push(card);
-      else rows.push([card]);
+    for (const width of [768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const cards = await page.locator("[data-blog-index] article").evaluateAll((all) =>
+        all.map((card) => ({
+          top: card.getBoundingClientRect().top,
+          arrow: card.querySelector("p > [aria-hidden]")!.getBoundingClientRect().bottom,
+        })),
+      );
+      const rows: (typeof cards)[] = [];
+      for (const card of [...cards].sort((a, b) => a.top - b.top)) {
+        const row = rows.at(-1);
+        if (row && Math.abs(card.top - row[0]!.top) <= 1) row.push(card);
+        else rows.push([card]);
+      }
+      expect(rows.some((row) => row.length > 1)).toBe(true);
+      for (const row of rows) {
+        const arrows = row.map((card) => card.arrow);
+        expect(Math.max(...arrows) - Math.min(...arrows), `at ${width}px`).toBeLessThanOrEqual(1);
+      }
     }
-    expect(rows.some((row) => row.length > 1)).toBe(true);
-    for (const row of rows) expect(new Set(row.map((card) => card.foot)).size).toBe(1);
   });
 
   test("the article's details end with it", async ({ page }) => {

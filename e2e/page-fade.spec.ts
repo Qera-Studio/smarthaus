@@ -29,6 +29,8 @@ type Told = {
   marks: number;
   /** Each part of a page that started to fade, by the page's address. */
   fades: string[];
+  /** What opacity each of those set out from. */
+  starts: number[];
   /** How long each fade that ran to its end took, in seconds. */
   lengths: number[];
 };
@@ -39,7 +41,7 @@ type Watched = { __frames: Frame[]; __told: Told };
 async function watch(page: Page) {
   await page.addInitScript(() => {
     const frames: Frame[] = [];
-    const told: Told = { openings: 0, marks: 0, fades: [], lengths: [] };
+    const told: Told = { openings: 0, marks: 0, fades: [], starts: [], lengths: [] };
     Object.assign(window, { __frames: frames, __told: told } satisfies Watched);
 
     // Only a mark that was not there before: set and taken off in one go, it
@@ -58,7 +60,12 @@ async function watch(page: Page) {
     const isFade = ({ target, propertyName }: TransitionEvent) =>
       propertyName === "opacity" && target instanceof Element && target.matches("main > *");
     document.addEventListener("transitionrun", (event) => {
-      if (isFade(event)) told.fades.push(location.pathname);
+      if (!isFade(event)) return;
+      told.fades.push(location.pathname);
+      const fade = (event.target as Element)
+        .getAnimations()
+        .find((it) => (it as CSSTransition).transitionProperty === "opacity")!;
+      told.starts.push(Number((fade.effect as KeyframeEffect).getKeyframes()[0]!["opacity"]));
     });
     document.addEventListener("transitionend", (event) => {
       if (isFade(event)) told.lengths.push(event.elapsedTime);
@@ -138,13 +145,15 @@ test("fades the new page in, gradually, and nothing round it", async ({ page }) 
   const seen = await settled(page, "/faq");
   const fading = seen.filter((frame) => frame.content < 1);
 
-  expect(fading[0]!.content, "starts from nothing").toBeLessThan(0.15);
   // Every frame further in than the last, so it is one fade and not a flicker.
   for (const [i, frame] of fading.entries())
     if (i) expect(frame.content).toBeGreaterThanOrEqual(fading[i - 1]!.content);
   // One for each part of the page, each run to its end, 900ms on.
-  const { fades, lengths } = await told(page);
+  const { fades, starts, lengths } = await told(page);
   expect(fades.length).toBeGreaterThan(0);
+  // From nothing. Asked of the fade, not of the first frame drawn: a slow
+  // machine's came with the fade 18% in (2026-12-22).
+  expect(starts).toEqual(fades.map(() => 0));
   expect(new Set(fades)).toEqual(new Set(["/faq"]));
   expect(lengths).toHaveLength(fades.length);
   for (const length of lengths) expect(length).toBeCloseTo(0.9, 2);
@@ -174,7 +183,7 @@ test("shows a page loaded whole at once: there is nothing to come from", async (
   await expectHydrated(page);
   await page.waitForTimeout(500);
   await expect(page.locator("html")).not.toHaveAttribute("data-page-fade");
-  expect(await told(page)).toEqual({ openings: 0, marks: 0, fades: [], lengths: [] });
+  expect(await told(page)).toEqual({ openings: 0, marks: 0, fades: [], starts: [], lengths: [] });
   const seen = await frames(page, "/contact");
   expect(Math.min(...seen.map((frame) => frame.content))).toBe(1);
   await hearsTheNext(page);

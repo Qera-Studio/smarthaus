@@ -10,7 +10,7 @@ import { VISIT_FIELDS, type VisitField, type VisitTime } from "../../../lib/visi
  * INITIAL_STATE is a real object and has to live outside.
  */
 
-/** Every field of the enquiry forms, and of the site-visit form (/visit). */
+/** Every field of the enquiry form, and of the site-visit form (/visit). */
 const FIELDS = ["message", "interest", ...VISIT_FIELDS] as const;
 
 export type FieldErrors = Partial<Record<"message" | "interest" | VisitField, string>>;
