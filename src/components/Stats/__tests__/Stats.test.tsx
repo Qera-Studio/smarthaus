@@ -92,7 +92,7 @@ describe("the line above the figures", () => {
   it("reads as the seed's one sentence, after the title", async () => {
     await renderServer(<Stats />);
     expect(line().tagName).toBe("P");
-    expect(line().textContent).toBe(LINE);
+    expect(line().textContent!.replaceAll("\u00a0", " ")).toBe(LINE);
     expect(line().previousElementSibling).toHaveAttribute("id", "stats");
   });
 
@@ -113,6 +113,24 @@ describe("the line above the figures", () => {
   it("leaves the spaces as plain text, so it wraps where words do", async () => {
     await renderServer(<Stats />);
     expect(units().filter((el) => /\s/.test(el.textContent!))).toEqual([]);
+  });
+
+  // Linux and Windows set the face a little wider, and "up to." dropped to a row
+  // of its own there (2026-12-21).
+  // Four in English; four in Arabic ran off a 360px phone, and three off 320.
+  it.each([
+    ["en", 4],
+    ["ar", 2],
+  ] as const)("ties its last words, and no others: in %s, %i", async (locale, tied) => {
+    jest.mocked(lang).mockResolvedValue(locale);
+    try {
+      await renderServer(<Stats />);
+      const runs = line().textContent!.split(" ");
+      expect(runs.at(-1)!.split("\u00a0")).toHaveLength(tied);
+      expect(runs.slice(0, -1).join("")).not.toContain("\u00a0");
+    } finally {
+      jest.mocked(lang).mockResolvedValue("en");
+    }
   });
 
   it("is left out, the name and figures standing, where the dataset has no line yet", async () => {
@@ -140,7 +158,7 @@ describe("the line above the figures", () => {
     jest.mocked(lang).mockResolvedValue("ar");
     try {
       await renderServer(<Stats />);
-      const words = line().textContent!.split(" ");
+      const words = line().textContent!.split(/[ \u00a0]/);
       expect(units().map((el) => el.textContent)).toEqual(words);
       expect(line().children).toHaveLength(words.length);
     } finally {

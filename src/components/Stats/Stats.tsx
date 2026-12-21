@@ -38,13 +38,17 @@ export async function Stats() {
   );
 }
 
+/** Tied together at the line's end: as many as a 320px phone has room for. */
+const LAST_WORDS: Record<Locale, number> = { en: 4, ar: 2 };
+
 /**
  * The line above the figures, one span to a character: the stylesheet fills
  * them in order as the line scrolls up the screen, counting them itself
  * (sibling-index), since a style attribute here would trip the strict CSP. The
  * spaces stay plain text and the spans inline, so it wraps as one paragraph
  * and a screen reader reads one sentence. Arabic goes a word at a time, since
- * a span between two letters can break their join.
+ * a span between two letters can break their join. Its last words are tied
+ * (LAST_WORDS), so they never drop to a row of one or two.
  *
  * Nothing at all where the dataset has no line yet, as a missing field is
  * empty anywhere else: production gets it only at the merge, and 2.1.0's
@@ -52,11 +56,12 @@ export async function Stats() {
  */
 function Statement({ text, locale }: { text: string; locale: Locale }) {
   if (!text) return null;
+  const words = text.split(" ");
   return (
     <p className={styles.statement} data-stats-statement="">
-      {text.split(" ").map((word, index) => (
+      {words.map((word, index) => (
         <Fragment key={index}>
-          {index > 0 && " "}
+          {index > 0 && (index > words.length - LAST_WORDS[locale] ? "\u00a0" : " ")}
           {(locale === "ar" ? [word] : Array.from(word)).map((part, at) => (
             <span key={at} className={styles.char}>
               {part}
