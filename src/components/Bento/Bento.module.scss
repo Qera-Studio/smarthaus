@@ -206,10 +206,13 @@ $figure: 15.25rem;
     );
     color: var(--brown-50);
 
-    // Both end before the emblem.
+    // From md both end before the emblem. On a phone they run over it, the
+    // card's full width (Shivanshu, 2026-12-21).
     .title,
     .text {
-      max-inline-size: min(45rem, 72%);
+      @include bp-md {
+        max-inline-size: min(45rem, 72%);
+      }
     }
 
     .text {
@@ -217,14 +220,14 @@ $figure: 15.25rem;
     }
 
     // The emblem, 305px and past the card at the top, the foot and the end,
-    // fading as it goes. Drawn in the card's own ink through the file.
+    // fading as it goes. Drawn in the card's own ink through the file, and
+    // faint enough for the words over it on a phone: 5.1:1 on its brightest
+    // line (e2e/bento.spec.ts).
     &::after {
       content: "";
       position: absolute;
       inset-block-start: calc(50% - 9.53rem);
-      // Further out on a phone, clear of the words from 360px. Where a
-      // narrower screen's words cross it, its brightest line holds 5.1:1.
-      inset-inline-end: -13rem;
+      inset-inline-end: -5.125rem;
       inline-size: 19.0625rem;
       block-size: 19.0625rem;
       background-image: linear-gradient(
@@ -235,10 +238,6 @@ $figure: 15.25rem;
       mask-image: url("/bento/sira.svg");
       mask-size: 100% 100%;
       pointer-events: none;
-
-      @include bp-md {
-        inset-inline-end: -5.125rem;
-      }
     }
   }
 

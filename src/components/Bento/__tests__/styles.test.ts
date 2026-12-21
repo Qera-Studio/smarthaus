@@ -128,17 +128,27 @@ describe("Bento.module.scss", () => {
       expect(svg.length).toBeLessThan(60_000);
     });
 
-    test("has the title and the text both end before it", () => {
-      expect(css.replace(/\s+/g, " ")).toMatch(
-        /\.licence \.title, \.licence \.text \{ max-inline-size: min\(45rem, 72%\)/,
-      );
+    // Shivanshu, 2026-12-21: over it on a phone, clear of it from md.
+    test("has the title and the text end before it from md, and never below", () => {
+      const ends = /\.licence \.title,\s*\.licence \.text \{\s*max-inline-size: min\(45rem, 72%\)/;
+      expect(md).toMatch(ends);
+      expect(base).not.toMatch(ends);
+      // The text's own measure is all that holds it below md.
+      expect(rule(".text")).toMatch(/max-inline-size:\s*37rem/);
     });
 
-    test("takes no press and stands further out on a phone, clear of the words", () => {
+    test("takes no press, and stands in one place at every width", () => {
       expect(emblem()).toMatch(/pointer-events:\s*none/);
-      const out = (sheet: string) =>
-        Number(rule(".licence::after", sheet).match(/inset-inline-end:\s*-([\d.]+)rem/)![1]);
-      expect(out(base)).toBeGreaterThan(out(md));
+      expect(emblem()).toMatch(/inset-inline-end:\s*-5\.125rem/);
+      for (const sheet of [md, lg]) expect(sheet).not.toContain(".licence::after");
+    });
+
+    // Its light is what the words cross, so its strongest is pinned: at 0.26
+    // the text over it falls under 4.5:1 (measured at 360px).
+    test("is a fifth of the card's ink at its strongest, and gone before its far side", () => {
+      const strengths = [...emblem().matchAll(/rgba\([^)]*?([\d.]+)\)/g)].map((m) => Number(m[1]));
+      expect(strengths).toEqual([0.2, 0]);
+      expect(emblem()).toMatch(/rgba\([^)]*, 0\) 73%/);
     });
   });
 

@@ -2,6 +2,7 @@ import AR from "../sanity/seed/ar/homePage.json";
 import { HOME_PAGE } from "../sanity/seed/home-page";
 import { ui } from "../src/content/ui";
 import {
+  contrast,
   expectHydrated,
   expectLegible,
   expectNoHorizontalOverflow,
@@ -194,32 +195,121 @@ for (const { lang, path, visit, heading, lead } of LANGUAGES) {
       }
     });
 
-    // Its ring ran behind the ends of the lines on a phone (2026-12-21).
-    test("keep the SIRA card's words clear of the emblem on a phone", async ({
+    // Shivanshu, 2026-12-21: the card's full width, over the emblem. A line's
+    // mean hides one bright stroke under one letter, so each is held against
+    // the brightest pixel in its box, words hidden, at every phone's width.
+    test("run the SIRA card's words over the emblem on a phone, legible on its brightest line", async ({
       page,
       isMobile,
     }) => {
-      test.skip(!isMobile, "from md the words end well before it");
-      await open(page, path);
-      const { emblem, words } = await card(page, LICENCE).evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const drawn = getComputedStyle(el, "::after");
-        const start = box.x + parseFloat(drawn.left);
-        const lines = [...el.querySelectorAll("h3, p")].flatMap((text) => {
-          const range = document.createRange();
-          range.selectNodeContents(text);
-          return [...range.getClientRects()].map((r) => [r.left, r.right] as const);
+      test.skip(!isMobile, "from md the words end before it");
+      for (const width of [320, 360, 402, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, path);
+        const own = card(page, LICENCE);
+        // Its reveal over and the page still, so the picture is of this box.
+        await own.evaluate((el) =>
+          Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+        );
+        await own.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        const { emblem, lines, room, title } = await own.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const drawn = getComputedStyle(el, "::after");
+          const start = parseFloat(drawn.left);
+          const lines = [...el.querySelectorAll<HTMLElement>("h3, p")].flatMap((text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const ink = getComputedStyle(text)
+              .color.match(/[\d.]+/g)!
+              .map(Number);
+            return [...range.getClientRects()].map(({ x, y, width, height }) => ({
+              text: `${text.tagName} ${Math.round(y - box.y)}px down`,
+              ink,
+              x: x - box.x,
+              y: y - box.y,
+              width,
+              height,
+            }));
+          });
+          const paragraph = el.querySelector("p")!.getBoundingClientRect();
+          const title = el.querySelector("h3")!;
+          const result = {
+            emblem: [start, start + parseFloat(drawn.width)] as const,
+            lines,
+            // What is left of the card beside its text: its own padding.
+            room: box.width - paragraph.width,
+            title:
+              title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight),
+          };
+          for (const text of el.querySelectorAll<HTMLElement>("h3, p"))
+            text.style.visibility = "hidden";
+          return result;
         });
-        return {
-          emblem: [start, start + parseFloat(drawn.width)] as const,
-          words: [
-            Math.min(...lines.map(([left]) => left)),
-            Math.max(...lines.map(([, right]) => right)),
-          ] as const,
-        };
-      });
-      if (rtl) expect(words[0]).toBeGreaterThanOrEqual(emblem[1]);
-      else expect(words[1]).toBeLessThanOrEqual(emblem[0]);
+        expect(room, `${width}: 24px each side`).toBeCloseTo(48, 0);
+        // One line wherever the words fit: 340px in English, 386 in Arabic.
+        expect(Math.round(title), `${width}: the title's lines`).toBe(
+          width >= (rtl ? 386 : 340) ? 1 : 2,
+        );
+        const over = lines.filter(({ x, width: w }) => x < emblem[1] && x + w > emblem[0]);
+        expect(over.length, `${width}: lines over the emblem`).toBeGreaterThan(2);
+
+        const png = await page.screenshot({ clip: (await own.boundingBox())!, scale: "css" });
+        const brightest = await page.evaluate(
+          async ({ b64, lines }) => {
+            const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+            const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+            const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+            context.drawImage(bitmap, 0, 0);
+            return lines.map(({ x, y, width, height }) => {
+              const { data } = context.getImageData(x, y, Math.ceil(width), Math.ceil(height));
+              let top = [0, 0, 0];
+              for (let i = 0; i < data.length; i += 4)
+                if (data[i]! + data[i + 1]! + data[i + 2]! > top[0]! + top[1]! + top[2]!)
+                  top = [data[i]!, data[i + 1]!, data[i + 2]!];
+              return top;
+            });
+          },
+          { b64: png.toString("base64"), lines },
+        );
+        // The emblem is there to be crossed: brighter than the card anywhere.
+        expect(Math.max(...brightest.map(([red]) => red!)), `${width}: painted`).toBeGreaterThan(
+          60,
+        );
+        expectLegible(
+          lines.map(({ text, ink }, i) => ({
+            text,
+            floor: 4.5,
+            ratio: contrast(ink, brightest[i]!),
+          })),
+          `${lang}, ${width}, on the emblem's brightest line`,
+        );
+      }
+    });
+
+    test("end the SIRA card's words before the emblem from md", async ({ page, isMobile }) => {
+      test.skip(isMobile, "the wider card's");
+      for (const width of [1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, path);
+        const { emblem, words } = await card(page, LICENCE).evaluate((el) => {
+          const drawn = getComputedStyle(el, "::after");
+          const start = el.getBoundingClientRect().x + parseFloat(drawn.left);
+          const lines = [...el.querySelectorAll("h3, p")].flatMap((text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return [...range.getClientRects()];
+          });
+          return {
+            emblem: [start, start + parseFloat(drawn.width)] as const,
+            words: [
+              Math.min(...lines.map(({ left }) => left)),
+              Math.max(...lines.map(({ right }) => right)),
+            ] as const,
+          };
+        });
+        if (rtl) expect(words[0], `${width}`).toBeGreaterThanOrEqual(emblem[1]);
+        else expect(words[1], `${width}`).toBeLessThanOrEqual(emblem[0]);
+      }
     });
 
     test("open the site visit page from anywhere on the demo's card", async ({ page }) => {
