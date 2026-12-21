@@ -958,16 +958,24 @@ test.describe("the one label, with a mouse", () => {
         frames = await watchLabel(page);
       });
 
-      /** The first card with its end edge well inside the screen, and a line across its middle. */
+      /**
+       * The first card with its end edge well inside the screen, and a line
+       * across its middle. Read with the mouse already on it and the strip at its
+       * crawl: at the drift's full pace, a slow machine had the next card under
+       * the mouse by the time it got there.
+       */
       const crossing = async (page: Page) => {
-        const all = await cards(page).evaluateAll((els) =>
-          els.map((el, index) => {
-            const { right, top, bottom } = el.getBoundingClientRect();
-            return { index, right, top, bottom };
-          }),
-        );
-        const card = all.find((it) => it.right > 300 && it.right < 1000)!;
-        return { ...card, y: (card.top + card.bottom) / 2 };
+        const read = () =>
+          cards(page).evaluateAll((els) =>
+            els.map((el, index) => {
+              const { right, top, bottom } = el.getBoundingClientRect();
+              return { index, right, top, bottom, y: (top + bottom) / 2 };
+            }),
+          );
+        const { index, right, y } = (await read()).find((it) => it.right > 300 && it.right < 1000)!;
+        await page.mouse.move(right - 150, y);
+        await expect.poll(() => rate(page)).toBe(CRAWL);
+        return (await read())[index]!;
       };
       /** A card's own words, the label's from now on. */
       const wordsOf = (page: Page, index: number) => tagOf(page, index).textContent();
