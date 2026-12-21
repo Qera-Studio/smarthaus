@@ -6,6 +6,7 @@ import {
   expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
+  expectWordsDrawn,
   withConsentDecided,
 } from "./checks";
 
@@ -144,11 +145,11 @@ test.describe("the Elevate card's ground", () => {
   const sheets = (page: import("@playwright/test").Page) =>
     page.locator('[data-tone="image"]').evaluate((el) =>
       ["::before", "::after"].map((sheet) => {
-        const { opacity, animationPlayState } = getComputedStyle(el, sheet);
-        return `${opacity} ${animationPlayState}`;
+        const { visibility, opacity, animationPlayState } = getComputedStyle(el, sheet);
+        return `${visibility} ${opacity} ${animationPlayState}`;
       }),
     );
-  const still = ["0 paused", "0 paused"];
+  const still = ["hidden 0 paused", "hidden 0 paused"];
 
   test("turns under a mouse, and fades back to the picture when it leaves", async ({
     page,
@@ -157,7 +158,7 @@ test.describe("the Elevate card's ground", () => {
     test.skip(isMobile, "hover is a mouse concern");
     expect(await sheets(page)).toEqual(still);
     await page.locator('[data-tone="image"]').hover();
-    await expect.poll(() => sheets(page)).toEqual(["1 running", "1 running"]);
+    await expect.poll(() => sheets(page)).toEqual(["visible 1 running", "visible 1 running"]);
     await page.mouse.move(0, 0);
     await expect.poll(() => sheets(page)).toEqual(still);
   });
@@ -187,6 +188,29 @@ test.describe("the Elevate card's ground", () => {
     await expectNoHorizontalOverflow(page);
   });
 });
+
+// Read back from the screen: Elevate's stood bare in Shivanshu's (2026-12-21).
+for (const path of ["/packages", "/ar/packages"]) {
+  test(`draws every word of the four cards, at rest and after a mouse has been: ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.setViewportSize({
+      width: isMobile ? page.viewportSize()!.width : 1440,
+      height: 900,
+    });
+    await page.goto(path);
+    for (const card of await page.locator("[data-tone]").all()) {
+      await expectWordsDrawn(page, card, "at rest");
+      if (isMobile) continue;
+      await card.hover();
+      await page.waitForTimeout(300);
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(700);
+      await expectWordsDrawn(page, card, "after the mouse has left");
+    }
+  });
+}
 
 /**
  * The deck's four starting prices, each said to be one (shown from 2026-11-19,

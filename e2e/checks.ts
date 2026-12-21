@@ -297,6 +297,74 @@ export function contrast(a: number[], b: number[]) {
 /** A computed colour's channels, alpha last when it has one. */
 export const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
 
+/** Hides whatever is fixed or sticky over `box`, so a picture of it is all its own. */
+const clearOver = (box: Locator) =>
+  box.evaluate((el) => {
+    for (const other of document.querySelectorAll<HTMLElement>("body *"))
+      if (!el.contains(other) && /fixed|sticky/.test(getComputedStyle(other).position))
+        for (const part of [other, ...other.querySelectorAll<HTMLElement>("*")])
+          if (!part.contains(el)) part.style.visibility = "hidden";
+  });
+
+/**
+ * Every line of text in `box`, read back from a picture of it: letters have
+ * edges, and a gradient has none. The page can hold the words, sized, coloured
+ * and at full opacity, and the browser still not draw them: Elevate's card stood
+ * as a bare gradient in Shivanshu's (2026-12-21), which no computed style shows.
+ */
+export async function expectWordsDrawn(page: Page, box: Locator, at = "") {
+  await clearOver(box);
+  // The middle of the screen, by hand: scrollIntoViewIfNeeded keeps to the page's
+  // scroll padding and left a Galaxy's card with its head cut off.
+  const { top, height, screen } = await box.evaluate((el) => {
+    const { top, height } = el.getBoundingClientRect();
+    scrollBy({ top: top - (innerHeight - height) / 2, behavior: "instant" });
+    return { top: el.getBoundingClientRect().top, height, screen: innerHeight };
+  });
+  expect(Math.min(top, screen - top - height), "the box is not wholly on screen").toBeGreaterThan(
+    -1,
+  );
+  const lines = await box.evaluate((el) => {
+    const origin = el.getBoundingClientRect();
+    const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const found = [];
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      if (!node.textContent!.trim() || !node.parentElement!.checkVisibility()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 2 && r.height > 2);
+      for (const r of rects)
+        found.push({
+          text: node.textContent!.trim(),
+          letters: node.textContent!.replace(/\s/g, "").length / rects.length,
+          box: [r.x - origin.x, r.y - origin.y, Math.ceil(r.width), Math.ceil(r.height)],
+        });
+    }
+    return found;
+  });
+  expect(lines.length, "no words in it at all").toBeGreaterThan(3);
+  const png = await page.screenshot({ clip: (await box.boundingBox())!, scale: "css" });
+  const edges = await page.evaluate(
+    async ({ b64, boxes }) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      return boxes.map(([x, y, width, height]) => {
+        const { data } = context.getImageData(x!, y!, width!, height!);
+        let count = 0;
+        for (let i = 4; i < data.length; i += 4)
+          if ((i / 4) % width! && Math.abs(data[i]! - data[i - 4]!) > 40) count++;
+        return count;
+      });
+    },
+    { b64: png.toString("base64"), boxes: lines.map((line) => line.box) },
+  );
+  // A letter is several edges a row over several rows: one each is the least.
+  const bare = lines.filter((line, i) => edges[i]! < line.letters).map((line) => line.text);
+  expect(bare, `words the browser did not draw${at && `, ${at}`}`).toEqual([]);
+}
+
 /**
  * The contrast of words set on a picture, which axe cannot see through. Hides
  * the words and whatever is fixed or sticky over them, and returns a reading to
@@ -336,11 +404,8 @@ export async function wordsOnPicture(page: Page, box: Locator, texts: string) {
   }, texts);
   expect(lines.length, `nothing to read in ${texts}`).toBeGreaterThan(0);
 
+  await clearOver(box);
   await box.evaluate((el, texts) => {
-    for (const other of document.querySelectorAll<HTMLElement>("body *"))
-      if (!el.contains(other) && /fixed|sticky/.test(getComputedStyle(other).position))
-        for (const part of [other, ...other.querySelectorAll<HTMLElement>("*")])
-          if (!part.contains(el)) part.style.visibility = "hidden";
     for (const text of el.querySelectorAll<HTMLElement>(texts)) text.style.visibility = "hidden";
   }, texts);
 

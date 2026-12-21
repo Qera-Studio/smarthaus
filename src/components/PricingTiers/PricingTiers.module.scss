@@ -123,7 +123,7 @@
       background-origin: border-box;
       color: var(--color-text-inverse);
 
-      &:dir(rtl) {
+      [dir="rtl"] & {
         background-image: url("/landing/connectivity/ground-portrait.webp");
       }
 
@@ -154,6 +154,13 @@
       // it. Paused at rest and faded out, so coming back carries on from
       // there. A mouse only, never under reduced motion. The homepage's turn is
       // faster and starker, by the --tier values it sets.
+      //
+      // Hidden at rest, and not only faded out: at no opacity each sheet is
+      // still a layer of its own to the browser, which puts the words over
+      // them in another. That one went undrawn in Shivanshu's browser, and the
+      // card stood as a gradient with nothing on it (2026-12-21). Hidden, they
+      // are drawn as no layer at all, and the words with their picture.
+      // Visibility holds through the fade both ways.
       isolation: isolate;
       overflow: clip;
 
@@ -165,8 +172,9 @@
         inset: -35%;
         z-index: -1;
         pointer-events: none;
+        visibility: hidden;
         opacity: 0;
-        transition-property: opacity;
+        transition-property: opacity, visibility;
         transition-duration: var(--duration-slower);
         transition-timing-function: var(--ease-in-out);
         animation-name: tier-turn;
@@ -210,6 +218,7 @@
       @media (hover: hover) and (prefers-reduced-motion: no-preference) {
         &:hover::before,
         &:hover::after {
+          visibility: visible;
           opacity: 1;
           animation-play-state: running;
         }

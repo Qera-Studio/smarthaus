@@ -3,6 +3,7 @@ import {
   expectAccessible,
   expectElevateLegible,
   expectNoHorizontalOverflow,
+  expectWordsDrawn,
   withConsentDecided,
 } from "./checks";
 
@@ -182,6 +183,27 @@ for (const path of ["/", "/ar"]) {
     }
   });
 }
+
+// Arriving as a visitor does, by scroll, with the cards still fading in: that
+// is how Elevate's stood bare in Shivanshu's browser (2026-12-21).
+test.describe("the four cards, scrolled to", () => {
+  test.use({ reveal: true });
+  for (const path of ["/", "/ar"]) {
+    test(`have every word drawn once they are in: ${path}`, async ({ page, isMobile }) => {
+      await withConsentDecided(page);
+      const width = isMobile ? page.viewportSize()!.width : 1900;
+      await page.setViewportSize({ width, height: 950 });
+      await page.goto(path);
+      const cards = pricing(page).locator("[data-tone]");
+      await expect(cards.first()).toHaveAttribute("data-reveal", "waiting");
+      for (const card of await cards.all()) {
+        await card.scrollIntoViewIfNeeded();
+        await expect(card).toHaveAttribute("data-reveal", "");
+        await expectWordsDrawn(page, card);
+      }
+    });
+  }
+});
 
 /**
  * No horizontal scrollbar. Four columns at a fixed minimum would be the usual

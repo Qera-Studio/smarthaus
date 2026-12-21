@@ -280,7 +280,7 @@ describe("the cards' stylesheet", () => {
     // Under the light corner the name read 3.8:1 (2026-12-19).
     it("keeps the light corner away from the words in either language", () => {
       const [, ltr, rtl] = image.match(
-        /connectivity\/([\w-]+\.webp)"\);[\s\S]*?&:dir\(rtl\) \{\s*background-image: url\("\/landing\/connectivity\/([\w-]+\.webp)"\)/,
+        /connectivity\/([\w-]+\.webp)"\);[\s\S]*?\[dir="rtl"\] & \{\s*background-image: url\("\/landing\/connectivity\/([\w-]+\.webp)"\)/,
       )!;
       expect([ltr, rtl]).toEqual(["ground-portrait-right.webp", "ground-portrait.webp"]);
       for (const name of [ltr!, rtl!]) {
@@ -295,8 +295,24 @@ describe("the cards' stylesheet", () => {
       );
       expect(rest).toMatch(/animation-play-state: paused;/);
       expect(rest).not.toMatch(/animation-play-state: running;/);
-      expect(hover).toMatch(/&:hover::before,\s*&:hover::after \{\s*opacity: 1;/);
+      expect(hover).toMatch(/&:hover::before,\s*&:hover::after \{[^}]*opacity: 1;/);
       expect(hover).toMatch(/animation-play-state: running;/);
+    });
+
+    // At no opacity alone, each sheet was still a layer, and the words over
+    // them a layer apart from their picture, which Shivanshu's browser left
+    // undrawn (2026-12-21). Visibility holds through the fade both ways.
+    it("hides both sheets at rest, so its words are drawn with their picture", () => {
+      const [rest, hover] = image.split(
+        "@media (hover: hover) and (prefers-reduced-motion: no-preference)",
+      );
+      expect(rest).toMatch(
+        /&::before,\s*&::after \{[^}]*visibility: hidden;\s*opacity: 0;\s*transition-property: opacity, visibility;/,
+      );
+      expect(rest).not.toMatch(/visibility: visible;/);
+      expect(hover).toMatch(
+        /&:hover::before,\s*&:hover::after \{\s*visibility: visible;\s*opacity: 1;/,
+      );
     });
 
     it("only darkens with the one sheet, and only lightens to its own cocoa with the other", () => {
