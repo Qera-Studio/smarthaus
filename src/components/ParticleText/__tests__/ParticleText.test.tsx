@@ -10,6 +10,8 @@ import { CLEAR_RADIUS, MAX_OFFSET, MAX_STEPS, STEP_MS } from "../physics";
 type Dot = { x: number; y: number; r: number };
 
 // --- A fake 2D canvas: text rasterises to a solid block, arcs are recorded ---
+// Only the field's own canvas (its class, from the style proxy) records; the
+// one sampleText rasterises on has none.
 let frameDots: Dot[] = [];
 let paint = "";
 let getContextCalls = 0;
@@ -34,14 +36,14 @@ function fakeContext(canvas: HTMLCanvasElement) {
       return { data };
     },
     clearRect: () => {
-      if (canvas.dataset.main) frameDots = [];
+      if (canvas.classList.contains("canvas")) frameDots = [];
     },
     beginPath() {},
     arc: (x: number, y: number, r: number) => {
-      if (canvas.dataset.main) frameDots.push({ x, y, r });
+      if (canvas.classList.contains("canvas")) frameDots.push({ x, y, r });
     },
     fill() {
-      if (canvas.dataset.main) paint = this.fillStyle;
+      if (canvas.classList.contains("canvas")) paint = this.fillStyle;
     },
   };
 }
@@ -55,7 +57,12 @@ function runFrame(now: number) {
   for (const callback of callbacks) callback(now);
 }
 
+// The stage's visibility, as an IntersectionObserver would report it.
+let visible: (isIntersecting: boolean) => void = () => {};
+let watching = 0;
+
 const originals = {
+  IntersectionObserver: window.IntersectionObserver,
   matchMedia: window.matchMedia,
   ResizeObserver: window.ResizeObserver,
   raf: window.requestAnimationFrame,
@@ -64,9 +71,10 @@ const originals = {
   rect: Element.prototype.getBoundingClientRect,
 };
 
-function stubMotion(reduce: boolean) {
+/** `hover`: whether any pointer can hover, false on a phone. */
+function stubMotion(reduce: boolean, hover = true) {
   window.matchMedia = ((query: string) => ({
-    matches: query.includes("reduce") ? reduce : false,
+    matches: query.includes("reduce") ? reduce : query.includes("hover") ? hover : false,
     media: query,
     addEventListener() {},
     removeEventListener() {},
@@ -79,6 +87,18 @@ beforeEach(() => {
   queued = [];
   getContextCalls = 0;
   stubMotion(false);
+  watching = 0;
+  window.IntersectionObserver = class {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      visible = (isIntersecting) => act(() => callback([{ isIntersecting }]));
+    }
+    observe() {
+      watching += 1;
+    }
+    disconnect() {
+      watching -= 1;
+    }
+  } as unknown as typeof IntersectionObserver;
   window.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -102,6 +122,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  window.IntersectionObserver = originals.IntersectionObserver;
   window.matchMedia = originals.matchMedia;
   window.ResizeObserver = originals.ResizeObserver;
   window.requestAnimationFrame = originals.raf;
@@ -113,9 +134,7 @@ afterEach(() => {
 
 function mount() {
   const result = render(<ParticleText text="404" label="404" />);
-  const canvas = result.container.querySelector("canvas");
-  if (canvas) canvas.dataset.main = "1";
-  return { ...result, canvas };
+  return { ...result, canvas: result.container.querySelector("canvas") };
 }
 
 // jsdom has no PointerEvent; the component reads pointerType off a MouseEvent.
@@ -283,6 +302,94 @@ describe("ParticleText frame loop", () => {
     expect(queued).toHaveLength(1);
     unmount();
     expect(queued).toHaveLength(0);
+  });
+});
+
+describe("ParticleText runs only while there is something to move", () => {
+  const steps = (from: number, count: number) =>
+    act(() => {
+      for (let i = 1; i <= count; i += 1) runFrame(from + i * STEP_MS);
+    });
+
+  it("stops while the stage is off screen, and comes back without a jump", () => {
+    mount();
+    act(() => runFrame(0));
+    visible(false);
+    steps(0, 1);
+    expect(queued).toHaveLength(0);
+    const stopped = frameDots;
+    visible(true);
+    expect(queued).toHaveLength(1);
+    // A minute later: the first frame back owes no steps.
+    act(() => runFrame(60_000));
+    expect(displacement(stopped, frameDots)).toBe(0);
+    expect(queued).toHaveLength(1);
+  });
+
+  it("starts no second loop when told it is on screen while running", () => {
+    mount();
+    visible(true);
+    expect(queued).toHaveLength(1);
+  });
+
+  it("draws the field at once where nothing can hover, and runs no loop until a finger lands", () => {
+    stubMotion(false, false);
+    mount();
+    expect(frameDots.length).toBeGreaterThan(50);
+    expect(queued).toHaveLength(0);
+    point("pointermove", 150, 150);
+    expect(queued).toHaveLength(0);
+    point("pointerdown", 150, 150, "touch");
+    expect(queued).toHaveLength(1);
+  });
+
+  it("runs on while the finger is down, and stops once the field has settled after it lifts", () => {
+    stubMotion(false, false);
+    mount();
+    point("pointerdown", 150, 150, "touch");
+    steps(0, 400);
+    expect(queued).toHaveLength(1);
+    point("pointerup", 150, 150, "touch");
+    steps(400 * STEP_MS, 179);
+    expect(queued).toHaveLength(1);
+    steps(579 * STEP_MS, 1);
+    expect(queued).toHaveLength(0);
+    // Settled: nothing is left in the bubble the finger made.
+    expect(
+      Math.min(...frameDots.map((dot) => Math.hypot(dot.x - 150, dot.y - 150) - dot.r)),
+    ).toBeLessThan(CLEAR_RADIUS);
+  });
+
+  it("stays still where nothing can hover while the stage is off screen, even under a finger", () => {
+    stubMotion(false, false);
+    mount();
+    visible(false);
+    point("pointerdown", 150, 150, "touch");
+    expect(queued).toHaveLength(0);
+  });
+
+  it("draws a field standing still again when the stage changes size", () => {
+    stubMotion(false, false);
+    let resize = () => {};
+    window.ResizeObserver = class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    mount();
+    frameDots = [];
+    act(() => resize());
+    expect(frameDots.length).toBeGreaterThan(50);
+    expect(queued).toHaveLength(0);
+  });
+
+  it("stops watching the stage on unmount", () => {
+    const { unmount } = mount();
+    expect(watching).toBe(1);
+    unmount();
+    expect(watching).toBe(0);
   });
 });
 

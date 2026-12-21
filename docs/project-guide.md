@@ -265,7 +265,7 @@ No GSAP. No Framer Motion. No Lenis. No smooth-scroll libraries. The JS budget c
 **What it must always do** (and what to check if it is ever touched):
 
 - **Gate `prefers-reduced-motion` in JS.** The `_reset.scss` reduced-motion block zeroes CSS durations and has **no effect on a rAF loop**. The component checks the media query itself and never starts the loop when it is set.
-- **Gate coarse pointers.** No hover means no cursor to orbit, so touch devices get the static fallback rather than a loop that spends battery on an effect that cannot be triggered.
+- **Run only while there is something to move.** Nothing runs off screen (an IntersectionObserver), and where nothing can hover (`any-hover: none`) the loop runs from a finger landing until the field has settled (`SETTLE_STEPS`), so an idle phone spends nothing on it. A finger drives the field only while it is down; that replaced a fine-pointer gate on 2026-09-13, which had sent every phone the plain text.
 - **Keep the real text in the DOM.** The `<h1>` is always rendered and only faded with `opacity`, never `display:none` or `visibility:hidden` — both would drop it from the accessibility tree, and the canvas is `aria-hidden`.
 
 **This does not license a second one.** Any further canvas or rAF work needs the same justification made explicitly, or it belongs in the documented stack.

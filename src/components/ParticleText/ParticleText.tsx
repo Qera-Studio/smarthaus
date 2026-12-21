@@ -41,6 +41,12 @@ const GAP = 3;
 const BLEED = MAX_OFFSET + 4;
 
 /**
+ * Steps the field keeps running after a finger lifts on a screen nothing can
+ * hover over, for it to settle home: three seconds at 60 Hz. Then it stands.
+ */
+const SETTLE_STEPS = 180;
+
+/**
  * Text rendered as a field of particles that bloom away from a moving pointer.
  *
  * A requestAnimationFrame canvas, a documented exception to the motion stack
@@ -56,6 +62,10 @@ const BLEED = MAX_OFFSET + 4;
  *
  * Touch drives it only while a finger is down, and nothing is preventDefaulted:
  * the glyphs cover most of a phone screen, so the page must still scroll.
+ *
+ * The loop runs only while there is something to move: on screen, and where
+ * nothing can hover, from a finger landing until the field has settled. In
+ * between, the last frame stands, so an idle phone spends nothing on it.
  *
  * Reduced motion is checked here in JS: `_reset.scss` cannot stop a rAF loop.
  */
@@ -283,9 +293,10 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
         prevX = pointer.x;
         prevY = pointer.y;
         for (let i = 0; i < due.steps; i += 1) step(raw);
+        if (!dragging) settle = Math.max(0, settle - due.steps);
       }
       draw();
-      frame = requestAnimationFrame(tick);
+      frame = wanted() ? requestAnimationFrame(tick) : 0;
     };
 
     // prevX is parked too, so the jump to -9999 is not read as a huge speed.
@@ -302,6 +313,17 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
     let dragging = false;
     const isTouch = (event: PointerEvent) => event.pointerType !== "mouse";
 
+    const hover = window.matchMedia("(any-hover: hover)").matches;
+    let onScreen = true;
+    let settle = 0;
+    const wanted = () => onScreen && (hover || dragging || settle > 0);
+    // From a standstill the first frame owes no steps, so nothing jumps.
+    const run = () => {
+      if (frame || !wanted()) return;
+      last = -1;
+      frame = requestAnimationFrame(tick);
+    };
+
     const onPointerMove = (event: PointerEvent) => {
       if (isTouch(event) && !dragging) return;
       const rect = canvas.getBoundingClientRect();
@@ -312,6 +334,7 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
     const onPointerDown = (event: PointerEvent) => {
       if (!isTouch(event)) return;
       dragging = true;
+      run();
       // prevX stays parked a frame, so the landing is not read as speed.
       const rect = canvas.getBoundingClientRect();
       pointer.x = event.clientX - rect.left;
@@ -321,15 +344,30 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
     const onPointerUp = (event: PointerEvent) => {
       if (!isTouch(event)) return;
       dragging = false;
+      settle = SETTLE_STEPS;
       park();
     };
 
-    build();
-    frame = requestAnimationFrame(tick);
+    // The origins are valid only for the size they were built at, and a field
+    // standing still is drawn again at once.
+    const rebuild = () => {
+      build();
+      if (!frame) draw();
+    };
+    rebuild();
+    run();
 
-    // The origins are valid only for the size they were built at.
-    const observer = new ResizeObserver(build);
+    const observer = new ResizeObserver(rebuild);
     observer.observe(wrap);
+    // Past the stage by the bleed, which a thrown particle can reach.
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry!.isIntersecting;
+        run();
+      },
+      { rootMargin: `${BLEED}px` },
+    );
+    visibility.observe(wrap);
     // On window: the canvas is pointer-events:none, so links under it work.
     // Passive, so a drag across the glyphs still scrolls the page.
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -342,6 +380,7 @@ export function ParticleText({ text, label, as: Tag = "span" }: ParticleTextProp
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      visibility.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
