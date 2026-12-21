@@ -3,7 +3,7 @@
  */
 
 // Meta's webhook as Meta, or an attacker who found the address, reaches it.
-import { createHmac } from "node:crypto";
+import crypto, { createHmac } from "node:crypto";
 import { chatFromEnv, post } from "../../../../lib/chat";
 import { GET as poll } from "../../chat/route";
 import { GET, maxDuration, POST } from "../route";
@@ -137,6 +137,14 @@ describe("GET /api/whatsapp: Meta's check that the address is ours", () => {
     const response = await check("subscribe", "guess", "x");
     expect(response.status).toBe(403);
     expect(await response.text()).toBe("");
+  });
+
+  it("refuses 403 a wrong token of the right length, compared in constant time", async () => {
+    const compare = jest.spyOn(crypto, "timingSafeEqual");
+    expect((await check("subscribe", "verify-mf", "x")).status).toBe(403);
+    expect(compare).toHaveBeenCalledTimes(1);
+    expect((await check("subscribe", "verify-me", "x")).status).toBe(200);
+    expect(compare).toHaveBeenCalledTimes(2);
   });
 
   it("refuses 403 a caller without a verify token", async () => {

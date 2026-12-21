@@ -1,5 +1,5 @@
 import { chatFromEnv, receive } from "../../../lib/chat";
-import { inbound, signedByMeta } from "../../../lib/whatsapp";
+import { inbound, sameSecret, signedByMeta } from "../../../lib/whatsapp";
 
 /**
  * Meta's webhook for the chat number: staff replies, visitors writing on
@@ -18,9 +18,9 @@ export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const token = process.env.WHATSAPP_VERIFY_TOKEN;
   const ok =
-    Boolean(token) &&
+    !!token &&
     params.get("hub.mode") === "subscribe" &&
-    params.get("hub.verify_token") === token;
+    sameSecret(params.get("hub.verify_token") ?? "", token);
   return ok
     ? new Response(params.get("hub.challenge") ?? "", { headers: { "content-type": "text/plain" } })
     : new Response(null, { status: 403 });

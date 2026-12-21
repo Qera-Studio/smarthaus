@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { createHmac } from "node:crypto";
-import { cloudApi, inbound, oneLine, signedByMeta } from "../whatsapp";
+import { cloudApi, inbound, oneLine, sameSecret, signedByMeta } from "../whatsapp";
 
 const TOKEN = "EAAG-secret-token";
 /** One change's value, as Meta wraps it in a webhook call. */
@@ -145,6 +145,21 @@ describe("cloudApi", () => {
   it("throws on a refusal even when the answer carries an id", async () => {
     meta({ messages: [{ id: "wamid.odd" }] }, 500);
     await expect(sayHi()).rejects.toThrow("whatsapp refused (500, code none)");
+  });
+});
+
+describe("sameSecret", () => {
+  it("matches only the secret itself", () => {
+    expect(sameSecret("verify-me", "verify-me")).toBe(true);
+    expect(sameSecret("verify-mf", "verify-me")).toBe(false);
+    expect(sameSecret("", "verify-me")).toBe(false);
+  });
+
+  it("refuses a different length without throwing, as timingSafeEqual alone would", () => {
+    expect(sameSecret("verify-me-too", "verify-me")).toBe(false);
+    // Same characters, different bytes: é is two in UTF-8.
+    expect(sameSecret("café", "cafe")).toBe(false);
+    expect(sameSecret("café", "café")).toBe(true);
   });
 });
 
