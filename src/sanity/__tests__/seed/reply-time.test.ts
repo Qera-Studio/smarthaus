@@ -15,6 +15,12 @@ const PROMISE = { en: /within 6 hours/, ar: /خلال 6 ساعات/ };
 /** What the promise replaced, and "free", which nothing says of the visit. */
 const GONE = { en: /business hours|usually|\bfree\b/i, ar: /ساعات العمل|عادةً|مجان/ };
 
+/** Any other time a line could give for an answer. */
+const ANOTHER_TIME = {
+  en: /straight away|right away|immediately|at once|first thing|morning|soon|shortly|today|tomorrow|within|\d/i,
+  ar: /فور|حالًا|أول الصباح|صباح|قريب|اليوم|غد|خلال|\d/,
+};
+
 /** The English at a path the Arabic files name, "enquiry.standfirst". */
 function english(id: string, path: string): string {
   const found = SEED.find((entry) => entry.id === id);
@@ -65,5 +71,21 @@ describe("the reply within 6 hours", () => {
       expect(said).toContain("call or message you on");
     for (const said of [ui("ar").form.callBack("1"), ui("ar").visit.doneByCall("1")])
       expect(said).toContain("سنتصل بك أو نراسلك");
+  });
+
+  // Two that are not an enquiry's thanks: a send that failed offers WhatsApp,
+  // and the chat box takes a question out of hours. They said "straight away"
+  // and "first thing" until 2026-12-21, two more times beside the 6 hours.
+  it.each(["en", "ar"] as const)("has no other time beside it (%s)", (locale) => {
+    const { form, chat } = ui(locale);
+    for (const said of [form.pickUp, chat.awaySub("Sara")])
+      expect(said).not.toMatch(ANOTHER_TIME[locale]);
+  });
+
+  it("knows the times those two lines gave", () => {
+    for (const said of ["we’ll pick it up straight away.", "Sara will answer it first thing."])
+      expect(said).toMatch(ANOTHER_TIME.en);
+    for (const said of ["وسنتابعه فورًا.", "وسيصلك الرد من سارة أول الصباح."])
+      expect(said).toMatch(ANOTHER_TIME.ar);
   });
 });

@@ -93,7 +93,7 @@ const en = {
     rateLimited:
       "Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes.",
     failed: "That didn’t send.",
-    pickUp: "and we’ll pick it up straight away.",
+    pickUp: "and we’ll pick it up there.",
     thanks: (name: string | undefined) => (name ? `Thanks, ${name}.` : "Thanks."),
     callBack: (phone: string | undefined) =>
       phone
@@ -301,8 +301,7 @@ const en = {
     when: (time: string, inDays: number, day: string) =>
       inDays === 0 ? time : inDays === 1 ? `${time} tomorrow` : `${time} on ${day}`,
     awayTitle: (alias: string, back: string) => `${alias} is back at ${back}`,
-    awaySub: (alias: string) =>
-      `Dubai time. Leave your question and ${alias} will answer it first thing.`,
+    awaySub: (alias: string) => `Dubai time. Leave your question and ${alias} will answer it.`,
     popular: "Popular questions",
     starters: [
       "What does a smart villa cost?",
@@ -441,7 +440,7 @@ const ar: Ui = {
     rateLimited:
       "وصلتنا عدة طلبات من هنا خلال الدقائق الماضية، لذلك لم يُرسَل هذا الطلب. حاول مرة أخرى بعد بضع دقائق.",
     failed: "لم يُرسَل الطلب.",
-    pickUp: "وسنتابعه فورًا.",
+    pickUp: "وسنتابعه من هناك.",
     // Isolated, since a name or number in Latin script would turn the line.
     thanks: (name: string | undefined) => (name ? `شكرًا لك يا \u2068${name}\u2069.` : "شكرًا لك."),
     callBack: (phone: string | undefined) =>
@@ -660,7 +659,7 @@ const ar: Ui = {
           ? `غدًا الساعة ${time}`
           : `يوم ${day} الساعة ${time}`,
     awayTitle: (alias: string, back: string) => `يمكنك التحدث مع ${alias} ${back}`,
-    awaySub: (alias: string) => `بتوقيت دبي. اترك سؤالك وسيصلك الرد من ${alias} أول الصباح.`,
+    awaySub: (alias: string) => `بتوقيت دبي. اترك سؤالك وسيصلك الرد من ${alias}.`,
     popular: "أسئلة شائعة",
     starters: [
       "كم تكلفة الفيلا الذكية؟",

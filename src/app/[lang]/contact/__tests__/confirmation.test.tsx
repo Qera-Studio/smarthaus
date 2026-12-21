@@ -187,7 +187,7 @@ describe("a refused or failed send", () => {
     await submit();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      `Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes. Message us on WhatsApp${NEW_TAB} and we’ll pick it up straight away.`,
+      `Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes. Message us on WhatsApp${NEW_TAB} and we’ll pick it up there.`,
     );
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -198,7 +198,7 @@ describe("a refused or failed send", () => {
     await submit();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      `That didn’t send. Message us on WhatsApp${NEW_TAB} and we’ll pick it up straight away.`,
+      `That didn’t send. Message us on WhatsApp${NEW_TAB} and we’ll pick it up there.`,
     );
     expect(alert).not.toHaveTextContent("few minutes");
   });
