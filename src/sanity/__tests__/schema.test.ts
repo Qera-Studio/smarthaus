@@ -3,13 +3,8 @@
  */
 import { faqDataRule, faqRule } from "../schema/faq";
 import { FAQ_DATA_BUDGET } from "../../lib/faq-data";
-import {
-  HARDWARE_ICONS,
-  HERO_LEDE_WORDS,
-  HERO_TITLE_WORDS,
-  IMAGES_PER_LAYOUT,
-  processRule,
-} from "../schema/home-page";
+import { HERO_LEDE_WORDS, HERO_TITLE_WORDS } from "../schema/home-page";
+import { IMAGES_PER_LAYOUT, processRule } from "../schema/visit-page";
 import { ANCHOR_ID, anchor, hasPlaceholder, legalRule } from "../schema/legal";
 import { ABOUT_ICONS, faqPage, pricingPage } from "../schema/pages";
 import {
@@ -30,7 +25,7 @@ import {
 import { seoRule } from "../schema/seo";
 import { schemaTypes } from "../schema";
 import { siteSettings } from "../schema/site-settings";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -455,18 +450,26 @@ describe("the pricing comparison", () => {
   });
 });
 
-describe("the icon lists", () => {
-  it.each([
-    ...HARDWARE_ICONS.map((f) => ["hero/hardware/icons", f]),
-    ...ABOUT_ICONS.map((f) => ["about/icons", f]),
-  ])("offer %s/%s, which exists", (dir, file) => {
+describe("the icons", () => {
+  // The eight systems' icons are code's: Works with cuts them by mask
+  // (WorksWith.module.scss). The Studio picked one for each of the homepage's
+  // rows until 2026-12-21, when the rows stopped showing any.
+  const SYSTEM_ICONS = readdirSync(join(process.cwd(), "public/hero/hardware/icons")).filter((f) =>
+    f.endsWith(".svg"),
+  );
+
+  it("are eight for the systems", () => {
+    expect(SYSTEM_ICONS).toHaveLength(8);
+  });
+
+  it.each(ABOUT_ICONS.map((f) => ["about/icons", f]))("offer %s/%s, which exists", (dir, file) => {
     expect(existsSync(join(process.cwd(), "public", dir, file))).toBe(true);
   });
 
   // One family with the solution pages' Lucide icons (2026-12-12): each file
   // is a Lucide drawing at their 1.5 stroke, in the ink they are drawn in.
   it.each([
-    ...HARDWARE_ICONS.map((f) => ["hero/hardware/icons", f]),
+    ...SYSTEM_ICONS.map((f) => ["hero/hardware/icons", f]),
     ...ABOUT_ICONS.map((f) => ["about/icons", f]),
   ])("draw %s/%s as a Lucide outline", (dir, file) => {
     const svg = readFileSync(join(process.cwd(), "public", dir, file), "utf8");

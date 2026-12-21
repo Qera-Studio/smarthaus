@@ -41,6 +41,7 @@ function rule(selector: string, within = css) {
 const desktop = () => media("(min-width: 1024px)");
 const phone = () => media("(max-width: 1023px)");
 const reduce = () => media("(prefers-reduced-motion: reduce)");
+const short = () => media("(max-width: 1023px) and (max-height: 20rem)");
 
 describe("Nav.module.scss: each item's place in its list", () => {
   it("is its index from nought, for the bar's links, the menu and the phone's sub-menu", () => {
@@ -494,6 +495,40 @@ describe("Nav.module.scss: the Solutions menu", () => {
       expect(rule(".subLink[data-shown]", phone())).toMatch(
         /background-color:\s*var\(--nav-shown-bg\)/,
       );
+    });
+  });
+
+  // 1280 by 1024 at 400% zoom is a page 320 by 256 (WCAG 1.4.10).
+  describe("below lg, on a very short screen", () => {
+    test("both sides scroll, in all the room above the bar and its gutters", () => {
+      expect(rule(".nav", short())).toMatch(
+        /--nav-sub-max:\s*calc\( ?100svh - var\(--nav-bar-block-size\) - 2 \* var\(--nav-float-inset\) - env\(safe-area-inset-bottom\) ?\)/,
+      );
+      const links = rule(".panelLinks", short());
+      expect(links).toMatch(/max-block-size:\s*var\(--nav-sub-max\)/);
+      expect(links).toMatch(/overflow-y:\s*auto/);
+      expect(rule(".main", short())).toMatch(/align-self:\s*stretch/);
+    });
+
+    test("only the two drawings are left out: no link, and not Back", () => {
+      expect(rule(".subMedia, .panelFooter", short())).toMatch(/display:\s*none/);
+      expect(short().match(/display:\s*none|visibility:\s*hidden/g)).toHaveLength(1);
+    });
+
+    test("the 0fr children keep no padding, which would hold a shut row open", () => {
+      for (const child of [".panelLinks", ".subInner"]) {
+        expect(rule(child, short())).not.toMatch(/padding/);
+      }
+    });
+
+    test("a screen taller than 320px keeps the menu as it was", () => {
+      expect(rule(".nav")).toMatch(/--nav-sub-max:\s*calc\(100svh - 14rem\)/);
+      const taller = css.replace(short(), "");
+      expect(taller).not.toBe(css);
+      expect(rule(".panelLinks", taller)).not.toMatch(/max-block-size|overflow/);
+      expect(rule(".panelFooter", taller)).toMatch(/display:\s*flex/);
+      expect(rule(".panelFooter", taller)).not.toMatch(/display:\s*none/);
+      expect(rule(".subMedia", taller)).toMatch(/display:\s*block/);
     });
   });
 

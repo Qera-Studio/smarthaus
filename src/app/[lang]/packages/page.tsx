@@ -58,7 +58,7 @@ export default async function PricingPage() {
           each card. Every package goes to the same form: the enquiry is the
           only conversion event on the site, and a package is not a checkout. */}
       <div className={styles.visit}>
-        <Button href="/contact">{page.tierCta}</Button>
+        <Button href="/visit">{page.tierCta}</Button>
       </div>
 
       {/* What the parts look like, before the table that lists them
@@ -128,7 +128,7 @@ export default async function PricingPage() {
       <ClosingCta
         heading={page.closing.heading}
         body={page.closing.body}
-        href="/contact"
+        href="/visit"
         label={page.closing.cta}
         // Optional in the Studio: left empty, there is no second link, not an empty pill.
         secondary={

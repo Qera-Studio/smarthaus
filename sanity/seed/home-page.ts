@@ -149,7 +149,6 @@ export const HOME_PAGE: HomePage = {
           "No keys to cut or lose. Everyone in the house has their own code, and staff or guests get one that works on the days you choose and stops working after. The lock keeps a record of who came in and when, and locks itself from your phone if you left in a hurry.",
         cta: "View smart locks",
         href: "/solutions/smart-lock",
-        icon: "smartLock.svg",
         image: {
           src: "/hero/hardware/smartLock.jpg",
           width: 1817,
@@ -164,7 +163,6 @@ export const HOME_PAGE: HomePage = {
           "One panel in each room replaces the bank of switches by the door. Lighting scenes, climate, curtains and audio sit on a single screen at eye level, so the house works for a guest or a child with no phone and no app.",
         cta: "View controllers",
         href: "/solutions/wall-controller",
-        icon: "smartScreen.svg",
         image: {
           src: "/hero/hardware/wallController.jpg",
           width: 1817,
@@ -179,7 +177,6 @@ export const HOME_PAGE: HomePage = {
           "Scenes instead of switches. The lights warm as the evening comes in, dim for a film, and go off when the last person leaves a room. One press by the bed turns off the whole house, and one at the front door welcomes you home after dark.",
         cta: "View lighting",
         href: "/solutions/lighting",
-        icon: "lighting.svg",
         image: {
           src: "/hero/hardware/lighting.jpg",
           width: 1817,
@@ -194,7 +191,6 @@ export const HOME_PAGE: HomePage = {
           "The door opens as your car turns into the drive and closes behind you without a remote to find. If it is still open twenty minutes later, your phone tells you, and you can close it from wherever you are.",
         cta: "View garage doors",
         href: "/solutions/garage",
-        icon: "garageDoor.svg",
         image: {
           src: "/hero/hardware/garageDoor.jpg",
           width: 1817,
@@ -209,7 +205,6 @@ export const HOME_PAGE: HomePage = {
           "Motorised tracks follow the sun. Curtains close before the afternoon heat reaches the glass and open with your morning alarm, quietly enough that they do not wake anyone. Every track is on the same panel and the same schedule as the lights.",
         cta: "View curtains",
         href: "/solutions/curtains",
-        icon: "curtains.svg",
         image: {
           src: "/hero/hardware/curtains.jpg",
           width: 1817,
@@ -224,7 +219,6 @@ export const HOME_PAGE: HomePage = {
           "Each room runs on its own schedule instead of one thermostat for the whole floor. The house cools before you arrive rather than all day, pauses when a window is opened, and stops chilling empty rooms to eighteen degrees while nobody is home.",
         cta: "View air conditioning",
         href: "/solutions/ac",
-        icon: "ac.svg",
         image: {
           src: "/hero/hardware/ac.jpg",
           width: 1817,
@@ -239,7 +233,6 @@ export const HOME_PAGE: HomePage = {
           "One remote for the television, the sound and the room. Music follows you from the kitchen to the terrace, and a single press for a film dims the lights and closes the curtains before the first scene.",
         cta: "View audio",
         href: "/solutions/audio",
-        icon: "tv.svg",
         image: {
           src: "/hero/hardware/tv.jpg",
           width: 1817,
@@ -254,7 +247,6 @@ export const HOME_PAGE: HomePage = {
           "The cameras watch the boundary, not just the doorway. They tell people and vehicles apart from moving branches and cats, so your phone only buzzes when it matters. When you are away, the same cameras are what let you check the house in three seconds instead of calling someone.",
         cta: "View cameras",
         href: "/solutions/cameras",
-        icon: "cctv.svg",
         image: {
           src: "/hero/hardware/cctv.jpg",
           width: 1817,
@@ -317,130 +309,6 @@ export const HOME_PAGE: HomePage = {
       {
         title: "Maintenance",
         text: "Maintenance, updates and one number to call, for as long as you want us.",
-      },
-    ],
-  },
-  process: {
-    heading: "How a job runs",
-    stepLabel: "Step",
-    pages: [
-      {
-        id: "cycle",
-        title: "From the first visit to the years after it",
-        body: [
-          "It takes five steps. A technician assesses the house, you get a fixed itemised price within 48 hours, and the installation happens while you carry on living there.",
-          "At handover we set the system up with you and train everyone who will use it, then leave a full record of what went in and where. After that you have one number to call.",
-          "You see the price before the work starts and the documentation before we leave. Nothing in this process arrives as a surprise.",
-        ],
-        duration: "3 days",
-        layout: "intro",
-        images: [],
-      },
-      {
-        id: "site-assessment",
-        step: "01",
-        title: "Site visit",
-        body: [
-          "A technician visits, checks your cabling, network and existing systems, and listens to how you use the house.",
-        ],
-        duration: "90 minutes",
-        layout: "portraitLead",
-        images: [
-          {
-            src: "/hero/process/1.1.jpg",
-            width: 1817,
-            height: 2272,
-            alt: "A technician checking a door frame with a meter while a colleague takes notes on a tablet",
-          },
-          {
-            src: "/hero/process/1.2.jpg",
-            width: 1817,
-            height: 2272,
-            alt: "A technician at a villa's gate with a plan on a tablet, showing the owner where things will go",
-          },
-        ],
-      },
-      {
-        id: "proposal",
-        step: "02",
-        title: "Proposal",
-        body: [
-          "A fixed, itemised price within 48 hours. Every device, every hour of work, written down.",
-        ],
-        duration: "48 hours",
-        layout: "wideRight",
-        images: [
-          {
-            src: "/hero/process/2.1.jpg",
-            width: 2048,
-            height: 2048,
-            alt: "A hand drawing a room's plan on a tablet with a stylus",
-          },
-        ],
-      },
-      {
-        id: "installation",
-        step: "03",
-        title: "Installation",
-        body: [
-          "Two to three days for a smaller system, four to five for a full villa. You stay in the house throughout.",
-        ],
-        duration: "2 to 5 days",
-        layout: "bannerSplit",
-        images: [
-          {
-            src: "/hero/process/3.1.jpg",
-            width: 1817,
-            height: 2272,
-            alt: "An installer fitting a bronze switch plate into a wall",
-          },
-          {
-            src: "/hero/process/3.2.jpg",
-            width: 1817,
-            height: 2272,
-            alt: "An installer in a hard hat fitting a speaker into a ceiling",
-          },
-        ],
-      },
-      {
-        id: "handover",
-        step: "04",
-        title: "Handover",
-        body: [
-          "We set it up with you, train everyone who'll use it, and leave a full record of what was installed and where.",
-        ],
-        duration: "1 day",
-        layout: "stacked",
-        images: [
-          {
-            src: "/hero/process/4.1.jpg",
-            width: 2560,
-            height: 1440,
-            alt: "A technician going over a floor plan with the owner at a table",
-          },
-        ],
-      },
-      {
-        id: "care",
-        step: "05",
-        title: "Care",
-        body: ["Maintenance, updates and one number to call, for as long as you want us."],
-        duration: "365 days",
-        layout: "offsetPair",
-        images: [
-          {
-            src: "/hero/process/5.1.jpg",
-            width: 1817,
-            height: 2272,
-            alt: "A technician cleaning a camera under a villa's eaves",
-          },
-          {
-            src: "/hero/process/5.2.jpg",
-            width: 1817,
-            height: 2272,
-            alt: "A technician testing a distribution board with a meter",
-          },
-        ],
       },
     ],
   },

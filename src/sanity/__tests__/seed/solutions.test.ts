@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import { arabicFile } from "../../../../sanity/seed/ar";
 import { POSTS } from "../../../../sanity/seed/blog";
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
@@ -189,6 +190,21 @@ describe("the seeded solution pages", () => {
       for (const line of sira) {
         expect(line).not.toMatch(/endorse|approved by SIRA|SIRA[- ]certified/i);
       }
+    });
+
+    it("names Dubai in every line about installing under the SIRA licence, in both languages", () => {
+      // The search description and the feature, worded alike (row 194).
+      const named = (value: unknown): string[] =>
+        typeof value === "string"
+          ? value.includes("SIRA")
+            ? [value]
+            : []
+          : Object.values(value ?? {}).flatMap(named);
+      const english = named(page).filter((line) => line !== "SIRA licensed");
+      const arabic = named(arabicFile(`solution-${id}`)).filter((line) => line !== "بترخيص SIRA");
+      expect([english.length, arabic.length]).toEqual(SECURITY.includes(id) ? [2, 2] : [0, 0]);
+      for (const line of english) expect(line).toMatch(/ in Dubai under /);
+      for (const line of arabic) expect(line).toMatch(/ في دبي بموجب /);
     });
 
     it("asks for a site visit about this solution, by name", () => {

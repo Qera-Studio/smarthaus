@@ -94,7 +94,7 @@ describe("ProcessCards.module.scss", () => {
     });
   });
 
-  // Shivanshu, 2026-12-20: on the homepage, above the hardware carousel.
+  // Shivanshu, 2026-12-20: on the homepage, above the hardware.
   describe("the cards", () => {
     test("pad and lead the section as the hardware's beside it, so the page keeps one rhythm", () => {
       expect(rule(".section")).toMatch(/padding-block:\s*96px/);

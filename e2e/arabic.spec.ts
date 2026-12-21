@@ -88,15 +88,16 @@ test.describe("what has a direction, in Arabic", () => {
     for (const href of pages) expect(href).toMatch(/^\/ar(\/|$|[?#])/);
   });
 
-  test("the hardware carousel's left arrow key goes to the next component", async ({ page }) => {
+  test("the hardware's picture stands at the list's left from lg", async ({ page, isMobile }) => {
+    test.skip(isMobile, "below lg the picture is inside its row");
     await page.goto("/ar");
-    await expectHydrated(page);
-    const tabs = page.getByRole("tablist", { name: t.hardware.tabs }).getByRole("tab");
-    await tabs.first().focus();
-    await page.keyboard.press("ArrowLeft");
-    await expect(tabs.nth(1)).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect(tabs.first()).toBeFocused();
+    const row = page.locator("section:has(#hardware) details[open]");
+    const name = (await row.locator("h3").boundingBox())!;
+    const picture = (await row.locator("img").boundingBox())!;
+    expect(picture.x + picture.width).toBeLessThan(name.x);
+    // Its words start at the right, under their line.
+    const line = (await row.boundingBox())!;
+    expect(Math.abs(name.x + name.width - (line.x + line.width))).toBeLessThan(1);
   });
 });
 

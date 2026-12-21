@@ -18,8 +18,15 @@
     // Above the fixed bottom nav below lg: its height, the gap it floats by,
     // and the home indicator. Same reservation main uses in globals.scss, and
     // the same composition the consent card uses for its own clearance.
+    //
+    // And above the cookie banner while it is up, which spans the width from the
+    // same line: "Choose what to share" lay over this button. Moved, not hidden:
+    // a way back to the top that waits for an answer is a small cookie wall. The
+    // lift is the banner's own measured height (globals.scss), since its words
+    // wrap to a different number of lines on every screen.
     inset-block-end: calc(
-      var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom)
+      var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
+        var(--consent-lift, 0px)
     );
     z-index: var(--z-sticky);
 
@@ -75,48 +82,10 @@
     }
   }
 
-  // Stand clear of the cookie banner while it is up.
-  //
-  // Below lg the banner spans the full width between the nav insets and is
-  // anchored to the same inset-block-end calc as this button, so the two land
-  // on the same line: measured on a Pixel 7, both ended at 747 and the banner's
-  // "Choose what to share" sat directly over the button. The banner is
-  // --z-overlay (300) against this button's --z-sticky (200), so the banner won
-  // and the button could not be clicked at all — e2e/scroll-to-top.spec.ts
-  // failed on both phone projects with the banner's button named as the
-  // intercepting element.
-  //
-  // Moved rather than hidden. Both controls are useful and neither is modal:
-  // the visitor may want to get back to the top whether or not they have dealt
-  // with cookies yet, and hiding this one would make returning to the top
-  // impossible until they answered — which is a small cookie wall.
-  //
-  // `:has()` on the banner's own mark (data-consent-banner, in either
-  // language), so this needs no shared state and no JS coupling. The selector matches only while the banner is actually
-  // mounted, so the button returns to its normal position the moment a choice
-  // is made. Not applied at lg and above: there the banner is 560px on the
-  // start edge and this button is on the end edge, so they never meet.
+  // The site-visit form's Next would end under it.
   @include bp-max($bp-lg) {
-    :global(body):has([data-consent-banner]) .button {
-      // Sits on top of the banner's own measured height plus one float inset.
-      //
-      // --consent-block-size is measured and published onto <html> by
-      // ConsentShell.tsx, NOT guessed here. The banner's height is content-driven
-      // — the body wraps to a different number of lines per viewport, the
-      // action row wraps below md, and the re-ask line adds a paragraph when
-      // present — so any literal reserved here is a number that is right on the
-      // device it was measured on and silently wrong elsewhere. anchor() is the
-      // correct tool for this and WebKit does not ship it.
-      //
-      // The fallback covers the one frame between the banner mounting and the
-      // observer reporting. 22rem is above every height measured across the
-      // three device projects (313px / 19.6rem was the tallest), so that frame
-      // errs toward too much clearance rather than an overlap — and it is only
-      // ever a fallback, not the value in steady state.
-      inset-block-end: calc(
-        var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
-          var(--consent-block-size, 22rem) + var(--nav-float-inset)
-      );
+    :global(body):has([data-keep-clear]) .button {
+      display: none;
     }
   }
 }

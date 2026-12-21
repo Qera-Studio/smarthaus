@@ -9,6 +9,7 @@ import { consentCopy, legalPage, localeBlocks } from "./legal";
 import { aboutPage, comingSoonPage, faqPage, pricingPage } from "./pages";
 import { siteSettings } from "./site-settings";
 import { solutionPage } from "./solution";
+import { visitPage } from "./visit-page";
 
 export const schemaTypes: SchemaType[] = [
   localeString,
@@ -19,6 +20,7 @@ export const schemaTypes: SchemaType[] = [
   siteSettings,
   homePage,
   contactPage,
+  visitPage,
   aboutPage,
   pricingPage,
   faqPage,
@@ -38,6 +40,7 @@ export const SINGLETONS = [
   "homePage",
   "aboutPage",
   "contactPage",
+  "visitPage",
   "pricingPage",
   "faqPage",
   "consentCopy",

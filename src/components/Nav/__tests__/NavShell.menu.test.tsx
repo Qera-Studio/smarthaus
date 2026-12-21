@@ -548,6 +548,28 @@ describe("NavShell: the solutions in the phone menu", () => {
     expect(back()).toHaveFocus();
   });
 
+  it("without scrolling to it: its row has no height yet, and the browser would centre it there", () => {
+    const { trigger } = openMenu();
+    const focus = jest.spyOn(HTMLElement.prototype, "focus");
+    click(trigger);
+    fireEvent.click(back());
+    expect(focus.mock.contexts).toEqual([back(), trigger]);
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
+    focus.mockRestore();
+  });
+
+  it("and the solutions always arrive at their start, wherever they were left", () => {
+    const { trigger } = openMenu();
+    const list = back().parentElement!;
+    click(trigger);
+    list.scrollTop = 90;
+    fireEvent.click(back());
+    // Left as they are on the way out: they are still sliding away.
+    expect(list.scrollTop).toBe(90);
+    click(trigger);
+    expect(list.scrollTop).toBe(0);
+  });
+
   it("the solutions are the links it is handed, as handed, reachable once shown", () => {
     const { trigger } = openMenu();
     click(trigger);
@@ -660,6 +682,39 @@ describe("NavShell: the phone menu", () => {
     fireEvent.pointerDown(screen.getByRole("link", { name: "Pricing" }));
     fireEvent.pointerDown(screen.getByRole("button", { name: "Close menu" }));
     expect(header).toHaveAttribute("data-open");
+  });
+
+  /**
+   * A link to the page already open changes no path, so the close a new page
+   * brings never comes: the page went to its top under the menu (2026-12-21).
+   * jsdom would try to follow the link, so the document cancels it, after
+   * NavShell has heard the press.
+   */
+  describe("a press on one of its links", () => {
+    const stay = (event: Event) => event.preventDefault();
+    beforeEach(() => {
+      window.history.pushState({}, "", "/pricing");
+      document.addEventListener("click", stay);
+    });
+    afterEach(() => {
+      document.removeEventListener("click", stay);
+      window.history.pushState({}, "", "/");
+    });
+
+    it("closes it when the link is to the page already open", () => {
+      const { header } = openMenu();
+      click(screen.getByRole("link", { name: "Pricing" }));
+      expect(header).not.toHaveAttribute("data-open");
+    });
+
+    it.each([
+      ["to another page, which closes it as it arrives", "Book"],
+      ["to a place on the page", "Cameras"],
+    ])("leaves it open for a link %s", (_, name) => {
+      const { header } = openMenu();
+      click(screen.getByRole("link", { name, hidden: true }));
+      expect(header).toHaveAttribute("data-open");
+    });
   });
 });
 

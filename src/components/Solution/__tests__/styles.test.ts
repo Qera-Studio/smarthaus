@@ -243,11 +243,42 @@ describe("Solution.module.scss", () => {
       expect(rule(".featureImage")).toMatch(/background-color:\s*var\(--brown-900\)/);
     });
 
-    // 4px under the design's 24 over 20 (Shivanshu, 2026-11-15).
-    test("sets a feature's title as a card heading over a 16px line", () => {
+    // The title 4px under the design's 24 (Shivanshu, 2026-11-15); its line
+    // 14px at 70%, 8px under it (Shivanshu, 2026-12-21).
+    test("sets a feature's title as a card heading over a 14px line at 70%, 8px below", () => {
       expect(rule(".featureTitle")).toMatch(/font-size:\s*var\(--heading-card\)/);
-      expect(rule(".featureText")).toMatch(/font-size:\s*var\(--font-size-base\)/);
       expect(rule(".featureTitle")).toMatch(/font-weight:\s*var\(--heading-weight\)/);
+      const text = rule(".featureText");
+      expect(text).toMatch(/font-size:\s*var\(--font-size-sm\)/);
+      expect(text).toMatch(/opacity:\s*0\.7/);
+      expect(text).toMatch(/margin-block-start:\s*8px/);
+    });
+
+    // Shivanshu, 2026-12-21: smaller icons, each in a frame with only a line.
+    test("sets a feature's icon in a 40px square with a line and no fill, the line turning with the ink", () => {
+      const icon = rule(".icon");
+      expect(icon).toMatch(/inline-size:\s*40px/);
+      expect(icon).toMatch(/block-size:\s*40px/);
+      expect(icon).toMatch(/place-items:\s*center/);
+      expect(icon).toMatch(/border-width:\s*1px/);
+      expect(icon).toMatch(/border-style:\s*solid/);
+      expect(icon).toMatch(/border-color:\s*color-mix\(in srgb, currentcolor 20%, transparent\)/);
+      expect(icon).not.toMatch(/background/);
+    });
+
+    // Shivanshu, 2026-12-21: the cards invert under a pointer.
+    test("turns a feature over under a pointer only: linen with the black's ink", () => {
+      const hover = media("(hover: hover)");
+      expect(rule(".feature:hover", hover)).toMatch(/background-color:\s*var\(--brown-100\)/);
+      expect(rule(".feature:hover", hover)).toMatch(/color:\s*var\(--brown-950\)/);
+      expect(rule(".feature", hover)).toMatch(/transition-property:\s*background-color, color/);
+      expect(rule(".feature", hover)).toMatch(/transition-duration:\s*var\(--duration-normal\)/);
+      expect(() => rule(".feature:hover", outsideMedia())).toThrow(/no rule/);
+      expect(rule(".feature", outsideMedia())).not.toMatch(/transition/);
+    });
+
+    test("leaves forced colours the system's own: nothing opts the features out", () => {
+      expect(flat).not.toMatch(/forced-color-adjust/);
     });
 
     test("keeps those sizes at every width, with no step up on a wide screen", () => {
@@ -274,10 +305,10 @@ describe("Solution.module.scss", () => {
       expect(rule(".icon")).toMatch(/flex:\s*none/);
     });
 
-    // brown-800 on the black, so it stands apart (Shivanshu, 2026-12-19).
-    test("paints the dark box brown-800, apart from the black, and its words brown-100", () => {
+    // brown-900 (Shivanshu, 2026-12-21, after brown-800 from 2026-12-19).
+    test("paints the dark box brown-900 and its words brown-100", () => {
       const slab = rule(".slab");
-      expect(slab).toMatch(/background-color:\s*var\(--brown-800\)/);
+      expect(slab).toMatch(/background-color:\s*var\(--brown-900\)/);
       expect(slab).toMatch(/color:\s*var\(--brown-100\)/);
     });
 
@@ -321,19 +352,19 @@ describe("Solution.module.scss", () => {
     });
 
     // On the black, joined to the Works With band above (Shivanshu,
-    // 2026-12-19): edge to edge, its grid in the page's column, and no
-    // opening of its own, since the band above closes with its own.
+    // 2026-12-19): edge to edge, its grid in the page's column, and 32px more
+    // than the band above closes with (Shivanshu, 2026-12-21).
     test("runs the features on the black from edge to edge, joined to the band above", () => {
       const features = rule(".features");
       expect(features).toMatch(/margin-inline:\s*calc\(50% - 50vw\)/);
       expect(features).toMatch(/padding-inline:\s*calc\(50vw - 50%\)/);
       expect(features).toMatch(/background-color:\s*var\(--brown-950\)/);
       expect(features).toMatch(/color:\s*var\(--color-text-inverse\)/);
-      expect(features).not.toMatch(/padding-block-start/);
+      expect(features).toMatch(/padding-block:\s*32px 64px/);
     });
 
     test("closes the black 64px under the grid on a phone and 96px from md", () => {
-      expect(rule(".features", outsideMedia())).toMatch(/padding-block-end:\s*64px/);
+      expect(rule(".features", outsideMedia())).toMatch(/padding-block:\s*32px 64px/);
       expect(rule(".features", md())).toMatch(/padding-block-end:\s*96px/);
     });
 

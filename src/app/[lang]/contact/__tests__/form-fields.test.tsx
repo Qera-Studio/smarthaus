@@ -287,15 +287,16 @@ describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
     expect(document.getElementById("message-hint")).toBeNull();
   });
 
-  it("shows the phone format only as the error a wrong number earns", async () => {
+  // The label says which numbers: "Phone (UAE mobile)" (Shivanshu, 2026-12-20).
+  it("says a number is wrong in a few words, under a label that says which are right", async () => {
     await submitWith({
       status: "invalid",
-      fieldErrors: { phone: "Check the number. It should start with +971 or 05." },
+      fieldErrors: { phone: "Please enter a valid UAE mobile number." },
       values: {},
     });
     const phone = screen.getByLabelText("Phone (UAE mobile)");
     expect(phone).toHaveAttribute("aria-invalid", "true");
-    expect(phone).toHaveAccessibleDescription("Check the number. It should start with +971 or 05.");
+    expect(phone).toHaveAccessibleDescription("Please enter a valid UAE mobile number.");
   });
 
   it("still stops the message at its limit in the browser, so the limit needs no notice", () => {

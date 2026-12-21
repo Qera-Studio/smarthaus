@@ -10,7 +10,7 @@ import {
 } from "./checks";
 
 /**
- * "The work so far", under the hardware carousel. What only a browser shows:
+ * "The work so far", above the hardware. What only a browser shows:
  * the title and its line side by side from lg, the line filling in one
  * character at a time as it rises up the screen, and under them the four
  * figures, two by two on a phone and from lg one row from edge to edge, with
@@ -136,9 +136,9 @@ test("sits directly after the hero, then the standards, the process cards and th
 }) => {
   // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware.
   // 2026-11-16: the standards section goes between them. 2026-12-12: the
-  // hardware is a section of its own again, no longer held by the Process
-  // stack, which follows it. 2026-12-20: the three process cards come above
-  // the hardware, from the solution pages.
+  // hardware is a section of its own again. 2026-12-20: the three process
+  // cards come above it, from the solution pages, and the Process sheets that
+  // followed it are /visit's.
   const around = await page.locator('main > section[aria-labelledby="stats"]').evaluate((el) => {
     const cards = el.nextElementSibling?.nextElementSibling;
     const hardware = cards?.nextElementSibling;
@@ -147,7 +147,7 @@ test("sits directly after the hero, then the standards, the process cards and th
       next: el.nextElementSibling?.getAttribute("aria-labelledby"),
       then: cards?.getAttribute("aria-labelledby"),
       last: hardware?.getAttribute("aria-labelledby"),
-      after: hardware?.nextElementSibling?.hasAttribute("data-process"),
+      after: hardware?.nextElementSibling?.getAttribute("aria-labelledby"),
     };
   });
   expect(around).toEqual({
@@ -155,7 +155,7 @@ test("sits directly after the hero, then the standards, the process cards and th
     next: "connectivity",
     then: "process-cards",
     last: "hardware",
-    after: true,
+    after: "care",
   });
 });
 

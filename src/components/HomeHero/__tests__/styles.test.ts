@@ -355,7 +355,7 @@ describe("HomeHero.module.scss", () => {
       expect(controls).toMatch(/align-self:\s*stretch/);
     });
 
-    test("the pause button is the hardware carousel's, at 32px", () => {
+    test("the pause button is glass, at 32px", () => {
       const control = rule(".control");
       expect(control).toMatch(/inline-size:\s*32px/);
       expect(control).toMatch(/block-size:\s*32px/);
@@ -594,7 +594,7 @@ describe("HomeHero.module.scss", () => {
       expect(rule(`${gate} .track`, motion())).toMatch(/animation-composition:\s*replace, add/);
     });
 
-    // The scroll's glide is an animation of its own over the drift
+    // A fling's glide is an animation of its own over the drift
     // (StripControls), which hover and the pause button do not hold, so the
     // stylesheet has nothing to run through them.
     test("no rule runs the drift through hover for a glide", () => {
@@ -682,7 +682,7 @@ describe("HomeHero.module.scss", () => {
     test("only for a visitor who allows motion, on a browser with scroll timelines", () => {
       expect(css.match(/animation-name:\s*hero-parallax/g)).toHaveLength(1);
       expect(timeline()).toMatch(/animation-name:\s*hero-parallax/);
-      // The strip's own run on the scroll is StripControls', with no limit.
+      // The strip itself never runs on the page's scroll (2026-12-21).
       expect(css).not.toMatch(/hero-scroll/);
       // Without them the photograph is its card's own size.
       expect(rule(".image")).toMatch(/block-size:\s*100%/);

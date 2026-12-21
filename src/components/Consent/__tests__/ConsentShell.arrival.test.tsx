@@ -4,6 +4,7 @@
 // themselves for a moment, and takes a press only once it has been there long
 // enough to be seen. Compliance's conditions for it are held here and in
 // e2e/consent-arrival.spec.ts, which measures what is painted.
+import { useEffect, useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { ConsentShell } from "../ConsentShell";
@@ -16,7 +17,8 @@ import {
 } from "../../../lib/consent";
 import { CONSENT_COPY } from "../../../../sanity/seed/consent-copy";
 
-jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
+let mockPathname = "/";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
 
 jest.mock("../../../lib/clarity", () => ({ applyClarity: jest.fn() }));
 jest.mock("../../../lib/ga4", () => ({ applyGa4: jest.fn() }));
@@ -183,6 +185,77 @@ describe("a key or a press before it has arrived", () => {
     expect(screen.getByRole("button", { name: CONSENT_COPY.banner.accept })).toBeInTheDocument();
     expect(banner()).toHaveAttribute("inert");
     expect(document.cookie).not.toContain("smarthaus_consent=");
+  });
+});
+
+// The stylesheet takes the banner off the screen in two places: for the keyboard
+// on a short screen, and behind the open phone menu. The preferences page draws
+// no banner at all. An Escape pressed then dismissed it with nothing to see, and
+// the visitor was not asked again until the next full load (row 190).
+describe("an Escape while the banner cannot be seen", () => {
+  afterEach(() => {
+    mockPathname = "/";
+  });
+
+  /** The shell with its banner up and ready to use. */
+  function here(ui = shell()) {
+    const view = render(ui);
+    wait(BANNER_DELAY_MS + BANNER_FADE_MS + BANNER_GUARD_MS);
+    return view;
+  }
+
+  it.each([
+    ["stands aside for the keyboard", "pointer-events: none"],
+    ["is hidden behind the phone menu", "visibility: hidden"],
+  ])("leaves it alone while it %s, and dismisses it once it is back", (_, hidden) => {
+    here();
+    banner()!.setAttribute("style", hidden);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    const card = document.querySelector("[data-consent-banner]");
+    expect(card).toBeInTheDocument();
+
+    card!.removeAttribute("style");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(banner()).toBeNull();
+    expect(document.cookie).not.toContain("smarthaus_consent=");
+  });
+
+  // The menu's own Escape shuts it and so brings the banner back, and React
+  // commits that before the next listener is called. Opened before the banner
+  // came in, the menu listens first.
+  it("is judged as the key goes down, not after the menu has answered it", () => {
+    function Menu() {
+      const [open, setOpen] = useState(true);
+      useEffect(() => {
+        const shut = () => {
+          setOpen(false);
+          document.querySelector("[data-consent-banner]")!.removeAttribute("style");
+        };
+        document.addEventListener("keydown", shut);
+        return () => document.removeEventListener("keydown", shut);
+      }, []);
+      return <p>{open ? "menu open" : "menu shut"}</p>;
+    }
+    here(
+      <>
+        <Menu />
+        {shell()}
+      </>,
+    );
+    banner()!.setAttribute("style", "visibility: hidden");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByText("menu shut")).toBeInTheDocument();
+    expect(arrival()).toBe("here");
+  });
+
+  it("asks on the next page after one pressed on the preferences page", () => {
+    mockPathname = "/cookie-preferences";
+    const { rerender } = here();
+    expect(banner()).toBeNull();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    mockPathname = "/about";
+    rerender(shell());
+    expect(arrival()).toBe("here");
   });
 });
 

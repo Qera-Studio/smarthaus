@@ -155,7 +155,7 @@ Nothing merges into `latest` or `main` on trust. Every job below is a required s
 | `e2e (iPhone 17)`      | The same suite, WebKit, 402 px wide                                                                                   |
 | `e2e (Galaxy S24)`     | The same suite, Chromium, 360 px wide                                                                                 |
 | `e2e-extra`            | `forced-colors` and 200% zoom, then the footer with the chat off                                                      |
-| `lighthouse`           | Lighthouse CI on the production build: `/`, `/packages`, `/contact`, a solution page and an article, mobile           |
+| `lighthouse`           | Lighthouse CI on the production build: `/`, `/packages`, `/contact`, `/visit`, a solution page and an article, mobile |
 
 `delivery` also runs on every pull request and is deliberately not required: it sends one real email through Resend, so a broken key, domain or quota shows without blocking code that did not cause it. Every other e2e job writes its emails to `.e2e-mail/` and reads them back.
 

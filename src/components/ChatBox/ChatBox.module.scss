@@ -12,7 +12,7 @@
     inset-inline-end: $space-6;
     inset-block-end: calc(
       var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
-        var(--scroll-top-block-size) + #{$space-2}
+        var(--consent-lift, 0px) + var(--scroll-top-block-size) + #{$space-2}
     );
     z-index: var(--z-sticky);
 
@@ -21,20 +21,9 @@
     }
   }
 
-  @include bp-max($bp-lg) {
-    :global(body):has([data-consent-banner]) .whatsapp,
-    :global(body):has([data-consent-banner]) .launcher {
-      inset-block-end: calc(
-        var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
-          var(--consent-block-size, 22rem) + var(--nav-float-inset) + var(--scroll-top-block-size) +
-          #{$space-2}
-      );
-    }
-  }
-
-  // Standing aside for the hero's pause button (ChatBox.tsx): faded and
-  // nudged down, as back-to-top hides. Only on a page with a hero, since the
-  // server's HTML marks it before anything is known.
+  // Standing aside for the hero's pause button, or the site-visit form's own
+  // (ChatBox.tsx): faded and nudged down, as back-to-top hides. The server's
+  // HTML marks it before anything is known, which only a hero acts on.
   .whatsapp,
   .launcher {
     transition-property: opacity, translate, visibility;
@@ -42,10 +31,22 @@
     transition-timing-function: var(--ease-out);
   }
 
-  :global(body):has([data-hero]) [data-shy] :is(.whatsapp, .launcher) {
+  :global(body):has([data-hero]) [data-shy] :is(.whatsapp, .launcher),
+  [data-shy][inert] :is(.whatsapp, .launcher) {
     visibility: hidden;
     opacity: 0;
     translate: 0 $space-2;
+  }
+
+  // And for the open phone menu, whose links it lay over and took the taps of.
+  // Hidden, not unmounted, so a message half typed is kept. The WhatsApp square
+  // stays: it is clear of the links, which are centred.
+  @include bp-max($bp-lg) {
+    :global(body):has(:global(header)[data-open]) .launcher {
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 $space-2;
+    }
   }
 
   // Before the script runs, or while the chat is off: back-to-top's square

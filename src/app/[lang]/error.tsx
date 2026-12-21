@@ -54,7 +54,11 @@ export default function Error({
         </li>
       </ul>
 
-      {error.digest ? <p className={styles.reference}>Reference: {error.digest}</p> : null}
+      {error.digest ? (
+        <p className={styles.reference}>
+          {t.reference}: <bdi dir="ltr">{error.digest}</bdi>
+        </p>
+      ) : null}
     </section>
   );
 }

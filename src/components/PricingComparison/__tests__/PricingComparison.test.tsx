@@ -165,9 +165,21 @@ describe("the comparison's stylesheet", () => {
     );
   });
 
-  it("holds the head to the top of the screen at every width", () => {
-    expect(rule(".head")).toMatch(/position: sticky;/);
-    expect(rule(".head")).toMatch(/inset-block-start: 0;/);
+  it("holds the head to the top of the screen at every width, on a screen with the height for it", () => {
+    expect(rule(".head")).not.toMatch(/position|inset/);
+    const tall = css.indexOf("@media (min-height: 32rem) { .head {");
+    expect(tall).toBeGreaterThan(-1);
+    expect(rule(".head", tall)).toMatch(/position: sticky;/);
+    expect(rule(".head", tall)).toMatch(/inset-block-start: 0;/);
+  });
+
+  // Shift+Tab stops a control at the head of the screen, under the head row,
+  // which hid it whole (WCAG 2.4.11, checklist 189).
+  it("has a control stop clear of the head, by more than the head's height", () => {
+    expect(rule(".comparison")).toMatch(/--compare-head-block: 3rem;/);
+    expect(rule(".sectionSummary, .featureSummary")).toMatch(
+      /scroll-margin-block-start: var\(--compare-head-block\);/,
+    );
   });
 
   // The head's box reaches up by the nav's clearance and paints: short of it,

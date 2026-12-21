@@ -1,5 +1,10 @@
 import { test, expect } from "./fixtures";
-import { expectAccessible, expectElevateLegible, expectNoHorizontalOverflow } from "./checks";
+import {
+  expectAccessible,
+  expectElevateLegible,
+  expectNoHorizontalOverflow,
+  withConsentDecided,
+} from "./checks";
 
 /**
  * The four packages on the homepage, from the package deck (2026-11-19).
@@ -136,6 +141,9 @@ for (const path of ["/", "/ar"]) {
     page,
     isMobile,
   }) => {
+    // The banner's scroll padding left an iPhone 17 294px for the 365px card,
+    // which landed 20px above the screen and could not be read (2026-12-21).
+    await withConsentDecided(page);
     // The narrow width first: from its cache Chromium would keep the wide one's
     // larger pictures, and warn that this one's preloads went unused.
     for (const width of isMobile ? [0] : [1024, 1440]) {

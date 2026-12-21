@@ -129,13 +129,15 @@
   // 2026-12-19): to the screen's edges as that band is, giving the distance
   // back as padding so the grid stays in the page's column. Its heading and
   // features are brown-100 on brown-950, 16.6:1, the standfirst brown-200,
-  // 12.1:1. The band above closes with its own padding, so this opens with
-  // none. data-ground="dark" on it brings the light ring and dot.
+  // 12.1:1. The band above closes with its own padding, and this opens with
+  // 32px more, so the two sections stand apart inside the one dark band
+  // (Shivanshu, 2026-12-21). data-ground="dark" on it brings the light ring
+  // and dot.
   .features {
     --solution-rule: color-mix(in srgb, var(--brown-100) 20%, transparent);
 
     margin-inline: calc(50% - 50vw);
-    padding-block-end: $space-16;
+    padding-block: $space-8 $space-16;
     padding-inline: calc(50vw - 50%);
     background-color: var(--brown-950);
     color: var(--color-text-inverse);
@@ -209,19 +211,49 @@
     background-color: var(--brown-950);
   }
 
-  .icon {
-    flex: none;
+  // Under a pointer a feature turns over, linen with the black's ink
+  // (Shivanshu, 2026-12-21): the title 16.6:1, its line 7.1:1. Only where a
+  // pointer hovers; the reset makes it instant under reduced motion, and
+  // forced colours keep the system's own.
+  @media (hover: hover) {
+    .feature {
+      transition-property: background-color, color;
+      transition-duration: var(--duration-normal);
+      transition-timing-function: var(--ease-out);
+    }
+
+    .feature:hover {
+      background-color: var(--brown-100);
+      color: var(--brown-950);
+    }
   }
 
-  // A 20px title over a 16px line at every width: the design's 24 over 20,
-  // 4px under (Shivanshu, 2026-11-15).
+  // A 20px icon in a 40px square with a line and no fill (Shivanshu,
+  // 2026-12-21), the line the hairlines' fifth of the ink, so it turns over
+  // with the feature.
+  .icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: $space-10;
+    block-size: $space-10;
+    border-width: 1px;
+    border-style: solid;
+    border-color: color-mix(in srgb, currentcolor 20%, transparent);
+  }
+
+  // A 20px title at every width: the design's 24, 4px under (Shivanshu,
+  // 2026-11-15).
   .featureTitle {
     @include heading(card);
   }
 
+  // 14px at 70% under its title, 8px below it (Shivanshu, 2026-12-21): 8.2:1
+  // on the black, 7.1:1 turned over.
   .featureText {
-    margin-block-start: $space-1;
-    font-size: var(--font-size-base);
+    margin-block-start: $space-2;
+    font-size: var(--font-size-sm);
+    opacity: 0.7;
     line-height: $line-height-snug;
     letter-spacing: -0.02em;
     text-wrap: pretty;
@@ -251,8 +283,8 @@
 
   // The box that asks for a visit: a line and the button to the contact page,
   // the line at its top left and the button at its bottom right (Shivanshu,
-  // 2026-11-15). brown-800 on the black (Shivanshu, 2026-12-19), so it stands
-  // apart from the features round it; its words brown-100, 12.7:1.
+  // 2026-11-15). brown-900 on the black (Shivanshu, 2026-12-21), its words
+  // brown-100, 15.6:1.
   .slab {
     display: flex;
     flex-direction: column;
@@ -260,7 +292,7 @@
     align-items: flex-end;
     gap: $space-6;
     padding: $space-6;
-    background-color: var(--brown-800);
+    background-color: var(--brown-900);
     color: var(--brown-100);
 
     @include bp-lg {

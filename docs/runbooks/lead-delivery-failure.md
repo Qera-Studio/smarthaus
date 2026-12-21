@@ -7,6 +7,7 @@ The enquiry email is the system of record: there is no database. When a send fai
 - A visitor says they sent the form and heard nothing, or the WhatsApp number receives "the form did not work".
 - The Vercel runtime logs carry `[contact] delivery failed`, followed by the error. The error carries Resend's own name for the failure, for example `monthly_quota_exceeded` or `validation_error`.
 - At start-up: `{"event":"config-invalid", ...}`, naming a missing variable.
+- `{"event":"honeypot","form":"contact"}` means the hidden spam field came back filled, so the enquiry was dropped and the sender thanked. The line names the form (`contact`, `short`, `hero`, `visit` or `chat`) and nothing that was typed. A few are bots. Many, on days with few leads, mean something is filling the field in for real visitors, as Chrome's autofill did while it was called "company".
 
 A refusal by the send limit (five per visitor per ten minutes) is not a delivery failure and is not logged as one. That visitor saw "Several enquiries have come from here" and can message on WhatsApp.
 

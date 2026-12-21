@@ -6,7 +6,7 @@ import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
  * Visit, install, maintain: three cards over their drawings, above the
- * homepage's hardware carousel (Shivanshu, 2026-12-20). They were on every
+ * homepage's hardware (Shivanshu, 2026-12-20). They were on every
  * solution page from 2026-11-16 until then, and these checks with them.
  */
 const CARDS = 'section[aria-labelledby="process-cards"]';

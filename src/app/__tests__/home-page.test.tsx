@@ -72,23 +72,18 @@ describe("the homepage", () => {
 
   test("still composes every other section in order", async () => {
     const markup = await html();
-    const order = ["data-hero", "data-stats", 'aria-labelledby="hardware', 'data-process=""'].map(
+    const order = ["data-hero", "data-stats", 'aria-labelledby="hardware', "data-pricing"].map(
       (hook) => markup.indexOf(hook),
     );
     expect(order.every((at) => at > -1)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  test("puts the hardware and the Process stack side by side, neither inside the other", async () => {
-    // Process held the hardware still under its first sheet from 2026-11-14
-    // until Shivanshu removed the hold (2026-12-12).
-    const page = document.createElement("div");
-    page.innerHTML = await html();
-    const hardware = page.querySelector('section[aria-labelledby="hardware"]')!;
-    const process = page.querySelector("section[data-process]")!;
-    expect(hardware.nextElementSibling).toBe(process);
-    expect(hardware.parentElement).toBe(process.parentElement);
-    expect(page.querySelector("[data-process-stack], [data-process-held], [data-snap]")).toBeNull();
+  test("has the three process cards, and no Process sheets: those are /visit's", async () => {
+    // Shivanshu, 2026-12-20: "Move the process sheets to the visit page".
+    const markup = await html();
+    expect(markup).toContain('aria-labelledby="process-cards"');
+    expect(markup).not.toMatch(/data-process|our-process|hero%2Fprocess|hero\/process/);
   });
 
   test("the hero is a labelled section, once", async () => {

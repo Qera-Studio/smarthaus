@@ -181,21 +181,26 @@ export function LegalToc({ sections, label }: LegalTocProps) {
     };
   }, [sections, viewportEpoch]);
 
-  // Keep the active entry in view when the rail itself has to scroll — on short
+  // Keep the active entry in view when the rail itself has to scroll: on short
   // viewports the list overflows, and the active item can otherwise sit outside
-  // it. `nearest` so it never scrolls when the item is already visible, and the
-  // rail never yanks under a reader.
+  // it. Only as far as it takes, and not at all when the item is already in
+  // view, so the rail never yanks under a reader.
+  //
+  // The list is scrolled, never the entry "into view": that scrolls the page as
+  // well, and near its foot, where the rail has left the screen, it pulled the
+  // page back up (checklist 192).
   useEffect(() => {
     const list = listRef.current;
-    if (!list) return;
-    const active = list.querySelector<HTMLElement>('[data-active="true"]');
-    if (!active) return;
-    // Only when the rail is actually scrollable, so this cannot nudge the page.
-    if (list.scrollHeight <= list.clientHeight) return;
+    const active = list?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!list || !active) return;
+    const rail = list.getBoundingClientRect();
+    const entry = active.getBoundingClientRect();
+    const top = Math.min(0, entry.top - rail.top) || Math.max(0, entry.bottom - rail.bottom);
+    if (!top) return;
     // An explicit "smooth" beats the reduced-motion reset in _reset.scss, so
     // the script asks, as every other one does.
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    active.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    list.scrollBy({ top, behavior: still ? "auto" : "smooth" });
   }, [activeId]);
 
   return (

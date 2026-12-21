@@ -38,10 +38,12 @@ export const MAX_LENGTH = {
 } as const;
 
 /**
- * The honeypot's field name. `company` rather than anything containing "honey"
- * or "hp" — a bot that reads field names should see a field it wants to fill.
+ * The honeypot's field name, on every form. It and its label mean nothing to a
+ * browser's autofill, which fills a field out of sight and takes no notice of
+ * autocomplete="off": a trap it filled would throw a visitor's enquiry away
+ * and thank them for it. Nor does it say "honey" or "hp", for a bot to read.
  */
-export const HONEYPOT_FIELD = "company";
+export const HONEYPOT_FIELD = "extra";
 
 /**
  * The page's language, sent with each form so the answer comes back in it

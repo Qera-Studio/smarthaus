@@ -60,9 +60,9 @@ test("a Button link and everything inside it show the dot", async ({ page }) => 
   for (const c of inner) expect(c).toContain(DARK_DOT);
 });
 
-test("the carousel's tabs and arrows show the dot", async ({ page }) => {
-  expect(await cursorOf(page.getByRole("tab").first())).toContain(DARK_DOT);
-  expect(await cursorOf(page.getByRole("button", { name: "Next component" }))).toContain(DARK_DOT);
+test("the hardware's rows show the dot, open and shut", async ({ page }) => {
+  const names = page.locator("section:has(#hardware) summary");
+  for (const i of [0, 1]) expect(await cursorOf(names.nth(i))).toContain(DARK_DOT);
 });
 
 test("a control on a dark ground shows the light dot", async ({ page }) => {

@@ -2,127 +2,244 @@ import { compile } from "sass";
 import { join } from "node:path";
 
 /**
- * The hardware stylesheet's slide CTA, its bar and its timer, on the compiled
- * CSS: jsdom applies none of it.
+ * The hardware rows' stylesheet, on the compiled CSS: jsdom applies none of
+ * it. What is measured in a browser is in e2e/hardware.spec.ts.
  */
 
 const css = compile(join(__dirname, "../Hardware.module.scss")).css;
 
-/** The rule the tabs, the arrows and the pause button share. */
-const shared = () => css.match(/\.tab,\s*\.pause,\s*\.arrow \{([^}]*)\}/)![1]!;
+/** Everything inside the sheet's media queries from lg, and outside them. */
+const LG = /@media \(min-width: 1024px\) \{([\s\S]*?)\n {2}\}/g;
+const fromLg = [...css.matchAll(LG)].map((match) => match[1]).join("\n");
+const anywhere = css.replace(LG, "");
 
-function rule(selector: string) {
+/** Everything inside the sheet's no-preference block: motion a reader allows. */
+const MOVING = /@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n {2}\}/;
+const moving = css.match(MOVING)![1]!;
+const still = anywhere.replace(MOVING, "");
+
+function rule(selector: string, sheet = anywhere) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^}]*)\\}`, "m"));
+  const match = sheet.match(new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^}]*)\\}`, "m"));
   if (!match?.[1]) throw new Error(`no rule for ${selector}`);
   return match[1];
 }
 
 describe("Hardware.module.scss", () => {
-  test("the CTA sits 32px under the description on a phone", () => {
-    expect(rule(".cta")).toMatch(/margin-block-start:\s*32px/);
+  describe("the list", () => {
+    test("draws a line over each row and none under the last, as the design has it", () => {
+      expect(rule(".row")).toMatch(/border-block-start:\s*1px solid var\(--color-border\)/);
+      expect(css).not.toMatch(/border-block-end|last-child/);
+    });
+
+    test("starts level with the heading: the design's 16px step in is left out", () => {
+      for (const selector of [".row", ".name", ".copy"]) {
+        expect(rule(selector)).not.toMatch(/padding-inline|margin-inline|(^|\s)padding:/);
+      }
+    });
+
+    test("takes the browser's triangle off, in both of its spellings", () => {
+      expect(rule(".name")).toMatch(/list-style:\s*none/);
+      expect(rule(".name::-webkit-details-marker")).toMatch(/display:\s*none/);
+    });
+
+    test("rings the row inside its own edge, where nothing clips it", () => {
+      expect(rule(".name:focus-visible")).toMatch(/outline-offset:\s*-2px/);
+    });
+
+    test("fades a shut row's name, and never to the design's 40%, which read at 2.7:1", () => {
+      const faded = Number(rule(".title").match(/opacity:\s*([\d.]+)/)![1]);
+      expect(faded).toBeGreaterThanOrEqual(0.6);
+      expect(faded).toBeLessThan(1);
+      expect(css).toMatch(/\.row\[open\] \.title,\s*\.name:hover \.title \{\s*opacity:\s*1/);
+    });
+
+    test("sets an open name as a group's heading and a shut one as the smallest", () => {
+      expect(rule(".title")).toMatch(/font-size:\s*var\(--heading-minor\)/);
+      expect(css).toMatch(/\.row\[open\] \.title \{\s*font-size:\s*var\(--heading-group\)/);
+    });
   });
 
-  test("from lg, starts the icon, title and description at the top and pins the CTA to the foot", () => {
-    expect(rule(".title")).not.toMatch(/margin-block-start/);
-    expect(rule(".copy")).toMatch(/flex-direction:\s*column/);
-    expect(css).not.toMatch(/\.copy \{[^}]*justify-content/);
-    expect(css).toMatch(/\.cta \{[^}]*margin-block-start: auto;[^}]*padding-block-start: 32px/);
+  describe("one height for every row", () => {
+    // Shivanshu, 2026-12-21: the rows take turns by themselves, and a row
+    // opening with no input must move nothing outside the section (CLS).
+    test("gives every row's words one height at every width, the button at their foot", () => {
+      const copy = rule(".copy");
+      const narrow = Number(copy.match(/min-block-size:\s*([\d.]+)rem/)![1]);
+      const wide = Number(rule(".copy", fromLg).match(/min-block-size:\s*([\d.]+)rem/)![1]);
+      expect(copy).toMatch(/justify-content:\s*space-between/);
+      // Below lg the words have the column, so they run to more lines.
+      expect(narrow).toBeGreaterThan(wide);
+    });
   });
 
-  test("names each tab beside its icon, on one line, as wide as its name", () => {
-    expect(rule(".tab")).toMatch(/white-space:\s*nowrap/);
-    expect(shared()).not.toMatch(/(^|[^-])inline-size/);
-  });
-});
+  describe("the picture", () => {
+    test("sits in its row on a phone, in the design's shape", () => {
+      const frame = rule(".frame");
+      expect(frame).toMatch(/aspect-ratio:\s*693\s*\/\s*565/);
+      expect(frame).not.toMatch(/position|inset/);
+    });
 
-// The timer is back (Shivanshu, 2026-12-14; removed 2026-12-12), at 5s, as a
-// line under the current tab's icon and name, which alone shows its name.
-describe("the timer", () => {
-  test("each slide shows for 5s, and the line runs over that interval", () => {
-    expect(rule(".hardware")).toMatch(/--hardware-interval:\s*5s/);
-    expect(rule(".progress")).toMatch(/animation-duration:\s*var\(--hardware-interval\)/);
-    expect(rule(".progress")).toMatch(/animation-timing-function:\s*linear/);
-    expect(css).toMatch(/@keyframes hardware-progress/);
-  });
+    test("stands beside the list from lg, at its end, as tall as it is", () => {
+      const frame = rule(".frame", fromLg);
+      expect(frame).toMatch(/position:\s*absolute/);
+      expect(frame).toMatch(/inset-block:\s*0/);
+      expect(frame).toMatch(/inset-inline-end:\s*0/);
+      expect(frame).toMatch(/aspect-ratio:\s*auto/);
+      expect(rule(".rows")).toMatch(/position:\s*relative/);
+    });
 
-  // A loop, so it is the carousel's resting state rather than an entrance:
-  // e2e's axe check waits out animations that end on the clock (2026-12-18).
-  test("loops, one fill a slide, and never holds a finished line", () => {
-    expect(rule(".progress")).toMatch(/animation-iteration-count:\s*infinite/);
-    expect(rule(".progress")).not.toMatch(/animation-fill-mode/);
-  });
+    test("and the list leaves it exactly its own width and a 64px gap", () => {
+      const width = rule(".frame", fromLg).match(/inline-size:\s*([\d.]+%)/)![1];
+      expect(rule(".rows", fromLg)).toContain(`padding-inline-end: calc(${width} + 64px)`);
+    });
 
-  test("is a straight line under the icon and name, filling from the start edge", () => {
-    const line = rule(".progress");
-    expect(line).toMatch(/position:\s*absolute/);
-    expect(line).toMatch(/inset-inline:\s*12px/);
-    expect(rule(".tab")).toMatch(/padding-inline:\s*12px/);
-    expect(line).toMatch(/block-size:\s*2px/);
-    expect(line).toMatch(/transform-origin:\s*calc\(50% - 50% \* var\(--inline-sign\)\) center/);
-    expect(css).toMatch(/\.tab \{[^}]*position: relative/);
-  });
+    test("fills its frame without distortion, and the frame clips it as it slides", () => {
+      expect(rule(".image")).toMatch(/object-fit:\s*cover/);
+      expect(rule(".frame")).toMatch(/overflow:\s*clip/);
+    });
 
-  test("waits paused until the component says it may run", () => {
-    expect(rule(".progress")).toMatch(/animation-play-state:\s*paused/);
-    expect(css).toMatch(/\.progress\[data-running=true\] \{\s*animation-play-state: running/);
-  });
-
-  test("keyboard focus on a tab or a slide's link holds it, and the glyph reads play", () => {
-    // Found 2026-10-28: the slide moved on under a focused link.
-    const held = /\.stageRoot:has\(\.tabs :focus-visible, \.stage :focus-visible\)/.source;
-    expect(css).toMatch(
-      new RegExp(`${held} \\.progress\\s*\\{\\s*animation-play-state:\\s*paused`),
-    );
-    expect(css).toMatch(new RegExp(`${held} \\.glyphPause`));
-    expect(css).toMatch(new RegExp(`${held} \\.glyphPlay`));
+    // The rows above it must not become its containing block.
+    test("is placed by the list: no row is positioned or moved", () => {
+      for (const sheet of [anywhere, fromLg]) {
+        for (const [, body] of sheet.matchAll(
+          /\.row(?:\[open\])?(?:::details-content)? \{([^}]*)\}/g,
+        )) {
+          expect(body).not.toMatch(/position:|transform:|translate:|contain:|filter:/);
+        }
+      }
+    });
   });
 
-  test("no longer reads the Process stack, which holds nothing now", () => {
-    expect(css).not.toMatch(/data-process-stack|data-snap/);
-  });
-});
+  describe("the change, in two beats", () => {
+    const together = () => rule(".name,\n    .title,\n    .row::details-content", moving);
 
-describe("the bar", () => {
-  test("runs across the stage, the tabs at its start and the buttons at its end", () => {
-    expect(rule(".bar")).not.toMatch(/justify-self/);
-    expect(rule(".tabPill")).toMatch(/margin-inline-end:\s*auto/);
+    test("first the open row's words fade where they stand, in 200ms", () => {
+      const going = rule(".row:not([open]) .copy", moving);
+      expect(going).toMatch(/opacity:\s*0/);
+      expect(going).toMatch(/transition-property:\s*opacity/);
+      expect(going).toMatch(/transition-duration:\s*0\.2s/);
+      expect(going).toMatch(/transition-timing-function:\s*var\(--ease-in-out\)/);
+      expect(going).not.toMatch(/delay|translate|transform/);
+    });
+
+    // Most of the way at once, then a slow settle (Shivanshu, 2026-12-21).
+    test("then the names, the rows and the new picture and words move for 600ms, on one curve", () => {
+      for (const body of [together(), rule("[data-from] .row[open] :is(.copy, .image)", moving)]) {
+        expect(body).toMatch(/-duration:\s*0\.6s/);
+        expect(body).toMatch(/-delay:\s*0\.2s/);
+        expect(body).toMatch(/-timing-function:\s*cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
+      }
+      expect(rule("[data-from] .row[open] :is(.copy, .image)", moving)).toMatch(
+        /animation-fill-mode:\s*backwards/,
+      );
+    });
+
+    test("grows a name and darkens it, at every width", () => {
+      expect(rule(".name,\n  .title")).toMatch(
+        /transition-property:\s*padding, font-size, opacity/,
+      );
+    });
+
+    test("folds and unfolds the rows on the same clock and curve, so two heights always add up", () => {
+      expect(rule(".row::details-content", still)).toMatch(
+        /transition-property:\s*block-size, visibility/,
+      );
+      expect(css).toMatch(/\.row \{\s*interpolate-size:\s*allow-keywords/);
+    });
+
+    // _reset.scss zeroes durations on every element and ::before and ::after,
+    // never a delay, and never reaches ::details-content.
+    test("moves only without reduced motion: no clock and no delay is set anywhere else", () => {
+      expect(still).not.toMatch(/(transition|animation)-(duration|delay):\s*0\.[26]s/);
+      expect(still).not.toMatch(/animation-name:\s*hardware-(slide|in)\b/);
+    });
+
+    // WebKit drops content-visibility: hidden content at once, its height with
+    // it, so the section shrank for a frame as a row shut. visibility is held to
+    // the end of a transition by the browser itself.
+    test("hides a shut row's words by visibility, held to the fold's end, never by content-visibility", () => {
+      const fold = rule(".row::details-content", still);
+      expect(fold).toMatch(/content-visibility:\s*visible/);
+      expect(fold).toMatch(/visibility:\s*hidden/);
+      expect(rule(".row[open]::details-content", still)).toMatch(/visibility:\s*visible/);
+    });
+
+    // A margin is lost while the fold's height moves unless the fold holds it.
+    test("keeps the picture's margin inside the fold", () => {
+      expect(rule(".row::details-content", still)).toMatch(/display:\s*flow-root/);
+    });
+
+    test("cuts the folding words top and bottom only: the button's ring stands outside it", () => {
+      const fold = rule(".row::details-content", still);
+      expect(fold).toMatch(/overflow-y:\s*clip/);
+      expect(fold).not.toMatch(/overflow:|overflow-x/);
+    });
+
+    test("shuts a row HardwareRows marks data-snap at once, its name with it", () => {
+      expect(css).toMatch(
+        /\.row\[data-snap\] :is\(\.name, \.title\),\s*\.row\[data-snap\]::details-content \{\s*transition-property:\s*none/,
+      );
+    });
   });
 
-  test("shows every tab's name beside its icon", () => {
-    expect(css).not.toMatch(/tabName|--hardware-name/);
-    expect(rule(".tab")).toMatch(/gap:\s*8px/);
+  describe("the new picture", () => {
+    test("slides only once a row has been opened, never on load", () => {
+      expect(rule("[data-from] .row[open] .image", moving)).toMatch(
+        /animation-name:\s*hardware-slide/,
+      );
+    });
+
+    test("comes in from below, or from above when the row that opened is further up", () => {
+      expect(css).toMatch(
+        /@keyframes hardware-slide \{\s*from \{\s*translate:\s*0 var\(--slide, 100%\)/,
+      );
+      expect(rule(".rows[data-from=above]", moving)).toMatch(/--slide:\s*-100%/);
+    });
+
+    test("over the last one, which stays still until it is covered", () => {
+      expect(rule(".row[open] .frame")).toMatch(/z-index:\s*1/);
+      expect(css).not.toMatch(/hardware-out|\[data-from\] \.image/);
+    });
+
+    test("and the new words rise 16px into place as they fade in", () => {
+      expect(rule("[data-from] .row[open] :is(.copy, .image)", moving)).toMatch(
+        /animation-name:\s*hardware-in/,
+      );
+      expect(css).toMatch(
+        /@keyframes hardware-in \{\s*from \{\s*opacity:\s*0;\s*translate:\s*0 16px/,
+      );
+    });
   });
 
-  // Half their size (Shivanshu, 2026-12-19): 32px to a mouse, and 44px to a
-  // finger, since nothing can reach past a tab in its scrolling strip.
-  test("draws the tabs and the buttons 32px tall, 44px on a touch screen", () => {
-    expect(shared()).toMatch(/block-size:\s*32px/);
-    expect(css).toMatch(
-      /@media \(pointer: coarse\) \{\s*\.tab,\s*\.pause,\s*\.arrow \{\s*block-size: var\(--size-touch-target\)/,
-    );
-  });
+  describe("the turns", () => {
+    const line = rule("[data-timer] .row[open] .name::before");
 
-  // Floating on the page (Shivanshu, 2026-12-19; glass pills from 2026-10-04):
-  // square, with no ground, no shadow and a transparent edge, which forced
-  // colours draw.
-  test("floats the arrows and the pause button as bare squares", () => {
-    const bare = css.match(/\}\s*\.pause,\s*\.arrow \{([^}]*)\}/)![1]!;
-    expect(bare).toMatch(/inline-size:\s*32px/);
-    expect(bare).toMatch(
-      /border-style:\s*solid;\s*border-width:\s*1px;\s*border-color:\s*transparent/,
-    );
-    expect(bare).not.toMatch(/background|box-shadow|backdrop-filter|isolation/);
-    expect(css).toMatch(
-      /@media \(pointer: coarse\) \{\s*\.pause,\s*\.arrow \{\s*inline-size: var\(--size-touch-target\)/,
-    );
-    // The glyph at 60% at rest, 4.8:1 on the canvas, where 45% was 3.0:1.
-    expect(css).toMatch(/\.pause svg,\s*\.arrow svg \{[^}]*opacity: 0\.6/);
-  });
+    test("draw a line over the open row's rule, filling from the start edge", () => {
+      expect(line).toMatch(/inset-block-start:\s*-1px/);
+      expect(line).toMatch(/inset-inline:\s*0/);
+      expect(line).toMatch(/transform-origin:\s*calc\(50% - 50% \* var\(--inline-sign\)\) center/);
+      expect(css).toMatch(/@keyframes hardware-turn \{\s*from \{\s*scale:\s*0 1/);
+    });
 
-  test("keeps the slides' push", () => {
-    expect(css).toMatch(/@keyframes hardware-from-below/);
-    expect(css).toMatch(/@keyframes hardware-to-above/);
-    expect(rule(".stage")).toMatch(/touch-action:\s*pan-y/);
+    test("every 4s, turn after turn, held until HardwareRows says it runs", () => {
+      expect(line).toMatch(/animation-duration:\s*4s/);
+      expect(line).toMatch(/animation-timing-function:\s*linear/);
+      expect(line).toMatch(/animation-iteration-count:\s*infinite/);
+      expect(line).toMatch(/animation-play-state:\s*paused/);
+      expect(
+        rule("[data-timer=running]:not(:has(:focus-visible)) .row[open] .name::before"),
+      ).toMatch(/animation-play-state:\s*running/);
+    });
+
+    test("put the pause above the list at the column's end, out of the flow, 44px to a finger", () => {
+      const pause = rule(".pause");
+      expect(pause).toMatch(/position:\s*absolute/);
+      expect(pause).toMatch(/inset-block-end:\s*calc\(100% \+ 4px\)/);
+      expect(pause).toMatch(/inset-inline-end:\s*0/);
+      expect(css).toMatch(
+        /@media \(pointer: coarse\) \{\s*\.pause \{\s*inline-size:\s*var\(--size-touch-target\);\s*block-size:\s*var\(--size-touch-target\)/,
+      );
+    });
   });
 });

@@ -10,9 +10,9 @@ import {
 } from "../glide";
 
 /**
- * The scroll's glide as a plan, and the plan as keyframes. Pure numbers, so
+ * A fling's glide as a plan, and the plan as keyframes. Pure numbers, so
  * the shape of the motion is pinned here and StripControls.test.tsx covers
- * when a glide starts, joins another and ends.
+ * when a glide starts and ends.
  */
 
 const PASS = 64_000;
@@ -27,7 +27,7 @@ const speed = (plan: ReturnType<typeof planGlide>, t: number) => {
 };
 
 describe("planGlide", () => {
-  test("stops with the page: nine tenths of a scroll is spent within a quarter second", () => {
+  test("stops soon after the hand: nine tenths of a fling is spent within a quarter second", () => {
     expect(1 - Math.exp(-250 / GLIDE_TAU_MS)).toBeGreaterThan(0.9);
   });
 
@@ -36,7 +36,7 @@ describe("planGlide", () => {
     expect(plan.state(0)).toEqual(down(40));
   });
 
-  test("going on, runs the scroll's part on top of the drift, and ends at the drift's speed", () => {
+  test("going on, runs the fling's part on top of the drift, and ends at the drift's speed", () => {
     const plan = planGlide(down(40));
     const end = plan.state(plan.ms);
     expect(end.at - 10_000 - plan.ms).toBeGreaterThan(40 * GLIDE_TAU_MS - TAIL - 1e-6);
@@ -70,32 +70,32 @@ describe("planGlide", () => {
     }
   });
 
-  test("going back, it runs back the scroll's part, then on by the drift's return", () => {
+  test("going back, it runs back the fling's part, then on by the drift's return", () => {
     const plan = planGlide(up(40));
     const moved = plan.state(plan.ms).at - 200_000;
     expect(moved).toBeCloseTo(-40 * GLIDE_TAU_MS + TAIL + DRIFT_RETURN_MS / 2, 6);
   });
 
-  test("after a hard scroll up it is going forward again within a second", () => {
-    // 3000px at SCROLL_SPEED on a strip of 40ms a pixel.
-    const plan = planGlide(up((3000 * 40 * 2.125) / GLIDE_TAU_MS));
+  test("after a hard flick back it is going forward again within a second", () => {
+    // A hand at 10px a ms, on a strip of 40ms a pixel.
+    const plan = planGlide(up(10 * 40));
     expect(speed(plan, 1000)).toBeGreaterThan(0);
   });
 
-  test("a held strip glides by the scroll's part alone, and is still held after", () => {
+  test("a held strip glides by the fling's part alone, and is still held after", () => {
     const plan = planGlide({ at: 1000, base: 0, extra: 40, drift: 0 });
     expect(plan.state(plan.ms).at - 1000).toBeCloseTo(40 * GLIDE_TAU_MS - TAIL, 6);
     expect(plan.state(plan.ms).base).toBe(0);
   });
 
-  test("has nothing to run when the scroll's part is spent and the drift is at full", () => {
+  test("has nothing to run when the fling's part is spent and the drift is at full", () => {
     expect(planGlide(down(GLIDE_END)).ms).toBe(0);
     expect(planGlide(down(0)).ms).toBe(0);
   });
 
-  test("has a short tail, so nothing glides on long after the scroll stops", () => {
-    // A 400px scroll at the desktop's speed.
-    expect(planGlide(down((400 * 40 * 2.125) / GLIDE_TAU_MS)).ms).toBeLessThan(1_000);
+  test("has a short tail, so nothing glides on long after the hand lets go", () => {
+    // A hard flick on: a hand at 10px a ms, on a strip of 40ms a pixel.
+    expect(planGlide(down(10 * 40)).ms).toBeLessThan(1_000);
   });
 });
 

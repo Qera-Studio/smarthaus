@@ -136,18 +136,18 @@ describe("Nav", () => {
     }
   });
 
-  it("puts the site-visit CTA in its slot, pointing at the contact page", async () => {
+  it("puts the site-visit CTA in its slot, pointing at the page that books it", async () => {
     await renderServer(<Nav />);
     const cta = within(slot("cta")).getByRole("link", { name: "Book a site visit" });
-    expect(cta).toHaveAttribute("href", "/contact");
+    expect(cta).toHaveAttribute("href", "/visit");
     // It used to carry data-cursor="none", which hid the pointer over it.
     // Removed at the client's request: the cursor now shows on every control.
     expect(cta).not.toHaveAttribute("data-cursor");
   });
 
-  it("signs the open panel as by MapleTech", async () => {
+  it("signs the open panel as by MapleTech, marked as English for an Arabic page", async () => {
     await renderServer(<Nav />);
-    expect(within(slot("footer")).getByText("by MapleTech")).toBeInTheDocument();
+    expect(within(slot("footer")).getByText("by MapleTech")).toHaveAttribute("lang", "en");
   });
 });
 

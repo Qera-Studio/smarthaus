@@ -115,7 +115,7 @@ describe("the hero's email field's language", () => {
 
   it("is named and filled in Arabic", () => {
     mockPathname = "/ar";
-    render(<HeroLead cta="احجز زيارة للموقع" />);
+    render(<HeroLead cta="احجز زيارة معاينة" />);
     expect(screen.getByRole("textbox", { name: t.heroLead.label })).toHaveAttribute(
       "placeholder",
       t.heroLead.placeholder,
@@ -124,14 +124,14 @@ describe("the hero's email field's language", () => {
 
   it("types the address left to right", () => {
     mockPathname = "/ar";
-    render(<HeroLead cta="احجز زيارة للموقع" />);
+    render(<HeroLead cta="احجز زيارة معاينة" />);
     expect(screen.getByRole("textbox")).toHaveAttribute("dir", "ltr");
   });
 
   it("posts the language with the address", async () => {
     mockPathname = "/ar";
     submitHeroLead.mockResolvedValue({ status: "idle" });
-    render(<HeroLead cta="احجز زيارة للموقع" />);
+    render(<HeroLead cta="احجز زيارة معاينة" />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "amal@example.com" } });
     await act(async () => {
       fireEvent.submit(document.querySelector("form")!);

@@ -82,8 +82,9 @@ describe("the mark the stylesheets make room by", () => {
 });
 
 // Everything that clears the banner reads its height from --consent-block-size,
-// so it is the card's whole box: the content box left out its 1px edges, and
-// the footer's links fell 2px short of clearing it (found 2026-12-12).
+// which globals.scss takes from this one, so it is the card's whole box: the
+// content box left out its 1px edges, and the footer's links fell 2px short of
+// clearing it (found 2026-12-12).
 describe("the banner's published height", () => {
   it("is its border box, rounded up", () => {
     let report: ResizeObserverCallback = () => {};
@@ -102,6 +103,8 @@ describe("the banner's published height", () => {
       borderBoxSize: [{ blockSize: 253.2, inlineSize: 560 }],
     } as unknown as ResizeObserverEntry;
     act(() => report([entry], {} as ResizeObserver));
-    expect(document.documentElement.style.getPropertyValue("--consent-block-size")).toBe("254px");
+    expect(document.documentElement.style.getPropertyValue("--consent-card-block-size")).toBe(
+      "254px",
+    );
   });
 });

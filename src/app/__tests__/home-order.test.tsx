@@ -30,21 +30,10 @@ jest.mock("../../components/Connectivity", () => ({
   Connectivity: mockSection("connectivity"),
 }));
 jest.mock("../../components/Hardware", () => ({ Hardware: mockSection("hardware") }));
-// Process holds the section before it (the hardware) under its first sheet,
-// so it is handed that section rather than following it (2026-11-14). The
-// stand-in draws what it is handed, then its own marker, and remembers it.
-const mockHeld: unknown[] = [];
-jest.mock("../../components/Process", () => ({
-  Process: function Process({ held }: { held?: unknown }) {
-    mockHeld.push(held);
-    return (
-      <>
-        {held as never}
-        <div data-section="process" />
-      </>
-    );
-  },
-}));
+jest.mock("../../components/ProcessCards", () => ({ ProcessCards: mockSection("process-cards") }));
+// Not on this page since 2026-12-20 (Shivanshu): it is /visit's. Stubbed so
+// that bringing it back shows in the order below.
+jest.mock("../../components/Process", () => ({ Process: mockSection("process") }));
 jest.mock("../../components/Pricing", () => ({ Pricing: mockSection("pricing") }));
 jest.mock("../../components/Care", () => ({ Care: mockSection("care") }));
 jest.mock("../../components/HomeEnquiry", () => ({ HomeEnquiry: mockSection("enquiry") }));
@@ -79,8 +68,9 @@ describe("Home page", () => {
       "stats",
       // The standards under the figures (Shivanshu, 2026-11-16).
       "connectivity",
+      // The three process cards above the hardware (Shivanshu, 2026-12-20).
+      "process-cards",
       "hardware",
-      "process",
       "care",
       "pricing",
       "enquiry",
@@ -94,7 +84,7 @@ describe("Home page", () => {
     const { container } = await renderServer(<Home />);
     const sections = order(container);
     expect(sections.indexOf("pricing")).toBe(sections.indexOf("care") + 1);
-    expect(sections.indexOf("care")).toBe(sections.indexOf("process") + 1);
+    expect(sections.indexOf("care")).toBe(sections.indexOf("hardware") + 1);
   });
 
   it("leaves the partner cards off the page", async () => {
@@ -105,7 +95,7 @@ describe("Home page", () => {
     expect(order(container)).not.toContain("partners");
   });
 
-  it("puts the figures directly after the hero, then the standards, then the hardware", async () => {
+  it("puts the figures directly after the hero, then the standards, then the process cards", async () => {
     // 2026-11-14, at Shivanshu's call: "The work so far" above the hardware
     // carousel. From 2026-11-04 the hardware came first. 2026-11-16: the
     // standards section goes between the figures and the hardware.
@@ -113,17 +103,8 @@ describe("Home page", () => {
     const sections = order(container);
     expect(sections.indexOf("stats")).toBe(sections.indexOf("hero") + 1);
     expect(sections.indexOf("connectivity")).toBe(sections.indexOf("stats") + 1);
-    expect(sections.indexOf("hardware")).toBe(sections.indexOf("connectivity") + 1);
-  });
-
-  it("hands the hardware to the Process stack, which holds it under its first sheet", async () => {
-    // 2026-11-14: the hardware holds still while the first sheet rises over
-    // it, so the two share one box (Process.tsx, held).
-    mockHeld.length = 0;
-    const { container } = await renderServer(<Home />);
-    expect(mockHeld).toHaveLength(1);
-    const sections = order(container);
-    expect(sections.indexOf("process")).toBe(sections.indexOf("hardware") + 1);
+    expect(sections.indexOf("process-cards")).toBe(sections.indexOf("connectivity") + 1);
+    expect(sections.indexOf("hardware")).toBe(sections.indexOf("process-cards") + 1);
   });
 
   it("keeps the articles last, directly above the footer, under the enquiry", async () => {
@@ -143,9 +124,8 @@ describe("Home page", () => {
   });
 
   it("adds no wrapper of its own around the sections", async () => {
-    // The layout's <main> is the parent every section styles against
-    // (Process's overlay pulls up over its previous sibling), so a wrapper
-    // here would break that without failing anything else.
+    // The layout's <main> is the parent every section styles against, so a
+    // wrapper here would break that without failing anything else.
     const { container } = await renderServer(<Home />);
     const markers = container.querySelectorAll("[data-section]");
     markers.forEach((el) => expect(el.parentElement).toBe(container));

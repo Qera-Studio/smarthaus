@@ -82,8 +82,10 @@ export async function SolutionPage({
             {features.items.map(({ icon, title, text }) => {
               const Icon = solutionIcon(icon);
               return (
-                <div key={title} className={styles.feature}>
-                  <Icon className={styles.icon} size={28} strokeWidth={1.5} aria-hidden="true" />
+                <div key={title} className={styles.feature} data-hover-ground="light">
+                  <span className={styles.icon}>
+                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                  </span>
                   <div>
                     <h3 className={styles.featureTitle}>{title}</h3>
                     <p className={styles.featureText}>{text}</p>
@@ -107,7 +109,7 @@ export async function SolutionPage({
                 <Button href="/packages" variant="outline">
                   {ui(locale).seePackages}
                 </Button>
-                <Button href="/contact" variant="inverse">
+                <Button href="/visit" variant="inverse">
                   {features.ctaLabel}
                 </Button>
               </div>

@@ -21,6 +21,7 @@ const SOLUTION_CARD = /-1817x2272\.jpg\?w=1200&h=630&fit=crop&auto=format$/;
 const INDEXABLE = [
   "/",
   "/contact",
+  "/visit",
   "/about",
   "/accessibility",
   "/blog",
@@ -114,6 +115,12 @@ for (const route of [...INDEXABLE, ...NOINDEX]) {
     if (route.startsWith("/solutions/")) {
       expect(services).toHaveLength(1);
       expect(services[0]!.name).toBe((await page.locator("h1").textContent())?.trim());
+      expect(services[0]!.provider).toEqual({ "@id": `${SITE}/#organization` });
+    } else if (route === "/visit") {
+      // The visit is the service, named in the page's words rather than its
+      // heading, which is an invitation ("Let us visit you").
+      expect(services).toHaveLength(1);
+      await expect(page.locator("main")).toContainText(services[0]!.name!, { ignoreCase: true });
       expect(services[0]!.provider).toEqual({ "@id": `${SITE}/#organization` });
     } else {
       expect(services).toHaveLength(0);

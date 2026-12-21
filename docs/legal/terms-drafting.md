@@ -355,7 +355,9 @@ IDENTITY (same set as the privacy policy — fill both together)
   [x] Registered legal entity name — Maple Technologies Security Systems LLC (Shivanshu, 2026-12-12)
   [ ] Licensing authority and jurisdiction  ← ALSO SETTLES §14 FORUM
   [x] Trade licence number — 897839
-  [x] SIRA licence number — SSP202210037219
+  [x] SIRA licence number — SSP202210037219, not in this page's company details
+      since 2026-12-20 (Shivanshu, checklist 177)
+  [ ] Commercial Register Number, to go in the company details (checklist 177)
   [x] Registered address — The Iridium, 2nd Floor, Office 225, Umm Suqeim St,
       Al Barsha First, Dubai (confirmed 2026-09-26 against the trade licence)
   [ ] hello@ inbox

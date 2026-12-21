@@ -237,13 +237,24 @@ export function ChatBox({
   // the observer answers for this page it is unknown, and the box stands
   // aside only if the page has a hero (the stylesheet), so the server's HTML
   // shows nothing over the button before hydration. Shown while it holds the
-  // focus closing the box gave it.
+  // focus closing the box gave it. The site-visit form's own buttons
+  // (data-keep-clear) get the same; from lg only while they are down where the
+  // launcher floats, since they are on screen most of the time there. Below lg
+  // it floats higher while the cookie banner is up, so anywhere is in the way.
   useEffect(() => {
-    const pause = document.querySelector("[data-hero] [data-pause]");
+    const pause = document.querySelector("[data-hero] [data-pause], [data-keep-clear]");
     if (!pause) return;
-    const io = new IntersectionObserver((entries) => {
-      setPauseAt({ href, shown: latestEntry(entries)?.isIntersecting ?? false });
-    });
+    const io = new IntersectionObserver(
+      (entries) => {
+        setPauseAt({ href, shown: latestEntry(entries)?.isIntersecting ?? false });
+      },
+      {
+        rootMargin:
+          pause.matches("[data-keep-clear]") && matchMedia("(min-width: 1024px)").matches
+            ? "-70% 0px 0px"
+            : "0px",
+      },
+    );
     io.observe(pause);
     return () => io.disconnect();
   }, [href]);
@@ -706,9 +717,9 @@ export function ChatBox({
               />
               {/* The forms' honeypot: out of sight, the tree and the tab order. */}
               <div className="visually-hidden" aria-hidden="true">
-                <label htmlFor={`${ids}-company`}>{t.form.company}</label>
+                <label htmlFor={`${ids}-extra`}>{t.form.leaveEmpty}</label>
                 <input
-                  id={`${ids}-company`}
+                  id={`${ids}-extra`}
                   name={HONEYPOT_FIELD}
                   type="text"
                   tabIndex={-1}

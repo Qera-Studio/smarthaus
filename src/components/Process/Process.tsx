@@ -1,4 +1,4 @@
-import { getHomePage } from "../../sanity/content";
+import { getVisitPage } from "../../sanity/content";
 import { ProcessPage } from "./ProcessPage";
 import styles from "./Process.module.scss";
 
@@ -17,18 +17,16 @@ import styles from "./Process.module.scss";
  * The section's h2 is the first sheet's label, where each step's sheet
  * carries "Step 01", and is read, not shown (Shivanshu, 2026-12-15).
  *
- * The section before this one is no longer held still under the first sheet,
- * and the first sheet no longer rises at 80% and grows to fill the screen
- * (Shivanshu, 2026-12-12). The section before scrolls away as any section
- * does, and the first sheet rises and pins at full size as every later one
- * does.
+ * Under the form on /visit since 2026-12-20 (Shivanshu); on the homepage,
+ * after the hardware, until then. Nothing before it is held, and the first
+ * sheet rises and pins at full size as every later one does.
  */
 export async function Process() {
-  const { process } = await getHomePage();
+  const { process } = await getVisitPage();
   return (
     <section
       className={styles.process}
-      // A stable hook for tests and the home page's order check. The module
+      // A stable hook for tests and the nav's dark ground. The module
       // class is hashed at build time.
       data-process=""
       aria-labelledby="our-process"

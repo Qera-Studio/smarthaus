@@ -6,6 +6,7 @@
 // Sanity Arabic is. A Server Component reads it with
 // ui(await requestLocale()), a client component with usePage().
 import type { Locale } from "../lib/locale";
+import type { Automation, Emirate, PropertyType, Stage, VisitTime } from "../lib/visit-fields";
 
 /** Days as schema.org names them, which is how the Studio stores them. */
 type Days = {
@@ -45,6 +46,7 @@ const en = {
   errorTitle: "Something went wrong on our side",
   errorBody: "This page could not be shown. Try again, or reach us directly and we will help.",
   tryAgain: "Try again",
+  reference: "Reference",
   notFoundTitle: "Page not found",
   notFoundBody: "There is no page at this address.",
 
@@ -71,12 +73,7 @@ const en = {
   pauseImages: "Pause the images",
   brands: "Brands we work with",
   protocols: "Standards we install",
-  hardware: {
-    tabs: "Components",
-    previous: "Previous component",
-    next: "Next component",
-    pause: "Pause automatic advance",
-  },
+  hardware: { pause: "Pause automatic advance" },
   feature: "Feature",
 
   // The hero's email field and the enquiry form.
@@ -105,7 +102,7 @@ const en = {
     ratherNotWait:
       "If you’d rather not wait, message us directly. In the meantime, here is what we install.",
     seeInstall: "See what we install",
-    company: "Company",
+    leaveEmpty: "Leave this empty",
     // The interest field's first option, until one is picked (checklist 86).
     chooseOne: "Choose one",
   },
@@ -113,13 +110,23 @@ const en = {
     nameMissing: "Add your name so we know who we're calling.",
     nameLong: (max: number) => `Keep the name to ${max} characters or fewer.`,
     phoneMissing: "Add a phone number so we can call you back.",
-    phoneInvalid: "Check the number. It should start with +971 or 05.",
+    phoneInvalid: "Please enter a valid UAE mobile number.",
     emailMissing: "Add your email so we can reply.",
     emailInvalid: "Check the email address.",
     interestMissing: "Choose what you are looking for so the right person calls you back.",
     communityLong: (max: number) => `Keep the community to ${max} characters or fewer.`,
     messageLong: (max: string) =>
       `Keep the message to ${max} characters or fewer. We can cover the rest on the call.`,
+    // The site-visit form's own.
+    visitNameMissing: "Add your name so we know who we are visiting.",
+    reachMissing: "Please enter a phone number or email.",
+    communityMissing: "Please enter the community or area.",
+    unitMissing: "Please enter the home number.",
+    streetMissing: "Please enter the street or building.",
+    dateMissing: "Pick a day for the visit.",
+    dateInvalid: "That day can no longer be picked. Choose another.",
+    choiceInvalid: "Pick one of the options.",
+    tooLong: (max: number) => `Keep this to ${max} characters or fewer.`,
   },
   // The enquiry form's choices, by their stored value (INTERESTS).
   interests: {
@@ -130,12 +137,91 @@ const en = {
     "Something else": "Something else",
   } as Record<string, string>,
 
+  // The site-visit form (/visit): its controls, and its choices by their
+  // stored value (src/lib/visit-fields.ts).
+  visit: {
+    // The visit as a service, for a search engine.
+    service: "Smart home site visit",
+    soFar: "Your details so far",
+    details: (count: number) => `Your details (${count})`,
+    step: (n: number, of: number) => `Step ${n} of ${of}`,
+    editing: (n: number) => `Editing, then back to step ${n}`,
+    // Under the first step's heading: a form that moves on by itself has to say
+    // so before it does (WCAG 3.2.2).
+    opensNext: "Fill in each step and the next one opens.",
+    next: "Next",
+    save: "Save",
+    // Read after the word on the button, so each one names what it acts on.
+    edit: "Edit",
+    clear: "Clear",
+    // Over the phone and the email, neither of which is optional by itself.
+    reachHint: "Phone or email: one is enough.",
+    // Between the parts of an address, as one is written.
+    comma: ", ",
+    suggested: "Suggested areas",
+    // While any emirate but Dubai is chosen.
+    outsideDubai: "Outside Dubai, we will confirm what we can install before we visit.",
+    emirates: {
+      "Abu Dhabi": "Abu Dhabi",
+      Dubai: "Dubai",
+      Sharjah: "Sharjah",
+      Ajman: "Ajman",
+      "Umm Al Quwain": "Umm Al Quwain",
+      "Ras Al Khaimah": "Ras Al Khaimah",
+      Fujairah: "Fujairah",
+    } as Record<Emirate, string>,
+    propertyTypes: {
+      Villa: "Villa",
+      Townhouse: "Townhouse",
+      Apartment: "Apartment",
+      Penthouse: "Penthouse",
+    } as Record<PropertyType, string>,
+    stages: {
+      // Short enough to stand beside three others on a phone.
+      "Under construction": "Being built",
+      Renovation: "Renovation",
+      Ready: "Ready",
+      "Existing property": "Existing property",
+    } as Record<Stage, string>,
+    stageUnset: "Not chosen yet",
+    stageHint: "Drag the dot to where your property is today.",
+    automations: {
+      Wired: "Wired",
+      Wireless: "Wireless",
+      "Not sure yet": "Not sure yet",
+    } as Record<Automation, string>,
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    // After a day's full date, for a screen reader.
+    todayMark: ", today",
+    // How the calendar's columns are headed: "Mon", or Arabic's one letter.
+    weekday: "short" as "short" | "narrow",
+    times: {
+      Morning: { label: "Morning", hours: "9am\u00a0to\u00a012pm", said: "in the morning" },
+      Afternoon: { label: "Afternoon", hours: "12pm\u00a0to\u00a03pm", said: "in the afternoon" },
+      Evening: { label: "Evening", hours: "3pm\u00a0to\u00a06pm", said: "in the evening" },
+      "Any time": { label: "Any time", hours: "9am\u00a0to\u00a06pm", said: "at any time" },
+    } as Record<VisitTime, { label: string; hours: string; said: string }>,
+    // The confirmation. A day asked for, never a visit booked.
+    doneTitle: (name: string) =>
+      name ? `Your site visit is pencilled in, ${name}.` : "Your site visit is pencilled in.",
+    doneBody: (day: string, time: string, hours: string, next: string) =>
+      `You asked for ${day}, ${time} (${hours}). ${next} Nothing is fixed until we have agreed it with you.`,
+    // The sentence in the middle of it: a call, or an email without a number.
+    doneByCall: (phone: string) =>
+      `We’ll call you on ${phone} during business hours to confirm it.`,
+    doneByEmail: (email: string) =>
+      `We’ll email you at ${email} during business hours to confirm it.`,
+    doneChange: "Need to change something? Just tell us when we get in touch.",
+  },
+
   // Solution pages.
   worksWith: {
     tab: (node: string, centre: string) => `${node}, works with ${centre}`,
     pause: "Pause the animation",
     when: "When",
     then: "Then",
+    explore: (name: string) => `Explore ${name}`,
     // A pairing read whole, for a screen reader; trigger and action arrive lower-cased.
     said: (other: string, title: string, trigger: string, action: string, body: string) =>
       `${other}: ${title}. When ${trigger}, then ${action}. ${body}`,
@@ -260,6 +346,7 @@ const en = {
       "/designers": "For interior designers",
       "/developers": "For developers",
       "/faq": "Questions and answers",
+      "/visit": "Book a site visit",
       "/contact": "Contact us",
       "/about": "About Smarthaus",
     } as Record<string, string>,
@@ -319,13 +406,14 @@ const ar: Ui = {
   errorTitle: "حدث خطأ من جهتنا",
   errorBody: "تعذّر عرض هذه الصفحة. حاول مرة أخرى، أو تواصل معنا مباشرة وسنساعدك.",
   tryAgain: "حاول مرة أخرى",
+  reference: "المرجع",
   notFoundTitle: "الصفحة غير موجودة",
   notFoundBody: "لا توجد صفحة على هذا العنوان.",
 
   nav: { primary: "القائمة الرئيسية", openMenu: "افتح القائمة", closeMenu: "أغلق القائمة" },
   navLinks: { "/solutions": "الحلول", "/packages": "الباقات", "/about": "من نحن" },
   contactLink: "تواصل معنا",
-  bookVisit: "احجز زيارة للموقع",
+  bookVisit: "احجز زيارة معاينة",
   moreIncludes: (count: number) => `و${count} غيرها في جدول المقارنة`,
   contactBar: "تواصل مع Smarthaus",
   previousContact: "وسيلة التواصل السابقة",
@@ -338,18 +426,13 @@ const ar: Ui = {
   pauseImages: "أوقف الصور",
   brands: "العلامات التجارية التي نعمل معها",
   protocols: "المعايير التي نركّبها",
-  hardware: {
-    tabs: "الأجهزة",
-    previous: "الجهاز السابق",
-    next: "الجهاز التالي",
-    pause: "أوقف التقدّم التلقائي",
-  },
+  hardware: { pause: "أوقف التقدّم التلقائي" },
   feature: "الميزة",
 
   heroLead: {
     label: "البريد الإلكتروني",
     placeholder: "بريدك الإلكتروني",
-    done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني لترتيب زيارة الموقع.",
+    done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني لترتيب زيارة المعاينة.",
     more: "أخبرنا المزيد عن منزلك",
     rateLimited: "وصلتنا محاولات كثيرة في وقت قصير. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
     failed: "لم يُرسَل الطلب. يُرجى المحاولة مرة أخرى بعد قليل.",
@@ -370,20 +453,29 @@ const ar: Ui = {
         : "عادةً ما نتصل بك خلال ساعات العمل.",
     ratherNotWait: "إن كنت تفضّل ألّا تنتظر، راسلنا مباشرة. وإلى ذلك الحين، هذا ما نركّبه.",
     seeInstall: "تعرّف على ما نركّبه",
-    company: "الشركة",
+    leaveEmpty: "اترك هذا الحقل فارغًا",
     chooseOne: "اختر واحدًا",
   },
   formErrors: {
     nameMissing: "أضف اسمك لنعرف بمن نتصل.",
     nameLong: (max: number) => `اجعل الاسم ${max} حرفًا أو أقل.`,
     phoneMissing: "أضف رقم هاتف لنعاود الاتصال بك.",
-    phoneInvalid: "تحقّق من الرقم. يجب أن يبدأ بـ ‎+971 أو 05.",
+    phoneInvalid: "يُرجى إدخال رقم جوال إماراتي صحيح.",
     emailMissing: "أضف بريدك الإلكتروني لنردّ عليك.",
     emailInvalid: "تحقّق من عنوان البريد الإلكتروني.",
     interestMissing: "اختر ما تبحث عنه ليتصل بك الشخص المناسب.",
     communityLong: (max: number) => `اجعل اسم المنطقة ${max} حرفًا أو أقل.`,
     messageLong: (max: string) =>
       `اجعل الرسالة ${max} حرف أو أقل. ويمكننا استكمال الباقي خلال المكالمة.`,
+    visitNameMissing: "أضف اسمك لنعرف من سنزور.",
+    reachMissing: "يُرجى إدخال رقم هاتف أو بريد إلكتروني.",
+    communityMissing: "يُرجى إدخال المجمّع السكني أو المنطقة.",
+    unitMissing: "يُرجى إدخال رقم الوحدة السكنية.",
+    streetMissing: "يُرجى إدخال الشارع أو المبنى.",
+    dateMissing: "اختر يومًا للزيارة.",
+    dateInvalid: "لم يعد اختيار هذا اليوم ممكنًا. اختر يومًا آخر.",
+    choiceInvalid: "اختر أحد الخيارات.",
+    tooLong: (max: number) => `اجعل النص ${max} حرفًا أو أقل.`,
   },
   interests: {
     "Smart home for my villa": "منزل ذكي لفيلتي",
@@ -393,11 +485,94 @@ const ar: Ui = {
     "Something else": "شيء آخر",
   },
 
+  visit: {
+    service: "زيارة معاينة لأتمتة المنزل",
+    soFar: "بياناتك حتى الآن",
+    details: (count: number) => `بياناتك (${count})`,
+    step: (n: number, of: number) => `الخطوة ${n} من ${of}`,
+    editing: (n: number) => `تعديل، ثم العودة إلى الخطوة ${n}`,
+    opensNext: "أكمل كل خطوة لتُفتح الخطوة التالية.",
+    next: "التالي",
+    save: "حفظ",
+    edit: "تعديل",
+    clear: "مسح",
+    reachHint: "الهاتف أو البريد الإلكتروني: يكفي أحدهما.",
+    comma: "، ",
+    suggested: "مناطق مقترحة",
+    outsideDubai: "خارج دبي، سنؤكد لك ما يمكننا تركيبه قبل أن نزورك.",
+    emirates: {
+      "Abu Dhabi": "أبوظبي",
+      Dubai: "دبي",
+      Sharjah: "الشارقة",
+      Ajman: "عجمان",
+      "Umm Al Quwain": "أم القيوين",
+      "Ras Al Khaimah": "رأس الخيمة",
+      Fujairah: "الفجيرة",
+    },
+    propertyTypes: {
+      Villa: "فيلا",
+      Townhouse: "تاون هاوس",
+      Apartment: "شقة",
+      Penthouse: "بنتهاوس",
+    },
+    stages: {
+      "Under construction": "قيد الإنشاء",
+      Renovation: "قيد التجديد",
+      Ready: "جاهز",
+      "Existing property": "عقار قائم",
+    },
+    stageUnset: "لم يُحدَّد بعد",
+    stageHint: "اسحب النقطة إلى المرحلة التي وصل إليها عقارك اليوم.",
+    automations: {
+      Wired: "سلكي",
+      Wireless: "لاسلكي",
+      "Not sure yet": "لست متأكدًا بعد",
+    },
+    previousMonth: "الشهر السابق",
+    nextMonth: "الشهر التالي",
+    todayMark: "، اليوم",
+    weekday: "narrow",
+    times: {
+      Morning: {
+        label: "صباحًا",
+        hours: "من\u00a09\u00a0صباحًا إلى\u00a012\u00a0ظهرًا",
+        said: "صباحًا",
+      },
+      Afternoon: {
+        label: "بعد الظهر",
+        hours: "من\u00a012\u00a0ظهرًا إلى\u00a03\u00a0عصرًا",
+        said: "بعد الظهر",
+      },
+      Evening: {
+        label: "مساءً",
+        hours: "من\u00a03\u00a0عصرًا إلى\u00a06\u00a0مساءً",
+        said: "مساءً",
+      },
+      "Any time": {
+        label: "أي وقت",
+        hours: "من\u00a09\u00a0صباحًا إلى\u00a06\u00a0مساءً",
+        said: "في أي وقت",
+      },
+    },
+    doneTitle: (name: string) =>
+      name
+        ? `شكرًا لك يا \u2068${name}\u2069، سجّلنا طلب زيارتك مبدئيًا.`
+        : "سجّلنا طلب زيارتك مبدئيًا.",
+    doneBody: (day: string, time: string, hours: string, next: string) =>
+      `طلبت زيارة يوم ${day}، ${time} (${hours}). ${next} ولا يُحدَّد شيء قبل أن نتفق عليه معك.`,
+    doneByCall: (phone: string) =>
+      `وسنتصل بك على الرقم \u2068${phone}\u2069 خلال ساعات العمل لتأكيد الزيارة.`,
+    doneByEmail: (email: string) =>
+      `وسنراسلك على البريد الإلكتروني \u2068${email}\u2069 خلال ساعات العمل لتأكيد الزيارة.`,
+    doneChange: "هل تريد تغيير شيء؟ أخبرنا عندما نتواصل معك.",
+  },
+
   worksWith: {
     tab: (node: string, centre: string) => `${node}، يعمل مع ${centre}`,
     pause: "أوقف الحركة",
     when: "عندما",
     then: "عندها",
+    explore: (name: string) => `استكشف ${name}`,
     said: (other: string, title: string, trigger: string, action: string, body: string) =>
       `${other}: ${title}. عندما ${trigger}، عندها ${action}. ${body}`,
   },
@@ -493,11 +668,11 @@ const ar: Ui = {
     popular: "أسئلة شائعة",
     starters: [
       "كم تكلفة الفيلا الذكية؟",
-      "احجز زيارة للموقع",
+      "احجز زيارة معاينة",
       "ما الذي يمكنكم أتمتته؟",
       "أنا مصمم داخلي",
     ],
-    followUps: ["احجز زيارة للموقع", "احصل على تقدير تقريبي"],
+    followUps: ["احجز زيارة معاينة", "احصل على تقدير تقريبي"],
     messages: "الرسائل",
     you: "أنت",
     today: "اليوم",
@@ -528,6 +703,7 @@ const ar: Ui = {
       "/designers": "للمصممين الداخليين",
       "/developers": "للمطورين العقاريين",
       "/faq": "الأسئلة الشائعة",
+      "/visit": "احجز زيارة معاينة",
       "/contact": "تواصل معنا",
       "/about": "عن Smarthaus",
     } as Record<string, string>,

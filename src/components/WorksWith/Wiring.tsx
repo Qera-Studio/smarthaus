@@ -53,7 +53,7 @@ const SLOTS = [["middle"], ["top", "bottom"], ["top", "middle", "bottom"]] as co
  *
  * It opens on the first pair: the page's own solution has no card
  * (Shivanshu, 2026-12-19). Once on screen the panel steps through the pairs, a CSS animation's end
- * being the timer, as the hardware carousel's is, and the picked tab's wire
+ * being the timer, and the picked tab's wire
  * fills with a glowing bar in the same time: the timer, drawn. It loops past
  * five seconds, so the pause button stops it. The cycle stops for good once
  * a tab is pointed at, focused or picked, and holds off screen; from then the
@@ -214,7 +214,7 @@ export function Wiring({ centre, nodes }: Props) {
             {/* Pinned to the card's foot, whatever is above it (Shivanshu, 2026-11-16). */}
             <div className={styles.cta}>
               <Button href={node.href} variant="inverse" size="sm">
-                Explore {node.name}
+                {t.worksWith.explore(node.name)}
               </Button>
             </div>
           </Variant>
@@ -231,8 +231,8 @@ export function Wiring({ centre, nodes }: Props) {
             <svg
               className={styles.glyphPause}
               viewBox="0 0 24 24"
-              width="20"
-              height="20"
+              width="18"
+              height="18"
               aria-hidden="true"
               fill="currentColor"
             >
@@ -241,8 +241,8 @@ export function Wiring({ centre, nodes }: Props) {
             <svg
               className={styles.glyphPlay}
               viewBox="0 0 24 24"
-              width="20"
-              height="20"
+              width="18"
+              height="18"
               aria-hidden="true"
               fill="currentColor"
             >

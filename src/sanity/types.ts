@@ -91,6 +91,51 @@ export type ContactPage = {
   form: ContactFormCopy;
 };
 
+/** One of the site-visit form's four steps. */
+export type VisitStep = {
+  /** Its name, read out on its Edit link: "About you". The address's is its label in the list too. */
+  name: string;
+  /** The step's own heading: "First, how do we reach you?" */
+  heading: string;
+  /** The short line opposite "Step 1 of 4". */
+  hint: string;
+};
+
+/**
+ * /visit. The name, email and phone fields are the contact page's, so one
+ * label is one label on every form.
+ */
+export type VisitPage = {
+  /** When the document was last published, from Sanity. */
+  updatedAt?: string;
+  seo: Seo;
+  title: string;
+  standfirst: string;
+  steps: { about: VisitStep; address: VisitStep; property: VisitStep; visit: VisitStep };
+  fields: {
+    company: FormField;
+    emirate: { label: string };
+    community: FormField;
+    unit: FormField;
+    street: FormField;
+    propertyType: { label: string };
+    stage: { label: string };
+    automation: { label: string };
+    date: { label: string };
+    time: { label: string };
+  };
+  /** Under the times: the day is asked for, and a person confirms it. */
+  confirmNote: string;
+  /** What the details are for, up to the link the consent document words. */
+  privacyLead: string;
+  submit: string;
+  sending: string;
+  /** The WhatsApp message pre-filled after a failed send. */
+  failedMessage: string;
+  /** The six sheets under the form, "How a job runs". */
+  process: { heading: string; stepLabel: string; pages: ProcessPage[] };
+};
+
 export type HeroCard = {
   id: string;
   title: string;
@@ -111,8 +156,6 @@ export type HardwareItem = {
   cta: string;
   /** Its solution's page; no button without one, as HeroCard. */
   href?: string;
-  /** A file in public/hero/hardware/icons/, picked from a list in the Studio. */
-  icon: string;
   image: Picture;
 };
 
@@ -162,7 +205,6 @@ export type HomePage = {
   connectivity: { heading: string; lead: string };
   /** Visit, install, maintain: exactly PROCESS_CARD_COUNT steps, in that order. */
   processCards: { heading: string; subtext: string; steps: { title: string; text: string }[] };
-  process: { heading: string; stepLabel: string; pages: ProcessPage[] };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
   enquiry: { title: string; standfirst: string };

@@ -639,6 +639,82 @@ test.describe("on a phone", () => {
   });
 });
 
+// It floats over every page, the open phone menu included: until 2026-12-20
+// it lay over "About" there and took every tap meant for it (row 181).
+test.describe("beside the open phone menu", () => {
+  test.use({ viewport: { width: 360, height: 780 } });
+
+  // The site's bar: the open box has a <header> of its own.
+  const bar = (page: Page) => page.locator("header[data-site-nav]");
+  const menuButton = (page: Page, name: string) => bar(page).getByRole("button", { name });
+  const menuLinks = (page: Page) =>
+    bar(page).locator("nav ul").first().locator("> li > :is(a, button)");
+
+  for (const [path, lang, name] of [
+    ["/faq", "en", en.online(ALIAS)],
+    ["/ar/faq", "ar", ar.online(ALIAS_AR)],
+  ] as const) {
+    test(`the launcher stands aside, out of the tab order, and comes back to its place (${lang})`, async ({
+      page,
+    }) => {
+      const { nav } = ui(lang);
+      await withConsentDecided(page);
+      await visit(page, MONDAY_MORNING, path);
+      const button = launcher(page, name);
+      await expect(button).toBeVisible();
+      const place = await button.boundingBox();
+
+      await menuButton(page, nav.openMenu).click();
+      await expect(button).toBeHidden();
+      await expect(menuLinks(page)).toHaveCount(3);
+      await expect(menuLinks(page).last()).toBeVisible();
+      for (const link of await menuLinks(page).all()) {
+        await expect.poll(() => onTop(link), await link.innerText()).toBe(true);
+      }
+      // Hidden from the keyboard too: it takes no focus even when asked.
+      const chat = page.locator("[data-chat]");
+      expect(
+        await chat.locator("button").evaluate((el) => {
+          el.focus();
+          return document.activeElement === el;
+        }),
+      ).toBe(false);
+
+      await menuButton(page, nav.closeMenu).click();
+      await expect(button).toBeVisible();
+      await expect(button).toHaveCSS("opacity", "1");
+      await expect.poll(() => button.boundingBox()).toEqual(place);
+    });
+  }
+
+  test("a message half typed is still there after the menu has been open", async ({ page }) => {
+    await withConsentDecided(page);
+    await visit(page, MONDAY_MORNING);
+    const box = await openBox(page);
+    await box.getByRole("textbox", { name: en.field }).fill("Do you fit gates");
+    await box.getByRole("button", { name: en.closeChat }).click();
+    await menuButton(page, "Open menu").click();
+    await expect(launcher(page, en.online(ALIAS))).toBeHidden();
+    await menuButton(page, "Close menu").click();
+    await openBox(page);
+    await expect(box.getByRole("textbox", { name: en.field })).toHaveValue("Do you fit gates");
+  });
+
+  // From md the box is a panel in the corner, so the menu can open beside it.
+  test("a box open on a tablet stays open, with what was typed", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 1000 });
+    await withConsentDecided(page);
+    await visit(page, MONDAY_MORNING);
+    const box = await openBox(page);
+    const field = box.getByRole("textbox", { name: en.field });
+    await field.fill("Do you fit gates");
+    await menuButton(page, "Open menu").dispatchEvent("click");
+    await expect(bar(page)).toHaveAttribute("data-open", "true");
+    await expect(box).toBeVisible();
+    await expect(field).toHaveValue("Do you fit gates");
+  });
+});
+
 test.describe("by keyboard", () => {
   test.beforeEach(({}, info) => {
     test.skip(info.project.name !== "Desktop Chrome", "Tab reaches links only in Chromium");

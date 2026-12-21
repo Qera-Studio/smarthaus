@@ -76,9 +76,7 @@ describe("contact schema", () => {
     input.phone = phone;
     const result = contactSchema.safeParse(input);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(
-      "Check the number. It should start with +971 or 05.",
-    );
+    expect(result.error?.issues[0]?.message).toBe("Please enter a valid UAE mobile number.");
   });
 
   it.each([
@@ -313,9 +311,7 @@ describe("length caps", () => {
     const spaced = "+971 54 375 5150".padEnd(32, " ");
     expect(spaced).toHaveLength(32);
     expect(issue("phone", "+971  54  375  5150            ")).toBeUndefined();
-    expect(issue("phone", `+971${"5".repeat(29)}`)).toBe(
-      "Check the number. It should start with +971 or 05.",
-    );
+    expect(issue("phone", `+971${"5".repeat(29)}`)).toBe("Please enter a valid UAE mobile number.");
   });
 
   it("applies the name, phone, email and message caps to the short form too", () => {
@@ -508,5 +504,35 @@ describe("the name drops control and direction characters (checklist 99)", () =>
     expect(short.data?.name).toBe("James");
     const ar = schemasFor("ar").contactSchema.safeParse({ ...valid(), name: "\u202Bنادية" });
     expect(ar.data?.name).toBe("نادية");
+  });
+});
+
+describe("the area, on the contact form", () => {
+  const parsed = (over: object) => contactSchema.safeParse({ ...valid(), ...over });
+
+  it("is kept on one line and runs one way, since the email gives it a line", () => {
+    expect(parsed({ community: "Dubai Hills\r\nPhone: 050\u202E" }).data?.community).toBe(
+      "Dubai HillsPhone: 050",
+    );
+  });
+
+  it("is an area left out when nothing of it stays", () => {
+    const result = parsed({ community: " \u200F\n " });
+    expect(result.success).toBe(true);
+    expect(result.data?.community).toBeUndefined();
+  });
+
+  it("is held to its cap as kept, and can be missing from the form altogether", () => {
+    const full = "a".repeat(MAX_LENGTH.community);
+    expect(parsed({ community: `${full}\u202E` }).success).toBe(true);
+    expect(parsed({ community: `${full}a` }).success).toBe(false);
+    expect(parsed({ community: null }).data?.community).toBeUndefined();
+    expect(parsed({ community: undefined }).success).toBe(true);
+  });
+
+  it("leaves a message its lines, which is where they belong", () => {
+    expect(parsed({ message: "Six villas.\r\nThe first in May." }).data?.message).toBe(
+      "Six villas.\nThe first in May.",
+    );
   });
 });

@@ -137,14 +137,21 @@ describe("ChatBox, where it shows", () => {
 
 describe("ChatBox, beside the hero's pause button", () => {
   // jsdom has no IntersectionObserver: a stand-in the test drives.
-  let watched: { callback: (entries: { isIntersecting: boolean }[]) => void; target?: Element }[];
+  let watched: {
+    callback: (entries: { isIntersecting: boolean }[]) => void;
+    options?: IntersectionObserverInit | undefined;
+    target?: Element;
+  }[];
   const real = window.IntersectionObserver;
   beforeEach(() => {
     watched = [];
     window.IntersectionObserver = class {
       record: (typeof watched)[number];
-      constructor(callback: (typeof watched)[number]["callback"]) {
-        this.record = { callback };
+      constructor(
+        callback: (typeof watched)[number]["callback"],
+        options?: IntersectionObserverInit,
+      ) {
+        this.record = { callback, options };
         watched.push(this.record);
       }
       observe(target: Element) {
@@ -163,7 +170,7 @@ describe("ChatBox, beside the hero's pause button", () => {
   });
   afterEach(() => {
     window.IntersectionObserver = real;
-    document.querySelector("[data-hero]")?.remove();
+    document.querySelector("[data-hero], [data-keep-clear]")?.remove();
   });
 
   const region = () => screen.getByRole("complementary", { name: "Talk to our team" });
@@ -203,6 +210,41 @@ describe("ChatBox, beside the hero's pause button", () => {
     expect(region()).not.toHaveAttribute("inert");
     fireEvent.blur(launcher());
     expect(region()).toHaveAttribute("inert");
+  });
+
+  it("leaves the pause button the whole screen to be seen in", async () => {
+    await mount();
+    expect(watched.at(-1)!.options).toEqual({ rootMargin: "0px" });
+  });
+
+  // The site-visit form's Next stands where the launcher floats. On a phone
+  // the cookie banner moves the launcher up, so there it is never in the way
+  // of a button that is on the screen at all.
+  describe.each([
+    ["from lg, only while they are down where it floats", true, "-70% 0px 0px"],
+    ["on a phone, wherever on the screen they are", false, "0px"],
+  ])("a form's own buttons, %s", (_, wide, rootMargin) => {
+    beforeEach(() => {
+      document.querySelector("[data-hero]")!.remove();
+      document.body.insertAdjacentHTML(
+        "afterbegin",
+        "<div data-keep-clear><button>Next</button></div>",
+      );
+      window.matchMedia = ((query: string) => ({
+        matches: wide && query === "(min-width: 1024px)",
+        media: query,
+      })) as never;
+    });
+
+    it("has the launcher stand aside, and come back", async () => {
+      await mount();
+      expect(watched.at(-1)!.target).toHaveAttribute("data-keep-clear");
+      expect(watched.at(-1)!.options).toEqual({ rootMargin });
+      inView(true);
+      expect(region()).toHaveAttribute("inert");
+      inView(false);
+      expect(region()).not.toHaveAttribute("inert");
+    });
   });
 });
 
@@ -469,7 +511,7 @@ describe("ChatBox, the message field", () => {
     expect(trap).toHaveAttribute("tabindex", "-1");
     expect(trap).toHaveAttribute("autocomplete", "off");
     expect(trap.closest('[aria-hidden="true"]')).toHaveClass("visually-hidden");
-    expect(document.querySelector(`label[for="${trap.id}"]`)).toHaveTextContent("Company");
+    expect(document.querySelector(`label[for="${trap.id}"]`)).toHaveTextContent("Leave this empty");
 
     fireEvent.change(trap, { target: { value: "Acme" } });
     await write("Hello");

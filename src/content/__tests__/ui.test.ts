@@ -22,12 +22,22 @@ const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
   nameLong: [[120]],
   communityLong: [[80]],
   messageLong: [["2,000"]],
+  tooLong: [[120]],
+  // The site-visit form's.
+  details: [[1], [6]],
+  step: [[2, 4]],
+  editing: [[4]],
+  doneTitle: [["Amal"], [""]],
+  doneBody: [["Tuesday 22 December 2026", "in the morning", "9am to 12pm", "We’ll call you."]],
+  doneByCall: [["+971 50 123 4567"]],
+  doneByEmail: [["amal@example.com"]],
   tab: [["Cameras", "Lighting"]],
   pairs: [
     ["Lighting and Cameras", false],
     ["Lighting", true],
   ],
   said: [["Cameras", "Lights on arrival", "a camera sees a car", "the lights come on", "Body."]],
+  explore: [["Garage"]],
   minRead: [[1], [2], [4], [5]],
   moreIncludes: [[3], [5], [7], [11]],
   minutes: [[1], [2], [4], [5]],
@@ -108,7 +118,13 @@ const phrases = (value: unknown, path = ""): [string, Phrase][] =>
 
 const ARABIC = /[؀-ۿ]/;
 /** The Arabic table's own Latin: the brand's name, and the toggle's English. */
-const LATIN_IN_ARABIC = new Set(["intl", "otherLanguage.name", "otherLanguage.locale"]);
+const LATIN_IN_ARABIC = new Set([
+  "intl",
+  "otherLanguage.name",
+  "otherLanguage.locale",
+  // How long a day's name is, for Intl: never shown.
+  "visit.weekday",
+]);
 /** Examples of what to type, a number and an address: the same in either language. */
 const EXAMPLES = new Set(["chat.capture.placeholderWhatsapp", "chat.capture.placeholderEmail"]);
 
@@ -197,8 +213,15 @@ describe("how Arabic is written", () => {
     // full stop or the words beside it into its own direction.
     expect(ar.form.thanks("Amal")).toContain("⁨Amal⁩");
     expect(ar.form.callBack("+971 4 000 0000")).toContain("⁨+971 4 000 0000⁩");
+    expect(ar.visit.doneByCall("+971 50 123 4567")).toContain("⁨+971 50 123 4567⁩");
+    expect(ar.visit.doneByEmail("amal@example.com")).toContain("⁨amal@example.com⁩");
     expect(ar.form.thanks(undefined)).not.toContain("⁨");
     expect(ar.form.callBack(undefined)).not.toContain("⁨");
+  });
+
+  it("names the visit it confirms, which after the business hours would read as them", () => {
+    for (const said of [ar.visit.doneByCall("1"), ar.visit.doneByEmail("a@b.ae")])
+      expect(said).toMatch(/لتأكيد الزيارة\.$/);
   });
 
   it("counts articles as Arabic counts: none, one, two, a few, many", () => {

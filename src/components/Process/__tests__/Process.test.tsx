@@ -2,11 +2,11 @@ import { screen, within } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { HOME_PAGE } from "../../../../sanity/seed/home-page";
+import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
 import { Process } from "../Process";
 import { renderServer } from "../../../__tests__/helpers/server";
 
-const PROCESS_PAGES = HOME_PAGE.process.pages;
+const PROCESS_PAGES = VISIT_PAGE.process.pages;
 
 const dir = join(__dirname, "..");
 
@@ -79,7 +79,7 @@ describe("Process", () => {
 
     it("keeps the section's h2 for a screen reader only, so the steps' h3s sit under it", async () => {
       await renderServer(<Process />);
-      const heading = screen.getByRole("heading", { level: 2, name: HOME_PAGE.process.heading });
+      const heading = screen.getByRole("heading", { level: 2, name: VISIT_PAGE.process.heading });
       expect(heading).toHaveClass("heading");
       expect(scss).toMatch(/\.heading \{\s*@include visually-hidden;/);
     });
@@ -243,9 +243,11 @@ describe("the stack's mechanism", () => {
       expect(rules).not.toMatch(/transition-property|transition-duration/);
     });
 
-    it("keeps 96px above and below the section, in the stack as out of it", async () => {
-      expect(rules).toMatch(/\.process \{\s*padding-block: \$space-24;/);
-      expect(rules.match(/padding-block:\s*0\b/g)).toBeNull();
+    // 96px below as well until 2026-12-20, when it moved from the homepage to
+    // /visit, where the dark footer comes next.
+    it("keeps 96px above the section, in the stack as out of it, and nothing below", async () => {
+      expect(rules).toMatch(/\.process \{\s*padding-block-start: \$space-24;/);
+      expect(rules).not.toMatch(/\.process \{[^}]*padding-block(-end)?:/);
     });
 
     it("still pins every sheet, the first included, at the top of the screen", async () => {

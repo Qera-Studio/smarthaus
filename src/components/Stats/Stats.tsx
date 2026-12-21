@@ -8,7 +8,7 @@ import { RollingFigures } from "./RollingFigures";
 import styles from "./Stats.module.scss";
 
 /**
- * Four figures above the hardware carousel: the evidence James & Emma look for
+ * Four figures above the hardware: the evidence James & Emma look for
  * before trusting a young brand. The title on the left and a line of its own
  * on the right, which fills in as it scrolls up the screen; under them the
  * four figures, spread from edge to edge (Shivanshu, 2026-12-12).

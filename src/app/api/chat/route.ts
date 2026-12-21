@@ -80,8 +80,10 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   const { [HONEYPOT_FIELD]: trap, ...input } = parsed.data;
 
-  // A bot gets what a person would, and nobody's phone buzzes.
+  // A bot gets what a person would, and nobody's phone buzzes. Logged as the
+  // forms' is (contact/actions.ts): where, and nothing that was sent.
   if (trap) {
+    console.info(JSON.stringify({ event: "honeypot", form: "chat" }));
     const message = {
       id: randomUUID(),
       from: "user",

@@ -9,7 +9,7 @@ $cycle: 4.5s;
 // runs across to its tab in the rest.
 $rise: 20%;
 
-// The hardware carousel's icons, one per solution (public/hero/hardware/icons).
+// Lucide's icons, one per solution (public/hero/hardware/icons).
 $glyphs: (
   "cameras": "cctv",
   "smart-lock": "smartLock",
@@ -77,8 +77,9 @@ $glyphs: (
     text-wrap: balance;
   }
 
+  // About 600px wide (Shivanshu, 2026-12-21).
   .subtext {
-    max-inline-size: 46ch;
+    max-inline-size: 37.5rem;
     font-size: var(--font-size-base);
     line-height: $line-height-relaxed;
     color: var(--works-soft);
@@ -115,7 +116,9 @@ $glyphs: (
   // the progress bar's origin and its gradients need --inline-sign.
 
   .diagram {
-    --works-centre: #{$space-24};
+    // The middle at half its old size (Shivanshu, 2026-12-21): 48px, and 64
+    // from md.
+    --works-centre: #{$space-12};
     --works-tab: #{$space-12 + $space-2};
     --works-gap: #{$space-6};
     --works-reach: #{$space-8};
@@ -123,7 +126,7 @@ $glyphs: (
     // and 18rem once there is room.
     --works-tabs: min(18rem, 100% - var(--works-centre) - var(--works-reach));
     --works-icon: #{$space-6};
-    --works-centre-icon: #{$space-8};
+    --works-centre-icon: #{$space-6};
 
     position: relative;
     display: flex;
@@ -132,11 +135,11 @@ $glyphs: (
     max-inline-size: 36rem;
 
     @include bp-md {
-      --works-centre: #{$space-32};
+      --works-centre: #{$space-16};
       --works-tab: #{$space-16};
       --works-gap: #{$space-12};
       --works-icon: #{$space-6 + $space-1};
-      --works-centre-icon: #{$space-10};
+      --works-centre-icon: #{$space-8};
     }
   }
 
@@ -333,6 +336,12 @@ $glyphs: (
     }
   }
 
+  // The square is too small for its name since it halved, so the name is the
+  // screen reader's; the page's own title above says it.
+  .centreName {
+    @include visually-hidden;
+  }
+
   // Three rows whatever the count, so the middle is always centred on the
   // middle row.
   .tabs {
@@ -499,11 +508,23 @@ $glyphs: (
     inline-size: $space-10;
     block-size: $space-10;
     padding: 0;
+    // No line, and the glyph at 70% until a pointer or focus reaches it
+    // (Shivanshu, 2026-12-21): 8.0:1 on the card at 70%. The border is kept
+    // transparent, so forced colours still draw the button.
     border-width: 1px;
     border-style: solid;
-    border-color: var(--works-soft);
+    border-color: transparent;
     background-color: transparent;
     color: var(--color-text-inverse);
+    opacity: 0.7;
+    transition-property: opacity;
+    transition-duration: var(--duration-normal);
+    transition-timing-function: var(--ease-out);
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
 
     @include bp-md {
       inset-block-end: $space-8;

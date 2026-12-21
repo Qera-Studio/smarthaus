@@ -66,6 +66,13 @@ function valuesFor(label: string): string[] {
     .map((header) => header.closest("tr")!.textContent!.replace(header.textContent!, "").trim());
 }
 
+/** Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA number". */
+function expectTradeLicenceAlone() {
+  expect(valuesFor("Trade licence number")).toEqual(["897839"]);
+  expect(screen.queryByRole("rowheader", { name: /SIRA/ })).toBeNull();
+  expect(document.body).not.toHaveTextContent(/SSP\s*\d/);
+}
+
 describe("/privacy", () => {
   beforeEach(async () => {
     await renderServer(<PrivacyPolicy />);
@@ -77,8 +84,10 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("1.3.0");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.4.0");
   });
+
+  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
 
   it("states the registered address from the one shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);
@@ -135,13 +144,17 @@ describe("/privacy", () => {
   // The forms mark what can be left empty since 2026-12-20 (checklist 163).
   it("says which fields can be left blank, the way the forms mark them", async () => {
     const text = document.body.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("You can leave the fields marked optional blank");
+    expect(text).toContain(
+      "We ask for what we need to answer you and, for a site visit, to find the property and prepare. You can leave the fields marked optional blank",
+    );
     expect(text).not.toContain("marked required");
   });
 
-  it("describes the phone number as required by both forms, and not by the homepage's email field", async () => {
+  it("describes the phone number as required by every form but the site visit's, and not asked for by the homepage's email field", async () => {
     const row = screen.getByRole("rowheader", { name: "Phone number" }).closest("tr")!;
-    expect(row).toHaveTextContent("Both enquiry forms require it");
+    expect(row).toHaveTextContent(
+      "Every enquiry form requires it except the site visit form, where a phone number or an email address is enough",
+    );
     expect(row).toHaveTextContent("email field at the top of the homepage does not ask for it");
     expect(row).not.toHaveTextContent("where you provide it");
   });
@@ -151,11 +164,50 @@ describe("/privacy", () => {
   it("rests every enquiry field on the visitor's own request, and none on consent", async () => {
     const table = screen.getByRole("table", { name: /collected through enquiry forms/i });
     const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(9);
     for (const row of rows) {
       expect(row).toHaveTextContent("Steps toward a contract, taken at your request");
       expect(row).not.toHaveTextContent(/consent/i);
     }
+  });
+
+  // The site visit form (checklist 40) asks for more than the two before it.
+  it("names everything the site visit form asks for, and why", async () => {
+    expect(document.body).toHaveTextContent(
+      "When you submit an enquiry form on this site, the site visit form included, we collect what that form asks for:",
+    );
+    expect(
+      valuesFor(
+        "Where the property is: the community or area and, for a site visit, the emirate, the street or building and the home number",
+      )[0],
+    ).toContain("to find the property when we visit");
+    expect(valuesFor("Your company, if you give one")[0]).toContain("who we are visiting");
+    expect(
+      valuesFor(
+        "The type of property, the stage it is at, and whether you want a wired or a wireless system",
+      )[0],
+    ).toContain("To prepare for the site visit");
+    expect(valuesFor("The date and time of day you would like a site visit")[0]).toContain(
+      "To arrange the visit with you",
+    );
+  });
+
+  // lead-events.ts sends both tools that a form was sent or a link pressed.
+  it("says both analytics tools count actions, and never what was typed", async () => {
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain(
+      "It also counts actions, such as sending a form, how far someone got in the site visit form, or pressing a WhatsApp link, and never what you typed.",
+    );
+    expect(text).toContain("It also counts the same actions, and never what you typed.");
+    for (const tool of ["Google (Analytics 4)", "Microsoft (Clarity)"])
+      expect(valuesFor(tool)[0]).toContain("actions such as sending a form");
+  });
+
+  // deliver() in contact/actions.ts puts all three in every lead's email.
+  it("says what is recorded with each form beside the answers", async () => {
+    expect(document.body).toHaveTextContent(
+      "With each form we also record the language of the page, the time you sent it and the version of this policy.",
+    );
   });
 
   // The line under every form says "to answer your enquiry and nothing else".
@@ -252,6 +304,8 @@ describe("/terms", () => {
     expect(document.body).toHaveTextContent(TERMS_VERSION);
   });
 
+  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
+
   it("states the registered and postal address from the shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);
     expect(valuesFor("Post")).toEqual([ADDRESS]);
@@ -265,7 +319,7 @@ describe("/terms", () => {
 
   it("is in search, in effect, with no placeholder left", async () => {
     expect(termsMetadata.robots).toEqual(INDEXABLE_ROBOTS);
-    expect(TERMS_VERSION).toBe("1.0.0");
+    expect(TERMS_VERSION).toBe("1.0.1");
     expect(document.querySelector("mark[data-placeholder]")).toBeNull();
   });
 

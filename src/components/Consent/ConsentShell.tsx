@@ -359,7 +359,8 @@ export function ConsentShell({
   }, [standalone, pathname]);
 
   /**
-   * Publish the card's height as `--consent-block-size` on <html>.
+   * Publish the card's height as `--consent-card-block-size` on <html>, where
+   * globals.scss passes it on as `--consent-block-size`, but for a short screen.
    *
    * ScrollToTop reads it to sit above the banner. Below lg the banner spans the
    * full width and is anchored to the same bottom calc as that button, so
@@ -384,7 +385,7 @@ export function ConsentShell({
     if (!card) {
       // Nothing mounted — clear it, or a stale height from a previous render
       // keeps the button pushed up with no banner to clear.
-      root.style.removeProperty("--consent-block-size");
+      root.style.removeProperty("--consent-card-block-size");
       return;
     }
 
@@ -394,13 +395,13 @@ export function ConsentShell({
       // 1px border, so everything clearing it fell 2px short (found
       // 2026-12-12, by the footer's links).
       const height = entry.borderBoxSize[0]!.blockSize;
-      root.style.setProperty("--consent-block-size", `${Math.ceil(height)}px`);
+      root.style.setProperty("--consent-card-block-size", `${Math.ceil(height)}px`);
     });
     observer.observe(card);
 
     return () => {
       observer.disconnect();
-      root.style.removeProperty("--consent-block-size");
+      root.style.removeProperty("--consent-card-block-size");
     };
     // `expanded` is a dependency because the two stages have different heights
     // and the panel stage remounts the card's contents.
@@ -462,6 +463,14 @@ export function ConsentShell({
     if (standalone || (!expanded && (state?.ask !== true || arrival === "waiting"))) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // Nor while it cannot be seen: the stylesheet takes it aside for the
+      // keyboard on a short screen and hides it behind the phone menu, and the
+      // preferences page draws none. Asked of the card, so the stylesheet's
+      // conditions are not repeated here.
+      const card = cardRef.current;
+      if (!card) return;
+      const { pointerEvents, visibility } = getComputedStyle(card);
+      if (pointerEvents === "none" || visibility === "hidden") return;
       if (expanded) {
         // Back to the banner, one stage at a time: Escape in the panel does
         // not also dismiss, because a visitor reading the detail has not
@@ -478,8 +487,10 @@ export function ConsentShell({
       // Dismiss only. No record: dismissal is not a decision.
       setState({ ask: false, analytics: false });
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    // Captured, to look before the menu's own Escape shuts it, which brings the
+    // banner back.
+    document.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => document.removeEventListener("keydown", onKeyDown, { capture: true });
   }, [standalone, state?.ask, expanded, arrival]);
 
   // Nothing to show once a choice is on file, unless the panel was opened from

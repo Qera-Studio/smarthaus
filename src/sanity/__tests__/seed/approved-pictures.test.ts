@@ -7,10 +7,11 @@ import { CONTACT_PAGE } from "../../../../sanity/seed/contact-page";
 import { HOME_PAGE } from "../../../../sanity/seed/home-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
+import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
 
 /**
  * The client's approved AI images (Shivanshu, 2026-12-13; AGENTS.md,
- * Photography constraint): the hero strip, the hardware carousel, the
+ * Photography constraint): the hero strip, the hardware, the
  * Solutions menu, the solution features and the Process sheets, the
  * articles' pictures, inside them too, and About's and Contact's own
  * (2026-12-19). They arrived as 6 to 113MB PNGs and were converted once to
@@ -22,7 +23,7 @@ const APPROVED = [
   ...HOME_PAGE.hardware.items.map((item) => item.image),
   ...SITE_SETTINGS.solutionsMenu.items.map((item) => item.image),
   ...Object.values(SOLUTION_PAGES).map((page) => page.features.image),
-  ...HOME_PAGE.process.pages.flatMap((page) => page.images),
+  ...VISIT_PAGE.process.pages.flatMap((page) => page.images),
   ...POSTS.flatMap((post) => [
     post.image,
     ...post.body.flatMap((node) => (node._type === "articleImage" ? [node.image] : [])),

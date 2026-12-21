@@ -1,5 +1,6 @@
+import { ui } from "../src/content/ui";
 import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
-import { expect, test, type Page } from "./fixtures";
+import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
  * The Solutions menu (Figma 4678:50257, built 2026-10-28).
@@ -473,6 +474,43 @@ test.describe("below lg", () => {
     expect(bar.y).toBeGreaterThanOrEqual(0);
   });
 
+  // The base iPhone's screen, and a small Android's. Until 2026-12-20 the list
+  // arrived 28px down, with the top half of Back cut off (row 180).
+  for (const [width, height] of [
+    [402, 681],
+    [360, 640],
+  ] as const) {
+    test(`on a ${width} by ${height} screen, the solutions arrive at their start, Back whole`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openSolutions(page);
+      const [scroll, client] = await sub(page).evaluate((el) => [el.scrollHeight, el.clientHeight]);
+      expect(scroll, "they all fit, so this proves nothing").toBeGreaterThan(client!);
+      expect(await sub(page).evaluate((el) => el.scrollTop)).toBe(0);
+      const [button, list] = [(await back(page).boundingBox())!, (await sub(page).boundingBox())!];
+      expect(button.y).toBeGreaterThanOrEqual(list.y);
+      await expect(back(page)).toBeFocused();
+    });
+  }
+
+  test("a list left at its foot opens next time at its start", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openSolutions(page);
+    // The hand goes to Close before the list moves. On CI's Linux WebKit a
+    // tap leaves the emulated mouse where it landed, and the scroll below
+    // slid Smart lock under it, which a mouse rightly picks (PR #105,
+    // 2026-12-21); an iPhone has no mouse to rest there.
+    const close = page.getByRole("button", { name: "Close menu" });
+    await close.hover();
+    await sub(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await close.click();
+    await expect(header(page)).not.toHaveAttribute("data-sub");
+    await openSolutions(page);
+    expect(await sub(page).evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(back(page)).toBeInViewport({ ratio: 1 });
+  });
+
   test("Back slides the links back in and returns focus to Solutions", async ({ page }) => {
     await openSolutions(page);
     await back(page).click();
@@ -572,4 +610,174 @@ test.describe("the solutions at 200% zoom @zoom", () => {
     }
     await expect(scroller.locator("ul a")).toHaveCount(8);
   });
+});
+
+/**
+ * A 1280 by 1024 screen at 400% zoom is a page 320 by 256, where WCAG 1.4.10
+ * asks that nothing is lost. Until 2026-12-20 the menu kept 14rem of it for
+ * itself: the solutions had 32px, and the links' top was off the screen (row
+ * 179).
+ */
+test.describe("the menu at 400% zoom @zoom", () => {
+  test.use({ viewport: { width: 320, height: 256 }, hasTouch: true });
+
+  /** Whole on the screen, with nothing over it: a press on it is its own. */
+  const inReach = (link: Locator) =>
+    link.evaluate((el) => {
+      const { top, bottom, left, right } = el.getBoundingClientRect();
+      const clip = el.closest("[data-site-nav]")!.getBoundingClientRect();
+      const points = [
+        [(left + right) / 2, top + 1],
+        [(left + right) / 2, bottom - 1],
+        [left + 1, (top + bottom) / 2],
+        [right - 1, (top + bottom) / 2],
+      ];
+      return (
+        top >= Math.max(0, clip.top) &&
+        bottom <= innerHeight &&
+        points.every(([x, y]) => el.contains(document.elementFromPoint(x!, y!)))
+      );
+    });
+
+  /**
+   * A finger drawn up (down, if negative) over the open menu, at most 120px,
+   * inside the list. CDP's touch events, the way Playwright's own tap goes:
+   * Input.synthesizeScrollGesture moved nothing on CI's Linux Chromium (PR
+   * #105, 2026-12-21). Each event's time is set, and the finger rests 100ms
+   * before it lifts, so nothing is thrown on past it however busy the runner.
+   */
+  async function drag(page: Page, by: number) {
+    const cdp = await page.context().newCDPSession(page);
+    const start = Date.now() / 1000;
+    const from = 100 + by / 2;
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", step: number, ms: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: 160, y: from - (by * step) / 6 }],
+        timestamp: start + ms / 1000,
+      });
+    await finger("touchStart", 0, 0);
+    for (let step = 1; step <= 6; step += 1) await finger("touchMove", step, step * 16);
+    await finger("touchEnd", 6, 6 * 16 + 100);
+    await cdp.detach();
+  }
+
+  for (const lang of ["en", "ar"] as const) {
+    const t = ui(lang);
+    const back = (page: Page) => header(page).getByRole("button", { name: t.back });
+    const links = (page: Page) => back(page).locator("..").locator("ul a");
+
+    /** The menu on its links, at rest. */
+    async function openMenu(page: Page) {
+      await withConsentDecided(page);
+      await page.goto(lang === "ar" ? "/ar" : "/");
+      await expectHydrated(page);
+      await page.getByRole("button", { name: t.nav.openMenu }).tap();
+      await expect(header(page).locator("nav ul > li").last()).toHaveCSS("opacity", "1");
+    }
+
+    /** The solutions have arrived, at their start: Back whole, and in focus. */
+    async function expectArrived(page: Page) {
+      await expect(back(page).locator("..")).toHaveCSS("opacity", "1");
+      await expect(links(page)).toHaveCount(8);
+      await expect(back(page)).toBeFocused();
+      await expect.poll(() => inReach(back(page))).toBe(true);
+    }
+
+    test(`by touch: every link, every solution and Back can be read and pressed (${lang})`, async ({
+      page,
+    }) => {
+      await openMenu(page);
+      const top = header(page).locator("nav ul").first().locator("> li > :is(a, button)");
+      await expect(top).toHaveCount(3);
+      for (const link of await top.all()) {
+        await expect.poll(() => inReach(link), await link.innerText()).toBe(true);
+      }
+
+      await trigger(page).tap();
+      await expectArrived(page);
+      // Down the list by the finger alone, noting which can be pressed.
+      const reached = new Set<number>();
+      for (let pulls = 0; pulls < 8 && reached.size < 8; pulls += 1) {
+        for (const [i, link] of (await links(page).all()).entries()) {
+          if (await inReach(link)) reached.add(i);
+        }
+        if (pulls === 0) {
+          // Three at once, so the list can be read and not only scrolled, and
+          // part of the fourth, so it is seen to go on.
+          expect([...reached]).toEqual([0, 1, 2]);
+          const fourth = (await links(page).nth(3).boundingBox())!;
+          const shown = (await back(page).locator("..").boundingBox())!;
+          const peek = shown.y + shown.height - fourth.y;
+          expect(peek).toBeGreaterThan(fourth.height * 0.4);
+        }
+        await drag(page, 60);
+      }
+      expect([...reached].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+
+      for (let pulls = 0; pulls < 3; pulls += 1) await drag(page, -120);
+      await expect.poll(() => inReach(back(page))).toBe(true);
+      await back(page).tap();
+      await expect(header(page)).not.toHaveAttribute("data-sub");
+      await expect(header(page).locator("nav")).toHaveCSS("opacity", "1");
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+    });
+
+    test(`by keyboard: Tab brings each solution whole into view, and Back again (${lang})`, async ({
+      page,
+    }) => {
+      await openMenu(page);
+      await trigger(page).focus();
+      await page.keyboard.press("Enter");
+      await expectArrived(page);
+      for (const link of await links(page).all()) {
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+        await expect.poll(() => inReach(link), await link.innerText()).toBe(true);
+      }
+      for (let i = 0; i < 8; i += 1) await page.keyboard.press("Shift+Tab");
+      await expect(back(page)).toBeFocused();
+      await expect.poll(() => inReach(back(page))).toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(trigger(page)).toBeFocused();
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+    });
+
+    // A 1440 by 900 laptop at 400%, less the browser's own bars. Here the
+    // three links scroll as well, and the solutions must not inherit it.
+    test(`on a screen 190 tall, every link is in reach and the solutions arrive at their start (${lang})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 190 });
+      await openMenu(page);
+      const about = header(page).locator("nav ul > li > a").last();
+      await about.focus();
+      await expect.poll(() => inReach(about)).toBe(true);
+      await trigger(page).focus();
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+      await page.keyboard.press("Enter");
+      await expectArrived(page);
+      await links(page).last().focus();
+      await expect.poll(() => inReach(links(page).last())).toBe(true);
+      await back(page).focus();
+      await page.keyboard.press("Enter");
+      await expect(trigger(page)).toBeFocused();
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+    });
+
+    test(`nothing scrolls sideways in either view, and axe passes (${lang})`, async ({ page }) => {
+      await openMenu(page);
+      const sideways = () =>
+        header(page).evaluate((el) =>
+          [...el.querySelectorAll("*")]
+            .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY))
+            .map((e) => e.scrollWidth - e.clientWidth),
+        );
+      expect(Math.max(...(await sideways()))).toBe(0);
+      await trigger(page).tap();
+      await expectArrived(page);
+      expect(Math.max(...(await sideways()))).toBe(0);
+      await expectAccessible(page, { include: "[data-site-nav]" });
+    });
+  }
 });

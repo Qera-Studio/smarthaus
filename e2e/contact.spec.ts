@@ -30,7 +30,9 @@ const form = (page: import("@playwright/test").Page) => page.locator("main");
 
 test("responds with one h1 and is indexable", async ({ page }) => {
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1, name: "Book a site visit" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Contact our team in Dubai" }),
+  ).toBeVisible();
   // The placeholder's noindex must be gone, or the real page never ranks.
   const robots = await page.locator('head meta[name="robots"]').getAttribute("content");
   expect(robots).toMatch(/^index, follow/);
@@ -55,7 +57,7 @@ test("a valid submission confirms with the name and number given", async ({ page
   await form(page).getByLabel("Email").fill("nadia@example.com");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
 
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
 
   const status = page.getByRole("status");
   await expect(status).toBeVisible();
@@ -105,7 +107,7 @@ test("an empty submission names both required fields and focuses the first", asy
   // Focus management is client behaviour: tap only once it is live. On CI's
   // WebKit runner a tap before hydration went down the no-JS path instead.
   await expectHydrated(page);
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
 
   // Each field's own message (the summary above repeats them as links).
   await expect(page.locator("#name-error")).toHaveText(
@@ -120,18 +122,16 @@ test("an empty submission names both required fields and focuses the first", asy
   await expect(form(page).getByLabel("Name")).toBeFocused();
 
   // The form is still there.
-  await expect(page.getByRole("button", { name: "Book a site visit" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send your message" })).toBeVisible();
 });
 
 test("a badly formatted number is rejected on format, not presence", async ({ page }) => {
   await form(page).getByLabel("Name").fill("Ravi");
   await form(page).getByLabel("Phone").fill("+445551234567");
 
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
 
-  await expect(page.locator("#phone-error")).toHaveText(
-    "Check the number. It should start with +971 or 05.",
-  );
+  await expect(page.locator("#phone-error")).toHaveText("Please enter a valid UAE mobile number.");
   await expect(form(page).getByLabel("Phone")).toBeFocused();
 });
 
@@ -140,9 +140,9 @@ test("the honeypot rejects silently, with no error shown", async ({ page }) => {
   await form(page).getByLabel("Phone").fill("0543755150");
   // A real visitor can never reach this field: it is visually hidden, out of
   // the tab order, and aria-hidden. Only a form-filling bot sets it.
-  await page.locator('input[name="company"]').fill("Spam Co");
+  await page.locator('main input[name="extra"]').fill("Spam Co");
 
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
 
   // Success shape, so the bot learns nothing about why it failed...
   await expect(page.getByRole("status")).toBeVisible();
@@ -152,7 +152,7 @@ test("the honeypot rejects silently, with no error shown", async ({ page }) => {
 });
 
 test("the honeypot is hidden from everyone who is not a bot", async ({ page }) => {
-  const honeypot = page.locator('input[name="company"]');
+  const honeypot = page.locator('main input[name="extra"]');
   await expect(honeypot).toHaveAttribute("tabindex", "-1");
   await expect(honeypot).toHaveAttribute("autocomplete", "off");
   // Clipped to a 1px box rather than display:none, which a bot would skip.
@@ -382,7 +382,7 @@ test("asks for no tick, and says what the details are for before the button", as
     "href",
     "/privacy",
   );
-  const button = page.getByRole("button", { name: "Book a site visit" });
+  const button = page.getByRole("button", { name: "Send your message" });
   const [said, pressed] = [(await notice.boundingBox())!, (await button.boundingBox())!];
   expect(said.y + said.height).toBeLessThanOrEqual(pressed.y);
 });
@@ -396,7 +396,7 @@ test("the interest starts with none chosen, and sending without one names it", a
 
   await form(page).getByLabel("Name").fill("Ravi");
   await form(page).getByLabel("Phone").fill("0543755150");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
 
   const message = "Choose what you are looking for so the right person calls you back.";
   await expect(page.locator("#interest-error")).toHaveText(message);
@@ -411,7 +411,7 @@ test("a failed attempt keeps the interest the visitor chose", async ({ page }) =
   const interest = form(page).getByLabel("What are you looking for?");
   await interest.selectOption("Both");
   await form(page).getByLabel("Phone").fill("0543755150");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.locator("#name-error")).toBeVisible();
   await expect(interest).toHaveValue("Both");
 });
@@ -428,7 +428,7 @@ test("marks the three fields that can be left empty, and sends without them", as
   await form(page).getByLabel("Name").fill("Aditya");
   await form(page).getByLabel("Phone").fill("0543755150");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.getByRole("status")).toBeVisible();
 });
 

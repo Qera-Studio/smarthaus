@@ -1,12 +1,9 @@
 // The homepage, one tab per section. The section order is the page's (code);
 // what each section says, and its pictures and items, are here.
-import type { ProcessLayout } from "../types";
 import {
   list,
   maxWords,
   obj,
-  optional,
-  paragraphs,
   pic,
   plain,
   seoField,
@@ -19,46 +16,6 @@ import {
 /** The stylesheet's word counts (HomeHero.module.scss, $hero-*-words). */
 export const HERO_TITLE_WORDS = 6;
 export const HERO_LEDE_WORDS = 24;
-
-/** How many pictures each Process grid has room for. */
-export const IMAGES_PER_LAYOUT: Readonly<Record<ProcessLayout, number>> = {
-  intro: 0,
-  portraitLead: 2,
-  wideRight: 1,
-  bannerSplit: 2,
-  stacked: 1,
-  offsetPair: 2,
-};
-
-const LAYOUT_TITLES: Readonly<Record<ProcessLayout, string>> = {
-  intro: "Intro: text only",
-  portraitLead: "Portrait, then text over a picture (2 pictures)",
-  wideRight: "Text, then one wide picture (1 picture)",
-  bannerSplit: "Banner, then text and a picture (2 pictures)",
-  stacked: "Text over a full-width picture (1 picture)",
-  offsetPair: "Wide picture and text, then an offset picture (2 pictures)",
-};
-
-/** The Process sheet's picture count must fit its grid. */
-export function processRule(
-  value: { layout?: ProcessLayout; images?: unknown[] } | undefined,
-): true | string {
-  if (!value?.layout) return true;
-  const want = IMAGES_PER_LAYOUT[value.layout];
-  const have = value.images?.length ?? 0;
-  return have === want || `This layout has room for ${want} picture(s); it has ${have}.`;
-}
-
-export const HARDWARE_ICONS = [
-  "ac.svg",
-  "cctv.svg",
-  "curtains.svg",
-  "garageDoor.svg",
-  "lighting.svg",
-  "smartLock.svg",
-  "smartScreen.svg",
-  "tv.svg",
-] as const;
 
 /**
  * The three process cards. Their drawings are code's, in
@@ -126,7 +83,6 @@ export const homePage = singleton(
               txt("description", "Description"),
               str("cta", "Button"),
               plain("href", "Goes to (its solution's page)"),
-              plain("icon", "Icon", { options: { list: [...HARDWARE_ICONS] } }),
               pic("image", "Picture"),
             ],
             "title",
@@ -167,34 +123,6 @@ export const homePage = singleton(
           obj("step", "Step", [str("title", "Title"), txt("text", "One or two sentences")]),
           { validation: (rule) => rule.required().length(PROCESS_CARD_COUNT) },
         ),
-      ]),
-    ),
-    group(
-      "process",
-      obj("process", "Process", [
-        str("heading", "Heading"),
-        str("stepLabel", 'Before each step number ("Step")'),
-        list("pages", "Sheets", {
-          ...obj(
-            "sheet",
-            "Sheet",
-            [
-              plain("id", "Id"),
-              optional(plain("step", "Step number, e.g. 01")),
-              str("title", "Title"),
-              paragraphs("body", "Paragraphs"),
-              str("duration", "Duration, as shown"),
-              plain("layout", "Layout", {
-                options: {
-                  list: Object.entries(LAYOUT_TITLES).map(([value, title]) => ({ value, title })),
-                },
-              }),
-              optional(list("images", "Pictures", { name: "figure", type: "figure" })),
-            ],
-            "title",
-          ),
-          validation: (rule) => rule.custom((value) => processRule(value as never)),
-        }),
       ]),
     ),
     group(
@@ -241,7 +169,6 @@ export const homePage = singleton(
     { name: "stats", title: "Figures" },
     { name: "connectivity", title: "Connectivity" },
     { name: "processCards", title: "Process cards" },
-    { name: "process", title: "Process" },
     { name: "care", title: "Maintenance" },
     { name: "pricing", title: "Packages" },
     { name: "enquiry", title: "Enquiry" },

@@ -10,6 +10,7 @@ export const ROUTES: readonly string[] = [
   "/",
   "/about",
   "/contact",
+  "/visit",
   "/packages",
   "/faq",
   "/privacy",

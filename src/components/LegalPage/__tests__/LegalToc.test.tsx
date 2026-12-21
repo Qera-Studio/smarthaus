@@ -4,8 +4,9 @@ import { LegalToc } from "../LegalToc";
 
 /**
  * The rail's own scroll: when the list is taller than the rail, the marked
- * section is brought into it. jsdom lays nothing out, so the list's heights
- * are given, and scrollIntoView is a spy.
+ * section is brought into it, and the page is left where it is. jsdom lays
+ * nothing out, so the list and the marked entry are given their places, and
+ * scrollBy is a spy. e2e/legal.spec.ts has the page itself.
  */
 
 const SECTIONS = [
@@ -13,25 +14,33 @@ const SECTIONS = [
   { id: "two", title: "Two" },
 ];
 
+/** The list's box on the screen, and the marked entry's. */
+const RAIL = { top: 100, bottom: 500 };
+let entry = { top: 0, bottom: 0 };
+
 let browser: FakeBrowser;
-let overflows = true;
+const scrollBy = jest.fn();
 const scrollIntoView = jest.fn();
+const measure = Element.prototype.getBoundingClientRect;
 
 beforeAll(() => {
-  Object.defineProperty(HTMLOListElement.prototype, "scrollHeight", {
-    configurable: true,
-    get: () => (overflows ? 800 : 400),
-  });
-  Object.defineProperty(HTMLOListElement.prototype, "clientHeight", {
-    configurable: true,
-    get: () => 400,
-  });
+  Element.prototype.scrollBy = scrollBy;
   Element.prototype.scrollIntoView = scrollIntoView;
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    if (this instanceof HTMLOListElement) return RAIL as DOMRect;
+    if (this instanceof HTMLAnchorElement) return entry as DOMRect;
+    return measure.call(this);
+  };
+});
+
+afterAll(() => {
+  Element.prototype.getBoundingClientRect = measure;
 });
 
 beforeEach(() => {
   browser = stubBrowser();
-  overflows = true;
+  entry = { top: 540, bottom: 580 };
+  scrollBy.mockClear();
   scrollIntoView.mockClear();
   for (const { id, title } of SECTIONS) {
     const heading = document.createElement("h2");
@@ -48,28 +57,41 @@ afterEach(() => {
 const draw = () => render(<LegalToc sections={SECTIONS} label="Policy sections" />);
 
 describe("LegalToc's rail", () => {
-  it("glides the marked section into a rail that scrolls", () => {
+  it.each([
+    ["below the rail, up to its foot", { top: 540, bottom: 580 }, 80],
+    ["cut off at the foot, the rest of the way", { top: 480, bottom: 520 }, 20],
+    ["above the rail, down to its head", { top: 30, bottom: 70 }, -70],
+    ["cut off at the head, the rest of the way", { top: 90, bottom: 130 }, -10],
+  ])("brings a marked section %s", (_, place, top) => {
+    entry = place;
     draw();
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" });
-    // The one marked: jsdom has no scroll room, so the last section is.
-    const marked = screen.getAllByRole("link").find((link) => link.dataset.active === "true");
-    expect(marked).toBeDefined();
-    expect(scrollIntoView.mock.contexts.at(-1)).toBe(marked);
+    expect(scrollBy).toHaveBeenLastCalledWith({ top, behavior: "smooth" });
+    expect(scrollBy.mock.contexts.at(-1)).toBe(screen.getByRole("list"));
+  });
+
+  // scrollIntoView scrolls every box it is in, and the page is one of them: at
+  // the foot of a policy it pulled the page 529px back up.
+  it("scrolls the list alone, never the page with it", () => {
+    draw();
+    expect(scrollBy).toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("jumps instead under reduced motion, which an explicit smooth would override", () => {
     browser.reduced = true;
     draw();
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" });
-    expect(scrollIntoView).not.toHaveBeenCalledWith(
-      expect.objectContaining({ behavior: "smooth" }),
-    );
+    expect(scrollBy).toHaveBeenCalledWith({ top: 80, behavior: "auto" });
+    expect(scrollBy).not.toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" }));
   });
 
-  it("leaves a rail that fits alone, so it cannot nudge the page", () => {
-    overflows = false;
+  it.each([
+    ["in the middle", { top: 280, bottom: 320 }],
+    ["right at the head", { top: 100, bottom: 140 }],
+    ["right at the foot", { top: 460, bottom: 500 }],
+  ])("leaves the list alone with the marked section %s", (_, place) => {
+    entry = place;
     draw();
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });
 
@@ -156,6 +178,6 @@ describe("LegalToc's marked section", () => {
     render(<LegalToc sections={[]} label="Policy sections" />);
     expect(screen.queryAllByRole("link")).toHaveLength(0);
     expect(browser.observers).toHaveLength(0);
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });

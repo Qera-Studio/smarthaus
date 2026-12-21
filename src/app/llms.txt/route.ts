@@ -21,11 +21,15 @@ const COUNTS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Ei
 const and = (parts: string[]) =>
   parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 
-/** Sentence `n` of a FAQ answer's first paragraph, found by the entry's stable id. */
-export function faqSentence(faq: FaqPage, id: string, n: number): string {
+/**
+ * Sentence `n` of a FAQ answer's first paragraph, or the whole paragraph
+ * without one, found by the entry's stable id.
+ */
+export function faqSentence(faq: FaqPage, id: string, n?: number): string {
   const entry = faq.categories.flatMap((c) => c.entries).find((e) => e.id === id);
-  const sentence = entry?.answer[0]?.split(/(?<=\.)\s+/)[n];
-  if (!sentence) throw new Error(`llms.txt: the FAQ has no sentence ${n} in "${id}"`);
+  const answer = entry?.answer[0];
+  const sentence = n === undefined ? answer : answer?.split(/(?<=\.)\s+/)[n];
+  if (!sentence) throw new Error(`llms.txt: the FAQ has no sentence ${n ?? 0} in "${id}"`);
   return sentence;
 }
 
@@ -62,7 +66,9 @@ export async function buildLlmsTxt(): Promise<string> {
     "",
     `- ${faqSentence(faq, "free-visit", 0)}`,
     `- ${packagesLine(pricing)}`,
-    `- Area: ${contact.locality}`,
+    // The FAQ's whole answer, so the area never says more than /faq does. Not
+    // the settings' locality, which is the office's city (checklist 184).
+    `- Area: ${faqSentence(faq, "where-you-work")}`,
     `- Hours: ${formatHours(contact.hours)}`,
     `- ${faqSentence(faq, "new-company", 1)}`,
     // The hero's proofs that carry a figure: the rating and the projects.

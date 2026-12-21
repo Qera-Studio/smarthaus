@@ -1,3 +1,5 @@
+import { VISIT_FIELDS, type VisitField, type VisitTime } from "../../../lib/visit-fields";
+
 /**
  * The enquiry form's state shape.
  *
@@ -8,9 +10,10 @@
  * INITIAL_STATE is a real object and has to live outside.
  */
 
-export type FieldErrors = Partial<
-  Record<"name" | "phone" | "email" | "community" | "interest" | "message", string>
->;
+/** Every field of the enquiry forms, and of the site-visit form (/visit). */
+const FIELDS = ["message", "interest", ...VISIT_FIELDS] as const;
+
+export type FieldErrors = Partial<Record<"message" | "interest" | VisitField, string>>;
 
 /**
  * What the visitor typed, echoed back so a re-render can refill the form.
@@ -19,14 +22,19 @@ export type FieldErrors = Partial<
  * no parsed output, and a phone the normaliser rewrote to +971… should still
  * show the visitor the digits they actually typed.
  */
-export type SubmittedValues = Partial<
-  Record<"name" | "phone" | "email" | "community" | "message" | "interest", string>
->;
+export type SubmittedValues = FieldErrors;
 
 export type ContactState =
   | { status: "idle" }
-  /** Values echoed back for the confirmation copy. */
-  | { status: "ok"; name: string; phone: string }
+  /** Values echoed back for the confirmation copy; the email, day and time are a site visit's. */
+  | {
+      status: "ok";
+      name: string;
+      phone: string;
+      email?: string | undefined;
+      date?: string;
+      time?: VisitTime;
+    }
   /** `values` refills the form: an error must never cost the visitor their typing. */
   | { status: "invalid"; fieldErrors: FieldErrors; values: SubmittedValues }
   /** The send itself failed. Distinct from "invalid": nothing the user typed is wrong. */
@@ -39,9 +47,6 @@ export type ContactState =
 
 export const INITIAL_STATE: ContactState = { status: "idle" };
 
-/** Fields worth echoing back. */
-const ECHOED = ["name", "phone", "email", "community", "message", "interest"] as const;
-
 /**
  * Lift the raw strings out of a submission so a failed one can refill the form.
  *
@@ -52,7 +57,7 @@ const ECHOED = ["name", "phone", "email", "community", "message", "interest"] as
  */
 export function submittedValues(formData: FormData): SubmittedValues {
   const values: SubmittedValues = {};
-  for (const field of ECHOED) {
+  for (const field of FIELDS) {
     const value = formData.get(field);
     if (typeof value === "string" && value !== "") values[field] = value;
   }

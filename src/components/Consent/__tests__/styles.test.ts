@@ -36,6 +36,28 @@ describe("Consent.module.scss", () => {
     expect(css).not.toMatch(/\[data-waiting\][^{]*\{[^}]*(display|visibility|translate|transform)/);
   });
 
+  // WCAG 2.4.11 (checklist 190). e2e/focus-visible.spec.ts has the browser; this
+  // is what it may not become: hidden outright, which would take its buttons
+  // out of the Tab order for good, or taken off /cookie-preferences, whose
+  // panel is the page.
+  test("on a short screen the banner stands aside for the keyboard, and stays reachable", () => {
+    const [, query, selector, body] = css.match(
+      /@media (not all and \(min-height: 32rem\)) \{ (:global\(:where[^{]*) \{([^}]*)\}/,
+    )!;
+    expect(query).toBe("not all and (min-height: 32rem)");
+    expect(selector).toBe(
+      ':global(:where(body:has(:focus-visible, [type="radio"]:focus))) .consent:not(:focus-within, [data-standalone])',
+    );
+    expect(body).toMatch(/opacity: 0;/);
+    expect(body).toMatch(/pointer-events: none;/);
+    expect(body).not.toMatch(/visibility|display/);
+  });
+
+  test("the card scrolls what its cap cuts off, and never sideways", () => {
+    expect(rule(".consent")).toMatch(/overflow: hidden auto;/);
+    expect(rule(".consent[data-standalone]")).toMatch(/overflow: visible;/);
+  });
+
   test("a switch is a firm square frame with an empty knob when off", () => {
     expect(rule(".switch")).toMatch(/border-radius: 0/);
     expect(rule(".switch")).toMatch(/background-color: transparent/);

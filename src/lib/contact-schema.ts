@@ -2,10 +2,13 @@ import { z } from "zod";
 import { ui, type Ui } from "../content/ui";
 import { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH } from "./contact-fields";
 import { LOCALES, type Locale } from "./locale";
+import { normalisePhone, UAE_PHONE } from "./phone";
+import { canVisitOn } from "./visit-dates";
+import { AUTOMATIONS, EMIRATES, PROPERTY_TYPES, STAGES, TIMES, VISIT_MAX } from "./visit-fields";
 
 // Re-exported so the server side reads the whole contract from one place.
-// The browser imports ./contact-fields directly and never loads Zod.
-export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH };
+// The browser imports ./contact-fields and ./phone directly and never loads Zod.
+export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH, normalisePhone, UAE_PHONE };
 
 /**
  * The enquiry form's contract. The server is the only validator that matters —
@@ -16,55 +19,27 @@ export { HONEYPOT_FIELD, INTERESTS, MAX_LENGTH };
  */
 
 /**
- * A UAE number, written the way people actually write it: `+971 54 375 5150`,
- * `0543755150`, `971-54-375-5150`, `00971…`.
- *
- * Canonicalises to E.164 rather than merely stripping punctuation. The value
- * that survives here is what gets logged, what a future Resend email carries,
- * and what the confirmation reads back to the visitor — so `0543755150` and
- * `+971 54 375 5150` must not become two different records of one number.
- */
-export const normalisePhone = (value: string) =>
-  value
-    .replace(/[\s\-().]/g, "")
-    // 00971… and 971… are both the international form written without the +.
-    .replace(/^00/, "+")
-    .replace(/^971/, "+971")
-    // Local trunk prefix: 0 5x… is the same subscriber as +971 5x….
-    .replace(/^0(?=5)/, "+971")
-    // Bare subscriber number: 5x xxx xxxx, no trunk zero and no country code.
-    // The form prints "+971" beside the input, so this is the form the UI
-    // itself invites — rejecting it made the visible prefix a trap.
-    .replace(/^(?=5\d{8}$)/, "+971");
-
-/**
- * E.164 only, because normalisePhone has already converted the local form.
- * Deliberately not a general matcher: this business installs in the UAE, and a
- * +44 number in the field is far more likely a typo than a real lead.
- */
-export const UAE_PHONE = /^\+9715\d{8}$/;
-
-/**
- * Control and direction characters a name never needs (Compliance C5,
- * 2026-12-14): they reached the lead email's subject as typed, where a
- * right-to-left override can make the subject read as something it is not.
+ * Control and direction characters a one-line answer never needs (Compliance
+ * C5, 2026-12-14): they reached the lead email as typed, where a right-to-left
+ * override can make a line read as something it is not, and a line break can
+ * make one answer read as two ("Villa 24", then a "Phone:" of its own).
  * \p{Cc} is U+0000-001F and U+007F-009F. ZWNJ and ZWJ (U+200C, U+200D) stay:
  * Persian and Urdu names need them to join and part their letters.
  */
-export const NAME_STRIP = /[\p{Cc}\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
+export const LINE_STRIP = /[\p{Cc}\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
 
 /**
  * The schemas in one language: the messages a visitor reads are the page's
  * (2.1.0). Built once per language, as the module loads.
  */
 function build(e: Ui["formErrors"]) {
-  // Stripped first, so the trim, the missing check and the cap all see the name as kept.
-  const name = z
-    .string()
-    .overwrite((value) => value.replace(NAME_STRIP, ""))
-    .trim()
-    .min(1, { message: e.nameMissing })
-    .max(MAX_LENGTH.name, { message: e.nameLong(MAX_LENGTH.name) });
+  const oneLine = (value: string) => value.replace(LINE_STRIP, "");
+
+  // Stripped first, so the trim, the missing check and the cap all see the answer as kept.
+  const needed = (message: string, max: number, long: string) =>
+    z.string().overwrite(oneLine).trim().min(1, { message }).max(max, { message: long });
+  const nameOr = (message: string) => needed(message, MAX_LENGTH.name, e.nameLong(MAX_LENGTH.name));
+  const name = nameOr(e.nameMissing);
 
   const phone = z
     .string()
@@ -105,12 +80,18 @@ function build(e: Ui["formErrors"]) {
   const boundedText = (max: number, message: string) =>
     optionalText.refine((value) => value === undefined || value.length <= max, { message });
 
+  /** The same on one line, as everything but a message is. */
+  const boundedLine = (max: number, message: string) =>
+    optionalText
+      .transform((value) => (value && oneLine(value).trim()) || undefined)
+      .refine((value) => value === undefined || value.length <= max, { message });
+
   /** The full contact-page form: every field. */
   const contactSchema = z.object({
     name,
     phone,
     email: optionalEmail,
-    community: boundedText(MAX_LENGTH.community, e.communityLong(MAX_LENGTH.community)),
+    community: boundedLine(MAX_LENGTH.community, e.communityLong(MAX_LENGTH.community)),
     message: boundedText(
       MAX_LENGTH.message,
       e.messageLong(MAX_LENGTH.message.toLocaleString("en-US")),
@@ -146,7 +127,57 @@ function build(e: Ui["formErrors"]) {
       }),
   });
 
-  return { contactSchema, shortContactSchema, heroLeadSchema };
+  /** A choice that can be left unmade: an unpicked group posts nothing. */
+  const optionalChoice = <T extends string>(options: readonly T[]) =>
+    optionalText.pipe(z.enum(options, { message: e.choiceInvalid }).optional());
+
+  /**
+   * The site-visit form (/visit, checklist 40). What is required: who, how to
+   * reach them (a phone number or an email), the whole address, since nobody
+   * can visit a home without it (both Shivanshu, 2026-12-20), and which day.
+   * The rest is asked later when it is left out.
+   */
+  const visitAnswers = z.object({
+    name: nameOr(e.visitNameMissing),
+    phone: z
+      .union([z.string(), z.null()])
+      .transform((value) => normalisePhone(value ?? "") || undefined)
+      .refine((value) => value === undefined || UAE_PHONE.test(value), {
+        message: e.phoneInvalid,
+      }),
+    email: optionalEmail,
+    organisation: boundedLine(VISIT_MAX, e.tooLong(VISIT_MAX)),
+    emirate: z.enum(EMIRATES, { message: e.choiceInvalid }),
+    community: needed(
+      e.communityMissing,
+      MAX_LENGTH.community,
+      e.communityLong(MAX_LENGTH.community),
+    ),
+    unit: needed(e.unitMissing, VISIT_MAX, e.tooLong(VISIT_MAX)),
+    street: needed(e.streetMissing, VISIT_MAX, e.tooLong(VISIT_MAX)),
+    propertyType: optionalChoice(PROPERTY_TYPES),
+    stage: optionalChoice(STAGES),
+    automation: z.enum(AUTOMATIONS, { message: e.choiceInvalid }),
+    // A field not in the payload at all is null: no day was picked.
+    date: z
+      .union([z.string(), z.null()])
+      .transform((value) => value ?? "")
+      .refine((value) => value !== "", { message: e.dateMissing })
+      // The calendar's own days, worked out again as the request arrives, so a
+      // page left open past midnight cannot ask for a day that has gone. Not
+      // `abort` on the one above, which would pass over the check below too.
+      .refine((value) => value === "" || canVisitOn(value, new Date()), {
+        message: e.dateInvalid,
+      }),
+    time: z.enum(TIMES, { message: e.choiceInvalid }),
+  });
+  const visitSchema = visitAnswers.refine(
+    ({ phone, email }) => phone !== undefined || email !== undefined,
+    // Whatever else was refused: the visitor hears of every slip at once.
+    { path: ["phone"], message: e.reachMissing, when: () => true },
+  );
+
+  return { contactSchema, shortContactSchema, heroLeadSchema, visitSchema };
 }
 
 const BY_LOCALE = Object.fromEntries(

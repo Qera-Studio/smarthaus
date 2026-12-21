@@ -49,7 +49,7 @@ test("the contact confirmation", async ({ page }) => {
   await main.getByLabel("Name").fill(name);
   await main.getByLabel("Phone").fill("0543755150");
   await main.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);
   await expectAccessible(page);
 });

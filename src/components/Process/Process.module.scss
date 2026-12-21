@@ -28,7 +28,7 @@
 
 // Below this viewport height the copy and a picture no longer share one
 // screen, so the sheets stop pinning.
-$stack-min-block: 32rem;
+$stack-min-block: $bp-short;
 
 // How far the page scrolls with a sheet pinned whole before the next begins
 // to rise over it (Shivanshu, 2026-12-15: the next lifted as soon as the last
@@ -42,8 +42,9 @@ $parallax-spare: 22.5%;
 
 @layer blocks {
   .process {
-    // 96px above and below, as every homepage section after the hero has.
-    padding-block: $space-24;
+    // 96px above, clear of the form, and none below: the last sheet meets the
+    // footer, dark on dark, where a gap was a light stripe between the two.
+    padding-block-start: $space-24;
     // So a sheet can tell how far the screen runs past the page's column:
     // 50vw - 50cqi is the column's own gutter up to the column's cap, and
     // more than that on a wider screen (.sheets).

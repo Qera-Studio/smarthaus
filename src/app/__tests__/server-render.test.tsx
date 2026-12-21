@@ -11,6 +11,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { FAQ_PAGE } from "../../../sanity/seed/faq-page";
 import { renderMarkup } from "../../__tests__/helpers/server";
+import { ui } from "../../content/ui";
 
 // The real notFound, so a 404 is the error Next turns into the 404 page.
 jest.mock("next/navigation", () => ({
@@ -45,11 +46,62 @@ describe("the homepage", () => {
   });
 });
 
+// Checklist 40: every "Book a site visit" button lands here.
+describe("the site-visit page", () => {
+  const render = async () => {
+    const { default: VisitPage } = await import("../[lang]/visit/page");
+    return renderMarkup(<VisitPage />);
+  };
+
+  it("invites the visit, names itself in its schema, and says the visit is the service", async () => {
+    const html = await render();
+    expect(html).toMatch(/<h1[^>]*>Let us visit you<\/h1>/);
+    const found = nodes(html) as (Node & Record<string, unknown>)[];
+    const page = found.find((node) => node["@type"] === "WebPage")!;
+    expect(page).toMatchObject({ url: "https://smarthaus.ae/visit", inLanguage: "en" });
+    const service = found.find((node) => node["@type"] === "Service")!;
+    expect(service).toMatchObject({ name: "Smart home site visit" });
+    // No price, no offer and no rating: none of them is on the page.
+    expect(Object.keys(service)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/offer|price|rating/i)]),
+    );
+    expect(JSON.stringify(found.find((node) => node["@type"] === "BreadcrumbList"))).toContain(
+      "https://smarthaus.ae/visit",
+    );
+  });
+
+  // Nobody is asked twice, and nobody is asked for more than the visit needs.
+  // The phone and the email share a line that says one of them is enough.
+  it("marks the one field that can be left, and neither the phone nor the email", async () => {
+    const html = await render();
+    expect(html).toContain(ui("en").visit.reachHint);
+    const labels = [...html.matchAll(/<label for="(\w+)"[^>]*>(.*?)<\/label>/g)].map((m) => [
+      m[1]!,
+      /\(optional\)/.test(m[2]!),
+    ]);
+    expect(Object.fromEntries(labels)).toMatchObject({
+      name: false,
+      phone: false,
+      community: false,
+      email: false,
+      organisation: true,
+      unit: false,
+      street: false,
+    });
+  });
+
+  it("carries a form that posts as it stands, its days and its send included", async () => {
+    const plain = [...(await render()).matchAll(/<noscript>(.*?)<\/noscript>/g)].map((m) => m[1]!);
+    expect(plain.join()).toMatch(/<input id="date" type="date"[^>]*name="date"/);
+    expect(plain.join()).toMatch(/<button[^>]*type="submit"[^>]*>.*Book my site visit/);
+  });
+});
+
 describe("the contact page", () => {
-  it("leads with what the visitor came to do, and names itself in its schema", async () => {
+  it("says whose page it is, and names itself in its schema", async () => {
     const { default: ContactPage } = await import("../[lang]/contact/page");
     const html = await renderMarkup(<ContactPage />);
-    expect(html).toMatch(/<h1[^>]*>Book a site visit<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Contact our team in Dubai<\/h1>/);
     const page = nodes(html).find((node) => node["@type"] === "WebPage");
     expect(page).toMatchObject({ url: "https://smarthaus.ae/contact" });
     const crumbs = nodes(html).find((node) => node["@type"] === "BreadcrumbList");
@@ -101,6 +153,7 @@ describe("a page with 'Show in search' off", () => {
     ["/about", "aboutPage", () => import("../[lang]/about/page")],
     ["/blog", "blogPage", () => import("../[lang]/blog/page")],
     ["/contact", "contactPage", () => import("../[lang]/contact/page")],
+    ["/visit", "visitPage", () => import("../[lang]/visit/page")],
     ["/packages", "pricingPage", () => import("../[lang]/packages/page")],
   ])("gives %s no structured data to be quoted from", async (_page, id, load) => {
     const { getDoc } = await import("../../sanity/fetch");

@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-import { DRIFT_RETURN_MS, GLIDE_END, GLIDE_TAU_MS, SCROLL_SPEED, planGlide } from "../glide";
+import { DRIFT_RETURN_MS, GLIDE_END, GLIDE_TAU_MS, planGlide } from "../glide";
 import {
   DRAG_MIN_PX,
   FLING_WINDOW_MS,
@@ -26,7 +26,7 @@ const TRACK_WIDTH = 3200;
 const MS_PER_PX = DURATION / (TRACK_WIDTH / 2);
 
 // jsdom has no PointerEvent; without one fireEvent drops clientX and
-// pointerId. Same shim as HardwareStage.test.tsx.
+// pointerId.
 class FakePointerEvent extends MouseEvent {
   pointerId: number;
   pointerType: string;
@@ -37,21 +37,7 @@ class FakePointerEvent extends MouseEvent {
   }
 }
 
-// Nor IntersectionObserver: the stand-in hands the test its callback, so a
-// test says when the strip is on screen.
-let onScreen: (visible: boolean) => void = () => {};
-let observersDisconnected = 0;
-class FakeIntersectionObserver {
-  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-    onScreen = (visible) => act(() => callback([{ isIntersecting: visible }]));
-  }
-  observe() {}
-  disconnect() {
-    observersDisconnected += 1;
-  }
-}
-
-// Nor Element.animate or document.timeline: a scroll's glide is recorded as
+// Nor Element.animate or document.timeline: a fling's glide is recorded as
 // a run whose keyframes and options a test reads, and which it finishes.
 const TIMELINE_NOW = 5_000;
 type FakeRun = {
@@ -65,24 +51,8 @@ type FakeRun = {
   drift: { currentTime: number };
 };
 
-// Whether the screen is lg or wider; the scroll's glide asks. Wide unless a
-// test says otherwise.
-let wide = true;
-const queries: string[] = [];
-
 beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: (query: string) => {
-      queries.push(query);
-      return { media: query, matches: wide };
-    },
-  });
   Object.defineProperty(window, "PointerEvent", { configurable: true, value: FakePointerEvent });
-  Object.defineProperty(window, "IntersectionObserver", {
-    configurable: true,
-    value: FakeIntersectionObserver,
-  });
   Object.defineProperty(document, "timeline", {
     configurable: true,
     value: { currentTime: TIMELINE_NOW },
@@ -92,8 +62,6 @@ beforeAll(() => {
 // jsdom has no hit test either: by default nothing is under the pointer.
 beforeEach(() => {
   document.elementFromPoint = () => null;
-  wide = true;
-  queries.length = 0;
 });
 
 function setup({ animated = true, at = 0 }: { animated?: boolean; at?: number } = {}) {
@@ -877,356 +845,6 @@ describe("StripControls", () => {
     expect(() => fireEvent.click(screen.getByRole("button"))).not.toThrow();
   });
 
-  describe("the page's scroll", () => {
-    /** Scrolls the page to y and tells the listeners. */
-    const scrollTo = (y: number) => {
-      Object.defineProperty(window, "scrollY", { configurable: true, value: y });
-      fireEvent.scroll(window);
-    };
-    /** A place on the drift's clock, within one pass. */
-    const wrap = (at: number) => ((at % DURATION) + DURATION) % DURATION;
-    /** Where a keyframe puts the strip, on the drift's clock, within one pass. */
-    const placeOf = (frame: Keyframe | undefined) =>
-      wrap((-Number.parseFloat(String(frame?.translate)) / 50) * DURATION);
-    /** What GLIDE_END leaves off the end of a glide, on the drift's clock. */
-    const TAIL = GLIDE_END * GLIDE_TAU_MS + 1;
-    /** Plays a glide to its end, however late, and says where the drift is. */
-    const finish = (run: FakeRun, lateBy = 0) => {
-      run.currentTime = Number(run.options.duration) + lateBy;
-      act(() => run.onfinish?.());
-      return Number(run.drift.currentTime);
-    };
-
-    beforeEach(() => scrollTo(0));
-
-    test("never jumps: a scroll starts a glide from where the strip is", () => {
-      const { strip, animation, runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      expect(runs).toHaveLength(1);
-      expect(runs[0]!.keyframes[0]).toEqual({ offset: 0, translate: "-7.8125% 0" });
-      expect(animation.currentTime).toBe(10_000);
-      expect(strip).toHaveAttribute("data-gliding");
-    });
-
-    test("starts it now, not at the next frame, so it picks up where the strip is", () => {
-      const { runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      expect(runs[0]!.startTime).toBe(TIMELINE_NOW);
-      expect(runs[0]!.options.fill).toBe("forwards");
-    });
-
-    test("over the whole glide it runs SCROLL_SPEED pixels for every pixel scrolled", () => {
-      const { runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(300);
-      const run = runs[0]!;
-      // The drift runs on under it, at its own speed, for the glide's length.
-      const expected = wrap(10_000 + Number(run.options.duration) + 300 * SCROLL_SPEED * MS_PER_PX);
-      expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
-    });
-
-    test("its distance is fixed when it is made: a page that wakes late cannot fling it", () => {
-      const { runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(300);
-      const run = runs[0]!;
-      const last = run.keyframes.at(-1);
-      // Woken a minute late, the strip is where the glide ends, and no further.
-      expect(finish(run, 60_000)).toBeCloseTo(placeOf(last), 6);
-      expect(run.cancel).toHaveBeenCalled();
-    });
-
-    test("ends with its last frame where the drift takes over", () => {
-      const { strip, runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(300);
-      const run = runs[0]!;
-      expect(finish(run)).toBeCloseTo(placeOf(run.keyframes.at(-1)), 6);
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("a scroll up runs it back, the drift standing aside, and the drift comes back", () => {
-      const { runs } = setup({ at: 200_000 });
-      scrollTo(5000);
-      onScreen(true);
-      scrollTo(4000);
-      const run = runs[0]!;
-      // Back by the scroll's part, then forward by the drift's return alone.
-      const expected = wrap(200_000 - 1000 * SCROLL_SPEED * MS_PER_PX + DRIFT_RETURN_MS / 2);
-      expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
-    });
-
-    test("going back past the start of a pass, it ends inside one, the same picture", () => {
-      const { runs } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      finish(runs[0]!);
-      Object.defineProperty(window, "scrollY", { configurable: true, value: 100 });
-      scrollTo(0);
-      const at = finish(runs[1]!);
-      expect(at).toBeGreaterThanOrEqual(0);
-      expect(at).toBeLessThan(DURATION);
-    });
-
-    test("another scroll while it glides starts the next from where this one is", () => {
-      const { runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      const first = runs[0]!;
-      first.currentTime = 40;
-      scrollTo(200);
-      expect(first.cancel).toHaveBeenCalled();
-      const second = runs[1]!;
-      expect(second.startTime).toBe(TIMELINE_NOW);
-      // Where the first had got to, 40ms in, and how fast it was going.
-      const perPx = (MS_PER_PX * SCROLL_SPEED) / GLIDE_TAU_MS;
-      const there = planGlide({ at: 10_000, base: 1, extra: 100 * perPx, drift: 1 }).state(40);
-      expect(placeOf(second.keyframes[0])).toBeCloseTo(wrap(there.at), 6);
-      // What the first had left to run, and all the second scroll adds.
-      const left = there.extra * GLIDE_TAU_MS;
-      const expected = wrap(
-        there.at + Number(second.options.duration) + left + 100 * SCROLL_SPEED * MS_PER_PX,
-      );
-      expect(Math.abs(finish(second) - expected)).toBeLessThan(TAIL);
-    });
-
-    test("a scroll back that cancels the glide leaves the drift where the strip is", () => {
-      const { strip, animation, runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      scrollTo(0);
-      expect(runs).toHaveLength(1);
-      expect(runs[0]!.cancel).toHaveBeenCalled();
-      expect(animation.currentTime).toBeCloseTo(10_000, 6);
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("is 15% under the 2.5 of the cut before", () => {
-      expect(SCROLL_SPEED).toBeCloseTo(2.5 * 0.85);
-    });
-
-    describe("below lg", () => {
-      beforeEach(() => {
-        wide = false;
-      });
-
-      test("asks the lg breakpoint, as NavShell does", () => {
-        setup({ at: 10_000 });
-        onScreen(true);
-        scrollTo(100);
-        expect(queries).toContain("(min-width: 1024px)");
-      });
-
-      test("leaves the strip to its drift: no glide, either way (Shivanshu, 2026-12-12)", () => {
-        const { runs, animation, strip } = setup({ at: 10_000 });
-        onScreen(true);
-        scrollTo(600);
-        scrollTo(100);
-        expect(runs).toHaveLength(0);
-        expect(animation.currentTime).toBe(10_000);
-        expect(strip).not.toHaveAttribute("data-gliding");
-      });
-
-      test("keeps count of the page while it waits, so lg glides only the scroll it sees", () => {
-        const { runs } = setup({ at: 10_000 });
-        onScreen(true);
-        scrollTo(600);
-        wide = true;
-        scrollTo(700);
-        const run = runs[0]!;
-        const expected = wrap(
-          10_000 + Number(run.options.duration) + 100 * SCROLL_SPEED * MS_PER_PX,
-        );
-        expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
-      });
-    });
-
-    test("does nothing until any of the strip is on screen, and nothing once it has left", () => {
-      const { runs } = setup({ at: 1000 });
-      scrollTo(100);
-      expect(runs).toHaveLength(0);
-      onScreen(true);
-      onScreen(false);
-      scrollTo(300);
-      expect(runs).toHaveLength(0);
-    });
-
-    test("counts from where the page was when the strip came on screen", () => {
-      const { runs } = setup({ at: 1000 });
-      scrollTo(900);
-      onScreen(true);
-      scrollTo(910);
-      const run = runs[0]!;
-      const expected = wrap(1000 + Number(run.options.duration) + 10 * SCROLL_SPEED * MS_PER_PX);
-      expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
-    });
-
-    test("runs a crawling strip on from its crawl, the drift's part what hover left it", () => {
-      const { animation, runs } = setup({ at: 1000 });
-      animation.playbackRate = HOVER_RATE;
-      onScreen(true);
-      scrollTo(50);
-      const perPx = (MS_PER_PX * SCROLL_SPEED) / GLIDE_TAU_MS;
-      const plan = planGlide({ at: 1000, base: HOVER_RATE, extra: 50 * perPx, drift: HOVER_RATE });
-      expect(runs[0]!.options.duration).toBeCloseTo(plan.ms, 6);
-      expect(finish(runs[0]!)).toBeCloseTo(wrap(plan.state(plan.ms).at), 6);
-    });
-
-    test("runs a strip that focus or the pause button holds, with no drift to add to", () => {
-      const { strip, animation, runs } = setup({ at: 1000 });
-      animation.playState = "paused";
-      onScreen(true);
-      scrollTo(50);
-      expect(strip).toHaveAttribute("data-gliding");
-      // The scroll's part alone, and the drift is still held after it.
-      const expected = 1000 + 50 * SCROLL_SPEED * MS_PER_PX;
-      expect(Math.abs(finish(runs[0]!) - expected)).toBeLessThan(TAIL);
-      expect(animation.playState).toBe("paused");
-    });
-
-    test("the pause button pressed mid-glide stops it where it is", () => {
-      const { strip, animation, pause, runs } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      const run = runs[0]!;
-      run.currentTime = 30;
-      fireEvent.click(pause);
-      expect(run.cancel).toHaveBeenCalled();
-      const perPx = (MS_PER_PX * SCROLL_SPEED) / GLIDE_TAU_MS;
-      const there = planGlide({ at: 1000, base: 1, extra: 100 * perPx, drift: 1 }).state(30).at;
-      expect(animation.currentTime).toBeCloseTo(there, 6);
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("leaves the strip alone while keyboard focus is in it", () => {
-      const { runs, link } = setup({ at: 1000 });
-      link.focus();
-      onScreen(true);
-      scrollTo(100);
-      expect(runs).toHaveLength(0);
-    });
-
-    test("a card taking focus ends a glide at once", () => {
-      const { strip, runs, link } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      act(() => link.focus());
-      expect(runs[0]!.cancel).toHaveBeenCalled();
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("a press ends a glide at once, and a drag is not disturbed by the scroll", () => {
-      const { strip, runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      fireEvent.pointerDown(strip, { button: 0, clientX: 500, pointerId: 1 });
-      expect(runs[0]!.cancel).toHaveBeenCalled();
-      expect(strip).not.toHaveAttribute("data-gliding");
-      fireEvent.pointerMove(window, { clientX: 400, pointerId: 1 });
-      scrollTo(300);
-      expect(runs).toHaveLength(1);
-      fireEvent.pointerUp(window, { pointerId: 1 });
-    });
-
-    test("a sideways trackpad swipe ends a glide before it moves the strip", () => {
-      const { strip, runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      fireEvent.wheel(strip, { deltaX: 40, deltaY: 0 });
-      expect(runs[0]!.cancel).toHaveBeenCalled();
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("waits while the opening's entrance runs, which a glide would replace", () => {
-      const { animation, runs } = setup({ at: 1000 });
-      const arrive = { playState: "running" };
-      screen.getByTestId("track").getAnimations = () =>
-        [animation, arrive] as unknown as Animation[];
-      onScreen(true);
-      scrollTo(100);
-      expect(runs).toHaveLength(0);
-      arrive.playState = "finished";
-      scrollTo(200);
-      expect(runs).toHaveLength(1);
-    });
-
-    test("does not take its own glide for the opening's entrance", () => {
-      // In a browser the running glide is one of the track's animations too.
-      const { animation, runs } = setup({ at: 10_000 });
-      screen.getByTestId("track").getAnimations = () =>
-        [
-          animation,
-          ...runs.map((run) => Object.assign(run, { playState: "running" })),
-        ] as unknown as Animation[];
-      onScreen(true);
-      scrollTo(100);
-      scrollTo(200);
-      expect(runs).toHaveLength(2);
-      expect(runs[0]!.cancel).toHaveBeenCalled();
-    });
-
-    test("starts a glide from the pass's start on a drift that has no time yet", () => {
-      const { animation, runs } = setup();
-      Object.assign(animation, { currentTime: null });
-      onScreen(true);
-      scrollTo(100);
-      expect(placeOf(runs[0]!.keyframes[0])).toBeCloseTo(0, 6);
-    });
-
-    test("a glide stopped before it has a time leaves the strip where it began", () => {
-      const { animation, pause, runs } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      Object.assign(runs[0]!, { currentTime: null });
-      fireEvent.click(pause);
-      expect(animation.currentTime).toBeCloseTo(1000, 6);
-    });
-
-    test("another scroll before the glide has a time starts the next from where it began", () => {
-      const { runs } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      Object.assign(runs[0]!, { currentTime: null });
-      scrollTo(200);
-      expect(placeOf(runs[1]!.keyframes[0])).toBeCloseTo(10_000, 6);
-    });
-
-    test("leaves the strip alone under reduced motion, where it does not drift", () => {
-      const { strip, runs } = setup({ animated: false });
-      strip.scrollLeft = 50;
-      onScreen(true);
-      scrollTo(100);
-      expect(strip.scrollLeft).toBe(50);
-      expect(runs).toHaveLength(0);
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("does nothing on a strip that has no track yet", () => {
-      render(
-        <section data-hero>
-          <StripControls />
-          <div data-hero-strip />
-        </section>,
-      );
-      onScreen(true);
-      expect(() => scrollTo(100)).not.toThrow();
-    });
-
-    test("stops listening, observing and gliding on unmount", () => {
-      const { runs, unmount } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      const before = observersDisconnected;
-      unmount();
-      expect(observersDisconnected).toBe(before + 1);
-      expect(runs[0]!.cancel).toHaveBeenCalled();
-      scrollTo(300);
-      expect(runs).toHaveLength(1);
-    });
-  });
-
   describe("the opening", () => {
     afterEach(() => document.documentElement.removeAttribute("data-intro"));
 
@@ -1369,13 +987,6 @@ describe("StripControls: a drag let go carries on (Shivanshu, 2026-12-16)", () =
     expect(Math.abs(finish(runs[0]!) - expected)).toBeLessThan(TAIL);
   });
 
-  it("works below lg too, where a finger is the hand", () => {
-    wide = false;
-    const { strip, runs } = setup({ at: 10_000 });
-    flick(strip, LEFT, [400, 100]);
-    expect(runs).toHaveLength(1);
-  });
-
   it("leaves the strip where it is when the hand stopped before it let go", () => {
     const { strip, animation, runs } = setup({ at: 10_000 });
     flick(strip, LEFT, [400, 90 + FLING_WINDOW_MS + 1]);
@@ -1446,4 +1057,99 @@ describe("StripControls: a drag let go carries on (Shivanshu, 2026-12-16)", () =
     flick(strip, LEFT, [400, 100]);
     expect(runs).toHaveLength(0);
   });
+
+  it("under a mouse, carries on from the drift's crawl, the part hover left it", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    animation.playbackRate = HOVER_RATE;
+    flick(strip, LEFT, [400, 100]);
+    const plan = planGlide({ at: 14_000, base: HOVER_RATE, extra: MS_PER_PX, drift: HOVER_RATE });
+    expect(runs[0]!.options.duration).toBeCloseTo(plan.ms, 6);
+    expect(finish(runs[0]!)).toBeCloseTo(wrap(plan.state(plan.ms).at), 6);
+  });
+
+  it("runs a strip the pause button holds by the hand's part alone, and leaves it held", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    animation.playState = "paused";
+    flick(strip, LEFT, [400, 100]);
+    expect(strip).toHaveAttribute("data-gliding");
+    const expected = 14_000 + GLIDE_TAU_MS * MS_PER_PX;
+    expect(Math.abs(finish(runs[0]!) - expected)).toBeLessThan(TAIL);
+    expect(animation.playState).toBe("paused");
+  });
+
+  it("the pause button pressed mid-glide stops it where it is", () => {
+    const { strip, animation, pause, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    const run = runs[0]!;
+    run.currentTime = 30;
+    fireEvent.click(pause);
+    expect(run.cancel).toHaveBeenCalled();
+    const there = planGlide({ at: 14_000, base: 1, extra: MS_PER_PX, drift: 1 }).state(30).at;
+    expect(animation.currentTime).toBeCloseTo(wrap(there), 6);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("stopped before it has a time, leaves the strip where the hand let it go", () => {
+    const { strip, animation, pause, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    Object.assign(runs[0]!, { currentTime: null });
+    fireEvent.click(pause);
+    expect(animation.currentTime).toBeCloseTo(14_000, 6);
+  });
+
+  it.each([
+    ["a card taking focus", (link: HTMLElement) => act(() => link.focus())],
+    [
+      "a sideways trackpad swipe",
+      (link: HTMLElement) => fireEvent.wheel(link, { deltaX: 40, deltaY: 0 }),
+    ],
+  ])("%s ends it at once", (_, end) => {
+    const { strip, link, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    end(link);
+    expect(runs[0]!.cancel).toHaveBeenCalled();
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("leaves the drift be for a hand too slow to glide", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    // 0.3px in the last 80ms: under GLIDE_END of the drift's own speed.
+    flick(
+      strip,
+      [
+        [500, 0],
+        [490, 10],
+        [489.7, 85],
+      ],
+      [489.7, 90],
+    );
+    expect(runs).toHaveLength(0);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("does nothing on a strip that has no track yet", () => {
+    const strip = bare();
+    expect(() => flick(strip, LEFT, [400, 100])).not.toThrow();
+  });
+
+  it("goes with the hero", () => {
+    const { strip, runs, unmount } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    unmount();
+    expect(runs[0]!.cancel).toHaveBeenCalled();
+  });
+});
+
+/**
+ * The page's scroll leaves the strip alone (Shivanshu, 2026-12-21): from lg
+ * it glided the strip until then. It drifts at its own pace whatever the
+ * page does; e2e/home-hero.spec.ts holds it in a browser.
+ */
+it("StripControls: the page's scroll leaves the strip alone", () => {
+  const { strip, animation, runs } = setup({ at: 10_000 });
+  Object.defineProperty(window, "scrollY", { configurable: true, value: 600 });
+  fireEvent.scroll(window);
+  expect(runs).toHaveLength(0);
+  expect(animation.currentTime).toBe(10_000);
+  expect(strip).not.toHaveAttribute("data-gliding");
 });

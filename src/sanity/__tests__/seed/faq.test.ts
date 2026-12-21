@@ -1,4 +1,6 @@
 import { FAQ_PAGE } from "../../../../sanity/seed/faq-page";
+import { CONTACT_PAGE } from "../../../../sanity/seed/contact-page";
+import CONTACT_ARABIC from "../../../../sanity/seed/ar/contactPage.json";
 import ARABIC from "../../../../sanity/seed/ar/faqPage.json";
 import { plainAnswer } from "../../../components/Faq/FaqAccordion";
 import { FAQ_DATA_BUDGET, faqDataSize } from "../../../lib/faq-data";
@@ -29,6 +31,36 @@ describe("FAQ content", () => {
     expect(visit.answer[0]).toMatch(
       /^The site visit is free, with no obligation, whether or not you go ahead\. /,
     );
+  });
+
+  it("says on both pages that the work is in all seven emirates, as Shivanshu worded it (row 184)", () => {
+    // Confirmed and approved word for word, 2026-12-20. The licence has a
+    // question of its own, so neither answer speaks of it.
+    const category = FAQ_CATEGORIES.findIndex((c) =>
+      c.entries.some((entry) => entry.id === "where-you-work"),
+    );
+    const entry = FAQ_CATEGORIES[category]!.entries.findIndex((e) => e.id === "where-you-work");
+    const contact = CONTACT_PAGE.faqs.findIndex(
+      (faq) => faq.question === "Do you work outside Dubai?",
+    );
+    const english = [
+      ...FAQ_CATEGORIES[category]!.entries[entry]!.answer,
+      CONTACT_PAGE.faqs[contact]!.answer,
+    ];
+    expect(english).toEqual([
+      "Across the UAE. Outside Dubai, we confirm what we can install before we visit.",
+      "We work in all seven emirates. Outside Dubai, tell us where the home is and we will confirm what we can install before we visit.",
+    ]);
+    const arabic = [
+      (ARABIC as Record<string, string>)[`categories[${category}].entries[${entry}].answer[0]`],
+      (CONTACT_ARABIC as Record<string, string>)[`faqs[${contact}].answer`],
+    ];
+    expect(arabic).toEqual([
+      expect.stringMatching(/^في جميع أنحاء الإمارات\. وخارج دبي، /),
+      expect.stringMatching(/^نعمل في الإمارات السبع جميعها\. /),
+    ]);
+    for (const answer of [...english, ...arabic])
+      expect(answer).not.toMatch(/SIRA|licen[cs]e|ترخيص/i);
   });
 
   it("gives every entry a question and at least one answer paragraph", () => {

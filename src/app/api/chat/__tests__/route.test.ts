@@ -192,6 +192,12 @@ describe("POST /api/chat", () => {
   });
 
   describe("the honeypot", () => {
+    let logged: jest.SpyInstance;
+    beforeEach(() => {
+      logged = jest.spyOn(console, "info").mockImplementation(() => {});
+    });
+    afterEach(() => logged.mockRestore());
+
     it("gives a bot that fills it what a person would get, and sends and stores nothing", async () => {
       const response = await send(message("Buy cheap followers", { [HONEYPOT_FIELD]: "Acme" }));
       expect(response.status).toBe(200);
@@ -209,11 +215,14 @@ describe("POST /api/chat", () => {
       });
       expect(sent).toHaveLength(0);
       expect((await poll(body.id)).status).toBe(404);
+      // One line, and nothing in it that was typed.
+      expect(logged.mock.calls).toEqual([['{"event":"honeypot","form":"chat"}']]);
     });
 
     it("lets a person's empty honeypot through", async () => {
       expect((await send(message("hello", { [HONEYPOT_FIELD]: "" }))).status).toBe(200);
       expect(sent).toHaveLength(1);
+      expect(logged).not.toHaveBeenCalled();
     });
   });
 

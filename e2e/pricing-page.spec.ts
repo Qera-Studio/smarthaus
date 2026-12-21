@@ -79,13 +79,13 @@ test("shows the four packages with no button of their own, and one under them", 
   const button = page.locator("main ul:has(> [data-tone]) + div").getByRole("link");
   await expect(button).toHaveCount(1);
   await expect(button).toHaveText("Book a site visit");
-  await expect(button).toHaveAttribute("href", "/contact");
+  await expect(button).toHaveAttribute("href", "/visit");
   const [list, visit] = [(await row.boundingBox())!, (await button.boundingBox())!];
   expect(visit.y).toBeGreaterThan(list.y + list.height);
   // In the middle of the row, as the homepage's is under its cards.
   expect(Math.abs(visit.x + visit.width / 2 - (list.x + list.width / 2))).toBeLessThanOrEqual(1);
   await button.click();
-  await expect(page).toHaveURL("/contact");
+  await expect(page).toHaveURL("/visit");
 });
 
 /**
@@ -449,7 +449,7 @@ test("answers a handful of pricing questions in the FAQ accordion", async ({ pag
 test("closes with a primary to the form and a secondary to the full FAQ", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Book a site visit" }).last()).toHaveAttribute(
     "href",
-    "/contact",
+    "/visit",
   );
   await expect(page.getByRole("link", { name: "Read the full FAQ" })).toHaveAttribute(
     "href",

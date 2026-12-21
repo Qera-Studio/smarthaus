@@ -307,6 +307,59 @@ test.describe("works with: motion", () => {
     await expect.poll(() => bars(page)).toEqual(on("paused"));
   });
 
+  // Shivanshu, 2026-12-21: the middle at half its size, 64px from 128.
+  test("halves the middle, 48px below md and 64 from it, its icon centred and its name read, not shown", async ({
+    page,
+  }) => {
+    await page.goto("/solutions/cameras");
+    const centre = section(page).locator("[data-icon]").first().locator("..");
+    const box = (await centre.boundingBox())!;
+    const wide = page.viewportSize()!.width >= 768;
+    expect([box.width, box.height]).toEqual(wide ? [64, 64] : [48, 48]);
+    const icon = (await centre.locator("[data-icon]").boundingBox())!;
+    expect(icon.width).toBe(wide ? 32 : 24);
+    expect(Math.abs(icon.x + icon.width / 2 - (box.x + box.width / 2))).toBeLessThan(0.5);
+    expect(Math.abs(icon.y + icon.height / 2 - (box.y + box.height / 2))).toBeLessThan(0.5);
+    const name = centre.locator("span").last();
+    await expect(name).toHaveText(label("cameras"));
+    expect((await name.boundingBox())!.width).toBeLessThanOrEqual(1);
+  });
+
+  // Shivanshu, 2026-12-21: about 600px.
+  test("runs the line under the heading about 600px wide", async ({ page }) => {
+    await page.goto("/solutions/cameras");
+    const line = section(page).locator("h2 + p");
+    await expect(line).toHaveCSS("max-width", "600px");
+    expect((await line.boundingBox())!.width).toBeLessThanOrEqual(600);
+  });
+
+  // Shivanshu, 2026-12-21: no border, 2px smaller, 70% until a pointer is on it.
+  test("draws the pause button with no line, its glyph 18px at 70%, full under a pointer or focus", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/solutions/cameras");
+    await expectHydrated(page);
+    const pause = section(page).getByRole("button", { name: "Pause the animation" });
+    await pause.scrollIntoViewIfNeeded();
+    await expect(pause).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+    await expect(pause).toHaveCSS("opacity", "0.7");
+    expect(await pause.boundingBox()).toMatchObject({ width: 40, height: 40 });
+    expect(await pause.locator("svg:visible").boundingBox()).toMatchObject({
+      width: 18,
+      height: 18,
+    });
+    if (!isMobile) {
+      await pause.hover();
+      await expect(pause).toHaveCSS("opacity", "1");
+      await page.mouse.move(0, 0);
+      await expect(pause).toHaveCSS("opacity", "0.7");
+    }
+    await pause.focus();
+    await expect(pause).toHaveCSS("opacity", "1");
+    await expect(pause).toHaveCSS("outline-style", "solid");
+  });
+
   test("moves the bar down the column with the card, straight across the middle wire", async ({
     page,
   }) => {

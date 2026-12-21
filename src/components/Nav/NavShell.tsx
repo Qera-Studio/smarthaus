@@ -323,8 +323,14 @@ export function NavShell({
   useEffect(() => {
     if (!focusAfterSub.current) return;
     focusAfterSub.current = false;
-    if (sub) backRef.current?.focus();
-    else headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > button")?.focus();
+    const target = sub
+      ? backRef.current
+      : headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > button");
+    // Not scrolled to: its row has no height yet, and the browser centred it
+    // there, so the solutions arrived 28px down with Back half cut off.
+    target?.focus({ preventScroll: true });
+    // Nor where a menu closed part of the way down them was left.
+    if (sub && target) target.parentElement!.scrollTop = 0;
   }, [sub]);
 
   // The Solutions button. It goes nowhere (Shivanshu, 2026-11-30): on a
@@ -339,6 +345,11 @@ export function NavShell({
     if (!header) return;
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
+      // A link to the page already open changes no path, so the close above
+      // never came: the page went to its top under a phone menu still open.
+      // Only that link: one to another page closes the menu with the page.
+      const link = target.closest("a");
+      if (link && link.pathname === location.pathname && !link.hash) setOpen(false);
       if (target.closest("[data-menu-panel] a")) {
         setMenu(false);
         return;

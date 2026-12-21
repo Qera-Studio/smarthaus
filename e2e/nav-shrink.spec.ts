@@ -72,7 +72,7 @@ function sample(
           header.querySelectorAll<HTMLElement>('span > a[aria-label="Smarthaus, home"]'),
         );
         const links = header.querySelector<HTMLElement>("nav ul")!;
-        const cta = header.querySelector<HTMLElement>('a[href="/contact"]')!;
+        const cta = header.querySelector<HTMLElement>('a[href="/visit"]')!;
         // The frame's two halves: their outer edges are the capsule's.
         const frameStart = header.querySelector<HTMLElement>('[data-nav-frame="start"]')!;
         const frameEnd = header.querySelector<HTMLElement>('[data-nav-frame="end"]')!;
@@ -205,7 +205,7 @@ test("the capsule closes around a fixed row with the gaps held equal", async ({ 
       row:
         items[items.length - 1]!.getBoundingClientRect().right -
         items[0]!.getBoundingClientRect().left,
-      cta: header.querySelector('a[href="/contact"]')!.getBoundingClientRect().width,
+      cta: header.querySelector('a[href="/visit"]')!.getBoundingClientRect().width,
     };
   });
   expect(Math.abs(geometry.width - (2 * (geometry.cta + 33) + geometry.row))).toBeLessThan(1);

@@ -37,7 +37,7 @@ jest.mock("node:fs/promises", () => {
 });
 
 // Imported after the mock is registered, since the action pulls in Resend.
-import { submitEnquiry, submitShortEnquiry } from "../actions";
+import { submitEnquiry, submitHeroLead, submitShortEnquiry, submitVisit } from "../actions";
 import { LEGAL } from "../../../../../sanity/seed/legal";
 import { getDoc } from "../../../../sanity/fetch";
 import { HONEYPOT_FIELD, INTERESTS } from "../../../../lib/contact-schema";
@@ -372,7 +372,7 @@ describe("submitShortEnquiry", () => {
     ["name", "", "Add your name so we know who we're calling."],
     ["name", "   ", "Add your name so we know who we're calling."],
     ["phone", "", "Add a phone number so we can call you back."],
-    ["phone", "+44 20 7946 0000", "Check the number. It should start with +971 or 05."],
+    ["phone", "+44 20 7946 0000", "Please enter a valid UAE mobile number."],
     ["email", "not-an-email", "Check the email address."],
   ])("refuses %s=%j with the field's own message", async (key, value, message) => {
     const result = await submitShortEnquiry(initial, shortForm({ [key]: value }));
@@ -412,6 +412,25 @@ describe("submitShortEnquiry", () => {
     expect(result).toEqual({ status: "ok", name: "", phone: "" });
     expect(send).not.toHaveBeenCalled();
   });
+
+  // A browser's autofill filled it once, and nothing said an enquiry was lost.
+  it.each([
+    ["contact", submitEnquiry],
+    ["short", submitShortEnquiry],
+    ["hero", submitHeroLead],
+    ["visit", submitVisit],
+  ] as const)(
+    "logs that the %s form's was filled, and nothing that was typed",
+    async (form, submit) => {
+      const logged = jest.spyOn(console, "info").mockImplementation(() => {});
+      await submit(initial, validForm({ [HONEYPOT_FIELD]: "Rahman Interiors" }));
+      expect(logged.mock.calls).toEqual([[JSON.stringify({ event: "honeypot", form })]]);
+      logged.mockClear();
+      await submit(initial, validForm({ [HONEYPOT_FIELD]: "" }));
+      expect(logged).not.toHaveBeenCalled();
+      logged.mockRestore();
+    },
+  );
 
   it("treats a whitespace-only honeypot as empty, so autofill spaces do not eat a lead", async () => {
     const result = await submitShortEnquiry(initial, shortForm({ [HONEYPOT_FIELD]: "   " }));
@@ -1035,7 +1054,7 @@ describe("the visitor's language", () => {
     if (result.status !== "invalid") throw new Error("unreachable");
     expect(result.fieldErrors).toEqual({
       name: "أضف اسمك لنعرف بمن نتصل.",
-      phone: "تحقّق من الرقم. يجب أن يبدأ بـ ‎+971 أو 05.",
+      phone: "يُرجى إدخال رقم جوال إماراتي صحيح.",
       email: "تحقّق من عنوان البريد الإلكتروني.",
     });
     expect(send).not.toHaveBeenCalled();

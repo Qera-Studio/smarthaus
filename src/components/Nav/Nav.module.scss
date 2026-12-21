@@ -64,11 +64,11 @@
 
   // The two widths below in Arabic, set in Readex Pro: the link row is
   // narrower and the button wider (measured on /ar at 1440px, macOS Chrome,
-  // 2026-12-05). Without these the capsule took the English sizes until the
+  // 2026-12-20). Without these the capsule took the English sizes until the
   // script measured, and moved on first paint.
   .nav:dir(rtl) {
     --nav-links-row: 182px;
-    --nav-cta-width: 139px;
+    --nav-cta-width: 137px;
   }
 
   .nav {
@@ -628,6 +628,15 @@
   // --- Desktop (>= lg): links always visible, glass on scroll ---------------
 
   @include bp-lg {
+    // html's scroll padding keeps focus clear of this bar, and the stuck bar
+    // lies in it: focus on its own controls scrolled the page 300px up to
+    // show what was on screen already. Their margin gives the padding back.
+    // From lg only: below it the bar is at the foot, and the phone menu's
+    // list scrolls, where the margin left a focused link part hidden.
+    .nav :is(a, button) {
+      scroll-margin-block-start: calc(-1 * var(--room-start));
+    }
+
     // .bar and .panel are siblings, so on desktop the grid lives on .nav and
     // .bar dissolves into it — that puts brand, links and CTA in one row of
     // three columns without duplicating the links into a second element.
@@ -1757,6 +1766,54 @@
       transition-delay: calc(
         var(--nav-expand-duration) * 0.9 + var(--link-index, 3) * var(--nav-stagger-step)
       );
+    }
+
+    // A very short screen: 1280 by 1024 at 400% zoom is a page 320 by 256, and
+    // the menu must work there (WCAG 1.4.10). The links alone stand 303px with
+    // the bar and its gutters, so they scroll as the solutions do, and the two
+    // have all the room above the bar. Two drawings are left out to make it:
+    // the picture, a second way to the link under it, and the lockup, which
+    // the page's footer has too.
+    @media (max-height: 20rem) {
+      .nav {
+        --nav-sub-max: calc(
+          100svh - var(--nav-bar-block-size) - 2 *
+            var(--nav-float-inset) - env(safe-area-inset-bottom)
+        );
+      }
+
+      // As wide as the panel, as the solutions are: at the words' own width it
+      // cut their focus rings and scrolled only under a finger on them.
+      .main {
+        align-self: stretch;
+      }
+
+      .panelLinks {
+        max-block-size: var(--nav-sub-max);
+        overflow-y: auto;
+      }
+
+      .subMedia,
+      .panelFooter {
+        display: none;
+      }
+
+      // Tighter, so the fourth solution shows at the edge: three alone fitted
+      // to the pixel, and looked like all there were.
+      .subInner {
+        gap: $space-1;
+      }
+
+      .back {
+        margin-block-start: $space-1;
+      }
+
+      // The last link's focus ring. Inside the scrollers, not on them: they
+      // are the 0fr children.
+      .list,
+      .subBody {
+        padding-block-end: $space-1;
+      }
     }
   }
 

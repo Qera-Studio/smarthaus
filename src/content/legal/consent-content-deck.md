@@ -103,6 +103,12 @@ no exclamation marks, no urgency, no pressure.
 > starts without cookies as the page goes idle, as before. The footer's cookie
 > preferences open at once, whatever the banner is doing. Recorded in
 > `docs/launch-gate/accepted-risks.md`.
+>
+> On a screen under 32rem tall the banner stands aside while the keyboard is in
+> the page or a text field has the focus, since it covered most of what a visitor
+> was reading there. It comes back as the focus reaches it or leaves the page, and
+> stays in the Tab order throughout. Standing aside is not a choice: nothing is
+> recorded, and Escape does not dismiss a banner that cannot be seen.
 
 > **Changed 2026-11-04 (Shivanshu), not yet reviewed by counsel.** Google
 > Analytics loads directly, not through Tag Manager, from `src/lib/ga4.ts`, only

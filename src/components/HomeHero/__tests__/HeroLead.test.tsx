@@ -67,7 +67,7 @@ describe("HeroLead, as it arrives", () => {
   it("carries the honeypot, hidden from sight, AT and the tab order", () => {
     mount();
     const trap = document.querySelector<HTMLInputElement>(`input[name="${HONEYPOT_FIELD}"]`)!;
-    expect(trap).toHaveAttribute("id", "hero-company");
+    expect(trap).toHaveAttribute("id", "hero-extra");
     expect(trap).toHaveAttribute("tabindex", "-1");
     expect(trap).toHaveAttribute("autocomplete", "off");
     expect(trap.closest("[aria-hidden='true']")).toHaveClass("visually-hidden");
@@ -76,7 +76,7 @@ describe("HeroLead, as it arrives", () => {
   it("uses ids of its own, beside the enquiry form further down the page", () => {
     mount();
     expect(document.getElementById("email")).toBeNull();
-    expect(document.getElementById("company")).toBeNull();
+    expect(document.getElementById("extra")).toBeNull();
   });
 
   it("says nothing until something is sent", () => {
@@ -113,7 +113,7 @@ describe("HeroLead, once sent", () => {
     );
     expect(screen.getByRole("link", { name: "Tell us more about your home" })).toHaveAttribute(
       "href",
-      "/contact",
+      "/visit",
     );
     expect(screen.queryByRole("textbox")).toBeNull();
   });

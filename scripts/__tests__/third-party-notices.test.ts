@@ -570,15 +570,20 @@ describe("the committed file", () => {
 });
 
 describe("what the file says about the site", () => {
-  it("names a font file for each face the site loads, and no other", () => {
-    const fonts = readFileSync(path.join(REPO, "src", "lib", "fonts.ts"), "utf8");
-    const loaded = [...fonts.matchAll(/import \{([^}]+)\} from "next\/font\/google"/g)]
-      .flatMap((m) => (m[1] ?? "").split(","))
-      .map((s) => s.trim().replace(/_/g, " "))
-      .filter(Boolean)
-      .sort();
-    expect(FONTS.map((f) => f.name).sort()).toEqual(loaded);
-    for (const f of FONTS) expect(existsSync(f.file)).toBe(true);
+  it("names a licence for each family the site serves, and no other, beside its files", () => {
+    // src/fonts/ holds each family's subsets as <family>-<subset>.woff2.
+    const dir = path.join(REPO, "src", "fonts");
+    const families = new Set(
+      readdirSync(dir)
+        .filter((name) => name.endsWith(".woff2"))
+        .map((name) => name.replace(/-(latin|latin-ext|arabic)\.woff2$/, "")),
+    );
+    const slug = (name: string) => name.toLowerCase().replace(/ /g, "-");
+    expect(FONTS.map((f) => slug(f.name)).sort()).toEqual([...families].sort());
+    for (const f of FONTS) {
+      expect(f.file).toBe(path.join(dir, `${slug(f.name)}-OFL.txt`));
+      expect(readFileSync(f.file, "utf8")).toContain("SIL Open Font License, Version 1.1");
+    }
   });
 
   it("puts every Lucide drawing in public/ under one of the two folders it names", () => {

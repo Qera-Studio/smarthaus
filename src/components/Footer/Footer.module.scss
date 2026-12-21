@@ -75,26 +75,15 @@
     // stay under the banner: measured entirely hidden when tabbed to on a
     // phone (WCAG 2.4.11). .wordmarkWrap makes the room.
     :global(body):has([data-consent-banner]) & {
-      --footer-banner-reach: calc(var(--consent-block-size, 0px) + var(--space-6));
-
-      // Below lg the banner also lifts the back-to-top button above itself
-      // (ScrollToTop.module.scss), which puts the button over this footer's
-      // last row: "Sitemap" was measured entirely hidden behind it. The reach
-      // is the whole stack, bar and banner and button, from the same tokens
-      // the button uses to position itself, so the two cannot drift.
-      @include bp-max($bp-lg) {
-        --footer-banner-reach: calc(
-          var(--nav-bar-block-size) + var(--nav-float-inset) * 3 + env(safe-area-inset-bottom) +
-            var(--consent-block-size, 22rem) + var(--scroll-top-block-size)
-        );
-      }
+      --footer-banner-reach: calc(var(--consent-block-size) + var(--space-6));
     }
 
     // The chat's corner, the launcher or before the script the WhatsApp
     // square, floats above back-to-top at every scroll position, banner or
     // not (ChatBox.module.scss): "Cookie preferences" was measured under the
     // launcher on a phone. Its top, from the tokens it is placed by; the
-    // wordmark's room is the larger of the two reaches.
+    // wordmark's room is the larger of the two reaches. Below lg the banner
+    // lifts the corner above itself, so this one is always the larger.
     :global(body):has([data-chat]) & {
       --footer-chat-reach: calc(
         var(--space-6) + var(--scroll-top-block-size) + var(--space-2) +
@@ -104,16 +93,8 @@
       @include bp-max($bp-lg) {
         --footer-chat-reach: calc(
           var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
-            var(--scroll-top-block-size) + var(--space-2) + var(--chat-launcher-block-size)
-        );
-      }
-    }
-
-    // Below lg the banner lifts the corner above itself, as it does back-to-top.
-    :global(body):has([data-chat]):has([data-consent-banner]) & {
-      @include bp-max($bp-lg) {
-        --footer-chat-reach: calc(
-          var(--footer-banner-reach) + var(--space-2) + var(--chat-launcher-block-size)
+            var(--consent-lift, 0px) + var(--scroll-top-block-size) + var(--space-2) +
+            var(--chat-launcher-block-size)
         );
       }
     }
