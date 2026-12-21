@@ -961,8 +961,8 @@ test.describe("the one label, with a mouse", () => {
       /**
        * The first card with its end edge well inside the screen, and a line
        * across its middle. Read with the mouse already on it and the strip at its
-       * crawl: at the drift's full pace, a slow machine had the next card under
-       * the mouse by the time it got there.
+       * crawl: at the drift's full pace, a slow machine can have the next card under
+       * the mouse by the time it gets there.
        */
       const crossing = async (page: Page) => {
         const read = () =>
@@ -1053,11 +1053,13 @@ test.describe("the one label, with a mouse", () => {
         await page.mouse.move(card.right - 40, card.y);
         await expect(label(page)).toHaveCSS("opacity", "1");
         await page.waitForTimeout(500);
-        await frames();
+        // The last frame before the move. The first one after the frames so far
+        // are taken can come after it on a slow machine, with the new name.
+        const from = (await frames()).at(-1)!;
         await page.mouse.move(card.right + 40, card.y);
         await page.waitForTimeout(900);
-        const seen = await frames();
-        const [from, to] = [seen[0]!, seen.at(-1)!];
+        const seen = [from, ...(await frames())];
+        const to = seen.at(-1)!;
         expect(to.words).not.toBe(from.words);
         const measure = (index: number) =>
           tagOf(page, index).evaluate((el) => el.getBoundingClientRect().width);
