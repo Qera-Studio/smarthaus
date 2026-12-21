@@ -159,7 +159,7 @@ const nextConfig: NextConfig = {
         // for the villa hero's Draco decoder (public/draco/), which compiled
         // wasm in a worker built from a blob:. The villa was unmounted on
         // 2026-09-28 and deleted in 2.1.0 (tag archive/dormant-heroes);
-        // bringing it back needs both back, with the reasoning AGENTS.md
+        // bringing it back needs both back, with the reasoning docs/project-guide.md
         // keeps under three.js.
         `script-src 'self'${studio ? "" : clarity.script + ga4.script} 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
         "style-src 'self' 'unsafe-inline'",

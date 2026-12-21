@@ -49,7 +49,7 @@ A marketing site, not an app: no accounts, no dashboard, no shop. It exists to m
  └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Read [`CLAUDE.md`](CLAUDE.md) next for who the site is for and why it looks the way it does, then [`AGENTS.md`](AGENTS.md) before changing code.
+Read [`CLAUDE.md`](CLAUDE.md) next for who the site is for and why it looks the way it does, then [`AGENTS.md`](AGENTS.md) before changing code. Both hold rules only; the detail behind them is in [`docs/project-guide.md`](docs/project-guide.md).
 
 ---
 
@@ -119,7 +119,7 @@ flowchart LR
     I -- "wa.me link" --> WA(["WhatsApp"])
 ```
 
-- **Server first.** Every page is a Server Component. `'use client'` is a short, named list in [`CLAUDE.md`](CLAUDE.md#client-components--the-short-list), and each entry earns its place.
+- **Server first.** Every page is a Server Component. `'use client'` is a short, named list in [`docs/project-guide.md`](docs/project-guide.md#client-components--the-short-list), and each entry earns its place.
 - **Pages live under `src/app/[lang]/`.** A rewrite serves `/x` from `/en/x`, and `/en/x` redirects to `/x`, so English keeps its addresses. An address no page answers gets `src/app/global-not-found.tsx`, in both languages at once.
 - **No database.** A lead is an email. When a CRM exists, that changes. Not before.
 - **The browser never talks to Sanity.** Pictures go through Next's image optimiser on our own domain.
@@ -139,7 +139,7 @@ Every page's copy, pictures and search metadata live in Sanity, and so do the co
 - **The seed** (`sanity/seed/`) is the content as first migrated, in both languages: the `ci` dataset that CI and e2e read, and the unit tests' content. Production was seeded once and is the Studio's now: never import the seed into it again.
 - **The privacy policy is checked against the code.** `scripts/legal-accuracy.mjs` runs before every build and fails it if a processor the code installs is missing from the published policy.
 
-Details in [`AGENTS.md`](AGENTS.md#cms--sanity) and its "Locale routing" section.
+Details in [`docs/project-guide.md`](docs/project-guide.md#cms--sanity) and its "Locale routing" section.
 
 ---
 
@@ -204,7 +204,7 @@ smarthaus/
 ├── public/               pictures, the brand's marks, icons
 ├── e2e/                  Playwright specs, one per surface
 ├── scripts/              the gates, legal accuracy, layer order, CSS budget, Lighthouse, bakes
-├── docs/                 the 2.1.0 list, the accepted risks, the legal records, the runbooks
+├── docs/                 the project guide, the checklist, the accepted risks, the legal records, the runbooks
 ├── qera-system/          ⟵ submodule: the standards (read-only from here)
 ├── AGENTS.md             engineering rules: how
 └── CLAUDE.md             project orientation: who, what, why
@@ -226,18 +226,19 @@ When two rules disagree, the lower number wins. Before writing any threshold int
 
 | Read                                               | For                                                                                                      |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](CLAUDE.md)                           | Who Smarthaus is, the four readers, tone, visual direction, accessibility, the client-island list        |
-| [`AGENTS.md`](AGENTS.md)                           | CMS, languages, CSP, forms, analytics, the claims audit, dependency policy, testing policy               |
+| [`CLAUDE.md`](CLAUDE.md)                           | The rules: standards, the client, voice, look, accessibility floors, performance targets, how we work    |
+| [`AGENTS.md`](AGENTS.md)                           | The engineering rules: SCSS, CSP, CMS, claims, git, dependencies, testing policy                         |
+| [`docs/project-guide.md`](docs/project-guide.md)   | The detail behind both: readers, pages, accessibility tables, components, CMS, claims list, history      |
 | [`docs/checklist.md`](docs/checklist.md)           | The master checklist: every open task, numbered                                                          |
 | [`docs/checklist-done.md`](docs/checklist-done.md) | The checklist's done and dropped rows, by the same numbers                                               |
 | [`docs/updates/2.1.0.md`](docs/updates/2.1.0.md)   | The detail behind each open task; the decisions behind each risk in `docs/launch-gate/accepted-risks.md` |
 
 **Five rules that surprise people:**
 
-1. **No GSAP, Framer Motion, Lenis, or React Three Fiber.** Three canvas exceptions exist, each argued in CLAUDE.md; there will not be a fourth.
+1. **No GSAP, Framer Motion, Lenis, or React Three Fiber.** Two canvas exceptions stand (the second is retired), each argued in docs/project-guide.md; there will not be a fourth.
 2. **Logical properties only.** `padding-inline`, never `padding-left`, so the Arabic pages turn over without a stylesheet of their own.
 3. **No `var()` inside CSS shorthands.** One missing token silently kills the whole declaration.
-4. **No claim without a source.** No invented heritage, no unconfirmed partner, no figure nobody can show. What is confirmed, and when, is listed in AGENTS.md; the Studio refuses the rest.
+4. **No claim without a source.** No invented heritage, no unconfirmed partner, no figure nobody can show. What is confirmed, and when, is listed in docs/project-guide.md; the Studio refuses the rest.
 5. **No stock photos of smart homes, in the long run.** The stock on the site today is marked temporary in the Studio, and tests fail once the last mark is cleared.
 
 ---

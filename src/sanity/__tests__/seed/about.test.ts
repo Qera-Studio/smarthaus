@@ -12,12 +12,12 @@ const {
   values: VALUES,
   vision: VISION,
 } = ABOUT_PAGE;
-// The two partnerships confirmed (AGENTS.md, Claims, 2026-10-06).
+// The two partnerships confirmed (docs/project-guide.md, Claims, 2026-10-06).
 const PARTNERS = ["TIS", "Fibaro"];
 
 /**
  * The About copy makes promises a buyer will hold the company to, confirmed
- * by Shivanshu on 2026-10-07 (AGENTS.md, claims audit). These pin it, so a
+ * by Shivanshu on 2026-10-07 (docs/project-guide.md, claims audit). These pin it, so a
  * change to a promise is a deliberate edit to this suite too, and keep out
  * what the house rules forbid: em dashes, superlatives, invented heritage.
  */

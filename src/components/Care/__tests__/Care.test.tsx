@@ -5,7 +5,7 @@ import { renderServer } from "../../../__tests__/helpers/server";
 
 /**
  * The care packages carry a support SLA, which makes them claims
- * under the AGENTS.md capability audit rather than ordinary copy. These are
+ * under the capability audit (docs/project-guide.md) rather than ordinary copy. These are
  * the invariants that fail silently: two cards that say the same thing read as
  * unfinished, and an unconfirmed figure with no pending note is a placeholder
  * nobody is assigned to clear.

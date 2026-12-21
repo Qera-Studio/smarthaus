@@ -5,7 +5,7 @@ import styles from "./LegalPage.module.scss";
 
 /**
  * Scroll container for a table. A table is one of the few things allowed to
- * exceed the prose measure (AGENTS.md), provided it scrolls itself rather than
+ * exceed the prose measure, provided it scrolls itself rather than
  * the page — the page body must never scroll horizontally.
  *
  * The wrapper is a focusable, labelled group, which is not decoration: a
@@ -20,7 +20,7 @@ import styles from "./LegalPage.module.scss";
  * attribute below. The two checks genuinely conflict: the lint rule reasons
  * from the element's role alone and cannot see that it scrolls, while axe
  * measures real overflow in a real viewport. Keyboard access is a floor
- * (AGENTS.md), so axe wins. If these tables ever stop overflowing at every
+ * (CLAUDE.md), so axe wins. If these tables ever stop overflowing at every
  * breakpoint, remove the tabIndex and the disable together.
  */
 export function LegalTable({

@@ -3,7 +3,7 @@ import { ui } from "../../content/ui";
 /**
  * The standards under the connectivity section, in the order they are drawn
  * (Figma 4914:856). Each is confirmed as installed in clients' homes
- * (Shivanshu, 2026-11-16); a new one is asked first: AGENTS.md, claims audit.
+ * (Shivanshu, 2026-11-16); a new one is asked first: docs/project-guide.md, claims audit.
  *
  * Five of the marks are certification marks (Wi-Fi Alliance, Bluetooth SIG,
  * the CSA for Zigbee and Matter, the Z-Wave Alliance), licensed to members for

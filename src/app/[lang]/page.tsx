@@ -18,7 +18,7 @@ import { requestLocale } from "../../lib/request-locale";
 // The homepage's own metadata. Without it the page inherited the layout's
 // defaults, which is how every other page ended up with og:url "/" too.
 // The description is the hero's published sentence, so it claims nothing the
-// page does not (AGENTS.md, claims audit).
+// page does not (docs/project-guide.md, claims audit).
 const PATH = "/";
 
 export async function generateMetadata(): Promise<Metadata> {

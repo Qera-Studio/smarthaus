@@ -7,7 +7,7 @@ import { usePage } from "../../lib/use-page";
 
 /**
  * A nav link that says when it is the current page: aria-current="page" for
- * assistive technology, and nothing visual (CLAUDE.md, 2.4.8). The one client
+ * assistive technology, and nothing visual (docs/project-guide.md, 2.4.8). The one client
  * piece of an otherwise server-rendered nav, because only the client router
  * knows the path after a soft navigation.
  *

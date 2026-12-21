@@ -3,7 +3,7 @@ import { act, render } from "@testing-library/react";
 import { GLOW_FADE_MS, GlassCanvas } from "../GlassCanvas";
 
 /**
- * The hero's glass island: the third canvas exception (CLAUDE.md). What it is
+ * The hero's glass island: the third canvas exception (docs/project-guide.md). What it is
  * conditional on is what is tested: no loop (one frame, then frames only while
  * a mouse moves or the glow fades), no glow under reduced motion or on a touch
  * screen, nothing at all under Save-Data or without WebGL, and everything

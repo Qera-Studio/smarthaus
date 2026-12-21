@@ -10,7 +10,7 @@ import styles from "./HomeHero.module.scss";
  * picture, drawn on WebGL, and the glow that follows a mouse behind it.
  *
  * ---------------------------------------------------------------------------
- * THIS IS THE THIRD CANVAS EXCEPTION, taken over from the fluid hero. CLAUDE.md
+ * THIS IS THE THIRD CANVAS EXCEPTION, taken over from the fluid hero. docs/project-guide.md
  * records why, and the guarantees below are what it is conditional on. Re-read
  * that section before changing this file.
  * ---------------------------------------------------------------------------

@@ -148,7 +148,7 @@ describe("numbers the project docs state", () => {
   it("do not restate values the owned-facts register owns", () => {
     // Point, never restate (CLAUDE.md). Each is a register row.
     const restated = [/30\s*[–-]\s*40\s*%/, /<\s*40\s*KB/i, /LCP\s*[≤<]/, /INP\s*[≤<]\s*\d/];
-    for (const doc of ["CLAUDE.md", "AGENTS.md"]) {
+    for (const doc of ["CLAUDE.md", "AGENTS.md", "docs/project-guide.md"]) {
       for (const value of restated)
         expect({ doc, match: read(doc).match(value)?.[0] }).toEqual({ doc, match: undefined });
     }

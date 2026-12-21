@@ -19,7 +19,7 @@ import styles from "./HomeHero.module.scss";
  *
  * The label is for screen readers only and the placeholder is what is seen:
  * the design's, and the one field on the site without a visible label
- * (CLAUDE.md, 2.4.6). There is no privacy notice beside it (removed at
+ * (docs/project-guide.md, 2.4.6). There is no privacy notice beside it (removed at
  * Shivanshu's call, 2026-11-14): the policy is one link away in the footer.
  *
  * Its ids are its own: the enquiry form's are id="email" and, for the

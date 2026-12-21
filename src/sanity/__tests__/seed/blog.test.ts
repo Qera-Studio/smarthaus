@@ -16,7 +16,7 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
  * The four articles the blog launched with. What fails quietly: a picture
  * path that does not resolve or a size that disagrees with the file, a tag
  * the filter does not offer, a date in the future, and a claim in the text
- * (AGENTS.md: three of the four were drafted, and say only what is confirmed).
+ * (docs/project-guide.md: three of the four were drafted, and say only what is confirmed).
  */
 
 const PUBLIC = join(process.cwd(), "public");
@@ -245,7 +245,7 @@ describe.each(each)("%s", (_slug, post) => {
   });
 
   it("still marks every picture but an approved one as pending replacement", () => {
-    // Licensed stock, standing in (AGENTS.md, photography). This fails once
+    // Licensed stock, standing in (docs/project-guide.md, photography). This fails once
     // a mark is cleared without its picture being replaced and listed above.
     for (const picture of pictures(post)) {
       expect(picture.stock).toBe(APPROVED.has(picture.src) ? undefined : true);
@@ -403,7 +403,7 @@ describe("the cost article", () => {
 });
 
 describe("what the drafted articles say about Smarthaus itself", () => {
-  // Only what AGENTS.md lists as confirmed (claims audit). A figure or a
+  // Only what docs/project-guide.md lists as confirmed (claims audit). A figure or a
   // promise beyond that list is a claim with no source.
   const drafts = POSTS.filter((p) => p.slug !== "one-home-five-vendors");
   // The cost article's deck prices are the deck's, checked above.

@@ -15,7 +15,7 @@ type LegalTocProps = {
  * The table of contents. The page's only client component, and it holds one
  * piece of state: which section id is currently active.
  *
- * Scroll tracking is an IntersectionObserver, not a scroll listener — AGENTS.md
+ * Scroll tracking is an IntersectionObserver, not a scroll listener — docs/project-guide.md
  * rules scroll listeners out, and this fires only when a heading crosses the
  * detection line rather than on every frame.
  *
@@ -110,7 +110,7 @@ export function LegalToc({ sections, label }: LegalTocProps) {
 
     // The observer is the trigger, not the source of truth: it wakes us only
     // when a heading is somewhere near the viewport, which is far cheaper than
-    // a scroll listener (ruled out by AGENTS.md) while still being reliable,
+    // a scroll listener (ruled out by docs/project-guide.md) while still being reliable,
     // because `sync` re-reads every position each time it runs.
     const io = new IntersectionObserver(sync, {
       // A tall band around the viewport, so scrolling through a long section
@@ -159,7 +159,7 @@ export function LegalToc({ sections, label }: LegalTocProps) {
     // heading sat 80px from the top left the rail reading the PREVIOUS section,
     // and it stayed there no matter how much further the jump went.
     //
-    // This is not the scroll listener AGENTS.md rules out. That rule is about
+    // This is not the scroll listener docs/project-guide.md rules out. That rule is about
     // per-frame handlers: `scroll` fires continuously through a gesture and
     // costs main-thread time on every frame of it. `scrollend` fires ONCE, when
     // scrolling has actually stopped, so it is the same order of cost as the

@@ -9,7 +9,7 @@ import { usePage } from "@/lib/use-page";
  * A back-to-top button that appears once the page top has scrolled away.
  *
  * A sentinel plus IntersectionObserver rather than a scroll listener, which
- * AGENTS.md rules out — this fires twice per crossing instead of on every
+ * docs/project-guide.md rules out — this fires twice per crossing instead of on every
  * frame. Same pattern as NavShell's capsule trigger.
  *
  * The scroll itself is `scrollTo`, not a rAF loop: the browser already honours

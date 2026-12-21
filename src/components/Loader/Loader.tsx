@@ -92,7 +92,7 @@ type LoaderProps = {
  * ## Motion
  *
  * The whole thing is CSS keyframes on SVG geometry attributes, which the motion
- * stack in AGENTS.md allows (CSS transitions and animations, no library). Under
+ * stack in CLAUDE.md allows (CSS transitions and animations, no library). Under
  * `prefers-reduced-motion` the animation is dropped and the finished mark is
  * shown instead — a loading indicator that cannot animate should still say
  * "loading", so the static dome plus the live region does that job.

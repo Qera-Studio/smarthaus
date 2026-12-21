@@ -5,7 +5,7 @@ import { ui } from "../../content/ui";
  * partners (Shivanshu, 2026-11-30, which took eight others out), LifeSmart,
  * back once it approved (Shivanshu, 2026-12-12), and Aqara, back on
  * 2026-12-14 (Shivanshu). A maker is added only once
- * asked: AGENTS.md, claims audit. The rail shows the marks and says nothing
+ * asked: docs/project-guide.md, claims audit. The rail shows the marks and says nothing
  * more about any of them.
  *
  * In code, not Sanity: a logo is a file in public/hero/brands/, so an editor

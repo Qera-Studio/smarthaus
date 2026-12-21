@@ -5,7 +5,7 @@ import { WORKS_WITH } from "./works-with";
 type Feature = SolutionPage["features"]["items"][number];
 type Faq = SolutionPage["faqs"][number];
 
-// What every page says the same way: confirmed facts (AGENTS.md), so they are
+// What every page says the same way: confirmed facts (docs/project-guide.md), so they are
 // written once.
 const BUTTON = "Book a site visit";
 const ENQUIRY =
@@ -65,7 +65,7 @@ const CARE: Faq = {
  * a service Smarthaus has installed in clients' homes (confirmed by Shivanshu,
  * 2026-11-15). The copy was drafted for his review: it names no maker, no
  * figure and no price, says nothing about Smarthaus beyond the confirmed facts
- * in AGENTS.md (one team, the visit by a technician and a technical lead, the
+ * in docs/project-guide.md (one team, the visit by a technician and a technical lead, the
  * fixed and itemised price, most homes already lived in, footage kept in the
  * house, the SIRA licence for security work). Approved as written
  * (Shivanshu, 2026-11-19) and in search since 2026-11-20.

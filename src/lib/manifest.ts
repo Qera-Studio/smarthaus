@@ -8,7 +8,7 @@ import manifestJson from "@/content/scene-manifest.json";
 /**
  * Scene manifest — the contract between the Blender export pipeline and the site.
  * Swapping placeholder renders for final renders is a file drop plus a manifest
- * edit; no code changes. See AGENTS.md "Scene manifest contract".
+ * edit; no code changes. See docs/project-guide.md "Scene manifest contract".
  *
  * A malformed manifest fails the build, not the browser.
  */

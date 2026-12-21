@@ -5,19 +5,19 @@ import { LUMINANCE_CAP } from "../glass-shader";
 import { GLOW_FADE_MS } from "../GlassCanvas";
 
 /**
- * The hero's glass is the third canvas exception, and CLAUDE.md is where its
+ * The hero's glass is the third canvas exception, and docs/project-guide.md is where its
  * conditions live. This pins the record to the code: the entry exists, names
  * the files, lists every gate the island keeps and the cap the shader sets,
  * and the door on a fourth stays shut.
  */
 
 const root = process.cwd();
-const claude = readFileSync(join(root, "CLAUDE.md"), "utf8");
+const claude = readFileSync(join(root, "docs/project-guide.md"), "utf8");
 const canvas = readFileSync(join(root, "src/components/HomeHero/GlassCanvas.tsx"), "utf8");
 const start = claude.indexOf("### The third exception: the hero's glass");
 const section = claude.slice(start, claude.indexOf("#### Before it: the fluid hero", start));
 
-describe("CLAUDE.md records the glass as the third exception", () => {
+describe("the project guide records the glass as the third exception", () => {
   test("the section exists, follows the second, and keeps the fluid hero's record under it", () => {
     expect(start).toBeGreaterThan(claude.indexOf("### The second exception"));
     expect(section.length).toBeGreaterThan(1000);
@@ -81,6 +81,6 @@ describe("CLAUDE.md records the glass as the third exception", () => {
 
   test("the island's own header points back at the record", () => {
     expect(canvas).toMatch(/THIS IS THE THIRD CANVAS EXCEPTION/);
-    expect(canvas).toMatch(/CLAUDE\.md/);
+    expect(canvas).toMatch(/docs\/project-guide\.md/);
   });
 });

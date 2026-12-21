@@ -25,7 +25,7 @@
 //   2. the overall ratio did not fall.
 // Why not the absolute check alone: the repo started at 0.43:1, and a gate that
 // is red on every PR until the backlog is paid blocks the very PRs that pay it.
-// A permanently red gate hides real regressions (CLAUDE.md, JS budget note).
+// A permanently red gate hides real regressions (docs/project-guide.md, the JS budget note).
 // Once the tree reaches --min, rule 0 applies and the ratchet no longer matters.
 
 import { execFileSync } from "node:child_process";

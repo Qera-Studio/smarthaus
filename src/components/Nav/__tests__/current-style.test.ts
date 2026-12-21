@@ -8,7 +8,7 @@ import { join } from "node:path";
  * The current page's nav link carries aria-current="page" and no visual mark:
  * the 1px rule under it was removed at Shivanshu's request (2026-09-28).
  * NavLink.test.tsx pins the attribute; this pins that the stylesheet adds
- * nothing for it, so the rule cannot come back unnoticed. CLAUDE.md's 2.4.8
+ * nothing for it, so the rule cannot come back unnoticed. docs/project-guide.md's 2.4.8
  * row records the cue as programmatic only.
  */
 const scss = readFileSync(join(__dirname, "../Nav.module.scss"), "utf8");

@@ -21,7 +21,7 @@ import { GET, buildLlmsTxt, faqSentence, packagesLine } from "../llms.txt/route"
  * settings, and one line per page that is in search. It may only point at
  * indexable pages (a noindex page is one the site has said is not ready to be
  * quoted), and every fact in it comes from the settings the rest of the site
- * prints (AGENTS.md, claims audit). The seed stands in for the dataset.
+ * prints (docs/project-guide.md, claims audit). The seed stands in for the dataset.
  */
 
 let text: string;
@@ -89,7 +89,7 @@ describe("llms.txt", () => {
 
   it("makes no claim the claims audit forbids", () => {
     // No invented heritage, no superlatives. 2019 is the one confirmed year
-    // (Shivanshu, 2026-11-19, AGENTS.md), stated in the FAQ's own words; any
+    // (Shivanshu, 2026-11-19, docs/project-guide.md), stated in the FAQ's own words; any
     // other "since <year>" is still an invented claim.
     const forbidden = /years of experience|since (?!2019\b)\d{4}|trusted by|leading|best/i;
     expect(text).not.toMatch(forbidden);

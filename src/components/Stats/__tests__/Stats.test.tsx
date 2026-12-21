@@ -11,7 +11,7 @@ const STATS = HOME_PAGE.stats.items;
 
 /**
  * "The work so far" makes four claims about Smarthaus's own record, so it sits
- * under the AGENTS.md claims audit. What fails silently: a figure dropped or
+ * under the claims audit (docs/project-guide.md). What fails silently: a figure dropped or
  * reordered, a label that no longer reads with its number, and a superlative
  * or "trusted by" slipping in beside the figures.
  */

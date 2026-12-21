@@ -1,7 +1,7 @@
 // Seed for the aboutPage document, from src/content/about.ts and the About
 // page on 2026-11-11, verbatim from Shivanshu's mockup of 2026-10-07.
 //
-// Every promise here was confirmed that day as true of every job (AGENTS.md,
+// Every promise here was confirmed that day as true of every job (docs/project-guide.md,
 // claims audit): one team designs, installs and maintains; no finished home is
 // photographed, no address published, no plan shared; footage stays on
 // equipment in the house; no quote without a visit; the visit is a technician

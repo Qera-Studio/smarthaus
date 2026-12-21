@@ -1,5 +1,5 @@
 // The interface's own words in both languages (2.1.0): what is code's, not
-// Sanity's (CLAUDE.md, "What stays in code"): labels for controls, form
+// Sanity's (docs/project-guide.md, "What stays in code"): labels for controls, form
 // messages, the error pages, the descriptions of pictures kept in code. Every
 // key in both, which TypeScript holds: the Arabic table is typed by the
 // English one. The Arabic is a draft for a native speaker's review, as the

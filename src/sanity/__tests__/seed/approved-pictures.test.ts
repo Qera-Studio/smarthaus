@@ -10,7 +10,7 @@ import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
 
 /**
- * The client's approved AI images (Shivanshu, 2026-12-13; AGENTS.md,
+ * The client's approved AI images (Shivanshu, 2026-12-13; docs/project-guide.md,
  * Photography constraint): the hero strip, the hardware, the
  * Solutions menu, the solution features and the Process sheets, the
  * articles' pictures, inside them too, and About's and Contact's own

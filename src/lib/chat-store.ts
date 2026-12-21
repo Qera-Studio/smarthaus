@@ -1,6 +1,6 @@
 /**
  * The chat box's store: chats in progress and nothing else. The leads mailbox
- * stays the system of record (AGENTS.md, "When to add a database").
+ * stays the system of record (docs/project-guide.md, "When to add a database").
  *
  * A handful of Redis commands, sent to Upstash's REST API with fetch, so there
  * is no client library. Without its address (development and tests) the same

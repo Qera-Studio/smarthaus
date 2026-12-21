@@ -125,7 +125,7 @@ export function NavShell({
   const returningFocus = useRef(false);
 
   // Desktop capsule trigger. A sentinel plus IntersectionObserver rather than a
-  // scroll listener, which AGENTS.md rules out — this fires twice per crossing
+  // scroll listener, which docs/project-guide.md rules out — this fires twice per crossing
   // instead of on every frame of every scroll.
   useEffect(() => {
     const el = sentinelRef.current;
@@ -146,7 +146,7 @@ export function NavShell({
   // here: the footer is min-block-size 100svh at lg and taller than the
   // viewport on mobile, so its ratio never approaches 0.7. The observer's root
   // is shrunk instead, turning "covers 70% of the screen" into a plain
-  // intersection — see the options below. No scroll listener, which AGENTS.md
+  // intersection — see the options below. No scroll listener, which docs/project-guide.md
   // rules out, and no measuring of our own.
   //
   // The footer is a sibling of this component's tree, so it is found by

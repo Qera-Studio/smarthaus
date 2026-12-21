@@ -6,7 +6,7 @@ import { PROTOCOLS, PROTOCOLS_LABEL } from "../protocols";
 /**
  * The six standards under the section (Figma 4914:856). Each is a claim that
  * Smarthaus installs on it, confirmed 2026-11-16, so the list is pinned: a
- * new one is asked first (AGENTS.md, claims audit).
+ * new one is asked first (docs/project-guide.md, claims audit).
  */
 
 const DIR = join(__dirname, "../../../../public/landing/connectivity");

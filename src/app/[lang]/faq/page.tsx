@@ -22,7 +22,7 @@ const PATH = "/faq";
 //
 // While any note remains the page ships noindex and emits no schema, whatever
 // "Show in search" says: an unconfirmed figure that an answer engine repeats
-// back is worse than no answer at all (AGENTS.md, claims audit). The last
+// back is worse than no answer at all (docs/project-guide.md, claims audit). The last
 // note was cleared on 2026-11-19, so the page is in search with its page and
 // breadcrumb schema, and the sitemap follows the page's own metadata.
 //

@@ -37,7 +37,7 @@ jobs:
       NEXT_PUBLIC_SANITY_PROJECT_ID: nqc5m5ls
       NEXT_PUBLIC_SANITY_DATASET: production
       NEXT_PUBLIC_SITE_URL: https://smarthaus.ae
-      # The analytics switches (AGENTS.md "Analytics"): unset, nothing loads.
+      # The analytics switches (docs/project-guide.md, "Analytics"): unset, nothing loads.
       NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
       NEXT_PUBLIC_CLARITY_ID: ${{ vars.NEXT_PUBLIC_CLARITY_ID }}
     steps:

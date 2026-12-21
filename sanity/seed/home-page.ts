@@ -3,7 +3,7 @@
 // hardware.ts, stats.ts, process.ts, and the copy in HomeHero, Hardware,
 // Stats, Process, Care, Pricing and HomeEnquiry).
 //
-// Claims, as confirmed (AGENTS.md, claims audit): the rating and "182+ Dubai
+// Claims, as confirmed (docs/project-guide.md, claims audit): the rating and "182+ Dubai
 // projects" (Shivanshu, 2026-10-28 and 2026-11-04; 182 from Sunil's records,
 // 2026-12-12); the four figures are Smarthaus's own record (2026-10-07);
 // Premium Care's six-hour window (2026-09-28). The hero, hardware and

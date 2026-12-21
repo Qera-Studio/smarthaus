@@ -84,10 +84,10 @@ const BLEED = MAX_OFFSET + 4;
  *
  * ## Why canvas, and why this is an exception
  *
- * AGENTS.md fixes the motion stack at CSS transitions + IntersectionObserver +
- * Web Animations API, and CLAUDE.md lists four permitted client components.
+ * CLAUDE.md fixes the motion stack at CSS transitions + IntersectionObserver +
+ * Web Animations API, and docs/project-guide.md lists the permitted client components.
  * This is a fifth, and a requestAnimationFrame loop is a new primitive. It is a
- * deliberate, documented exception (see AGENTS.md → Motion stack), justified by:
+ * deliberate, documented exception (see docs/project-guide.md → Motion stack), justified by:
  *
  *   - the same effect in DOM needs 400+ nodes and animates layout, which is
  *     worse for both CLS and main-thread time than one canvas;

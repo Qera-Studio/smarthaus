@@ -9,7 +9,7 @@ import { usePage } from "../../lib/use-page";
  * reader says it in that language (WCAG 3.1.2). A plain link, not next/link:
  * the other language is another root layout, a full load either way, and the
  * link works without JavaScript. Nothing switches by the browser's language
- * (CLAUDE.md, 3.2.5 Change on Request); a visitor changes it only here.
+ * (docs/project-guide.md, 3.2.5 Change on Request); a visitor changes it only here.
  */
 export function LanguageToggle({ className }: { className?: string }) {
   const { path, t } = usePage();

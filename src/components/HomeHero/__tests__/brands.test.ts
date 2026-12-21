@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { BRAND_RUNS, BRANDS, BRANDS_LABEL, DRIFT_RUNS } from "../brands";
 
 /**
- * The makers in the hero's rail. Each is a claim (AGENTS.md, claims audit:
+ * The makers in the hero's rail. Each is a claim (docs/project-guide.md, claims audit:
  * TIS and Fibaro, confirmed partners since 2026-10-06, the only two shown from
  * 2026-11-30, LifeSmart, approved 2026-12-12, and Aqara, back 2026-12-14), so the list is pinned and a
  * new maker is a deliberate edit. What fails

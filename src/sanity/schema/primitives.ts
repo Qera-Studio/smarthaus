@@ -31,7 +31,7 @@ export type SchemaType = SchemaField & { title: string };
 const required = (rule: Rule) => rule.required();
 
 /**
- * Field-level translation (AGENTS.md, CMS content rules): every piece of copy
+ * Field-level translation (docs/project-guide.md, CMS content rules): every piece of copy
  * is { en, ar }. English is required, and its Arabic with it (2.1.0): an
  * editor who changes one changes the other, or the Studio will not publish.
  */

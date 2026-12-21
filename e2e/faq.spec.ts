@@ -57,7 +57,7 @@ test.describe("/faq", () => {
 
   test("is keyboard operable", async ({ page }) => {
     await page.goto("/faq");
-    // 2.1.3 Keyboard (No Exception) is adopted — see CLAUDE.md. <summary> is
+    // 2.1.3 Keyboard (No Exception) is adopted — see docs/project-guide.md. <summary> is
     // focusable and Enter-activated natively; this asserts nothing has been
     // styled or wrapped in a way that breaks it.
     const question = disclosure(page);

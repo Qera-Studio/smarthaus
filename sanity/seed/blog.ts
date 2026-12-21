@@ -3,7 +3,7 @@
 // "One Home, Five Vendors" is Shivanshu's text (2026-11-14). The other three
 // were drafted the same day for his review, approved as written (2026-11-19)
 // and in search since 2026-11-20. Anything they say about Smarthaus itself is
-// from the confirmed list in AGENTS.md (claims audit): the visit, the fixed
+// from the confirmed list in docs/project-guide.md (claims audit): the visit, the fixed
 // itemised price, work in homes already lived in, the record left behind.
 // Everything else is general advice and names no figure.
 //

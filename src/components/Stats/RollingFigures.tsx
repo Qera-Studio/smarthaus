@@ -17,7 +17,7 @@ export const ROLL_STEP_MS = 33;
  *
  * The figure's real text is never touched. The roll is one attribute,
  * data-roll, which the stylesheet draws over the text while it is there and
- * this takes off at the end; data-rolling blurs it while it runs. A timer, not requestAnimationFrame, which CLAUDE.md
+ * this takes off at the end; data-rolling blurs it while it runs. A timer, not requestAnimationFrame, which docs/project-guide.md
  * keeps to its listed exceptions; the rest of the motion stack cannot count.
  * Never under reduced motion, and without JavaScript the numbers simply stand.
  */

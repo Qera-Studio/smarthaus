@@ -1,6 +1,6 @@
 // The site's two languages (2.1.0). English lives at the root and Arabic under
 // /ar, with the English slugs (/ar/solutions/cameras). Nothing switches by the
-// browser's language: a visitor changes it only with the toggle (CLAUDE.md,
+// browser's language: a visitor changes it only with the toggle (docs/project-guide.md,
 // 3.2.5 Change on Request).
 
 export const LOCALES = ["en", "ar"] as const;
