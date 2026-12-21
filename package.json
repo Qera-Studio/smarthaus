@@ -12,7 +12,7 @@
     "test": "jest",
     "test:e2e": "playwright test",
     "test:lhci": "node scripts/lighthouse-calibrated.mjs",
-    "analyze": "ANALYZE=true next build",
+    "analyze": "next analyze",
     "prepare": "husky",
     "test:coverage": "jest --ci --coverage",
     "test:ratio": "node scripts/test-ratio.mjs",
@@ -51,7 +51,6 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@lhci/cli": "^0.16.1",
-    "@next/bundle-analyzer": "^16.4.6",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
