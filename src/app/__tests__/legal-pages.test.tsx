@@ -85,7 +85,7 @@ describe("/privacy", () => {
 
   it("prints the shared policy version", async () => {
     expect(document.body).toHaveTextContent(PRIVACY_POLICY_VERSION);
-    expect(PRIVACY_POLICY_VERSION).toBe("1.4.0");
+    expect(PRIVACY_POLICY_VERSION).toBe("1.4.1");
   });
 
   it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);

@@ -685,7 +685,7 @@ test.describe("/cookie-preferences", () => {
     await bannerButton(page, "Decline").click();
     await expect(region(page)).toHaveCount(0);
 
-    const link = page.locator("footer").getByRole("link", { name: /cookie preferences/i });
+    const link = page.locator("footer").getByRole("link", { name: "Cookies", exact: true });
     await expect(link).toBeVisible();
     // Still a real link to the page: that is the no-JS path and the target of
     // a modified click. See the no-JS test below.
@@ -713,10 +713,7 @@ test.describe("/cookie-preferences", () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/terms");
-    await page
-      .locator("footer")
-      .getByRole("link", { name: /cookie preferences/i })
-      .click();
+    await page.locator("footer").getByRole("link", { name: "Cookies", exact: true }).click();
     await expect(page).toHaveURL(/\/cookie-preferences$/);
     await expect(page.getByRole("heading", { level: 1, name: "Cookie preferences" })).toBeVisible();
     await context.close();

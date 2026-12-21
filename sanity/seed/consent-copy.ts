@@ -42,7 +42,7 @@ export const CONSENT_COPY: ConsentCopy = {
     save: "Save preferences",
     back: "Back",
     withdraw:
-      "Changed your mind? Open cookie preferences from the footer of any page. Turning analytics off stops it immediately.",
+      "Changed your mind? Open Cookies in the footer of any page. Turning analytics off stops it immediately.",
   },
   state: {
     on: "Analytics is on. Change this in cookie preferences.",

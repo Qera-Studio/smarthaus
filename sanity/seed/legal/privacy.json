@@ -7,7 +7,7 @@
   "title": "Privacy Policy",
   "standfirst": "What we collect when you use this site or enquire about our services, why we collect it, how long we keep it, who else sees it, and what you can ask us to do with it.",
   "status": "effective",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "updatedLabel": "Effective",
   "intro": [
     {
@@ -735,7 +735,7 @@
             {
               "_type": "span",
               "_key": "k2e",
-              "text": "Cookie preferences",
+              "text": "Cookies",
               "marks": ["strong"]
             },
             {
@@ -1901,6 +1901,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.4.1",
+      "date": "2026-12-21",
+      "note": "The footer link for changing your cookie choice is now called Cookies. Nothing else changed."
+    },
     {
       "version": "1.4.0",
       "date": "2026-12-21",

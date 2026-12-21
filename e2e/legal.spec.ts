@@ -425,8 +425,8 @@ test.describe("/privacy says what the build does", () => {
     await page.goto("/privacy");
   });
 
-  test("prints version 1.4.0", async ({ page }) => {
-    await expect(page.locator("main")).toContainText("1.4.0");
+  test("prints version 1.4.1", async ({ page }) => {
+    await expect(page.locator("main")).toContainText("1.4.1");
   });
 
   // 2.1.0 runs on Cloudflare (Shivanshu, 2026-12-13): policy 1.2.0.

@@ -64,7 +64,7 @@ export const SITE_SETTINGS: SiteSettings = {
     { href: "/terms", label: "Terms" },
     { href: "/privacy", label: "Privacy" },
     { href: "/accessibility", label: "Accessibility" },
-    { href: "/cookie-preferences", label: "Cookie preferences" },
+    { href: "/cookie-preferences", label: "Cookies" },
   ],
   socials: [
     { id: "whatsapp", label: "Smarthaus on WhatsApp", href: "https://wa.me/971543755150" },
