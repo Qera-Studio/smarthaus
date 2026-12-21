@@ -42,6 +42,7 @@ import { LEGAL } from "../../../../../sanity/seed/legal";
 import { getDoc } from "../../../../sanity/fetch";
 import { HONEYPOT_FIELD, INTERESTS } from "../../../../lib/contact-schema";
 import { LOCALE_FIELD } from "../../../../lib/contact-fields";
+import { ui } from "../../../../content/ui";
 import type { ContactState } from "../state";
 import { enquiryDedupe } from "../../../../lib/dedupe";
 
@@ -92,7 +93,9 @@ describe("enquiry delivery", () => {
     expect(send).toHaveBeenCalledTimes(1);
 
     const payload = send.mock.calls[0][0];
+    expect(payload.from).toBe("Smarthaus enquiries <leads@smarthaus.ae>");
     expect(payload.to).toBe("contact@mapletech.ae");
+    expect(payload.subject).toBe("New enquiry — Nadia Rahman");
     expect(payload.replyTo).toBe("nadia@example.com");
     // Normalised from the local 05… form the fixture posted.
     expect(payload.text).toContain("+971501234567");
@@ -124,13 +127,51 @@ describe("enquiry delivery", () => {
     expect(result.status).toBe("failed");
   });
 
-  it("reports failure rather than sending when config is missing", async () => {
-    delete process.env.RESEND_API_KEY;
-    jest.spyOn(console, "error").mockImplementation(() => {});
+  it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])(
+    "reports failure rather than sending when %s is missing",
+    async (key) => {
+      delete process.env[key];
+      jest.spyOn(console, "error").mockImplementation(() => {});
+
+      const result = await submitEnquiry(initial, validForm());
+
+      expect(result.status).toBe("failed");
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["throws", () => send.mockRejectedValue(new Error("re_secret_key"))],
+    [
+      "is refused",
+      () =>
+        send.mockResolvedValue({ data: null, error: { name: "auth", message: "re_secret_key" } }),
+    ],
+  ])("logs why a send that %s failed, and never tells the browser", async (_, fail) => {
+    fail();
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
 
     const result = await submitEnquiry(initial, validForm());
 
     expect(result.status).toBe("failed");
+    expect(JSON.stringify(result)).not.toContain("re_secret_key");
+    expect(String(logged.mock.calls[0]?.[1])).toContain("re_secret_key");
+  });
+
+  it("names every field that needs another look at once, one message each", async () => {
+    // An empty phone breaks two rules; the visitor is told the first.
+    const form = validForm({ name: "   ", phone: "", email: "nope" });
+    form.delete("interest");
+
+    const result = await submitEnquiry(initial, form);
+
+    if (result.status !== "invalid") throw new Error("unreachable");
+    expect(result.fieldErrors).toEqual({
+      name: "Add your name so we know who we're calling.",
+      phone: "Add a phone number so we can call you back.",
+      email: "Check the email address.",
+      interest: ui("en").formErrors.interestMissing,
+    });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -164,15 +205,47 @@ describe("enquiry delivery", () => {
     expect(result.values.name).toBe("Nadia Rahman");
   });
 
-  it("does not send when the honeypot is filled", async () => {
-    const form = validForm();
-    form.set(HONEYPOT_FIELD, "bot");
+  it("answers a filled honeypot with the success shape and sends nothing", async () => {
+    const result = await submitEnquiry(initial, validForm({ [HONEYPOT_FIELD]: "bot" }));
 
-    const result = await submitEnquiry(initial, form);
-
-    expect(result.status).toBe("ok");
+    expect(result).toEqual({ status: "ok", name: "", phone: "" });
     expect(send).not.toHaveBeenCalled();
   });
+
+  it("checks the honeypot before validation, so a bot learns nothing from errors", async () => {
+    const result = await submitEnquiry(
+      initial,
+      validForm({ [HONEYPOT_FIELD]: "bot", name: "", phone: "", interest: "" }),
+    );
+
+    expect(result).toEqual({ status: "ok", name: "", phone: "" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("treats a whitespace-only honeypot as empty, so autofill spaces do not eat a lead", async () => {
+    const result = await submitEnquiry(initial, validForm({ [HONEYPOT_FIELD]: "   " }));
+
+    expect(result).toMatchObject({ status: "ok", name: "Nadia Rahman" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  // A browser's autofill filled it once, and nothing said an enquiry was lost.
+  it.each([
+    ["contact", submitEnquiry],
+    ["hero", submitHeroLead],
+    ["visit", submitVisit],
+  ] as const)(
+    "logs that the %s form's honeypot was filled, and nothing typed",
+    async (form, submit) => {
+      const logged = jest.spyOn(console, "info").mockImplementation(() => {});
+      await submit(initial, validForm({ [HONEYPOT_FIELD]: "Rahman Interiors" }));
+      expect(logged.mock.calls).toEqual([[JSON.stringify({ event: "honeypot", form })]]);
+      logged.mockClear();
+      await submit(initial, validForm({ [HONEYPOT_FIELD]: "" }));
+      expect(logged).not.toHaveBeenCalled();
+      logged.mockRestore();
+    },
+  );
 });
 
 /** The lead email's plain-text body from the one send a test made. */
@@ -701,6 +774,13 @@ describe("the send rate limit", () => {
     expect(await submitShortEnquiry(initial, form)).toMatchObject({ reason: "rate-limited" });
   });
 
+  it("counts the hero's field against the same ceiling: every form fills one inbox", async () => {
+    pinnedIp = "203.0.113.59";
+    for (let i = 0; i < 5; i += 1) await submitEnquiry(initial, nth(i));
+    expect(await submitHeroLead(initial, validForm())).toMatchObject({ reason: "rate-limited" });
+    expect(send).toHaveBeenCalledTimes(5);
+  });
+
   // On the Worker, Cloudflare's binding is the ceiling every isolate shares
   // (src/lib/rate-limit.ts, sharedLimitAllows).
   describe("with Cloudflare's shared ceiling", () => {
@@ -901,6 +981,17 @@ describe("the duplicate guard", () => {
   it("treats the phone as the schema does: 050 and +97150 are the same lead", async () => {
     await submitEnquiry(initial, validForm({ phone: "0501234567" }));
     await submitEnquiry(initial, validForm({ phone: "+971501234567" }));
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("guards an enquiry with only what it must have", async () => {
+    const least = () => {
+      const form = validForm();
+      for (const optional of ["email", "message"]) form.delete(optional);
+      return form;
+    };
+    await submitEnquiry(initial, least());
+    expect((await submitEnquiry(initial, least())).status).toBe("ok");
     expect(send).toHaveBeenCalledTimes(1);
   });
 

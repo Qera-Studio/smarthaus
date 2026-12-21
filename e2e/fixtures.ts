@@ -72,7 +72,7 @@ type Options = {
 /**
  * The card-blur hold, for a page or for a context a test creates itself,
  * which the fixture never sees (rate-limit.spec.ts's second visitor stalled
- * on `/` without it). Before first paint: the stall begins with the first
+ * on `/` without it, until that spec moved to /contact on 2026-12-21). Before first paint: the stall begins with the first
  * frame, so a stylesheet added at DOMContentLoaded comes too late (measured).
  */
 export async function takeCardBlurOff(target: Pick<Page, "addInitScript">) {
