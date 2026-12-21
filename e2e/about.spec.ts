@@ -4,8 +4,10 @@ import { test, expect } from "./fixtures";
 import {
   expectAccessible,
   expectFaqButton,
+  expectLegible,
   expectNoEmDash,
   expectNoHorizontalOverflow,
+  wordsOnPicture,
 } from "./checks";
 
 /**
@@ -80,33 +82,100 @@ test.describe("under reduced motion", () => {
   });
 });
 
-test("keeps the photograph's edge out of sight while it travels", async ({ page }) => {
-  // Each layer overhangs its frame above and below at every scroll position.
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  for (const y of [0, 150, 300, 600, height * 0.25, height * 0.35, height * 0.45]) {
-    await page.evaluate((top) => window.scrollTo(0, top), y);
-    const overhangs = await page.locator("[data-parallax]").evaluateAll((all) =>
-      all.map((el) => {
-        const frame = el.parentElement!.getBoundingClientRect();
-        const layer = el.getBoundingClientRect();
-        return layer.top <= frame.top + 0.5 && layer.bottom >= frame.bottom - 0.5;
-      }),
-    );
-    expect(overhangs, `at scrollY ${y}`).toEqual([true]);
-  }
-});
+// At 1920 the photograph stands 1440px wide in a taller screen (2026-12-21).
+for (const size of [null, { width: 1920, height: 1080 }]) {
+  test(`keeps the photograph's edge out of sight while it travels${size ? ", at 1920 too" : ""}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile && size !== null, "a phone has its own width");
+    if (size) await page.setViewportSize(size);
+    // Its whole pass, from its head at the screen's foot to its foot at the
+    // screen's head: the layer overhangs its frame at every step of it.
+    for (let step = 0; step <= 10; step += 1) {
+      const covered = await page.locator("[data-parallax]").evaluateAll(async (all, part) => {
+        const frame = all[0]!.parentElement!;
+        const { top, height } = frame.getBoundingClientRect();
+        const from = scrollY + top - innerHeight;
+        scrollTo({ top: from + part * (innerHeight + height), behavior: "instant" });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return all.map((el) => {
+          const [edge, layer] = [frame, el].map((it) => it.getBoundingClientRect());
+          return (
+            layer!.top <= edge!.top + 0.5 &&
+            layer!.bottom >= edge!.bottom - 0.5 &&
+            layer!.left <= edge!.left + 0.5 &&
+            layer!.right >= edge!.right - 0.5
+          );
+        });
+      }, step / 10);
+      expect(covered, `${step} tenths of the way`).toEqual([true]);
+    }
+  });
+}
 
 test.describe("mission and vision", () => {
   const dark = (page: Page) => page.locator("[data-about-dark]");
 
-  test("runs from edge to edge", async ({ page }) => {
-    const { box, vw } = await dark(page).evaluate((el) => ({
-      box: el.getBoundingClientRect().toJSON() as DOMRect,
-      vw: document.documentElement.clientWidth,
-    }));
-    expect(box.left).toBeLessThanOrEqual(0.5);
-    expect(box.right).toBeGreaterThanOrEqual(vw - 0.5);
-  });
+  // Edge to edge up to 1440px and no wider: past that the photograph stands in
+  // the middle, the page's own ground on both sides (Shivanshu, 2026-12-21, in
+  // place of the whole screen at every width). At 1470 the page's gutter is
+  // part of the way from its 24px to nothing.
+  for (const path of ["/about", "/ar/about"]) {
+    test(`${path}: runs the screen's width up to 1440px, and stands centred past it`, async ({
+      page,
+      isMobile,
+    }) => {
+      await page.goto(path);
+      for (const at of isMobile ? [null] : [1920, 1470, 1440, 1024]) {
+        if (at) await page.setViewportSize({ width: at, height: 900 });
+        const { left, right, vw, beside } = await dark(page).evaluate((el) => {
+          el.scrollIntoView({ block: "center", behavior: "instant" });
+          const { left, right } = el.getBoundingClientRect();
+          const vw = document.documentElement.clientWidth;
+          const beside = [left / 2, (right + vw) / 2].map((x) => {
+            const ground = document.elementFromPoint(Math.min(x, vw - 1), innerHeight / 2)!;
+            return [ground.tagName, getComputedStyle(ground).backgroundColor];
+          });
+          return { left, right, vw, beside };
+        });
+        expect(right - left, `at ${vw}px`).toBeCloseTo(Math.min(vw, 1440), 1);
+        expect(left, `at ${vw}px`).toBeCloseTo(vw - right, 1);
+        const canvas = ["HTML", "rgb(248, 245, 240)"];
+        if (vw > 1440) expect(beside, `at ${vw}px`).toEqual([canvas, canvas]);
+        await expectNoHorizontalOverflow(page);
+      }
+    });
+
+    // contrast.test.ts holds the words over a picture as light as white. This is
+    // the photograph itself, under the letters, from one end of its travel to
+    // the other.
+    test(`${path}: every word holds its contrast on the photograph at 1920`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "the desktop's; no phone shows the band whole on one screen");
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.goto(path);
+      const photo = dark(page).locator("img");
+      await photo.evaluate(async (el: HTMLImageElement) => {
+        el.loading = "eager";
+        await el.decode();
+        scrollTo({
+          top: scrollY + el.closest("[data-about-dark]")!.getBoundingClientRect().top,
+          behavior: "instant",
+        });
+      });
+      const read = await wordsOnPicture(page, dark(page), "h2, p");
+      for (const travel of [-10, 0, 10]) {
+        await page.locator('[data-parallax="mission"]').evaluate((el, travel) => {
+          el.style.animation = "none";
+          el.style.translate = `0 ${travel}%`;
+        }, travel);
+        expectLegible(await read(), `the photograph ${travel}% down its travel`);
+      }
+    });
+  }
 
   // Both float on the photograph, pinned to its foot (Shivanshu, 2026-12-19),
   // in place of a block of their own under it. The veil is what keeps the words
@@ -272,16 +341,17 @@ test.describe("approach", () => {
     for (const style of styles) expect(style).toEqual(["rgba(216, 199, 172, 0.5)", "1px", "0px"]);
   });
 
-  test("sets each card's text at body size in the softer ink", async ({ page }) => {
-    // 2026-12-12: it was 12px at 70%, small grey on beige. The titles still
-    // lead, a card heading in the full ink; brown-700 is 7.74:1 on the tint.
-    const bodies = await region(page, "How we work")
-      .locator("li p")
-      .evaluateAll((all) =>
-        all.map((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).color]),
-      );
-    expect(bodies).toHaveLength(6);
-    for (const body of bodies) expect(body).toEqual(["16px", "rgb(82, 60, 42)"]);
+  // The feature cards' (Shivanshu, 2026-12-21, in place of 16px in brown-700):
+  // contrast.test.ts holds it on the tint.
+  test("sets each card's text at 14px, in the title's own ink at 80%", async ({ page }) => {
+    const words = await cards(page).evaluateAll((all) =>
+      all.map((el) => {
+        const [title, body] = ["h3", "p"].map((it) => getComputedStyle(el.querySelector(it)!));
+        return [title!.opacity, body!.fontSize, body!.opacity, body!.color === title!.color];
+      }),
+    );
+    expect(words).toHaveLength(6);
+    for (const card of words) expect(card).toEqual(["1", "14px", "0.8", true]);
   });
 
   test("loads every icon", async ({ page }) => {
@@ -295,19 +365,70 @@ test.describe("approach", () => {
     }
   });
 
-  // The design review (2026-12-12): icon at the head and words at the foot
-  // left every card an empty middle. Now they read down from the top together.
-  test("keeps the icon, the title and the words together, with no empty middle", async ({
-    page,
-  }) => {
-    const gaps = await cards(page).evaluateAll((all) =>
-      all.map((el) => {
-        const icon = el.querySelector("img")!.getBoundingClientRect();
-        const title = el.querySelector("h3")!.getBoundingClientRect();
-        return title.top - icon.bottom;
-      }),
-    );
-    for (const gap of gaps) expect(gap).toBeLessThanOrEqual(24);
+  // Built like the solution pages' feature cards (Shivanshu, 2026-12-21), in
+  // place of the icon, the title and the words read down from the top together
+  // (2026-12-12): the icon in its square at the top start corner, mirrored in
+  // Arabic, and the title and its words pinned to the foot.
+  for (const path of ["/about", "/ar/about"]) {
+    test(`${path}: an icon in a square at the head of each card, its words at the foot`, async ({
+      page,
+      isMobile,
+    }) => {
+      await page.goto(path);
+      for (const at of isMobile ? [null] : [1920, 1440, 1024, 900]) {
+        if (at) await page.setViewportSize({ width: at, height: 900 });
+        const all = await page.locator("[data-about-approach] li").evaluateAll((all) => {
+          const rtl = document.documentElement.dir === "rtl";
+          return all.map((el) => {
+            const box = (it: string) => el.querySelector(it)!.getBoundingClientRect();
+            const [card, square] = [el.getBoundingClientRect(), box("span")];
+            const [icon, title, words] = [box("img"), box("h3"), box("p")];
+            return {
+              drawn: {
+                square: [square.width, square.height].map(Math.round),
+                icon: [icon.width, icon.height].map(Math.round),
+                centred: [icon.left - square.left, icon.top - square.top].map(Math.round),
+                // 16px of padding inside the card's 1px line, on every side.
+                start: Math.round(rtl ? card.right - square.right : square.left - card.left),
+                head: Math.round(square.top - card.top),
+                foot: Math.round(card.bottom - words.bottom),
+                under: Math.round(words.top - title.bottom),
+              },
+              clear: Math.round(title.top - square.bottom),
+              row: Math.round(card.top),
+              height: card.height,
+              cut: el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth,
+            };
+          });
+        });
+        expect(all).toHaveLength(6);
+        for (const { drawn, clear, row, height, cut } of all) {
+          expect(drawn, `at ${at ?? "the phone's width"}`).toEqual({
+            square: [40, 40],
+            icon: [20, 20],
+            centred: [10, 10],
+            start: 17,
+            head: 17,
+            foot: 17,
+            under: 8,
+          });
+          expect(clear).toBeGreaterThanOrEqual(32);
+          expect(cut).toBe(false);
+          // From lg none is under the feature cards' 260px.
+          if (at && at >= 1024) expect(height).toBeGreaterThanOrEqual(260);
+          for (const other of all)
+            if (other.row === row) expect(other.height).toBeCloseTo(height, 1);
+        }
+      }
+    });
+  }
+
+  test("draws the square with a line alone, a fifth of the ink", async ({ page }) => {
+    const square = cards(page).first().locator("span");
+    await expect(square).toHaveCSS("border-top-width", "1px");
+    await expect(square).toHaveCSS("border-top-left-radius", "0px");
+    await expect(square).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(square).toHaveCSS("border-top-color", /[ /]0\.2\)$/);
   });
 });
 

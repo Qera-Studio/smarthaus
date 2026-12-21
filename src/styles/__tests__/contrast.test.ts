@@ -30,6 +30,17 @@ function ratio(a: string, b: string) {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
+/** A colour at `a` over another, as browsers blend it: in sRGB, channel by channel. */
+const mix = (top: string, under: string, a: number) =>
+  `#${[1, 3, 5]
+    .map(
+      (i) => a * parseInt(top.slice(i, i + 2), 16) + (1 - a) * parseInt(under.slice(i, i + 2), 16),
+    )
+    .map((c) => Math.round(c).toString(16).padStart(2, "0"))
+    .join("")}`;
+
+const about = readFileSync(join(process.cwd(), "src/components/About/About.module.scss"), "utf8");
+
 /** The palette step a custom property is set to, e.g. --color-border-input. */
 function token(name: string, source = scss): string {
   const match = source.match(new RegExp(`${name}:\\s*#\\{\\$brown-(\\d+)\\}`));
@@ -198,23 +209,41 @@ describe("the dark glass, light ink over whatever passes under the bar (4.5:1)",
   });
 });
 
+describe("the How we work cards' text on their tint (4.5:1)", () => {
+  // 14px in the title's own ink at 80% (Shivanshu, 2026-12-21), on brown-200 at
+  // half strength over the canvas.
+  const rule = (name: string) => {
+    const from = about.indexOf(`  .${name} {`);
+    return about.slice(from, about.indexOf("\n  }", from));
+  };
+  const [, step, alpha] =
+    rule("approachCard").match(/background-color: rgba\(\$brown-(\d+), ([\d.]+)\);/) ?? [];
+  const faded = Number(rule("approachBody").match(/\n {4}opacity: ([\d.]+);/)?.[1]);
+  const ink = token("--color-text-primary");
+  const tint = mix(brown[step!]!, token("--color-bg-canvas"), Number(alpha));
+
+  it("sets the text in the ink the title has, and only fades it", () => {
+    expect([step, Number(alpha), faded]).toEqual(["200", 0.5, 0.8]);
+    for (const name of ["approachCard", "approachStep", "approachBody"])
+      expect(rule(name)).not.toMatch(/\n {4}color:/);
+  });
+
+  it("holds the text at 8.5:1, and the title above it", () => {
+    const text = ratio(mix(ink, tint, faded), tint);
+    expect(text).toBeGreaterThanOrEqual(4.5);
+    expect(text).toBeCloseTo(8.47, 1);
+    expect(ratio(ink, tint)).toBeGreaterThan(text);
+  });
+});
+
 describe("the mission and the vision over their photograph (4.5:1)", () => {
   // Pinned to the foot of the picture since 2026-12-19, so the veil alone
   // stands between the words and whatever the picture holds there, and the
   // picture moves under them. Held over white, the worst any picture can be, so
   // a new one in the Studio never needs measuring.
-  const about = readFileSync(join(process.cwd(), "src/components/About/About.module.scss"), "utf8");
   const alphaOf = (pattern: RegExp) => Number(about.match(pattern)?.[1]);
   const veil = alphaOf(/&::after \{[^}]*background-color: rgba\(\$brown-900, ([\d.]+)\);/);
   const body = alphaOf(/\.dark \.body \{\s*color: rgba\(\$brown-100, ([\d.]+)\);/);
-  const mix = (top: string, under: string, a: number) =>
-    `#${[1, 3, 5]
-      .map(
-        (i) =>
-          a * parseInt(top.slice(i, i + 2), 16) + (1 - a) * parseInt(under.slice(i, i + 2), 16),
-      )
-      .map((c) => Math.round(c).toString(16).padStart(2, "0"))
-      .join("")}`;
   const worst = (a: number) => mix(brown["900"]!, "#ffffff", a);
 
   it("veils the picture in brown-900 at 70%", () => {

@@ -114,6 +114,17 @@ describe("About content", () => {
     ]);
   });
 
+  // Shivanshu, 2026-12-21: every card's text about as long as the next, so six
+  // cards of one height read as a set.
+  it.each(APPROACH.map((step) => [step.title, step.body]))(
+    'holds the text of "%s" to 20 to 25 words',
+    (_, body) => {
+      const words = body.split(/\s+/).length;
+      expect(words).toBeGreaterThanOrEqual(20);
+      expect(words).toBeLessThanOrEqual(25);
+    },
+  );
+
   it("keeps the visit's confirmed facts word for word", () => {
     // Confirmed by Shivanshu, 2026-10-07: who visits, for how long, and what
     // kind of price follows.
