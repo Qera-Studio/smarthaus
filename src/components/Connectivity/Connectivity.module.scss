@@ -16,7 +16,8 @@ $lead-max: 56.25rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: $space-16;
+    // More room above the marks on a phone (Shivanshu, 2026-12-21).
+    gap: $space-24;
     max-inline-size: $card-max;
     margin-inline: calc(-1 * var(--page-gutter));
     // 64px above and below (Shivanshu, 2026-11-16: 32px, then doubled).
@@ -38,6 +39,7 @@ $lead-max: 56.25rem;
     color: var(--color-text-inverse);
 
     @include bp-md {
+      gap: $space-16;
       margin-inline: auto;
       padding: $space-12;
     }
@@ -75,17 +77,13 @@ $lead-max: 56.25rem;
     color: var(--brown-50);
   }
 
-  // Two to a row on a phone, three from md, one row spread across from lg.
+  // Three to a row and two rows, one row spread across from lg.
   .marks {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: $space-8 $space-6;
     list-style: none;
-
-    @include bp-md {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
 
     @include bp-lg {
       display: flex;
@@ -98,5 +96,20 @@ $lead-max: 56.25rem;
     display: block;
     max-inline-size: 100%;
     block-size: auto;
+
+    // On a phone every mark is fitted to one box, centred, so the long words
+    // run its width and the two badges its height, and they weigh the same to
+    // the eye at any width (Shivanshu, 2026-12-21).
+    @include bp-max($bp-md) {
+      inline-size: 100%;
+      max-block-size: $space-8;
+      aspect-ratio: 7 / 2;
+      object-fit: contain;
+
+      // CoSS, the heaviest of the six: at the box's width it shouts.
+      :first-child > & {
+        scale: 0.8;
+      }
+    }
   }
 }
