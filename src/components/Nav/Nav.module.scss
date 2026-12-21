@@ -1787,8 +1787,10 @@
         display: none;
       }
 
-      // Tighter, so the fourth solution shows at the edge: three alone fitted
-      // to the pixel, and looked like all there were.
+      // Tighter: all four links fit at 256px, which they missed by 8px, and
+      // the fourth solution shows at the edge, where three alone fitted to the
+      // pixel and looked like all there were.
+      .list,
       .subInner {
         gap: $space-1;
       }
