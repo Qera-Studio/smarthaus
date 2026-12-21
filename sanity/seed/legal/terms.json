@@ -89,6 +89,12 @@
             },
             {
               "_type": "defRow",
+              "_key": "cr1",
+              "label": "Commercial Register Number",
+              "value": "1505109"
+            },
+            {
+              "_type": "defRow",
               "_key": "kc",
               "label": "Registered address",
               "contact": "address"
@@ -1310,7 +1316,7 @@
     {
       "version": "1.1.0",
       "date": "2026-12-21",
-      "note": "The section on enquiries no longer says we cannot guarantee a response time. Nothing else changed."
+      "note": "The section on enquiries no longer says we cannot guarantee a response time. The company details now give our Commercial Register Number. Nothing else changed."
     },
     {
       "version": "1.0.1",

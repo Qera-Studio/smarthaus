@@ -302,9 +302,13 @@ for (const path of ["/privacy", "/terms"]) {
     });
 
     // Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA number".
-    test("gives the trade licence number and not the SIRA one", async ({ page }) => {
+    // The register number is one a company has to state on its website (checklist 177).
+    test("gives the trade licence and register numbers and not the SIRA one", async ({ page }) => {
       const main = page.locator("main");
-      await expect(main).toContainText("897839");
+      const row = (name: string) =>
+        main.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+      await expect(row("Trade licence number").getByRole("cell")).toHaveText("897839");
+      await expect(row("Commercial Register Number").getByRole("cell")).toHaveText("1505109");
       await expect(main).not.toContainText(/SSP\s*\d/);
       await expect(main.getByRole("rowheader", { name: /SIRA/ })).toHaveCount(0);
     });

@@ -67,9 +67,13 @@ function valuesFor(label: string): string[] {
     .map((header) => header.closest("tr")!.textContent!.replace(header.textContent!, "").trim());
 }
 
-/** Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA number". */
-function expectTradeLicenceAlone() {
+/**
+ * Shivanshu, 2026-12-20: "keep the trade licence there and remove the SIRA
+ * number". The register number beside it is its own, never the licence's (177).
+ */
+function expectCompanyNumbers() {
   expect(valuesFor("Trade licence number")).toEqual(["897839"]);
+  expect(valuesFor("Commercial Register Number")).toEqual(["1505109"]);
   expect(screen.queryByRole("rowheader", { name: /SIRA/ })).toBeNull();
   expect(document.body).not.toHaveTextContent(/SSP\s*\d/);
 }
@@ -88,7 +92,7 @@ describe("/privacy", () => {
     expect(PRIVACY_POLICY_VERSION).toBe("1.4.1");
   });
 
-  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
+  it("gives the trade licence and register numbers and not the SIRA one", expectCompanyNumbers);
 
   it("states the registered address from the one shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);
@@ -320,7 +324,7 @@ describe("/terms", () => {
     expect(document.body).toHaveTextContent(TERMS_VERSION);
   });
 
-  it("gives the trade licence number and not the SIRA one", expectTradeLicenceAlone);
+  it("gives the trade licence and register numbers and not the SIRA one", expectCompanyNumbers);
 
   it("states the registered and postal address from the shared source", async () => {
     expect(valuesFor("Registered address")).toEqual([ADDRESS]);

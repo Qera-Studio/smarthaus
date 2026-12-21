@@ -84,6 +84,12 @@
             },
             {
               "_type": "defRow",
+              "_key": "cr1",
+              "label": "Commercial Register Number",
+              "value": "1505109"
+            },
+            {
+              "_type": "defRow",
               "_key": "kb",
               "label": "Licensing authority",
               "value": "Dubai, UAE"
@@ -1904,7 +1910,7 @@
     {
       "version": "1.4.1",
       "date": "2026-12-21",
-      "note": "The footer link for changing your cookie choice is now called Cookies. The contact form no longer asks where your property is. Only the site visit form does, and we use it to scope the visit and find the property. Nothing else changed."
+      "note": "The footer link for changing your cookie choice is now called Cookies. The contact form no longer asks where your property is. Only the site visit form does, and we use it to scope the visit and find the property. The company details now give our Commercial Register Number. Nothing else changed."
     },
     {
       "version": "1.4.0",

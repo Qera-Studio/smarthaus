@@ -156,7 +156,7 @@ describe("the seed's Arabic (sanity/seed/ar/)", () => {
     expect([...latinOnly].sort()).toEqual(
       [
         ...[".", "1", "2", "3", "4", "5", "6", "7", "13", "20"],
-        ...["897839", "Maple Technologies Security Systems LLC"],
+        ...["897839", "1505109", "Maple Technologies Security Systems LLC"],
         ...["Smarthaus", "Starter", "Aura", "Elevate", "Luxe", "Standard Care", "Premium Care"],
         ...["Fibaro Home Center 3"],
         ...["Sanity", "Cloudflare, Inc.", "Resend", "Cloudflare Turnstile", "Google Workspace"],
