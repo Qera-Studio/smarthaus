@@ -208,7 +208,7 @@ export type HomePage = {
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
   enquiry: { title: string; standfirst: string };
-  /** Over the three newest articles, under the enquiry form. */
+  /** Over the three newest articles, under the contact card. */
   articlesHeading: string;
 };
 

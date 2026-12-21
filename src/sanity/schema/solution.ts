@@ -145,11 +145,11 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
     ),
     pic("image", "Picture, beside the features"),
     str("ctaText", "Dark box: the line above its button"),
-    str("ctaLabel", "Dark box: its button, to the contact page"),
+    str("ctaLabel", "Dark box: its button, to the visit page"),
   ]),
   str("faqHeading", "Questions heading"),
   faqList("faqs", "Questions"),
-  obj("enquiry", "Enquiry form", [str("title", "Heading"), txt("standfirst", "The line under it")]),
+  obj("enquiry", "Contact card", [str("title", "Heading"), txt("standfirst", "The line under it")]),
   str("articlesHeading", "Articles heading"),
   plain("articlesTag", "Articles: those with this tag first", {
     options: { list: [...BLOG_TAGS] },

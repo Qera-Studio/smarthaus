@@ -339,8 +339,9 @@ export const HOME_PAGE: HomePage = {
     compareCta: "Compare the packages",
   },
   enquiry: {
-    title: "Book a site visit",
-    standfirst: "Tell us a little about your home and we’ll reply within 6 hours.",
+    title: "Contact us",
+    standfirst:
+      "Ask us anything about your home, or choose a day for us to visit it. We reply to every enquiry within 6 hours.",
   },
   articlesHeading: "Articles",
 };

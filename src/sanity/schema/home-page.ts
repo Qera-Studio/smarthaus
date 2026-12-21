@@ -157,9 +157,12 @@ export const homePage = singleton(
     ),
     group(
       "enquiry",
-      obj("enquiry", "Enquiry form", [str("title", "Heading"), txt("standfirst", "Standfirst")]),
+      obj("enquiry", "Contact card, on the About page too", [
+        str("title", "Heading"),
+        txt("standfirst", "Line under it"),
+      ]),
     ),
-    // The three newest articles under the enquiry form (Shivanshu,
+    // The three newest articles under the contact card (Shivanshu,
     // 2026-11-20). Chosen by date, never by hand, as on a solution page.
     group("articles", str("articlesHeading", "Articles heading")),
   ],
@@ -171,7 +174,7 @@ export const homePage = singleton(
     { name: "processCards", title: "Process cards" },
     { name: "care", title: "Maintenance" },
     { name: "pricing", title: "Packages" },
-    { name: "enquiry", title: "Enquiry" },
+    { name: "enquiry", title: "Contact card" },
     { name: "articles", title: "Articles" },
     { name: "seo", title: "Search" },
   ],
