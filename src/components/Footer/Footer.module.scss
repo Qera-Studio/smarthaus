@@ -296,14 +296,12 @@
 
   .tagline {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     line-height: $line-height-normal;
     color: var(--footer-ink);
   }
 
   .brandParent {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
   }
 
@@ -328,13 +326,11 @@
 
   .newsletterTitle {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink);
   }
 
   .newsletterSubtitle {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
     margin-block-end: var(--space-2);
   }
@@ -470,7 +466,6 @@
 
   .contactItem {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
     text-decoration: none;
     transition-property: color;
@@ -608,7 +603,6 @@
 
   .link {
     font-size: var(--font-size-sm);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-75);
     text-decoration: none;
 
@@ -647,7 +641,6 @@
     align-items: center;
     gap: var(--space-6);
     font-size: var(--footer-legal-size);
-    font-weight: $font-weight-regular;
     color: var(--footer-ink-60);
 
     @media (max-width: #{$bp-lg - 1px}) {
