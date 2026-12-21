@@ -46,6 +46,7 @@ const en = {
   errorTitle: "Something went wrong on our side",
   errorBody: "This page could not be shown. Try again, or reach us directly and we will help.",
   tryAgain: "Try again",
+  reference: "Reference",
   notFoundTitle: "Page not found",
   notFoundBody: "There is no page at this address.",
 
@@ -405,6 +406,7 @@ const ar: Ui = {
   errorTitle: "حدث خطأ من جهتنا",
   errorBody: "تعذّر عرض هذه الصفحة. حاول مرة أخرى، أو تواصل معنا مباشرة وسنساعدك.",
   tryAgain: "حاول مرة أخرى",
+  reference: "المرجع",
   notFoundTitle: "الصفحة غير موجودة",
   notFoundBody: "لا توجد صفحة على هذا العنوان.",
 

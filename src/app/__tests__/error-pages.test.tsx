@@ -8,6 +8,16 @@ import ErrorPage from "../[lang]/error";
 import GlobalError, { GLOBAL_ERROR_CSS } from "../global-error";
 import { NEW_TAB } from "../../lib/contact";
 
+let mockPath = "/";
+jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
+  usePathname: () => mockPath,
+}));
+
+beforeEach(() => {
+  mockPath = "/";
+});
+
 const error = (message: string, digest?: string) =>
   Object.assign(new Error(message), digest ? { digest } : {});
 
@@ -29,7 +39,18 @@ describe("error.tsx", () => {
 
   it("shows the digest as a reference, which matches the server log", () => {
     render(<ErrorPage error={error("boom", "abc123")} retry={() => {}} />);
-    expect(screen.getByText("Reference: abc123")).toBeInTheDocument();
+    expect(screen.getByText("abc123").closest("p")).toHaveTextContent(/^Reference: abc123$/);
+  });
+
+  // Row 205: an Arabic page said "Reference:" in English (WCAG 3.1.2).
+  it("names the reference in the page's own language, its digest kept left to right", () => {
+    mockPath = "/ar/packages";
+    render(<ErrorPage error={error("boom", "4f2a9c1e")} retry={() => {}} />);
+    const digest = screen.getByText("4f2a9c1e");
+    expect(digest.tagName).toBe("BDI");
+    expect(digest).toHaveAttribute("dir", "ltr");
+    expect(digest.closest("p")).toHaveTextContent(/^المرجع: 4f2a9c1e$/);
+    expect(document.body.textContent).not.toContain("Reference");
   });
 
   it("shows no reference line when there is no digest", () => {

@@ -145,9 +145,9 @@ describe("Nav", () => {
     expect(cta).not.toHaveAttribute("data-cursor");
   });
 
-  it("signs the open panel as by MapleTech", async () => {
+  it("signs the open panel as by MapleTech, marked as English for an Arabic page", async () => {
     await renderServer(<Nav />);
-    expect(within(slot("footer")).getByText("by MapleTech")).toBeInTheDocument();
+    expect(within(slot("footer")).getByText("by MapleTech")).toHaveAttribute("lang", "en");
   });
 });
 

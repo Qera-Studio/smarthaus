@@ -133,7 +133,11 @@ export async function Nav() {
       footer={
         <>
           <Logo variant="wordmark" size={18} className={styles.footerMark} />
-          <span className={styles.footerBy}>by MapleTech</span>
+          {/* Part of the brand's lockup beside the Latin wordmark, so English
+              on every page, and said as English (WCAG 3.1.2, row 205). */}
+          <span className={styles.footerBy} lang="en">
+            by MapleTech
+          </span>
         </>
       }
     />
