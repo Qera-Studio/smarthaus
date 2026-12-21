@@ -148,34 +148,15 @@
     block-size: 20px;
     color: var(--color-text-secondary);
 
-    transition-property: rotate;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(rotate);
 
     [open] > .faqQuestion > & {
       rotate: 180deg;
     }
   }
 
-  // Smooth open and close. See the contact page for the three-part reasoning.
   .faq {
-    interpolate-size: allow-keywords;
-
-    &::details-content {
-      block-size: 0;
-      overflow: hidden;
-      opacity: 0;
-
-      transition-property: block-size, opacity, content-visibility;
-      transition-duration: var(--duration-slow);
-      transition-timing-function: var(--ease-out);
-      transition-behavior: allow-discrete;
-    }
-
-    &[open]::details-content {
-      block-size: auto;
-      opacity: 1;
-    }
+    @include smooth-details;
   }
 
   .faqAnswer {

@@ -104,32 +104,15 @@
   }
 
   // --- Sections ---------------------------------------------------------------
-  // The FAQ accordion's animation, restated since module classes are local,
-  // but clipped on the block axis only: a phone's description runs past the
-  // name's column.
+  // Clipped on the block axis only: a phone's description runs past the name's
+  // column.
   .section {
-    interpolate-size: allow-keywords;
+    @include smooth-details($clip-inline: false);
 
     // Without it the groups read as one long list. On the section, so a
     // collapsed one keeps its distance.
     & + & {
       margin-block-start: $space-10;
-    }
-
-    &::details-content {
-      block-size: 0;
-      overflow-x: visible;
-      overflow-y: clip;
-      opacity: 0;
-      transition-property: block-size, opacity, content-visibility;
-      transition-duration: var(--duration-slow);
-      transition-timing-function: var(--ease-out);
-      transition-behavior: allow-discrete;
-    }
-
-    &[open]::details-content {
-      block-size: auto;
-      opacity: 1;
     }
   }
 
@@ -155,9 +138,7 @@
   .sectionTitle {
     @include heading(group);
     color: var(--color-text-primary);
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
   }
 
   .sectionChevron {
@@ -165,9 +146,7 @@
     inline-size: 20px;
     block-size: 20px;
     color: var(--color-text-muted);
-    transition-property: rotate, color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((rotate, color));
   }
 
   .section[open] .sectionChevron {
@@ -186,24 +165,8 @@
 
   // Same animation as the section, same reason for the clip.
   .feature {
-    interpolate-size: allow-keywords;
     min-inline-size: 0;
-
-    &::details-content {
-      block-size: 0;
-      overflow-x: visible;
-      overflow-y: clip;
-      opacity: 0;
-      transition-property: block-size, opacity, content-visibility;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
-      transition-behavior: allow-discrete;
-    }
-
-    &[open]::details-content {
-      block-size: auto;
-      opacity: 1;
-    }
+    @include smooth-details(var(--duration-normal), $clip-inline: false);
   }
 
   .featureSummary {
@@ -256,9 +219,7 @@
     color: var(--color-text-muted);
     // Points to the end edge while closed, the left in Arabic.
     scale: var(--inline-sign) 1;
-    transition-property: rotate, color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((rotate, color));
   }
 
   .feature[open] .featureChevron {
@@ -271,9 +232,7 @@
     min-inline-size: 0;
     text-wrap: pretty;
     overflow-wrap: anywhere;
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
   }
 
   .description {

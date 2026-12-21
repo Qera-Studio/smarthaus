@@ -1,4 +1,5 @@
 @use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
 
 @layer components {
   .splash {
@@ -41,9 +42,7 @@
     overflow: hidden;
 
     opacity: 1;
-    transition-property: opacity;
-    transition-duration: var(--splash-exit);
-    transition-timing-function: var(--ease-out);
+    @include transition(opacity, var(--splash-exit));
   }
 
   // Shown only on `show` (first full load in a tab) and `leaving` (the fade)
@@ -77,9 +76,7 @@
   .track,
   .readout {
     opacity: 0;
-    transition-property: opacity;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(opacity);
   }
 
   :global(html[data-splash-busy]) {

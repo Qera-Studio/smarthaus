@@ -52,6 +52,63 @@
   }
 }
 
+// --- Longhands for the shorthands var() would break ------------------------
+// var() inside `transition` or `border` is substituted before the shorthand is
+// parsed, so one missing token silently voids the whole declaration. These
+// write the longhands. A list of properties goes in parentheses:
+// @include transition((opacity, visibility), var(--duration-normal));
+@mixin transition($properties, $duration: var(--duration-fast), $ease: var(--ease-out)) {
+  transition-property: $properties;
+  transition-duration: $duration;
+  transition-timing-function: $ease;
+}
+
+@mixin border($color: var(--color-border), $width: 1px) {
+  border-style: solid;
+  border-width: $width;
+  border-color: $color;
+}
+
+// --- Section lede ------------------------------------------------------------
+// The line under a section's title.
+@mixin section-lede {
+  max-inline-size: 62ch;
+  margin-block-start: $space-4;
+  font-size: var(--type-body-lg);
+  line-height: $line-height-snug;
+  color: var(--color-text-secondary);
+}
+
+// --- Smooth <details> -------------------------------------------------------
+// Opens and closes by height, and needs all three: interpolate-size to reach
+// `auto`, ::details-content as the only box that can be sized, and
+// content-visibility with allow-discrete to flip display at the close's end.
+// The text fades behind the height, so it does not slide out from under the
+// summary. Elsewhere it toggles at once; the reset zeroes it under reduced
+// motion. $clip-inline: false clips the block axis only, for content that
+// runs past the summary's column.
+@mixin smooth-details($duration: var(--duration-slow), $clip-inline: true) {
+  interpolate-size: allow-keywords;
+
+  &::details-content {
+    block-size: 0;
+    @if $clip-inline {
+      overflow: hidden;
+    } @else {
+      overflow-x: visible;
+      overflow-y: clip;
+    }
+    opacity: 0;
+    @include transition((block-size, opacity, content-visibility), $duration);
+    transition-behavior: allow-discrete;
+  }
+
+  &[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
 // --- Glass surface ----------------------------------------------------------
 // Frosted panel with a fine grain; text takes --glass-text. Without
 // backdrop-filter it is the opaque tint, same contrast, no see-through. Alpha
@@ -62,11 +119,7 @@
 @mixin glass($radius) {
   isolation: isolate;
   background-color: var(--glass-bg-opaque);
-  // Longhands: var() inside the `border` shorthand is substituted before the
-  // shorthand is parsed, so one missing token would silently void the lot.
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--glass-border);
+  @include border(var(--glass-border));
   border-radius: #{$radius};
   box-shadow: var(--glass-shadow);
   color: var(--glass-text);

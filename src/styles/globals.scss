@@ -218,9 +218,7 @@
 
   a {
     // Longhands: one missing token would silently void a `transition` shorthand.
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
   }
 }
 

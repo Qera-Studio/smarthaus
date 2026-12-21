@@ -168,9 +168,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--solution-rule);
+    @include border(var(--solution-rule));
     background-color: var(--solution-rule);
 
     @include bp-md {
@@ -198,9 +196,7 @@
   // makes it instant under reduced motion; forced colours keep the system's.
   @media (hover: hover) {
     .feature {
-      transition-property: background-color, color;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
+      @include transition((background-color, color), var(--duration-normal));
     }
 
     .feature:hover {

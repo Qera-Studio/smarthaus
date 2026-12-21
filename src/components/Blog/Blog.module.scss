@@ -446,9 +446,7 @@
   .card:hover .open {
     &::before,
     &::after {
-      transition-property: translate;
-      transition-duration: var(--duration-slow);
-      transition-timing-function: var(--ease-in-out);
+      @include transition(translate, var(--duration-slow), var(--ease-in-out));
     }
 
     &::before {
@@ -615,9 +613,7 @@
     appearance: none;
     // Room for the arrow: its 16px, and a padding either side.
     padding-inline-end: $space-10;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border-input);
+    @include border(var(--color-border-input));
     @include focus-ring;
   }
 

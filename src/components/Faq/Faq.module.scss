@@ -28,29 +28,7 @@
       border-block-end: 1px solid var(--color-border);
     }
 
-    // A smooth <details>, matching /contact. All three are needed:
-    // interpolate-size, to transition to and from auto; ::details-content, the
-    // only box that can be sized; and content-visibility with allow-discrete,
-    // to defer the display flip to the end of the close. Unsupported browsers
-    // keep the instant toggle.
-    interpolate-size: allow-keywords;
-
-    &::details-content {
-      block-size: 0;
-      overflow: hidden;
-      // Fades behind the height, so the text does not seem to slide out.
-      opacity: 0;
-
-      transition-property: block-size, opacity, content-visibility;
-      transition-duration: var(--duration-slow);
-      transition-timing-function: var(--ease-out);
-      transition-behavior: allow-discrete;
-    }
-
-    &[open]::details-content {
-      block-size: auto;
-      opacity: 1;
-    }
+    @include smooth-details;
   }
 
   // --- The question row -----------------------------------------------------
@@ -86,9 +64,7 @@
     color: var(--color-text-primary);
     text-wrap: pretty;
 
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
   }
 
   .chevron {
@@ -96,9 +72,7 @@
     color: var(--color-text-muted);
 
     // A turn, not a second icon: it reads as the row opening.
-    transition-property: rotate, color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((rotate, color));
   }
 
   .entry[open] .chevron {

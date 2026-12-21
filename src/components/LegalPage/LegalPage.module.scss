@@ -245,9 +245,7 @@
     text-wrap: pretty;
 
     // Longhands, never the `transition` shorthand (globals.scss says why).
-    transition-property: color, background-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((color, background-color));
 
     // A counter, not markup, so the ToC and the body cannot disagree on numbers.
     &::before {

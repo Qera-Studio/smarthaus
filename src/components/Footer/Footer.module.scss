@@ -258,18 +258,14 @@
     background-color: var(--footer-field-bg);
     // Longhands: var() is substituted before a shorthand is parsed, so one
     // missing token voids it all.
-    border-style: solid;
-    border-width: var(--footer-field-border-size);
-    border-color: var(--footer-field-bg);
+    @include border(var(--footer-field-bg), var(--footer-field-border-size));
     border-radius: 0;
     // The input's own height plus the padding and border outside it, so the
     // input lands at exactly --footer-field-size.
     block-size: calc(
       var(--footer-field-size) + 2 * (var(--footer-field-padding) + var(--footer-field-border-size))
     );
-    transition-property: border-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(border-color);
 
     // The ring is here, not on the input: two rings on nested boxes look like
     // a bug.
@@ -372,9 +368,7 @@
     font-size: var(--font-size-sm);
     color: var(--footer-ink-75);
     text-decoration: none;
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
 
     &:hover {
       color: var(--footer-ink);
@@ -414,9 +408,7 @@
     border-radius: 0;
     color: var(--footer-ink);
     // Colour-only, so the reduced-motion reset covers it for free.
-    transition-property: color, background-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((color, background-color));
 
     &:hover,
     &:focus-visible {

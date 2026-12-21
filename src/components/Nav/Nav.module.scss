@@ -364,9 +364,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     border-radius: 0;
     text-decoration: none;
     white-space: nowrap;
-    transition-property: opacity;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(opacity);
 
     // The primary band's swipe, as Button's solid (Button.module.scss). The
     // light copy over dark ground swipes with the button under it.
@@ -559,9 +557,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       padding: var(--nav-padding-stuck);
       // Transparent: the .frame halves draw the frame and ::after the glass.
       // Reserved, so the box's size never changes.
-      border-style: solid;
-      border-width: 1px;
-      border-color: transparent;
+      @include border(transparent);
 
       // --- The shrink, without layout
       //
@@ -754,12 +750,12 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       // neither.
       z-index: -1;
       pointer-events: none;
-      border-style: solid;
-      border-width: 1px;
-      border-color: transparent;
-      transition-property: border-color, box-shadow;
-      transition-duration: var(--nav-expand-back-duration);
-      transition-timing-function: var(--nav-stuck-ease);
+      @include border(transparent);
+      @include transition(
+        (border-color, box-shadow),
+        var(--nav-expand-back-duration),
+        var(--nav-stuck-ease)
+      );
     }
 
     .frameStart {
@@ -1114,9 +1110,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     .menuImage {
       object-fit: cover;
       opacity: 0;
-      transition-property: opacity;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
+      @include transition(opacity, var(--duration-normal));
 
       &[data-shown] {
         opacity: 1;
@@ -1130,9 +1124,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     .menuMedia {
       opacity: 0;
       transform: translateY(var(--nav-link-rise));
-      transition-property: opacity, transform;
-      transition-duration: var(--nav-item-duration-out);
-      transition-timing-function: var(--nav-expand-ease);
+      @include transition(
+        (opacity, transform),
+        var(--nav-item-duration-out),
+        var(--nav-expand-ease)
+      );
       transition-delay: calc((7 - var(--link-index, 7)) * var(--nav-menu-step-out));
     }
 
@@ -1183,9 +1179,10 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       @include glass(0);
       background-image: linear-gradient(var(--nav-glass-over), var(--nav-glass-over));
       // The whole bar turns at once over dark ground (NavShell), in a fade.
-      transition-property: --nav-ink, --nav-cta-bg, --nav-cta-ink, --nav-glass-over;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
+      @include transition(
+        (--nav-ink, --nav-cta-bg, --nav-cta-ink, --nav-glass-over),
+        var(--duration-normal)
+      );
     }
 
     .bar {
@@ -1268,9 +1265,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     .sub,
     .main {
       display: grid;
-      transition-property: grid-template-rows;
-      transition-duration: var(--nav-sub-resize);
-      transition-timing-function: var(--nav-expand-ease);
+      @include transition(grid-template-rows, var(--nav-sub-resize), var(--nav-expand-ease));
       transition-delay: var(--nav-sub-slide);
     }
 
@@ -1316,15 +1311,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     .subInner {
       opacity: 0;
       translate: calc(100% * var(--inline-sign)) 0;
-      transition-property: opacity, translate;
-      transition-duration: var(--nav-sub-slide);
-      transition-timing-function: var(--nav-expand-ease);
+      @include transition((opacity, translate), var(--nav-sub-slide), var(--nav-expand-ease));
     }
 
     .panelLinks {
-      transition-property: opacity, translate;
-      transition-duration: var(--nav-sub-slide);
-      transition-timing-function: var(--nav-expand-ease);
+      @include transition((opacity, translate), var(--nav-sub-slide), var(--nav-expand-ease));
       transition-delay: calc(var(--nav-sub-slide) + var(--nav-sub-resize) * 0.9);
     }
 
@@ -1391,9 +1382,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     .subImage {
       object-fit: cover;
       opacity: 0;
-      transition-property: opacity;
-      transition-duration: var(--duration-normal);
-      transition-timing-function: var(--ease-out);
+      @include transition(opacity, var(--duration-normal));
 
       &[data-shown] {
         opacity: 1;
@@ -1435,9 +1424,11 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     .panelFooter {
       opacity: 0;
       transform: translateY(var(--nav-link-rise));
-      transition-property: opacity, transform;
-      transition-duration: var(--nav-item-duration-out);
-      transition-timing-function: var(--nav-expand-ease);
+      @include transition(
+        (opacity, transform),
+        var(--nav-item-duration-out),
+        var(--nav-expand-ease)
+      );
       transition-delay: calc((4 - var(--link-index, 4)) * var(--nav-stagger-step-out));
     }
 
@@ -1657,9 +1648,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
       &::before {
         clip-path: inset(0 var(--nav-shift));
         opacity: 0;
-        transition-property: opacity;
-        transition-duration: var(--nav-glass-fade);
-        transition-timing-function: var(--nav-stuck-ease);
+        @include transition(opacity, var(--nav-glass-fade), var(--nav-stuck-ease));
       }
 
       > .brandMark {

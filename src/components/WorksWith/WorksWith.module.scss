@@ -420,9 +420,7 @@ $glyphs: (
     grid-area: 1 / 1;
     align-items: flex-start;
     gap: $space-3;
-    transition-property: opacity, visibility;
-    transition-duration: 200ms;
-    transition-timing-function: var(--ease-out);
+    @include transition((opacity, visibility), 200ms);
 
     &:not([data-shown]) {
       opacity: 0;
@@ -500,9 +498,7 @@ $glyphs: (
     background-color: transparent;
     color: var(--color-text-inverse);
     opacity: 0.7;
-    transition-property: opacity;
-    transition-duration: var(--duration-normal);
-    transition-timing-function: var(--ease-out);
+    @include transition(opacity, var(--duration-normal));
 
     &:hover,
     &:focus-visible {

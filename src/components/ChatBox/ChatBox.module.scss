@@ -23,9 +23,7 @@
   // (ChatBox.tsx). The server's HTML marks it early; only a hero acts on that.
   .whatsapp,
   .launcher {
-    transition-property: opacity, translate, visibility;
-    transition-duration: var(--duration-normal);
-    transition-timing-function: var(--ease-out);
+    @include transition((opacity, translate, visibility), var(--duration-normal));
   }
 
   :global(body):has([data-hero]) [data-shy] :is(.whatsapp, .launcher),
@@ -91,9 +89,7 @@
     inline-size: $space-3;
     block-size: $space-3;
     border-radius: $radius-full;
-    border-style: solid;
-    border-width: 2px;
-    border-color: #{$brown-50};
+    @include border(#{$brown-50}, 2px);
     background-color: #{$brown-400};
   }
 
@@ -129,9 +125,7 @@
     inline-size: $space-3;
     block-size: $space-3;
     border-radius: $radius-full;
-    border-style: solid;
-    border-width: 2px;
-    border-color: #{$brown-900};
+    @include border(#{$brown-900}, 2px);
     background-color: #{$brown-500};
 
     &[data-live="true"] {
@@ -279,9 +273,7 @@
     display: grid;
     gap: $space-3;
     padding: $space-5;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border);
+    @include border;
     background-color: #{$brown-50};
     font-size: $font-size-sm;
     line-height: $line-height-normal;
@@ -340,9 +332,7 @@
   .chip {
     min-block-size: $space-10;
     padding-inline: $space-4;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border-input);
+    @include border(var(--color-border-input));
     border-radius: 0;
     background-color: #{$brown-50};
     color: var(--color-text-primary);
@@ -393,9 +383,7 @@
   .bubble {
     padding-block: $space-2;
     padding-inline: $space-3;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border);
+    @include border;
     background-color: #{$brown-50};
     color: var(--color-text-primary);
     font-size: $font-size-sm;
@@ -418,9 +406,7 @@
     inline-size: 100%;
     padding-block: $space-3;
     padding-inline: $space-3;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border);
+    @include border;
     background-color: #{$brown-50};
     color: var(--color-text-primary);
     font-size: var(--chat-small);
@@ -558,9 +544,7 @@
     align-items: flex-end;
     gap: $space-1;
     padding: $space-1;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border-input);
+    @include border(var(--color-border-input));
     background-color: #{$brown-50};
 
     // No ring on the field, the owner's call: focus turns the box's edge to ink.
@@ -630,9 +614,7 @@
     display: grid;
     gap: $space-3;
     padding: $space-4;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border);
+    @include border;
     background-color: #{$brown-50};
     font-size: $font-size-sm;
   }
@@ -688,9 +670,7 @@
   .input {
     min-block-size: $space-10;
     padding-inline: $space-3;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border-input);
+    @include border(var(--color-border-input));
     border-radius: 0;
     background-color: #{$brown-50};
     color: var(--color-text-primary);

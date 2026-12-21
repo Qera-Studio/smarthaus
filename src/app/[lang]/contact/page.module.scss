@@ -133,9 +133,7 @@
     border-block-end-width: 1px;
     border-block-end-color: var(--color-border-input);
 
-    transition-property: border-block-end-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(border-block-end-color);
 
     &:focus-within {
       border-block-end-color: var(--color-border-focus);
@@ -226,9 +224,7 @@
     &::picker(select) {
       margin-block-start: $space-2;
       padding-block: $space-2;
-      border-style: solid;
-      border-width: 1px;
-      border-color: var(--color-border);
+      @include border;
       border-radius: var(--radius-sm);
       background-color: var(--color-bg-surface);
       // The popup paints above everything, including the sticky nav capsule.
@@ -407,9 +403,7 @@
     text-decoration-color: transparent;
     text-underline-offset: 4px;
 
-    transition-property: text-decoration-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(text-decoration-color);
 
     &:hover,
     &:focus-visible {
@@ -486,18 +480,14 @@
     align-self: flex-start;
     padding-block: $space-2;
     padding-inline: $space-4;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-text-inverse);
+    @include border(var(--color-text-inverse));
     border-radius: 0;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
     color: var(--color-text-inverse);
     text-decoration: none;
 
-    transition-property: background-color, color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((background-color, color));
 
     &:hover {
       background-color: var(--color-text-inverse);
@@ -556,40 +546,15 @@
     block-size: 20px;
     color: var(--color-text-secondary);
 
-    transition-property: rotate;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(rotate);
 
     [open] > .faqQuestion > & {
       rotate: 180deg;
     }
   }
 
-  // Smooth open and close, which needs all three: interpolate-size to reach
-  // `auto`, ::details-content as the only box that can be sized, and
-  // content-visibility with allow-discrete to flip display at the close's end.
-  // Elsewhere it toggles at once; the reset zeroes it under reduced motion.
   .faq {
-    interpolate-size: allow-keywords;
-
-    &::details-content {
-      block-size: 0;
-      overflow: hidden;
-      // Fades behind the height, so the text does not slide out from under the
-      // summary.
-      opacity: 0;
-
-      transition-property: block-size, opacity, content-visibility;
-      // A token over the review's +200ms: 40ms short, too little to see.
-      transition-duration: var(--duration-slow);
-      transition-timing-function: var(--ease-out);
-      transition-behavior: allow-discrete;
-    }
-
-    &[open]::details-content {
-      block-size: auto;
-      opacity: 1;
-    }
+    @include smooth-details;
   }
 
   .faqAnswer {

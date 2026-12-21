@@ -60,9 +60,7 @@
 
     background-color: var(--consent-bg);
     color: var(--consent-ink);
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--consent-border);
+    @include border(var(--consent-border));
     box-shadow: $shadow-xl;
 
     // Only the width animates: the stage switch swaps the contents, so there is
@@ -71,9 +69,7 @@
     // nothing moves.
     --consent-fade: 400ms;
 
-    transition-property: inline-size, opacity;
-    transition-duration: var(--duration-normal), var(--consent-fade);
-    transition-timing-function: var(--ease-out);
+    @include transition((inline-size, opacity), (var(--duration-normal), var(--consent-fade)));
 
     &[data-waiting] {
       opacity: 0;
@@ -202,9 +198,7 @@
     font-size: var(--font-size-sm);
     line-height: 1;
 
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
 
     &:hover {
       color: var(--consent-ink);
@@ -294,9 +288,7 @@
     text-align: center;
     text-wrap: balance;
 
-    transition-property: background-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(background-color);
 
     &:hover {
       background-color: #{$brown-200};
@@ -322,9 +314,7 @@
     text-align: center;
     white-space: nowrap;
 
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
 
     &:hover {
       color: var(--consent-ink);
@@ -450,15 +440,11 @@
     block-size: 30px;
     flex: 0 0 auto;
     border-radius: 0;
-    border-style: solid;
-    border-width: 1px;
-    border-color: #{rgba($brown-100, 0.7)};
+    @include border(#{rgba($brown-100, 0.7)});
     background-color: transparent;
     position: relative;
 
-    transition-property: background-color, border-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((background-color, border-color));
 
     // The knob, empty when off and solid when on: a bright knob in the off
     // position reads as on, and changing fill as well as position means the
@@ -471,13 +457,9 @@
       inline-size: 22px;
       block-size: 22px;
       border-radius: 0;
-      border-style: solid;
-      border-width: 1px;
-      border-color: #{rgba($brown-100, 0.7)};
+      @include border(#{rgba($brown-100, 0.7)});
       background-color: transparent;
-      transition-property: translate, background-color, border-color;
-      transition-duration: var(--duration-fast);
-      transition-timing-function: var(--ease-out);
+      @include transition((translate, background-color, border-color));
     }
 
     &:checked {
@@ -565,9 +547,7 @@
     font-weight: $font-weight-semibold;
     text-align: center;
 
-    transition-property: background-color, border-color, color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((background-color, border-color, color));
 
     @include focus-ring(var(--consent-ink));
   }
@@ -613,9 +593,7 @@
     font-size: var(--font-size-sm);
     font-weight: $font-weight-medium;
 
-    transition-property: color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(color);
 
     &:hover {
       color: var(--consent-ink);

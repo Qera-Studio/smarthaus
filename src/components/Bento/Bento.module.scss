@@ -32,11 +32,7 @@ $figure: 15.25rem;
   }
 
   .line {
-    max-inline-size: 62ch;
-    margin-block-start: $space-4;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
+    @include section-lede;
     text-wrap: pretty;
   }
 

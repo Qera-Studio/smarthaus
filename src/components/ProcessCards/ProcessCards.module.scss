@@ -59,11 +59,7 @@ $title-rest: 1.6;
   }
 
   .subtext {
-    max-inline-size: 62ch;
-    margin-block-start: $space-4;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
+    @include section-lede;
     text-wrap: pretty;
   }
 
@@ -86,9 +82,7 @@ $title-rest: 1.6;
     justify-content: space-between;
     gap: $space-8;
     padding: $space-4;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--cards-rule);
+    @include border(var(--cards-rule));
     background-color: var(--color-bg-canvas);
     @include focus-ring;
 
@@ -170,9 +164,7 @@ $title-rest: 1.6;
     // leaves, once the line has gone from under it.
     .stepRise,
     .stepRise > span {
-      transition-property: translate, scale;
-      transition-duration: var(--duration-slower);
-      transition-timing-function: var(--ease-out);
+      @include transition((translate, scale), var(--duration-slower));
       transition-delay: var(--duration-instant);
     }
 

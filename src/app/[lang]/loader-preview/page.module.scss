@@ -1,4 +1,5 @@
 @use "../../../styles/variables" as *;
+@use "../../../styles/mixins" as *;
 
 // A development-only harness, deliberately plain; it 404s in production.
 @layer blocks {
@@ -41,9 +42,7 @@
     display: grid;
     place-items: center;
     padding: $space-6;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border);
+    @include border;
     background-color: var(--color-bg-surface);
   }
 

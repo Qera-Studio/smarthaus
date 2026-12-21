@@ -1,4 +1,5 @@
 @use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
 
 @layer components {
   .roll {
@@ -46,9 +47,7 @@
     // A roll asked for from outside: the bar's light copy rolls with the link
     // it lies over, which has the pointer (Nav.module.scss).
     transform: var(--roll-char, none);
-    transition-property: transform;
-    transition-duration: var(--roll-duration);
-    transition-timing-function: var(--roll-ease);
+    @include transition(transform, var(--roll-duration), var(--roll-ease));
     // The stagger, from position rather than an inline style on every span: a
     // character's place is its ones and its tens, up to 49. Zero here, or a
     // tenth one would take its ones from a counter further up the page.

@@ -15,9 +15,7 @@
     border-radius: 0;
     // Declared on every variant so the outline's 1px does not shift it half a
     // pixel out of line with a solid one sitting beside it.
-    border-style: solid;
-    border-width: 1px;
-    border-color: transparent;
+    @include border(transparent);
 
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
@@ -26,9 +24,7 @@
 
     // Longhands, never the `transition` shorthand: one missing token in a var()
     // would silently invalidate the whole declaration.
-    transition-property: background-color, color, border-color, opacity;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition((background-color, color, border-color, opacity));
 
     // Only reachable on the <button> arm; a link cannot be disabled.
     &:disabled,

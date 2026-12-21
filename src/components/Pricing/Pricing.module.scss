@@ -41,12 +41,8 @@
   }
 
   .standfirst {
-    max-inline-size: 62ch;
-    margin-block-start: $space-4;
+    @include section-lede;
     margin-inline: auto;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
   }
 
   // --- Comparison link --------------------------------------------------------

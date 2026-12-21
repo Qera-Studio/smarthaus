@@ -267,9 +267,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     inline-size: min(100%, 23.5rem);
     block-size: var(--size-touch-target);
     padding: $space-1;
-    border-style: solid;
-    border-width: 1px;
-    border-color: color-mix(in srgb, var(--color-text-inverse) 60%, transparent);
+    @include border(color-mix(in srgb, var(--color-text-inverse) 60%, transparent));
     background-color: color-mix(in srgb, var(--brown-950) 40%, transparent);
 
     // The frame is the focus indicator, 60% to full strength; deliberately no
@@ -750,9 +748,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
-    transition-property: opacity;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(opacity);
 
     @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
       background-color: var(--glass-light);
@@ -797,9 +793,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     @media (prefers-reduced-motion: no-preference) {
       span span:not([data-now]) {
         translate: 0 -100%;
-        transition-property: opacity, translate;
-        transition-duration: var(--duration-normal);
-        transition-timing-function: var(--ease-out);
+        @include transition((opacity, translate), var(--duration-normal));
       }
 
       [data-now] {
