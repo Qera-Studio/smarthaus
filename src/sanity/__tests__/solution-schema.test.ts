@@ -175,7 +175,7 @@ describe("the rest of the page", () => {
     expect(field(solutionPage, "faqs").of).toEqual([faqEntry]);
   });
 
-  it("gives the enquiry form its own heading and line", () => {
+  it("gives the contact card its own heading and line", () => {
     expect(field(solutionPage, "enquiry").fields!.map((f) => f.name)).toEqual([
       "title",
       "standfirst",

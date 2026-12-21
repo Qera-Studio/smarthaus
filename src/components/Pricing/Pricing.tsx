@@ -5,12 +5,12 @@ import { Words } from "../Words";
 import styles from "./Pricing.module.scss";
 
 /**
- * The four packages, between the care packages and the enquiry form.
+ * The four packages, between the care packages and the contact card.
  *
  * The page reads what keeping a system running takes, then what one costs,
- * then the enquiry form. Ravi wants a fixed price and James &
- * Emma are comparing five vendors: both need a number before they will fill in
- * a form, and until this section existed the only money on the homepage was
+ * then how to reach us. Ravi wants a fixed price and James &
+ * Emma are comparing five vendors: both need a number before they will write
+ * to anyone, and until this section existed the only money on the homepage was
  * Care's two maintenance figures.
  *
  * Each card carries its package's devices. The device table lives on

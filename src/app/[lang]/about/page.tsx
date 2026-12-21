@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The About page: its opening, the approach, then the mission and the vision
- * over their photograph and the values, closing on the homepage's enquiry form
+ * over their photograph and the values, closing on the homepage's contact card
  * and a short FAQ. A Server Component; the only client code is the values'
  * hover (ValuesHover), and the photograph's parallax is CSS.
  *

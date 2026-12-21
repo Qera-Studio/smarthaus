@@ -59,7 +59,7 @@ export type Seo = { title: string; absolute?: boolean; description: string; inde
 
 export type FormField = { label: string; placeholder: string };
 
-/** The enquiry form's labels, shared by /contact and the homepage. */
+/** The enquiry form's labels, on /contact. */
 export type ContactFormCopy = {
   name: FormField;
   email: FormField;

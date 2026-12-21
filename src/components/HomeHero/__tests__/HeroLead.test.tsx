@@ -73,7 +73,7 @@ describe("HeroLead, as it arrives", () => {
     expect(trap.closest("[aria-hidden='true']")).toHaveClass("visually-hidden");
   });
 
-  it("uses ids of its own, beside the enquiry form further down the page", () => {
+  it("uses ids of its own, not the enquiry form's", () => {
     mount();
     expect(document.getElementById("email")).toBeNull();
     expect(document.getElementById("extra")).toBeNull();

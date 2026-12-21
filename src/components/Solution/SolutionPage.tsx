@@ -16,7 +16,7 @@ import styles from "./Solution.module.scss";
  * One solution's page (Figma 4903:4464, Shivanshu 2026-11-15): its picture on
  * the screen's left half and its name beside it; nine features round a
  * picture and a dark box that asks for a visit; then the questions, the
- * enquiry form and the articles, in that order on every solution page. The
+ * contact card and the articles, in that order on every solution page. The
  * three process cards under the features went to the homepage (Shivanshu,
  * 2026-12-20; ProcessCards).
  *
