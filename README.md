@@ -215,13 +215,7 @@ smarthaus/
 
 ## 📐 Where the rules live
 
-This repo answers to [`qera-system/`](qera-system/), nine documents with a fixed precedence:
-
-```text
- 1 Legal  ▸  2 Security  ▸  3 Accessibility  ▸  4 Engineering  ▸  5 Performance  ▸  6 SEO  ▸  7 Design
-```
-
-When two rules disagree, the lower number wins. Before writing any threshold into this repo, check `qera-system/charter/owned-facts-register.md`: if another document owns the number, point to it, don't copy it.
+This repo answers to [`qera-system/`](qera-system/), nine documents with a fixed precedence, which the System Charter sets (`qera-system/charter/system-charter.md`). When two rules disagree, the one the charter ranks higher wins. Before writing any threshold into this repo, check `qera-system/charter/owned-facts-register.md`: if another document owns the number, point to it, don't copy it.
 
 | Read                                                             | For                                                                                                                                               |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
