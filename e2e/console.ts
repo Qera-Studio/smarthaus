@@ -68,8 +68,8 @@ export const EXPECTED_CONSOLE: readonly {
     // A link on screen makes Next fetch its page ahead, and React puts that
     // page's stylesheets, font and first-screen pictures into this page's
     // head; unused here, each draws a warning a few seconds after load.
-    // Kept for every link but the logo, which does not prefetch (2026-12-12),
-    // so a page opens at once. Told from this page's own preloads, which
+    // Kept for every link but the logo, which prefetches only on intent
+    // (2026-12-12), so a page opens at once. Told from this page's own preloads, which
     // still fail, by its server HTML, since WebKit names no page.
     why: "the files of a page Next fetched ahead",
     matches: ({ text }, own) => {

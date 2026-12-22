@@ -35,16 +35,16 @@ export async function Nav() {
   const menu = solutionLinks((await getSettings()).solutionsMenu);
   const t = ui(await requestLocale());
   return (
-    // No prefetch: it would bring the homepage's first-screen files to every
-    // page (e2e/logo-prefetch.spec.ts).
+    // Prefetched only on intent: on screen alone it would bring the homepage's
+    // first-screen files to every page (e2e/logo-prefetch.spec.ts).
     <NavShell
       brandMark={
-        <Link href="/" prefetch={false} className={styles.logo} aria-label={t.logoHome}>
+        <Link href="/" prefetchOnIntent className={styles.logo} aria-label={t.logoHome}>
           <Logo variant="mark" size={24} className={styles.brandMark} />
         </Link>
       }
       brandFull={
-        <Link href="/" prefetch={false} className={styles.logo} aria-label={t.logoHome}>
+        <Link href="/" prefetchOnIntent className={styles.logo} aria-label={t.logoHome}>
           <Logo size={19.2} className={styles.brandFull} />
         </Link>
       }

@@ -38,8 +38,8 @@ export async function Footer() {
       <div className={styles.top}>
         <div className={styles.left}>
           <div className={styles.brand}>
-            {/* No prefetch, as the nav's logo (Nav.tsx). */}
-            <Link href="/" prefetch={false} aria-label={t.logoHome}>
+            {/* Prefetched only on intent, as the nav's logo (Nav.tsx). */}
+            <Link href="/" prefetchOnIntent aria-label={t.logoHome}>
               {/* Sized in the SCSS: the reset's `block-size: auto` beats a height attribute. */}
               <Logo variant="mark" className={styles.brandMark} />
             </Link>
