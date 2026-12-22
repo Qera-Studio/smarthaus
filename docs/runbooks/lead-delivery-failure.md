@@ -11,6 +11,10 @@ The enquiry email is the system of record: there is no database. When a send fai
 
 A refusal by the send limit (five per visitor per ten minutes) is not a delivery failure and is not logged as one. That visitor saw "Several enquiries have come from here" and can message on WhatsApp.
 
+## Being told at once
+
+Once the Worker has deployed and logged at least once, set up a Cloudflare Monitor: Alerts, Monitors, Create a Monitor, Threshold. Use the Workers Logs dataset, filtered to the `smarthaus` Worker at error level with a message containing `[contact] delivery failed` or `config-invalid`. The metric is COUNT, greater than 0, over a 15-minute window. Send it by email to whoever answers for leads, with a repeat interval long enough that one outage sends one email. Preview the query before creating it. A quota failure is a delivery failure, so this catches it too. Keep `wrangler.jsonc`'s observability unsampled (no `head_sampling_rate`), because sampling could drop the one line that matters.
+
 ## What to check, in order
 
 1. **The secrets.** `RESEND_API_KEY`, `LEAD_EMAIL`, `LEAD_FROM_EMAIL` on the Worker: `pnpm exec wrangler secret list` names them, never their values. A missing one logs `config-invalid` at every start-up. Set it with `pnpm exec wrangler secret put`; it is live at once, with no redeploy.
