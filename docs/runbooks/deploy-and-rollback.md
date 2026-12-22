@@ -93,7 +93,7 @@ Record it in `docs/launch-gate/catch-log.md`: the date, the source, what stopped
 4. Watch the logs for ten minutes: the Cloudflare dashboard, Workers & Pages, `smarthaus`, **Logs** (kept 7 days), or `pnpm exec wrangler tail` on a signed-in machine. Three lines matter:
    - `{"event":"config-invalid", ...}` at start-up means a setting is missing. It names the setting, never the value. Set it with `wrangler secret put` (a secret) or in the deploy workflow (a public build setting, which needs a new deploy).
    - `[contact] delivery failed` means a lead did not arrive. See `lead-delivery-failure.md`.
-   - `{"event":"rate-limit-binding", ...}` means Cloudflare's shared limit errored and sends fell back to the in-memory one (`rate-limit.md`).
+   - `[contact] delivery failed` with `rate-limit binding failed` means Cloudflare's shared limit errored and form sends are being refused to WhatsApp until it answers (`rate-limit.md`).
 5. Run `node scripts/live-console.mjs`. It opens every page in the sitemap on smarthaus.ae, in Chromium and WebKit, with analytics accepted, and fails on any console line, page error or failed load that `e2e/console.ts` does not allow. Clarity's and Google's tags run, but their collection calls are answered locally, so no visit is recorded, and no form is sent. A line it prints is a finding: fix it at its cause, or allow it in `e2e/console.ts` with its reason. Trusted Types reports show here too, which is how the report-only policy is read before it is enforced (`docs/launch-gate/accepted-risks.md`).
 
 ## Hotfix

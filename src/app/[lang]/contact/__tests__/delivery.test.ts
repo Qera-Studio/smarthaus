@@ -578,6 +578,19 @@ describe("the send rate limit", () => {
       expect(send).toHaveBeenCalledTimes(1);
     });
 
+    it("refuses the send when it errors, logged where the lead-delivery Monitor looks", async () => {
+      const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+      limit.mockRejectedValue(new Error("counter unavailable"));
+      const refused = await submitEnquiry(initial, nth(0));
+      expect(send).not.toHaveBeenCalled();
+      // The plain failure, not "a lot of tries": the visitor did nothing wrong.
+      expect(refused).toMatchObject({ status: "failed", values: { name: "Nadia Rahman" } });
+      expect(refused).not.toHaveProperty("reason");
+      expect(logged).toHaveBeenCalledWith("[contact] delivery failed", expect.any(Error));
+      expect(String(logged.mock.calls[0]![1])).toContain("rate-limit binding failed");
+      logged.mockRestore();
+    });
+
     it("is not asked once the in-memory limit has refused", async () => {
       pinnedIp = "203.0.113.61";
       limit.mockResolvedValue({ success: true });

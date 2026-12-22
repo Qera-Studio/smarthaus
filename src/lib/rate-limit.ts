@@ -111,9 +111,9 @@ export const CLOUDFLARE_CONTEXT = Symbol.for("__cloudflare-context__");
  * Off the Worker there is no binding, and the in-memory limit stands alone.
  * Keyed on the raw address, which goes only to Cloudflare, which has it already.
  *
- * ponytail: a binding that errors lets the send through to the in-memory
- * limit, which still holds. Refusing every lead while Cloudflare's counter is
- * down would cost more than the burst it might have stopped.
+ * A binding that errors refuses (Security System §18: a limiter that cannot
+ * count does not allow). The action logs it on the line the lead-delivery
+ * Monitor watches, and the visitor gets the WhatsApp fallback with their typing.
  */
 export async function sharedLimitAllows(headers: Pick<Headers, "get">): Promise<boolean> {
   const context = (globalThis as { [CLOUDFLARE_CONTEXT]?: { env?: Record<string, unknown> } })[
@@ -124,8 +124,8 @@ export async function sharedLimitAllows(headers: Pick<Headers, "get">): Promise<
   try {
     return (await binding.limit({ key: clientIp(headers) })).success;
   } catch (error) {
-    console.warn(JSON.stringify({ event: "rate-limit-binding", error: String(error) }));
-    return true;
+    // Named, so the log says which part failed. The address is not in it.
+    throw new Error(`rate-limit binding failed: ${String(error)}`);
   }
 }
 

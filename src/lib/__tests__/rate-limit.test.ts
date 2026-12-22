@@ -269,17 +269,14 @@ describe("sharedLimitAllows, Cloudflare's ceiling for every isolate", () => {
     expect(await sharedLimitAllows(visitor)).toBe(true);
   });
 
-  it("lets a send through to the in-memory limit when the binding errors, and says so", async () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  // Security System §18: a limiter that cannot count does not allow.
+  it("refuses when the binding errors, saying which part failed and not who asked", async () => {
     binding(async () => {
       throw new Error("counter unavailable");
     });
-    expect(await sharedLimitAllows(visitor)).toBe(true);
-    expect(JSON.parse(warn.mock.calls[0]![0] as string)).toEqual({
-      event: "rate-limit-binding",
-      error: "Error: counter unavailable",
-    });
-    expect(warn.mock.calls[0]![0]).not.toContain("203.0.113.7");
+    const refused = sharedLimitAllows(visitor);
+    await expect(refused).rejects.toThrow("rate-limit binding failed: Error: counter unavailable");
+    await expect(refused).rejects.not.toThrow("203.0.113.7");
   });
 
   // The symbol is OpenNext's, not ours: an upgrade that renames it would leave

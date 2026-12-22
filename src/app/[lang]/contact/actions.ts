@@ -129,15 +129,17 @@ async function handle(
   // The language is in the email, so it is in the key: the same words from the
   // other page are another email, and Resend refuses a key reused for one.
   const key = enquiryKey({ ...parsed.data, locale });
-  if (!enquiryDedupe.has(key)) {
-    const requestHeaders = await headers();
-    const verdict = enquiryLimiter.take(clientKey(requestHeaders));
-    if (!verdict.ok || !(await sharedLimitAllows(requestHeaders))) {
-      return { status: "failed", reason: "rate-limited", values };
-    }
-  }
 
   try {
+    // Inside the try: a shared limit that cannot answer refuses the send, and
+    // is logged as one that failed, where the lead-delivery Monitor looks.
+    if (!enquiryDedupe.has(key)) {
+      const requestHeaders = await headers();
+      const verdict = enquiryLimiter.take(clientKey(requestHeaders));
+      if (!verdict.ok || !(await sharedLimitAllows(requestHeaders))) {
+        return { status: "failed", reason: "rate-limited", values };
+      }
+    }
     // One email per identical enquiry in two minutes: in this isolate by
     // lib/dedupe.ts, and across all of them by Resend (sendKey).
     await enquiryDedupe.once(key, () => deliver(parsed.data, locale, sendKey(key)));
