@@ -50,7 +50,9 @@ describe("the project guide records the glass as the third exception", () => {
   test("records the cap, the token it protects and the floor", () => {
     expect(section).toContain(`(${LUMINANCE_CAP})`);
     expect(section).toMatch(/--color-text-inverse/);
-    expect(section).toMatch(/4\.5:1/);
+    // The floor by the register's name for it (Charter Rule 1: point, never restate);
+    // glass-shader.test.ts measures the cap against the number itself.
+    expect(section).toMatch(/the text contrast minimum or better at the cap/);
   });
 
   test("keeps three.js out of it and the one-consumer rule intact", () => {
