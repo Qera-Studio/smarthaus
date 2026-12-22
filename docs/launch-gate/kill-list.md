@@ -23,6 +23,10 @@ The launch gate's Kill List (`qera-system/gates/launch-gate.md`, "THE KILL LIST"
 
 ## Runs
 
-| Date       | Deploy                              | Result | Notes                                                                                                                                             |
-| ---------- | ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-12 | 2.0.0 and the rail hotfix (bdfa062) | GO     | Baseline, run late: no run was recorded for 2.0.0 (2026-11-21), the redeploy that set the analytics ids, or PR #75. All twelve as above; no catch |
+| Date       | Deploy                                        | Result  | Notes                                                                                                                                             |
+| ---------- | --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-21 | 2.0.0, PR #73 (485e463)                       | Unknown | No run recorded. The 2026-12-12 baseline found all twelve passing on what this deploy shipped                                                     |
+| 2026-11-21 | Redeploy setting the analytics ids, no commit | Unknown | No run recorded; covered by the 2026-12-12 baseline                                                                                               |
+| 2026-11-30 | PR #75, the makers' rail hotfix (bdfa062)     | Unknown | No run recorded; covered by the 2026-12-12 baseline                                                                                               |
+| 2026-12-12 | 2.0.0 and the rail hotfix (bdfa062)           | GO      | Baseline, run late: no run was recorded for 2.0.0 (2026-11-21), the redeploy that set the analytics ids, or PR #75. All twelve as above; no catch |
+| 2026-12-21 | PR #104, the spam field hotfix (07cd556)      | Unknown | No run recorded in the repo. The next run covers it                                                                                               |
