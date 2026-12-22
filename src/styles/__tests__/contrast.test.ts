@@ -66,6 +66,16 @@ describe("text on the canvas (4.5:1)", () => {
   });
 });
 
+describe("selected text (4.5:1)", () => {
+  const rule = read("src/styles/globals.scss").match(/::selection\s*\{([^}]*)\}/)![1]!;
+  const value = (property: string) =>
+    token(rule.match(new RegExp(`(?:^|[;\\s])${property}:\\s*var\\((--[\\w-]+)\\)`))![1]!);
+
+  it("reads its ink on its highlight", () => {
+    expect(ratio(value("color"), value("background-color"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("the figures' line while it fills (3:1, large text)", () => {
   // Each character fills from faint to full (Stats.module.scss). Faint is 30%
   // since 2026-12-14 (Shivanshu), under 3:1 by an accepted risk

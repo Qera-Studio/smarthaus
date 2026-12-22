@@ -157,9 +157,10 @@
     }
   }
 
+  // The ink on the bronze, 5.4:1: porcelain on it was 3.2:1.
   ::selection {
     background-color: var(--color-accent);
-    color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
   }
 
   :focus-visible {
