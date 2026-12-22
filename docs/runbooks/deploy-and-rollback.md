@@ -39,6 +39,7 @@ The steps:
 
 8. **Harden the zone,** once smarthaus.ae answers from the Worker. Each is one setting in the dashboard:
    - **HTTPS.** SSL/TLS, Edge Certificates: Always Use HTTPS on, and Minimum TLS Version 1.2. Not 1.3, which turns away older phones and some crawlers.
+   - **HSTS.** SSL/TLS, Edge Certificates: HTTP Strict Transport Security off; the Worker sends its own (`next.config.ts`). After the move, `curl -sI https://smarthaus.ae/ | grep -i strict-transport` must show the Worker's value, never `max-age=0`.
    - **DNSSEC.** DNS, Settings: enable DNSSEC, which shows the DS record. Add that DS record at the registrar, and wait for Cloudflare to show DNSSEC as active. **If the domain ever moves off Cloudflare, take the DS record out at the registrar first:** a DS left there after the move makes every lookup fail, and the domain, the site and its email go down.
    - **CAA.** DNS, Records: `smarthaus.ae CAA 0 issue "letsencrypt.org"`. Cloudflare adds the records for its own certificate authorities by itself. Never add `issuewild ";"`: it forbids every wildcard certificate, Cloudflare's own edge certificate included.
    - **DMARC.** Email, DMARC Management lists who sends as smarthaus.ae. Only once it shows Google and Resend as the only senders, both passing, change `p=none` to `p=quarantine` in the `_dmarc` record, keeping its report addresses. While anything else sends, `quarantine` puts its mail in spam.
