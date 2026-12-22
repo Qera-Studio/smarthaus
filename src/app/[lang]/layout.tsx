@@ -7,6 +7,7 @@ import "../../styles/globals.scss";
 import { AnnouncementBar } from "../../components/AnnouncementBar";
 import { Nav } from "../../components/Nav";
 import { Footer } from "../../components/Footer";
+import { LogoDefs } from "../../components/Logo";
 import { Splash } from "../../components/Loader/Splash";
 import { SPLASH_BOOT_SCRIPT } from "../../lib/splash-boot";
 import { Consent } from "../../components/Consent";
@@ -100,6 +101,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           {t.skipLink}
         </a>
         <AnnouncementBar />
+        {/* The logo's paths, once, for the nav's and the footer's <use>. */}
+        <LogoDefs />
         <Nav />
         <main id="main-content">{children}</main>
         {/* Outside main: contentinfo is a landmark only as a child of body. */}

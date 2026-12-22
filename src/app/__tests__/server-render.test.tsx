@@ -242,6 +242,13 @@ describe("the root layout", () => {
     },
   );
 
+  it("draws the logo's paths once, for every <use> of them in the nav and the footer", async () => {
+    const html = await renderLayout("production");
+    expect(html.match(/id="smarthaus-lockup"/g)).toHaveLength(1);
+    // The nav's four lockups and the footer's two.
+    expect(html.match(/<use href="#smarthaus-lockup">/g)).toHaveLength(6);
+  });
+
   it("renders the splash as the first thing in <body>, hidden until the boot script shows it", async () => {
     const html = await renderLayout("production");
     const body = html.slice(html.indexOf("<body"));

@@ -628,10 +628,8 @@
     block-size: auto;
     aspect-ratio: 865.5 / 155;
 
-    // `fill` as a property beats each path's fill="currentColor" attribute,
-    // so the gradient applies with no change to Logo.tsx.
-    path {
-      fill: url("#footer-wordmark-gradient");
-    }
+    // `fill` as a property beats the Logo's fill="currentColor" attribute,
+    // and reaches each path through its <use>, so each takes its own box.
+    fill: url("#footer-wordmark-gradient");
   }
 }
