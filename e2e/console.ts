@@ -19,7 +19,7 @@ export const said = ({ text, url }: ConsoleLine) => `${text} (${url || "no url"}
 const preloaded = (text: string) =>
   text.match(/^The resource (\S+) was preloaded using link preload but not used/)?.[1];
 /** A file by its path and query, so one optimised picture is not another. */
-const file = (url: string, base = "http://localhost/") =>
+export const file = (url: string, base = "http://localhost/") =>
   URL.canParse(url, base) ? `${new URL(url, base).pathname}${new URL(url, base).search}` : "";
 
 /**
@@ -43,8 +43,11 @@ export function ownPreloads(html: string): Set<string> {
 
 export const EXPECTED_CONSOLE: readonly {
   why: string;
-  /** `own` is ownPreloads of the page the line was heard on. */
-  matches: (line: ConsoleLine, own: ReadonlySet<string>) => boolean;
+  /**
+   * `own` is ownPreloads of the page the line was heard on, and `twice` the
+   * files that page fetched more than once, by path and query.
+   */
+  matches: (line: ConsoleLine, own: ReadonlySet<string>, twice: ReadonlySet<string>) => boolean;
 }[] = [
   {
     // WebKit says this on every reload of a page that sets COOP without
@@ -78,6 +81,24 @@ export const EXPECTED_CONSOLE: readonly {
     },
   },
   {
+    // WebKit loads a stylesheet's fonts without CORS and the preloads with
+    // it, and takes a preload only once it has landed. So when the stylesheet
+    // comes from the cache and the font does not, as on a switch of language,
+    // it fetches the font again, and the preload goes unused (found
+    // 2026-12-23, probed in WebKit and Chromium). The preloads stay: without
+    // them /ar shifts by 0.127 on a first visit. Accepted by Shivanshu
+    // (docs/launch-gate/accepted-risks.md). Only a page's own font that it
+    // did fetch twice, and the fixture hears `twice` in WebKit alone; any
+    // other unused preload still fails.
+    why: "WebKit fetching a page's own font again past its preload",
+    matches: ({ text }, own, twice) => {
+      const url = preloaded(text);
+      if (url === undefined) return false;
+      const path = file(url);
+      return /^\/fonts\/[\w.-]+\.woff2$/.test(path) && own.has(path) && twice.has(path);
+    },
+  },
+  {
     // WebKit fails a fetch still in flight when the page navigates away, and
     // Next's prefetch of a linked page does not catch it. The page it is
     // thrown in is already leaving, so its console is gone with it.
@@ -101,15 +122,16 @@ export const EXPECTED_CONSOLE: readonly {
  * one a test may hear: on the list above, a document's own error status
  * (`documents`, the navigations that answered 400 or more, whose status the
  * test asserts), or one the test named. `own` is what the page's server HTML
- * preloads (ownPreloads).
+ * preloads (ownPreloads), and `twice` what the page fetched more than once.
  */
 export function expected(
   line: ConsoleLine,
   documents: ReadonlySet<string>,
   allow: readonly RegExp[],
   own: ReadonlySet<string>,
+  twice: ReadonlySet<string> = new Set(),
 ): boolean {
-  if (EXPECTED_CONSOLE.some((known) => known.matches(line, own))) return true;
+  if (EXPECTED_CONSOLE.some((known) => known.matches(line, own, twice))) return true;
   if (documents.has(line.url) && /^Failed to load resource/.test(line.text)) return true;
   return allow.some((pattern) => pattern.test(said(line)));
 }

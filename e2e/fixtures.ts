@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { test as base, type Page } from "@playwright/test";
 
 import { SPLASH_SEEN_KEY } from "../src/lib/splash-boot";
-import { expected, ownPreloads, said } from "./console";
+import { expected, file, ownPreloads, said } from "./console";
 
 export { expect, devices, type Locator, type Page } from "@playwright/test";
 
@@ -157,7 +157,7 @@ export const test = base.extend<
 >({
   consoleAllow: [[], { option: true }],
   consoleGate: [
-    async ({ page, consoleAllow }, use) => {
+    async ({ page, browserName, consoleAllow }, use) => {
       const heard: string[] = [];
       // A document that answered an error status logs its own load failure.
       // The test that went there asserts the status itself.
@@ -180,14 +180,30 @@ export const test = base.extend<
           );
         }
       });
+      // What the page fetched more than once since its last full load, heard
+      // in WebKit alone: the font entry in console.ts is WebKit's.
+      let seen = new Set<string>();
+      let twice = new Set<string>();
+      if (browserName === "webkit") {
+        page.on("request", (request) => {
+          if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+            seen = new Set();
+            twice = new Set();
+          } else {
+            const path = file(request.url());
+            if (seen.has(path)) twice.add(path);
+            seen.add(path);
+          }
+        });
+      }
       page.on("console", (message) => {
         const line = { text: message.text(), url: message.location().url };
-        if (!expected(line, documents, consoleAllow, own)) {
+        if (!expected(line, documents, consoleAllow, own, twice)) {
           heard.push(`${message.type()}: ${said(line)}`);
         }
       });
       page.on("pageerror", (error) => {
-        if (!expected({ text: error.message, url: "" }, documents, consoleAllow, own)) {
+        if (!expected({ text: error.message, url: "" }, documents, consoleAllow, own, twice)) {
           heard.push(`pageerror: ${error.message}`);
         }
       });

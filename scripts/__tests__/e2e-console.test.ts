@@ -18,11 +18,12 @@ const line = (text: string, url = "http://127.0.0.1:3210/") => ({ text, url });
 const passes = (text: string, url?: string) => expected(line(text, url), none, [], none);
 
 describe("the console lines a test may hear", () => {
-  it("are five, each with its reason", () => {
+  it("are six, each with its reason", () => {
     expect(EXPECTED_CONSOLE.map((known) => known.why)).toEqual([
       "WebKit noting on a reload that the page is not cross-origin isolated",
       "headless Chromium's GPU stall",
       "the files of a page Next fetched ahead",
+      "WebKit fetching a page's own font again past its preload",
       "WebKit cancelling Next's prefetch as the page leaves",
       "Sanity's CDN slower than the image optimiser waits",
     ]);
@@ -117,6 +118,27 @@ describe("the console lines a test may hear", () => {
         "",
       ),
     ).toBe(false);
+  });
+
+  it("let through a page's own font unused only when the page fetched it twice", () => {
+    const font = "/fonts/readex-pro-arabic.1a432d26.woff2";
+    const picture = "/hero/glass/ground.webp";
+    const own = new Set([font, picture]);
+    const heard = (path: string, twice: ReadonlySet<string>) =>
+      expected(line(unused(path), ""), none, [], own, twice);
+    expect(heard(font, new Set([font]))).toBe(true);
+    // Fetched once, the preload truly went unused.
+    expect(heard(font, none)).toBe(false);
+    expect(heard(font, new Set([picture]))).toBe(false);
+    // Only a font: an own picture fetched twice still fails.
+    expect(heard(picture, new Set([picture]))).toBe(false);
+    // Only the fonts folder, by path, not a name that ends the same way.
+    const elsewhere = "/_next/static/media/readex-pro-arabic.woff2";
+    expect(
+      expected(line(unused(elsewhere), ""), none, [], new Set([elsewhere]), new Set([elsewhere])),
+    ).toBe(false);
+    // Without a set of its own, a caller hears nothing fetched twice.
+    expect(expected(line(unused(font), ""), none, [], own)).toBe(false);
   });
 
   it("stop a report-only violation, since the only report-only policy left is Trusted Types", () => {
@@ -227,9 +249,17 @@ describe("the fixture that holds it", () => {
     expect(fixtures).toContain('page.on("pageerror"');
     // A page error goes through the same list as a console line.
     expect(fixtures).toContain(
-      'expected({ text: error.message, url: "" }, documents, consoleAllow, own)',
+      'expected({ text: error.message, url: "" }, documents, consoleAllow, own, twice)',
     );
     expect(fixtures).toContain("the console was not clean");
+  });
+
+  it("hears what a page fetched twice in WebKit alone, afresh on each full load", () => {
+    expect(fixtures).toMatch(
+      /if \(browserName === "webkit"\) \{\s*page\.on\("request"[\s\S]*?request\.isNavigationRequest\(\) && request\.frame\(\) === page\.mainFrame\(\)\) \{\s*seen = new Set\(\);\s*twice = new Set\(\);/,
+    );
+    expect(fixtures).toContain("if (seen.has(path)) twice.add(path);");
+    expect(fixtures).toContain("expected(line, documents, consoleAllow, own, twice)");
   });
 
   it("knows a document's own error status from its navigation response", () => {
