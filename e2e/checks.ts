@@ -7,7 +7,15 @@ import { expect, test, type Locator, type Page } from "./fixtures";
 // (eslint.config.mjs), so no suite can quietly run a narrower axe than the rest.
 
 /**
- * axe with every rule it ships, best-practice included: a tag filter would narrow it silently.
+ * The rules axe ships switched off that this site is held to: 2.5.8's 24px target floor, which
+ * CLAUDE.md claims for every page, and an id used twice, anywhere, which breaks a label, a
+ * reference or a link to it (gaps 26 and 73). Label in name (2.5.3) is on by default.
+ */
+export const SWITCHED_ON = ["target-size", "duplicate-id", "duplicate-id-active"] as const;
+
+/**
+ * axe with every rule it ships, best-practice included, and SWITCHED_ON: a tag filter would
+ * narrow it silently.
  * `cycle` names the animations of something that never settles ("works-"), left out of the wait
  * below; everything else is still waited for.
  */
@@ -42,7 +50,9 @@ export async function expectAccessible(
       },
     )
     .toBe(0);
-  let builder = new AxeBuilder({ page });
+  let builder = new AxeBuilder({ page }).options({
+    rules: Object.fromEntries(SWITCHED_ON.map((rule) => [rule, { enabled: true }])),
+  });
   if (options.include) builder = builder.include(options.include);
   const { violations } = await builder.analyze();
   await leaveMeasuredContrast(page, violations);
