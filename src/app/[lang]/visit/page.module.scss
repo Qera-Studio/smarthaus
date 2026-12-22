@@ -71,7 +71,9 @@
   .section,
   .row {
     @media (prefers-reduced-motion: no-preference) {
-      animation: visit-row var(--duration-slow) var(--ease-out);
+      animation: visit-row;
+      animation-duration: var(--duration-slow);
+      animation-timing-function: var(--ease-out);
     }
   }
 
@@ -198,7 +200,9 @@
     --from: #{$space-16};
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: visit-step var(--duration-slow) var(--ease-out);
+      animation: visit-step;
+      animation-duration: var(--duration-slow);
+      animation-timing-function: var(--ease-out);
     }
   }
 
@@ -298,7 +302,8 @@
     }
 
     &:has(:focus-visible) {
-      outline: 2px solid var(--color-border-focus);
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
       outline-offset: 2px;
     }
   }
@@ -521,7 +526,8 @@
     }
 
     .range:focus-visible + & {
-      outline: 2px solid var(--color-border-focus);
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
       outline-offset: 2px;
     }
   }

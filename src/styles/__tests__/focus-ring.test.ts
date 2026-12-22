@@ -14,7 +14,7 @@ describe("the global focus ring", () => {
     const at = css.search(/\n {2}:focus-visible \{/);
     expect(at).toBeGreaterThan(0);
     const body = css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
-    expect(body).toMatch(/outline:\s*2px solid var\(--color-border-focus\);/);
+    expect(body).toMatch(/outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\);/);
     expect(body).toMatch(/outline-offset:\s*2px;/);
     expect(
       css

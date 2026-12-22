@@ -56,7 +56,8 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
   }
 
   .row {
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 1px solid;
+    border-block-start-color: var(--color-border);
   }
 
   // The whole row is the target.

@@ -238,7 +238,7 @@ describe("Solution.module.scss", () => {
 
     test("draws the button's ring round the pictures, where they cannot hide it", () => {
       expect(rule(".featureImage:has(:focus-visible)")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 

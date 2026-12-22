@@ -68,7 +68,8 @@
     gap: $space-3 $space-8;
     margin-block-start: $space-8;
     padding-block-start: $space-5;
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 1px solid;
+    border-block-start-color: var(--color-border);
   }
 
   .metaPair {
@@ -395,7 +396,8 @@
     td {
       padding-block: $space-3;
       padding-inline: 0 $space-6;
-      border-block-end: 1px solid var(--color-border);
+      border-block-end: 1px solid;
+      border-block-end-color: var(--color-border);
       vertical-align: baseline;
       line-height: $line-height-normal;
       // Explicit: the UA's `th { text-align: center }` beats an inherited value,

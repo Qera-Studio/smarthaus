@@ -302,7 +302,8 @@ $figure: 15.25rem;
       outline: none;
 
       &::after {
-        outline: 2px solid var(--color-border-focus);
+        outline: 2px solid;
+        outline-color: var(--color-border-focus);
         outline-offset: -6px;
       }
     }

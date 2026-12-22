@@ -191,7 +191,7 @@ describe("Bento.module.scss", () => {
 
     test("rings the card inside its edge, which the card would cut outside", () => {
       const ring = rule(".cta:focus-visible::after");
-      expect(ring).toMatch(/outline:\s*2px solid var\(--color-border-focus\)/);
+      expect(ring).toMatch(/outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/);
       expect(ring).toMatch(/outline-offset:\s*-6px/);
     });
 

@@ -219,7 +219,7 @@ describe("HomeHero.module.scss", () => {
 
     test("the link's focus ring is drawn inside the card, which clips", () => {
       expect(css).toMatch(
-        /\.link:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
+        /\.link:focus-visible\s*\{\s*outline:\s*2px solid;\s*outline-color:\s*var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
       );
       expect(rule(".card")).toMatch(/overflow:\s*hidden/);
     });
@@ -894,7 +894,7 @@ describe("HomeHero.module.scss", () => {
     test("underlines the link after a send, ringed on keyboard focus", () => {
       expect(rule(".leadDone a")).toMatch(/text-decoration-line:\s*underline/);
       expect(css).toMatch(
-        /\.leadDone a:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\)/,
+        /\.leadDone a:focus-visible\s*\{\s*outline:\s*2px solid;\s*outline-color:\s*var\(--color-text-inverse\)/,
       );
     });
   });

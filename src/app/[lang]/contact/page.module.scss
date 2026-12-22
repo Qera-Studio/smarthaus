@@ -8,7 +8,7 @@
   .page {
     // Every value this page departs from the system on, in one place.
     --contact-section-gap: #{$space-10};
-    --contact-rule: 1px solid var(--color-border);
+    --contact-rule: var(--color-border);
     --contact-field-gap: #{$space-10};
     --contact-card-bg: #{$brown-900};
 
@@ -49,7 +49,8 @@
     align-items: start;
     gap: var(--contact-section-gap);
     padding-block: $space-3 ($space-20 * 2);
-    border-block-start: var(--contact-rule);
+    border-block-start: 1px solid;
+    border-block-start-color: var(--contact-rule);
 
     @include bp-lg {
       // Equal: the content side is denser, so an uneven split reads as a mistake.
@@ -519,7 +520,8 @@
 
   // Bottom rule only: a top one under the section's divider reads as double.
   .faq {
-    border-block-end: var(--contact-rule);
+    border-block-end: 1px solid;
+    border-block-end-color: var(--contact-rule);
   }
 
   .faqQuestion {

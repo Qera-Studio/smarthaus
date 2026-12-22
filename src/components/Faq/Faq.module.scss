@@ -22,10 +22,12 @@
   }
 
   .entry {
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 1px solid;
+    border-block-start-color: var(--color-border);
 
     &:last-child {
-      border-block-end: 1px solid var(--color-border);
+      border-block-end: 1px solid;
+      border-block-end-color: var(--color-border);
     }
 
     @include smooth-details;

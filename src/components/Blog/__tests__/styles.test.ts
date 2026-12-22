@@ -142,7 +142,7 @@ describe("Blog.module.scss", () => {
     test("rings the whole card on keyboard focus, not the title's text", () => {
       expect(rule(".cardLink:focus-visible")).toMatch(/outline-style:\s*none/);
       expect(rule(".cardLink:focus-visible::after")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
@@ -317,10 +317,10 @@ describe("Blog.module.scss", () => {
     test("rings the whole search field, button and all, while the words have focus", () => {
       expect(rule(".search")).toMatch(/outline-style:\s*none/);
       const ring = rule(".searchField:has(.search:focus-visible)");
-      expect(ring).toMatch(/outline:\s*2px solid var\(--color-border-focus\)/);
+      expect(ring).toMatch(/outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/);
       expect(ring).toMatch(/outline-offset:\s*2px/);
       expect(rule(".searchButton:focus-visible")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
@@ -330,7 +330,7 @@ describe("Blog.module.scss", () => {
       expect(select).toMatch(/border-width:\s*1px/);
       expect(select).toMatch(/border-color:\s*var\(--color-border-input\)/);
       expect(rule(".select:focus-visible")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 

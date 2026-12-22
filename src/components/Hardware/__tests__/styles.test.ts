@@ -25,7 +25,9 @@ function rule(selector: string, sheet = anywhere) {
 describe("Hardware.module.scss", () => {
   describe("the list", () => {
     test("draws a line over each row and none under the last, as the design has it", () => {
-      expect(rule(".row")).toMatch(/border-block-start:\s*1px solid var\(--color-border\)/);
+      expect(rule(".row")).toMatch(
+        /border-block-start:\s*1px solid;\s*border-block-start-color:\s*var\(--color-border\)/,
+      );
       expect(css).not.toMatch(/border-block-end|last-child/);
     });
 

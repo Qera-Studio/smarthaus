@@ -252,7 +252,8 @@
     // The button's ring, round the pictures: on a light one it would be lost,
     // and past the button's edge it is clipped.
     &:has(:focus-visible) {
-      outline: 2px solid var(--color-border-focus);
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
     }
 
     @include bp-md {

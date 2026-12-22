@@ -75,13 +75,14 @@
 
   .section {
     --contact-section-gap: #{$space-10};
-    --contact-rule: 1px solid var(--color-border);
+    --contact-rule: var(--color-border);
 
     display: grid;
     gap: var(--contact-section-gap);
     margin-block-start: clamp(#{$space-16}, 8vw, #{$space-24});
     padding-block: $space-3 0;
-    border-block-start: var(--contact-rule);
+    border-block-start: 1px solid;
+    border-block-start-color: var(--contact-rule);
 
     @include bp-lg {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -111,7 +112,8 @@
   .note {
     max-inline-size: 62ch;
     padding-block: $space-4;
-    border-block-end: var(--contact-rule);
+    border-block-end: 1px solid;
+    border-block-end-color: var(--contact-rule);
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
@@ -121,7 +123,8 @@
   // Bottom rule only. A top rule on the first item would sit a few pixels under
   // the section's own divider and read as a double line.
   .faq {
-    border-block-end: var(--contact-rule);
+    border-block-end: 1px solid;
+    border-block-end-color: var(--contact-rule);
   }
 
   .faqQuestion {

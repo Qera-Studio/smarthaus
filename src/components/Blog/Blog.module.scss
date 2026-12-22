@@ -379,7 +379,8 @@
     }
 
     &:focus-visible::after {
-      outline: 2px solid var(--color-border-focus);
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
       outline-offset: 2px;
     }
   }
@@ -535,7 +536,8 @@
     border-block-end-color: var(--color-border-input);
 
     &:has(.search:focus-visible) {
-      outline: 2px solid var(--color-border-focus);
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
       outline-offset: 2px;
     }
   }

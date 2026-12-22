@@ -194,7 +194,7 @@ describe("ProcessCards.module.scss", () => {
 
     test("rings a focused card as every control is", () => {
       expect(flat).toMatch(
-        /\.step:focus-visible \{ outline: 2px solid var\(--color-border-focus\);/,
+        /\.step:focus-visible \{ outline: 2px solid; outline-color: var\(--color-border-focus\);/,
       );
     });
 

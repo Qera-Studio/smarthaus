@@ -100,3 +100,28 @@ describe("the tokens and what reads them", () => {
     expect([...new Set(read)].filter((name) => !set.has(name))).toEqual([]);
   });
 });
+
+// A shorthand holding var() is dropped whole when one token is missing, so its colour, time or
+// curve goes in a longhand (AGENTS.md, SCSS conventions). `background-color` and the like are
+// longhands, and a custom property's value is not a declaration of these.
+const SHORTHAND =
+  /(?:^|[;{\s])((?:font|background|transition|animation|outline|grid-area|border(?:-(?:block|inline)(?:-(?:start|end))?|-(?:top|right|bottom|left))?)\s*:[^;{}]*var\([^;{}]*)/g;
+const varShorthands = (css: string) => [...css.matchAll(SHORTHAND)].map(([, found]) => found!);
+
+describe("var() in a shorthand", () => {
+  it.each(
+    [join(SRC, "styles/globals.scss"), ...modules(SRC)].map((path) => [relative(SRC, path), path]),
+  )("is never written, so no missing token drops a whole declaration: %s", (_name, path) => {
+    expect(varShorthands(compile(path).css)).toEqual([]);
+  });
+
+  it("would catch one", () => {
+    expect(varShorthands(".a{outline:2px solid var(--x)}")).toEqual(["outline:2px solid var(--x)"]);
+    expect(varShorthands(".a{border-block-start:var(--rule)}")).toHaveLength(1);
+    expect(varShorthands(".a{animation:spin var(--duration-fast)}")).toHaveLength(1);
+    expect(varShorthands(".a{outline:2px solid;outline-color:var(--x)}")).toEqual([]);
+    expect(
+      varShorthands(".a{background-color:var(--x);--glass-border:1px solid var(--x)}"),
+    ).toEqual([]);
+  });
+});
