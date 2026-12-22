@@ -195,10 +195,10 @@ $heading-roles: (page, section, group, card, minor);
   font-weight: var(--heading-weight);
   @if $role == page or $role == section {
     line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
   } @else {
     line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    letter-spacing: calc(-0.01em * var(--tracking));
   }
 }
 

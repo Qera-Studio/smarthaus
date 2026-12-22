@@ -185,7 +185,7 @@ $figure: 15.25rem;
     font-size: calc(var(--type-h1) - 0.5rem);
     font-weight: $font-weight-medium;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     color: var(--brown-50);
   }
 

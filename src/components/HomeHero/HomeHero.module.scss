@@ -225,7 +225,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     font-weight: $font-weight-medium;
     line-height: $line-height-tight;
     // Twice the headings' -0.02em: at up to 100px theirs read loose.
-    letter-spacing: -0.04em;
+    letter-spacing: calc(-0.04em * var(--tracking));
     color: var(--color-text-inverse);
     text-wrap: balance;
   }

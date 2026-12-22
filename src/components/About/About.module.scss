@@ -162,7 +162,7 @@ $mission-travel: 10%;
     margin-block-start: $space-2;
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     text-wrap: pretty;
     opacity: 0.8;
   }

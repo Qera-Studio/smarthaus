@@ -480,7 +480,7 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("sets the title tighter than the headings, at -0.04em (Shivanshu, 2026-12-15)", () => {
-      expect(rule(".title")).toMatch(/letter-spacing:\s*-0\.04em/);
+      expect(rule(".title")).toMatch(/letter-spacing:\s*calc\(-0\.04em \* var\(--tracking\)\)/);
     });
 
     test("sets the copy in the light ink, on the dark ground", () => {

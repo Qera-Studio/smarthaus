@@ -201,7 +201,7 @@
     // The tracking and the uppercase are what keep this legible at 12px.
     font-size: var(--legal-toc-heading-size);
     font-weight: $font-weight-semibold;
-    letter-spacing: 0.08em;
+    letter-spacing: calc(0.08em * var(--tracking));
     text-transform: uppercase;
     color: var(--color-text-muted);
   }

@@ -64,7 +64,7 @@
     margin-inline-start: calc(-1 * var(--blog-inset));
     min-block-size: var(--size-touch-target);
     font-size: var(--font-size-base);
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     color: var(--color-text-primary);
     text-decoration-line: none;
 
@@ -131,13 +131,13 @@
 
     dt {
       font-size: calc(var(--font-size-base) - var(--blog-meta-less));
-      letter-spacing: -0.02em;
+      letter-spacing: calc(-0.02em * var(--tracking));
       color: var(--blog-ink-dim);
     }
 
     dd {
       font-size: calc(var(--font-size-lg) - var(--blog-meta-less));
-      letter-spacing: -0.02em;
+      letter-spacing: calc(-0.02em * var(--tracking));
     }
   }
 
@@ -232,7 +232,7 @@
       border-inline-start-width: 2px;
       border-inline-start-color: var(--brown-500);
       font-size: var(--font-size-lg);
-      letter-spacing: -0.02em;
+      letter-spacing: calc(-0.02em * var(--tracking));
       text-wrap: balance;
     }
   }
@@ -386,7 +386,7 @@
 
   .cardExcerpt {
     font-size: var(--type-body);
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
   }
 
   // A line of text with the arrow floated to its end: a float stays on the

@@ -60,6 +60,56 @@ describe("the inline sign", () => {
   });
 });
 
+// Digits, which Manrope draws in both languages, keep their tracking; so does a page production never serves.
+const TRACKED: Readonly<Record<string, string>> = {
+  "components/Bento/Bento.module.scss": ".figure",
+  "components/Stats/Stats.module.scss": ".value",
+  "components/ParticleText/ParticleText.module.scss": ".fallback",
+  "app/[lang]/loader-preview/page.module.scss": "",
+};
+
+/** Every rule whose letter-spacing is not 0 and does not multiply by --tracking. */
+function tracked(css: string): string[] {
+  const found: string[] = [];
+  for (const [, selector, body] of css.matchAll(/([^{};]+)\{([^{}]*)\}/g))
+    for (const [, value] of body!.matchAll(/letter-spacing:\s*([^;}]+)/g))
+      if (!/^(0|normal)$/.test(value!.trim()) && !value!.includes("--tracking"))
+        found.push(selector!.trim());
+  return found;
+}
+
+describe("tracking", () => {
+  const css = compile(join(SRC, "styles/globals.scss")).css;
+
+  it("is 1 on every page and 0 wherever the text is Arabic, whose letters join", () => {
+    expect(css).toMatch(/:root\s*\{\s*--tracking:\s*1;\s*\}/);
+    expect(css).toMatch(/\[lang=["']?ar["']?\]\s*\{\s*--tracking:\s*0;\s*\}/);
+  });
+
+  const all = sheets(SRC).map((path) => [relative(SRC, path), path] as const);
+
+  it("finds every stylesheet it lets keep its tracking", () => {
+    const names = all.map(([name]) => name);
+    for (const name of Object.keys(TRACKED)) expect(names).toContain(name);
+  });
+
+  it.each(all)("multiplies every letter-spacing by it: %s", (name, path) => {
+    const kept = tracked(compile(path).css);
+    if (name in TRACKED) {
+      expect(kept).toHaveLength(1);
+      expect(kept[0]).toContain(TRACKED[name]);
+    } else expect(kept).toEqual([]);
+  });
+
+  it("would catch one", () => {
+    expect(
+      tracked(
+        ".a { letter-spacing: -0.02em; } .b { letter-spacing: calc(-0.02em * var(--tracking)); }",
+      ),
+    ).toEqual([".a"]);
+  });
+});
+
 describe("physical directions", () => {
   const all = sheets(SRC).map((path) => [relative(SRC, path), path] as const);
 

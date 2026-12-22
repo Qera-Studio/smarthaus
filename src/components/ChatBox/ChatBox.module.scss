@@ -313,7 +313,7 @@
     color: var(--chat-muted);
     font-size: var(--chat-small);
     font-weight: $font-weight-semibold;
-    letter-spacing: 0.08em;
+    letter-spacing: calc(0.08em * var(--tracking));
     text-transform: uppercase;
   }
 

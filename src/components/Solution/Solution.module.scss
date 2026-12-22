@@ -102,7 +102,7 @@
   .lede {
     font-size: var(--font-size-lg);
     line-height: 1.4;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     text-wrap: pretty;
 
     @include bp-xl {
@@ -228,7 +228,7 @@
     font-size: var(--font-size-sm);
     opacity: 0.7;
     line-height: $line-height-snug;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     text-wrap: pretty;
   }
 
@@ -317,7 +317,7 @@
     max-inline-size: 28ch;
     font-size: var(--font-size-lg);
     line-height: $line-height-snug;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     text-wrap: pretty;
   }
 

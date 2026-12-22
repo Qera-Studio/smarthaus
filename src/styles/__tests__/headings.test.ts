@@ -35,7 +35,7 @@ describe("heading($role)", () => {
     expect(css).toMatch(new RegExp(`font-size:\\s*var\\(--heading-${role}\\)`));
     expect(css).toMatch(/font-weight:\s*var\(--heading-weight\)/);
     expect(css).toMatch(/line-height:\s*1\.1/);
-    expect(css).toMatch(/letter-spacing:\s*-0\.02em/);
+    expect(css).toMatch(/letter-spacing:\s*calc\(-0\.02em \* var\(--tracking\)\)/);
   });
 
   it.each(["group", "card", "minor"])("sets %s snug, drawn in by 1%", (role) => {
@@ -43,7 +43,7 @@ describe("heading($role)", () => {
     expect(css).toMatch(new RegExp(`font-size:\\s*var\\(--heading-${role}\\)`));
     expect(css).toMatch(/font-weight:\s*var\(--heading-weight\)/);
     expect(css).toMatch(/line-height:\s*1\.25/);
-    expect(css).toMatch(/letter-spacing:\s*-0\.01em/);
+    expect(css).toMatch(/letter-spacing:\s*calc\(-0\.01em \* var\(--tracking\)\)/);
   });
 
   it("refuses a role it does not have", () => {
