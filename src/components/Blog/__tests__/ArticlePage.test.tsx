@@ -119,6 +119,15 @@ describe("ArticlePage", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(POST.title);
   });
 
+  it("says when the article was updated only once an editor has marked it", async () => {
+    // Its own row in the details, never on the cards (row 237).
+    await page();
+    expect(screen.queryByText("updated:")).toBeNull();
+    await page({ ...POST, updated: "2026-12-20" });
+    const row = screen.getByText("updated:").parentElement!;
+    expect(row.querySelector("time")).toHaveAttribute("datetime", "2026-12-20");
+  });
+
   it("offers the way back to the articles page, first", async () => {
     await page();
     const back = screen.getByRole("link", { name: "Back" });

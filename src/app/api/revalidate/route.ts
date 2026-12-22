@@ -1,9 +1,8 @@
 import { revalidateTag } from "next/cache";
 import { after, type NextRequest } from "next/server";
 import { parseBody } from "next-sanity/webhook";
-import { changedSince, notifyIndexNow, RECENT_MS } from "../../../lib/indexnow";
+import { changedSince, edits, notifyIndexNow, RECENT_MS } from "../../../lib/indexnow";
 import { SANITY_TAG } from "../../../sanity/env";
-import sitemap from "../../sitemap";
 
 /**
  * Sanity's publish webhook: a signed POST expires every cached content fetch.
@@ -30,6 +29,6 @@ export async function POST(request: NextRequest): Promise<Response> {
   revalidateTag(SANITY_TAG, { expire: 0 });
   // The changed pages in search go to IndexNow, read after the expiry, so fresh.
   const since = Date.now() - RECENT_MS;
-  after(async () => notifyIndexNow(changedSince(await sitemap(), since)));
+  after(async () => notifyIndexNow(changedSince(await edits(), since)));
   return new Response(null, { status: 204 });
 }

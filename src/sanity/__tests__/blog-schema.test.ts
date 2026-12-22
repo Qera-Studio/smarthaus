@@ -13,6 +13,7 @@ import {
   readTimeRule,
   SLUG,
   slugRule,
+  updatedRule,
 } from "../schema/blog";
 import { COLLECTIONS, schemaTypes, SINGLETONS } from "../schema";
 import type { SchemaField } from "../schema/primitives";
@@ -70,7 +71,25 @@ describe("an article", () => {
   const FIELDS = ["title", "slug", "author", "date", "tags", "excerpt", "image", "body", "seo"];
 
   it("has every field the page prints, in the order an editor fills them", () => {
-    expect(post.fields!.map((f) => f.name)).toEqual(FIELDS);
+    expect(post.fields!.map((f) => f.name)).toEqual([
+      ...FIELDS.slice(0, 4),
+      "updated",
+      ...FIELDS.slice(4),
+    ]);
+  });
+
+  it("takes an optional updated date, never before the publication", () => {
+    // Set only when the text changes in substance (row 237).
+    expect(field("updated").type).toBe("date");
+    expect(rules(field("updated"))).toEqual(["custom"]);
+    const [check] = customs(field("updated")) as ((v: unknown, ctx: unknown) => unknown)[];
+    expect(check!("2026-11-01", { document: { date: "2026-11-05" } })).toBe(
+      "An article cannot be updated before it was published.",
+    );
+    expect(check!("2026-11-05", { document: { date: "2026-11-05" } })).toBe(true);
+    expect(check!("2026-12-01", undefined)).toBe(true);
+    expect(updatedRule(undefined, "2026-11-05")).toBe(true);
+    expect(updatedRule("2026-12-01", "2026-11-05")).toBe(true);
   });
 
   it.each(FIELDS)("requires its %s", (name) => {

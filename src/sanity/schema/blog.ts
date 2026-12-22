@@ -68,6 +68,12 @@ export function readTimeRule(value: unknown, locale: Locale = "en"): true | stri
   );
 }
 
+/** An article's "Updated on", when set, is on or after its publication date. */
+export function updatedRule(updated: unknown, published: string | undefined): true | string {
+  if (typeof updated !== "string" || !published || updated >= published) return true;
+  return "An article cannot be updated before it was published.";
+}
+
 /** Every check on an article's text, the claims audit first. */
 export function articleTextRule(value: unknown, locale: Locale = "en"): true | string {
   const claims = articleClaimsRule(value);
@@ -160,6 +166,17 @@ export const post: SchemaType = {
       title: "Published on",
       type: "date",
       validation: (rule) => rule.required(),
+    },
+    {
+      name: "updated",
+      title: "Updated on",
+      type: "date",
+      description:
+        "Only when the text has changed in substance. Shown on the article, and given to search as its last change; left empty, the publication date is.",
+      validation: (rule) =>
+        rule.custom((value, context) =>
+          updatedRule(value, (context?.document as { date?: string } | undefined)?.date),
+        ),
     },
     {
       name: "tags",

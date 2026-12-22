@@ -439,6 +439,8 @@ export type Post = {
   author: string;
   /** The publication date, ISO: 2026-11-12. */
   date: string;
+  /** Set by an editor once the text changed in substance (row 237); else the publication date stands. */
+  updated?: string;
   /** From BLOG_TAGS (schema/blog.ts). The first shows on the card. */
   tags: string[];
   excerpt: string;

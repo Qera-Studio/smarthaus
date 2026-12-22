@@ -1,3 +1,4 @@
+import { indexedPages } from "../sanity/content";
 import { SITE_URL } from "./contact";
 
 /**
@@ -18,7 +19,7 @@ export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 export const RECENT_MS = 5 * 60_000;
 
 /**
- * The sitemap's entries (the pages in search, each dated by its last edit)
+ * The entries (the pages in search, each dated by its last edit, from edits())
  * edited since `since`. A site-settings change dates no page: left to the crawl.
  */
 export function changedSince(
@@ -28,6 +29,17 @@ export function changedSince(
   return entries
     .filter(({ lastModified }) => lastModified && new Date(lastModified).getTime() >= since)
     .map(({ url }) => url);
+}
+
+/**
+ * The pages in search, each dated by its document's own last edit in Sanity.
+ * Not the sitemap: an article's date there is a day an editor sets, and /blog's
+ * its newest article's, so a publish would never fall inside RECENT_MS.
+ */
+export async function edits(): Promise<{ url: string; lastModified?: string }[]> {
+  return (await indexedPages()).flatMap(({ urls, doc }) =>
+    urls.map((url) => ({ url, lastModified: doc.editedAt ?? doc.updatedAt })),
+  );
 }
 
 /** How long a notice may take: ten seconds, as the chat's calls to Meta. */

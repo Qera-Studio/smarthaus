@@ -58,6 +58,15 @@ export async function ArticlePage({ post, posts }: { post: Post; posts: readonly
               <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
             </dd>
           </div>
+          {/* Only once an editor marks a change in substance; never on the cards (row 237). */}
+          {post.updated ? (
+            <div>
+              <dt>{t.blog.updatedLabel}</dt>
+              <dd>
+                <time dateTime={post.updated}>{formatDate(post.updated, locale)}</time>
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t.blog.read}</dt>
             <dd>{t.blog.minutes(readMinutes(post.body, locale))}</dd>

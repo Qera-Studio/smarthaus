@@ -1,9 +1,5 @@
 import type { MetadataRoute } from "next";
-import { routes } from "../sanity/content";
-import { LOCALES, localePath } from "../lib/locale";
-
-const BASE_URL = "https://smarthaus.ae";
-const url = (path: string) => (path === "/" ? BASE_URL : `${BASE_URL}${path}`);
+import { indexedPages } from "../sanity/content";
 
 /**
  * The indexable pages, exactly: each route's document says whether it is in
@@ -16,19 +12,14 @@ const url = (path: string) => (path === "/" ? BASE_URL : `${BASE_URL}${path}`);
  * the head declares it, and SEO System keeps it to one place (row 237).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = await Promise.all(
-    (await routes()).map(async (r) => ({ ...r, doc: await r.load() })),
-  );
-  return pages
-    .filter(({ doc }) => doc.seo.index)
-    .flatMap(({ path, doc }) => {
-      // Our own pictures only: every stock one is temporary, and indexing it
-      // would put the wrong picture in Google Images (2.1.0, section 10).
-      const images = (doc.pictures ?? []).filter((p) => !p.stock).map((p) => p.src);
-      return LOCALES.map((locale) => ({
-        url: url(localePath(path, locale)),
-        ...(doc.updatedAt ? { lastModified: doc.updatedAt } : {}),
-        ...(images.length ? { images } : {}),
-      }));
-    });
+  return (await indexedPages()).flatMap(({ urls, doc }) => {
+    // Our own pictures only: every stock one is temporary, and indexing it
+    // would put the wrong picture in Google Images (2.1.0, section 10).
+    const images = (doc.pictures ?? []).filter((p) => !p.stock).map((p) => p.src);
+    return urls.map((url) => ({
+      url,
+      ...(doc.updatedAt ? { lastModified: doc.updatedAt } : {}),
+      ...(images.length ? { images } : {}),
+    }));
+  });
 }

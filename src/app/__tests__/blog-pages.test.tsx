@@ -149,7 +149,7 @@ describe("postInput", () => {
       index: true,
       locale: "en",
       image: { src: inSearch.image.src, alt: inSearch.image.alt },
-      article: { published: inSearch.date, author: inSearch.author },
+      article: { published: inSearch.date, modified: inSearch.date, author: inSearch.author },
     });
     expect(postInput(inSearch, "ar")).toMatchObject({
       path: `/blog/${inSearch.slug}`,
@@ -157,11 +157,11 @@ describe("postInput", () => {
     });
   });
 
-  it("says when the article last changed, once Sanity knows", () => {
-    const updatedAt = "2026-11-13T08:00:00Z";
-    expect(postInput({ ...inSearch, updatedAt }).article).toEqual({
+  it("says when the article last changed, by its editor's date and never Sanity's edit time", () => {
+    const changed = { ...inSearch, updated: "2026-11-13", updatedAt: "2026-12-22T08:00:00Z" };
+    expect(postInput(changed).article).toEqual({
       published: inSearch.date,
-      modified: updatedAt,
+      modified: "2026-11-13",
       author: inSearch.author,
     });
   });

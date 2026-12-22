@@ -244,6 +244,7 @@ const en = {
     by: "by:",
     tagsLabel: "tags:",
     dateLabel: "date:",
+    updatedLabel: "updated:",
     read: "read:",
     minutes: (minutes: number) => `${minutes} min`,
     found: (count: number) => `${count} ${count === 1 ? "article" : "articles"} found`,
@@ -604,6 +605,7 @@ const ar: Ui = {
     by: "بقلم:",
     tagsLabel: "الوسوم:",
     dateLabel: "التاريخ:",
+    updatedLabel: "آخر تحديث:",
     read: "مدة القراءة:",
     minutes: (minutes: number) =>
       minutes === 2 ? "دقيقتان" : `${minutes} ${minutes > 2 && minutes < 11 ? "دقائق" : "دقيقة"}`,

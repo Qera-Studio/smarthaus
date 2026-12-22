@@ -19,7 +19,8 @@ import type {
 } from "./types";
 import type { Picture } from "./localize";
 import { FIXED_DOCUMENTS } from "./schema";
-import type { Locale } from "../lib/locale";
+import { SITE_URL } from "../lib/contact";
+import { LOCALES, localePath, type Locale } from "../lib/locale";
 import { requestLocale } from "../lib/request-locale";
 
 /**
@@ -57,6 +58,13 @@ export async function getPost(slug: string, locale?: Locale): Promise<Post | und
   return (await getPosts(locale)).find((post) => post.slug === slug);
 }
 export const postPath = (slug: string) => `/blog/${slug}`;
+/**
+ * When an article last changed in substance: its editor's "Updated on", or its
+ * publication date. Not Sanity's own edit time, which a typo, a picture's words
+ * or the launch's Arabic would move (row 237). Its structured data, its share
+ * card and its sitemap entry all read this.
+ */
+export const postModified = (post: Pick<Post, "date" | "updated">) => post.updated ?? post.date;
 
 /** The solutions with a page, by their id in the Solutions menu. */
 export const SOLUTION_SLUGS: readonly string[] = Object.keys(FIXED_DOCUMENTS.solutionPage).map(
@@ -79,9 +87,20 @@ export function isFaqPublishable(page: Pick<FaqPage, "seo" | "categories">): boo
 type Routed = {
   seo: { index?: boolean };
   updatedAt?: string;
+  /**
+   * Sanity's own last edit, where the page's date is not it (an article, /blog):
+   * what IndexNow hears of on a publish, never a date a reader or crawler sees.
+   */
+  editedAt?: string;
   /** The page's own pictures, for its sitemap entry (stock ones are left out). */
   pictures?: readonly Picture[];
 };
+
+const newest = (dates: readonly (string | undefined)[]) =>
+  dates
+    .filter((date): date is string => Boolean(date))
+    .sort()
+    .at(-1);
 
 /**
  * Every content route, with the document that decides whether it is in search
@@ -125,10 +144,11 @@ export const ROUTES: readonly { path: string; load: () => Promise<Routed> }[] = 
     // Dated by the newer of its own document and its newest article, which it lists.
     load: async () => {
       const [page, posts] = await Promise.all([getBlogPage("en"), getPosts("en")]);
-      const dates = [page.updatedAt, ...posts.map((post) => post.updatedAt)].filter(
-        (date): date is string => Boolean(date),
-      );
-      return { ...page, updatedAt: dates.sort().at(-1) };
+      return {
+        ...page,
+        updatedAt: newest([page.updatedAt, ...posts.map(postModified)]),
+        editedAt: newest([page.updatedAt, ...posts.map((post) => post.updatedAt)]),
+      };
     },
   },
 ];
@@ -143,7 +163,28 @@ export async function routes(): Promise<typeof ROUTES> {
     ...ROUTES,
     ...posts.map((post) => ({
       path: postPath(post.slug),
-      load: async () => ({ ...post, pictures: [post.image] }),
+      load: async () => ({
+        ...post,
+        updatedAt: postModified(post),
+        editedAt: post.updatedAt,
+        pictures: [post.image],
+      }),
     })),
   ];
+}
+
+/**
+ * The pages in search, each by its addresses in both languages, with its
+ * document: the sitemap dates them by `updatedAt`, IndexNow by `editedAt`.
+ */
+export async function indexedPages() {
+  const pages = await Promise.all(
+    (await routes()).map(async (route) => ({ path: route.path, doc: await route.load() })),
+  );
+  return pages
+    .filter(({ doc }) => doc.seo.index)
+    .map(({ path, doc }) => ({
+      urls: LOCALES.map((locale) => `${SITE_URL}${localePath(path, locale)}`.replace(/\/$/, "")),
+      doc,
+    }));
 }

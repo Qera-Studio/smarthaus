@@ -199,7 +199,7 @@ export function articleGraph(
     title: string;
     author: string;
     date: string;
-    updatedAt?: string;
+    updated?: string;
     image: { src: string };
   },
   blog: { path: string; name: string },
@@ -223,7 +223,7 @@ export function articleGraph(
         description: input.description,
         inLanguage: locale,
         isPartOf: { "@id": WEBSITE_ID },
-        ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
+        dateModified: post.updated ?? post.date,
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },
       {
@@ -234,7 +234,7 @@ export function articleGraph(
         description: input.description,
         image: post.image.src,
         datePublished: post.date,
-        ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
+        dateModified: post.updated ?? post.date,
         author: {
           "@type": "Person",
           name: post.author,
