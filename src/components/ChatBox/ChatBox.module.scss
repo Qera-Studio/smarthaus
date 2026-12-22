@@ -721,6 +721,19 @@
     font-size: $font-size-sm;
     text-decoration: underline;
   }
+
+  // Filled, with no edge: forced colours take the fill, so the system draws
+  // an edge in its place.
+  @media (forced-colors: active) {
+    .whatsapp,
+    .launcher,
+    .send,
+    .move,
+    .primary,
+    .pill {
+      border: 1px solid;
+    }
+  }
 }
 
 @keyframes chat-open {

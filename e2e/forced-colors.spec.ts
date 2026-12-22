@@ -163,6 +163,20 @@ test.describe("forced colours @forced-colors", () => {
     }
   });
 
+  // Filled with no edge, so with the fill gone each was only its words.
+  test("the newsletter's button and Back to top keep an edge", async ({ page }) => {
+    await page.goto("/about");
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    for (const control of [
+      page.locator("footer").getByRole("button", { name: "Submit" }),
+      page.locator("button[aria-label='Back to top']"),
+    ]) {
+      expect(await style(control, "border-top-style")).toBe("solid");
+      expect(await style(control, "border-top-width")).toBe("1px");
+      expect(rgb(await style(control, "border-top-color"))).not.toBe(rgb(canvas));
+    }
+  });
+
   test("form fields keep their underline", async ({ page }) => {
     await page.goto("/contact");
     const control = page.locator("main").getByLabel("Name").locator("..");

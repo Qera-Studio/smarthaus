@@ -1013,6 +1013,23 @@ test.describe("forced colours @forced-colors", () => {
     await ring(reply);
   });
 
+  // Filled with no edge, so with the fill gone each was only its words.
+  test("the filled controls keep an edge when their fill goes", async ({ page }) => {
+    await withConsentDecided(page);
+    await fakeChat(page, MONDAY_NIGHT);
+    await visit(page, MONDAY_NIGHT);
+    const edge = (el: Locator) =>
+      el.evaluate(
+        (e) => `${getComputedStyle(e).borderTopStyle} ${getComputedStyle(e).borderTopWidth}`,
+      );
+    expect(await edge(launcher(page, en.awayNow(ALIAS)))).toBe("solid 1px");
+    const box = await openBox(page, en.awayNow(ALIAS));
+    expect(await edge(box.getByRole("button", { name: en.send, exact: true }))).toBe("solid 1px");
+    await send(page, box, "Do you do cinema rooms?");
+    const form = box.getByRole("form", { name: en.capture.title });
+    expect(await edge(form.getByRole("button", { name: en.capture.submit }))).toBe("solid 1px");
+  });
+
   // The choice is a fill, which forced colours take away: the system's
   // selected colours show it instead.
   test("the reply-by choice shows which is picked", async ({ page }) => {

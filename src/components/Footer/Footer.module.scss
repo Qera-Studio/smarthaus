@@ -320,6 +320,11 @@
     font-weight: $font-weight-semibold;
     color: #{$brown-900}; // 15.59:1 on brown-100
 
+    // Forced colours take the fill: an edge in its place.
+    @media (forced-colors: active) {
+      border: 1px solid;
+    }
+
     @include focus-ring(var(--footer-focus), 2px);
 
     // Disabled through the ground, not opacity: brown-700 on brown-200 is

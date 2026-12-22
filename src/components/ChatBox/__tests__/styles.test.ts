@@ -98,6 +98,12 @@ describe("ChatBox.module.scss", () => {
     );
   });
 
+  test("gives every filled control with no edge one when forced colours take the fill", () => {
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{ \.whatsapp, \.launcher, \.send, \.move, \.primary, \.pill \{ border: 1px solid; \} \}/,
+    );
+  });
+
   test("says an error in ink, as the forms do, since the palette has no error hue", () => {
     expect(rule(".error")).toMatch(/(?:^|; )\s*color: var\(--color-text-primary\);/);
   });

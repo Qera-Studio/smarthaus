@@ -39,6 +39,11 @@
     background-color: #{$brown-600};
     color: #{$brown-50};
 
+    // Forced colours take the fill: an edge in its place.
+    @media (forced-colors: active) {
+      border: 1px solid;
+    }
+
     // `visibility`, not `display`, so the transition can run; the JS `inert`
     // keeps it out of the tab order either way.
     visibility: hidden;
