@@ -110,7 +110,7 @@ describe("Hardware.module.scss", () => {
 
   describe("the change, on one clock", () => {
     const together = () => rule(".name,\n    .title,\n    .row::details-content", moving);
-    const coming = () => rule("[data-from] .row[open] :is(.copy, .image)", moving);
+    const coming = () => rule(":where([data-from]) .row[open] :is(.copy, .image)", moving);
     const goingRule = () => rule(".row:not([open]) .copy", moving);
     const fold = () => rule(".row::details-content", still);
 
@@ -221,7 +221,7 @@ describe("Hardware.module.scss", () => {
 
   describe("the new picture", () => {
     test("slides only once a row has been opened, never on load", () => {
-      expect(rule("[data-from] .row[open] .image", moving)).toMatch(
+      expect(rule(":where([data-from]) .row[open] .image", moving)).toMatch(
         /animation-name:\s*hardware-slide/,
       );
     });
@@ -239,7 +239,7 @@ describe("Hardware.module.scss", () => {
     });
 
     test("and the new words rise 16px into place as they fade in", () => {
-      expect(rule("[data-from] .row[open] :is(.copy, .image)", moving)).toMatch(
+      expect(rule(":where([data-from]) .row[open] :is(.copy, .image)", moving)).toMatch(
         /animation-name:\s*hardware-in/,
       );
       expect(css).toMatch(
@@ -249,7 +249,7 @@ describe("Hardware.module.scss", () => {
   });
 
   describe("the turns", () => {
-    const line = rule("[data-timer] .row[open] .name::before");
+    const line = rule(":where([data-timer]) .row[open] .name::before");
 
     test("draw a line over the open row's rule, filling from the start edge", () => {
       expect(line).toMatch(/inset-block-start:\s*-1px/);
@@ -264,7 +264,7 @@ describe("Hardware.module.scss", () => {
       expect(line).toMatch(/animation-iteration-count:\s*infinite/);
       expect(line).toMatch(/animation-play-state:\s*paused/);
       expect(
-        rule("[data-timer=running]:not(:has(:focus-visible)) .row[open] .name::before"),
+        rule(":where([data-timer=running]:not(:has(:focus-visible))) .row[open] .name::before"),
       ).toMatch(/animation-play-state:\s*running/);
     });
 

@@ -89,7 +89,7 @@
     &[data-variant="solid"],
     &[data-variant="inverse"],
     &[data-variant="outline"] {
-      &:hover:not(:disabled) {
+      &:hover:where(:not(:disabled)) {
         background-color: transparent;
         background-image: linear-gradient(var(--button-ground), var(--button-ground));
         background-repeat: no-repeat;
@@ -110,7 +110,7 @@
       color: inherit;
       transition-property: opacity;
 
-      &:hover:not(:disabled) {
+      &:hover:where(:not(:disabled)) {
         color: var(--button-ink);
       }
     }

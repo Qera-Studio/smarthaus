@@ -198,7 +198,7 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
       animation-fill-mode: both;
     }
 
-    [data-from] .row[open] :is(.copy, .image) {
+    :where([data-from]) .row[open] :is(.copy, .image) {
       animation-name: hardware-in;
       animation-duration: $change;
       animation-timing-function: $settle;
@@ -207,7 +207,7 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
       animation-fill-mode: both;
     }
 
-    [data-from] .row[open] .image {
+    :where([data-from]) .row[open] .image {
       animation-name: hardware-slide;
     }
 
@@ -254,7 +254,7 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
   // The timer, over the open row's rule; each turn opens the next row
   // (HardwareRows). It holds off screen, paused, and under keyboard focus in
   // the list, so a reader tabbing through is not raced.
-  [data-timer] .row[open] .name::before {
+  :where([data-timer]) .row[open] .name::before {
     content: "";
     position: absolute;
     inset-block-start: -1px;
@@ -269,7 +269,7 @@ $settle: cubic-bezier(0.22, 1.1, 0, 0.98);
     animation-play-state: paused;
   }
 
-  [data-timer="running"]:not(:has(:focus-visible)) .row[open] .name::before {
+  :where([data-timer="running"]:not(:has(:focus-visible))) .row[open] .name::before {
     animation-play-state: running;
   }
 

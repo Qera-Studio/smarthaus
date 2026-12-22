@@ -21,7 +21,7 @@ const rules = (selector: string) => {
 const SWIPING = ["solid", "inverse"] as const;
 
 describe.each(SWIPING)("the %s band's hover", (variant) => {
-  const hover = () => rules(`.button[data-variant=${variant}]:hover:not(:disabled)`);
+  const hover = () => rules(`.button[data-variant=${variant}]:hover:where(:not(:disabled))`);
 
   test("runs 300ms, on longhands and a token's curve", () => {
     expect(hover()).toMatch(/animation-name:\s*button-swipe/);
@@ -77,14 +77,14 @@ describe("the swipe", () => {
     expect(css.match(/animation-name:/g)).toHaveLength(1);
     const swiping = RULES.find((r) => /animation-name:/.test(r.body))!;
     expect(swiping.selectors).toEqual(
-      [...SWIPING, "outline"].map((v) => `.button[data-variant=${v}]:hover:not(:disabled)`),
+      [...SWIPING, "outline"].map((v) => `.button[data-variant=${v}]:hover:where(:not(:disabled))`),
     );
   });
 });
 
 // Starter's and Aura's buttons only changed colour (Shivanshu, 2026-11-20).
 describe("the outline band's hover", () => {
-  const hover = () => rules(".button[data-variant=outline]:hover:not(:disabled)");
+  const hover = () => rules(".button[data-variant=outline]:hover:where(:not(:disabled))");
   const rest = () => rules(".button[data-variant=outline]");
 
   test("swipes as the others do", () => {
@@ -117,7 +117,7 @@ describe("the outline band's hover", () => {
     expect(at).toBeGreaterThan(-1);
     const rule = nav.slice(at, nav.indexOf("}", at));
     // And its light copy over dark ground, which no pointer reaches, with it.
-    expect(rule).toContain(".nav:has(.cta:hover) .inverse .cta {");
+    expect(rule).toContain(":where(.nav:has(.cta:hover)) .inverse .cta {");
     expect(rule).toMatch(/animation-name:\s*nav-cta-swipe/);
     expect(rule).toMatch(/animation-duration:\s*300ms/);
     expect(rule).not.toMatch(/opacity/);
@@ -139,7 +139,7 @@ describe("the light button", () => {
   });
 
   test("no longer steps down to brown-200 on hover: it swipes instead", () => {
-    expect(rules(".button[data-variant=inverse]:hover:not(:disabled)")).not.toMatch(
+    expect(rules(".button[data-variant=inverse]:hover:where(:not(:disabled))")).not.toMatch(
       /--color-bg-muted/,
     );
   });

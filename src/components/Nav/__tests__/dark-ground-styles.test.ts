@@ -103,7 +103,7 @@ describe("the bar's light copy", () => {
 
   describe("when it shows", () => {
     it("from lg, once the bar is glass, and only where the bar is not one colour whole", () => {
-      const shown = ".nav[data-stuck]:not([data-ground]) .plane";
+      const shown = ".nav[data-stuck]:where(:not([data-ground])) .plane";
       expect(rule(shown, within(TIMELINE, lg()))).toContain("opacity: 1;");
     });
 
@@ -145,7 +145,7 @@ describe("the bar's light copy", () => {
     const moving = within("@media (prefers-reduced-motion: no-preference)");
     for (const n of NAV_LINKS.keys()) {
       expect(moving).toContain(
-        `.nav:has(.item:nth-child(${n + 1}) > .link:is(:hover, :focus)) .inverse li:nth-child(${n + 1}) { --roll-char: translateY(-1lh); }`,
+        `:where(.nav:has(.item:nth-child(${n + 1}) > .link:is(:hover, :focus))) .inverse li:nth-child(${n + 1}) { --roll-char: translateY(-1lh); }`,
       );
     }
     expect(css.match(/--roll-char/g)).toHaveLength(NAV_LINKS.length);

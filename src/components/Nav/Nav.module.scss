@@ -369,7 +369,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     // The primary band's swipe, as Button's solid (Button.module.scss). The
     // light copy over dark ground swipes with the button under it.
     &:hover,
-    .nav:has(.cta:hover) .inverse & {
+    :where(.nav:has(.cta:hover)) .inverse & {
       background-color: transparent;
       background-image: linear-gradient(var(--nav-cta-bg), var(--nav-cta-bg));
       background-repeat: no-repeat;
@@ -1624,7 +1624,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
   // The copy rolls with the link under it, which has the pointer.
   @media (prefers-reduced-motion: no-preference) {
     @for $i from 1 through 4 {
-      .nav:has(.item:nth-child(#{$i}) > .link:is(:hover, :focus)) .inverse li:nth-child(#{$i}) {
+      :where(.nav:has(.item:nth-child(#{$i}) > .link:is(:hover, :focus)))
+        .inverse
+        li:nth-child(#{$i}) {
         --roll-char: translateY(-1lh);
       }
     }
@@ -1674,7 +1676,7 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
     }
 
     @supports (animation-timeline: scroll()) {
-      .nav[data-stuck]:not([data-ground]) .plane {
+      .nav[data-stuck]:where(:not([data-ground])) .plane {
         opacity: 1;
       }
     }
