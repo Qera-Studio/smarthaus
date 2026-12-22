@@ -19,6 +19,49 @@ const rule = (selector: string) => {
 };
 
 describe("Consent.module.scss", () => {
+  test("is all in the components layer, with no !important", () => {
+    // After the layer order every stylesheet opens with (_variables.scss).
+    expect(css.trimStart()).toMatch(/^@layer [\w, -]+; @layer components \{/);
+    expect(css.match(/@layer [\w-]+ \{/g)).toEqual(["@layer components {"]);
+    expect(css).not.toContain("!important");
+  });
+
+  // WCAG 2.5.8: 30px tall, and 7px more each side on touch, without a change to the look.
+  test("a switch's target grows to 44px on a touch screen", () => {
+    const [, height] = rule(".switch").match(/block-size: (\d+)px;/)!;
+    const [, grow] = css.match(
+      /@media \(pointer: coarse\) \{ \.switch::before \{ content: ""; position: absolute; inset-block: -(\d+)px; inset-inline: 0; \} \}/,
+    )!;
+    expect(Number(height) + 2 * Number(grow)).toBe(44);
+    expect(rule(".switch")).toMatch(/inline-size: 52px;/);
+  });
+
+  // Forced colours flatten the knob into the track; system colours put the state back.
+  test("under forced colours a switch says on or off in system colours", () => {
+    const [, forced] = css.match(/@media \(forced-colors: active\) \{ (.*?\}) \}/)!;
+    expect(forced).toBe(
+      ".switch::after { forced-color-adjust: none; border-color: GrayText; background-color: GrayText; } " +
+        ".switch:checked { border-color: Highlight; } " +
+        ".switch:checked::after { border-color: Highlight; background-color: Highlight; }",
+    );
+  });
+
+  test("under reduced motion stands still everything it moves", () => {
+    const [, still] = css.match(
+      /@media \(prefers-reduced-motion: reduce\) \{ ([^{]*) \{ transition-property: none; \} \}/,
+    )!;
+    const listed = still!.split(", ");
+    const moved = [
+      ...css.matchAll(/(?:^|[{};])\s*([^{};@]+) \{[^}]*transition-property: (?!none)/g),
+    ]
+      // The element a rule moves is its last compound's class.
+      .flatMap(([, selector]) =>
+        selector!.split(", ").map((one) => one.match(/[.][\w-]+(::?[\w-]+)?$/)![0]),
+      );
+    expect(moved.length).toBeGreaterThan(0);
+    for (const element of moved) expect(listed).toContain(element);
+  });
+
   test("the standalone card on /cookie-preferences casts no shadow", () => {
     expect(rule(".consent[data-standalone]")).toMatch(/box-shadow: none/);
   });
