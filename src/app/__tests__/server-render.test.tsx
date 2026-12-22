@@ -303,6 +303,25 @@ describe("the root layout", () => {
     jest.doMock("next-sanity/visual-editing", () => ({ VisualEditing: () => null }));
   });
 
+  it("looks up each analytics host early only on a build with its id, and never connects", async () => {
+    const hints = (html: string) =>
+      html.match(/<link rel="(?:dns-prefetch|preconnect)"[^>]*>/g) ?? [];
+    // CI's and Lighthouse's builds: no id, so no hint at all.
+    expect(hints(await renderLayout("production"))).toEqual([]);
+    const withIds = await renderLayout("production", {
+      NEXT_PUBLIC_CLARITY_ID: "abc123",
+      NEXT_PUBLIC_GA_ID: "G-TEST",
+    });
+    expect(hints(withIds)).toEqual([
+      '<link rel="dns-prefetch" href="https://www.clarity.ms"/>',
+      '<link rel="dns-prefetch" href="https://scripts.clarity.ms"/>',
+      '<link rel="dns-prefetch" href="https://www.googletagmanager.com"/>',
+    ]);
+    expect(hints(await renderLayout("production", { NEXT_PUBLIC_GA_ID: "G-TEST" }))).toEqual([
+      '<link rel="dns-prefetch" href="https://www.googletagmanager.com"/>',
+    ]);
+  });
+
   it("puts the cookie banner in the server HTML, where the boot script can gate it", async () => {
     const html = await renderLayout("production");
     expect(html).toContain('aria-label="Cookie preferences"');

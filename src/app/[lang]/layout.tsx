@@ -93,6 +93,21 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT_SCRIPT }} />
         {/* Next's metadata has no field for the sitemap link. */}
         <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+        {/*
+          The analytics hosts' names looked up early, only on a build with each
+          id. A lookup, never a connection: Clarity is off for a decline or an
+          opt-out signal and GA4 waits for an accept, and preconnect would
+          reach Microsoft or Google before either is allowed.
+        */}
+        {process.env.NEXT_PUBLIC_CLARITY_ID && (
+          <>
+            <link rel="dns-prefetch" href="https://www.clarity.ms" />
+            <link rel="dns-prefetch" href="https://scripts.clarity.ms" />
+          </>
+        )}
+        {process.env.NEXT_PUBLIC_GA_ID && (
+          <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+        )}
       </head>
       <body>
         {/* First in <body>, so it covers the screen from the first paint. */}
