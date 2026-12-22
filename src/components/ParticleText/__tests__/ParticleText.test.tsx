@@ -2,6 +2,7 @@
 // strong at 120 Hz and barely moving on a slow device (CI's drag moved the field
 // 15px where 66px was designed), so the field must depend on elapsed time alone.
 import { act, render } from "@testing-library/react";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "sass";
 import { ParticleText } from "../ParticleText";
@@ -599,15 +600,37 @@ describe("ParticleText without style attributes", () => {
     expect(canvas!.style.getPropertyValue("--particle-canvas-bleed-inline")).toMatch(/^\d+px$/);
   });
 
-  it("turns every length the two pages use into the fallback's inputs", () => {
-    for (let ch = 1; ch <= 16; ch += 1) {
-      expect(scss).toContain(`.stage[data-ch="${ch}"] { --particle-fallback-ch: ${ch}; }`);
-    }
-    for (let lines = 1; lines <= 4; lines += 1) {
-      expect(scss).toContain(
-        `.stage[data-lines="${lines}"] { --particle-fallback-lines: ${lines}; }`,
+  it("turns the lengths its callers pass into the fallback's inputs, and only those", () => {
+    // Every use outside the tests passes its text as one literal line, so its
+    // length is read from the source: a rule no caller needs is dead weight.
+    const SRC = join(__dirname, "../../..");
+    const tsx = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) return entry.name === "__tests__" ? [] : tsx(path);
+        return entry.name.endsWith(".tsx") ? [path] : [];
+      });
+    const texts = tsx(SRC).flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/<ParticleText\b[^>]*>/g)].map(
+        ([tag]) => tag.match(/\btext="([^"]*)"/)?.[1],
+      ),
+    );
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts).not.toContain(undefined);
+    const declared = (attribute: string) =>
+      new Set(
+        [
+          ...scss.matchAll(
+            new RegExp(
+              `\\.stage\\[data-${attribute}="(\\d+)"\\] \\{ --particle-fallback-${attribute}: \\1; \\}`,
+              "g",
+            ),
+          ),
+        ].map((match) => match[1]),
       );
-    }
+    expect(declared("ch")).toEqual(new Set(texts.map((text) => String(text!.length))));
+    expect(declared("lines")).toEqual(new Set(["1"]));
+    expect(scss.match(/\.stage\[data-/g)).toHaveLength(2);
   });
 });
 

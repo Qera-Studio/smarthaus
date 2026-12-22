@@ -54,17 +54,22 @@
 
   // The static lockup, always rendered: the accessible name, the crawlable
   // text, and the whole effect under reduced motion and with no JS.
-  // Sizing inputs from the stage's data-ch and data-lines (ParticleText.tsx), up
-  // to 16 characters and 4 lines; past them the fallbacks below, the 404's.
-  @for $i from 1 through 16 {
-    .stage[data-ch="#{$i}"] {
-      --particle-fallback-ch: #{$i};
+  // Sizing inputs from the stage's data-ch and data-lines (ParticleText.tsx),
+  // for the lengths its callers pass and no more: both 404s pass "404", whose
+  // numbers the fallbacks below also are. A caller with another text adds its
+  // own here; the test holds both lists to the callers.
+  $caller-chs: 3;
+  $caller-lines: 1;
+
+  @each $ch in $caller-chs {
+    .stage[data-ch="#{$ch}"] {
+      --particle-fallback-ch: #{$ch};
     }
   }
 
-  @for $i from 1 through 4 {
-    .stage[data-lines="#{$i}"] {
-      --particle-fallback-lines: #{$i};
+  @each $lines in $caller-lines {
+    .stage[data-lines="#{$lines}"] {
+      --particle-fallback-lines: #{$lines};
     }
   }
 
