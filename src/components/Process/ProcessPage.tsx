@@ -72,7 +72,7 @@ export function ProcessPage({
         </ol>
       )}
 
-      {page.images.map((image, index) => (
+      {page.images?.map((image, index) => (
         <div
           key={image.src}
           // `.slot1`, `.slot2`: the stylesheet places each slot per layout.

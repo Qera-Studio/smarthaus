@@ -1,9 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
 import { Process } from "../Process";
+import { ProcessPage } from "../ProcessPage";
 import { renderServer } from "../../../__tests__/helpers/server";
 
 const PROCESS_PAGES = VISIT_PAGE.process.pages;
@@ -115,6 +116,21 @@ describe("Process", () => {
     sheets().forEach((sheet) => expect(sheet).toHaveAttribute("data-ground", "dark"));
   });
 
+  // The schema lets an intro sheet have no pictures, and one made in the
+  // Studio never sets the field, so its document has none to map (gap 40).
+  it("renders an intro sheet whose pictures were never set", () => {
+    const intro = { ...PROCESS_PAGES[0]! };
+    expect(intro.layout).toBe("intro");
+    delete intro.images;
+    render(
+      <ol>
+        <ProcessPage page={intro} stepLabel="Step" />
+      </ol>,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: intro.title })).toBeInTheDocument();
+    expect(screen.queryAllByRole("img")).toEqual([]);
+  });
+
   it("renders every paragraph, duration and image of every page", async () => {
     await renderServer(<Process />);
     const items = sheets();
@@ -123,7 +139,7 @@ describe("Process", () => {
       page.body.forEach((paragraph) => expect(sheet.getByText(paragraph)).toBeInTheDocument());
       expect(sheet.getByText(page.duration)).toBeInTheDocument();
       expect(sheet.queryAllByRole("img").map((img) => img.getAttribute("alt"))).toEqual(
-        page.images.map((image) => image.alt),
+        (page.images ?? []).map((image) => image.alt),
       );
     });
   });

@@ -26,7 +26,7 @@ const APPROVED = [
     features.image,
     features.secondImage!,
   ]),
-  ...VISIT_PAGE.process.pages.flatMap((page) => page.images),
+  ...VISIT_PAGE.process.pages.flatMap((page) => page.images ?? []),
   ...POSTS.flatMap((post) => [
     post.image,
     ...post.body.flatMap((node) => (node._type === "articleImage" ? [node.image] : [])),

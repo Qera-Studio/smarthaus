@@ -172,7 +172,8 @@ export type ProcessPage = {
   /** Rendered as written, brackets included. */
   duration: string;
   layout: ProcessLayout;
-  images: Picture[];
+  /** None on an intro sheet: one made in the Studio never sets the field. */
+  images?: Picture[];
 };
 
 export type Stat = { value: string; label: string };
