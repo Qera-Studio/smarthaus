@@ -8,8 +8,8 @@ import { createHash } from "node:crypto";
  * its outcome, never told "sent" of a send that failed; a failed send forgets
  * its key, so a retry goes through.
  *
- * ponytail: in memory, per server instance, like the rate limiter. Two
- * instances can each deliver one copy. Move to a shared store with the limiter.
+ * In memory, per server instance. Across instances Resend holds the line: each
+ * send carries a key for its enquiry and window (sendKey in actions.ts).
  */
 export type DedupeOptions = {
   windowMs: number;
@@ -90,4 +90,5 @@ export function enquiryKey(fields: Record<string, unknown>): string {
 }
 
 /** Two minutes: longer than any retry after a timeout, shorter than a real second enquiry. */
-export const enquiryDedupe = createDeduper({ windowMs: 2 * 60_000 });
+export const ENQUIRY_WINDOW_MS = 2 * 60_000;
+export const enquiryDedupe = createDeduper({ windowMs: ENQUIRY_WINDOW_MS });

@@ -368,12 +368,6 @@ describe("the record in the lead email", () => {
     );
   });
 
-  it("stamps the send time in UTC ISO form", async () => {
-    jest.useFakeTimers({ now: new Date("2026-09-26T09:15:00.000Z") });
-    await submitEnquiry(initial, validForm());
-    expect(field(sentText(), "Sent at")).toBe("2026-09-26T09:15:00.000Z");
-  });
-
   it("keeps it after the message, so a long message cannot bury it", async () => {
     await submitEnquiry(initial, validForm({ message: "Line one\nLine two\nLine three" }));
     const text = sentText();
@@ -696,6 +690,58 @@ describe("the send timeout", () => {
     rmSync(dir, { recursive: true, force: true });
     delete process.env.E2E_MAIL_SINK;
   });
+});
+
+describe("the key Resend holds for every isolate", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({ now: 9_000_000 });
+    process.env = { ...env, ...RESEND };
+    delete process.env.PLAYWRIGHT;
+    send.mockResolvedValue({ data: { id: "sent" }, error: null });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  /** One enquiry, then `second` after `ms`, as two isolates send them: each with its own memory. */
+  async function twice(ms: number, second = validForm()) {
+    await submitEnquiry(initial, validForm());
+    enquiryDedupe.clear();
+    jest.setSystemTime(9_000_000 + ms);
+    await submitEnquiry(initial, second);
+    expect(send).toHaveBeenCalledTimes(2);
+    return send.mock.calls.map(([email, options]) => ({ email, key: options?.idempotencyKey }));
+  }
+
+  // 9,000,000ms starts a two-minute window, so 30 seconds on is still inside it.
+  it("sends the same email under the same key within the window, so Resend sends it once", async () => {
+    const [a, b] = await twice(30_000);
+    expect(a!.key).toMatch(/^enquiry\/[0-9a-f]{64}\/\d+$/);
+    expect(b).toEqual(a);
+  });
+
+  it("gives the next window a new key, so the same words sent later arrive", async () => {
+    const [a, b] = await twice(120_000);
+    expect(b!.key).not.toBe(a!.key);
+  });
+
+  it("gives the other language's page its own key, since its email says which", async () => {
+    const [a, b] = await twice(0, validForm({ [LOCALE_FIELD]: "ar" }));
+    expect(b!.email).not.toEqual(a!.email);
+    expect(b!.key).not.toBe(a!.key);
+  });
+
+  it.each(["invalid_idempotent_request", "concurrent_idempotent_requests"])(
+    "takes Resend's %s for a failure, since the lead may never have gone",
+    async (name) => {
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      send.mockResolvedValue({ data: null, error: { name, message: "conflict" } });
+      expect((await submitEnquiry(initial, validForm())).status).toBe("failed");
+    },
+  );
 });
 
 describe("the duplicate guard", () => {

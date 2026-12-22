@@ -12,7 +12,7 @@ import { LOCALE_FIELD } from "../../../lib/contact-fields";
 import { schemasFor, HONEYPOT_FIELD } from "../../../lib/contact-schema";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "../../../lib/locale";
 import { getLegalDocument } from "../../../sanity/content";
-import { enquiryDedupe, enquiryKey } from "../../../lib/dedupe";
+import { ENQUIRY_WINDOW_MS, enquiryDedupe, enquiryKey } from "../../../lib/dedupe";
 import { clientKey, enquiryLimiter, sharedLimitAllows } from "../../../lib/rate-limit";
 import { longDate } from "../../../lib/visit-dates";
 import { VISIT_FIELDS, type VisitTime } from "../../../lib/visit-fields";
@@ -126,7 +126,9 @@ async function handle(
   // send costs (the inbox, the Resend quota), and counting failed validations
   // would lock out a visitor who mistyped. A duplicate of an enquiry already
   // sent skips the limiter, so a refresh that re-posts costs no allowance.
-  const key = enquiryKey(parsed.data);
+  // The language is in the email, so it is in the key: the same words from the
+  // other page are another email, and Resend refuses a key reused for one.
+  const key = enquiryKey({ ...parsed.data, locale });
   if (!enquiryDedupe.has(key)) {
     const requestHeaders = await headers();
     const verdict = enquiryLimiter.take(clientKey(requestHeaders));
@@ -136,8 +138,9 @@ async function handle(
   }
 
   try {
-    // One email per identical enquiry in two minutes (lib/dedupe.ts).
-    await enquiryDedupe.once(key, () => deliver(parsed.data, locale));
+    // One email per identical enquiry in two minutes: in this isolate by
+    // lib/dedupe.ts, and across all of them by Resend (sendKey).
+    await enquiryDedupe.once(key, () => deliver(parsed.data, locale, sendKey(key)));
   } catch (error) {
     // Logged, never surfaced: it could carry the API key or the lead's data.
     console.error("[contact] delivery failed", error);
@@ -147,6 +150,18 @@ async function handle(
   const { name = "", phone = "", email, date, time } = parsed.data;
   return { status: "ok", name, phone, ...(date && time ? { email, date, time } : {}) };
 }
+
+/**
+ * Resend's own duplicate guard, which every Worker isolate shares: a second
+ * send under one key in 24 hours returns the first's answer and sends nothing,
+ * as long as the email is the same. So a press again after SEND_TIMEOUT_MS,
+ * when the late send still arrives, or a refresh on another isolate, is one
+ * email. Keyed by the same two minutes as the guard in memory, so the same
+ * words sent again after them still arrive, as they always have.
+ * A refusal under it (409) stays a failure: Resend does not say whether a send
+ * that failed keeps its key, so it could be a lead that never went.
+ */
+const sendKey = (key: string) => `enquiry/${key}/${Math.floor(Date.now() / ENQUIRY_WINDOW_MS)}`;
 
 /**
  * The privacy policy's version at send time, for the record, through the
@@ -204,7 +219,7 @@ function detailLines(data: Enquiry, locale: Locale): string[] {
  * Every failure throws, so the caller shows the WhatsApp fallback rather than
  * claiming the enquiry arrived.
  */
-async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<void> {
+async function deliver(data: Enquiry, locale: Locale, idempotencyKey: string): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.LEAD_EMAIL;
   const from = process.env.LEAD_FROM_EMAIL;
@@ -216,8 +231,9 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
     // The inbox is the record of every lead: what these details may be used for,
     // under which policy, since when. No form asks about marketing.
     "Use these details to answer this enquiry only. The visitor was not asked about marketing, so send none.",
+    // No time here: a retry must be the same email for Resend to send it once.
+    // The email's own date says when.
     `Privacy policy at the time: ${policy}`,
-    `Sent at: ${new Date().toISOString()}`,
   ];
 
   const email = {
@@ -248,7 +264,7 @@ async function deliver(data: Enquiry, locale: Locale = DEFAULT_LOCALE): Promise<
   }
 
   const { error } = await withTimeout(
-    new Resend(apiKey).emails.send({ ...email, to, from: email.from }),
+    new Resend(apiKey).emails.send({ ...email, to, from: email.from }, { idempotencyKey }),
     SEND_TIMEOUT_MS,
   );
 
