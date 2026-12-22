@@ -87,6 +87,9 @@ describe("ChatBox.module.scss", () => {
       /outline: 2px solid; outline-color: var\(--color-border-focus\);/,
     );
     expect(rule(".input:focus-visible")).toMatch(/border-color: #14110e;/);
+    // Forced colours replace both edges' colours: the transparent ring is what they draw.
+    for (const focused of [".box:focus-within", ".input:focus-visible"])
+      expect(rule(focused)).toMatch(/outline: 2px solid transparent;/);
   });
 
   test("says an error in ink, as the forms do, since the palette has no error hue", () => {

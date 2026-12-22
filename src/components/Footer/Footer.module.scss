@@ -269,8 +269,10 @@
 
     // The ring is here, not on the input: two rings on nested boxes look like
     // a bug.
+    // The transparent ring is for forced colours, which replace the edge's.
     &:focus-within {
       border-color: var(--footer-focus);
+      outline: 2px solid transparent;
     }
 
     // Dim the ground, not with `opacity`, which also faded the submit button

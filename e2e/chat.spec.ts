@@ -981,4 +981,35 @@ test.describe("forced colours @forced-colors", () => {
     );
     expect(missing, "no visible edge in forced colours").toEqual([]);
   });
+
+  // Each shows focus by its edge's colour alone, which forced colours replace:
+  // the transparent ring is the one they draw.
+  test("the message box and the reply field show focus by a ring", async ({ page }) => {
+    await withConsentDecided(page);
+    await fakeChat(page, MONDAY_NIGHT);
+    await visit(page, MONDAY_NIGHT);
+    const box = await openBox(page, en.awayNow(ALIAS));
+    const ring = async (el: Locator) => {
+      const [style, width, color, canvas] = await el.evaluate((e) => {
+        const s = getComputedStyle(e);
+        return [
+          s.outlineStyle,
+          s.outlineWidth,
+          s.outlineColor,
+          getComputedStyle(document.body).backgroundColor,
+        ];
+      });
+      expect(style).toBe("solid");
+      expect(parseFloat(width!)).toBeGreaterThanOrEqual(2);
+      expect(color).not.toBe(canvas);
+    };
+    await box.locator("textarea").focus();
+    await ring(box.locator(":has(> textarea)"));
+    await send(page, box, "Do you do cinema rooms?");
+    const reply = box
+      .getByRole("form", { name: en.capture.title })
+      .getByRole("textbox", { name: en.capture.labelWhatsapp });
+    await reply.focus();
+    await ring(reply);
+  });
 });

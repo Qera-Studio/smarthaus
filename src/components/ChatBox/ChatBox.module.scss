@@ -549,9 +549,11 @@
     @include border(var(--color-border-input));
     background-color: #{$brown-50};
 
-    // No ring on the field, the owner's call: focus turns the box's edge to ink.
+    // No ring on the field, the owner's call: focus turns the box's edge to
+    // ink. The transparent ring is for forced colours, which replace the edge's.
     &:focus-within {
       border-color: #{$brown-900};
+      outline: 2px solid transparent;
     }
   }
 
@@ -684,7 +686,7 @@
     }
 
     &:focus-visible {
-      outline: none;
+      outline: 2px solid transparent;
       border-color: #{$brown-900};
     }
   }

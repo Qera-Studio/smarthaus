@@ -145,6 +145,24 @@ test.describe("forced colours @forced-colors", () => {
     }
   });
 
+  // Both show focus by colour alone, which forced colours replace: the
+  // transparent ring on the box is the one they draw.
+  test("a form field shows its focus by a ring", async ({ page }) => {
+    await page.goto("/contact");
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const name = page.locator("main").getByLabel("Name");
+    // The newsletter's field, opened as it will be: disabled, it takes no focus.
+    const email = page.locator("footer").getByLabel("Email address");
+    await email.evaluate((el) => el.removeAttribute("disabled"));
+    for (const field of [name, email]) {
+      await field.focus();
+      const box = field.locator("..");
+      expect(await style(box, "outline-style")).toBe("solid");
+      expect(parseFloat(await style(box, "outline-width"))).toBeGreaterThanOrEqual(2);
+      expect(rgb(await style(box, "outline-color"))).not.toBe(rgb(canvas));
+    }
+  });
+
   test("form fields keep their underline", async ({ page }) => {
     await page.goto("/contact");
     const control = page.locator("main").getByLabel("Name").locator("..");
