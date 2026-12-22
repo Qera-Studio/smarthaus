@@ -15,12 +15,12 @@
     // being full strength inside a faded parent. Ratios against brown-950,
     // this footer's ground.
     --footer-ink: #{$brown-100}; // 16.56:1
-    --footer-ink-75: rgb(240 233 221 / 0.75); // 9.37:1
+    --footer-ink-75: #{rgba($brown-100, 0.75)}; // 9.37:1
     // 60%, not 50%: 50% is 4.57:1, no margin over AA's 4.5:1.
-    --footer-ink-60: rgb(240 233 221 / 0.6); // 6.22:1
+    --footer-ink-60: #{rgba($brown-100, 0.6)}; // 6.22:1
     // Placeholder ONLY, 2.08:1 on the field. Never for text; the input has a
     // real visually-hidden <label> as its accessible name.
-    --footer-ink-25: rgb(240 233 221 / 0.25);
+    --footer-ink-25: #{rgba($brown-100, 0.25)};
 
     // --- Field -------------------------------------------------------------
     --footer-field-bg: #{$brown-800};
