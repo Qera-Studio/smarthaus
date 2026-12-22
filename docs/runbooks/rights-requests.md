@@ -28,6 +28,8 @@ Nothing about a request goes in this repo: no name, address or number, and nothi
 
 An enquiry that became a project is also in the project's own records, outside the website. The decision owner asks whoever keeps them to do the same.
 
+Deleting what is past the policy's periods, with no request, is [Deleting what is past its time](retention.md).
+
 ## Provider by provider
 
 | Provider                                                | What it may hold about this person                                            | How to find it                                                                              | To delete or correct                                                                                                                                          | Gone by itself after                                      |

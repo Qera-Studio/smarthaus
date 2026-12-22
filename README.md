@@ -255,19 +255,20 @@ When two rules disagree, the lower number wins. Before writing any threshold int
 
 When something needs doing by hand, or has gone wrong:
 
-| Situation                                     | Runbook                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------- |
-| Shipping, or undoing a bad release            | [Deploy and roll back](docs/runbooks/deploy-and-rollback.md)              |
-| A lead did not arrive                         | [Lead delivery failure](docs/runbooks/lead-delivery-failure.md)           |
-| The Resend key may be exposed, or is due      | [Rotate the Resend key](docs/runbooks/rotate-resend-key.md)               |
-| The banner asks for something new             | [Bump the consent version](docs/runbooks/consent-version-bump.md)         |
-| A new page                                    | [Add a route](docs/runbooks/adding-a-route.md)                            |
-| The shared rate limit, and the edge           | [Rate limit](docs/runbooks/rate-limit.md)                                 |
-| A dependency is compromised                   | [Compromised dependency](docs/runbooks/compromised-dependency.md)         |
-| The chat box: turning it on, staff, faults    | [Chat box](docs/runbooks/chat-box.md)                                     |
-| Someone asks about their data                 | [Requests from people about their data](docs/runbooks/rights-requests.md) |
-| A breach of personal data, or a suspected one | [Breach log template](docs/runbooks/breach-log.md)                        |
-| Publishing in the Studio                      | [Editing in the Studio](docs/runbooks/editing-in-the-studio.md)           |
+| Situation                                       | Runbook                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| Shipping, or undoing a bad release              | [Deploy and roll back](docs/runbooks/deploy-and-rollback.md)              |
+| A lead did not arrive                           | [Lead delivery failure](docs/runbooks/lead-delivery-failure.md)           |
+| The Resend key may be exposed, or is due        | [Rotate the Resend key](docs/runbooks/rotate-resend-key.md)               |
+| The banner asks for something new               | [Bump the consent version](docs/runbooks/consent-version-bump.md)         |
+| A new page                                      | [Add a route](docs/runbooks/adding-a-route.md)                            |
+| The shared rate limit, and the edge             | [Rate limit](docs/runbooks/rate-limit.md)                                 |
+| A dependency is compromised                     | [Compromised dependency](docs/runbooks/compromised-dependency.md)         |
+| The chat box: turning it on, staff, faults      | [Chat box](docs/runbooks/chat-box.md)                                     |
+| Someone asks about their data                   | [Requests from people about their data](docs/runbooks/rights-requests.md) |
+| A breach of personal data, or a suspected one   | [Breach log template](docs/runbooks/breach-log.md)                        |
+| Personal data past the privacy policy's periods | [Deleting what is past its time](docs/runbooks/retention.md)              |
+| Publishing in the Studio                        | [Editing in the Studio](docs/runbooks/editing-in-the-studio.md)           |
 
 <br>
 
