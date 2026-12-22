@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { FaqSchema } from "../../../../components/Faq";
 import { JsonLd, pageGraph } from "../../../../components/Schema";
 import { SolutionPage } from "../../../../components/Solution";
+import { SOLUTION_FAQ_BUDGET } from "../../../../lib/faq-data";
 import { pageMetadata, seoInput, shareImage } from "../../../../lib/metadata";
 import {
   getSettings,
@@ -43,16 +45,23 @@ export default async function SolutionRoute({ params }: Props) {
   const { slug } = await params;
   if (!SOLUTION_SLUGS.includes(slug)) notFound();
   const page = await getSolutionPage(slug);
+  const locale = await requestLocale();
   return (
     <>
       {page.seo.index ? (
-        <JsonLd
-          data={pageGraph(
-            seoInput(solutionPath(slug), page.seo, await requestLocale()),
-            page.updatedAt,
-            { name: page.title, description: page.lede },
-          )}
-        />
+        <>
+          <JsonLd
+            data={pageGraph(seoInput(solutionPath(slug), page.seo, locale), page.updatedAt, {
+              name: page.title,
+              description: page.lede,
+            })}
+          />
+          <FaqSchema
+            locale={locale}
+            budget={SOLUTION_FAQ_BUDGET}
+            categories={[{ id: "solution", title: page.faqHeading, entries: page.faqs }]}
+          />
+        </>
       ) : null}
       <SolutionPage slug={slug} />
     </>

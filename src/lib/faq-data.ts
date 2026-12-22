@@ -15,6 +15,13 @@ import type { Locale } from "./locale";
  */
 export const FAQ_DATA_BUDGET: Record<Locale, number> = { en: 1400, ar: 1200 };
 
+/**
+ * A solution page's, smaller: its Service node and the rest leave 1,075 bytes
+ * at least in English and 672 in Arabic on the seed (row 237). Its first
+ * questions are its own; the ones every solution page shares come last, past it.
+ */
+export const SOLUTION_FAQ_BUDGET: Record<Locale, number> = { en: 1000, ar: 650 };
+
 export type FaqText = { question: string; answer: readonly string[] };
 
 /** An answer's paragraphs as one line, placeholder braces stripped. */
@@ -43,11 +50,32 @@ export function faqDataSize(entries: readonly FaqText[]): number {
  * The entries, in order, while the FAQPage stays within the budget: /contact's
  * are not ticked, so a longer answer drops its last question, not the 4 KB.
  */
-export function withinBudget<T extends FaqText>(entries: readonly T[], locale: Locale): T[] {
+export function withinBudget<T extends FaqText>(
+  entries: readonly T[],
+  locale: Locale,
+  budgets: Record<Locale, number> = FAQ_DATA_BUDGET,
+): T[] {
   const kept: T[] = [];
   for (const entry of entries) {
-    if (faqDataSize([...kept, entry]) > FAQ_DATA_BUDGET[locale]) break;
+    if (faqDataSize([...kept, entry]) > budgets[locale]) break;
     kept.push(entry);
   }
   return kept;
+}
+
+/**
+ * The questions a page's FAQPage carries: never one still pending, since an
+ * unconfirmed figure must not reach an answer engine, then in order within the
+ * page's budget. FaqSchema renders these, and the seed test holds them unique.
+ */
+export function markedUp<T extends FaqText & { pending?: string }>(
+  entries: readonly T[],
+  locale: Locale,
+  budgets?: Record<Locale, number>,
+): T[] {
+  return withinBudget(
+    entries.filter((entry) => !entry.pending),
+    locale,
+    budgets,
+  );
 }

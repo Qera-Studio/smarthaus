@@ -161,6 +161,34 @@ describe("/solutions/[slug]", () => {
     });
   });
 
+  it("carries the page's own first questions as a FAQPage, each as the page shows it", async () => {
+    const html = await renderMarkup(await SolutionRoute(params("cameras")));
+    const faq = jsonLd(html)[1] as unknown as {
+      "@type": string;
+      mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+    };
+    expect(faq["@type"]).toBe("FAQPage");
+    const names = faq.mainEntity.map((q) => q.name);
+    expect(names).toEqual(CAMERAS.faqs.slice(0, names.length).map((q) => q.question));
+    expect(names.length).toBeGreaterThan(0);
+    const text = html.replaceAll("&amp;", "&").replaceAll("&#x27;", "'");
+    for (const name of names) expect(text).toContain(name);
+  });
+
+  it("never hands a pending question to the FAQPage", async () => {
+    const [first, ...rest] = CAMERAS.faqs;
+    withDoc("solution-cameras", {
+      ...CAMERAS,
+      faqs: [{ ...first!, pending: "Waiting on the figure" }, ...rest],
+    });
+    const faq = jsonLd(
+      await renderMarkup(await SolutionRoute(params("cameras"))),
+    )[1] as unknown as {
+      mainEntity: { name: string }[];
+    };
+    expect(faq.mainEntity[0]!.name).toBe(rest[0]!.question);
+  });
+
   it.each(["cameras", "smart-lock", "lighting"])("offers %s across the UAE", async (slug) => {
     const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params(slug))));
     expect(graph!["@graph"].find((node) => node["@type"] === "Service")).toMatchObject({

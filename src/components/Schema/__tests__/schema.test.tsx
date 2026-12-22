@@ -2,7 +2,12 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { JsonLd, jsonLdBytes, serializeJsonLd } from "../JsonLd";
-import { FAQ_DATA_BUDGET, withinBudget, type FaqText } from "../../../lib/faq-data";
+import {
+  FAQ_DATA_BUDGET,
+  SOLUTION_FAQ_BUDGET,
+  withinBudget,
+  type FaqText,
+} from "../../../lib/faq-data";
 import { claimProblem } from "../../../sanity/claims";
 import type { Seo } from "../../../sanity/types";
 import {
@@ -297,6 +302,35 @@ describe("pageGraph", () => {
           jsonLdBytes(pageGraph({ ...seo, path, locale, index: true }, EDITED)) +
           FAQ_DATA_BUDGET[locale];
         expect(bytes).toBeLessThan(4096);
+      }
+    },
+  );
+
+  // A solution page carries its Service as well, so its questions get less room.
+  it.each(["en", "ar"] as const)(
+    "keeps every solution page under 4KB in bytes, its questions at their full budget, in %s",
+    (locale) => {
+      const site = jsonLdBytes(
+        siteGraph(seedDoc("siteSettings", locale) as typeof SITE_SETTINGS, TIERS, locale),
+      );
+      for (const slug of Object.keys(SOLUTION_PAGES)) {
+        const page = seedDoc(`solution-${slug}`, locale) as {
+          seo: Seo;
+          title: string;
+          lede: string;
+        };
+        const graph = pageGraph(
+          { ...page.seo, path: `/solutions/${slug}`, locale, index: true },
+          EDITED,
+          { name: page.title, description: page.lede },
+        );
+        expect({
+          slug,
+          under: site + jsonLdBytes(graph) + SOLUTION_FAQ_BUDGET[locale] < 4096,
+        }).toEqual({
+          slug,
+          under: true,
+        });
       }
     },
   );

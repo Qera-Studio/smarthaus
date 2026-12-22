@@ -1,4 +1,12 @@
-import { FAQ_DATA_BUDGET, faqData, faqDataSize, plainText, withinBudget } from "../faq-data";
+import {
+  FAQ_DATA_BUDGET,
+  faqData,
+  faqDataSize,
+  markedUp,
+  plainText,
+  SOLUTION_FAQ_BUDGET,
+  withinBudget,
+} from "../faq-data";
 
 describe("faqData", () => {
   it("is one FAQPage, a Question and its Answer per entry, in order", () => {
@@ -92,5 +100,41 @@ describe("withinBudget", () => {
     const four = [1, 2, 3, 4];
     expect(withinBudget(four.map(english), "ar")).toHaveLength(3);
     expect(withinBudget(four.map(arabic), "ar")).toHaveLength(1);
+  });
+});
+
+describe("a solution page's budget", () => {
+  const question = (n: number, bytes: number) => ({
+    question: `Q${n}?`,
+    answer: ["x".repeat(bytes)],
+  });
+
+  it("is smaller than /faq's and /contact's in each language, for the page's Service node", () => {
+    expect(SOLUTION_FAQ_BUDGET.en).toBeLessThan(FAQ_DATA_BUDGET.en);
+    expect(SOLUTION_FAQ_BUDGET.ar).toBeLessThan(FAQ_DATA_BUDGET.ar);
+  });
+
+  it("is the one withinBudget holds to when a page gives it", () => {
+    const empty = faqDataSize([question(1, 0)]);
+    const one = [question(1, SOLUTION_FAQ_BUDGET.en - empty + 1)];
+    expect(withinBudget(one, "en")).toEqual(one);
+    expect(withinBudget(one, "en", SOLUTION_FAQ_BUDGET)).toEqual([]);
+  });
+});
+
+describe("markedUp", () => {
+  it("leaves a pending question out and keeps the rest in order", () => {
+    const entries = [
+      { question: "A?", answer: ["Yes."] },
+      { question: "B?", answer: ["{Soon}."], pending: "Waiting on the figure" },
+      { question: "C?", answer: ["No."] },
+    ];
+    expect(markedUp(entries, "en").map((e) => e.question)).toEqual(["A?", "C?"]);
+  });
+
+  it("holds to the budget it is given", () => {
+    const long = { question: "A?", answer: ["x".repeat(SOLUTION_FAQ_BUDGET.ar)] };
+    expect(markedUp([long], "ar")).toEqual([long]);
+    expect(markedUp([long], "ar", SOLUTION_FAQ_BUDGET)).toEqual([]);
   });
 });
