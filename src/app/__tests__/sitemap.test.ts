@@ -262,6 +262,11 @@ describe("the Lighthouse gate", () => {
     }
   });
 
+  it("measures the Arabic homepage as well as the English", () => {
+    // An Arabic page loads its own face and words, and none was measured until row 237.
+    expect(urls.map(routeOf)).toEqual(expect.arrayContaining(["/", "/ar"]));
+  });
+
   it("holds every URL to the performance, accessibility and budget assertions", () => {
     for (const url of urls) {
       const ids = groupsFor(url).flatMap((group) => Object.keys(group.assertions));
@@ -278,7 +283,7 @@ describe("the Lighthouse gate", () => {
   });
 
   it("holds every indexable URL to the whole SEO category, and exempts only noindex ones", async () => {
-    const indexable = await indexableRoutes(["en"]);
+    const indexable = await indexableRoutes();
     for (const url of urls) {
       const hasCategory = groupsFor(url).some((group) => "categories:seo" in group.assertions);
       // A noindex page fails is-crawlable by design, so it is held to every

@@ -197,7 +197,7 @@ The CI jobs, which are the required status checks:
 - `unit`: Jest with coverage, the coverage gate, the ratio gate
 - `e2e (Desktop Chrome)`, `e2e (iPhone 17)`, `e2e (Galaxy S24)`: the Playwright suite per device, with axe. iPhone 17 is the current base iPhone width (402 CSS px, WebKit); Galaxy S24 is the narrow Android width (360 CSS px, Chromium). A project name sets screen size, density, user agent and touch only; the engine is Playwright's current build
 - `e2e-extra`: specs tagged `@forced-colors` and `@zoom`, in the `forced-colors` and `zoom-200` projects; then a second build without the chat (`E2E_CHAT=off`), as production has it, where the `chat-off Desktop Chrome` and `chat-off Galaxy S24` projects run `footer-banner.spec.ts` on the WhatsApp square
-- `lighthouse`: `lighthouserc.json` against the production build: `/`, `/packages`, `/contact`, `/visit`, a solution page (`/solutions/cameras`) and an article (2026-12-04), mobile, measured throttling (see the Lighthouse note in CLAUDE.md)
+- `lighthouse`: `lighthouserc.json` against the production build: `/`, `/ar` (row 237), `/packages`, `/contact`, `/visit`, a solution page (`/solutions/cameras`) and an article (2026-12-04), mobile, measured throttling (see the Lighthouse note in CLAUDE.md)
 
 Not required, and visible on every PR: `delivery`, one real email through Resend.
 
