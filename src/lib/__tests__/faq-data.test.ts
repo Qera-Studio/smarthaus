@@ -52,12 +52,6 @@ describe("faqDataSize", () => {
     const one = [{ question: "Q?", answer: ["A."] }];
     expect(faqDataSize([...one, ...one])).toBeGreaterThan(faqDataSize(one));
   });
-
-  it("leaves the page's other JSON-LD room under SEO System §9's 4 KB", () => {
-    // The business's graph and /ar/faq's page graph came to 2,590 bytes on
-    // 2026-12-22; metadata.spec.ts measures every real page.
-    expect(FAQ_DATA_BUDGET + 2590).toBeLessThan(4096);
-  });
 });
 
 describe("withinBudget", () => {
@@ -68,30 +62,35 @@ describe("withinBudget", () => {
 
   it("keeps every entry while they fit, in order", () => {
     const entries = [question(1, 100), question(2, 100)];
-    expect(withinBudget(entries)).toEqual(entries);
-    expect(withinBudget([])).toEqual([]);
+    expect(withinBudget(entries, "en")).toEqual(entries);
+    expect(withinBudget([], "ar")).toEqual([]);
   });
 
   it("stops at the first entry that would take the FAQPage over the budget, and keeps nothing after it", () => {
-    const entries = [question(1, 550), question(2, 550), question(3, 550), question(4, 10)];
-    const kept = withinBudget(entries);
+    const part = Math.floor(FAQ_DATA_BUDGET.en / 2.5);
+    const entries = [question(1, part), question(2, part), question(3, part), question(4, 10)];
+    const kept = withinBudget(entries, "en");
     expect(kept).toEqual(entries.slice(0, 2));
-    expect(faqDataSize(kept)).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
-    expect(faqDataSize(entries.slice(0, 3))).toBeGreaterThan(FAQ_DATA_BUDGET);
+    expect(faqDataSize(kept)).toBeLessThanOrEqual(FAQ_DATA_BUDGET.en);
+    expect(faqDataSize(entries.slice(0, 3))).toBeGreaterThan(FAQ_DATA_BUDGET.en);
   });
 
-  it("takes an entry that lands exactly on the budget", () => {
+  it("takes an entry that lands exactly on its language's budget, Arabic's the smaller", () => {
+    // An Arabic page's own JSON-LD is the heavier, so its questions get less room.
+    expect(FAQ_DATA_BUDGET.ar).toBeLessThan(FAQ_DATA_BUDGET.en);
     const empty = faqDataSize([question(1, 0)]);
-    const exact = [question(1, FAQ_DATA_BUDGET - empty)];
-    expect(faqDataSize(exact)).toBe(FAQ_DATA_BUDGET);
-    expect(withinBudget(exact)).toEqual(exact);
+    const exact = [question(1, FAQ_DATA_BUDGET.en - empty)];
+    expect(faqDataSize(exact)).toBe(FAQ_DATA_BUDGET.en);
+    expect(withinBudget(exact, "en")).toEqual(exact);
+    expect(withinBudget(exact, "ar")).toEqual([]);
   });
 
   it("counts Arabic in bytes, so fewer of its questions fit than their letters suggest", () => {
-    const arabic = (n: number) => ({ question: `س${n}؟`, answer: ["ب".repeat(350)] });
-    const english = (n: number) => ({ question: `Q${n}?`, answer: ["b".repeat(350)] });
+    const letters = Math.floor(FAQ_DATA_BUDGET.ar / 4.5);
+    const arabic = (n: number) => ({ question: `س${n}؟`, answer: ["ب".repeat(letters)] });
+    const english = (n: number) => ({ question: `Q${n}?`, answer: ["b".repeat(letters)] });
     const four = [1, 2, 3, 4];
-    expect(withinBudget(four.map(english))).toHaveLength(3);
-    expect(withinBudget(four.map(arabic))).toHaveLength(1);
+    expect(withinBudget(four.map(english), "ar")).toHaveLength(3);
+    expect(withinBudget(four.map(arabic), "ar")).toHaveLength(1);
   });
 });

@@ -176,7 +176,7 @@ describe("/faq", () => {
       expect(names.length).toBeGreaterThan(0);
       expect(names.length).toBeLessThan(all.length);
       expect(names).toEqual(all.slice(0, names.length).map((e) => e.question));
-      expect(jsonLdBytes(faq)).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
+      expect(jsonLdBytes(faq)).toBeLessThanOrEqual(FAQ_DATA_BUDGET.en);
     });
   });
 

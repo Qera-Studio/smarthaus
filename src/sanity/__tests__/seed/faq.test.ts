@@ -136,11 +136,11 @@ describe("FAQ content", () => {
       "where-you-work",
     ]);
     expect(ticked.find((e) => e.id === "system-cost")!.answer.join(" ")).toContain("fixed");
-    for (const locale of ["en", "ar"]) {
+    for (const locale of ["en", "ar"] as const) {
       const { categories } = seedDoc("faqPage", locale) as { categories: FaqCategory[] };
       const inLocale = categories.flatMap((c) => c.entries).filter((e) => e.structured);
       expect(inLocale).toHaveLength(4);
-      expect(faqDataSize(inLocale)).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
+      expect(faqDataSize(inLocale)).toBeLessThanOrEqual(FAQ_DATA_BUDGET[locale]);
     }
   });
 

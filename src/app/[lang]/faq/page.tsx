@@ -48,7 +48,9 @@ export default async function FaqPage() {
           <JsonLd
             data={pageGraph(seoInput(PATH, page.seo, await requestLocale()), page.updatedAt)}
           />
-          {structured.length > 0 ? <FaqSchema categories={structured} /> : null}
+          {structured.length > 0 ? (
+            <FaqSchema categories={structured} locale={await requestLocale()} />
+          ) : null}
         </>
       ) : null}
 

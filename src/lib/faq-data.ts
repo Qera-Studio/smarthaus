@@ -3,14 +3,17 @@
  * the Studio rule that sizes it, so the two can never count differently.
  */
 import { jsonLdBytes } from "../components/Schema/JsonLd";
+import type { Locale } from "./locale";
 
 /**
  * The most a page's FAQPage may take, in bytes, in each language. SEO System
- * §9 keeps a page's JSON-LD under 4 KB; on /ar/faq, the fullest, the rest takes
- * about 2.6 KB, so the questions get 1,400. `e2e/metadata.spec.ts` measures
- * every page in the sitemap against the 4 KB.
+ * §9 keeps a page's JSON-LD under 4 KB, and the rest of an Arabic page is the
+ * heavier, two bytes to a letter: about 2.8 KB on /ar/faq, 2.5 KB on /faq.
+ * `e2e/metadata.spec.ts` measures every page in the sitemap against the 4 KB.
+ * ponytail: sized on the SEO text as it is; Arabic at its full 60 and 160
+ * characters leaves /ar/contact 1,120, which the e2e would catch.
  */
-export const FAQ_DATA_BUDGET = 1400;
+export const FAQ_DATA_BUDGET: Record<Locale, number> = { en: 1400, ar: 1200 };
 
 export type FaqText = { question: string; answer: readonly string[] };
 
@@ -40,10 +43,10 @@ export function faqDataSize(entries: readonly FaqText[]): number {
  * The entries, in order, while the FAQPage stays within the budget: /contact's
  * are not ticked, so a longer answer drops its last question, not the 4 KB.
  */
-export function withinBudget<T extends FaqText>(entries: readonly T[]): T[] {
+export function withinBudget<T extends FaqText>(entries: readonly T[], locale: Locale): T[] {
   const kept: T[] = [];
   for (const entry of entries) {
-    if (faqDataSize([...kept, entry]) > FAQ_DATA_BUDGET) break;
+    if (faqDataSize([...kept, entry]) > FAQ_DATA_BUDGET[locale]) break;
     kept.push(entry);
   }
   return kept;

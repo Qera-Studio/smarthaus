@@ -1,7 +1,7 @@
 import type { PricingTier, SiteSettings } from "../../sanity/types";
 import { SITE_URL } from "../../lib/contact";
 import { fullTitle, SITE_NAME, type PageMetadataInput } from "../../lib/metadata";
-import { DEFAULT_LOCALE, LOCALES, localePath } from "../../lib/locale";
+import { DEFAULT_LOCALE, LOCALES, localePath, type Locale } from "../../lib/locale";
 import { ui } from "../../content/ui";
 
 /**
@@ -20,6 +20,12 @@ const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 /** Where every service is offered: all seven emirates (Shivanshu, 2026-12-21). */
 const AREA_SERVED = { "@type": "Country", name: "United Arab Emirates" };
+
+/** What the business is, in each language: the FAQ's and About's approved words (Content, row 237). */
+export const BUSINESS_DESCRIPTION: Record<Locale, string> = {
+  en: "Smarthaus is one team in Dubai, operating since 2019, that designs, installs and maintains home automation and security for homes anywhere in the UAE.",
+  ar: "Smarthaus فريق واحد في دبي يعمل منذ 2019، يصمّم أنظمة أتمتة المنزل والأمن ويركّبها ويتولى صيانتها للمنازل في أي مكان في الإمارات.",
+};
 
 /** The languages the team answers in (Shivanshu, 2026-12-18), beyond the site's two. */
 export const TEAM_LANGUAGES = ["English", "Arabic", "Hindi", "Malayalam"] as const;
@@ -60,6 +66,7 @@ export function siteGraph(
     footer,
   }: Pick<SiteSettings, "contact" | "identity" | "socials" | "footer">,
   tiers: readonly Pick<PricingTier, "price">[],
+  locale: Locale = DEFAULT_LOCALE,
 ) {
   const range = priceRange(tiers);
   const sameAs = socials.filter((s) => !s.pending && s.id !== "whatsapp").map((s) => s.href);
@@ -71,6 +78,7 @@ export function siteGraph(
         "@id": ORG_ID,
         name: SITE_NAME,
         legalName: identity.legalName,
+        description: BUSINESS_DESCRIPTION[locale],
         parentOrganization: {
           "@type": "Organization",
           name: identity.legalName,

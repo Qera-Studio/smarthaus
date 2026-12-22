@@ -68,6 +68,7 @@ export default async function ContactPage() {
         <>
           <JsonLd data={pageGraph(seoInput(PATH, page.seo, locale), page.updatedAt)} />
           <FaqSchema
+            locale={locale}
             categories={[
               {
                 id: "contact",

@@ -247,34 +247,35 @@ describe("faqDataRule, /faq's FAQPage budget", () => {
   });
 
   it("counts only the ticked questions", () => {
-    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const long = "x".repeat(FAQ_DATA_BUDGET.en);
     expect(faqDataRule([{ entries: [stored("Q?", long), stored("Q?", "A.", true)] }])).toBe(true);
   });
 
   it("refuses a ticked set over the budget, saying by how much", () => {
-    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const long = "x".repeat(FAQ_DATA_BUDGET.en);
     const verdict = faqDataRule([{ entries: [stored("Q?", long, true)] }]);
-    expect(verdict).toMatch(new RegExp(`over the ${FAQ_DATA_BUDGET}`));
+    expect(verdict).toMatch(new RegExp(`over the ${FAQ_DATA_BUDGET.en}`));
     expect(verdict).toMatch(/^In English, .* come to \d+ bytes/);
   });
 
   it("counts each language in bytes, so Arabic that fits by its letters is still refused", () => {
-    // Two bytes to an Arabic letter: under the budget in letters, over in bytes.
-    const ar = "ب".repeat(FAQ_DATA_BUDGET / 2 + 10);
-    expect(ar.length).toBeLessThan(FAQ_DATA_BUDGET);
+    // Two bytes to an Arabic letter: under Arabic's budget in letters, over in bytes,
+    // and under English's in bytes, so only Arabic's own budget refuses it.
+    const ar = "ب".repeat(FAQ_DATA_BUDGET.ar / 2 + 10);
+    expect(ar.length).toBeLessThan(FAQ_DATA_BUDGET.ar);
     const entry = {
       question: { en: "Q?", ar: "س؟" },
       answer: [{ en: "A.", ar }],
       structured: true,
     };
     expect(faqDataRule([{ entries: [entry] }])).toMatch(
-      new RegExp(`^In Arabic, .* come to \\d+ bytes, over the ${FAQ_DATA_BUDGET}`),
+      new RegExp(`^In Arabic, .* come to \\d+ bytes, over the ${FAQ_DATA_BUDGET.ar}`),
     );
     expect(faqDataRule([{ entries: [{ ...entry, answer: [{ en: "A.", ar: "ب" }] }] }])).toBe(true);
   });
 
   it("adds the ticked questions across categories", () => {
-    const half = "x".repeat(FAQ_DATA_BUDGET / 2);
+    const half = "x".repeat(FAQ_DATA_BUDGET.en / 2);
     const one = [{ entries: [stored("Q?", half, true)] }];
     expect(faqDataRule(one)).toBe(true);
     expect(faqDataRule([...one, ...one])).not.toBe(true);
@@ -288,10 +289,10 @@ describe("faqDataRule, /faq's FAQPage budget", () => {
 
   it("holds the FAQ page's categories in the Studio, which must have at least one", () => {
     const categories = field(faqPage, "categories");
-    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const long = "x".repeat(FAQ_DATA_BUDGET.en);
     expect(validate(categories, [{ entries: [stored("Q?", "A.", true)] }])).toBe(true);
     expect(validate(categories, [{ entries: [stored("Q?", long, true)] }])).toMatch(
-      new RegExp(`over the ${FAQ_DATA_BUDGET}`),
+      new RegExp(`over the ${FAQ_DATA_BUDGET.en}`),
     );
     expect(validate(categories, undefined)).toBe("Required");
   });

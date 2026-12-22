@@ -84,8 +84,8 @@ export function faqDataRule(categories: { entries?: StoredEntry[] }[] | undefine
         answer: (entry.answer ?? []).map((p) => p[lang] ?? ""),
       })),
     );
-    if (size > FAQ_DATA_BUDGET)
-      return `In ${name}, the questions ticked for the FAQPage data come to ${size} bytes, over the ${FAQ_DATA_BUDGET} the page has room for. Untick one, or shorten an answer.`;
+    if (size > FAQ_DATA_BUDGET[lang])
+      return `In ${name}, the questions ticked for the FAQPage data come to ${size} bytes, over the ${FAQ_DATA_BUDGET[lang]} the page has room for. Untick one, or shorten an answer.`;
   }
   return true;
 }

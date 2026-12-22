@@ -18,7 +18,7 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-type Node = { "@type": string; url?: string };
+type Node = { "@type": string; url?: string; description?: string };
 type Graph = Partial<Node> & { "@graph"?: Node[] };
 
 /** Every JSON-LD block in a chunk of HTML, parsed. */
@@ -301,6 +301,15 @@ describe("the root layout", () => {
     expect(html).toContain('aria-label="Cookie preferences"');
   });
 
+  it("describes the business in the page's language", async () => {
+    const { BUSINESS_DESCRIPTION } = await import("../../components/Schema/schema");
+    const business = (html: string) => nodes(html).find((n) => n["@type"] === "LocalBusiness")!;
+    expect(business(await renderLayout("production", {}, "ar")).description).toBe(
+      BUSINESS_DESCRIPTION.ar,
+    );
+    expect(business(await renderLayout("production")).description).toBe(BUSINESS_DESCRIPTION.en);
+  });
+
   it("describes the business once, after the page, keeping the skip link first", async () => {
     const html = await renderLayout("production");
     const business = nodes(html).filter((node) => node["@type"] === "LocalBusiness");
@@ -313,7 +322,7 @@ describe("the root layout", () => {
 describe("FaqSchema", () => {
   it("renders the FAQPage through the shared, escaped JSON-LD block", async () => {
     const { FaqSchema } = await import("../../components/Faq/FaqSchema");
-    const html = renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} />);
+    const html = renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} locale="en" />);
     const [schema] = jsonLd(html) as { "@type": string; mainEntity: unknown[] }[];
     expect(schema!["@type"]).toBe("FAQPage");
     expect(schema!.mainEntity.length).toBeGreaterThan(0);
@@ -327,22 +336,24 @@ describe("FaqSchema", () => {
     // All forty are about 11.5 KB.
     const all = FAQ_PAGE.categories.flatMap((category) => category.entries);
     const [schema] = jsonLd(
-      renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} />),
+      renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} locale="en" />),
     ) as {
       mainEntity: { name: string }[];
     }[];
     const names = schema!.mainEntity.map((question) => question.name);
     expect(names).toEqual(all.slice(0, names.length).map((entry) => entry.question));
-    expect(faqDataSize(all.slice(0, names.length))).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
-    expect(faqDataSize(all.slice(0, names.length + 1))).toBeGreaterThan(FAQ_DATA_BUDGET);
+    expect(faqDataSize(all.slice(0, names.length))).toBeLessThanOrEqual(FAQ_DATA_BUDGET.en);
+    expect(faqDataSize(all.slice(0, names.length + 1))).toBeGreaterThan(FAQ_DATA_BUDGET.en);
   });
 
   it("renders no block at all when not one question fits", async () => {
     const { FaqSchema } = await import("../../components/Faq/FaqSchema");
     const { FAQ_DATA_BUDGET } = await import("../../lib/faq-data");
-    const long = { id: "long", question: "Q?", answer: ["x".repeat(FAQ_DATA_BUDGET)] };
+    const long = { id: "long", question: "Q?", answer: ["x".repeat(FAQ_DATA_BUDGET.en)] };
     expect(
-      renderToStaticMarkup(<FaqSchema categories={[{ id: "c", title: "C", entries: [long] }]} />),
+      renderToStaticMarkup(
+        <FaqSchema categories={[{ id: "c", title: "C", entries: [long] }]} locale="en" />,
+      ),
     ).toBe("");
   });
 });

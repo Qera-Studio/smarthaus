@@ -123,7 +123,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         */}
         <Consent />
         {/* The business and the site, once per page (SEO System §9). */}
-        <JsonLd data={siteGraph(settings, pricing.tiers)} />
+        <JsonLd data={siteGraph(settings, pricing.tiers, locale)} />
         {/* The Studio's click-to-edit overlay, in draft mode only. */}
         {preview ? <VisualEditing /> : null}
       </body>

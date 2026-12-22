@@ -2,9 +2,17 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { JsonLd, jsonLdBytes, serializeJsonLd } from "../JsonLd";
-import { faqDataSize, withinBudget, type FaqText } from "../../../lib/faq-data";
+import { FAQ_DATA_BUDGET, withinBudget, type FaqText } from "../../../lib/faq-data";
+import { claimProblem } from "../../../sanity/claims";
 import type { Seo } from "../../../sanity/types";
-import { pageGraph, priceRange, siteGraph, SITE_URL, streetAddress } from "../schema";
+import {
+  BUSINESS_DESCRIPTION,
+  pageGraph,
+  priceRange,
+  siteGraph,
+  SITE_URL,
+  streetAddress,
+} from "../schema";
 import { seedDoc } from "../../../../sanity/seed";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
@@ -42,6 +50,15 @@ describe("siteGraph", () => {
     expect(graph["@context"]).toBe("https://schema.org");
     expect(nodes(graph).map((node) => node["@type"])).toEqual(["LocalBusiness"]);
   });
+
+  it.each(["en", "ar"] as const)(
+    "describes the business in the page's language, in words the claims audit passes, in %s",
+    (locale) => {
+      const node = byType(siteGraph(SITE_SETTINGS, TIERS, locale), "LocalBusiness");
+      expect(node.description).toBe(BUSINESS_DESCRIPTION[locale]);
+      expect(claimProblem(BUSINESS_DESCRIPTION[locale])).toBeNull();
+    },
+  );
 
   it("gives both persistent @ids on the canonical host, and links them", () => {
     expect(business["@id"]).toBe(`${SITE_URL}/#organization`);
@@ -249,12 +266,12 @@ describe("pageGraph", () => {
 
   // The two pages with questions are the fullest, and Arabic the heavier
   // language: /ar/contact sent 4,366 bytes while a count of its characters
-  // passed it at 3,588 (row 237).
+  // passed it at 3,588 (row 237). Held with the questions at their full budget.
   it.each(["en", "ar"] as const)(
     "keeps /contact and /faq under 4KB in bytes, questions and all, in %s",
     (locale) => {
       const site = jsonLdBytes(
-        siteGraph(seedDoc("siteSettings", locale) as typeof SITE_SETTINGS, TIERS),
+        siteGraph(seedDoc("siteSettings", locale) as typeof SITE_SETTINGS, TIERS, locale),
       );
       const contactPage = seedDoc("contactPage", locale) as {
         seo: Seo;
@@ -273,12 +290,12 @@ describe("pageGraph", () => {
         ],
       ];
       for (const [path, seo, questions] of pages) {
-        const kept = withinBudget(questions);
+        const kept = withinBudget(questions, locale);
         expect(kept.length).toBeGreaterThanOrEqual(3);
         const bytes =
           site +
           jsonLdBytes(pageGraph({ ...seo, path, locale, index: true }, EDITED)) +
-          faqDataSize(kept);
+          FAQ_DATA_BUDGET[locale];
         expect(bytes).toBeLessThan(4096);
       }
     },
