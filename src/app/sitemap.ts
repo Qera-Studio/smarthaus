@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { routes } from "../sanity/content";
-import { HREFLANG, LOCALES, localePath } from "../lib/locale";
+import { LOCALES, localePath } from "../lib/locale";
 
 const BASE_URL = "https://smarthaus.ae";
 const url = (path: string) => (path === "/" ? BASE_URL : `${BASE_URL}${path}`);
@@ -11,9 +11,9 @@ const url = (path: string) => (path === "/" ? BASE_URL : `${BASE_URL}${path}`);
  * noindex page in a sitemap is a contradictory signal, so turning a page's
  * search switch on is also what puts it here.
  *
- * Each page twice, in English and at /ar, each naming the other (SEO System,
- * hreflang): whether a page is in search, and when it changed, are its
- * document's, so the two always agree.
+ * Each page twice, in English and at /ar: whether a page is in search, and when
+ * it changed, are its document's, so the two always agree. No hreflang here:
+ * the head declares it, and SEO System keeps it to one place (row 237).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await Promise.all(
@@ -25,14 +25,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // Our own pictures only: every stock one is temporary, and indexing it
       // would put the wrong picture in Google Images (2.1.0, section 10).
       const images = (doc.pictures ?? []).filter((p) => !p.stock).map((p) => p.src);
-      const languages = Object.fromEntries(
-        LOCALES.map((locale) => [HREFLANG[locale], url(localePath(path, locale))]),
-      );
       return LOCALES.map((locale) => ({
         url: url(localePath(path, locale)),
         ...(doc.updatedAt ? { lastModified: doc.updatedAt } : {}),
         ...(images.length ? { images } : {}),
-        alternates: { languages },
       }));
     });
 }

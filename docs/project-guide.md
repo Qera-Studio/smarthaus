@@ -968,7 +968,7 @@ Built in 2.1.0 (Shivanshu, 2026-12-04). This replaced "no `/en` prefix at V1", a
 
 ### Search
 
-`pageMetadata({ path, locale })` writes the canonical, `og:locale` and the alternates (`en`, `ar`, `x-default` to the English); the sitemap names both languages of every page; the JSON-LD carries `inLanguage`; `llms.txt` stays English and points to `/ar`.
+`pageMetadata({ path, locale })` writes the canonical, `og:locale` and the alternates (`en`, `ar`, `x-default` to the English); the sitemap names both languages of every page, and leaves hreflang to the head, since SEO System keeps it to one place (row 237); the JSON-LD carries `inLanguage`; `llms.txt` stays English and points to `/ar`.
 
 ### Production
 

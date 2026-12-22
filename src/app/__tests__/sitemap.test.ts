@@ -39,18 +39,20 @@ describe("the sitemap", () => {
     expect((await urls()).map(route).sort()).toEqual(indexable);
   });
 
-  it("lists each page in both languages, each naming the other", async () => {
+  it("lists each page in both languages, and leaves hreflang to the head", async () => {
+    // SEO System: hreflang in one place only, never the head and the sitemap both (row 237).
     const entries = await sitemap();
-    const contact = ["https://smarthaus.ae/contact", "https://smarthaus.ae/ar/contact"];
-    for (const url of contact) {
-      expect(entries.find((e) => e.url === url)?.alternates).toEqual({
-        languages: { en: contact[0], ar: contact[1] },
-      });
-    }
-    expect(entries.find((e) => e.url === "https://smarthaus.ae/ar")?.alternates).toEqual({
-      languages: { en: "https://smarthaus.ae", ar: "https://smarthaus.ae/ar" },
-    });
+    const urls = entries.map((e) => e.url);
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        "https://smarthaus.ae",
+        "https://smarthaus.ae/ar",
+        "https://smarthaus.ae/contact",
+        "https://smarthaus.ae/ar/contact",
+      ]),
+    );
     expect(entries.length).toBe(2 * entries.filter((e) => !e.url.includes("/ar")).length);
+    for (const entry of entries) expect(entry).not.toHaveProperty("alternates");
   });
 
   it("knows every routed page, so a new route is not silently left out", async () => {
