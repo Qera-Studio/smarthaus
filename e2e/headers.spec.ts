@@ -2,7 +2,15 @@ import { test, expect } from "./fixtures";
 
 // The security headers every route serves (Security System §8), pages and endpoints alike.
 
-const ROUTES = ["/", "/contact", "/privacy", "/this-page-does-not-exist", "/api/csp-report"];
+const ROUTES = [
+  "/",
+  "/contact",
+  "/privacy",
+  "/this-page-does-not-exist",
+  "/api/csp-report",
+  "/feed.xml",
+  "/ar/feed.xml",
+];
 
 const directives = (policy: string) =>
   Object.fromEntries(

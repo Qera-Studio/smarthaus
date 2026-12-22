@@ -27,6 +27,7 @@ describe("pageMetadata", () => {
     expect(m.alternates).toEqual({
       canonical: "/p",
       languages: { en: "/p", ar: "/ar/p", "x-default": "/p" },
+      types: { "application/rss+xml": "/feed.xml" },
     });
     expect(m.openGraph).toMatchObject({ url: "/p", locale: "en_AE", alternateLocale: ["ar_AE"] });
   });
@@ -36,6 +37,7 @@ describe("pageMetadata", () => {
     expect(m.alternates).toEqual({
       canonical: "/ar/p",
       languages: { en: "/p", ar: "/ar/p", "x-default": "/p" },
+      types: { "application/rss+xml": "/ar/feed.xml" },
     });
     expect(m.openGraph).toMatchObject({
       url: "/ar/p",
@@ -148,6 +150,7 @@ describe("every page's metadata", () => {
         expect(metadata.alternates).toEqual({
           canonical: own,
           languages: { en: route, ar: localePath(route, "ar"), "x-default": route },
+          types: { "application/rss+xml": locale === "en" ? "/feed.xml" : "/ar/feed.xml" },
         });
         // Shared with its own picture: an article (2026-11-14), a solution page (2026-12-13), About
         // and Contact (2026-12-19), each once its picture stopped being stock.

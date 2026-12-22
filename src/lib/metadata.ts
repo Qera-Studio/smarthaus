@@ -97,6 +97,10 @@ export function shareImage(
 /** A share card's size, which Sanity's image pipeline crops the picture to. */
 const CARD = { width: 1200, height: 630 } as const;
 
+/** The articles' feed in a language: /feed.xml, /ar/feed.xml. localePath leaves a file's address alone. */
+export const feedPath = (locale: Locale) =>
+  locale === DEFAULT_LOCALE ? "/feed.xml" : `/${locale}/feed.xml`;
+
 /** The full title a browser tab and a search result show. */
 export function fullTitle({ title, absolute }: Pick<PageMetadataInput, "title" | "absolute">) {
   return absolute ? title : `${title} | ${SITE_NAME}`;
@@ -145,6 +149,8 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
         ...Object.fromEntries(LOCALES.map((l) => [HREFLANG[l], localePath(englishPath, l)])),
         "x-default": englishPath,
       },
+      // The articles' feed in the page's language, from every page (row 237).
+      types: { "application/rss+xml": feedPath(locale) },
     },
     robots: index ? INDEXABLE_ROBOTS : NOINDEX_ROBOTS,
     openGraph: {
