@@ -12,9 +12,9 @@ import { POSTS } from "../../../sanity/seed/blog";
 import { PRICING_PAGE } from "../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 
-// A dev preview and the e2e error fixture: noindex or 404 in production on
-// their own terms. The Studio is outside [lang] and asserted in e2e.
-const NOT_BROWSED = new Set(["/loader-preview", "/e2e-error"]);
+// The e2e error fixture: 404 in production on its own terms. The Studio is
+// outside [lang] and asserted in e2e.
+const NOT_BROWSED = new Set(["/e2e-error"]);
 
 /** The indexable pages, in both languages, by what their own metadata says. */
 async function indexableRoutes(locales: readonly Locale[] = LOCALES): Promise<string[]> {

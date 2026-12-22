@@ -16,13 +16,6 @@ const STEPS = [["centre"], ["innerLeft", "innerRight"], ["outerLeft", "outerRigh
 const STEP_OF = new Map(STEPS.flatMap((ids, step) => ids.map((id) => [id, step] as const)));
 
 type LoaderProps = {
-  /**
-   * Width of the mark in px, for /loader-preview only. Omitted, the stylesheet
-   * sizes it and no style attribute reaches the HTML for the strict CSP twin.
-   */
-  size?: number;
-  /** Seconds for one full cycle, for tuning in /loader-preview only. */
-  cycleSeconds?: number;
   /** Status text, announced once when the loader appears; the mark is decorative. */
   label?: string;
 };
@@ -37,23 +30,14 @@ type LoaderProps = {
  * the loader on the logo's own coordinates. Under reduced motion the finished
  * mark shows, and the live region still says "loading".
  */
-export function Loader({ size, cycleSeconds, label = "Loading" }: LoaderProps) {
+export function Loader({ label = "Loading" }: LoaderProps) {
   // Clip ids are document-wide, so two loaders need their own.
   const clipId = useId();
 
   return (
-    <div
-      className={styles.loader}
-      // Not aria-busy: the loader stands in for the content, it does not contain it.
-      {...(size || cycleSeconds
-        ? {
-            style: {
-              ...(size ? { "--loader-size": `${size}px` } : {}),
-              ...(cycleSeconds ? { "--loader-cycle": `${cycleSeconds}s` } : {}),
-            } as React.CSSProperties,
-          }
-        : {})}
-    >
+    // Not aria-busy: the loader stands in for the content, it does not contain it.
+    // Sized and timed by the stylesheets, so no style attribute reaches the HTML.
+    <div className={styles.loader}>
       <svg
         className={styles.mark}
         viewBox={MARK_VIEW_BOX}

@@ -116,7 +116,7 @@ describe("the stylesheets the house rules read", () => {
       "app/[lang]/visit/page.module.scss",
     ])
       expect(names).toContain(name);
-    expect(names.length).toBeGreaterThan(39);
+    expect(names.length).toBeGreaterThan(38);
   });
 });
 

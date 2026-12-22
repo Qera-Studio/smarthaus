@@ -60,12 +60,11 @@ describe("the inline sign", () => {
   });
 });
 
-// Digits, which Manrope draws in both languages, keep their tracking; so does a page production never serves.
+// Digits, which Manrope draws in both languages, keep their tracking.
 const TRACKED: Readonly<Record<string, string>> = {
   "components/Bento/Bento.module.scss": ".figure",
   "components/Stats/Stats.module.scss": ".value",
   "components/ParticleText/ParticleText.module.scss": ".fallback",
-  "app/[lang]/loader-preview/page.module.scss": "",
 };
 
 /** Every rule whose letter-spacing is not 0 and does not multiply by --tracking. */
