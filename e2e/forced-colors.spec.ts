@@ -177,6 +177,54 @@ test.describe("forced colours @forced-colors", () => {
     }
   });
 
+  // Drawn as backgrounds, which forced colours paint as the canvas: each icon
+  // takes the system ink of the control it sits in instead.
+  test("the articles' icons keep their system ink", async ({ page }) => {
+    const ink = (keyword: string) =>
+      page.evaluate((name) => {
+        const probe = document.createElement("span");
+        probe.style.color = name;
+        document.body.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      }, keyword);
+    await page.goto("/blog");
+    const main = page.locator("main");
+    const article = await main.locator("a[href^='/blog/']").first().getAttribute("href");
+    const icons: [string, Locator, string | undefined, string][] = [
+      [
+        "search",
+        main.getByRole("button", { name: "Search" }).locator("span"),
+        undefined,
+        "ButtonText",
+      ],
+      ["tag filter", main.getByLabel("Filter by tag").locator(".."), "::after", "FieldText"],
+    ];
+    for (const [name, icon, pseudo, system] of icons) {
+      expect(rgb(await style(icon, "background-color", pseudo)), name).toBe(rgb(await ink(system)));
+      expect(rgb(await style(icon, "background-color", pseudo)), name).not.toBe(
+        rgb(await ink("Canvas")),
+      );
+    }
+    await page.goto(article!);
+    const back = main.getByRole("link", { name: "Back" }).locator("span[aria-hidden='true']");
+    expect(rgb(await style(back, "background-color"))).toBe(rgb(await ink("CanvasText")));
+    expect(rgb(await style(back, "background-color"))).not.toBe(rgb(await ink("Canvas")));
+  });
+
+  // Forced colours drop the text-shadow that carries the incoming copy, so a
+  // roll would slide the words out and show nothing: they stay put.
+  test("a rolling link's words stay put under a pointer", async ({ page }) => {
+    await page.goto("/blog");
+    const link = page.locator("header").getByRole("link", { name: "Packages" });
+    await link.hover();
+    const char = link.locator("[aria-hidden='true'] > span").first();
+    // To where the hover is taking it, not part of the way there.
+    await char.evaluate((el) => el.getAnimations().forEach((animation) => animation.finish()));
+    expect(await style(char, "transform")).toBe("none");
+  });
+
   test("form fields keep their underline", async ({ page }) => {
     await page.goto("/contact");
     const control = page.locator("main").getByLabel("Name").locator("..");
