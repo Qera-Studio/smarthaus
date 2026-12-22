@@ -64,6 +64,24 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // A catch that stays silent says why, and a value is typed, never forced
+    // through unknown (gap 83). Tests may still force a fake into place.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-empty": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "TSAsExpression > TSAsExpression.expression[typeAnnotation.type='TSUnknownKeyword']",
+          message:
+            "Type it instead: a type guard, a declared global, or one cast, never `as unknown as`.",
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",

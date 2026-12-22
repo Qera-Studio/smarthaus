@@ -85,7 +85,9 @@ export function StripControls({
     let size = { width: 0, height: 0 };
     let width = 0;
     let lead = 0;
-    const [kept, flip] = label.children as unknown as [HTMLElement, HTMLElement];
+    // The label's two spans, as drawn below: the words that stay, and the ones that roll.
+    const kept = label.firstElementChild!;
+    const flip = label.lastElementChild!;
 
     /** Says a card's words: the leading words shared with the last stay, the rest roll over. */
     const say = (next: string[], open: boolean) => {

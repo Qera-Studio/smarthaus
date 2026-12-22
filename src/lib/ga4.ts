@@ -14,13 +14,15 @@ declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    /** gtag.js's own switch: true and it sends nothing for that id. */
+    [key: `ga-disable-${string}`]: boolean;
   }
 }
 
 let on = false;
 
 function setDisabled(id: string, disabled: boolean) {
-  (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = disabled;
+  window[`ga-disable-${id}`] = disabled;
 }
 
 function load(id: string) {

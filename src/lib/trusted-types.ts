@@ -50,7 +50,10 @@ export function installDefaultPolicy(): void {
           const url = new URL(value, document.baseURI);
           if (url.origin === location.origin && url.pathname.startsWith("/_next/")) return value;
           if (TRUSTED_SCRIPT_ORIGINS.includes(url.origin)) return value;
-        } catch {}
+        } catch {
+          // Silent: a URL that will not parse is not ours, so it falls to the refusal
+          // below, which the browser reports to /api/csp-report. That report is the log.
+        }
         return undefined;
       },
       createHTML(value) {
@@ -60,6 +63,8 @@ export function installDefaultPolicy(): void {
           JSON.parse(value);
           return value;
         } catch {
+          // Silent: HTML that is not JSON is refused, and the browser reports the
+          // refusal to /api/csp-report, which is the log. A line here would say it twice.
           return undefined;
         }
       },

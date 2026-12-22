@@ -37,5 +37,8 @@ export const CONSENT_BOOT_SCRIPT = [
   "if(x==null)x=n.msDoNotTrack;if(x==null)x=window.doNotTrack;",
   "if(n.globalPrivacyControl===true||x==='1'||x==='yes')ask=false;",
   "d.setAttribute('data-consent',ask?'ask':'decided');",
+  // Silent: a throw leaves no attribute, so the banner shows at hydration, the
+  // safe side. It runs in <head> before any bundle, where nothing could send a
+  // log on, and a console line would only reach the visitor's own devtools.
   "}catch(err){}})();",
 ].join("");

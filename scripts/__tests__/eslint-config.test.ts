@@ -47,4 +47,23 @@ describe("the lint config", () => {
       ]),
     );
   }, 60_000);
+
+  it("refuses `as unknown as` in the site's code, and lets a test force a fake into place", () => {
+    const code = "export const n = 1 as unknown as string;\n";
+    const site = lint("src/lib/probe.ts", code);
+    expect(site.status).toBe(1);
+    expect(site.rules).toContain("no-restricted-syntax");
+    expect(lint("src/lib/__tests__/probe.test.ts", code).rules).not.toContain(
+      "no-restricted-syntax",
+    );
+    // One cast, which TypeScript checks, is not this.
+    expect(lint("src/lib/probe.ts", "export const n = 1 as number;\n").rules).toEqual([]);
+  }, 60_000);
+
+  it("refuses an empty catch in the site's code, and takes one that says why it is silent", () => {
+    const silent = "export function f(){ try { JSON.parse(''); } catch {} }\n";
+    expect(lint("src/lib/probe.ts", silent).rules).toContain("no-empty");
+    const said = "export function f(){ try { JSON.parse(''); } catch {\n  // Why.\n} }\n";
+    expect(lint("src/lib/probe.ts", said).rules).not.toContain("no-empty");
+  }, 60_000);
 });

@@ -471,7 +471,9 @@ export function VisitForm({
             action={formAction}
             onSubmit={submit}
             onChange={(event) => {
-              const input = event.target as unknown as HTMLInputElement;
+              // React sends a form's change only from its fields, and every
+              // field here is an <input>, though its types name the form.
+              const input = event.nativeEvent.target as HTMLInputElement;
               // The stage's slider and the calendar answer for themselves.
               if (!VISIT_FIELDS.includes(input.name as VisitField)) return;
               if (input.name === "phone" && input.selectionStart === input.value.length)
