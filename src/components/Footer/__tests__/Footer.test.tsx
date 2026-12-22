@@ -5,7 +5,8 @@ import { seedDoc } from "../../../../sanity/seed";
 import { getDoc } from "../../../sanity/fetch";
 import type { SiteSettings } from "../../../sanity/types";
 import { SOCIAL_ICONS } from "../socials";
-import { NEW_TAB, pageMessage } from "../../../lib/contact";
+import { NEW_TAB } from "../../../lib/contact";
+import { pageMessage } from "../../WhatsAppLink/WhatsAppLink";
 import { renderServer } from "../../../__tests__/helpers/server";
 
 let mockPathname: string | null = "/";

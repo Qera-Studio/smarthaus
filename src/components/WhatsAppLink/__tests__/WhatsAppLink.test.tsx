@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { NEW_TAB, pageMessage, SITE_URL } from "../../../lib/contact";
-import { WhatsAppLink } from "../WhatsAppLink";
+import { NEW_TAB, SITE_URL } from "../../../lib/contact";
+import { pageMessage, WhatsAppLink } from "../WhatsAppLink";
 
 let pathname: string | null = "/solutions/cameras";
 jest.mock("next/navigation", () => ({ usePathname: () => pathname }));

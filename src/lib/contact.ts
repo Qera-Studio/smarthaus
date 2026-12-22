@@ -9,9 +9,6 @@
  * visible copy grouped.
  */
 
-import { ui } from "../content/ui";
-import type { Locale } from "./locale";
-
 /**
  * A wa.me deep link, optionally pre-filled. encodeURIComponent, not
  * URLSearchParams, whose `+` for a space WhatsApp shows literally.
@@ -24,18 +21,14 @@ export function whatsappLink(number: string, message?: string): string {
 /** The canonical host, also the structured data's (Schema/schema.ts). */
 export const SITE_URL = "https://smarthaus.ae";
 
-/**
- * The message a WhatsApp link without its own starts: the page's address, so
- * whoever answers knows what the visitor was reading, and WhatsApp shows its card.
- */
-export function pageMessage(path: string, locale: Locale = "en"): string {
-  return ui(locale).pageMessage(`${SITE_URL}${path === "/" ? "" : path}`);
-}
-
 /** Said after every link that opens a new tab (WCAG technique G201). */
 export const NEW_TAB = " (opens in a new tab)";
 
-/** What the error pages show. Never read where Sanity can be. */
+/**
+ * What the error pages show. Never read where Sanity can be. This file imports
+ * nothing: global-error.tsx loads on every page, and the ui tables it once
+ * pulled in through here were a second copy of the layout's.
+ */
 export const FALLBACK_CONTACT = {
   phoneE164: "+971543755150",
   phoneDisplay: "+971 54 375 5150",

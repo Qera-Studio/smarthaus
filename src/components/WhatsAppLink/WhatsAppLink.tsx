@@ -1,8 +1,18 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { pageMessage, whatsappLink } from "../../lib/contact";
+import { ui } from "../../content/ui";
+import { SITE_URL, whatsappLink } from "../../lib/contact";
+import type { Locale } from "../../lib/locale";
 import { usePage } from "../../lib/use-page";
+
+/**
+ * The message a WhatsApp link without its own starts: the page's address, so
+ * whoever answers knows what the visitor was reading, and WhatsApp shows its card.
+ */
+export function pageMessage(path: string, locale: Locale = "en"): string {
+  return ui(locale).pageMessage(`${SITE_URL}${path === "/" ? "" : path}`);
+}
 
 /**
  * A WhatsApp link whose message starts with the current page (pageMessage); a

@@ -3,7 +3,8 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { AnnouncementBar } from "../AnnouncementBar";
 import { renderMarkup, renderServer } from "../../../__tests__/helpers/server";
-import { NEW_TAB, pageMessage } from "../../../lib/contact";
+import { NEW_TAB } from "../../../lib/contact";
+import { pageMessage } from "../../WhatsAppLink/WhatsAppLink";
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/pricing" }));
 
