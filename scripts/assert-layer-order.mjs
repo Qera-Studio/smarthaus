@@ -15,7 +15,9 @@ import path from "node:path";
 
 export function expectedOrder(scss) {
   // The statement form only (`@layer a, b;`), never a block (`@layer a {`).
-  const match = scss.match(/^@layer\s+([^;{]+);/m);
+  // One space, then the names: each is trimmed, and `\s+` before a class that
+  // also takes spaces backtracked over every split of a run of them.
+  const match = scss.match(/^@layer\s([^;{]+);/m);
   if (!match) throw new Error("No @layer order statement found in _variables.scss.");
   return match[1].split(",").map((name) => name.trim());
 }
@@ -25,7 +27,7 @@ export function expectedOrder(scss) {
 export function firstAppearance(css) {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const seen = [];
-  for (const m of clean.matchAll(/@layer\s+([^;{]+)[;{]/g)) {
+  for (const m of clean.matchAll(/@layer\s([^;{]+)[;{]/g)) {
     for (const raw of m[1].split(",")) {
       const name = raw.trim();
       if (name && !seen.includes(name)) seen.push(name);

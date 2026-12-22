@@ -1,6 +1,6 @@
 import { createElement, type ReactElement, type ReactNode } from "react";
 
-const TAG = /<(\/?)([a-z]+)([^>]*?)(\/?)>/gi;
+const TAG = /<(\/?)([a-z]+)(?![a-z])([^>]*?)(\/?)>/gi;
 const ATTRIBUTE = /([\w:-]+)='([^']*)'/g;
 
 /** React's name for an attribute: stroke-width is strokeWidth; data- and aria- stay. */

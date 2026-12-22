@@ -32,7 +32,7 @@ export function RollingFigures({
 
     const figures = Array.from(el.querySelectorAll<HTMLElement>("[data-stat-value]")).map(
       (figure) => {
-        const [, count = "0", suffix = ""] = figure.textContent?.match(/^(\d+)(.*)$/) ?? [];
+        const [, count = "0", suffix = ""] = figure.textContent?.match(/^(\d+)(?!\d)(.*)$/) ?? [];
         figure.setAttribute("data-roll", `0${suffix}`);
         return { figure, target: Number(count), suffix };
       },

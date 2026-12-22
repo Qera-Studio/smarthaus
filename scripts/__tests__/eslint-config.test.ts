@@ -76,4 +76,24 @@ describe("the lint config", () => {
       'import type { localize } from "../sanity/localize";\nexport type F = typeof localize;\n';
     expect(lint("src/lib/safe-href.ts", typed).rules).not.toContain("import/no-cycle");
   }, 60_000);
+
+  // The patterns gap 83 replaced, as they were. Each took 80 to 520ms on 20,000
+  // hostile characters, growing with the square; their replacements take none.
+  it("refuses each pattern that backtracked without bound, in the site's code and the scripts", () => {
+    const site = [
+      String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`, // visit-check: the email
+      String.raw`/<(?=\s*\/?\s*message\b)/gi`, // translate: the visitor's fence
+      String.raw`/^(\d+)(.*)$/`, // RollingFigures: a figure and its suffix
+      String.raw`/<(\/?)([a-z]+)([^>]*?)(\/?)>/gi`, // drawing: an SVG tag
+    ];
+    const code = site.map((re, i) => `export const r${i} = ${re};`).join("\n");
+    const flagged = (rules: string[]) =>
+      rules.filter((rule) => rule === "regexp/no-super-linear-backtracking").length;
+    expect(flagged(lint("src/lib/probe.ts", code).rules)).toBe(site.length);
+    const layers = String.raw`export const a = /^@layer\s+([^;{]+);/m;
+export const b = /@layer\s+([^;{]+)[;{]/g;`; // assert-layer-order
+    expect(flagged(lint("scripts/probe.mjs", layers).rules)).toBe(2);
+    // A test reads our own files, so it may.
+    expect(flagged(lint("src/lib/__tests__/probe.test.ts", code).rules)).toBe(0);
+  }, 60_000);
 });

@@ -22,7 +22,7 @@ export type Translator = {
 
 /** Arabic script anywhere. Only for when `read` fails: Latin-letter Arabic needs Claude. */
 /** The visitor's words, unable to close the tags they sit in: a "<" opening a message tag becomes "‹". */
-const fenced = (text: string) => text.replace(/<(?=\s*\/?\s*message\b)/gi, "‹");
+const fenced = (text: string) => text.replace(/<(?=\s*(?:\/\s*)?message\b)/gi, "‹");
 
 export const isArabic = (text: string) => /\p{Script=Arabic}/u.test(text);
 

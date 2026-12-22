@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import jsxA11y from "eslint-plugin-jsx-a11y";
+import regexp from "eslint-plugin-regexp";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -85,6 +86,15 @@ const eslintConfig = defineConfig([
         },
       ],
     },
+  },
+  {
+    // ReDoS (gap 83): no pattern whose time grows faster than its input, where
+    // one long field, message or file could hold a request or a build. Tests
+    // are left out: they read our own files, and a slow one is a slow test.
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.{js,mjs,ts}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
+    plugins: { regexp },
+    rules: { "regexp/no-super-linear-backtracking": "error" },
   },
   globalIgnores([
     ".next/**",
