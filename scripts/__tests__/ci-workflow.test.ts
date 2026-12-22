@@ -372,9 +372,20 @@ describe("dependency monitoring", () => {
 });
 
 describe("the delivery job", () => {
-  it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])("passes the %s secret", (name) => {
-    expect(job("delivery")).toContain(`${name}: \${{ secrets.${name} }}`);
-  });
+  it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])(
+    "gives the %s secret to the step that sends and to no other",
+    (name) => {
+      // Split at each step's dash, so the job's own env (before the first) is left out.
+      const holding = job("delivery")
+        .split(/^ {6}- /m)
+        .slice(1)
+        .filter((step) => step.includes(`secrets.${name}`));
+      expect(holding).toHaveLength(1);
+      expect(holding[0]).toMatch(/^name: One real email through Resend\n/);
+      expect(holding[0]).toContain(`\n        env:\n`);
+      expect(holding[0]).toContain(`\n          ${name}: \${{ secrets.${name} }}\n`);
+    },
+  );
 
   it("turns the mail sink off, so its one email is sent for real", () => {
     expect(job("delivery")).toContain('E2E_REAL_MAIL: "1"');

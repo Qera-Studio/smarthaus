@@ -177,9 +177,6 @@ jobs:
     env:
       CI: "true"
       E2E_REAL_MAIL: "1"
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      LEAD_EMAIL: ${{ secrets.LEAD_EMAIL }}
-      LEAD_FROM_EMAIL: ${{ secrets.LEAD_FROM_EMAIL }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -190,8 +187,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install browsers
         run: pnpm exec playwright install --with-deps chromium
+      # The key and the addresses reach this step alone: the install steps run
+      # code from the registry, and none of it needs them.
       - name: One real email through Resend
         run: pnpm exec playwright test --project delivery
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          LEAD_EMAIL: ${{ secrets.LEAD_EMAIL }}
+          LEAD_FROM_EMAIL: ${{ secrets.LEAD_FROM_EMAIL }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
