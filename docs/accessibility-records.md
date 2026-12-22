@@ -14,12 +14,13 @@ Accessibility System §0a, a floor item. The question is whether Smarthaus sells
 
 Accessibility System §17. "Tested" means the critical flow completed with each pair below, in English and on one Arabic page: the homepage to a sent enquiry on `/contact`, the hero's email field, the consent banner and `/cookie-preferences`, the Solutions menu, `/packages` and a WhatsApp link.
 
-| Screen reader | Browser and device           | Status                                                    |
-| ------------- | ---------------------------- | --------------------------------------------------------- |
-| VoiceOver     | Safari on a Mac              | Not run. Checklist 34; an accepted risk since 2026-11-21  |
-| VoiceOver     | Safari on an iPhone          | Not run. Checklist 34                                     |
-| TalkBack      | Chrome on an Android phone   | Not run. {pending}: whether it is run, and on what device |
-| NVDA          | Chrome or Firefox on Windows | Not run. {pending}: whether it is run, and on what device |
+| Assistive technology | Browser and device           | Status                                                                                                                                                                          |
+| -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VoiceOver            | A Mac                        | Partly. 2026-12-21: Shivanshu went through the contact and the visit form to the end, mostly by keyboard (checklist 34). The rest of the flow not yet; the browser not recorded |
+| VoiceOver            | An iPhone                    | Shivanshu, 2026-12-22: VoiceOver on iPhone works. Which pages it covered is not recorded                                                                                        |
+| TalkBack             | Chrome on an Android phone   | Not run. {pending}: whether it is run, and on what device                                                                                                                       |
+| NVDA                 | Chrome or Firefox on Windows | Not run. {pending}: whether it is run, and on what device                                                                                                                       |
+| Voice Control        | A Mac or an iPhone           | Not run                                                                                                                                                                         |
 
 JAWS is left out: the system asks for it for enterprise and public-sector work, which this is not. The accepted risk is in `docs/launch-gate/accepted-risks.md`, and its detail in `docs/updates/2.1.0.md`, section 8.
 
