@@ -135,6 +135,17 @@ describe("static", () => {
     expect(s.indexOf("pnpm build")).toBeLessThan(s.indexOf("assert-layer-order"));
   });
 
+  it("keeps a CycloneDX bill of materials of what it installed, before anything can fail", () => {
+    const s = job("static");
+    const sbom = s.indexOf("pnpm sbom --sbom-format cyclonedx");
+    expect(sbom).toBeGreaterThan(s.indexOf("pnpm install --frozen-lockfile"));
+    expect(sbom).toBeLessThan(s.indexOf("pnpm audit"));
+    // The installed tree, not --lockfile-only, which has no licences.
+    expect(s).not.toContain("--lockfile-only");
+    const upload = s.slice(s.indexOf("upload-artifact", sbom));
+    expect(upload).toMatch(/name: sbom\n\s+path: \$\{\{ runner\.temp \}\}\/sbom\.cdx\.json/);
+  });
+
   it("holds both budgets to the build, the JS one raw", () => {
     const s = job("static");
     for (const cmd of ["node scripts/css-budget.mjs", "node scripts/js-budget.mjs"]) {

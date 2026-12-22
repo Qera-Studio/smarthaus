@@ -39,6 +39,17 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Security System §12: a CycloneDX bill of materials, so "were we
+      # affected?" is a search. Read from what this runner installed, the same
+      # OS the deploy builds on, so each package carries its licence. Before the
+      # audit, so a failing audit still leaves one; an artifact, never committed.
+      - name: SBOM
+        run: pnpm sbom --sbom-format cyclonedx --sbom-type application > "$RUNNER_TEMP/sbom.cdx.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom.cdx.json
+          retention-days: 14
       # Security System §12: no known high or critical advisory in what ships.
       # --prod: the dev-only tree (Lighthouse CI's dependencies) never reaches a
       # visitor; its advisories are tracked in docs/runbooks/compromised-dependency.md.

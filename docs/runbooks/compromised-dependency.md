@@ -8,6 +8,7 @@ Security System §12 asks for this decision to be made before it is needed: this
 - **Three-day cooldown.** `minimumReleaseAge: 4320` means no install resolves a release younger than three days, and Dependabot waits the same (`.github/dependabot.yml`).
 - **Lockfile everywhere.** Every CI job installs with `--frozen-lockfile`.
 - **Shipped tree audited.** CI's `static` job fails on any high or critical advisory in production dependencies.
+- **A bill of materials per run.** CI's `static` job keeps a CycloneDX SBOM of what it installed, with each package's licence, as the `sbom` artifact for 14 days. For an older commit, `pnpm sbom --sbom-format cyclonedx` at that commit writes the same.
 - **Secrets are narrow.** Only the `delivery` CI job holds the Resend key; no job holds a deploy or publish token.
 
 ## When a compromise is announced
