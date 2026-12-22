@@ -267,6 +267,7 @@ When something needs doing by hand, or has gone wrong:
 | The chat box: turning it on, staff, faults    | [Chat box](docs/runbooks/chat-box.md)                                     |
 | Someone asks about their data                 | [Requests from people about their data](docs/runbooks/rights-requests.md) |
 | A breach of personal data, or a suspected one | [Breach log template](docs/runbooks/breach-log.md)                        |
+| Publishing in the Studio                      | [Editing in the Studio](docs/runbooks/editing-in-the-studio.md)           |
 
 <br>
 
