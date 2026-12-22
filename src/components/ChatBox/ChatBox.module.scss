@@ -657,6 +657,14 @@
       background-color: #{$brown-900};
       color: #{$brown-50};
       font-weight: $font-weight-semibold;
+
+      // The fill is the choice, and forced colours take fills away: the
+      // system's selected colours, as the visit form's tiles have.
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: SelectedItem;
+        color: SelectedItemText;
+      }
     }
 
     &:has(:focus-visible) {

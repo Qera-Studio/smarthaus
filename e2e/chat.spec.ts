@@ -1012,4 +1012,33 @@ test.describe("forced colours @forced-colors", () => {
     await reply.focus();
     await ring(reply);
   });
+
+  // The choice is a fill, which forced colours take away: the system's
+  // selected colours show it instead.
+  test("the reply-by choice shows which is picked", async ({ page }) => {
+    await withConsentDecided(page);
+    await fakeChat(page, MONDAY_NIGHT);
+    await visit(page, MONDAY_NIGHT);
+    const box = await openBox(page, en.awayNow(ALIAS));
+    await send(page, box, "Do you do cinema rooms?");
+    const form = box.getByRole("form", { name: en.capture.title });
+    const option = (name: string) =>
+      form.locator("label").filter({ has: page.getByRole("radio", { name }) });
+    await form.getByText(en.capture.email, { exact: true }).click();
+    await expect(form.getByRole("radio", { name: en.capture.email })).toBeChecked();
+    // What shows behind each: its own ground, or the first one painted under it.
+    const paint = (el: Locator) =>
+      el.evaluate((e) => {
+        let at: Element | null = e;
+        const ground = (box: Element) => getComputedStyle(box).backgroundColor;
+        while (at && /^rgba\(.*, 0\)$|transparent/.test(ground(at))) at = at.parentElement;
+        return [ground(at ?? document.documentElement), getComputedStyle(e).color];
+      });
+    const [[on, onInk], [off]] = [
+      await paint(option(en.capture.email)),
+      await paint(option(en.capture.whatsapp)),
+    ];
+    expect(on).not.toBe(off);
+    expect(onInk).not.toBe(on);
+  });
 });

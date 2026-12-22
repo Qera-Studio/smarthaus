@@ -92,6 +92,12 @@ describe("ChatBox.module.scss", () => {
       expect(rule(focused)).toMatch(/outline: 2px solid transparent;/);
   });
 
+  test("shows the reply-by choice in the system's selected colours when forced colours take its fill", () => {
+    expect(block("forced-colors: active")).toMatch(
+      /\.option:has\(:checked\) \{ forced-color-adjust: none; background-color: SelectedItem; color: SelectedItemText; \}/,
+    );
+  });
+
   test("says an error in ink, as the forms do, since the palette has no error hue", () => {
     expect(rule(".error")).toMatch(/(?:^|; )\s*color: var\(--color-text-primary\);/);
   });
