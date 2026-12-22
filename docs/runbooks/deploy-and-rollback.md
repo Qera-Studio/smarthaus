@@ -37,6 +37,14 @@ The steps:
      grep -o 'cdn-cgi/[a-z/-]*' /tmp/sh.html | sort -u
      ```
 
+8. **Harden the zone,** once smarthaus.ae answers from the Worker. Each is one setting in the dashboard:
+   - **HTTPS.** SSL/TLS, Edge Certificates: Always Use HTTPS on, and Minimum TLS Version 1.2. Not 1.3, which turns away older phones and some crawlers.
+   - **DNSSEC.** DNS, Settings: enable DNSSEC, which shows the DS record. Add that DS record at the registrar, and wait for Cloudflare to show DNSSEC as active. **If the domain ever moves off Cloudflare, take the DS record out at the registrar first:** a DS left there after the move makes every lookup fail, and the domain, the site and its email go down.
+   - **CAA.** DNS, Records: `smarthaus.ae CAA 0 issue "letsencrypt.org"`. Cloudflare adds the records for its own certificate authorities by itself. Never add `issuewild ";"`: it forbids every wildcard certificate, Cloudflare's own edge certificate included.
+   - **DMARC.** Email, DMARC Management lists who sends as smarthaus.ae. Only once it shows Google and Resend as the only senders, both passing, change `p=none` to `p=quarantine` in the `_dmarc` record, keeping its report addresses. While anything else sends, `quarantine` puts its mail in spam.
+   - **`workers.dev` and preview addresses off.** Step 6's `"workers_dev": false` and `"preview_urls": false` did this; confirm under Workers & Pages, the Worker, Settings, Domains & Routes, that both are off and the `workers.dev` address no longer serves the site.
+   - **AI crawlers allowed, as robots.txt says** (AGENTS.md, "Metadata, structured data and crawlers"). Security, Settings: Block AI bots off, AI Labyrinth off, and the managed robots.txt off, so Cloudflare adds nothing to ours. Then check a real crawler gets through: Security, Analytics, filtered to verified bots, shows their requests answered 200, and Security, Events, filtered the same way, shows none blocked or challenged.
+
 ## Flood protection (checklist 100)
 
 Every page, RSC prefetch and `/_next/image` request runs the Worker; files served from assets do not. The Workers spending limit is set to Block, and Cloudflare reads it as usage above the $5 fee ("excludes the monthly subscription fee"), so a month can reach $12; the limit is kept at that reading, the safer one for uptime, since a Block takes the site offline (checklist 8, settled 2026-12-18).
