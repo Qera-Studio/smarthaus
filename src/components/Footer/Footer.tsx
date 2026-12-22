@@ -11,9 +11,9 @@ import { solutionLinks } from "../Nav/Nav";
 import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
 import { LanguageToggle } from "../LanguageToggle";
+import { Logo } from "../Logo";
 import { WhatsAppLink } from "../WhatsAppLink";
 import { ASSISTANTS, MARK_BOX, askHref } from "./ask-ai";
-import { BrandArt } from "./BrandArt";
 import { SOCIAL_ICONS } from "./socials";
 import styles from "./Footer.module.scss";
 
@@ -41,7 +41,7 @@ export async function Footer() {
             {/* No prefetch, as the nav's logo (Nav.tsx). */}
             <Link href="/" prefetch={false} aria-label={t.logoHome}>
               {/* Sized in the SCSS: the reset's `block-size: auto` beats a height attribute. */}
-              <BrandArt part="mark" className={styles.brandMark} />
+              <Logo variant="mark" className={styles.brandMark} />
             </Link>
             <p className={styles.tagline}>{text.tagline}</p>
             <p className={styles.brandParent}>
@@ -253,7 +253,7 @@ export async function Footer() {
               </linearGradient>
             </defs>
           </svg>
-          <BrandArt part="wordmark" className={styles.wordmark} />
+          <Logo variant="wordmark" className={styles.wordmark} />
         </div>
       </div>
     </footer>
