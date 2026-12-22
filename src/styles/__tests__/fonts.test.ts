@@ -1,18 +1,20 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { compile } from "sass";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FONT_PRELOADS } from "../../lib/fonts";
 
 /**
  * Manrope for the site, Readex Pro for Arabic pages, self-hosted since row 199: next/font/google
- * wrote an @font-face for every subset Google serves, whatever `subsets` said. What fails quietly
- * is a face coming back, a second file preloaded, or fallback metrics that move the text.
+ * wrote an @font-face for every subset Google serves, whatever `subsets` said. The faces are
+ * globals.scss's own since next/font could not preload by language. What fails quietly is a face
+ * coming back, a file the wrong language preloads, a changed font under an old cached name, or
+ * fallback metrics that move the text.
  */
 
 const css = compile(join(process.cwd(), "src/styles/globals.scss")).css;
-// Both documents wear them from one file: the layout and the global 404.
-const fonts = readFileSync(join(process.cwd(), "src/lib/fonts.ts"), "utf8");
-const FONT_DIR = join(process.cwd(), "src/fonts");
+const FONT_DIR = join(process.cwd(), "public/fonts");
 
 /** The declarations of the first rule with exactly this selector. */
 const rule = (selector: string) => {
@@ -21,18 +23,21 @@ const rule = (selector: string) => {
   return css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
 };
 
-/** Every localFont call in fonts.ts: its constant, and the text of its options. */
-const calls = [...fonts.matchAll(/const (\w+) = localFont\(\{([\s\S]*?)\n\}\);/g)].map(
-  ([, name, body]) => ({ name: name ?? "", body: body ?? "" }),
-);
-const call = (name: string) => {
-  const found = calls.find((c) => c.name === name);
-  if (!found) throw new Error(`no localFont call named ${name}`);
-  return found.body;
+/** Every face with a file of its own: its family, file, range and weight, in stylesheet order. */
+const faces = [...css.matchAll(/@font-face \{([^}]*)\}/g)]
+  .map(([, body = ""]) => ({
+    body,
+    family: body.match(/font-family: ([^;]+);/)?.[1],
+    file: body.match(/src: url\("\/fonts\/([^"]+)"\) format\("woff2"\);/)?.[1],
+    range: body.match(/unicode-range: ([^;]+);/)?.[1],
+    weight: body.match(/font-weight: ([^;]+);/)?.[1],
+  }))
+  .filter((face) => face.file);
+const face = (file: string) => {
+  const found = faces.find((f) => f.file?.startsWith(`${file}.`));
+  if (!found) throw new Error(`no face draws from ${file}`);
+  return found;
 };
-const file = (body: string) => body.match(/src: "\.\.\/fonts\/([^"]+)"/)?.[1];
-const range = (body: string) => body.match(/prop: "unicode-range",\s*value:\s*"([^"]+)"/)?.[1];
-const family = (body: string) => body.match(/prop: "font-family", value: "([^"]+)"/)?.[1];
 
 /** A unicode-range as [first, last] code points. */
 const spans = (value: string) =>
@@ -49,55 +54,71 @@ const LATIN_EXT =
   "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF";
 
 describe("the faces the site loads", () => {
-  it("are exactly the five it uses, each a file of its own", () => {
-    expect(calls.map((c) => [c.name, file(c.body)])).toEqual([
-      ["Manrope", "manrope-latin.woff2"],
-      ["ManropeLatinExt", "manrope-latin-ext.woff2"],
-      ["ReadexPro", "readex-pro-arabic.woff2"],
-      ["ReadexProLatinExt", "readex-pro-latin-ext.woff2"],
-      ["ReadexProLatin", "readex-pro-latin.woff2"],
+  it("are exactly the five it uses, each a file of its own, as next/font declared them", () => {
+    expect(faces.map((f) => [f.family, f.file?.replace(/\.[0-9a-f]{8}\.woff2$/, "")])).toEqual([
+      ["Manrope", "manrope-latin"],
+      ["Manrope", "manrope-latin-ext"],
+      ["ReadexPro", "readex-pro-arabic"],
+      ["ReadexPro", "readex-pro-latin-ext"],
+      ["ReadexPro", "readex-pro-latin"],
     ]);
+    for (const f of faces) {
+      expect(f.body).toContain("font-display: swap;");
+      expect(f.body).not.toContain("font-style");
+    }
   });
 
   it("ship no font file beyond them", () => {
-    const files = readdirSync(FONT_DIR).filter((name) => !name.endsWith("-OFL.txt"));
-    expect(files.sort()).toEqual(calls.map((c) => file(c.body)).sort());
+    expect(readdirSync(FONT_DIR).sort()).toEqual(faces.map((f) => f.file).sort());
+  });
+
+  it("are each named by their content's hash, so a changed font is never served under an old one", () => {
+    for (const name of readdirSync(FONT_DIR)) {
+      const hash = createHash("sha256")
+        .update(readFileSync(join(FONT_DIR, name)))
+        .digest("hex");
+      expect(name).toBe(name.replace(/\.[0-9a-f]{8}\.woff2$/, `.${hash.slice(0, 8)}.woff2`));
+      expect(name).toMatch(/\.[0-9a-f]{8}\.woff2$/);
+    }
   });
 
   it("are WOFF2 files, not a page or a redirect saved under the name", () => {
-    for (const c of calls) {
-      const head = readFileSync(join(FONT_DIR, file(c.body) ?? "")).subarray(0, 4);
+    for (const f of faces) {
+      const head = readFileSync(join(FONT_DIR, f.file ?? "")).subarray(0, 4);
       expect(head.toString("latin1")).toBe("wOF2");
     }
   });
 
-  it("never come from Google at build again, which brings every subset back", () => {
-    expect(fonts).not.toMatch(/from "next\/font\/google"/);
+  it("never come from next/font again, whose preload cannot follow the page's language", () => {
+    // git grep exits 1, and throws, when nothing outside the tests imports it.
+    const importers = () =>
+      execFileSync("git", ["grep", "-l", 'from "next/font', "--", "src", ":!**/__tests__/**"]);
+    expect(importers).toThrow();
   });
 
   it("each cover their own subset, Google's range for the four Latin files", () => {
-    expect(range(call("Manrope"))).toBe(LATIN);
-    expect(range(call("ManropeLatinExt"))).toBe(LATIN_EXT);
-    expect(range(call("ReadexProLatin"))).toBe(LATIN);
-    expect(range(call("ReadexProLatinExt"))).toBe(LATIN_EXT);
+    expect(face("manrope-latin").range).toBe(LATIN);
+    expect(face("manrope-latin-ext").range).toBe(LATIN_EXT);
+    expect(face("readex-pro-latin").range).toBe(LATIN);
+    expect(face("readex-pro-latin-ext").range).toBe(LATIN_EXT);
   });
 
   it("list for the Arabic file the blocks it draws, not the fifty it has no glyph for", () => {
-    expect(range(call("ReadexPro"))).toBe(
+    expect(face("readex-pro-arabic").range).toBe(
       "U+0600-06FF, U+0750-077F, U+200C-200E, U+2010-2011, U+FB50-FDFF",
     );
   });
 
   it("leave no Arabic glyph of the file outside its range", () => {
-    // next/font/local's own parser, in a Node of its own since next/jest mocks it. Below U+0300
+    // next/font's own parser, in a Node of its own since next/jest mocks it. Below U+0300
     // are the letters Google puts in every subset file, which the Latin faces draw.
     const points = execFileSync(process.execPath, [
       "-p",
       `const { default: open } = require("next/dist/compiled/@next/font/dist/fontkit");
-       JSON.stringify(open(fs.readFileSync("src/fonts/readex-pro-arabic.woff2")).characterSet)`,
+       JSON.stringify(open(fs.readFileSync(${JSON.stringify(join(FONT_DIR, face("readex-pro-arabic").file ?? ""))})).characterSet)`,
     ]).toString();
     const drawn = (JSON.parse(points) as number[]).filter((p) => p >= 0x0300 && p !== 0xffff);
-    const listed = spans(range(call("ReadexPro")) ?? "");
+    const listed = spans(face("readex-pro-arabic").range ?? "");
     const outside = drawn.filter((point) => !listed.some(([a, b]) => point >= a && point <= b));
     expect(drawn.length).toBeGreaterThan(70);
     expect(outside.map((point) => point.toString(16))).toEqual([]);
@@ -113,45 +134,36 @@ describe("the faces the site loads", () => {
       [0x2de0, 0x2dff],
       [0xa640, 0xa69f],
     ] as const;
-    for (const c of calls) {
-      for (const [from, to] of spans(range(c.body) ?? "")) {
+    for (const f of faces) {
+      for (const [from, to] of spans(f.range ?? "")) {
         for (const [a, b] of dropped) expect(from > b || to < a).toBe(true);
       }
     }
   });
 
-  it("add their ranges to the family of the face that names it", () => {
-    // A face that only adds a range names its family, or it would be one nothing asks for.
-    expect(family(call("Manrope"))).toBeUndefined();
-    expect(family(call("ManropeLatinExt"))).toBe("Manrope");
-    expect(family(call("ReadexPro"))).toBeUndefined();
-    expect(family(call("ReadexProLatinExt"))).toBe("ReadexPro");
-    expect(family(call("ReadexProLatin"))).toBe("ReadexPro");
-    expect(fonts).toContain(
-      "export const RANGE_FACES = [ManropeLatinExt, ReadexProLatinExt, ReadexProLatin];",
+  it("set the two variables on the root, each with its fallback, as next/font's classes did", () => {
+    expect(css).toMatch(
+      /(^|\n):root \{\s*--font-sans: Manrope, "Manrope Fallback";\s*--font-arabic: ReadexPro, "Readex Pro Fallback";\s*\}/,
     );
-  });
-
-  it("set the two variables, and only the two", () => {
-    expect(call("Manrope")).toContain('variable: "--font-sans"');
-    expect(call("ReadexPro")).toContain('variable: "--font-arabic"');
-    expect(calls.filter((c) => c.body.includes("variable:"))).toHaveLength(2);
-    expect(fonts).toContain(
-      "export const FONT_VARIABLES = `${Manrope.variable} ${ReadexPro.variable}`;",
-    );
-  });
-
-  it("preload Manrope's Latin alone, the file every page draws with first", () => {
-    const preloaded = calls.filter((c) => !c.body.includes("preload: false"));
-    expect(preloaded.map((c) => c.name)).toEqual(["Manrope"]);
   });
 
   it("carry the weights of the variable files, so nothing is synthesised", () => {
-    for (const c of calls) {
-      expect(c.body).toContain(
-        c.name.startsWith("Manrope") ? 'weight: "200 800"' : 'weight: "160 700"',
-      );
+    for (const f of faces) {
+      expect(f.weight).toBe(f.family === "Manrope" ? "200 800" : "160 700");
     }
+  });
+});
+
+describe("what each language preloads", () => {
+  const file = (name: string) => `/fonts/${face(name).file}`;
+
+  it("is Manrope's Latin on an English page, the file its first screen draws with", () => {
+    expect(FONT_PRELOADS.en).toEqual([file("manrope-latin")]);
+  });
+
+  it("is Readex Pro's Arabic and Latin on an Arabic page, and never Manrope", () => {
+    // Found only through the stylesheet, they swapped in late and moved /ar's text (0.13).
+    expect(FONT_PRELOADS.ar).toEqual([file("readex-pro-arabic"), file("readex-pro-latin")]);
   });
 });
 
@@ -159,13 +171,6 @@ describe("the fallbacks", () => {
   /** An @font-face of the compiled stylesheet by its family. */
   const face = (name: string) =>
     css.match(new RegExp(`@font-face \\{\\s*font-family: "${name}";([^}]*)\\}`))?.[1];
-
-  it("are written by hand, since next/font/local would measure its own", () => {
-    // next/font/local measured Manrope 106.45%, 29.96%, 100.14%: a shift when the face arrives.
-    for (const c of calls) expect(c.body).toContain("adjustFontFallback: false");
-    expect(call("Manrope")).toContain('fallback: ["Manrope Fallback"]');
-    expect(call("ReadexPro")).toContain('fallback: ["Readex Pro Fallback"]');
-  });
 
   it("keep Manrope's metrics as next/font/google gave them", () => {
     const manrope = face("Manrope Fallback");
@@ -185,10 +190,10 @@ describe("the fallbacks", () => {
     expect(readex).toContain("size-adjust: 108.34%;");
   });
 
-  it("sit outside every layer, as next/font's own did", () => {
-    for (const name of ["Manrope Fallback", "Readex Pro Fallback"]) {
+  it("sit outside every layer with the faces, as next/font's own did", () => {
+    for (const name of ['"Manrope Fallback"', '"Readex Pro Fallback"', "Manrope", "ReadexPro"]) {
       // Depth 1 at the family: inside its own @font-face and nothing else.
-      const before = css.slice(0, css.indexOf(`font-family: "${name}"`));
+      const before = css.slice(0, css.indexOf(`font-family: ${name};`));
       const depth = (before.match(/\{/g) ?? []).length - (before.match(/\}/g) ?? []).length;
       expect(before.trimEnd().endsWith("@font-face {")).toBe(true);
       expect(depth).toBe(1);

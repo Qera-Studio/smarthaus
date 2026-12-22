@@ -565,14 +565,15 @@ describe("the file the build writes", () => {
 });
 
 describe("what the file says about the site", () => {
-  it("names a licence for each family the site serves, and no other, beside its files", () => {
-    // src/fonts/ holds each family's subsets as <family>-<subset>.woff2.
+  it("names a licence for each family the site serves, and no other, in src/fonts/", () => {
+    // public/fonts/ holds each family's subsets as <family>-<subset>.<hash>.woff2.
     const dir = path.join(REPO, "src", "fonts");
     const families = new Set(
-      readdirSync(dir)
+      readdirSync(path.join(REPO, "public", "fonts"))
         .filter((name) => name.endsWith(".woff2"))
-        .map((name) => name.replace(/-(latin|latin-ext|arabic)\.woff2$/, "")),
+        .map((name) => name.replace(/-(latin|latin-ext|arabic)\.[0-9a-f]{8}\.woff2$/, "")),
     );
+    expect(families.size).toBe(2);
     const slug = (name: string) => name.toLowerCase().replace(/ /g, "-");
     expect(FONTS.map((f) => slug(f.name)).sort()).toEqual([...families].sort());
     for (const f of FONTS) {

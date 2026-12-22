@@ -144,9 +144,16 @@ describe("the 404 for an address no page answers", () => {
   /** The page as a browser would parse it. */
   const doc = () => new DOMParser().parseFromString(markup(), "text/html");
 
-  it("is a whole document, in English, left to right, in the site's faces", () => {
-    expect(markup()).toMatch(/^<html lang="en" dir="ltr" class="[^"]+">/);
+  it("is a whole document, in English, left to right", () => {
+    expect(markup()).toMatch(/^<html lang="en" dir="ltr"><head>/);
     expect(doc().querySelector("body > main")).not.toBeNull();
+  });
+
+  it("preloads Manrope's Latin, as next/font did, since it opens in English", () => {
+    const fonts = Array.from(doc().querySelectorAll('head link[rel="preload"][as="font"]'));
+    expect(fonts.map((link) => link.getAttribute("href"))).toEqual([
+      "/fonts/manrope-latin.8bd97e6b.woff2",
+    ]);
   });
 
   it("has one h1, the real text under the decorative canvas", () => {

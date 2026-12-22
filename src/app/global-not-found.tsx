@@ -4,7 +4,7 @@ import "../styles/globals.scss";
 import { NotFoundWays } from "../components/NotFoundWays";
 import { ParticleText } from "../components/ParticleText";
 import { ui } from "../content/ui";
-import { FONT_VARIABLES } from "../lib/fonts";
+import { fontPreloads } from "../lib/fonts";
 import { SITE_NAME, SITE_VIEWPORT } from "../lib/metadata";
 
 // No `robots`: Next writes the noindex line for a 404 itself.
@@ -25,7 +25,13 @@ export const viewport: Viewport = SITE_VIEWPORT;
  */
 export default function GlobalNotFound() {
   return (
-    <html lang="en" dir="ltr" className={FONT_VARIABLES}>
+    <html lang="en" dir="ltr">
+      <head>
+        {/* Manrope's, as next/font preloaded here: the page opens in English. */}
+        {fontPreloads("en").map((link) => (
+          <link key={link.href} {...link} />
+        ))}
+      </head>
       <body>
         <main>
           <section data-not-found="page">

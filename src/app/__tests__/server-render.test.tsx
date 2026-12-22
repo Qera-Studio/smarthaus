@@ -303,6 +303,28 @@ describe("the root layout", () => {
     jest.doMock("next-sanity/visual-editing", () => ({ VisualEditing: () => null }));
   });
 
+  it("preloads the faces each language's first screen is drawn with, and no other", async () => {
+    const fonts = (html: string) =>
+      [
+        ...html.matchAll(
+          /<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin=""\/>/g,
+        ),
+      ].map(([, href]) => href);
+    const en = await renderLayout("production", {}, "en");
+    expect(fonts(en)).toEqual(["/fonts/manrope-latin.8bd97e6b.woff2"]);
+    // Readex Pro, found only through the stylesheet, swapped in late and moved /ar's text.
+    const ar = await renderLayout("production", {}, "ar");
+    expect(fonts(ar)).toEqual([
+      "/fonts/readex-pro-arabic.1a432d26.woff2",
+      "/fonts/readex-pro-latin.87022255.woff2",
+    ]);
+    for (const html of [en, ar]) {
+      expect(html.match(/as="font"/g)).toHaveLength(fonts(html).length);
+      // First in <head>, ahead of the boot scripts.
+      expect(html.indexOf('as="font"')).toBeLessThan(html.indexOf("<script"));
+    }
+  });
+
   it("looks up each analytics host early only on a build with its id, and never connects", async () => {
     const hints = (html: string) =>
       html.match(/<link rel="(?:dns-prefetch|preconnect)"[^>]*>/g) ?? [];

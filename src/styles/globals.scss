@@ -7,9 +7,72 @@
 
 // --- Global base styles -------------------------------------------------------
 
-// The faces' fallbacks (src/lib/fonts.ts): local Arial sized to each face, so
-// the swap moves nothing. next/font/google's metrics for these families (row
-// 199), unlayered as next/font's own were.
+// The site's two faces, Google's own files (Manrope v23, Readex Pro v27) with
+// Google's ranges, one file per subset (row 199). Each file's name carries the
+// start of its content's SHA-256, so it is cached for good (public/_headers)
+// and a changed font is a new address (src/styles/__tests__/fonts.test.ts).
+// Written here rather than by next/font, which preloads by module and so could
+// not preload Readex Pro on Arabic pages alone (src/lib/fonts.ts). Unlayered,
+// as next/font's were.
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope-latin.8bd97e6b.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 200 800;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope-latin-ext.27eccb1f.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 200 800;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+// Readex Pro's Arabic range drops Google's rarer Arabic blocks, where this file
+// has no glyph; fonts.test.ts fails if a glyph falls outside it.
+@font-face {
+  font-family: ReadexPro;
+  src: url("/fonts/readex-pro-arabic.1a432d26.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 160 700;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+2010-2011, U+FB50-FDFF;
+}
+
+@font-face {
+  font-family: ReadexPro;
+  src: url("/fonts/readex-pro-latin-ext.fd95c166.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 160 700;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: ReadexPro;
+  src: url("/fonts/readex-pro-latin.87022255.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 160 700;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --font-sans: Manrope, "Manrope Fallback";
+  --font-arabic: ReadexPro, "Readex Pro Fallback";
+}
+
+// The faces' fallbacks: local Arial sized to each face, so the swap moves
+// nothing. next/font/google's metrics for these families (row 199).
 @font-face {
   font-family: "Manrope Fallback";
   src: local(Arial);
@@ -119,8 +182,8 @@
     scroll-behavior: smooth;
   }
 
-  // Arabic pages in Readex Pro, which has no basic Latin, so Manrope draws the
-  // Latin inside them. Body only, not every :lang(ar): an
+  // Arabic pages in Readex Pro, whose Latin faces draw the Latin inside them too
+  // (the brand's name, a phone number). Body only, not every :lang(ar): an
   // English page's toggle says العربية in the system's Arabic rather than fetch
   // 23KB of font for one word.
   body:lang(ar) {

@@ -11,7 +11,7 @@
 // ponytail: a package's whole tree is listed, server-only parts included; read
 // the client chunks instead if the file ever has to be exact.
 //
-// Fonts are in src/fonts/, with their OFL texts beside them. SPDX's texts of
+// Fonts are in public/fonts/, their OFL texts in src/fonts/. SPDX's texts of
 // MIT, ISC and Apache-2.0 are kept beside this script, for packages that ship
 // no licence file: each licence asks for a copy of its text, not a link.
 //

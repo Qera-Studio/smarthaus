@@ -151,6 +151,12 @@ const nextConfig: NextConfig = {
       key: "Cache-Control",
       value: "public, max-age=86400, stale-while-revalidate=604800",
     };
+    // The faces in public/fonts/ are fingerprinted: each name carries its
+    // content's hash (src/styles/__tests__/fonts.test.ts).
+    const fingerprintedCache = {
+      key: "Cache-Control",
+      value: "public, max-age=31536000, immutable",
+    };
 
     return [
       {
@@ -271,6 +277,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp(true, true) },
         ],
       },
+      { source: "/fonts/:path*", headers: [fingerprintedCache] },
       { source: "/hero/:path*", headers: [publicAssetCache] },
       { source: "/brand/:path*", headers: [publicAssetCache] },
       { source: "/icons/:path*", headers: [publicAssetCache] },
