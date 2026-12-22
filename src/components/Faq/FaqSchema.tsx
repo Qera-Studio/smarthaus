@@ -10,8 +10,8 @@ import { JsonLd } from "../Schema";
  * ticked for it. Either page's go in, in order, up to the page's language's
  * FAQ_DATA_BUDGET (src/lib/faq-data.ts), and none at all leaves no block.
  *
- * Rendered only while the page is in search: unconfirmed figures on a noindex
- * page must not be handed to an answer engine.
+ * Rendered only while the page is in search, and never with a question still
+ * pending: unconfirmed figures must not be handed to an answer engine.
  */
 export function FaqSchema({
   categories,
@@ -21,7 +21,7 @@ export function FaqSchema({
   locale: Locale;
 }) {
   const entries = withinBudget(
-    categories.flatMap((category) => category.entries),
+    categories.flatMap((category) => category.entries).filter((entry) => !entry.pending),
     locale,
   );
   return entries.length > 0 ? <JsonLd data={faqData(entries)} /> : null;

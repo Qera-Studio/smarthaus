@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { ValuesHover } from "../../../components/About/ValuesHover";
 import styles from "../../../components/About/About.module.scss";
-import { FaqAccordion } from "../../../components/Faq";
+import { FaqAccordion, FaqSchema } from "../../../components/Faq";
 import faq from "../../../components/Faq/Faq.module.scss";
 import { ContactCard } from "../../../components/ContactCard";
 import { Button } from "../../../components/Button";
@@ -40,7 +40,13 @@ export default async function AboutPage() {
   return (
     <div className={styles.page}>
       {page.seo.index ? (
-        <JsonLd data={pageGraph(seoInput(PATH, page.seo, locale), page.updatedAt)} />
+        <>
+          <JsonLd data={pageGraph(seoInput(PATH, page.seo, locale), page.updatedAt)} />
+          <FaqSchema
+            locale={locale}
+            categories={[{ id: "about", title: page.faqHeading, entries: page.faqs }]}
+          />
+        </>
       ) : null}
 
       <section aria-labelledby="about-title" data-about-hero="">

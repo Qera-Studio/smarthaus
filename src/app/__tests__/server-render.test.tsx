@@ -353,6 +353,26 @@ describe("FaqSchema", () => {
     expect(faqDataSize(all.slice(0, names.length + 1))).toBeGreaterThan(FAQ_DATA_BUDGET.en);
   });
 
+  it("never carries a question still pending, whose figures are unconfirmed", async () => {
+    const { FaqSchema } = await import("../../components/Faq/FaqSchema");
+    const entry = (id: string, pending?: string) => ({
+      id,
+      question: `${id}?`,
+      answer: ["A."],
+      ...(pending ? { pending } : {}),
+    });
+    const html = renderToStaticMarkup(
+      <FaqSchema
+        locale="en"
+        categories={[
+          { id: "c", title: "C", entries: [entry("kept"), entry("held", "unconfirmed")] },
+        ]}
+      />,
+    );
+    const [schema] = jsonLd(html) as { mainEntity: { name: string }[] }[];
+    expect(schema!.mainEntity.map((q) => q.name)).toEqual(["kept?"]);
+  });
+
   it("renders no block at all when not one question fits", async () => {
     const { FaqSchema } = await import("../../components/Faq/FaqSchema");
     const { FAQ_DATA_BUDGET } = await import("../../lib/faq-data");

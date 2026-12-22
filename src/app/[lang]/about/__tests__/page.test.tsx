@@ -311,13 +311,18 @@ describe("About page", () => {
       expect(sections[sections.length - 2]).toHaveAttribute("data-testid", "contact-card");
     });
 
-    it("emits no FAQPage structured data, only the page's own", async () => {
-      // The contact page's rule: FAQ rich results are not what this is for,
-      // and one JSON-LD block keeps the page's graph single.
+    it("carries its questions as a FAQPage, as the page shows them, for answer engines", async () => {
+      // SEO System §9: FAQPage on any page with questions, as /contact and /faq (row 237).
       const { container } = await renderServer(<AboutPage />);
-      const scripts = container.querySelectorAll('script[type="application/ld+json"]');
-      expect(scripts).toHaveLength(1);
-      expect(scripts[0]!.textContent).not.toContain("FAQPage");
+      const blocks = [...container.querySelectorAll('script[type="application/ld+json"]')].map(
+        (el) =>
+          JSON.parse(el.textContent ?? "{}") as {
+            "@type"?: string;
+            mainEntity?: { name: string }[];
+          },
+      );
+      const faq = blocks.find((block) => block["@type"] === "FAQPage")!;
+      expect(faq.mainEntity!.map((q) => q.name)).toEqual(ABOUT_PAGE.faqs.map((e) => e.question));
     });
   });
 
@@ -334,11 +339,12 @@ describe("About page", () => {
       expect(description).not.toMatch(/years|since|leading|trusted/i);
     });
 
-    it("emits the page's own structured data, naming /about", async () => {
+    it("emits the page's own structured data, naming /about, and its questions", async () => {
       const { container } = await renderServer(<AboutPage />);
       const scripts = container.querySelectorAll('script[type="application/ld+json"]');
-      expect(scripts).toHaveLength(1);
+      expect(scripts).toHaveLength(2);
       expect(scripts[0]!.textContent).toContain("/about");
+      expect(scripts[1]!.textContent).toContain('"FAQPage"');
     });
 
     // Unchanged by the opening's picture (the Manager, 2026-12-21).
