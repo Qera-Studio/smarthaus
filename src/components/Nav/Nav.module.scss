@@ -308,8 +308,9 @@ $nav-colours: ink, cta-bg, cta-ink, glass-over;
   }
 
   // Each item's place, for the staggers: from the stylesheet, not a style
-  // attribute. Twelve: the bar's four links and the menu's eight.
-  @for $i from 1 through 12 {
+  // attribute. Eight: each list counts its own items, and the longest is the
+  // menu's, one for each solution with a page; the bar has four.
+  @for $i from 1 through 8 {
     :is(.item, .menuItem, .subItem):nth-child(#{$i}) {
       --link-index: #{$i - 1};
     }

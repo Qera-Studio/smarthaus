@@ -1,6 +1,9 @@
 import { compile } from "sass";
 import { join } from "node:path";
 
+import { NAV_LINKS } from "../../../lib/nav-links";
+import { SOLUTION_SLUGS } from "../../../sanity/content";
+
 // The Solutions menu's choreography is all CSS, which jsdom does not apply: held here, compiled.
 
 // One line, single spaces: Sass breaks long values across lines.
@@ -37,9 +40,13 @@ const belowLg = (selector: string) => rule(selector, media("(max-width: 1023px)"
 const reduce = () => media("(prefers-reduced-motion: reduce)");
 const short = () => media("(max-width: 1023px) and (max-height: 20rem)");
 
+// The longest list an item's place is counted in: the bar's links, or the
+// menu's solutions, which are those with a page of their own.
+const LONGEST = Math.max(NAV_LINKS.length, SOLUTION_SLUGS.length);
+
 describe("Nav.module.scss: each item's place in its list", () => {
   it("is its index from nought, for the bar's links, the menu and the phone's sub-menu", () => {
-    for (let place = 1; place <= 12; place += 1) {
+    for (let place = 1; place <= LONGEST; place += 1) {
       expect(rule(`:is(.item, .menuItem, .subItem):nth-child(${place})`)).toContain(
         `--link-index: ${place - 1};`,
       );
@@ -54,10 +61,11 @@ describe("Nav.module.scss: each item's place in its list", () => {
     expect(css).toContain("--nav-lockup-size: 19.2px;");
   });
 
-  it("covers every solution the menu can hold and every link in the bar", () => {
-    // Past twelve, an item would take the stagger's default and arrive with the one before.
-    expect(css).not.toContain(":nth-child(13)");
-    expect(css).toContain(":is(.item, .menuItem, .subItem):nth-child(12)");
+  it("covers every solution the menu can hold and every link in the bar, and no more", () => {
+    // Short, an item would take the stagger's default and arrive with the first;
+    // past the longest list, a rule would match nothing.
+    expect(css).toContain(`:is(.item, .menuItem, .subItem):nth-child(${LONGEST})`);
+    expect(css).not.toContain(`:is(.item, .menuItem, .subItem):nth-child(${LONGEST + 1})`);
   });
 });
 
