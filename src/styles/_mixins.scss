@@ -230,4 +230,11 @@ $heading-roles: (page, section, group, card, minor);
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-position: center;
+
+  // Forced colours paint a background as the canvas, mark and all. This keeps
+  // it in the parent's ink as drawn: forced, or the Elevate card's own.
+  @media (forced-colors: active) {
+    forced-color-adjust: preserve-parent-color;
+    color: inherit;
+  }
 }

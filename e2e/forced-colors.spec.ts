@@ -121,6 +121,30 @@ test.describe("forced colours @forced-colors", () => {
       .toBeGreaterThan(100);
   });
 
+  // Drawn as backgrounds, which forced colours paint as the canvas: the ticks
+  // in the cards and the table, and the table's "not included" rule.
+  test("the packages' ticks and rules keep the ink of their line", async ({ page }) => {
+    await page.goto("/packages");
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const marks = await page.locator("main").evaluate((main) =>
+      Array.from(main.querySelectorAll("*"))
+        .filter(
+          (el) =>
+            getComputedStyle(el, "::before").maskImage.includes("l3.5 3.5 7.5-8") ||
+            el.getAttribute("data-value") === "no",
+        )
+        .map((el) => [
+          getComputedStyle(el, "::before").backgroundColor,
+          getComputedStyle(el).color,
+        ]),
+    );
+    expect(marks.length).toBeGreaterThan(20);
+    for (const [mark, ink] of marks) {
+      expect(rgb(mark!)).toBe(rgb(ink!));
+      expect(rgb(mark!)).not.toBe(rgb(canvas));
+    }
+  });
+
   test("form fields keep their underline", async ({ page }) => {
     await page.goto("/contact");
     const control = page.locator("main").getByLabel("Name").locator("..");

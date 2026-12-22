@@ -286,6 +286,12 @@
     inline-size: 1em;
     block-size: 1px;
     background-color: var(--color-text-muted);
+
+    // The canvas, forced, would take the rule with it: the cell's ink instead.
+    @media (forced-colors: active) {
+      forced-color-adjust: preserve-parent-color;
+      background-color: currentcolor;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
