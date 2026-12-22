@@ -1294,6 +1294,8 @@ test.describe("keyboard", () => {
   });
 
   test("Space on the pause button toggles it", async ({ page }) => {
+    // A press before hydration does nothing: seen on CI's Desktop Chrome, 2026-12-23.
+    await expectHydrated(page);
     await pause(page).focus();
     await page.keyboard.press("Space");
     await expect(pause(page)).toHaveAttribute("aria-pressed", "true");

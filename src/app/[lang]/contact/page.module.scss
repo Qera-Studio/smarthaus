@@ -306,6 +306,14 @@
     text-underline-offset: 3px;
   }
 
+  // Each a 24px target (WCAG 2.5.8): inline, a link is the font's height,
+  // under 24px with Linux's metrics, and the next line's sits nearer than
+  // 24px (axe, on CI's Desktop Chrome, 2026-12-23).
+  .errorList .inlineLink {
+    display: inline-block;
+    min-block-size: var(--size-target-min);
+  }
+
   // Places the Button: left-aligned, not stretched.
   .submitRow {
     align-self: flex-start;
