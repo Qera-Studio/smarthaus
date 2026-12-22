@@ -66,4 +66,14 @@ describe("the lint config", () => {
     const said = "export function f(){ try { JSON.parse(''); } catch {\n  // Why.\n} }\n";
     expect(lint("src/lib/probe.ts", said).rules).not.toContain("no-empty");
   }, 60_000);
+
+  // sanity/localize.ts imports lib/safe-href.ts, so safe-href importing it
+  // back closes a loop through files on disk.
+  it("refuses an import cycle in the site's code, and lets a type-only one pass", () => {
+    const back = 'import { localize } from "../sanity/localize";\nexport const f = localize;\n';
+    expect(lint("src/lib/safe-href.ts", back).rules).toContain("import/no-cycle");
+    const typed =
+      'import type { localize } from "../sanity/localize";\nexport type F = typeof localize;\n';
+    expect(lint("src/lib/safe-href.ts", typed).rules).not.toContain("import/no-cycle");
+  }, 60_000);
 });

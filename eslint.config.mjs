@@ -67,10 +67,14 @@ const eslintConfig = defineConfig([
   {
     // A catch that stays silent says why, and a value is typed, never forced
     // through unknown (gap 83). Tests may still force a fake into place.
+    // No import cycle: one leaves a module half-loaded when the other runs,
+    // undefined until it is not. Type-only imports are erased, so they pass;
+    // packages are not walked, which keeps `pnpm lint` near a minute.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
     rules: {
       "no-empty": "error",
+      "import/no-cycle": ["error", { ignoreExternal: true }],
       "no-restricted-syntax": [
         "error",
         {
