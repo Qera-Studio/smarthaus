@@ -188,6 +188,7 @@ export const post: SchemaType = {
     },
     txt("excerpt", "One or two lines, shown under the title on the articles page"),
     pic("image", "Main picture"),
+    optional(str("imageCaption", "Caption, under the main picture")),
     { name: "body", title: "Text", type: "localeArticle", validation: (rule) => rule.required() },
     seoField,
   ],

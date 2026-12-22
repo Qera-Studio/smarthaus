@@ -27,6 +27,19 @@ export function related(post: Post, posts: readonly Post[]): Post[] {
 export async function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[] }) {
   const locale = await requestLocale();
   const t = ui(locale);
+  const hero = (
+    <div className={styles.hero}>
+      <Image
+        src={post.image.src}
+        width={post.image.width}
+        height={post.image.height}
+        alt={post.image.alt}
+        sizes="(min-width: 65rem) 1000px, 100vw"
+        loading="eager"
+        fetchPriority="high"
+      />
+    </div>
+  );
   return (
     <div className={styles.page} data-blog-article="">
       <Link className={styles.back} href="/blog">
@@ -73,17 +86,15 @@ export async function ArticlePage({ post, posts }: { post: Post; posts: readonly
           </div>
         </dl>
 
-        <div className={styles.hero}>
-          <Image
-            src={post.image.src}
-            width={post.image.width}
-            height={post.image.height}
-            alt={post.image.alt}
-            sizes="(min-width: 65rem) 1000px, 100vw"
-            loading="eager"
-            fetchPriority="high"
-          />
-        </div>
+        {/* A figure only once an editor writes a caption (row 237); until then the picture alone. */}
+        {post.imageCaption ? (
+          <figure className={styles.heroFigure}>
+            {hero}
+            <figcaption>{post.imageCaption}</figcaption>
+          </figure>
+        ) : (
+          hero
+        )}
 
         <ArticleBody nodes={post.body} />
       </article>

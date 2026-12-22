@@ -128,6 +128,21 @@ describe("ArticlePage", () => {
     expect(row.querySelector("time")).toHaveAttribute("datetime", "2026-12-20");
   });
 
+  it("sets the main picture alone until an editor writes its caption, then as a figure with it", async () => {
+    // Exactly as before the field came, so the page is unchanged until text arrives (row 237).
+    const bare = await page();
+    expect(bare.querySelector(".heroFigure")).toBeNull();
+    expect(bare.querySelector(".hero")!.parentElement!.tagName).toBe("ARTICLE");
+    const figure = (await page({ ...POST, imageCaption: "The villa at dusk." })).querySelector(
+      ".heroFigure",
+    )!;
+    expect(figure.tagName).toBe("FIGURE");
+    expect(figure.querySelector(".hero img")).toHaveAttribute("alt", POST.image.alt);
+    expect(within(figure as HTMLElement).getByText("The villa at dusk.").tagName).toBe(
+      "FIGCAPTION",
+    );
+  });
+
   it("offers the way back to the articles page, first", async () => {
     await page();
     const back = screen.getByRole("link", { name: "Back" });

@@ -119,6 +119,13 @@ describe("the articles", () => {
     }
   });
 
+  it("set no caption under a main picture yet: Content drafts them (row 237)", () => {
+    for (const locale of ["en", "ar"]) {
+      for (const post of seedDocs("post", locale) as object[])
+        expect(post).not.toHaveProperty("imageCaption");
+    }
+  });
+
   it("are the four the blog launched with, the two drafted on 2026-12-13 and the two of row 132", () => {
     expect(POSTS.map((p) => p.slug).sort()).toEqual([
       "garage-doors-and-gates",

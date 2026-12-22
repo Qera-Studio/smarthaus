@@ -74,8 +74,16 @@ describe("an article", () => {
     expect(post.fields!.map((f) => f.name)).toEqual([
       ...FIELDS.slice(0, 4),
       "updated",
-      ...FIELDS.slice(4),
+      ...FIELDS.slice(4, 7),
+      "imageCaption",
+      ...FIELDS.slice(7),
     ]);
+  });
+
+  it("takes an optional caption under the main picture, in both languages (row 237)", () => {
+    const caption = post.fields!.find((f) => f.name === "imageCaption")!;
+    expect(caption.type).toBe("localeString");
+    expect(caption).not.toHaveProperty("validation");
   });
 
   it("takes an optional updated date, never before the publication", () => {

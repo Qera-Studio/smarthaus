@@ -169,6 +169,13 @@
     }
   }
 
+  // Its caption, once an editor writes one, set as a caption in the text.
+  .heroFigure figcaption {
+    margin-block-start: $space-2;
+    font-size: var(--type-body);
+    color: var(--blog-ink-dim);
+  }
+
   // One blank line between paragraphs, as the design sets it; a heading sits
   // closer to the paragraph it names. The column's whole width, as the title
   // and picture span it: a 68ch measure left the text short of the picture.

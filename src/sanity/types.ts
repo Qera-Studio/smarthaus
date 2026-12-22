@@ -445,6 +445,8 @@ export type Post = {
   tags: string[];
   excerpt: string;
   image: Picture;
+  /** Under the main picture, once an editor writes one (row 237). */
+  imageCaption?: string;
   body: ArticleNode[];
   seo: Seo;
 };
