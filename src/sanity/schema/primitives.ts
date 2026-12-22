@@ -4,6 +4,7 @@
 // (sanity/seed/to-documents.ts) walks these objects, so a field added here is
 // one the seed must fill, and the round-trip test says so.
 import type { Rule } from "sanity";
+import { isSafeHref } from "../../lib/safe-href";
 import { arabicRule } from "../arabic";
 import { claimsRule } from "../claims";
 
@@ -103,6 +104,20 @@ export const plain = (
   ...extra,
 });
 
+/** A link's address: https, mailto, tel or a path on this site (src/lib/safe-href.ts). */
+export const url = (name: string, title: string, extra: Partial<SchemaField> = {}): SchemaField =>
+  plain(name, title, {
+    validation: (rule) =>
+      rule
+        .required()
+        .custom((value) =>
+          typeof value !== "string" || isSafeHref(value)
+            ? true
+            : "Start the link with https://, mailto:, tel: or / for a page on this site.",
+        ),
+    ...extra,
+  });
+
 /** One line of copy. */
 export const str = (
   name: string,
@@ -183,7 +198,7 @@ export const paragraphs = (name: string, title: string): SchemaField =>
   list(name, title, { name: "localeText", type: "localeText" });
 
 /** A link: where it goes and what it says. */
-export const link = obj("link", "Link", [str("label", "Label"), plain("href", "Goes to")]);
+export const link = obj("link", "Link", [str("label", "Label"), url("href", "Goes to")]);
 
 /** Optional, for a field the site renders only when it is filled. */
 export const optional = (field: SchemaField): SchemaField => {

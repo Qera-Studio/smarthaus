@@ -164,3 +164,75 @@ describe("localize", () => {
     expect(localize(undefined)).toBeUndefined();
   });
 });
+
+describe("a stored link the site may not follow", () => {
+  const blocks = (href: string) => [
+    {
+      _type: "block",
+      _key: "p",
+      markDefs: [{ _type: "link", _key: "l", href }],
+      children: [{ _type: "span", text: "here", marks: ["l"] }],
+    },
+  ];
+
+  it("never reaches a page from a link field, at any depth or under any link name", () => {
+    for (const [key, href] of [
+      ["href", "javascript:alert(1)"],
+      ["mapsUrl", "data:text/html,<script>alert(1)</script>"],
+      ["parentHref", "//evil.example"],
+      ["helperHref", "http://smarthaus.ae"],
+    ] as const) {
+      expect(() => localize({ footer: { links: [{ label: "Go", [key]: href }] } })).toThrow(
+        `Sanity: "${href}" is not a link the site follows`,
+      );
+    }
+  });
+
+  it("never reaches a page from rich text's links, in a legal body or an article, in either language", () => {
+    const bad = blocks("javascript:alert(1)");
+    for (const type of ["localeBlocks", "localeArticle"]) {
+      expect(() => localize({ _type: type, en: bad })).toThrow("is not a link the site follows");
+      expect(() => localize({ _type: type, en: blocks("/contact"), ar: bad }, "ar")).toThrow(
+        "is not a link the site follows",
+      );
+    }
+  });
+
+  it("passes every link the site follows through as it is", () => {
+    expect(
+      localize({
+        href: "/privacy#cookies",
+        mapsUrl: "https://maps.app.goo.gl/x",
+        creditHref: "mailto:hello@smarthaus.ae",
+        linkHref: "tel:+971543755150",
+      }),
+    ).toEqual({
+      href: "/privacy#cookies",
+      mapsUrl: "https://maps.app.goo.gl/x",
+      creditHref: "mailto:hello@smarthaus.ae",
+      linkHref: "tel:+971543755150",
+    });
+    const fine = blocks("https://wa.me/971543755150");
+    expect(localize({ _type: "localeBlocks", en: fine })).toBe(fine);
+    expect(localize({ _type: "localeArticle", en: fine })).toEqual(fine);
+  });
+
+  it("hands back rich text with no text yet as an empty list, with nothing to check", () => {
+    expect(localize({ _type: "localeBlocks" })).toEqual([]);
+    expect(localize({ _type: "localeArticle" }, "ar")).toEqual([]);
+  });
+
+  it("checks a link held per language once it is that language's", () => {
+    expect(
+      localize({ href: { _type: "localeString", en: "/contact", ar: "/ar/contact" } }, "ar"),
+    ).toEqual({
+      href: "/ar/contact",
+    });
+    expect(() =>
+      localize(
+        { href: { _type: "localeString", en: "/contact", ar: "javascript:alert(1)" } },
+        "ar",
+      ),
+    ).toThrow("is not a link the site follows");
+  });
+});

@@ -3,6 +3,7 @@
 // bookkeeping gone. One generic walk, so a new field needs no query change.
 // A field still without its Arabic falls back to English rather than rendering empty.
 import type { Locale } from "../lib/locale";
+import { isSafeHref, LINK_FIELD } from "../lib/safe-href";
 import { dataset, projectId } from "./env";
 
 export type Picture = {
@@ -49,6 +50,27 @@ function inLocale(node: Node, locale: Locale): unknown {
   return filled ? own : node.en;
 }
 
+/**
+ * A stored link, only if the site may follow it (src/lib/safe-href.ts). The
+ * Studio refuses the rest at publish; this is for one that got in some other
+ * way: the page fails to build, so a javascript: or data: link never reaches
+ * an href, and the last good page stays.
+ */
+function followable(href: unknown): unknown {
+  if (typeof href === "string" && !isSafeHref(href)) {
+    throw new Error(`Sanity: "${href}" is not a link the site follows`);
+  }
+  return href;
+}
+
+/** Rich text's links, which ride in each block's markDefs. */
+function withLinksChecked(blocks: Node[]): Node[] {
+  for (const block of blocks) {
+    for (const mark of (block.markDefs as Node[] | undefined) ?? []) followable(mark.href);
+  }
+  return blocks;
+}
+
 export function localize(value: unknown, locale: Locale = "en"): unknown {
   if (Array.isArray(value)) return value.map((item) => localize(item, locale));
   if (value === null || typeof value !== "object") return value;
@@ -60,10 +82,10 @@ export function localize(value: unknown, locale: Locale = "en"): unknown {
       return inLocale(node, locale) ?? "";
     // Rich text is handed over untouched: its renderer needs _type and _key.
     case "localeBlocks":
-      return inLocale(node, locale) ?? [];
+      return withLinksChecked((inLocale(node, locale) as Node[] | undefined) ?? []);
     // An article's text too, with each picture turned into what the page draws.
     case "localeArticle":
-      return ((inLocale(node, locale) as Node[] | undefined) ?? []).map((child) =>
+      return withLinksChecked((inLocale(node, locale) as Node[] | undefined) ?? []).map((child) =>
         child._type === "articleImage"
           ? {
               _type: child._type,
@@ -84,6 +106,7 @@ export function localize(value: unknown, locale: Locale = "en"): unknown {
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(node)) {
     if (key === "_updatedAt") out.updatedAt = child;
+    else if (LINK_FIELD.test(key)) out[key] = followable(localize(child, locale));
     else if (!key.startsWith("_") && !wasRemoved(key, child)) out[key] = localize(child, locale);
   }
   return out;

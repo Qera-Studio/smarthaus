@@ -3,7 +3,7 @@
 // nav's links and button are NOT here: the scrolled capsule is measured by hand
 // around them (src/lib/nav-links.ts).
 import { WEEKDAYS } from "../../lib/hours";
-import { link, list, obj, optional, pic, plain, singleton, str, txt } from "./primitives";
+import { link, list, obj, optional, pic, plain, singleton, str, txt, url } from "./primitives";
 
 const digitsOnly = (value: unknown) =>
   typeof value !== "string" ||
@@ -60,7 +60,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
         description: "One line per row, as the contact page shows it.",
       },
     ),
-    plain("mapsUrl", "Map link"),
+    url("mapsUrl", "Map link"),
     str("locality", "City, as the footer shows it"),
     obj("hours", "Opening hours (the footer and search results)", [
       {
@@ -94,7 +94,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
   obj("footer", "Footer", [
     str("tagline", "Tagline"),
     str("parent", "Parent company line"),
-    plain("parentHref", "Parent company site"),
+    url("parentHref", "Parent company site"),
     str("newsletterTitle", "Newsletter heading"),
     str("newsletterSubtitle", "Newsletter line"),
     str("newsletterPlaceholder", "Newsletter field placeholder"),
@@ -110,7 +110,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     }),
     str("copyright", "Copyright line"),
     str("credit", "Credit"),
-    plain("creditHref", "Credit link"),
+    url("creditHref", "Credit link"),
   ]),
   list("pageLinks", "Footer: pages", link),
   list("legalLinks", "Footer: legal", link),
@@ -122,7 +122,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
       str("label", "Accessible name", {
         description: 'What a screen reader says, e.g. "Smarthaus on Instagram".',
       }),
-      plain("href", "Profile link", {
+      url("href", "Profile link", {
         description: "Ignored for WhatsApp, which always uses the number above.",
       }),
       optional({ name: "pending", title: "Profile not live yet", type: "boolean" }),

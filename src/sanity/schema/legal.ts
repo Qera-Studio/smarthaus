@@ -16,6 +16,7 @@ import {
   txt,
   type SchemaField,
   type SchemaType,
+  url,
 } from "./primitives";
 
 /** What a contact token prints, from the site settings, so it never drifts. */
@@ -139,7 +140,7 @@ const block: SchemaField = {
         name: "link",
         title: "Link",
         type: "object",
-        fields: [plain("href", "Goes to")],
+        fields: [url("href", "Goes to")],
       },
     ],
   },
@@ -261,7 +262,7 @@ export const consentCopy = singleton("consentCopy", "Cookie and consent wording"
     str("decline", "Decline button"),
     str("customise", "Preferences button"),
     str("link", "Policy link text"),
-    plain("linkHref", "Policy link"),
+    url("linkHref", "Policy link"),
   ]),
   obj("prefs", "Preferences panel", [
     str("heading", "Heading"),
@@ -293,7 +294,7 @@ export const consentCopy = singleton("consentCopy", "Cookie and consent wording"
     obj("required", "What the details are for, above the button", [
       txt("helperLead", "Text, before the link"),
       str("helperLinkText", "Link text"),
-      plain("helperHref", "Link"),
+      url("helperHref", "Link"),
     ]),
   ]),
 ]);

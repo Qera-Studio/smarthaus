@@ -21,7 +21,9 @@ import {
   singleton,
   str,
   type SchemaField,
+  url,
 } from "../schema/primitives";
+import { LINK_FIELD } from "../../lib/safe-href";
 import { seoRule } from "../schema/seo";
 import { schemaTypes } from "../schema";
 import { siteSettings } from "../schema/site-settings";
@@ -125,6 +127,58 @@ describe("the field helpers", () => {
     expect(singleton("a", "A", [], [{ name: "g", title: "G" }]).groups).toEqual([
       { name: "g", title: "G" },
     ]);
+  });
+});
+
+describe("every link field", () => {
+  // Every field the schema names as a link (LINK_FIELD), wherever it sits.
+  function links(node: unknown, out: SchemaField[]) {
+    if (Array.isArray(node)) node.forEach((n) => links(n, out));
+    else if (node && typeof node === "object") {
+      const n = node as SchemaField;
+      if (typeof n.name === "string" && n.type === "string" && LINK_FIELD.test(n.name)) out.push(n);
+      Object.values(node).forEach((v) => links(v, out));
+    }
+  }
+  const found: SchemaField[] = [];
+  links(schemaTypes, found);
+
+  it("is found under every name a link has", () => {
+    expect(new Set(found.map((f) => f.name))).toEqual(
+      new Set(["href", "mapsUrl", "parentHref", "creditHref", "linkHref", "helperHref"]),
+    );
+  });
+
+  it("refuses a link the site may not follow, and says what to write", () => {
+    for (const f of found) {
+      for (const href of [
+        "javascript:alert(1)",
+        "data:text/html,x",
+        "http://x.example",
+        "//x.example",
+      ]) {
+        expect([f.name, href, validate(f, href)]).toEqual([
+          f.name,
+          href,
+          "Start the link with https://, mailto:, tel: or / for a page on this site.",
+        ]);
+      }
+    }
+  });
+
+  it("takes https, mailto, tel and a path on this site, and is required", () => {
+    for (const f of found) {
+      for (const href of ["https://wa.me/1", "mailto:a@b.ae", "tel:+9711", "/privacy#cookies"]) {
+        expect([f.name, href, validate(f, href)]).toEqual([f.name, href, true]);
+      }
+      expect([f.name, validate(f, undefined)]).toEqual([f.name, "Required"]);
+    }
+  });
+
+  it("holds the footer's links and the profile links to it, through url()", () => {
+    expect(validate(field(link, "href"), "javascript:alert(1)")).not.toBe(true);
+    expect(validate(url("x", "X"), "javascript:alert(1)")).not.toBe(true);
+    expect(validate(url("x", "X"), 7)).toBe(true);
   });
 });
 

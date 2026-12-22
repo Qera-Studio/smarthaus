@@ -11,6 +11,7 @@ import {
   str,
   txt,
   type SchemaField,
+  url,
 } from "./primitives";
 
 /** The stylesheet's word counts (HomeHero.module.scss, $hero-*-words). */
@@ -58,7 +59,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("line", "Line"),
               str("cta", "Link text"),
-              plain("href", "Goes to (its solution's page)"),
+              url("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",
@@ -82,7 +83,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("description", "Description"),
               str("cta", "Button"),
-              plain("href", "Goes to (its solution's page)"),
+              url("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",

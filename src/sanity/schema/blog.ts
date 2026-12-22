@@ -15,6 +15,7 @@ import {
   txt,
   type SchemaField,
   type SchemaType,
+  url,
 } from "./primitives";
 
 /**
@@ -99,7 +100,7 @@ const articleBlock = {
         name: "link",
         title: "Link",
         type: "object",
-        fields: [plain("href", "Goes to")],
+        fields: [url("href", "Goes to")],
       },
     ],
   },
