@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { FONT_PRELOADS } from "../src/lib/fonts";
 
 // The security headers every route serves (Security System §8), pages and endpoints alike.
 
@@ -131,6 +132,28 @@ test.describe("caching of public assets", () => {
     const cache = (await request.get("/")).headers()["cache-control"] ?? "";
     expect(cache).not.toContain("stale-while-revalidate=604800");
   });
+});
+
+// Each of a language's font files once, and no other font. React turns a
+// <link rel="preload"> a server component renders into a hint and then writes
+// the element too, so each was preloaded twice until 2026-12-22. The global 404
+// is drawn in English first.
+test.describe("the fonts a page preloads", () => {
+  for (const [route, files] of [
+    ["/", FONT_PRELOADS.en],
+    ["/ar", FONT_PRELOADS.ar],
+    ["/this-page-does-not-exist", FONT_PRELOADS.en],
+  ] as const) {
+    test(`${route} preloads its language's font files, each once`, async ({ request }) => {
+      const html = await (await request.get(route)).text();
+      const preloaded = [...html.matchAll(/<link\b[^>]*\bas="font"[^>]*>/g)].map(
+        ([tag]) => tag.match(/\bhref="([^"]+)"/)?.[1],
+      );
+      expect(preloaded).toEqual(files);
+      // First in <head>, ahead of every script.
+      expect(html.indexOf('as="font"')).toBeLessThan(html.indexOf("<script"));
+    });
+  }
 });
 
 test.describe("addresses that send you elsewhere", () => {

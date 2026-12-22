@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import type { Locale } from "./locale";
 
 // The faces are @font-face rules in globals.scss, their files in public/fonts/.
@@ -14,8 +15,14 @@ export const FONT_PRELOADS: Record<Locale, readonly string[]> = {
   ar: ["/fonts/readex-pro-arabic.1a432d26.woff2", "/fonts/readex-pro-latin.87022255.woff2"],
 };
 
-/** Their preload links' attributes, for a document's <head>: fonts are fetched without credentials. */
-export const fontPreloads = (locale: Locale) =>
-  FONT_PRELOADS[locale].map(
-    (href) => ({ rel: "preload", href, as: "font", type: "font/woff2", crossOrigin: "" }) as const,
-  );
+/**
+ * Preloads them, called while a server component renders: React writes each
+ * once, first in <head>. A <link rel="preload"> rendered instead was written
+ * twice, since React turns it into a hint and then writes the element too.
+ * Fonts are fetched without credentials.
+ */
+export const preloadFonts = (locale: Locale) => {
+  for (const href of FONT_PRELOADS[locale]) {
+    preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
+  }
+};

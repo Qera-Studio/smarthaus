@@ -21,7 +21,7 @@ import { inDraftMode } from "../../sanity/draft";
 import { CONSENT_BOOT_SCRIPT } from "../../lib/consent-boot";
 import { LOCALES, OG_LOCALE, direction, isLocale, type Locale } from "../../lib/locale";
 import { ui } from "../../content/ui";
-import { fontPreloads } from "../../lib/fonts";
+import { preloadFonts } from "../../lib/fonts";
 
 // Every page in both languages. An address no page answers matches no route
 // and gets src/app/global-not-found.tsx: no catch-all calling notFound() here,
@@ -80,14 +80,12 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     inDraftMode(),
   ]);
   const t = ui(locale);
+  preloadFonts(locale);
   return (
     // suppressHydrationWarning: the boot scripts set attributes on <html>
     // before React hydrates. It covers this element's own attributes only.
     <html lang={locale} dir={direction(locale)} suppressHydrationWarning>
       <head>
-        {fontPreloads(locale).map((link) => (
-          <link key={link.href} {...link} />
-        ))}
         {/* Decides before first paint whether the banner shows; development forces it open. */}
         {process.env.NODE_ENV !== "development" && (
           <script dangerouslySetInnerHTML={{ __html: CONSENT_BOOT_SCRIPT }} />
