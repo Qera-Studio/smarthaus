@@ -1,4 +1,5 @@
 import { compile } from "sass";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { BANNER_FADE_MS } from "../../../lib/consent";
@@ -60,8 +61,11 @@ describe("Consent.module.scss", () => {
     expect(phone).toMatch(/\.action \{ padding-inline: 4px; \}/);
     expect(phone).toMatch(/\.customise \{ flex-basis: 100%; \}/);
     expect(rule(".action")).toMatch(/flex: 1 1 0;/);
-    expect(rule(".action")).toMatch(/min-block-size: 44px;/);
-    expect(rule(".customise")).toMatch(/min-block-size: 44px;/);
+    expect(rule(".action")).toMatch(/min-block-size: var\(--size-touch-target\);/);
+    expect(rule(".customise")).toMatch(/min-block-size: var\(--size-touch-target\);/);
+    expect(readFileSync(join(__dirname, "../../../styles/_tokens.scss"), "utf8")).toMatch(
+      /--size-touch-target: 44px;/,
+    );
     // From md the three keep to one row.
     expect(rule(".actions")).toMatch(/flex-wrap: nowrap;/);
   });

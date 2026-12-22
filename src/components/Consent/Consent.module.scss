@@ -186,8 +186,8 @@
     // A 44px target on a 16px glyph.
     display: grid;
     place-items: center;
-    inline-size: 44px;
-    block-size: 44px;
+    inline-size: var(--size-touch-target);
+    block-size: var(--size-touch-target);
     // Pulled into the corner, out of the card's padding.
     margin-block-start: -#{$space-2};
     margin-inline-end: -#{$space-2};
@@ -276,7 +276,7 @@
     flex: 1 1 0;
     // A floor, so a font-size change cannot shrink it below the WCAG 2.2
     // target size.
-    min-block-size: 44px;
+    min-block-size: var(--size-touch-target);
     padding-block: $space-3;
     padding-inline: $space-3;
     border-radius: 0;
@@ -302,7 +302,7 @@
   // Never below the 44px target or the contrast floor (8.25:1).
   .customise {
     flex: 0 1 auto;
-    min-block-size: 44px;
+    min-block-size: var(--size-touch-target);
     padding-block: $space-3;
     padding-inline: $space-3;
     border-style: none;
@@ -537,7 +537,7 @@
 
   .primary {
     flex: 1 1 auto;
-    min-block-size: 44px;
+    min-block-size: var(--size-touch-target);
     padding-block: $space-3;
     padding-inline: $space-4;
     border-radius: 0;
@@ -583,7 +583,7 @@
   // not an answer, and a filled button here would outrank Save.
   .back {
     flex: 0 1 auto;
-    min-block-size: 44px;
+    min-block-size: var(--size-touch-target);
     padding-block: $space-3;
     padding-inline: $space-3;
     border-style: none;
