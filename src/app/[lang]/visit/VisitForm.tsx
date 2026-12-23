@@ -237,17 +237,24 @@ export function VisitForm({
     }, BEAT_MS);
   }
 
-  /** A typed answer is finished once it is left for nothing else on the page. */
+  /**
+   * A typed answer, left by any way at all, says at once what is wrong with
+   * it (Shivanshu, 2026-12-23), never that it is missing; and it is finished,
+   * to move the step on, once it is left for nothing else on the page.
+   */
   function leave({ target, relatedTarget }: React.FocusEvent<HTMLInputElement>) {
+    // Another tab or app: the field still has the focus when they are back.
+    if (document.activeElement === target || target.closest("[hidden]")) return;
+    const name = target.name as VisitField;
+    const now = read(form.current!);
+    const wrong = now[name].trim() === "" ? {} : slips([name], now);
+    if (wrong[name]) setErrors((old) => ({ ...old, ...wrong }));
     const at = pressed.current;
     if (
       // Not any focus: a press on the heading, or on <main>, gives them it.
       (relatedTarget as Element | null)?.closest(CONTROL) ||
       // Tab can leave the page altogether, for the browser's own bar.
       at === "Tab" ||
-      // Another tab or app: the field still has the focus when they are back.
-      document.activeElement === target ||
-      target.closest("[hidden]") ||
       (at !== target && at?.closest(CONTROL))
     )
       return;

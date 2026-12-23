@@ -9,6 +9,7 @@ import { contactSchema, HONEYPOT_FIELD, MAX_LENGTH } from "../../../../lib/conta
 import { CONSENT_COPY } from "../../../../../sanity/seed/consent-copy";
 import { CONTACT_PAGE } from "../../../../../sanity/seed/contact-page";
 import { SITE_SETTINGS } from "../../../../../sanity/seed/site-settings";
+import { ui } from "../../../../content/ui";
 
 /** The form's labels, consent wording and number, as the pages pass them. */
 const FORM = {
@@ -224,6 +225,63 @@ describe("errors on the email and the interest", () => {
     const control = screen.getByLabelText(label);
     expect(control).toHaveAttribute("aria-invalid", "true");
     expect(control).toHaveAccessibleDescription(message);
+  });
+});
+
+// Shivanshu, 2026-12-23: a mistyped email or number is said as its field is
+// left, not only once the form is sent.
+describe("a mistyped email or number, as its field is left", () => {
+  const e = ui("en").formErrors;
+  const EMAIL = "Email (optional)";
+  const PHONE = "Phone (UAE mobile)";
+  const leave = (label: string, value: string) => {
+    const control = screen.getByLabelText(label);
+    fireEvent.change(control, { target: { value } });
+    fireEvent.blur(control);
+    return control;
+  };
+
+  it.each([
+    [EMAIL, "amal@", e.emailInvalid],
+    [PHONE, "0412", e.phoneInvalid],
+  ])("is said beside %s at once, and as it appears, with no summary", (label, value, message) => {
+    render(<ContactForm {...FORM} />);
+    const control = leave(label, value);
+    expect(control).toHaveAttribute("aria-invalid", "true");
+    expect(control).toHaveAccessibleDescription(message);
+    expect(screen.getAllByRole("alert").map((el) => el.textContent)).toEqual([message]);
+    expect(control).not.toHaveFocus();
+  });
+
+  it("keeps each to its own field, says nothing of an empty one, and lets go of one put right", () => {
+    render(<ContactForm {...FORM} />);
+    leave(EMAIL, "");
+    leave(PHONE, "");
+    expect(screen.queryAllByRole("alert")).toEqual([]);
+    const email = leave(EMAIL, "amal@");
+    const phone = leave(PHONE, "0412");
+    expect(email).toHaveAccessibleDescription(e.emailInvalid);
+    expect(phone).toHaveAccessibleDescription(e.phoneInvalid);
+    leave(EMAIL, "amal@example.com");
+    expect(email).not.toHaveAttribute("aria-invalid");
+    expect(phone).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("gives way to the server's answer once the form is sent", async () => {
+    await refuse({ name: "Please tell us your name." });
+    leave(EMAIL, "amal@");
+    expect(screen.getByLabelText(EMAIL)).toHaveAttribute("aria-invalid", "true");
+    // A new answer, as the server gives each time.
+    submitEnquiry.mockResolvedValue({
+      status: "invalid",
+      fieldErrors: { name: "Please tell us your name." },
+      values: {},
+    });
+    await act(async () => {
+      fireEvent.submit(document.querySelector("form")!);
+    });
+    expect(screen.getByLabelText(EMAIL)).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
   });
 });
 

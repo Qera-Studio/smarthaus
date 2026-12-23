@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { LocaleLink as Link } from "../../../components/LocaleLink";
 
@@ -9,6 +9,7 @@ import { HONEYPOT_FIELD, INTERESTS, LOCALE_FIELD, MAX_LENGTH } from "../../../li
 import { whatsappLink } from "../../../lib/contact";
 import { trackLead } from "../../../lib/lead-events";
 import { usePage } from "../../../lib/use-page";
+import { badlyTyped } from "../../../lib/visit-check";
 import type { ConsentCopy, ContactFormCopy } from "../../../sanity/types";
 import { submitEnquiry } from "./actions";
 import { describedBy, Field } from "./Field";
@@ -66,6 +67,20 @@ export function ContactForm({
   const [state, formAction, isPending] = useActionState(submitEnquiry, INITIAL_STATE);
   const formRef = useRef<HTMLFormElement>(null);
   const { locale, t } = usePage();
+  // What a typed phone number or email was found to be as it was left, until
+  // the next answer from the server, which then says it all.
+  const [typed, setTyped] = useState<{ after: ContactState; errors: FieldErrors }>({
+    after: state,
+    errors: {},
+  });
+  const found = typed.after === state ? typed.errors : {};
+  const leave = ({ target }: React.FocusEvent<HTMLInputElement>) => {
+    const name = target.name as "phone" | "email";
+    setTyped({
+      after: state,
+      errors: { ...found, [name]: badlyTyped(name, target.value, t.formErrors) },
+    });
+  };
 
   // Focus to the first field that failed, or a keyboard or screen-reader user is
   // left at the button with errors above them they were never told about.
@@ -86,7 +101,11 @@ export function ContactForm({
     return <Confirmation state={state} whatsapp={whatsappLink(whatsapp, copy.sentMessage)} />;
   }
 
-  const errors = state.status === "invalid" ? state.fieldErrors : {};
+  const errors: FieldErrors = {
+    ...(state.status === "invalid" ? state.fieldErrors : {}),
+    ...(found.email && { email: found.email }),
+    ...(found.phone && { phone: found.phone }),
+  };
 
   /**
    * What the visitor typed on the failed attempt: an error must cost a
@@ -145,7 +164,13 @@ export function ContactForm({
           />
         </Field>
 
-        <Field id="email" label={copy.email.label} error={errors.email} optional>
+        <Field
+          id="email"
+          label={copy.email.label}
+          error={errors.email}
+          optional
+          announce={Boolean(found.email)}
+        >
           <input
             id="email"
             name="email"
@@ -157,12 +182,19 @@ export function ContactForm({
             defaultValue={values.email}
             placeholder={copy.email.placeholder}
             className={styles.input}
+            onBlur={leave}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={describedBy("email", errors.email)}
           />
         </Field>
 
-        <Field id="phone" label={copy.phone.label} error={errors.phone} dir="ltr">
+        <Field
+          id="phone"
+          label={copy.phone.label}
+          error={errors.phone}
+          dir="ltr"
+          announce={Boolean(found.phone)}
+        >
           {/* The prefix is adjacent text, not the input's value: someone typing
               a local 05… number would otherwise produce "+97105…". */}
           <span className={styles.prefix} aria-hidden="true">
@@ -180,6 +212,7 @@ export function ContactForm({
             defaultValue={values.phone}
             placeholder={copy.phone.placeholder}
             className={styles.input}
+            onBlur={leave}
             aria-invalid={errors.phone ? true : undefined}
             aria-describedby={describedBy("phone", errors.phone)}
           />

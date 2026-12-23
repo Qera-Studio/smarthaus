@@ -220,6 +220,56 @@ describe("the first step", () => {
     expect(input("phone")).toHaveFocus();
   });
 
+  // Shivanshu, 2026-12-23: what is wrong is said as the field is left, not
+  // only once Next is pressed.
+  it.each([
+    ["for empty space", (name: string) => leaveFor(name)],
+    [
+      "for another field",
+      (name: string) => {
+        act(() => input(name).focus());
+        act(() => input("organisation").focus());
+      },
+    ],
+    [
+      "by Tab",
+      (name: string) => {
+        act(() => input(name).focus());
+        fireEvent.keyDown(input(name), { key: "Tab" });
+        act(() => input(name).blur());
+      },
+    ],
+  ])("says a mistyped number or email is wrong as it is left %s, and stays", (_how, leave) => {
+    mount();
+    type("name", "Amal");
+    type("phone", "0412");
+    leave("phone");
+    expect(alerts()).toEqual([t.formErrors.phoneInvalid]);
+    expect(input("phone")).toHaveAttribute("aria-invalid", "true");
+    expect(input("phone")).toHaveAccessibleDescription(
+      expect.stringContaining(t.formErrors.phoneInvalid),
+    );
+    type("email", "amal@");
+    leave("email");
+    expect(alerts()).toEqual([t.formErrors.phoneInvalid, t.formErrors.emailInvalid]);
+    expect(heading()).toHaveTextContent("First, how do we reach you?");
+  });
+
+  it("says nothing of a field left empty or right, nor of one still in hand", () => {
+    mount();
+    for (const name of ["name", "phone", "email"]) leaveFor(name);
+    type("name", "Amal");
+    type("phone", "0501234567");
+    type("email", "amal@example.com");
+    for (const name of ["name", "phone", "email"]) leaveFor(name);
+    expect(alerts()).toEqual([]);
+    // Another tab or app: the field keeps the focus, and the visitor is still at it.
+    type("email", "amal@");
+    act(() => input("email").focus());
+    fireEvent.blur(input("email"));
+    expect(alerts()).toEqual([]);
+  });
+
   it("groups a number as it is typed", () => {
     mount();
     type("phone", "0501234567");
