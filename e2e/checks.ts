@@ -80,13 +80,6 @@ export async function expectAccessible(
  */
 export const NAV_OVER_HERO = "[data-site-nav] ul:not([data-menu-panel] *) > li > :is(a, button)";
 
-/**
- * The stats statement's words before its scroll fill reaches them, at 30% by Shivanshu's decision
- * (docs/launch-gate/accepted-risks.md, 2026-12-14): their colour-contrast results are left out
- * only while a word is faint; e2e/stats.spec.ts scans the line filled.
- */
-export const FAINT_STATEMENT = "[data-stats-statement] *";
-
 async function leaveMeasuredContrast(
   page: Page,
   violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"],
@@ -94,7 +87,7 @@ async function leaveMeasuredContrast(
   const contrast = violations.find((violation) => violation.id === "color-contrast");
   if (!contrast) return;
   const measured = await page.evaluate(
-    ({ targets, selector, faint }) => {
+    ({ targets, selector }) => {
       const nav = document.querySelector("[data-site-nav]");
       const overHero =
         matchMedia("(min-width: 1024px)").matches &&
@@ -104,14 +97,12 @@ async function leaveMeasuredContrast(
       return targets.map((target) => {
         const element = document.querySelector(target);
         if (!element) return false;
-        if (element.matches(faint)) return Number(getComputedStyle(element).opacity) < 1;
         return overHero && Boolean(element.closest(selector));
       });
     },
     {
       targets: contrast.nodes.map((node) => String(node.target[0])),
       selector: NAV_OVER_HERO,
-      faint: FAINT_STATEMENT,
     },
   );
   contrast.nodes = contrast.nodes.filter((_, i) => !measured[i]);

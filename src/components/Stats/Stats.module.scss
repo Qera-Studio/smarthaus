@@ -33,8 +33,8 @@
   }
 
   // Each character faint until the line's progress reaches it, then full, in
-  // reading order. Faint is 30%, 1.97:1 on the canvas, under large text's 3:1:
-  // the owner's call, an accepted risk, and only until the fill arrives.
+  // reading order. Faint is 50%, 3.47:1 on the canvas, over large text's 3:1
+  // (Shivanshu, 2026-12-23, up from 30%).
   // --stats-fill runs 0 to 1 as the line rises from the screen's foot to its
   // middle; sibling-index() and sibling-count() place each character on it.
   // Without scroll timelines or sibling counts, under reduced motion or forced
@@ -54,8 +54,8 @@
 
       .char {
         opacity: clamp(
-          0.3,
-          0.3 + 0.7 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
+          0.5,
+          0.5 + 0.5 * (var(--stats-fill) * sibling-count() - sibling-index() + 1),
           1
         );
       }

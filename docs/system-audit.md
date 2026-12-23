@@ -137,7 +137,7 @@ In `docs/launch-gate/accepted-risks.md`:
 - No screen-reader pass on the critical flow (2026-11-21; due at this merge, see gap 11).
 - Clarity and GA4 run before the consent deck's section 13 items clear (2026-12-12).
 - Arabic ships unread by a native speaker (2026-12-14).
-- The homepage's "The work so far" line starts below the contrast floor (2026-12-14); the charter conflict this raises is for qera-system.
+- The homepage's "The work so far" line started below the contrast floor (2026-12-14); resolved 2026-12-23, its faint raised to 50%, 3.47:1.
 - Every picture is AI-generated: rights, tool terms and disclosure (2026-12-18).
 - Clarity starts before the consent banner is visible on a first visit (2026-12-20).
 
