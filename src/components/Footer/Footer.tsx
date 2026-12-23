@@ -16,6 +16,7 @@ import { WhatsAppLink } from "../WhatsAppLink";
 import { ASSISTANTS, MARK_BOX, askHref } from "./ask-ai";
 import { SOCIAL_ICONS } from "./socials";
 import styles from "./Footer.module.scss";
+import { version } from "../../../package.json";
 
 /**
  * The site footer, the contentinfo landmark. From lg it fills the viewport and
@@ -204,24 +205,30 @@ export async function Footer() {
           {/* The year is the Studio's: getFullYear() would pin it to build time. */}
           <p className={styles.copyright}>{text.copyright}</p>
 
-          <nav aria-label={t.legal}>
-            <ul className={styles.legalLinks}>
-              {legalLinks.map(({ href, label }) => (
-                <li key={href}>
-                  {/* Cookie preferences opens the panel in place; href is the no-JS fallback. */}
-                  {href === PREFERENCES_ROUTE ? (
-                    <PreferencesLink className={styles.legalLink}>
-                      <RollingText>{label}</RollingText>
-                    </PreferencesLink>
-                  ) : (
-                    <NavLink className={styles.legalLink} href={href}>
-                      <RollingText>{label}</RollingText>
-                    </NavLink>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <div className={styles.links}>
+            <nav aria-label={t.legal}>
+              <ul className={styles.legalLinks}>
+                {legalLinks.map(({ href, label }) => (
+                  <li key={href}>
+                    {/* Cookie preferences opens the panel in place; href is the no-JS fallback. */}
+                    {href === PREFERENCES_ROUTE ? (
+                      <PreferencesLink className={styles.legalLink}>
+                        <RollingText>{label}</RollingText>
+                      </PreferencesLink>
+                    ) : (
+                      <NavLink className={styles.legalLink} href={href}>
+                        <RollingText>{label}</RollingText>
+                      </NavLink>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            {/* The release that is live, as package.json numbers it (Shivanshu, 2026-12-23). */}
+            <p>
+              {t.version} {version}
+            </p>
+          </div>
 
           <div className={styles.end}>
             {/* The other language, as in the contact bar. */}

@@ -1,4 +1,6 @@
 import { cleanup, screen, within } from "@testing-library/react";
+import { lang } from "next/root-params";
+import { version } from "../../../../package.json";
 import { Footer } from "../Footer";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { seedDoc } from "../../../../sanity/seed";
@@ -116,6 +118,36 @@ describe("Footer", () => {
 
 // Shivanshu, 2026-12-12: the coming-soon pages are out of every menu and the
 // Sitemap link is out of the footer; tagline, newsletter and wordmark stay.
+// Shivanshu, 2026-12-23: the release that is live, from 2.2.1, in the row of
+// the legal links.
+describe("the footer's version", () => {
+  afterEach(() => {
+    jest.mocked(lang).mockResolvedValue("en");
+  });
+
+  it("says which release is live, after the legal links and not among them", () => {
+    const shown = screen.getByText(`Version ${version}`);
+    const nav = screen.getByRole("navigation", { name: "Legal" });
+    expect(nav).not.toContainElement(shown);
+    expect(shown.parentElement).toBe(nav.parentElement);
+    expect(nav.compareDocumentPosition(shown) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(shown.closest("a, button")).toBeNull();
+  });
+
+  it("names it in Arabic on an Arabic page, its digits Western", async () => {
+    jest.mocked(lang).mockResolvedValue("ar");
+    cleanup();
+    await renderServer(<Footer />);
+    expect(screen.getByText(`الإصدار ${version}`)).toBeInTheDocument();
+  });
+
+  it("numbers a release in three parts, from 2.2.1", () => {
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    const [major, minor, patch] = version.split(".").map(Number) as [number, number, number];
+    expect(major * 1e6 + minor * 1e3 + patch).toBeGreaterThanOrEqual(2_002_001);
+  });
+});
+
 describe("the footer's links", () => {
   beforeEach(async () => {
     document.body.innerHTML = "";

@@ -446,6 +446,8 @@ When something needs doing by hand, or has gone wrong:
 
 ## 🗓 Releases
 
+The footer shows the release that is live, the version in `package.json`: a release raises it in its own pull request.
+
 | Version         | Live       | What it brought                                                                                                                                                         |
 | --------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2.0.0           | 2026-11-21 | The first release: every page's content in Sanity, the reeded-glass hero, eight solution pages, the blog, pricing and the consent banner                                |
