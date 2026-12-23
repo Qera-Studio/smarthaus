@@ -521,6 +521,8 @@
     block-size: var(--size-touch-target);
     opacity: 0;
     appearance: none;
+    // Safari's grey flash over the bar on a tap, which its opacity does not hide.
+    -webkit-tap-highlight-color: transparent;
 
     &::-webkit-slider-thumb {
       appearance: none;

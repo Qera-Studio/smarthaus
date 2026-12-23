@@ -516,6 +516,13 @@ test("the stage answers a press anywhere along its line, the first stop included
     await slider.click({ position: { x: width * at, y: height / 2 } });
     await expect(slider).toHaveAttribute("aria-valuetext", said);
   }
+  // Shivanshu, 2026-12-23: a tap on a phone flashed a grey box over the line,
+  // the browser's own, which the slider's opacity does not hide.
+  expect(
+    await slider.evaluate((range) =>
+      getComputedStyle(range).getPropertyValue("-webkit-tap-highlight-color"),
+    ),
+  ).toBe("rgba(0, 0, 0, 0)");
 });
 
 // Shivanshu, 2026-12-20: it starts and ends where the fields over it do.
