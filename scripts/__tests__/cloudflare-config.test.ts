@@ -23,7 +23,9 @@ type Wrangler = {
   ratelimits: { name: string; namespace_id: string; simple: { limit: number; period: number } }[];
   vars: Record<string, string>;
   observability: { enabled: boolean };
-  routes?: unknown;
+  routes: unknown;
+  workers_dev: boolean;
+  preview_urls: boolean;
 };
 
 // wrangler.jsonc carries comments and a trailing comma; TypeScript's own
@@ -106,8 +108,10 @@ describe("wrangler.jsonc", () => {
     expect(wrangler.observability.enabled).toBe(true);
   });
 
-  it("claims no route yet: smarthaus.ae moves at the cutover, by hand", () => {
-    expect(wrangler.routes).toBeUndefined();
+  it("answers on smarthaus.ae, and nowhere the zone's rules do not cover", () => {
+    expect(wrangler.routes).toEqual([{ pattern: "smarthaus.ae", custom_domain: true }]);
+    expect(wrangler.workers_dev).toBe(false);
+    expect(wrangler.preview_urls).toBe(false);
   });
 });
 
