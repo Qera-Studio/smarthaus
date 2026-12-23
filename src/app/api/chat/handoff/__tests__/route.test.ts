@@ -9,7 +9,7 @@ import { GET } from "../../route";
 import { POST } from "../route";
 
 const STAFF = "971500000001";
-const VISITOR = "971543755150";
+const VISITOR = "971509197968";
 
 let ipCounter = 0;
 const freshIp = () => `198.18.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
@@ -97,13 +97,13 @@ afterEach(() => {
 describe("POST /api/chat/handoff", () => {
   it("answers 404 while the chat is not set up", async () => {
     delete process.env.CHAT_STAFF_NUMBER;
-    expect((await handOff({ id: randomUUID(), phone: "054 375 5150" })).status).toBe(404);
+    expect((await handOff({ id: randomUUID(), phone: "050 919 7968" })).status).toBe(404);
     expect(sent).toHaveLength(0);
   });
 
   it("writes to the visitor's WhatsApp first, as the alias, and tells staff", async () => {
     const id = await startChat();
-    const response = await handOff({ id, phone: "054 375 5150" });
+    const response = await handOff({ id, phone: "050 919 7968" });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
     expect(sent[0]).toMatchObject({
@@ -121,7 +121,7 @@ describe("POST /api/chat/handoff", () => {
 
   it("shows the box that the chat now goes on in WhatsApp", async () => {
     const id = await startChat();
-    await handOff({ id, phone: "054 375 5150" });
+    await handOff({ id, phone: "050 919 7968" });
     const shown = await view(id);
     expect(shown.whatsapp).toBe(true);
     expect(shown.messages.at(-1)).toMatchObject({ from: "note", text: "handoff" });
@@ -129,18 +129,18 @@ describe("POST /api/chat/handoff", () => {
 
   it("writes in Arabic, with the Arabic alias, to a visitor from the Arabic site", async () => {
     const id = await startChat("ar");
-    expect((await handOff({ id, phone: "054 375 5150" })).status).toBe(200);
+    expect((await handOff({ id, phone: "050 919 7968" })).status).toBe(200);
     expect(sent[0]).toMatchObject({
       template: { language: { code: "ar" }, components: [{ parameters: [{ text: "سارة" }] }] },
     });
   });
 
   it.each([
-    ["the local form", "054 375 5150"],
-    ["the international form", "+971 54 375 5150"],
-    ["the international form with 00", "00971 54 375 5150"],
-    ["the number without the trunk zero", "54 375 5150"],
-    ["dashes and brackets", "(054) 375-5150"],
+    ["the local form", "050 919 7968"],
+    ["the international form", "+971 50 919 7968"],
+    ["the international form with 00", "00971 50 919 7968"],
+    ["the number without the trunk zero", "50 919 7968"],
+    ["dashes and brackets", "(050) 919-7968"],
   ])("takes a UAE mobile written in %s", async (_name, phone) => {
     const id = await startChat();
     expect((await handOff({ id, phone })).status).toBe(200);
@@ -149,13 +149,13 @@ describe("POST /api/chat/handoff", () => {
 
   it("writes to the visitor only once per chat, however often they ask", async () => {
     const id = await startChat();
-    expect((await handOff({ id, phone: "054 375 5150" })).status).toBe(200);
+    expect((await handOff({ id, phone: "050 919 7968" })).status).toBe(200);
     expect((await handOff({ id, phone: "050 123 4567" })).status).toBe(200);
     expect(sent.filter((m) => m.to !== STAFF).map((m) => m.to)).toEqual([VISITOR]);
   });
 
   it("answers 404 for a chat that does not exist or has expired, and writes to nobody", async () => {
-    const response = await handOff({ id: randomUUID(), phone: "054 375 5150" });
+    const response = await handOff({ id: randomUUID(), phone: "050 919 7968" });
     expect(response.status).toBe(404);
     expect(sent).toHaveLength(0);
   });
@@ -164,7 +164,7 @@ describe("POST /api/chat/handoff", () => {
     const errors = jest.spyOn(console, "error").mockImplementation(() => {});
     const id = await startChat();
     refuse = true;
-    const response = await handOff({ id, phone: "054 375 5150" });
+    const response = await handOff({ id, phone: "050 919 7968" });
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "failed" });
     expect(errors).toHaveBeenCalledWith("[chat] hand-off failed", expect.any(Error));
@@ -197,7 +197,7 @@ describe("POST /api/chat/handoff", () => {
         expect(await response.json()).toEqual({ error: "failed" });
         expect((await view(id)).email).toBe(false);
         // A number still goes: it needs no email.
-        expect((await handOff({ id, phone: "054 375 5150" })).status).toBe(200);
+        expect((await handOff({ id, phone: "050 919 7968" })).status).toBe(200);
       },
     );
 
@@ -217,7 +217,7 @@ describe("POST /api/chat/handoff", () => {
 
     it("counts against the same three an hour as a number", async () => {
       const ip = "198.19.3.4";
-      await handOff({ id: await startChat(), phone: "054 375 5150" }, ip);
+      await handOff({ id: await startChat(), phone: "050 919 7968" }, ip);
       await handOff({ id: await startChat(), email: "a@example.com" }, ip);
       await handOff({ id: await startChat(), email: "b@example.com" }, ip);
       const response = await handOff({ id: await startChat(), email: "c@example.com" }, ip);
@@ -229,10 +229,10 @@ describe("POST /api/chat/handoff", () => {
     it.each([
       ["a UK number", "+44 20 7946 0958"],
       ["a Dubai landline", "04 123 4567"],
-      ["a UAE mobile a digit short", "054 375 515"],
+      ["a UAE mobile a digit short", "050 919 796"],
       ["letters", "call me"],
       ["an empty number", ""],
-      ["a number over 24 characters", `054 375 5150${" ".repeat(13)}`],
+      ["a number over 24 characters", `050 919 7968${" ".repeat(13)}`],
     ])("answers 400 invalid to %s, and writes to nobody", async (_name, phone) => {
       const id = await startChat();
       const response = await handOff({ id, phone });
@@ -243,9 +243,9 @@ describe("POST /api/chat/handoff", () => {
 
     it.each([
       ["neither a number nor an email", { id: randomUUID() }],
-      ["no chat id", { phone: "054 375 5150" }],
-      ["a chat id that is not one of ours", { id: "chat:1:m", phone: "054 375 5150" }],
-      ["JSON that is not an object", ["054 375 5150"]],
+      ["no chat id", { phone: "050 919 7968" }],
+      ["a chat id that is not one of ours", { id: "chat:1:m", phone: "050 919 7968" }],
+      ["JSON that is not an object", ["050 919 7968"]],
     ])("answers 400 to %s", async (_name, body) => {
       expect((await handOff(body)).status).toBe(400);
       expect(sent).toHaveLength(0);
@@ -259,7 +259,7 @@ describe("POST /api/chat/handoff", () => {
 
     it("answers 413 to a body over 1024 bytes", async () => {
       const id = await startChat();
-      const padded = JSON.stringify({ id, phone: "054 375 5150", pad: "x".repeat(1024) });
+      const padded = JSON.stringify({ id, phone: "050 919 7968", pad: "x".repeat(1024) });
       expect((await handOff(padded)).status).toBe(413);
       expect(sent).toHaveLength(0);
     });
@@ -268,7 +268,7 @@ describe("POST /api/chat/handoff", () => {
   describe("calls from other sites", () => {
     it("answers 415 to a body not sent as JSON, and writes to nobody", async () => {
       const id = await startChat();
-      const response = await handOff({ id, phone: "054 375 5150" }, freshIp(), {
+      const response = await handOff({ id, phone: "050 919 7968" }, freshIp(), {
         "content-type": "text/plain",
       });
       expect(response.status).toBe(415);
@@ -277,7 +277,7 @@ describe("POST /api/chat/handoff", () => {
 
     it("answers 403 to a call another site's page makes, and writes to nobody", async () => {
       const id = await startChat();
-      const response = await handOff({ id, phone: "054 375 5150" }, freshIp(), {
+      const response = await handOff({ id, phone: "050 919 7968" }, freshIp(), {
         "sec-fetch-site": "cross-site",
       });
       expect(response.status).toBe(403);
@@ -312,12 +312,12 @@ describe("POST /api/chat/handoff", () => {
     it("answers 429 after three hand-offs an hour from one client", async () => {
       const ip = "198.19.3.1";
       for (let i = 0; i < 3; i += 1) {
-        expect((await handOff({ id: await startChat(), phone: "054 375 5150" }, ip)).status).toBe(
+        expect((await handOff({ id: await startChat(), phone: "050 919 7968" }, ip)).status).toBe(
           200,
         );
       }
       const id = await startChat();
-      const response = await handOff({ id, phone: "054 375 5150" }, ip);
+      const response = await handOff({ id, phone: "050 919 7968" }, ip);
       expect(response.status).toBe(429);
       expect(await response.json()).toEqual({ error: "rate" });
       expect(sent).toHaveLength(0);
@@ -327,15 +327,15 @@ describe("POST /api/chat/handoff", () => {
       const ip = "198.19.3.2";
       const id = await startChat();
       for (let i = 0; i < 5; i += 1) {
-        expect((await handOff({ id, phone: "054 375 515" }, ip)).status).toBe(400);
+        expect((await handOff({ id, phone: "050 919 796" }, ip)).status).toBe(400);
       }
-      expect((await handOff({ id, phone: "054 375 5150" }, ip)).status).toBe(200);
+      expect((await handOff({ id, phone: "050 919 7968" }, ip)).status).toBe(200);
     });
 
     it("keeps serving other clients while one is limited", async () => {
       const ip = "198.19.3.3";
-      for (let i = 0; i < 4; i += 1) await handOff({ id: randomUUID(), phone: "054 375 5150" }, ip);
-      expect((await handOff({ id: await startChat(), phone: "054 375 5150" })).status).toBe(200);
+      for (let i = 0; i < 4; i += 1) await handOff({ id: randomUUID(), phone: "050 919 7968" }, ip);
+      expect((await handOff({ id: await startChat(), phone: "050 919 7968" })).status).toBe(200);
     });
   });
 });

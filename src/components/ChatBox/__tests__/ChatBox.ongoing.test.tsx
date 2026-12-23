@@ -302,7 +302,7 @@ describe("ChatBox, after the first reply", () => {
     expect(bubble("Which villa?").nextElementSibling).toHaveClass("keep");
     expect(move()).toHaveAttribute("target", "_blank");
     expect(decodeURIComponent(move().getAttribute("href")!)).toBe(
-      "https://wa.me/971543755150?text=Hi Sara, continuing from the Smarthaus website chat (ref CHAT).\n\nA four bed in Arabian Ranches",
+      "https://wa.me/971509197968?text=Hi Sara, continuing from the Smarthaus website chat (ref CHAT).\n\nA four bed in Arabian Ranches",
     );
     // The footer's link says the same.
     expect(
@@ -406,9 +406,9 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
     const { gate, release } = deferred();
     server.handoff = (body) => gate.then(() => handOver(body));
     await ask();
-    await give("054 375 5150");
+    await give("050 919 7968");
     expect(submit()).toBeDisabled();
-    expect(posts("/api/chat/handoff")[0]!.body).toEqual({ id: "chat-1", phone: "054 375 5150" });
+    expect(posts("/api/chat/handoff")[0]!.body).toEqual({ id: "chat-1", phone: "050 919 7968" });
     await release();
     expect(form()).toBeNull();
     expect(
@@ -435,7 +435,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
   });
 
   it.each([
-    ["WhatsApp", "12", "Enter a UAE mobile number, like 054 375 5150."],
+    ["WhatsApp", "12", "Enter a UAE mobile number, like 050 919 7968."],
     ["Email", "amal@", "Enter an email address, like you@example.com."],
   ])(
     "marks a %s it cannot use, says why aloud, and lets them fix it",
@@ -467,7 +467,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
   ])("after %s, says so, and what was typed is not blamed", async (_what, answer, text) => {
     server.handoff = () => answer;
     await ask();
-    await give("054 375 5150");
+    await give("050 919 7968");
     expect(reach()).not.toHaveAttribute("aria-invalid");
     expect(reach()).toHaveAccessibleDescription(text);
     expect(form()).toBeVisible();
@@ -496,7 +496,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
 
   it("is sent by Enter in its field, as any form is", async () => {
     await ask();
-    fireEvent.change(reach(), { target: { value: "054 375 5150" } });
+    fireEvent.change(reach(), { target: { value: "050 919 7968" } });
     fireEvent.submit(reach().closest("form")!);
     await settle();
     expect(posts("/api/chat/handoff")).toHaveLength(1);
@@ -506,7 +506,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
     const { gate, release } = deferred();
     server.handoff = (body) => gate.then(() => handOver(body));
     await ask();
-    fireEvent.change(reach(), { target: { value: "054 375 5150" } });
+    fireEvent.change(reach(), { target: { value: "050 919 7968" } });
     fireEvent.click(submit());
     fireEvent.click(submit());
     fireEvent.submit(reach().closest("form")!);
@@ -517,7 +517,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
 
   it("starts the other channel's field empty: a number is no use as an email", async () => {
     await ask();
-    fireEvent.change(reach(), { target: { value: "054 375 5150" } });
+    fireEvent.change(reach(), { target: { value: "050 919 7968" } });
     fireEvent.click(within(form()!).getByRole("radio", { name: "Email" }));
     expect(reach()).toHaveValue("");
     fireEvent.click(within(form()!).getByRole("radio", { name: "WhatsApp" }));

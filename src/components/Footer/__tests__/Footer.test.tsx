@@ -41,7 +41,7 @@ describe("Footer", () => {
 
   it("dials the E.164 number and writes to the published address", async () => {
     const footer = screen.getByRole("contentinfo");
-    expect(footer.querySelector('a[href="tel:+971543755150"]')).not.toBeNull();
+    expect(footer.querySelector('a[href="tel:+971509197968"]')).not.toBeNull();
     expect(footer.querySelector('a[href="mailto:hello@smarthaus.ae"]')).not.toBeNull();
   });
 
@@ -169,8 +169,8 @@ describe("the footer's hover roll", () => {
 
   it("rolls the phone number and the address by letter too", async () => {
     const labels = rolls().map(text);
-    expect(labels).toEqual(expect.arrayContaining(["+971 54 375 5150", "hello@smarthaus.ae"]));
-    const phone = rolls().find((el) => text(el) === "+971 54 375 5150")!;
+    expect(labels).toEqual(expect.arrayContaining(["+971 50 919 7968", "hello@smarthaus.ae"]));
+    const phone = rolls().find((el) => text(el) === "+971 50 919 7968")!;
     expect(phone.children.length).toBeGreaterThan(1);
   });
 });

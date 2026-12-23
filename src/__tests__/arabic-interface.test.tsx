@@ -134,7 +134,7 @@ describe("the language toggle on an Arabic page", () => {
 });
 
 describe("numbers and addresses on an Arabic page", () => {
-  // In a right-to-left line "+971 54 375 5150" would lose its + to the end.
+  // In a right-to-left line "+971 50 919 7968" would lose its + to the end.
   const PHONE = SITE_SETTINGS.contact.phoneDisplay;
 
   it("isolates every number and address in the contact bar left to right", async () => {

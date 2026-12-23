@@ -241,7 +241,7 @@ for (const { path, heading, sections } of PAGES) {
 const IDENTITY = {
   address: "The Iridium, 2nd Floor, Office 225, Umm Suqeim St, Al Barsha First, Dubai",
   email: "hello@smarthaus.ae",
-  phone: "+971 54 375 5150",
+  phone: "+971 50 919 7968",
 };
 
 for (const path of ["/privacy", "/terms"]) {

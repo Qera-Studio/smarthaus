@@ -47,7 +47,7 @@ test("the contact confirmation", async ({ page }) => {
   const main = page.locator("main");
   const name = uniqueName("Axe confirm");
   await main.getByLabel("Name").fill(name);
-  await main.getByLabel("Phone").fill("0543755150");
+  await main.getByLabel("Phone").fill("0509197968");
   await main.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);
@@ -68,7 +68,7 @@ test("a form refused by the send limit", async ({ page }) => {
     await page.goto("/contact");
     await expectHydrated(page);
     await form.getByLabel("Name").fill(`${marker} ${i}`);
-    await form.getByLabel("Phone").fill("0543755150");
+    await form.getByLabel("Phone").fill("0509197968");
     await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
     await form.getByLabel("Phone").press("Enter");
     if (i < 6) await expect(page.getByRole("status")).toBeVisible();

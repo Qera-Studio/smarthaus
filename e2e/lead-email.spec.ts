@@ -18,7 +18,7 @@ async function sendFullForm(page: Page, name: string) {
   await page.goto("/contact");
   const form = contactForm(page);
   await form.getByLabel("Name").fill(name);
-  await form.getByLabel("Phone").fill("054 375 5150");
+  await form.getByLabel("Phone").fill("050 919 7968");
   await form.getByLabel("Email").fill("lead@example.com");
   await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await page.getByRole("button", { name: "Send your message" }).click();
@@ -38,7 +38,7 @@ test.describe("the full contact form's email", () => {
   test("carries the phone in the canonical +971 form, whatever was typed", async ({ page }) => {
     const name = uniqueName("Ravi");
     await sendFullForm(page, name);
-    expect(line(await sentMail(name), "Phone")).toBe("+971543755150");
+    expect(line(await sentMail(name), "Phone")).toBe("+971509197968");
   });
 
   // No box to tick since 2026-12-20 (Shivanshu), so no answer to record: the
@@ -73,7 +73,7 @@ test.describe("the full contact form's email", () => {
     await page.goto("/contact");
     const form = contactForm(page);
     await form.getByLabel("Name").fill(name);
-    await form.getByLabel("Phone").fill("0543755150");
+    await form.getByLabel("Phone").fill("0509197968");
     await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
     await page.getByRole("button", { name: "Send your message" }).click();
     await expect(page.getByRole("status")).toBeVisible();

@@ -40,7 +40,7 @@ describe("the chat box, loaded only while the chat is on", () => {
   it.each([undefined, ""])(
     "while the chat is off (alias %p), draws the WhatsApp corner and never loads the box",
     async (alias) => {
-      render(<ChatBox hours={HOURS} alias={alias} whatsapp="971543755150" />);
+      render(<ChatBox hours={HOURS} alias={alias} whatsapp="971509197968" />);
       await act(async () => {});
       expect(screen.getByRole("complementary", { name: "Talk to our team" })).toContainElement(
         screen.getByRole("link", { name: "Message us on WhatsApp (opens in a new tab)" }),
@@ -51,8 +51,8 @@ describe("the chat box, loaded only while the chat is on", () => {
   );
 
   it("while the chat is on, renders the box with every prop it was given, and no corner beside it", async () => {
-    render(<ChatBox hours={HOURS} alias="Sara" whatsapp="971543755150" />);
-    expect(await screen.findByTestId("box")).toHaveTextContent("Sara 971543755150 09:00-18:00");
+    render(<ChatBox hours={HOURS} alias="Sara" whatsapp="971509197968" />);
+    expect(await screen.findByTestId("box")).toHaveTextContent("Sara 971509197968 09:00-18:00");
     expect(mockLoads).toBe(1);
     expect(screen.queryByRole("complementary")).toBeNull();
   });

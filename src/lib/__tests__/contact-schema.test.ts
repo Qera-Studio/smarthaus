@@ -14,7 +14,7 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const valid = (): any => ({
   name: "Nadia",
-  phone: "+971 54 375 5150",
+  phone: "+971 50 919 7968",
   email: "nadia@example.com",
   message: "Six villas next year.",
   interest: INTERESTS[0],
@@ -29,7 +29,7 @@ describe("contact schema", () => {
   it("accepts an enquiry with only the three required fields", () => {
     const result = contactSchema.safeParse({
       name: "Ravi",
-      phone: "0543755150",
+      phone: "0509197968",
       email: "",
       message: "",
       interest: INTERESTS[2],
@@ -53,8 +53,8 @@ describe("contact schema", () => {
   it.each([
     ["+445551234567", "non-UAE country code"],
     ["43755150", "landline, not a mobile 5x prefix"],
-    ["+97154375515", "one digit short"],
-    ["+9715437551500", "one digit long"],
+    ["+97150919796", "one digit short"],
+    ["+9715091979680", "one digit long"],
     ["not a phone", "letters"],
   ])("rejects %s (%s) with the format message", (phone) => {
     const result = parse({ phone });
@@ -63,19 +63,19 @@ describe("contact schema", () => {
   });
 
   it.each([
-    "+971543755150",
-    "+971 54 375 5150",
-    "+971-54-375-5150",
-    "0543755150",
-    "054 375 5150",
-    "00971543755150",
-    "971543755150",
+    "+971509197968",
+    "+971 50 919 7968",
+    "+971-50-919-7968",
+    "0509197968",
+    "050 919 7968",
+    "00971509197968",
+    "971509197968",
     // Bare subscriber number: the form prints "+971" beside the input, so it invites this.
-    "543755150",
-    "54 375 5150",
+    "509197968",
+    "50 919 7968",
   ])("canonicalises %s to one E.164 value", (written) => {
     // One record however it is written: this value is logged, emailed and read back.
-    expect(parse({ phone: written }).data?.phone).toBe("+971543755150");
+    expect(parse({ phone: written }).data?.phone).toBe("+971509197968");
   });
 
   it("rejects a malformed email when one is given", () => {
@@ -218,9 +218,9 @@ describe("length caps", () => {
   });
 
   it("accepts a 32-character phone as typed, spaces and all, and refuses 33", () => {
-    const spaced = "+971 54 375 5150".padEnd(32, " ");
+    const spaced = "+971 50 919 7968".padEnd(32, " ");
     expect(spaced).toHaveLength(32);
-    expect(issue("phone", "+971  54  375  5150            ")).toBeUndefined();
+    expect(issue("phone", "+971  50  919  7968            ")).toBeUndefined();
     expect(issue("phone", `+971${"5".repeat(29)}`)).toBe("Please enter a valid UAE mobile number.");
   });
 

@@ -48,9 +48,9 @@ test("names the reference in Arabic on an Arabic page, its digest whole and left
 test("offers the phone, WhatsApp and email", async ({ page }) => {
   // Within the error screen: the footer carries the same channels.
   const screen = page.getByRole("region", { name: "Something went wrong on our side" });
-  await expect(screen.getByRole("link", { name: "+971 54 375 5150" })).toHaveAttribute(
+  await expect(screen.getByRole("link", { name: "+971 50 919 7968" })).toHaveAttribute(
     "href",
-    "tel:+971543755150",
+    "tel:+971509197968",
   );
   await expect(
     screen.getByRole("link", { name: "WhatsApp (opens in a new tab)", exact: true }),

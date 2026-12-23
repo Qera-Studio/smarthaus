@@ -10,7 +10,7 @@ import { ChatBox } from "../../ChatBox";
  * next/navigation itself, since jest.mock is per file.
  */
 
-export const NUMBER = "971543755150";
+export const NUMBER = "971509197968";
 export const STORE = "smarthaus-chat";
 export const SEEN = "smarthaus-chat-seen";
 export const MOVED = "smarthaus-chat-moved";

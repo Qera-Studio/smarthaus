@@ -27,7 +27,7 @@ async function sendEnquiry(page: Page, name: string) {
   await page.goto("/contact");
   // Hydrated first: on CI's iPhone 17 a tap mid-hydration was dropped (2026-09-26).
   await expectHydrated(page);
-  await fill(page, name, "0543755150");
+  await fill(page, name, "0509197968");
   await submit(page);
 }
 
@@ -72,7 +72,7 @@ test("a refused visitor keeps what they typed", async ({ page }) => {
   const form = enquiry(page);
   await expect(form.getByRole("alert").filter({ hasText: "Several enquiries" })).toBeVisible();
   await expect(form.getByLabel("Name")).toHaveValue(`${marker} kept`);
-  await expect(form.getByLabel("Phone")).toHaveValue("0543755150");
+  await expect(form.getByLabel("Phone")).toHaveValue("0509197968");
   await expect(form.getByLabel("What are you looking for?")).toHaveValue(INTEREST);
 });
 

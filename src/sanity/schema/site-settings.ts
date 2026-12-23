@@ -45,10 +45,10 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
       validation: (rule) => rule.required().custom(e164),
     }),
     plain("phoneDisplay", "Phone, as shown", {
-      description: "As people read it, e.g. +971 54 375 5150.",
+      description: "As people read it, e.g. +971 50 919 7968.",
     }),
     plain("whatsapp", "WhatsApp number", {
-      description: "Digits only, country code first, e.g. 971543755150.",
+      description: "Digits only, country code first, e.g. 971509197968.",
       validation: (rule) => rule.required().custom(digitsOnly),
     }),
     plain("email", "Email", { validation: (rule) => rule.required().email() }),

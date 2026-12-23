@@ -7,7 +7,7 @@ import { pageMessage, WhatsAppLink } from "../WhatsAppLink";
 let pathname: string | null = "/solutions/cameras";
 jest.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
-const NUMBER = "971543755150";
+const NUMBER = "971509197968";
 const href = (path: string) =>
   `https://wa.me/${NUMBER}?text=${encodeURIComponent(pageMessage(path))}`;
 const draw = (

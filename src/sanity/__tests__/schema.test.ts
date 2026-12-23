@@ -420,15 +420,15 @@ describe("the site settings", () => {
 
   it("dials E.164 only", () => {
     const phone = field(contact, "phoneE164");
-    expect(validate(phone, "+971543755150")).toBe(true);
-    expect(validate(phone, "+971 54 375 5150")).toMatch(/no spaces/);
-    expect(validate(phone, "0543755150")).toMatch(/no spaces/);
+    expect(validate(phone, "+971509197968")).toBe(true);
+    expect(validate(phone, "+971 50 919 7968")).toMatch(/no spaces/);
+    expect(validate(phone, "0509197968")).toMatch(/no spaces/);
   });
 
   it("takes the WhatsApp number as digits only", () => {
     const whatsapp = field(contact, "whatsapp");
-    expect(validate(whatsapp, "971543755150")).toBe(true);
-    expect(validate(whatsapp, "+971543755150")).toMatch(/Digits only/);
+    expect(validate(whatsapp, "971509197968")).toBe(true);
+    expect(validate(whatsapp, "+971509197968")).toMatch(/Digits only/);
   });
 
   it("takes the opening hours as days of the week and 24-hour times", () => {

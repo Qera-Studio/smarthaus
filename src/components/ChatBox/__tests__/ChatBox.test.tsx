@@ -87,7 +87,7 @@ describe("ChatBox, where it shows", () => {
     async (alias) => {
       resume(staff("s1", "Hello", MINUTE));
       await mount({ alias });
-      expect(iconLink().getAttribute("href")).toMatch(/^https:\/\/wa\.me\/971543755150\?text=/);
+      expect(iconLink().getAttribute("href")).toMatch(/^https:\/\/wa\.me\/971509197968\?text=/);
       expect(iconLink().querySelector("img")).toHaveAttribute("alt", "WhatsApp");
       expect(iconLink().querySelector("img")).toHaveAttribute("loading", "lazy");
       expect(screen.getByRole("complementary", { name: "Talk to our team" })).toContainElement(
@@ -477,7 +477,7 @@ describe("ChatBox, the message field", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     // Before a chat, WhatsApp starts with the page, as every WhatsApp link does.
     expect(decodeURIComponent(link.getAttribute("href")!)).toBe(
-      "https://wa.me/971543755150?text=Hi, I have a question about https://smarthaus.ae/pricing",
+      "https://wa.me/971509197968?text=Hi, I have a question about https://smarthaus.ae/pricing",
     );
   });
 
@@ -776,7 +776,7 @@ describe("ChatBox, when a message does not send", () => {
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent(text);
       const whatsapp = within(alert).queryByRole("link", { name: "WhatsApp (opens in a new tab)" });
-      if (link) expect(whatsapp?.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/971543755150/);
+      if (link) expect(whatsapp?.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/971509197968/);
       else expect(whatsapp).toBeNull();
       expect(field()).toHaveValue("Hello");
       expect(localStorage.getItem(STORE)).toBeNull();
