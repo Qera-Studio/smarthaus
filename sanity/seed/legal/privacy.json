@@ -1909,7 +1909,7 @@
   "changelog": [
     {
       "version": "1.4.1",
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "note": "The footer link for changing your cookie choice is now called Cookies. The contact form no longer asks where your property is. Only the site visit form does, and we use it to scope the visit and find the property. The company details now give our Commercial Register Number. Nothing else changed."
     },
     {
@@ -1988,5 +1988,5 @@
       "note": "Corrected three statements the build contradicted: Resend in use, the only cookie is the consent record, and which form fields are required."
     }
   ],
-  "updated": "2026-12-22"
+  "updated": "2026-12-23"
 }

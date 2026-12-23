@@ -21,7 +21,7 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
 
 const PUBLIC = join(process.cwd(), "public");
 /** The day the four newest go live, the release's. */
-const TODAY = "2026-12-22";
+const TODAY = "2026-12-23";
 
 /** The one article that quotes prices (row 132), and only the deck's. */
 const PRICED = "home-automation-cost-dubai";
@@ -142,10 +142,10 @@ describe("the articles", () => {
   it("are listed newest first, the four that go live together by id, A to Z", () => {
     // A tie on the date goes by document id (LIST_QUERY in src/sanity/fetch.ts).
     expect(POSTS.map((p) => [p.slug, p.date])).toEqual([
-      ["garage-doors-and-gates", "2026-12-22"],
-      ["home-automation-cost-dubai", "2026-12-22"],
-      ["room-control-systems", "2026-12-22"],
-      ["smart-home-in-an-existing-villa", "2026-12-22"],
+      ["garage-doors-and-gates", "2026-12-23"],
+      ["home-automation-cost-dubai", "2026-12-23"],
+      ["room-control-systems", "2026-12-23"],
+      ["smart-home-in-an-existing-villa", "2026-12-23"],
       ["installation-day", "2026-11-12"],
       ["one-home-five-vendors", "2026-11-05"],
       ["something-on-the-wall", "2026-10-29"],
@@ -166,7 +166,7 @@ describe("the articles", () => {
   });
 
   it("lead with the newest, which the articles page features", () => {
-    // Garage doors leads the four of 2026-12-22, by its id (Manager, 2026-12-21).
+    // Garage doors leads the four of 2026-12-23, by its id (Manager, 2026-12-21).
     expect(POSTS[0]!.slug).toBe("garage-doors-and-gates");
   });
 
