@@ -359,7 +359,7 @@ describe("HomeHero", () => {
         "4.8 on Google reviews",
         "182+ Dubai projects",
         "SIRA Licence",
-        "by Maple Technologies",
+        "Smarthaus by Maple Technologies",
       ]);
     });
 

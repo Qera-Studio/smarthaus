@@ -26,7 +26,7 @@ export const HOME_PAGE: HomePage = {
       "4.8 on Google reviews",
       "182+ Dubai projects",
       "SIRA Licence",
-      "by Maple Technologies",
+      "Smarthaus by Maple Technologies",
     ],
     stripLabel: "What we install",
     cards: [

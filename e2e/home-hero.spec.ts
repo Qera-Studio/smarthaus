@@ -314,7 +314,7 @@ test("only the rating carries a mark, and every other line is its words alone", 
     "4.8 on Google reviews",
     "182+ Dubai projects",
     "SIRA Licence",
-    "by Maple Technologies",
+    "Smarthaus by Maple Technologies",
   ]);
 });
 
