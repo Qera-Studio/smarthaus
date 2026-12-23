@@ -61,10 +61,11 @@ describe("AnnouncementBar.module.scss", () => {
       expect(item).toMatch(/scroll-snap-align:\s*center/);
     });
 
-    // 36px by 44px since 2026-12-20: the line between them needed the room; AA asks 24px (2.5.8).
+    // 32px by 44px since 2026-12-23 (36px from 2026-12-20): the line between them, with the new
+    // number, needed the room; AA asks 24px (2.5.8).
     test("the arrows are a touch target, narrowed for the line between them", () => {
       const arrow = rule(".arrow");
-      expect(arrow).toMatch(/inline-size:\s*2\.25rem/);
+      expect(arrow).toMatch(/inline-size:\s*2rem/);
       expect(arrow).toMatch(/block-size:\s*var\(--size-touch-target\)/);
     });
 
@@ -78,7 +79,7 @@ describe("AnnouncementBar.module.scss", () => {
       expect(at).toBeGreaterThan(-1);
       const narrow = css.slice(at, css.indexOf("@media", at + 1));
       expect(narrow).toMatch(/\.item\s*\{\s*font-size:\s*0\.75rem/);
-      expect(narrow).toMatch(/\.arrow\s*\{\s*inline-size:\s*2rem/);
+      expect(narrow).toMatch(/\.arrow\s*\{\s*inline-size:\s*1\.75rem/);
     });
   });
 
@@ -97,6 +98,14 @@ describe("AnnouncementBar.module.scss", () => {
       expect(rule(".item + .item::before", wide())).toMatch(/content:\s*"\|"\s*\/\s*""/);
     });
 
+    // 2026-12-23: at 768 the English row and the language link filled the screen to the pixel.
+    test("stands the rules 16px from the items until lg, and 24px from it", () => {
+      expect(rule(".items", wide())).toMatch(/gap:\s*16px/);
+      expect(rule(".item + .item::before", wide())).toMatch(/margin-inline-end:\s*16px/);
+      expect(rule(".items", widest())).toMatch(/gap:\s*24px/);
+      expect(rule(".item + .item::before", widest())).toMatch(/margin-inline-end:\s*24px/);
+    });
+
     test("in English only: Arabic's lines are too long for the row until lg", () => {
       const selectors = [...wide().matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim());
       expect(selectors.length).toBeGreaterThanOrEqual(8);
@@ -106,10 +115,10 @@ describe("AnnouncementBar.module.scss", () => {
   });
 
   describe("from lg", () => {
-    test("is the same row in both languages", () => {
+    test("is the same row in both languages, its rules further apart than a tablet's", () => {
       const strip = (css: string) =>
         css.replace(/^@media[^{]*\{/, "").replaceAll(":where(:root:not(:lang(ar))) ", "");
-      expect(strip(widest())).toBe(strip(wide()));
+      expect(strip(widest())).toBe(strip(wide()).replaceAll(": 16px", ": 24px"));
       expect(widest()).not.toMatch(/:lang/);
     });
   });
