@@ -22,6 +22,8 @@ import type { ArticleBlock, ArticleImage, Post } from "../../types";
 const PUBLIC = join(process.cwd(), "public");
 /** The day the four newest go live, the release's. */
 const TODAY = "2026-12-23";
+/** The three bylines (Shivanshu, 2026-12-23); a new one is his to add. */
+const BYLINES = ["Sunil Pareek", "Ashraf Khairallah", "Sreyes Munderi"];
 
 /** The one article that quotes prices (row 132), and only the deck's. */
 const PRICED = "home-automation-cost-dubai";
@@ -112,6 +114,12 @@ describe("the articles page's document", () => {
 });
 
 describe("the articles", () => {
+  it("share the three bylines, none on more than three, so no one name signs everything", () => {
+    const count = (name: string) => POSTS.filter((p) => p.author === name).length;
+    for (const name of BYLINES) expect(count(name)).toBeGreaterThan(0);
+    for (const name of BYLINES) expect(count(name)).toBeLessThanOrEqual(3);
+  });
+
   it("set no updated date: an editor marks one once an article changes in substance (row 237)", () => {
     for (const locale of ["en", "ar"]) {
       for (const post of seedDocs("post", locale) as object[])
@@ -188,8 +196,8 @@ describe.each(each)("%s", (_slug, post) => {
     expect(post.slug.length).toBeLessThanOrEqual(40);
   });
 
-  it("is by the confirmed byline", () => {
-    expect(post.author).toBe("Sunil Pareek");
+  it("is by one of the confirmed bylines", () => {
+    expect(BYLINES).toContain(post.author);
   });
 
   it("is dated as a calendar day, not in the future", () => {

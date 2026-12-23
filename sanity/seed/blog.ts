@@ -60,7 +60,7 @@ function body(pieces: Piece[]): ArticleNode[] {
   });
 }
 
-const AUTHOR = "Sunil Pareek";
+// Bylines spread across the team (Shivanshu, 2026-12-23), not one name on every article.
 
 export const BLOG_PAGE: BlogPage = {
   seo: {
@@ -75,7 +75,7 @@ export const BLOG_PAGE: BlogPage = {
 const FIVE_VENDORS: Post = {
   title: "One home, five vendors: the hidden cost of a piecemeal smart home",
   slug: "one-home-five-vendors",
-  author: AUTHOR,
+  author: "Sunil Pareek",
   date: "2026-11-05",
   tags: ["Planning", "Security"],
   excerpt:
@@ -133,7 +133,7 @@ const FIVE_VENDORS: Post = {
 const INSTALLATION_DAY: Post = {
   title: "What actually happens on installation day",
   slug: "installation-day",
-  author: AUTHOR,
+  author: "Sreyes Munderi",
   date: "2026-11-12",
   tags: ["Installation", "Planning"],
   excerpt:
@@ -189,7 +189,7 @@ const INSTALLATION_DAY: Post = {
 const ON_THE_WALL: Post = {
   title: "Why the best smart homes still have something on the wall",
   slug: "something-on-the-wall",
-  author: AUTHOR,
+  author: "Ashraf Khairallah",
   date: "2026-10-29",
   tags: ["Design", "Everyday use"],
   excerpt:
@@ -245,7 +245,7 @@ const ON_THE_WALL: Post = {
 const WIFI: Post = {
   title: "Wi-Fi isn’t enough: the network your smart home really runs on",
   slug: "wifi-is-not-enough",
-  author: AUTHOR,
+  author: "Sreyes Munderi",
   date: "2026-10-20",
   tags: ["Networking", "Planning"],
   excerpt:
@@ -304,7 +304,7 @@ const WIFI: Post = {
 const ROOM_CONTROL: Post = {
   title: "Room control systems: how a villa works one room at a time",
   slug: "room-control-systems",
-  author: AUTHOR,
+  author: "Ashraf Khairallah",
   date: "2026-12-23",
   tags: ["Planning", "Everyday use"],
   excerpt:
@@ -372,7 +372,7 @@ const ROOM_CONTROL: Post = {
 const GARAGE_AND_GATES: Post = {
   title: "Automatic garage doors and gates: what to check before you connect them",
   slug: "garage-doors-and-gates",
-  author: AUTHOR,
+  author: "Sreyes Munderi",
   date: "2026-12-23",
   tags: ["Security", "Everyday use"],
   excerpt:
@@ -438,7 +438,7 @@ const GARAGE_AND_GATES: Post = {
 const COST: Post = {
   title: "What home automation costs in Dubai",
   slug: "home-automation-cost-dubai",
-  author: AUTHOR,
+  author: "Sunil Pareek",
   date: "2026-12-23",
   tags: ["Planning"],
   excerpt:
@@ -536,7 +536,7 @@ const COST: Post = {
 const EXISTING_VILLA: Post = {
   title: "Fitting a smart home into a villa you already live in",
   slug: "smart-home-in-an-existing-villa",
-  author: AUTHOR,
+  author: "Ashraf Khairallah",
   date: "2026-12-23",
   tags: ["Planning", "Installation"],
   excerpt:
