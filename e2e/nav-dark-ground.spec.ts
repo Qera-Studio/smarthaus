@@ -336,13 +336,14 @@ test("a phone's bar is one layer through a fast scroll, and turns whole", async 
     );
     const end = document.querySelector("footer")!.offsetTop - innerHeight;
     const frames = { drawn: 0, copies: 0, grounds: [] as string[] };
+    // A fixed number of frames a leg, a 60Hz screen's 600ms: timed by the clock,
+    // a slow runner drew as few as ten frames in all three legs (2026-12-21).
+    const steps = 36;
     for (const to of [end, 0, end]) {
       const from = scrollY;
-      const start = performance.now();
-      for (let at = 0; at < 1;) {
+      for (let step = 1; step <= steps; step += 1) {
         await new Promise((frame) => requestAnimationFrame(frame));
-        at = Math.min(1, (performance.now() - start) / 600);
-        window.scrollTo({ top: from + (to - from) * at, behavior: "instant" });
+        window.scrollTo({ top: from + ((to - from) * step) / steps, behavior: "instant" });
         frames.drawn += 1;
         if (copy!.getClientRects().length) frames.copies += 1;
         const ground = bar!.dataset.ground!;
@@ -351,7 +352,7 @@ test("a phone's bar is one layer through a fast scroll, and turns whole", async 
     }
     return frames;
   });
-  expect(seen.drawn).toBeGreaterThan(10);
+  expect(seen.drawn).toBe(3 * 36);
   expect(seen.copies, "frames with a second bar").toBe(0);
   // Never without a colour, and never flickering through the page's many edges.
   expect(new Set(seen.grounds)).not.toContain(undefined);
