@@ -146,13 +146,18 @@ for (const { lang, path, visit, heading, lead } of LANGUAGES) {
       await expectNoHorizontalOverflow(page);
     });
 
-    test("stack on a phone, one under the other, 16px apart", async ({ page, isMobile }) => {
+    test("stack on a phone, one under the other, 16px apart, the 8 hours under No Lock-in", async ({
+      page,
+      isMobile,
+    }) => {
       test.skip(!isMobile, "the phone's stack");
       await open(page, path);
       const all = await boxes(page);
-      for (const [at, box] of all.entries()) {
-        expect(box.width).toBeCloseTo(all[0]!.width, 0);
-        if (at) expect(box.y - all[at - 1]!.foot).toBeCloseTo(16, 0);
+      // Down the page, as the client asked (2026-12-23).
+      const down = [PRIVACY, TEAM, LICENCE, LOCK_IN, RESPONSE, DEMO].map((at) => all[at]!);
+      for (const [at, box] of down.entries()) {
+        expect(box.width).toBeCloseTo(down[0]!.width, 0);
+        if (at) expect(box.y - down[at - 1]!.foot).toBeCloseTo(16, 0);
       }
       await expectNoHorizontalOverflow(page);
     });
