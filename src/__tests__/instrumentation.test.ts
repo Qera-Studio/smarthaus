@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { onRequestError, register } from "../instrumentation";
 
 const env = process.env;
@@ -35,6 +37,14 @@ describe("register", () => {
     const line = JSON.parse(logged.mock.calls[0]![0] as string);
     expect(line.event).toBe("config-invalid");
     expect(line.problems.map((p: { variable: string }) => p.variable)).toEqual(REQUIRED);
+  });
+
+  it("reads the Sanity settings as the build bakes them in, since a Worker has none at run time", () => {
+    // Only a literal process.env.NEXT_PUBLIC_ name is inlined; read by its key
+    // through the whole environment, each was "not set" on Cloudflare.
+    const source = readFileSync(join(__dirname, "../instrumentation.ts"), "utf8");
+    for (const name of ["NEXT_PUBLIC_SANITY_PROJECT_ID", "NEXT_PUBLIC_SANITY_DATASET"])
+      expect(source).toContain(`${name}: process.env.${name},`);
   });
 
   it("says nothing when production is fully configured", () => {

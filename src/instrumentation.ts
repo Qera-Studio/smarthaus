@@ -10,7 +10,13 @@ import { checkConfig } from "./lib/runtime-config";
  */
 export function register() {
   if (process.env.DEPLOY_ENV !== "production") return;
-  const problems = checkConfig(process.env);
+  const problems = checkConfig({
+    ...process.env,
+    // Read as the build bakes them in: a Worker has no NEXT_PUBLIC_ variables
+    // at run time, and named this way the check read none (2026-12-23).
+    NEXT_PUBLIC_SANITY_PROJECT_ID: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID,
+    NEXT_PUBLIC_SANITY_DATASET: process.env.NEXT_PUBLIC_SANITY_DATASET,
+  });
   if (problems.length > 0) {
     console.error(JSON.stringify({ event: "config-invalid", problems }));
   }
