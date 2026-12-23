@@ -2,7 +2,7 @@
 # suites run in CI only; they take minutes. Bypassing with --no-verify only
 # moves the failure to CI, where the branch cannot merge red.
 set -e
-BASE="${PRE_PUSH_BASE:-origin/latest}"
+BASE="${PRE_PUSH_BASE:-origin/main}"
 pnpm typecheck
 pnpm test:coverage --silent
 node scripts/coverage-gate.mjs --base "$BASE"

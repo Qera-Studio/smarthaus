@@ -56,12 +56,12 @@ const REQUIRED_CHECKS = [
 ];
 
 describe("triggers", () => {
-  it("runs on pull requests into latest and main", () => {
-    expect(workflow).toMatch(/pull_request:\n\s+branches: \[latest, main\]/);
+  it("runs on pull requests into main, the one branch", () => {
+    expect(workflow).toMatch(/pull_request:\n\s+branches: \[main\]/);
   });
 
-  it("runs on pushes to latest and main", () => {
-    expect(workflow).toMatch(/push:\n\s+branches: \[latest, main\]/);
+  it("runs on pushes to main", () => {
+    expect(workflow).toMatch(/push:\n\s+branches: \[main\]/);
   });
 
   it("holds only read access to the repository", () => {
@@ -361,11 +361,11 @@ describe("dependency monitoring", () => {
     expect(dependabot).toContain("package-ecosystem: github-actions");
   });
 
-  it("opens its PRs against latest, so they pass the gate before main", () => {
-    expect(dependabot.match(/target-branch: latest/g)).toHaveLength(2);
+  it("names no target branch, so anything it opens goes to main, the one branch", () => {
+    expect(dependabot).not.toMatch(/target-branch/);
   });
 
-  it("opens no branches, for either ecosystem, so the repo keeps its three", () => {
+  it("opens no branches, for either ecosystem, so the repo keeps its one", () => {
     expect(dependabot.match(/open-pull-requests-limit: 0/g)).toHaveLength(2);
     expect(dependabot).not.toMatch(/open-pull-requests-limit: [1-9]/);
   });

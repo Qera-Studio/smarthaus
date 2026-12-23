@@ -3,9 +3,8 @@
 # any other change. Both ecosystems wait three days after a release before
 # proposing it, the same cooldown pnpm-workspace.yaml enforces on installs.
 #
-# Opens no pull requests (Shivanshu, 2026-11-10): the repo keeps two
-# branches, main and latest (2026-11-21), and every update branch was one
-# more. A limit of 0 turns version updates off and keeps the config, so
+# Opens no pull requests (Shivanshu, 2026-11-10): the repo keeps one
+# branch, main (2026-12-23), and every update branch was one more. A limit of 0 turns version updates off and keeps the config, so
 # raising it turns them back on. Dependabot alerts stay on and open nothing.
 version: 2
 updates:
@@ -15,7 +14,6 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 0
-    target-branch: latest
     cooldown:
       default-days: 3
     groups:
@@ -34,6 +32,5 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    target-branch: latest
     cooldown:
       default-days: 3

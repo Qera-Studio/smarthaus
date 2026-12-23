@@ -181,12 +181,11 @@ describe("numbers the project docs state", () => {
 
 describe("the branch flow the docs describe", () => {
   it.each(["CLAUDE.md", "AGENTS.md", "README.md"])(
-    "%s names the two branches and no feature branches",
+    "%s names main as the one branch, and no staging or feature branch",
     (doc) => {
       const text = read(doc);
-      for (const branch of ["`main`", "`latest`"]) {
-        expect(text).toContain(branch);
-      }
+      expect(text).toContain("`main`");
+      expect(text).not.toContain("`latest`");
       expect(text).not.toContain("feature/*");
     },
   );
