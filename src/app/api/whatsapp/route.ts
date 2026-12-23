@@ -1,5 +1,6 @@
 import { chatFromEnv, receive } from "../../../lib/chat";
-import { inbound, signedByMeta } from "../../../lib/whatsapp";
+import { readCapped } from "../../../lib/rate-limit";
+import { inbound, sameSecret, signedByMeta } from "../../../lib/whatsapp";
 
 /**
  * Meta's webhook for the chat number: staff replies, visitors writing on
@@ -18,9 +19,9 @@ export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const token = process.env.WHATSAPP_VERIFY_TOKEN;
   const ok =
-    Boolean(token) &&
+    !!token &&
     params.get("hub.mode") === "subscribe" &&
-    params.get("hub.verify_token") === token;
+    sameSecret(params.get("hub.verify_token") ?? "", token);
   return ok
     ? new Response(params.get("hub.challenge") ?? "", { headers: { "content-type": "text/plain" } })
     : new Response(null, { status: 403 });
@@ -29,8 +30,8 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const chat = chatFromEnv();
   if (!chat) return new Response(null, { status: 404 });
-  const raw = Buffer.from(await request.arrayBuffer());
-  if (raw.length > MAX_BODY) return new Response(null, { status: 413 });
+  const raw = await readCapped(request, MAX_BODY);
+  if (!raw) return new Response(null, { status: 413 });
   if (!signedByMeta(raw, request.headers.get("x-hub-signature-256"), chat.appSecret)) {
     return new Response(null, { status: 401 });
   }

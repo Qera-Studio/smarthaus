@@ -1,12 +1,9 @@
 import type { Locale } from "./locale";
 
 /**
- * Words a minute: the average for silent reading of non-fiction in English
- * (Brysbaert, 2019, a review of 190 studies), and for Arabic the IReST figure
- * (Trauzettel-Klosinski and Dietz, 2012: the same texts in 17 languages,
- * Arabic 138), measured aloud and so, if anything, generous. An Arabic word
- * carries more than an English one, so the same text has fewer of them, read
- * slower. Pictures are not counted.
+ * Words a minute: silent reading of English non-fiction (Brysbaert, 2019), and
+ * for Arabic the IReST figure (Trauzettel-Klosinski and Dietz, 2012), measured
+ * aloud and so generous. An Arabic word carries more, so fewer are read slower.
  */
 export const WORDS_PER_MINUTE: Readonly<Record<Locale, number>> = { en: 238, ar: 138 };
 
@@ -16,10 +13,9 @@ export const MAX_READ_MINUTES = 5;
 type Block = { _type?: string; children?: { text?: unknown }[] };
 
 /**
- * How long an article's text takes to read, in whole minutes, rounded up and
- * never under one. Reads the stored text and the rendered text alike, both
- * Portable Text. A block's spans are joined before counting, so a word split
- * by a bold mark is still one word.
+ * An article's reading time in whole minutes, rounded up, never under one;
+ * pictures not counted. Stored and rendered Portable Text alike. Spans are
+ * joined first, so a word split by a bold mark is one word.
  */
 export function readMinutes(value: unknown, locale: Locale = "en"): number {
   let words = 0;

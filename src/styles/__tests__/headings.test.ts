@@ -2,10 +2,8 @@ import { compile, compileString } from "sass";
 import { join } from "node:path";
 
 /**
- * One heading system (Shivanshu, 2026-12-12): every heading is medium 500,
- * and its size, leading and tracking come from its role, never from the
- * component. Until then the tokens set sizes only, and the site drew its
- * headings in five weights, seven h2 combinations and mixed leading.
+ * One heading system (Shivanshu, 2026-12-12): every heading is medium 500, and
+ * its size, leading and tracking come from its role, never from the component.
  */
 
 const STYLES = join(process.cwd(), "src/styles");
@@ -37,7 +35,7 @@ describe("heading($role)", () => {
     expect(css).toMatch(new RegExp(`font-size:\\s*var\\(--heading-${role}\\)`));
     expect(css).toMatch(/font-weight:\s*var\(--heading-weight\)/);
     expect(css).toMatch(/line-height:\s*1\.1/);
-    expect(css).toMatch(/letter-spacing:\s*-0\.02em/);
+    expect(css).toMatch(/letter-spacing:\s*calc\(-0\.02em \* var\(--tracking\)\)/);
   });
 
   it.each(["group", "card", "minor"])("sets %s snug, drawn in by 1%", (role) => {
@@ -45,7 +43,7 @@ describe("heading($role)", () => {
     expect(css).toMatch(new RegExp(`font-size:\\s*var\\(--heading-${role}\\)`));
     expect(css).toMatch(/font-weight:\s*var\(--heading-weight\)/);
     expect(css).toMatch(/line-height:\s*1\.25/);
-    expect(css).toMatch(/letter-spacing:\s*-0\.01em/);
+    expect(css).toMatch(/letter-spacing:\s*calc\(-0\.01em \* var\(--tracking\)\)/);
   });
 
   it("refuses a role it does not have", () => {

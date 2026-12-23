@@ -12,38 +12,22 @@ export const formatPrice = (aed: number) =>
   }).format(aed);
 
 /**
- * Lines a card shows; the rest are counted, and the comparison table lists
- * them all (Shivanshu, 2026-12-12: a summary and the top five or six). Luxe
- * listed 17, and the cards share their rows, so every card was Luxe's height.
- * The top are the first in the document's order, which an editor sets.
+ * Lines a card shows, first in the document's order; the rest are counted and
+ * the comparison table lists them (Shivanshu, 2026-12-12).
  */
 export const CARD_LINES = 6;
 
 /**
- * The four package cards, as one row.
- *
- * Rendered in two places: under the homepage pricing section's h2, and under
- * the /packages page's h1. The package name's heading level is therefore a prop,
- * so that neither surface skips a level in its outline. Two values only; a
- * free string would let a caller do exactly that. No card has a button: each
- * surface has one of its own under the row (Shivanshu, 2026-12-19).
- *
- * Content is the pricing document in Sanity, from the package deck that is
- * the source for every package, device count and price (Shivanshu,
- * 2026-11-19). Prices are shown from that date; until then the site disclosed
- * none (2026-11-04).
+ * The four package cards, on the homepage and /packages, so the heading level
+ * is a prop of two values. No card has a button (Shivanshu, 2026-12-19).
+ * Content is the pricing document in Sanity, from the package deck.
  */
 export async function PricingTiers({
   headingLevel,
   prices = false,
 }: {
   headingLevel: "h2" | "h3";
-  /**
-   * Each package's starting price on its card: /packages only, never the
-   * homepage (Shivanshu, 2026-12-19, checklist 147). On a phone the cards
-   * there stand two by two without their lists, which the comparison table
-   * under them has in full (Shivanshu, 2026-12-20).
-   */
+  /** Starting prices: /packages only, never the homepage (Shivanshu, 2026-12-19). */
   prices?: boolean;
 }) {
   const [{ tiers, includes, priceLabel }, locale] = await Promise.all([
@@ -56,9 +40,8 @@ export async function PricingTiers({
   return (
     <ul className={styles.tiers} data-prices={prices || undefined}>
       {tiers.map((tier) => (
-        // data-ground on the two dark cards only, brown-950 and the standards
-        // ground, where the default brown-900 cursor dot is invisible. See globals.scss. It
-        // inherits, so it cannot go on the list.
+        // data-ground on the dark cards only, where the default cursor dot is
+        // invisible (globals.scss). It inherits, so not on the list.
         <li
           key={tier.id}
           className={styles.tier}

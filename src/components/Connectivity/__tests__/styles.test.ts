@@ -4,13 +4,8 @@ import { join } from "node:path";
 
 import { PROTOCOLS } from "../protocols";
 
-/**
- * The section's stylesheet contract, on the compiled CSS (Figma 4914:839).
- * jsdom applies no CSS Modules, so the layout is held here: a 1220 by 594
- * block centred in the column from md and edge to edge on a phone, 64px from
- * what is above and below it, on Figma's ground, and the marks in two rows of
- * three, then one spread row. e2e/connectivity.spec.ts measures it drawn.
- */
+// The section's compiled stylesheet (Figma 4914:839), which jsdom ignores;
+// e2e/connectivity.spec.ts measures it drawn.
 
 const SOURCE = join(__dirname, "../Connectivity.module.scss");
 const compiled = compile(SOURCE).css;
@@ -72,8 +67,9 @@ describe("Connectivity.module.scss", () => {
 
     // Back to the frame's height on 2026-12-14 (Shivanshu: too short).
     it("is the frame's 594px tall at least, its content 88px in, from lg", () => {
-      expect(rule(".section", media(LG))).toMatch(/min-block-size: 37\.125rem/);
-      expect(rule(".section", media(LG))).toMatch(/padding: 88px/);
+      const wide = rule(".section", media(LG));
+      expect(wide).toMatch(/min-block-size: 37\.125rem/);
+      expect(wide).toMatch(/padding: 88px/);
     });
 
     it("puts the copy at the head and the marks at the foot, 64px apart at least", () => {
@@ -101,8 +97,7 @@ describe("Connectivity.module.scss", () => {
     });
 
     it("covers the block with the ground's top kept and its middle centred", () => {
-      // Kept at the left, a phone's tall box put the bright corner under the
-      // line (4.4:1); centred, it reads 8:1 (measured 2026-11-16).
+      // Kept at the left, the bright corner sat under the line (4.4:1); centred, 8:1 (2026-11-16).
       expect(rule(".section")).toMatch(/background-size: cover/);
       expect(rule(".section")).toMatch(/background-position: center top/);
     });
@@ -124,8 +119,7 @@ describe("Connectivity.module.scss", () => {
       expect(rule(".heading")).toMatch(/color: var\(--color-text-inverse\)/);
     });
 
-    // Shivanshu, 2026-12-21: 4px smaller, on a closer line and fainter, so it
-    // no longer reads as large as the heading.
+    // Shivanshu, 2026-12-21: smaller, closer and fainter, so it no longer reads as the heading.
     it("sets the line at 16px on 1.2, no wider than 900px", () => {
       const lead = rule(".lead");
       expect(lead).toMatch(/font-size: var\(--font-size-base\)/);
@@ -177,9 +171,7 @@ describe("Connectivity.module.scss", () => {
         expect(PROTOCOLS.every(({ height }) => height === 32)).toBe(true);
       });
 
-      // The box's shape is what matches them: a word wider than it is held by
-      // its width, a badge narrower than it by its height. A box as wide as
-      // the widest word would hold every mark by its height, as before.
+      // A word wider than the box is held by its width, a badge narrower by its height.
       it("in a box between the badges' shape and the words'", () => {
         const [, across, down] = fitted.match(/aspect-ratio: (\d+) ?\/ ?(\d+)/)!;
         const box = Number(across) / Number(down);

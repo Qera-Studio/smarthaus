@@ -2,41 +2,30 @@ import AxeBuilder from "@axe-core/playwright";
 import { buildConsentRecord, CONSENT_COOKIE } from "../src/lib/consent";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
-/**
- * The checks every page suite makes, in one place so they cannot drift apart.
- * Before this file there were twelve copies of the axe call, nine of the
- * overflow check in three different strengths, and eleven em-dash checks, some
- * reading `innerText` (which skips a closed <details>) and some `textContent`.
- * Each helper here is the strictest of the versions it replaced.
- *
- * Specs import AxeBuilder only through this file (eslint.config.mjs), so a new
- * suite cannot quietly run a narrower axe than the rest.
- */
+// The checks every page suite makes, in one place so they cannot drift apart: each is the
+// strictest of the copies it replaced. Specs import AxeBuilder only through here
+// (eslint.config.mjs), so no suite can quietly run a narrower axe than the rest.
 
 /**
- * axe with every rule it ships, best-practice included: no tag filter, which
- * is what every suite ran before. A filter would narrow it silently.
- *
- * On failure the full violations are attached to the report, and the message
- * lists each rule with the elements it flagged.
- *
- * `cycle` is for a scan of something that never settles: the name its
- * animations share ("works-"), left out of the wait below. Everything else on
- * the page is still waited for.
+ * The rules axe ships switched off that this site is held to: 2.5.8's 24px target floor, which
+ * CLAUDE.md claims for every page, and an id used twice, anywhere, which breaks a label, a
+ * reference or a link to it (gaps 26 and 73). Label in name (2.5.3) is on by default.
+ */
+export const SWITCHED_ON = ["target-size", "duplicate-id", "duplicate-id-active"] as const;
+
+/**
+ * axe with every rule it ships, best-practice included, and SWITCHED_ON: a tag filter would
+ * narrow it silently.
+ * `cycle` names the animations of something that never settles ("works-"), left out of the wait
+ * below; everything else is still waited for.
  */
 export async function expectAccessible(
   page: Page,
   options: { include?: string; cycle?: string } = {},
 ) {
-  // Scan the settled state, not a frame of a transition. axe reads computed
-  // colours at one instant, so a label caught half way through its light-to-
-  // dark swap is measured as the blend: on 2026-09-27 the back-to-top label
-  // failed color-contrast on Galaxy S24 under load and passed at 0, 300 and
-  // 1500ms when probed alone. Transitions are waited for, and CSS animations
-  // that end on the clock, as an entrance's fade does: on 2026-12-13 the
-  // chat's title failed at 1.25:1 on iPhone 17, scanned a tenth of the way
-  // into the panel's fade-in (CI run 49111731701). Scroll-driven and looping
-  // animations never finish and are the resting state.
+  // The settled state: axe reads colours at one instant, so a fade is measured as the blend
+  // (back-to-top on Galaxy S24, 2026-09-27; the chat's title at 1.25:1 on iPhone 17, 2026-12-13,
+  // CI run 49111731701). Scroll-driven and looping animations never finish: they are at rest.
   await expect
     .poll(
       () =>
@@ -61,7 +50,9 @@ export async function expectAccessible(
       },
     )
     .toBe(0);
-  let builder = new AxeBuilder({ page });
+  let builder = new AxeBuilder({ page }).options({
+    rules: Object.fromEntries(SWITCHED_ON.map((rule) => [rule, { enabled: true }])),
+  });
   if (options.include) builder = builder.include(options.include);
   const { violations } = await builder.analyze();
   await leaveMeasuredContrast(page, violations);
@@ -83,25 +74,11 @@ export async function expectAccessible(
 }
 
 /**
- * The nav's links at rest, from lg, on the homepage's dark hero. axe measures
- * them against the page's light ground, since the hero's glass is drawn
- * beneath the page where it does not look, and fails them at 1.1:1 though
- * they read at 4.5:1 or better on the glass. e2e/nav-hero-contrast.spec.ts
- * measures what is painted under each, so their colour-contrast results, and
- * only those, are left to it; every other rule still runs on them.
+ * The nav's links at rest, from lg, on the homepage's dark hero: axe cannot see the glass and
+ * fails them at 1.1:1 on the light ground. e2e/nav-hero-contrast.spec.ts measures them painted,
+ * so their colour-contrast results alone are left to it.
  */
 export const NAV_OVER_HERO = "[data-site-nav] ul:not([data-menu-panel] *) > li > :is(a, button)";
-
-/**
- * The stats statement's words while its scroll fill has not reached them, at
- * 30% by Shivanshu's decision (docs/launch-gate/accepted-risks.md, the
- * 2026-12-14 row): "It isn't meant to be read until it's scrolled and
- * filled." A page-wide scan catches it wherever the page happens to be, so
- * its colour-contrast results are left out while a word is still faint, and
- * only then; e2e/stats.spec.ts scans the line filled, where every result
- * counts.
- */
-export const FAINT_STATEMENT = "[data-stats-statement] *";
 
 async function leaveMeasuredContrast(
   page: Page,
@@ -110,7 +87,7 @@ async function leaveMeasuredContrast(
   const contrast = violations.find((violation) => violation.id === "color-contrast");
   if (!contrast) return;
   const measured = await page.evaluate(
-    ({ targets, selector, faint }) => {
+    ({ targets, selector }) => {
       const nav = document.querySelector("[data-site-nav]");
       const overHero =
         matchMedia("(min-width: 1024px)").matches &&
@@ -120,25 +97,19 @@ async function leaveMeasuredContrast(
       return targets.map((target) => {
         const element = document.querySelector(target);
         if (!element) return false;
-        if (element.matches(faint)) return Number(getComputedStyle(element).opacity) < 1;
         return overHero && Boolean(element.closest(selector));
       });
     },
     {
       targets: contrast.nodes.map((node) => String(node.target[0])),
       selector: NAV_OVER_HERO,
-      faint: FAINT_STATEMENT,
     },
   );
   contrast.nodes = contrast.nodes.filter((_, i) => !measured[i]);
   if (contrast.nodes.length === 0) violations.splice(violations.indexOf(contrast), 1);
 }
 
-/**
- * The document is no wider than the viewport. `clientWidth`, not
- * `innerWidth`: innerWidth includes a classic scrollbar, so comparing against
- * it hid up to its width of overflow, and some copies added a further pixel.
- */
+// `clientWidth`, not `innerWidth`, which includes a classic scrollbar and hid that much overflow.
 export async function expectNoHorizontalOverflow(page: Page) {
   const { scroll, client } = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
@@ -150,11 +121,8 @@ export async function expectNoHorizontalOverflow(page: Page) {
 }
 
 /**
- * Drops every `@supports (animation-timeline: …)` rule from the page's
- * stylesheets, nested ones included, which is what an engine without scroll
- * timelines does with them. Chromium and WebKit both have them (2026-12-12),
- * and neither can turn them off, so without this the still fallback behind
- * each parallax is never drawn in a test.
+ * Drops every `@supports (animation-timeline: …)` rule, as an engine without scroll timelines
+ * does: Chromium and WebKit both have them (2026-12-12), so otherwise no test draws the fallback.
  */
 export async function withoutScrollTimelines(page: Page) {
   const dropped = await page.evaluate(() => {
@@ -177,12 +145,9 @@ export async function withoutScrollTimelines(page: Page) {
 }
 
 /**
- * No em dash anywhere in the scope, the house copy rule. `textContent`, not
- * `innerText`: a closed <details> hides its answer from the rendered text, and
- * that is exactly the copy most likely to be pasted in from elsewhere. And the
- * words a screen reader or a hover reads that are not text: `aria-label`,
- * `alt` and `title` (the logo's label carried one on every page until
- * 2026-12-04, unseen by a check of text alone).
+ * No em dash, the house copy rule. `textContent`, not `innerText`, which skips a closed <details>;
+ * and `aria-label`, `alt` and `title`, since the logo's label carried one on every page until
+ * 2026-12-04, unseen by a check of text alone.
  */
 export async function expectNoEmDash(scope: Locator) {
   const text = await scope.evaluate((root) => {
@@ -199,27 +164,17 @@ export async function expectNoEmDash(scope: Locator) {
 }
 
 /**
- * The page has hydrated: its client components are live. The consent shell
- * marks <html data-consent-ready> in its mount effect, on every page and
- * whether or not a choice is on file, so the mark means React has run.
- *
- * It used to wait for the consent banner itself, but the banner is now in the
- * server HTML (src/lib/consent-boot.ts), so it is attached before hydration
- * and no longer proves anything.
- *
- * For tests of client behaviour (focus moving to an error, a client-side route
- * change). Without it, a tap on CI's slower WebKit runner can land before
- * hydration and exercise the no-JavaScript path instead of the one asserted.
+ * Hydrated: the consent shell marks <html data-consent-ready> in its mount effect on every page.
+ * (The banner itself is server HTML now, so it proves nothing.) Without this, a tap on CI's slower
+ * WebKit can land before hydration and test the no-JavaScript path instead.
  */
 export async function expectHydrated(page: Page) {
   await expect(page.locator("html[data-consent-ready]")).toBeAttached({ timeout: 15_000 });
 }
 
 /**
- * The cookie banner has come in and takes presses. It waits a moment after the
- * page has hydrated, laid out but unseen and inert, and stays inert until it
- * has been up long enough to be read (ConsentShell). Playwright calls that
- * waiting banner visible, since it has a box, so "visible" is not the check.
+ * The cookie banner has come in and takes presses. It waits laid out, unseen and inert
+ * (ConsentShell), which Playwright calls visible, so "visible" alone is not the check.
  */
 export async function bannerHere(page: Page) {
   await expect(
@@ -229,11 +184,8 @@ export async function bannerHere(page: Page) {
 }
 
 /**
- * A consent choice already on file, so the banner never mounts. For tests
- * whose subject is the page's own layout: the footer makes room above its
- * wordmark while the banner shows (Footer.module.scss), which is right for a
- * visitor and noise for a geometry test. The record comes from the app's own
- * builder, so it cannot drift from what the site writes.
+ * A choice already on file, so the banner never mounts: the footer makes room for it, noise for a
+ * geometry test. Built by the app's own builder, so it cannot drift from what the site writes.
  */
 export async function withConsentDecided(page: Page) {
   const url = test.info().project.use.baseURL ?? "http://127.0.0.1:3210";
@@ -247,10 +199,8 @@ export async function withConsentDecided(page: Page) {
 }
 
 /**
- * The questions' way on to /faq, as a solution's page, About and Contact share
- * it (Shivanshu, 2026-12-19): the site's own button, after the answers. From lg
- * it stands at the section's foot, level with the last answer's, on the title's
- * side; below lg it follows the answers.
+ * The questions' button to /faq on a solution's page, About and Contact (Shivanshu, 2026-12-19):
+ * after the answers on the title's side, from lg level with the last answer's foot.
  */
 export async function expectFaqButton(button: Locator, page: Page) {
   // The solid button's brown-950, its words not underlined.
@@ -279,10 +229,7 @@ export async function expectFaqButton(button: Locator, page: Page) {
   }
 }
 
-/**
- * WCAG's contrast ratio between two sRGB colours given as 0 to 255 channels,
- * for what axe does not measure: an icon, or a state only a pointer brings.
- */
+/** WCAG's contrast ratio of two 0 to 255 sRGB colours, for what axe does not measure. */
 export function contrast(a: number[], b: number[]) {
   const lum = (c: number[]) =>
     c
@@ -307,10 +254,8 @@ export const clearOver = (box: Locator) =>
   });
 
 /**
- * Every line of text in `box`, read back from a picture of it: letters have
- * edges, and a gradient has none. The page can hold the words, sized, coloured
- * and at full opacity, and the browser still not draw them: Elevate's card stood
- * as a bare gradient in Shivanshu's (2026-12-21), which no computed style shows.
+ * Every line of text in `box`, read back from a picture of it, since letters have edges: Elevate's
+ * card stood as a bare gradient in Shivanshu's browser (2026-12-21), which no computed style shows.
  */
 export async function expectWordsDrawn(page: Page, box: Locator, at = "") {
   await clearOver(box);
@@ -368,14 +313,10 @@ export async function expectWordsDrawn(page: Page, box: Locator, at = "") {
 }
 
 /**
- * The contrast of words set on a picture, which axe cannot see through. Hides
- * the words and whatever is fixed or sticky over them, and returns a reading to
- * take as often as the picture moves: each line of each of `texts` in `box`, its
- * ink at its own opacity over the mean of the pixels under it.
- *
- * Under the words, not across the element. A line's box runs the full width of
- * its card, and averaged over all of that a name on a light corner read 4.57:1
- * where the pixels under its letters gave 3.74 (2026-12-19).
+ * The contrast of words on a picture, which axe cannot see through: a reading to take as often as
+ * the picture moves, each line's ink at its own opacity over the mean of the pixels under it.
+ * Under the words, not the element's box: averaged over that, a name read 4.57:1 where its letters
+ * stood on 3.74 (2026-12-19).
  */
 export async function wordsOnPicture(page: Page, box: Locator, texts: string) {
   await box.scrollIntoViewIfNeeded();
@@ -452,12 +393,8 @@ export function expectLegible(reading: { text: string; floor: number; ratio: num
 }
 
 /**
- * The Elevate package card, on the homepage and on /packages: every line
- * against the standards section's picture under it (Shivanshu, 2026-12-15), at
- * rest and, with a mouse, through the turns its ground makes under one
- * (2026-12-19). Its two sheets come round together every 234s on /packages, so
- * the readings are spread over all of that; the homepage's are quicker, every
- * 20s, and the same readings fall all through that.
+ * The Elevate card on its picture (Shivanshu, 2026-12-15), at rest and, with a mouse, through its
+ * ground's turns (2026-12-19), which come round every 234s on /packages: the readings span that.
  */
 export async function expectElevateLegible(page: Page, mouse: boolean) {
   const card = page.locator('[data-tone="image"]');
@@ -501,14 +438,9 @@ export async function expectElevateLegible(page: Page, mouse: boolean) {
 }
 
 /**
- * Notes every piece an animation brings in that is faint again once it should
- * be all but there: WebKit drew the first frame of some as their last, a blink
- * (checklist 221, 2026-12-21). Call before the page loads; `names` picks the
- * animations by their keyframes' names.
- *
- * Judged on the page's own timeline, not by comparing one frame with the last,
- * so a slow machine that draws few frames sees fewer blinks and never a false
- * one. The word and its animation, in the order they were caught.
+ * Notes every piece an animation brings in that is faint once it should be all but there: WebKit
+ * drew some first frames as their last (checklist 221, 2026-12-21). Call before the page loads.
+ * On the page's own timeline, so a slow machine sees fewer blinks, never a false one.
  */
 export async function watchBlinks(page: Page, names: RegExp) {
   await page.addInitScript((source) => {

@@ -386,7 +386,7 @@ describe("the seeded solution pages", () => {
       expect(cameras.lede).toBe("See home from anywhere, without false alerts");
     });
 
-    it("says footage stays in the house, a confirmed promise (AGENTS.md)", () => {
+    it("says footage stays in the house, a confirmed promise (docs/project-guide.md)", () => {
       expect(cameras.features.items[0]).toMatchObject({ title: "Recorded at home" });
       expect(cameras.faqs[0]!.answer.join(" ")).toContain("stays on equipment in your home");
     });

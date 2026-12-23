@@ -1,5 +1,4 @@
-// Seed for the consentCopy document, verbatim from src/content/consent.ts on
-// 2026-11-11, which took it from the consent content deck
+// Seed for the consentCopy document, from the consent content deck
 // (src/content/legal/consent-content-deck.md). The deck is the brief: the
 // Clarity paragraph stays its own paragraph, "Back" is the only line not from
 // it, and the two re-ask lines are the only two permitted. Counsel has not

@@ -12,14 +12,9 @@ import {
 import { line, mailFor, sentMail, uniqueName } from "./mail";
 
 /**
- * The site-visit page (checklist 40): four steps on one card, sent as one
- * email. What each step asks and refuses is unit tested
- * (src/app/[lang]/visit/__tests__); this is what only a browser can say: that
- * a visit can be asked for on every device, by keyboard, without JavaScript
- * and over a connection that drops, and that nothing is in the way of it.
+ * The site-visit page (checklist 40). What each step asks and refuses is unit
+ * tested (src/app/[lang]/visit/__tests__); this is what only a browser can say.
  */
-
-/** The first two days there are to ask for, and the Sunday nearest. */
 const MONTHS = visitMonths(new Date()).map(({ days }) => days.filter(({ open }) => open));
 const DAYS = MONTHS.flat();
 const [FIRST, SECOND] = DAYS.map(({ iso }) => iso) as [string, string];
@@ -37,10 +32,8 @@ async function open(page: Page, path = "/visit") {
   await expectHydrated(page);
 }
 /**
- * The step Next opened has the focus on its heading. Should it not, the error
- * says what has it, and whether the page has the focus at all: WebKit on
- * Linux, in CI, once opened the property step from a press and left its
- * heading without it, which no run on a Mac has repeated (checklist 208).
+ * The step Next opened has the focus on its heading, or the error says what has it:
+ * WebKit on Linux in CI once left it off, never on a Mac (checklist 208).
  */
 async function expectOpened(page: Page, name: string) {
   try {
@@ -59,11 +52,7 @@ async function toAddress(page: Page, name = "Amal Haddad") {
   await next(page).click();
   await expectOpened(page, "Where is the property?");
 }
-/**
- * What is left of an address once its area is picked: all of it is asked for.
- * Filled without a key pressed, as a browser fills it, so nothing calls off the
- * move the area has set going: it must see the rest was empty when it was pressed.
- */
+/** No key pressed, as a browser fills it, so nothing calls off the move the area set going. */
 async function fillHome(page: Page) {
   await page.locator("#unit").fill("Villa 24");
   await page.locator("#street").fill("Golf Place");
@@ -81,7 +70,7 @@ async function toVisit(page: Page, name?: string) {
   await expectOpened(page, "When should we come?");
 }
 
-/** The day the visitor asked for may be in the next month shown. */
+/** The day may be in the next month shown. */
 async function pickDay(page: Page, iso: string) {
   const day = tile(page, "day", iso);
   if (!(await day.isVisible())) await page.getByRole("button", { name: "Next month" }).click();
@@ -256,9 +245,8 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   expect(line(mail, "System")).toBe("Wireless");
 });
 
-// Safari's Tab goes to the one picked radio of a group and to no other. With
-// the three months in one group, every day but those of the month of the day
-// picked was out of a keyboard's reach.
+// Safari's Tab goes only to a group's picked radio: with the months in one group,
+// every day outside the picked day's month was out of a keyboard's reach.
 test("a day of another month can be reached by keyboard once one is picked", async ({ page }) => {
   const keys = page.keyboard;
   const held = () =>
@@ -316,9 +304,8 @@ test.describe("with the cookie banner up", () => {
     });
   }
 
-  // On a short screen the banner covers most of the card and stands aside for
-  // the keyboard (checklist 190). WebKit does not call a radio its arrows have
-  // just moved to :focus-visible, and the banner came back over the choice.
+  // On a short screen the banner stands aside for the keyboard (checklist 190). WebKit
+  // calls no radio the arrows moved to :focus-visible, and it came back over the choice.
   // Its pointer-events, not its opacity, which fades and reads 0 at first.
   test("the banner stays aside at every choice the arrows come to", async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 });
@@ -374,13 +361,17 @@ test.describe("with the cookie banner up", () => {
   });
 });
 
+/** Every step at once: what is drawn is looked at, not the way there. */
+const showEveryStep = (page: Page) =>
+  page
+    .locator("main form > [hidden]")
+    .evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+
 // Shivanshu, 2026-12-20: "increase the width of that line and made it wider".
 test("the line over the button runs the card's full width", async ({ page }) => {
   for (const path of ["/visit", "/ar/visit"]) {
     await open(page, path);
-    await page
-      .locator("main form > [hidden]")
-      .evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+    await showEveryStep(page);
     const line = card(page).locator('p:has(a[href$="/privacy"])');
     const [own, whole] = await line.evaluate((el) => [
       el.getBoundingClientRect().width,
@@ -443,10 +434,7 @@ for (const path of ["/visit", "/ar/visit"]) {
     test(`at ${width}px every choice keeps its name to itself at ${path}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, path);
-      // Every step at once: the names are what is looked at, not the way there.
-      await page
-        .locator("main form > [hidden]")
-        .evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+      await showEveryStep(page);
       expect(await collisions(page)).toEqual([]);
       await expectNoHorizontalOverflow(page);
       await page.addStyleTag({ content: spacing(path.startsWith("/ar")) });
@@ -543,9 +531,7 @@ for (const path of ["/visit", "/ar/visit"]) {
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, path);
-      await page
-        .locator("main form > [hidden]")
-        .evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+      await showEveryStep(page);
       const stops = card(page).locator("button[aria-pressed]");
       const measure = () =>
         page.getByRole("slider").evaluate((range) => {
@@ -720,12 +706,8 @@ test("the answers are beside the card on a wide screen, and a closed row on a na
   await expect(heading(page, "Where is the property?")).toBeFocused();
 });
 
-/**
- * Shivanshu, 2026-12-20: a step whose every field is filled in opens the next
- * one by itself. What may and may not set it off is unit tested; this is the part
- * that is each browser's own: where it puts the focus when something is
- * pressed, and what a finger meets when the card changes under it.
- */
+// Shivanshu, 2026-12-20: a filled-in step opens the next by itself. What sets it off
+// is unit tested; here, where each browser puts the focus and what a press meets.
 test.describe("moving on by itself", () => {
   const beat = (page: Page) => page.waitForTimeout(450);
   const ADDRESS = "Where is the property?";
@@ -860,8 +842,13 @@ for (const path of ["/visit", "/ar/visit", "/contact", "/ar/contact"])
   });
 
 test.describe("with motion", () => {
-  /** The card's height in every frame while it goes from one step to the next. */
-  const heights = async (page: Page, go: () => Promise<unknown>) => {
+  /** The card's height in every frame while the last digit opens the second step. */
+  const heights = async (page: Page, reducedMotion: "reduce" | "no-preference") => {
+    await page.emulateMedia({ reducedMotion });
+    await open(page);
+    await page.getByLabel("Name").fill("Amal");
+    await page.locator("#organisation").fill("Haddad Interiors");
+    await page.locator("#email").fill("amal@example.com");
     await page.evaluate(() => {
       const form = document.querySelector<HTMLElement>("main form")!.parentElement!;
       const seen: number[] = [];
@@ -880,7 +867,8 @@ test.describe("with motion", () => {
       };
       look();
     });
-    await go();
+    await page.getByLabel("Phone").pressSequentially("0501234567");
+    await expect(heading(page, "Where is the property?")).toBeFocused();
     await page.waitForTimeout(700);
     return page.evaluate(() => {
       const { seen, morph } = window as unknown as { seen: number[]; morph: number };
@@ -891,15 +879,7 @@ test.describe("with motion", () => {
   test("the card grows into the next step, and what is under it is not flung about", async ({
     page,
   }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await open(page);
-    await page.getByLabel("Name").fill("Amal");
-    await page.locator("#organisation").fill("Haddad Interiors");
-    await page.locator("#email").fill("amal@example.com");
-    const { seen, morph } = await heights(page, async () => {
-      await page.getByLabel("Phone").pressSequentially("0501234567");
-      await expect(heading(page, "Where is the property?")).toBeFocused();
-    });
+    const { seen, morph } = await heights(page, "no-preference");
     const [from, to] = [seen[0]!, seen.at(-1)!];
     expect(Math.abs(to - from)).toBeGreaterThan(40);
     const [low, high] = [Math.min(from, to), Math.max(from, to)];
@@ -912,15 +892,7 @@ test.describe("with motion", () => {
   });
 
   test("and is simply its new height for a visitor who asked for less motion", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page);
-    await page.getByLabel("Name").fill("Amal");
-    await page.locator("#organisation").fill("Haddad Interiors");
-    await page.locator("#email").fill("amal@example.com");
-    const { seen } = await heights(page, async () => {
-      await page.getByLabel("Phone").pressSequentially("0501234567");
-      await expect(heading(page, "Where is the property?")).toBeFocused();
-    });
+    const { seen } = await heights(page, "reduce");
     expect(new Set(seen).size).toBe(2);
   });
 

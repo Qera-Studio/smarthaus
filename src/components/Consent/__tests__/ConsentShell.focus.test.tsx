@@ -1,9 +1,6 @@
-// Where focus goes as the banner and the panel replace each other, rendered
-// under React Strict Mode, which runs every effect twice on mount as the dev
-// server does. The focus effect once kept a one-shot "first run" flag that
-// the second run found already set, so it focused "Choose what to share" on
-// every page load in development (reported 2026-09-29). Production runs
-// effects once and never showed it, which is why these render in StrictMode.
+// In Strict Mode, which runs every effect twice on mount as the dev server does: a one-shot
+// "first run" flag in the focus effect focused "Choose what to share" on every load in
+// development (reported 2026-09-29), which production, running effects once, never showed.
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ConsentShell } from "../ConsentShell";

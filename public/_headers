@@ -15,6 +15,10 @@
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The faces, named by their content's hash (src/styles/__tests__/fonts.test.ts).
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /hero/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

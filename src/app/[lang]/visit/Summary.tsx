@@ -15,9 +15,8 @@ export type SummarySection = {
 const LATIN: readonly SummarySection["rows"][number]["field"][] = ["phone", "email"];
 
 /**
- * The visitor's answers so far. Beside the card from lg; below it a closed row
- * above the card, from the second step on, so nothing a visitor is typing in
- * or tapping moves down the screen as the list fills.
+ * The visitor's answers so far: beside the card from lg; below it, a closed row
+ * above the card, so nothing being typed in moves down as the list fills.
  */
 export function Summary({
   sections,

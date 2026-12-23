@@ -202,9 +202,8 @@ describe("limits", () => {
   });
 });
 
-// Safari sends one Reporting API report under the legacy content type. Every
-// Safari report was refused with a 400 until 2026-09-28; this is the body
-// WebKit actually posted, trimmed of its long originalPolicy.
+// Safari sends a Reporting API report under the legacy type; each was refused with a 400 until
+// 2026-09-28. This is the body WebKit posted, trimmed of its originalPolicy.
 describe("parseReport: Safari's report under application/csp-report", () => {
   const safari = {
     type: "csp-violation",

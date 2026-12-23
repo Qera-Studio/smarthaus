@@ -4,13 +4,8 @@ import { join } from "node:path";
 
 import { SOLUTION_IDS } from "../../../sanity/schema/solution";
 
-/**
- * The diagram's stylesheet, on the compiled CSS (Shivanshu, 2026-11-16). The
- * geometry lives here, not in script: every wire is placed from four sizes,
- * so what is held is those sizes, where each wire starts, turns and ends,
- * what moves and how long, the colours a reader must be able to see, and the
- * project's own rules. e2e/works-with.spec.ts measures it drawn.
- */
+// The diagram's geometry is CSS, every wire placed from four sizes (Shivanshu, 2026-11-16).
+// e2e/works-with.spec.ts measures it drawn.
 
 const SOURCE = join(__dirname, "../WorksWith.module.scss");
 const compiled = compile(SOURCE).css;
@@ -24,19 +19,24 @@ function rule(selector: string, within = flat) {
   return found.map((match) => match[1]).join(" ");
 }
 
+/** The block that starts at this index, to its matching brace. */
+function blockAt(start: number) {
+  let depth = 0;
+  let end = flat.indexOf("{", start);
+  for (; end < flat.length; end += 1) {
+    if (flat[end] === "{") depth += 1;
+    if (flat[end] === "}") depth -= 1;
+    if (depth === 0) break;
+  }
+  return flat.slice(start, end + 1);
+}
+
 /** Every @media block with this query, joined. */
 function media(query: string) {
   const blocks: string[] = [];
   for (let start = flat.indexOf(`@media ${query}`); start !== -1;) {
-    let depth = 0;
-    let end = flat.indexOf("{", start);
-    for (; end < flat.length; end += 1) {
-      if (flat[end] === "{") depth += 1;
-      if (flat[end] === "}") depth -= 1;
-      if (depth === 0) break;
-    }
-    blocks.push(flat.slice(start, end + 1));
-    start = flat.indexOf(`@media ${query}`, end);
+    blocks.push(blockAt(start));
+    start = flat.indexOf(`@media ${query}`, start + blocks.at(-1)!.length - 1);
   }
   if (!blocks.length) throw new Error(`no @media ${query}`);
   return blocks.join(" ");
@@ -46,14 +46,7 @@ function media(query: string) {
 function keyframes(name: string) {
   const start = flat.indexOf(`@keyframes ${name} {`);
   if (start === -1) throw new Error(`no @keyframes ${name}`);
-  let depth = 0;
-  let end = flat.indexOf("{", start);
-  for (; end < flat.length; end += 1) {
-    if (flat[end] === "{") depth += 1;
-    if (flat[end] === "}") depth -= 1;
-    if (depth === 0) break;
-  }
-  return flat.slice(start, end + 1);
+  return blockAt(start);
 }
 
 const MD = "(min-width: 768px)";

@@ -9,13 +9,8 @@ import type { Post } from "../../sanity/types";
 import styles from "./Blog.module.scss";
 
 /**
- * What a card shows of an article: enough to choose it, not its text. The
- * text stays on the server; only how long it takes to read comes along.
- *
- * The date comes written, not to be written again in the browser: browsers
- * write a date their own way (Safari puts a comma in an Arabic one that Node
- * and Chrome leave out), and the articles page's island would then draw a
- * card unlike the server's, a hydration error on every iPhone (2026-12-05).
+ * A card's share of an article, without its text. The date is formatted on the
+ * server: Safari formats Arabic dates differently from Node, a hydration error.
  */
 export type PostSummary = Pick<Post, "slug" | "title" | "date" | "tags" | "excerpt" | "image"> & {
   minutes: number;
@@ -37,14 +32,9 @@ export const summary = (
 });
 
 /**
- * One article, as a card: its picture, its title, its first tag, its date,
- * how long it takes to read, and the arrow that says it opens. The title is the link and the link covers
- * the card, so the whole card is one target with one name. The picture keeps
- * its own alt text, as every picture on the site does (2026-12-03); the arrow
- * is drawn, and hidden from screen readers.
- *
- * `featured` is the newest article on the articles page: wide, with its
- * excerpt. `level` is the heading the title is, which depends on the page.
+ * One article as a card. The title's link covers the card, so it is one target
+ * with one name. `featured` is the articles page's wide newest card, with its
+ * excerpt; `level` is the title's heading level.
  */
 export function ArticleCard({
   post,
@@ -73,9 +63,7 @@ export function ArticleCard({
               ? "(min-width: 64rem) 65vw, 100vw"
               : "(min-width: 64rem) 30vw, (min-width: 40rem) 50vw, 100vw"
           }
-          // The featured picture is the articles page's largest paint, so it
-          // is fetched at once and first; lazy, it waited for layout to be
-          // asked for at all (Next's own warning, 2026-11-14).
+          // The featured picture is the articles page's LCP.
           loading={featured ? "eager" : undefined}
           fetchPriority={featured ? "high" : undefined}
         />

@@ -9,11 +9,8 @@ import {
   type GlideState,
 } from "../glide";
 
-/**
- * A fling's glide as a plan, and the plan as keyframes. Pure numbers, so
- * the shape of the motion is pinned here and StripControls.test.tsx covers
- * when a glide starts and ends.
- */
+// A fling's glide as a plan, and the plan as keyframes: the motion's shape is pinned here,
+// and StripControls.test.tsx covers when a glide starts and ends.
 
 const PASS = 64_000;
 // What GLIDE_END leaves off the end, on the drift's clock.

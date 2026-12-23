@@ -3,12 +3,9 @@ import { z } from "zod";
 
 /**
  * The chat box's translator (docs/runbooks/chat-box.md, "Arabic translation").
- * The staff member reads only English, so every visitor message is read by
- * Claude first: when it holds Arabic, in Arabic script or typed in Latin
- * letters, staff get an English translation under the original. Replies to a
- * visitor who writes in Arabic go back in Arabic.
- *
- * Any failure gives null, never an error: the message then goes untranslated.
+ * Staff read only English, so Claude reads every visitor message first: Arabic,
+ * in Arabic script or Latin letters, reaches staff with an English translation,
+ * and replies go back in Arabic. Any failure gives null: the message goes as typed.
  */
 
 export type Reading = {
@@ -25,7 +22,7 @@ export type Translator = {
 
 /** Arabic script anywhere. Only for when `read` fails: Latin-letter Arabic needs Claude. */
 /** The visitor's words, unable to close the tags they sit in: a "<" opening a message tag becomes "‹". */
-const fenced = (text: string) => text.replace(/<(?=\s*\/?\s*message\b)/gi, "‹");
+const fenced = (text: string) => text.replace(/<(?=\s*(?:\/\s*)?message\b)/gi, "‹");
 
 export const isArabic = (text: string) => /\p{Script=Arabic}/u.test(text);
 

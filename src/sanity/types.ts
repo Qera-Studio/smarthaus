@@ -105,7 +105,6 @@ export type VisitStep = {
  * label is one label on every form.
  */
 export type VisitPage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   title: string;
@@ -140,10 +139,7 @@ export type HeroCard = {
   title: string;
   line: string;
   cta: string;
-  /**
-   * Its solution's page. Without one the card shows no button, as
-   * production's cards have none until the merge (2.1.0).
-   */
+  /** Its solution's page; without one the card shows no button. */
   href?: string;
   image: Picture;
 };
@@ -176,7 +172,8 @@ export type ProcessPage = {
   /** Rendered as written, brackets included. */
   duration: string;
   layout: ProcessLayout;
-  images: Picture[];
+  /** None on an intro sheet: one made in the Studio never sets the field. */
+  images?: Picture[];
 };
 
 export type Stat = { value: string; label: string };
@@ -184,7 +181,6 @@ export type Stat = { value: string; label: string };
 export type CarePackage = { name: string; description: string; tone: "light" | "dark" };
 
 export type HomePage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   hero: {
@@ -232,10 +228,7 @@ export type FaqEntry = {
   question: string;
   /** One entry per paragraph. A {BRACED} value is an unconfirmed fact. */
   answer: string[];
-  /**
-   * Set while the answer holds a fact still to be confirmed: the note shows
-   * under the answer as a placeholder marker and the page stays out of search.
-   */
+  /** Set while a fact is unconfirmed: shown under the answer, and keeps the page out of search. */
   pending?: string;
   /** /faq only: one of the questions its FAQPage data carries. */
   structured?: boolean;
@@ -253,7 +246,6 @@ export type FaqCategory = {
 export type ClosingCta = { heading: string; body: string; cta: string; secondary?: string };
 
 export type FaqPage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   title: string;
@@ -289,7 +281,6 @@ export type ComparisonSection = {
 };
 
 export type PricingPage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   title: string;
@@ -314,13 +305,11 @@ export type PricingPage = {
 export type Statement = { lead: string; body: string };
 
 export type AboutPage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   /**
-   * The opening: its lead is the page's h1, its body the line under it, then
-   * its picture. The Studio requires the picture; a dataset that has not been
-   * given it yet opens on the words alone.
+   * Its lead is the page's h1, its body the line under it. The Studio requires
+   * the picture; a dataset without one yet opens on the words alone.
    */
   opening: Statement & { image?: Picture };
   approachHeading: string;
@@ -338,9 +327,9 @@ export type AboutPage = {
 
 export type ComingSoonPage = { seo: Seo; blurb: string; updatedAt?: string };
 
-/** Rich text, as Sanity stores it: Portable Text, keys and all. */
 export type ContactField = "email" | "phone" | "whatsapp" | "address";
 
+/** Rich text, as Sanity stores it: Portable Text, keys and all. */
 export type PtSpan = { _type: "span"; _key: string; text: string; marks?: string[] };
 
 export type PtInline =
@@ -378,7 +367,6 @@ export type PtDefTable = {
 export type PtNode = PtBlock | PtTable | PtDefTable;
 
 export type LegalDocument = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   title: string;
@@ -395,7 +383,6 @@ export type LegalDocument = {
 };
 
 export type ConsentCopy = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   /** The /cookie-preferences page's metadata. */
   seo: Seo;
@@ -446,7 +433,6 @@ export type ArticleImage = {
 export type ArticleNode = ArticleBlock | ArticleImage;
 
 export type Post = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   title: string;
   /** The article's address under /blog/. */
@@ -454,17 +440,20 @@ export type Post = {
   author: string;
   /** The publication date, ISO: 2026-11-12. */
   date: string;
+  /** Set by an editor once the text changed in substance (row 237); else the publication date stands. */
+  updated?: string;
   /** From BLOG_TAGS (schema/blog.ts). The first shows on the card. */
   tags: string[];
   excerpt: string;
   image: Picture;
+  /** Under the main picture, once an editor writes one (row 237). */
+  imageCaption?: string;
   body: ArticleNode[];
   seo: Seo;
 };
 
 export type BlogPage = { updatedAt?: string; seo: Seo; heading: string };
 
-/** One solution's page (schema/solution.ts). Its picture is its menu item's. */
 /** One of a solution page's pairs: what happens when the two work together. */
 export type WorksWithPair = {
   /** The other solution's id, from SOLUTION_IDS. */
@@ -475,6 +464,7 @@ export type WorksWithPair = {
   body: string;
 };
 
+/** One solution's page (schema/solution.ts). Its picture is its menu item's. */
 export type SolutionPage = {
   updatedAt?: string;
   seo: Seo;

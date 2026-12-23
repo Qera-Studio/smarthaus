@@ -1,11 +1,8 @@
 import nextConfig from "../../next.config";
 import { TRUSTED_SCRIPT_ORIGINS } from "../lib/trusted-types";
 
-/**
- * NEXT_PUBLIC_CLARITY_ID opens the policy as well as starting the script
- * (src/lib/clarity.ts). The e2e build has no id, so e2e/headers.spec.ts sees only
- * the closed policy; this holds the open one.
- */
+// The e2e build has no NEXT_PUBLIC_CLARITY_ID, so e2e/headers.spec.ts sees only the closed
+// policy; this holds the one the id opens.
 const ID_VAR = "NEXT_PUBLIC_CLARITY_ID";
 const original = process.env[ID_VAR];
 

@@ -7,16 +7,12 @@ import { Words } from "../Words";
 import { LoopingDrawing } from "./LoopingDrawing";
 import styles from "./Bento.module.scss";
 
-/** The two drawings that loop, files and not markup: each is hundreds of elements, and the homepage is near its budget (e2e/dom-budget.spec.ts). */
+/** The looping drawings, as files: inline they would break the DOM budget (e2e/dom-budget.spec.ts). */
 export const BENTO_DRAWINGS = ["privacy.svg", "encrypted-link.svg"] as const;
 
 /**
- * Six cards under the hardware (Shivanshu, 2026-12-21): privacy, one team, the
- * response time, the SIRA licence, no lock-in and the demo. Words in the
- * homepage document; the grounds, the drawings and the emblem are code's.
- *
- * The title and its line are his the same day, once he had seen the cards. A
- * figure is drawn and hidden, and its card's title says it in words.
+ * Six cards under the hardware (Shivanshu, 2026-12-21). Words from Sanity, the
+ * drawings in code; each drawing is hidden, its card's title saying it.
  */
 export async function Bento() {
   const [{ bento }, locale] = await Promise.all([getHomePage(), requestLocale()]);

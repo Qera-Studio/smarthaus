@@ -4,10 +4,8 @@ import { requestLocale } from "../../lib/request-locale";
 import { NotFoundWays } from "../../components/NotFoundWays";
 import { ParticleText } from "../../components/ParticleText";
 
-// No `robots` here on purpose. Next.js already emits
-// <meta name="robots" content="noindex"> for not-found, so declaring it again
-// produced TWO robots tags in the head — verified in the built output. One
-// directive, from the framework.
+// No `robots` on purpose: Next already emits noindex for not-found, and a second
+// declaration gave TWO robots tags.
 export async function generateMetadata(): Promise<Metadata> {
   return { title: ui(await requestLocale()).notFoundTitle };
 }
@@ -16,11 +14,7 @@ export default async function NotFound() {
   const locale = await requestLocale();
   return (
     <section data-not-found="page">
-      {/*
-        The <h1> lives inside ParticleText as real text — the canvas is
-        decorative and aria-hidden, so the heading is the span underneath it.
-        That keeps the document outline valid whether or not the effect runs.
-      */}
+      {/* The <h1> is ParticleText's real text under its aria-hidden canvas. */}
       <div data-not-found="stage">
         <ParticleText text="404" label="404" as="h1" />
       </div>

@@ -7,14 +7,9 @@ import { RollingFigures } from "./RollingFigures";
 import styles from "./Stats.module.scss";
 
 /**
- * Four figures above the hardware: the evidence James & Emma look for
- * before trusting a young brand. One large line across the column, which fills
- * in as it scrolls up the screen, and under it the four figures, spread from
- * edge to edge. The title is read, not shown (Shivanshu, 2026-12-21).
- *
- * A list, not a table or a <dl>: each item reads as one sentence ("150+
- * Households we've worked for"), number first, as it is drawn. The figures roll
- * up as they come on screen (RollingFigures), over the real text.
+ * One large line that fills in on scroll, then the four figures. The title is
+ * read, not shown (Shivanshu, 2026-12-21). A list, not a <dl>: each item reads
+ * as one sentence, number first.
  */
 export async function Stats() {
   const [{ stats }, locale] = await Promise.all([getHomePage(), requestLocale()]);
@@ -42,17 +37,10 @@ export async function Stats() {
 const LAST_WORDS: Record<Locale, number> = { en: 4, ar: 2 };
 
 /**
- * The line above the figures, one span to a character: the stylesheet fills
- * them in order as the line scrolls up the screen, counting them itself
- * (sibling-index), since a style attribute here would trip the strict CSP. The
- * spaces stay plain text and the spans inline, so it wraps as one paragraph
- * and a screen reader reads one sentence. Arabic goes a word at a time, since
- * a span between two letters can break their join. Its last words are tied
- * (LAST_WORDS), so they never drop to a row of one or two.
- *
- * Nothing at all where the dataset has no line yet, as a missing field is
- * empty anywhere else: production gets it only at the merge, and 2.1.0's
- * preview builds read it (a crash here failed the f2b257e preview).
+ * One span per character, filled in order by the stylesheet (sibling-index,
+ * no style attribute); spaces stay text so it reads as one sentence. Arabic
+ * goes by word, since a span inside a word breaks the letters' join. Renders
+ * nothing when the dataset has no line yet.
  */
 function Statement({ text, locale }: { text: string; locale: Locale }) {
   if (!text) return null;

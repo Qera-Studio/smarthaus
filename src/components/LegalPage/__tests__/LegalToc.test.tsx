@@ -2,12 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { stubBrowser, type FakeBrowser } from "../../../__tests__/helpers/browser";
 import { LegalToc } from "../LegalToc";
 
-/**
- * The rail's own scroll: when the list is taller than the rail, the marked
- * section is brought into it, and the page is left where it is. jsdom lays
- * nothing out, so the list and the marked entry are given their places, and
- * scrollBy is a spy. e2e/legal.spec.ts has the page itself.
- */
+// jsdom lays nothing out: the list and the marked entry are given their places, and scrollBy is
+// a spy. e2e/legal.spec.ts has the page itself.
 
 const SECTIONS = [
   { id: "one", title: "One" },
@@ -95,11 +91,7 @@ describe("LegalToc's rail", () => {
   });
 });
 
-/**
- * Which section the rail marks. The page is given room to scroll, so the
- * reading line decides rather than the bottom-of-page rule; each heading's
- * position is given, as jsdom lays nothing out.
- */
+// The page is given room to scroll, so the reading line decides rather than the bottom-of-page rule.
 describe("LegalToc's marked section", () => {
   const SCREEN = window.innerHeight;
   const place = (tops: Record<string, number>) => {

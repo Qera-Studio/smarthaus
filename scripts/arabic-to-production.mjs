@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// The Arabic, into production (2.1.0). Production's English is the Studio's
-// since 2026-11-11, so the seed is never imported there (AGENTS.md, "The
-// seed"); this writes only the `ar` of each field, and only where production's
-// English is still the English the Arabic was translated from. A field an
-// editor has changed since is listed instead, to be translated again: its seed
-// Arabic would say something the page no longer does.
+// The Arabic, into production. Production's English is the Studio's, so the
+// seed is never imported there (docs/project-guide.md, "The seed"); this writes
+// only the `ar` of each field, and only where production's English is still
+// the English it was translated from. A field an editor has changed is listed
+// instead, to be translated again.
 //
 // Usage, after `pnpm sanity:seed` (it reads sanity/seed/out/seed.ndjson):
 //   node scripts/arabic-to-production.mjs           a dry run: reads production,

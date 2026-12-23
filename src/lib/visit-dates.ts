@@ -1,11 +1,8 @@
 /**
- * The days a site visit can be asked for: from tomorrow to the end of the
- * second month after, by Dubai's calendar wherever the visitor is, and never a
- * Sunday (Shivanshu, 2026-12-20). The calendar draws these months and the
- * server checks a date against the same ones, so the two cannot disagree.
- *
- * Only the days: a person confirms every visit by phone, so a day here is one
- * that can be asked for, not one that is free.
+ * The days a site visit can be asked for: tomorrow to the end of the second
+ * month after, by Dubai's calendar wherever the visitor is, never a Sunday
+ * (Shivanshu, 2026-12-20). The calendar and the server read the same rule. A
+ * day here can be asked for, not one that is free: a person confirms by phone.
  */
 export type VisitDay = {
   /** YYYY-MM-DD, as it is stored and sent. */

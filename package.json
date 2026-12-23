@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/legal-accuracy.mjs && next build",
+    "build": "node scripts/legal-accuracy.mjs && node scripts/third-party-notices.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -12,11 +12,10 @@
     "test": "jest",
     "test:e2e": "playwright test",
     "test:lhci": "node scripts/lighthouse-calibrated.mjs",
-    "analyze": "ANALYZE=true next build",
+    "analyze": "next analyze",
     "prepare": "husky",
     "test:coverage": "jest --ci --coverage",
     "test:ratio": "node scripts/test-ratio.mjs",
-    "notices": "node scripts/third-party-notices.mjs",
     "coverage:gate": "node scripts/coverage-gate.mjs",
     "coverage:raise": "node scripts/coverage-gate.mjs --update",
     "cf:build": "opennextjs-cloudflare build",
@@ -52,7 +51,6 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@lhci/cli": "^0.16.1",
-    "@next/bundle-analyzer": "^16.4.6",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -64,6 +62,7 @@
     "eslint": "^10.16.0",
     "eslint-config-next": "16.4.6",
     "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-regexp": "3.3.3",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
@@ -77,5 +76,5 @@
   "engines": {
     "node": "24.x"
   },
-  "packageManager": "pnpm@12.4.1"
+  "packageManager": "pnpm@12.30.1"
 }

@@ -122,6 +122,12 @@ async function settled(page: Page, path: string) {
 /** A link in the page's own content, so the menu is no part of this. */
 const toQuestions = (page: Page) => page.locator('main a[href="/faq"]').first();
 
+async function aboutToQuestions(page: Page) {
+  await page.goto("/about");
+  await expectHydrated(page);
+  await toQuestions(page).click();
+}
+
 /**
  * Goes on to a page that does fade in, and hears it. For a test that has just
  * found no fade: what it listened with was working.
@@ -139,9 +145,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("fades the new page in, gradually, and nothing round it", async ({ page }) => {
-  await page.goto("/about");
-  await expectHydrated(page);
-  await toQuestions(page).click();
+  await aboutToQuestions(page);
   const seen = await settled(page, "/faq");
   const fading = seen.filter((frame) => frame.content < 1);
 
@@ -165,9 +169,7 @@ test("fades the new page in, gradually, and nothing round it", async ({ page }) 
 test("leaves the page as it was once it is over, so glass and sticky sheets work", async ({
   page,
 }) => {
-  await page.goto("/about");
-  await expectHydrated(page);
-  await toQuestions(page).click();
+  await aboutToQuestions(page);
   await settled(page, "/faq");
   const running = await page.evaluate(
     () => document.querySelector("main")!.getAnimations({ subtree: false }).length,
@@ -191,9 +193,7 @@ test("shows a page loaded whole at once: there is nothing to come from", async (
 
 // The visitor has seen that page, and on a phone the swipe has shown it.
 test("goes back and forward without one", async ({ page }) => {
-  await page.goto("/about");
-  await expectHydrated(page);
-  await toQuestions(page).click();
+  await aboutToQuestions(page);
   await settled(page, "/faq");
   await page.evaluate(() => (window as unknown as Watched).__frames.splice(0));
   const { fades } = await told(page);
@@ -208,9 +208,7 @@ test("goes back and forward without one", async ({ page }) => {
 
 test("never under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/about");
-  await expectHydrated(page);
-  await toQuestions(page).click();
+  await aboutToQuestions(page);
   const seen = await settled(page, "/faq");
   expect((await told(page)).fades).toEqual([]);
   expect(Math.min(...seen.map((frame) => frame.content))).toBe(1);

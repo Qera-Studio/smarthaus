@@ -7,41 +7,29 @@ import { CARD_LINES, formatPrice, PricingTiers } from "../../PricingTiers/Pricin
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { renderServer } from "../../../__tests__/helpers/server";
 
-/**
- * Every package, device count and price here is the package deck's (Shivanshu,
- * 2026-11-19). What is asserted is that the cards print the deck as it is,
- * and that the section stays a reading surface rather than quietly becoming a
- * machine-readable one.
- *
- * Appearance is not asserted — jsdom applies no CSS Modules, so a test that
- * checked the card grounds would pass against an empty stylesheet. The tone
- * attribute IS asserted, because it is the hook the stylesheet keys on and a
- * typo there fails silently in a way no visual test at this level would catch.
- */
+// Every package, count and price is the package deck's (Shivanshu, 2026-11-19).
+// The tone attribute is asserted: the stylesheet keys on it, and a typo fails silently.
+const cards = () => screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
+
 describe("Pricing", () => {
   it("renders the deck's four packages, each with its line and its home", async () => {
     await renderServer(<Pricing />);
+    const all = cards();
+    expect(all).toHaveLength(4);
 
-    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
-    expect(cards).toHaveLength(4);
-
-    const names = cards.map((c) => within(c).getByRole("heading", { level: 3 }).textContent);
+    const names = all.map((c) => within(c).getByRole("heading", { level: 3 }).textContent);
     expect(names).toEqual(["Starter", "Aura", "Elevate", "Luxe"]);
     // Distinct, so a copy-paste in the data is caught rather than shipped.
     expect(new Set(names).size).toBe(4);
 
-    cards.forEach((card, i) => {
+    all.forEach((card, i) => {
       const tier = PRICING_PAGE.tiers[i]!;
       expect(within(card).getByText(tier.tagline)).toBeInTheDocument();
       expect(within(card).getByText(tier.description)).toBeInTheDocument();
     });
   });
 
-  /**
-   * The amount shows only on /packages' cards (Shivanshu, 2026-12-19,
-   * checklist 147), where src/app/__tests__/pricing-page.test.tsx pins it;
-   * the section's button goes there.
-   */
+  // Prices show only on /packages' cards (Shivanshu, 2026-12-19, checklist 147).
   it("prints no price on the homepage's cards", async () => {
     const { container } = await renderServer(<Pricing />);
     expect(screen.queryByText("Starting from")).toBeNull();
@@ -55,10 +43,7 @@ describe("Pricing", () => {
 
   it("gives every tier a non-empty feature list, and no button of its own", async () => {
     await renderServer(<Pricing />);
-
-    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
-
-    for (const card of cards) {
+    for (const card of cards()) {
       const features = within(card).getAllByRole("listitem");
       expect(features.length).toBeGreaterThan(0);
       expect(features.every((f) => (f.textContent ?? "").trim().length > 0)).toBe(true);
@@ -77,8 +62,7 @@ describe("Pricing", () => {
   // to the table. Luxe listed 17, and every card on its row grew to match.
   it("shows each card's first six lines and counts the rest", async () => {
     await renderServer(<Pricing />);
-    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
-    cards.forEach((card, i) => {
+    cards().forEach((card, i) => {
       const { includes } = PRICING_PAGE.tiers[i]!;
       const lines = within(card)
         .getAllByRole("listitem")
@@ -98,15 +82,8 @@ describe("Pricing", () => {
     );
   });
 
-  /**
-   * The load-bearing one.
-   *
-   * A starting price is not an offer: the final price follows the site visit.
-   * Printing it for a human reader is a product decision; feeding it to an
-   * answer engine as an Offer it would quote as the price is not. Adding Offer
-   * or Product markup means deliberately deleting this test, which is the
-   * point of it.
-   */
+  // Load-bearing: a starting price is not an offer (the price follows the visit), so
+  // no Offer or Product markup an answer engine would quote. Adding it means deleting this.
   it("emits no structured data for the starting prices", async () => {
     const { container } = await renderServer(<Pricing />);
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
@@ -114,23 +91,11 @@ describe("Pricing", () => {
 
   it("marks each card with the tone its stylesheet keys on", async () => {
     await renderServer(<Pricing />);
-
-    const tones = screen
-      .getAllByRole("listitem")
-      .filter((li) => li.dataset.tone)
-      .map((li) => li.dataset.tone);
-
-    expect(tones).toEqual(["sand", "sand", "image", "dark"]);
+    expect(cards().map((li) => li.dataset.tone)).toEqual(["sand", "sand", "image", "dark"]);
   });
 
-  /**
-   * data-ground marks a dark-painted box so globals.scss can invert the cursor
-   * and ScrollToTop can pick its own colour. It inherits, so claiming it on the
-   * section would say the light canvas and the two sand cards are dark ground.
-   *
-   * The section sits on the page's own light ground: only the Luxe card
-   * paints dark.
-   */
+  // data-ground inverts the cursor and inherits: on the section it would call the
+  // light canvas and the sand cards dark.
   it("claims dark ground only on the two cards that paint dark", async () => {
     const { container } = await renderServer(<Pricing />);
 
@@ -154,6 +119,7 @@ describe("Pricing", () => {
 
 describe("the cards' stylesheet", () => {
   const scss = readFileSync(join(__dirname, "../../PricingTiers/PricingTiers.module.scss"), "utf8");
+  const home = readFileSync(join(__dirname, "../Pricing.module.scss"), "utf8");
 
   const phone = scss.indexOf(".tiers[data-prices] {");
   const phoneRules = scss.slice(phone, scss.indexOf(".tierName {", phone));
@@ -218,13 +184,9 @@ describe("the cards' stylesheet", () => {
     expect(scss).toMatch(/\.more \{[^}]*margin-block-start: var\(--tier-more, #\{\$space-4\}\);/);
   });
 
-  /**
-   * Shivanshu, 2026-12-21: the homepage's cards taller, its title centred over
-   * them, and nothing on /packages changed. So each value the homepage sets has
-   * /packages' own behind it, and only the homepage's section sets any.
-   */
+  // Shivanshu, 2026-12-21: the homepage's cards taller, its title centred, /packages
+  // unchanged. So each value the homepage sets has /packages' own behind it.
   describe("the homepage's own cards", () => {
-    const home = readFileSync(join(__dirname, "../Pricing.module.scss"), "utf8");
     const step = (source: string, name: string) =>
       Number(source.match(new RegExp(`${name}(?::|,) #\\{\\$space-(\\d+)\\}`))![1]);
 
@@ -260,6 +222,9 @@ describe("the cards' stylesheet", () => {
       scss.indexOf('&[data-tone="image"]'),
       scss.indexOf("// The only dark box"),
     );
+    const [rest, hover] = image.split(
+      "@media (hover: hover) and (prefers-reduced-motion: no-preference)",
+    );
 
     it("stands on the standards section's picture, turned for a tall card", () => {
       expect(image).toMatch(/background-color: var\(--brown-900\);/);
@@ -290,22 +255,15 @@ describe("the cards' stylesheet", () => {
 
     // Shivanshu, 2026-12-19.
     it("moves its gradient only under a mouse, and never under reduced motion", () => {
-      const [rest, hover] = image.split(
-        "@media (hover: hover) and (prefers-reduced-motion: no-preference)",
-      );
       expect(rest).toMatch(/animation-play-state: paused;/);
       expect(rest).not.toMatch(/animation-play-state: running;/);
       expect(hover).toMatch(/&:hover::before,\s*&:hover::after \{[^}]*opacity: 1;/);
       expect(hover).toMatch(/animation-play-state: running;/);
     });
 
-    // At no opacity alone, each sheet was still a layer, and the words over
-    // them a layer apart from their picture, which Shivanshu's browser left
-    // undrawn (2026-12-21). Visibility holds through the fade both ways.
+    // At opacity 0 alone each sheet stayed a layer, and Shivanshu's browser left the
+    // words over them undrawn (2026-12-21).
     it("hides both sheets at rest, so its words are drawn with their picture", () => {
-      const [rest, hover] = image.split(
-        "@media (hover: hover) and (prefers-reduced-motion: no-preference)",
-      );
       expect(rest).toMatch(
         /&::before,\s*&::after \{[^}]*visibility: hidden;\s*opacity: 0;\s*transition-property: opacity, visibility;/,
       );
@@ -331,7 +289,6 @@ describe("the cards' stylesheet", () => {
     // Shivanshu, 2026-12-21: faster, more aggressive, more dramatic, and on the
     // homepage alone. Contrast is measured in e2e (expectElevateLegible).
     it("turns faster on the homepage, its pools darker and swelling", () => {
-      const home = readFileSync(join(__dirname, "../Pricing.module.scss"), "utf8");
       const turns = ["dark", "light"].map((sheet) => [
         Number(home.match(`--tier-${sheet}-turn: (\\d+)s;`)![1]),
         Number(scss.match(`--tier-${sheet}-turn, (\\d+)s`)![1]),

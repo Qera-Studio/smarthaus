@@ -11,35 +11,31 @@ import {
 } from "../consent";
 import { CONSENT_COPY } from "../../../sanity/seed/consent-copy";
 
-// The wording is the consent document in Sanity; the seed is the deck's
-// wording, which the ci dataset and the first publication carry.
+// The seed is the deck's wording, as the ci dataset and the first publication carry it.
 const CONSENT_FORM_COPY = CONSENT_COPY.form;
 
 /**
- * The consent record carries legal obligations, not preferences, so these are
- * asserted directly on the module rather than inferred from a rendered banner.
- *
- * The rules being defended, from consent-content-deck.md §10 and Legal
- * System §6:
- *
- *   - absence means decline, always, and never consent;
- *   - an unreadable record cannot throw, because the failure mode of a throw
- *     here is a page that does not render;
- *   - a choice expires after 12 months and a material version change re-asks;
- *   - neither of those may silently leave analytics ON.
- *
- * Each of these fails silently in a way a rendering test would miss: a
- * mis-parsed cookie that reads as consent looks identical on screen to a
- * correct one.
+ * Legal obligations (consent-content-deck.md §10, Legal System §6), asserted on the module because
+ * a mis-parsed cookie that reads as consent looks identical on screen: absence means decline; an
+ * unreadable record never throws (a page would not render); a choice expires after 12 months and a
+ * version change re-asks, neither leaving analytics on.
  */
 describe("consent record", () => {
   const iso = (d: Date) => d.toISOString();
+  /** A record made today, with `over` changed. */
+  const rawWith = (over: object) =>
+    JSON.stringify({
+      version: CONSENT_VERSION,
+      timestamp: iso(new Date()),
+      analytics: true,
+      basis: "explicit",
+      ...over,
+    });
   const daysAgo = (n: number, from = new Date("2026-09-14T12:00:00.000Z")) =>
     new Date(from.getTime() - n * 86_400_000);
 
   describe("absence means decline", () => {
-    // The single most important rule in the module. Every one of these inputs
-    // must come back as "ask, and analytics off" rather than as consent.
+    // The module's most important rule: each comes back as "ask, and analytics off".
     it.each([
       ["null", null],
       ["undefined", undefined],
@@ -56,7 +52,6 @@ describe("consent record", () => {
     });
 
     it("never throws on a malformed record", () => {
-      // A truncated or hand-edited cookie must degrade, not crash.
       const nasty = ['{"version":', "%%%", '{"analytics":true}', "\u0000", "{".repeat(500)];
       for (const raw of nasty) {
         expect(() => readConsentState(raw)).not.toThrow();
@@ -65,50 +60,27 @@ describe("consent record", () => {
     });
 
     it("rejects a truthy non-boolean analytics value", () => {
-      // The string "false" is truthy in JS. If this ever loosens to a `!!`
-      // check, a hand-edited cookie turns tracking on for a visitor who
-      // declined, which is the worst failure this module can have.
-      const raw = JSON.stringify({
-        version: CONSENT_VERSION,
-        timestamp: iso(new Date()),
-        analytics: "false",
-        basis: "explicit",
-      });
+      // "false" is truthy: a `!!` check would turn tracking on for a visitor who declined.
+      const raw = rawWith({ analytics: "false" });
       expect(parseConsent(raw)).toBeNull();
       expect(readConsentState(raw).analytics).toBe(false);
     });
 
     it("rejects an unknown basis", () => {
-      const raw = JSON.stringify({
-        version: CONSENT_VERSION,
-        timestamp: iso(new Date()),
-        analytics: true,
-        basis: "assumed",
-      });
+      const raw = rawWith({ basis: "assumed" });
       expect(parseConsent(raw)).toBeNull();
     });
 
     it("rejects a timestamp that is not a string", () => {
-      // Date.parse coerces a number to a string and reads 1234 as the year
-      // 1234, so an epoch from a hand-edited cookie must fail here, not age.
-      const raw = JSON.stringify({
-        version: CONSENT_VERSION,
-        timestamp: 1234,
-        analytics: true,
-        basis: "explicit",
-      });
+      // Date.parse reads 1234 as the year 1234, so an epoch must fail here, not age.
+      const raw = rawWith({ timestamp: 1234 });
       expect(parseConsent(raw)).toBeNull();
       expect(readConsentState(raw).analytics).toBe(false);
     });
 
     it("rejects an unparseable timestamp", () => {
       // A record we cannot age out is no more trustworthy than a missing one.
-      const raw = JSON.stringify({
-        version: CONSENT_VERSION,
-        timestamp: "last Tuesday",
-        analytics: true,
-        basis: "explicit",
-      });
+      const raw = rawWith({ timestamp: "last Tuesday" });
       expect(parseConsent(raw)).toBeNull();
     });
   });
@@ -121,8 +93,7 @@ describe("consent record", () => {
     });
 
     it("keeps a decline held, with no re-prompt", () => {
-      // Nagging is prohibited: a decline must not produce a banner on the next
-      // page, the next visit, or any time inside the window.
+      // Nagging is prohibited: no banner again anywhere inside the window.
       const now = new Date("2026-09-14T12:00:00.000Z");
       const raw = JSON.stringify(buildConsentRecord(false, "explicit", daysAgo(200, now)));
       expect(readConsentState(raw, now)).toEqual({ ask: false, analytics: false });
@@ -171,8 +142,7 @@ describe("consent record", () => {
     });
 
     it("has a re-ask line for each reason and no others", () => {
-      // The copy and the logic have to agree: exactly two reasons, exactly two
-      // lines. A third reason with no line would render a blank re-ask.
+      // A reason with no line would render a blank re-ask.
       expect(CONSENT_COPY.state.expired).toBeTruthy();
       expect(CONSENT_COPY.state.changed).toBeTruthy();
     });
@@ -191,8 +161,7 @@ describe("consent record", () => {
     });
 
     it("omits Secure only when asked", () => {
-      // Safari drops a Secure cookie on plain-HTTP loopback, which would break
-      // local dev and the WebKit e2e project silently.
+      // Safari drops a Secure cookie on plain-HTTP loopback, silently breaking dev and WebKit e2e.
       const cookie = serialiseConsentCookie(buildConsentRecord(true), { secure: false });
       expect(cookie).not.toContain("Secure");
     });
@@ -208,8 +177,7 @@ describe("consent record", () => {
     });
 
     it("survives a value containing = and a jar with no spaces", () => {
-      // The payload is percent-encoded JSON, so splitting on every "=" would
-      // truncate it. Base64-ish padding is the realistic case.
+      // Splitting on every "=" would truncate the payload.
       const record = buildConsentRecord(false);
       const value = encodeURIComponent(JSON.stringify(record));
       expect(parseConsent(readConsentCookie(`a=1;${CONSENT_COOKIE}=${value};b=2`))).toEqual(record);
@@ -240,9 +208,7 @@ describe("consent record", () => {
     });
 
     it("holds no identifier of any kind", () => {
-      // Deck §10: "No visitor ID, no fingerprint, no IP. The record proves a
-      // choice was made; it does not need to say by whom." Asserted as an exact
-      // key set so adding a field is a deliberate act with a test to update.
+      // Deck §10: no visitor ID, fingerprint or IP. An exact key set, so a new field is deliberate.
       expect(Object.keys(buildConsentRecord(true)).sort()).toEqual([
         "analytics",
         "basis",
@@ -253,11 +219,7 @@ describe("consent record", () => {
   });
 });
 
-/**
- * The copy is counsel-pending and governed by a banned-copy list. These guard
- * the two rules that are mechanically checkable, so a well-meaning edit trips a
- * test rather than reaching a legal page.
- */
+// The banned-copy rules that a machine can check, so a well-meaning edit trips here first.
 describe("consent copy", () => {
   const strings = (value: unknown): string[] =>
     typeof value === "string"
@@ -272,8 +234,7 @@ describe("consent copy", () => {
   );
 
   it("contains no em dash", () => {
-    // Every page suite asserts this on the rendered page; catching it here says
-    // which string is at fault instead of which page.
+    // Page suites assert this too; here it names the string at fault.
     for (const s of visible) expect(s).not.toContain("—");
   });
 
@@ -283,9 +244,7 @@ describe("consent copy", () => {
   });
 
   it("uses none of the banned phrasings", () => {
-    // Each is a named dark pattern or a false claim from deck §15. "Accept all"
-    // overstates (only analytics is accepted) and "Only necessary" reads as a
-    // compromise rather than a refusal.
+    // Dark patterns or false claims from deck §15.
     const banned = [
       "we value your privacy",
       "your privacy matters",
@@ -306,9 +265,7 @@ describe("consent copy", () => {
   });
 
   it("keeps the three analytics paragraphs separate", () => {
-    // The brief is explicit that merging them buries the Clarity
-    // session-recording disclosure, which is the one a careful reader would
-    // object to if they found it hidden.
+    // Merging them would bury the Clarity session-recording disclosure (the brief).
     const { body, clarity, retention } = CONSENT_COPY.prefs.analytics;
     expect(body).not.toContain(clarity);
     expect(body).not.toContain(retention);

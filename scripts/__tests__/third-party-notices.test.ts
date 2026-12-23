@@ -4,8 +4,8 @@
 // The third-party notices (checklist 101, Legal System §16). The production
 // build strips every licence comment, so public/third-party-notices.txt is
 // where the notices travel. The rules are proven on a throwaway node_modules
-// laid out the way pnpm lays it out; the committed file is held to what the
-// script makes from the real one, so a dependency bump cannot leave it stale.
+// laid out the way pnpm lays it out. Every build writes the file from the
+// node_modules it installed and git never holds it, so it cannot go stale.
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -92,6 +92,8 @@ function hoist(name: string, target: string) {
 }
 
 const MIT = "MIT License\n\nCopyright (c) the authors";
+const ids = (roots: string[]) => collect(roots, root).map((p) => `${p.name}@${p.version}`);
+const names = (roots: string[]) => collect(roots, root).map((p) => p.name);
 
 describe("resolvePackage: where Node would load a package from", () => {
   it("follows pnpm's symlink to the package's real directory", () => {
@@ -135,11 +137,7 @@ describe("collect: the packages in the roots' trees", () => {
     const c = store({ name: "c", version: "3.0.0" });
     const b = store({ name: "b", version: "2.0.0", dependencies: { c: "^3" } }, { c });
     hoist("a", store({ name: "a", version: "1.0.0", dependencies: { b: "^2" } }, { b }));
-    expect(collect(["a"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "a@1.0.0",
-      "b@2.0.0",
-      "c@3.0.0",
-    ]);
+    expect(ids(["a"])).toEqual(["a@1.0.0", "b@2.0.0", "c@3.0.0"]);
   });
 
   it("lists a package reached by two paths once", () => {
@@ -157,22 +155,14 @@ describe("collect: the packages in the roots' trees", () => {
     const c2 = store({ name: "c", version: "10.0.0" });
     hoist("a", store({ name: "a", version: "1.0.0", dependencies: { c: "^10" } }, { c: c2 }));
     hoist("b", store({ name: "b", version: "1.0.0", dependencies: { c: "^1" } }, { c: c1 }));
-    expect(collect(["a", "b"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "a@1.0.0",
-      "b@1.0.0",
-      "c@1.0.0",
-      "c@10.0.0",
-    ]);
+    expect(ids(["a", "b"])).toEqual(["a@1.0.0", "b@1.0.0", "c@1.0.0", "c@10.0.0"]);
   });
 
   it("takes the version beside the package over the hoisted one, as Node does", () => {
     hoist("c", store({ name: "c", version: "1.0.0" }));
     const c2 = store({ name: "c", version: "2.0.0" });
     hoist("a", store({ name: "a", version: "1.0.0", dependencies: { c: "^2" } }, { c: c2 }));
-    expect(collect(["a"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "a@1.0.0",
-      "c@2.0.0",
-    ]);
+    expect(ids(["a"])).toEqual(["a@1.0.0", "c@2.0.0"]);
   });
 
   it("survives a cycle", () => {
@@ -180,7 +170,7 @@ describe("collect: the packages in the roots' trees", () => {
     const bDir = store({ name: "b", version: "1.0.0", dependencies: { a: "1" } }, { a: aDir });
     symlinkSync(bDir, path.join(path.dirname(aDir), "b"));
     hoist("a", aDir);
-    expect(collect(["a"], root).map((p) => p.name)).toEqual(["a", "b"]);
+    expect(names(["a"])).toEqual(["a", "b"]);
   });
 
   it("does not follow optional or peer dependencies", () => {
@@ -198,7 +188,7 @@ describe("collect: the packages in the roots' trees", () => {
         { "native-tool": native, peer },
       ),
     );
-    expect(collect(["a"], root).map((p) => p.name)).toEqual(["a"]);
+    expect(names(["a"])).toEqual(["a"]);
   });
 
   it("skips a dependency the lockfile left out, since no bundle can hold it", () => {
@@ -206,7 +196,7 @@ describe("collect: the packages in the roots' trees", () => {
       "a",
       store({ name: "a", version: "1.0.0", dependencies: { "css-to-react-native": "3" } }),
     );
-    expect(collect(["a"], root).map((p) => p.name)).toEqual(["a"]);
+    expect(names(["a"])).toEqual(["a"]);
   });
 
   it("fails on a root that is not installed", () => {
@@ -239,9 +229,7 @@ describe("collect: the packages in the roots' trees", () => {
 
   it("reads the package's own name and version, not the folder's", () => {
     hoist("alias", store({ name: "real-name", version: "4.5.6" }));
-    expect(collect(["alias"], root).map((p) => `${p.name}@${p.version}`)).toEqual([
-      "real-name@4.5.6",
-    ]);
+    expect(ids(["alias"])).toEqual(["real-name@4.5.6"]);
   });
 });
 
@@ -470,64 +458,71 @@ describe("the CLI", () => {
     expect(out).toContain("Unknown argument: --write");
   });
 
-  it("fails with exit 2 where the roots are not installed", () => {
-    const { status, out } = run(root, "--check");
+  it("fails with exit 2, and writes nothing, where the roots are not installed", () => {
+    mkdirSync(path.join(root, "public"), { recursive: true });
+    const { status, out } = run(root);
     expect(status).toBe(2);
     expect(out).toMatch(/is not installed/);
+    expect(existsSync(path.join(root, OUTPUT))).toBe(false);
   });
 
-  it("--check passes on this repo, so the committed file is current", () => {
-    const { status, out } = run(REPO, "--check");
-    expect(out).toContain("Notices PASS");
-    expect(status).toBe(0);
-  });
-
-  it("--check fails, and writes nothing, when the file is out of date", () => {
+  it("writes what build() makes, over a stale file", () => {
     const tree = path.join(root, "repo");
     mkdirSync(path.join(tree, "public"), { recursive: true });
     symlinkSync(path.join(REPO, "node_modules"), path.join(tree, "node_modules"));
     writeFileSync(path.join(tree, OUTPUT), "stale\n");
-    const { status, out } = run(tree, "--check");
-    expect(status).toBe(1);
-    expect(out).toContain("Notices FAIL: run `pnpm notices`");
-    expect(readFileSync(path.join(tree, OUTPUT), "utf8")).toBe("stale\n");
-  });
-
-  it("--check fails where there is no file yet, and makes none", () => {
-    const tree = path.join(root, "repo");
-    mkdirSync(path.join(tree, "public"), { recursive: true });
-    symlinkSync(path.join(REPO, "node_modules"), path.join(tree, "node_modules"));
-    const { status, out } = run(tree, "--check");
-    expect(status).toBe(1);
-    expect(out).toContain("Notices FAIL");
-    expect(existsSync(path.join(tree, OUTPUT))).toBe(false);
-  });
-
-  it("writes the file without --check", () => {
-    const tree = path.join(root, "repo");
-    mkdirSync(path.join(tree, "public"), { recursive: true });
-    symlinkSync(path.join(REPO, "node_modules"), path.join(tree, "node_modules"));
     const { status, out } = run(tree);
     expect(status).toBe(0);
     expect(out).toContain(`Wrote ${OUTPUT}.`);
-    expect(readFileSync(path.join(tree, OUTPUT), "utf8")).toBe(
-      readFileSync(path.join(REPO, OUTPUT), "utf8"),
-    );
+    expect(readFileSync(path.join(tree, OUTPUT), "utf8")).toBe(build(REPO));
   });
 });
 
-describe("the committed file", () => {
-  const file = path.join(REPO, OUTPUT);
-  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+describe("where the file is made", () => {
+  // It is made by every build and never committed, so it always lists the
+  // node_modules that build installed. e2e/notices.spec.ts reads it back from
+  // the built site, and CI's workers job from the Worker.
+  const read = (file: string) => readFileSync(path.join(REPO, file), "utf8");
 
-  it("exists in public/, so it is served at /third-party-notices.txt", () => {
-    expect(existsSync(file)).toBe(true);
+  it("is in public/, so it is served at /third-party-notices.txt", () => {
     expect(OUTPUT).toBe("public/third-party-notices.txt");
   });
 
-  it("is what the script makes from node_modules now", () => {
-    expect(text).toBe(build(REPO));
+  it("is written by `pnpm build` after the policy check and before `next build`", () => {
+    const { scripts } = JSON.parse(read("package.json"));
+    expect(scripts.build).toBe(
+      "node scripts/legal-accuracy.mjs && node scripts/third-party-notices.mjs && next build",
+    );
   });
+
+  it("is ignored by git, so no stale copy can be committed", () => {
+    expect(read(".gitignore").split("\n")).toContain(`/${OUTPUT}`);
+    const tracked = spawnSync("git", ["ls-files", "--", OUTPUT], {
+      cwd: REPO,
+      encoding: "utf8",
+      env: isolatedEnv(),
+    });
+    expect(tracked.status).toBe(0);
+    expect(tracked.stdout).toBe("");
+  });
+
+  it("is built by every path that builds the site: each runs `pnpm build`", () => {
+    const ci = read(".github/workflows/ci.yml");
+    // static and lighthouse directly; e2e through Playwright's web server;
+    // workers and the deploy through OpenNext, which runs the build script.
+    expect(ci.match(/run: pnpm build$/gm)).toHaveLength(2);
+    expect(read("playwright.config.ts")).toMatch(/PLAYWRIGHT=1 pnpm build &&/);
+    expect(ci).toContain("run: pnpm cf:build");
+    expect(read(".github/workflows/deploy.yml")).toContain("run: pnpm cf:build");
+    expect(JSON.parse(read("package.json")).scripts["cf:build"]).toBe(
+      "opennextjs-cloudflare build",
+    );
+    expect(read("open-next.config.ts")).not.toMatch(/buildCommand/);
+  });
+});
+
+describe("the file the build writes", () => {
+  const text = build(REPO);
 
   it.each(["Manrope", "Readex Pro"])("gives %s's OFL with its copyright line", (name) => {
     expect(text).toContain(`${name} (SIL Open Font License 1.1)`);
@@ -570,14 +565,15 @@ describe("the committed file", () => {
 });
 
 describe("what the file says about the site", () => {
-  it("names a licence for each family the site serves, and no other, beside its files", () => {
-    // src/fonts/ holds each family's subsets as <family>-<subset>.woff2.
+  it("names a licence for each family the site serves, and no other, in src/fonts/", () => {
+    // public/fonts/ holds each family's subsets as <family>-<subset>.<hash>.woff2.
     const dir = path.join(REPO, "src", "fonts");
     const families = new Set(
-      readdirSync(dir)
+      readdirSync(path.join(REPO, "public", "fonts"))
         .filter((name) => name.endsWith(".woff2"))
-        .map((name) => name.replace(/-(latin|latin-ext|arabic)\.woff2$/, "")),
+        .map((name) => name.replace(/-(latin|latin-ext|arabic)\.[0-9a-f]{8}\.woff2$/, "")),
     );
+    expect(families.size).toBe(2);
     const slug = (name: string) => name.toLowerCase().replace(/ /g, "-");
     expect(FONTS.map((f) => slug(f.name)).sort()).toEqual([...families].sort());
     for (const f of FONTS) {

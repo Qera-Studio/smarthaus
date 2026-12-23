@@ -10,11 +10,9 @@ import DRAWINGS from "../drawings.json";
 import { PROCESS_DRAWINGS } from "../ProcessCards";
 
 /**
- * Visit, install, maintain, on the homepage above the hardware
- * (Shivanshu, 2026-12-20; on every solution page from 2026-11-16 until then).
- * jsdom draws no CSS, so the cards' places are styles.test.ts's and
- * e2e/process-cards.spec.ts's; what is here is what each card says, in what
- * order, and what a screen reader and a keyboard get of it.
+ * Visit, install, maintain, on the homepage above the hardware (Shivanshu,
+ * 2026-12-20): what each card says, in what order, and what a screen reader and
+ * a keyboard get of it. Places are styles.test.ts's and e2e's.
  */
 
 const PROCESS = HOME_PAGE.processCards;
@@ -23,6 +21,7 @@ const render = () => renderServer(<ProcessCards />);
 
 /** The section its heading names. */
 const cards = () => screen.getByRole("heading", { name: PROCESS.heading }).closest("section")!;
+const items = () => within(cards()).getAllByRole("listitem");
 
 beforeEach(() => {
   stubBrowser();
@@ -65,11 +64,10 @@ describe("ProcessCards", () => {
     });
   });
 
-  // Drawn inline, so their parts can move (Shivanshu, 2026-12-19): one
-  // picture to a screen reader, named by its wrapper, its shapes hidden.
+  // Drawn inline, so their parts can move (Shivanshu, 2026-12-19).
   it("draws each step's own drawing, in order, as one named picture", async () => {
     await render();
-    const steps = within(cards()).getAllByRole("listitem");
+    const steps = items();
     steps.forEach((card, index) => {
       const drawing = PROCESS_DRAWINGS[index]!;
       const picture = within(card).getByRole("img");
@@ -112,7 +110,7 @@ describe("ProcessCards", () => {
 
   it("sets the drawing first in each card and the words last, at its foot", async () => {
     await render();
-    for (const card of within(cards()).getAllByRole("listitem")) {
+    for (const card of items()) {
       expect(card.children).toHaveLength(2);
       expect(card.firstElementChild).toHaveAttribute("role", "img");
       expect(card.lastElementChild!.querySelector("h3")).not.toBeNull();
@@ -121,27 +119,20 @@ describe("ProcessCards", () => {
 
   it("marks each card for its drawing's start, standing still until it is on screen", async () => {
     await render();
-    for (const card of within(cards()).getAllByRole("listitem")) {
-      expect(card).toHaveAttribute("data-motion", "");
-    }
+    for (const card of items()) expect(card).toHaveAttribute("data-motion", "");
   });
 
   // A step's line shows only under a pointer, or under focus (Shivanshu,
   // 2026-12-19), so a keyboard reaches each card.
   it("puts each card in the tab order, in its place, so a keyboard shows its line", async () => {
     await render();
-    for (const card of within(cards()).getAllByRole("listitem")) {
-      expect(card).toHaveAttribute("tabindex", "0");
-    }
+    for (const card of items()) expect(card).toHaveAttribute("tabindex", "0");
   });
 
-  // Shivanshu, 2026-12-19: the box that grew over the cards is gone, and the
-  // cursor's dot no longer turns with it.
+  // Shivanshu, 2026-12-19: the box that grew over the cards is gone.
   it("turns no ground over under a pointer", async () => {
     await render();
-    for (const card of within(cards()).getAllByRole("listitem")) {
-      expect(card).not.toHaveAttribute("data-ground");
-    }
+    for (const card of items()) expect(card).not.toHaveAttribute("data-ground");
   });
 
   it("keeps each title's place with its own words, read once", async () => {
@@ -151,11 +142,9 @@ describe("ProcessCards", () => {
     }
   });
 
-  // Split so it can fade in letter by letter: whole once for a screen
-  // reader, and the letters hidden from it.
   it("says each line once, and draws it a letter at a time", async () => {
     await render();
-    const steps = within(cards()).getAllByRole("listitem");
+    const steps = items();
     PROCESS.steps.forEach(({ text }, index) => {
       const line = steps[index]!.querySelector("h3 + p")!;
       const [read, drawn] = line.children;
@@ -193,8 +182,7 @@ describe("ProcessCards", () => {
     expect(within(cards()).queryAllByRole("link")).toEqual([]);
   });
 
-  // The homepage's own arrival: the heading by its words, then the line, then
-  // the cards one after another (ScrollReveal).
+  // ScrollReveal: the heading by its words, then the line, then the cards.
   it("marks its heading, its line and its cards for the scroll reveal", async () => {
     await render();
     const heading = screen.getByRole("heading", { name: PROCESS.heading });
@@ -215,8 +203,7 @@ describe("the process's drawings", () => {
     });
   });
 
-  // The parts each drawing moves (Shivanshu, 2026-12-19: more of them,
-  // and as the step does), each with its rule in ProcessCards.module.scss.
+  // The parts each drawing moves (Shivanshu, 2026-12-19), each with its rule in the stylesheet.
   const PARTS: Record<(typeof PROCESS_DRAWINGS)[number], string[]> = {
     "01-inspect.svg": ["scan", "ping", "march", "measure", "drop", "beacon", "plan", "blink"],
     "02-install.svg": ["floors", "current", "beacon", "ping", "blink", "drop", "guide"],
@@ -244,8 +231,7 @@ describe("the process's drawings", () => {
     expect([...marked].sort()).toEqual([...PARTS[file]].sort());
   });
 
-  // The ripples, the current and the ring's light are copies only an
-  // animation shows: drawn still, the drawing is exactly as it was.
+  // The ripples, the current and the ring's light show only in motion.
   it.each(PROCESS_DRAWINGS)("%s shows nothing extra while it stands still", (file) => {
     const copies = [
       ...svgOf(file).matchAll(/<[a-z]+ [^>]*data-part='(?:ping|current|chase)'[^>]*>/g),

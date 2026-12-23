@@ -1,13 +1,12 @@
 import { searchText } from "../lib/search-text";
 
-// The claims audit (AGENTS.md), enforced where the copy is now written: in
-// the Studio. Every copy field runs this on publish, so a phrase the brand may
-// not use cannot reach the site, whoever types it.
+// The claims audit (AGENTS.md), run by every copy field on publish in the
+// Studio, so a phrase the brand may not use cannot reach the site.
 //
-// Narrow on purpose. A word like "best" is fine in "the best system is the one
-// you stop noticing"; what is listed here has no honest use on this site. Legal
-// text is not checked: it says "unauthorised access" and "we cannot guarantee"
-// because it must. Widening the list means asking first, like any claim.
+// Narrow on purpose: "best" is fine in "the best system is the one you stop
+// noticing"; what is listed here has no honest use on this site. Legal text is
+// not checked: it must say "unauthorised access". Widening the list means
+// asking first, like any claim.
 const BANNED: readonly [RegExp, string][] = [
   [/\bcertified\b/i, 'a tier ("certified") that has not been confirmed'],
   [
@@ -29,13 +28,10 @@ const BANNED: readonly [RegExp, string][] = [
   [/—/, "an em dash, which the site never uses"],
 ];
 
-// The same claims in Arabic (2.1.0), matched in the folded form the blog's
-// search uses (`searchText`): no short vowels, one alef, ta marbuta as ha, so
-// "ثوريًا" and "ثوريا", "مركّب" and "مركب" are one word to the audit. \b knows
-// only Latin letters, so each phrase is bounded by anything that is not a
-// letter, and may take the joined "and", "with", "for" Arabic writes as one
-// word with it. Where the article changes nothing ("the revolutionary
-// approach", "our authorised partners") the phrase takes it too.
+// The same claims in Arabic, matched in the blog search's folded form
+// (`searchText`: no short vowels, one alef, ta marbuta as ha). \b knows only
+// Latin letters, so each phrase is bounded by any non-letter, and may take the
+// joined "and", "with", "for" and the article Arabic writes as one word with it.
 const BANNED_AR: readonly [RegExp, string][] = (
   [
     [

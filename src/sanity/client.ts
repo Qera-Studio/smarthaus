@@ -4,6 +4,13 @@
 import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId } from "./env";
 
+/**
+ * How long a read may take: ten seconds, where the library's default is five
+ * minutes. A Content Lake that hangs fails the re-render, and Next keeps the
+ * last good page, rather than holding it open; at build it fails the build.
+ */
+export const SANITY_TIMEOUT_MS = 10_000;
+
 export const client = createClient({
   projectId,
   dataset,
@@ -13,4 +20,5 @@ export const client = createClient({
   // replaced.
   useCdn: false,
   perspective: "published",
+  timeout: SANITY_TIMEOUT_MS,
 });

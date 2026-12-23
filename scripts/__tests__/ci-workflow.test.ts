@@ -37,6 +37,12 @@ const job = (id: string) => {
   if (!block) throw new Error(`job ${id} missing from ci.yml`);
   return block;
 };
+/** Every job but `owner` leaves `secret` out, each job checked on its own. */
+function onlyIn(owner: string, secret: string) {
+  for (const [id, block] of JOBS) {
+    if (id !== owner) expect({ id, hasKey: block.includes(secret) }).toEqual({ id, hasKey: false });
+  }
+}
 
 // The required checks, as GitHub will display them. AGENTS.md lists the same.
 const REQUIRED_CHECKS = [
@@ -127,6 +133,25 @@ describe("static", () => {
   it("asserts layer order after the build, not before", () => {
     const s = job("static");
     expect(s.indexOf("pnpm build")).toBeLessThan(s.indexOf("assert-layer-order"));
+  });
+
+  it("keeps a CycloneDX bill of materials of what it installed, before anything can fail", () => {
+    const s = job("static");
+    const sbom = s.indexOf("pnpm sbom --sbom-format cyclonedx");
+    expect(sbom).toBeGreaterThan(s.indexOf("pnpm install --frozen-lockfile"));
+    expect(sbom).toBeLessThan(s.indexOf("pnpm audit"));
+    // The installed tree, not --lockfile-only, which has no licences.
+    expect(s).not.toContain("--lockfile-only");
+    const upload = s.slice(s.indexOf("upload-artifact", sbom));
+    expect(upload).toMatch(/name: sbom\n\s+path: \$\{\{ runner\.temp \}\}\/sbom\.cdx\.json/);
+  });
+
+  it("holds both budgets to the build, the JS one raw", () => {
+    const s = job("static");
+    for (const cmd of ["node scripts/css-budget.mjs", "node scripts/js-budget.mjs"]) {
+      expect(s).toContain(cmd);
+      expect(s.indexOf("pnpm build")).toBeLessThan(s.indexOf(cmd));
+    }
   });
 });
 
@@ -252,7 +277,6 @@ describe("lighthouse", () => {
   });
 
   it("runs the calibrated script, so every runner emulates the same phone", () => {
-    const pkg = JSON.parse(readFileSync(path.join(__dirname, "../../package.json"), "utf8"));
     expect(pkg.scripts["test:lhci"]).toBe("node scripts/lighthouse-calibrated.mjs");
   });
 
@@ -348,9 +372,20 @@ describe("dependency monitoring", () => {
 });
 
 describe("the delivery job", () => {
-  it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])("passes the %s secret", (name) => {
-    expect(job("delivery")).toContain(`${name}: \${{ secrets.${name} }}`);
-  });
+  it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])(
+    "gives the %s secret to the step that sends and to no other",
+    (name) => {
+      // Split at each step's dash, so the job's own env (before the first) is left out.
+      const holding = job("delivery")
+        .split(/^ {6}- /m)
+        .slice(1)
+        .filter((step) => step.includes(`secrets.${name}`));
+      expect(holding).toHaveLength(1);
+      expect(holding[0]).toMatch(/^name: One real email through Resend\n/);
+      expect(holding[0]).toContain(`\n        env:\n`);
+      expect(holding[0]).toContain(`\n          ${name}: \${{ secrets.${name} }}\n`);
+    },
+  );
 
   it("turns the mail sink off, so its one email is sent for real", () => {
     expect(job("delivery")).toContain('E2E_REAL_MAIL: "1"');
@@ -370,10 +405,7 @@ describe("the delivery job", () => {
   });
 
   it("is the only job holding the Resend key", () => {
-    for (const [id, block] of JOBS) {
-      if (id !== "delivery")
-        expect({ id, hasKey: block.includes("RESEND_API_KEY") }).toEqual({ id, hasKey: false });
-    }
+    onlyIn("delivery", "RESEND_API_KEY");
   });
 });
 
@@ -452,14 +484,7 @@ describe("the qera-system checkout", () => {
   });
 
   it("gives the deploy key to the unit job alone", () => {
-    for (const [id, block] of JOBS) {
-      if (id !== "unit") {
-        expect({ id, hasKey: block.includes("QERA_SYSTEM_DEPLOY_KEY") }).toEqual({
-          id,
-          hasKey: false,
-        });
-      }
-    }
+    onlyIn("unit", "QERA_SYSTEM_DEPLOY_KEY");
   });
 });
 

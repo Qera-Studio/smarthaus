@@ -1,20 +1,19 @@
 #!/usr/bin/env node
-// The live half of the clean console (2.1.0, section 9): e2e holds every
-// route on CI's build, which has no analytics ids, so Clarity's and Google's
-// tags never run there. This opens every page in the sitemap on the live site
-// with analytics accepted, in Chromium and WebKit, and fails on any console
-// line, page error or failed load that e2e/console.ts does not allow.
+// The live half of the clean console: CI's build has no analytics ids, so
+// e2e never runs Clarity's and Google's tags. This opens every sitemap page on
+// the live site with analytics accepted, in Chromium and WebKit, and fails on
+// any console line, page error or failed load e2e/console.ts does not allow.
 //
 // The tags load and run, but nothing they collect leaves the machine: their
-// collection calls, and Vercel's own analytics, are answered here with an
-// empty 204, so no visit is recorded. No form is ever filled in or sent.
+// collection calls are answered here with an empty 204, so no visit is
+// recorded. No form is ever filled in or sent.
 //
 // Usage (after every production deploy, docs/runbooks/deploy-and-rollback.md):
 //   node scripts/live-console.mjs [base URL, default https://smarthaus.ae]
 
 /** The calls that would record a visit. */
 export const COLLECT =
-  /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\.clarity\.ms\/collect|\/\/c\.bing\.com\/|\/_vercel\/(insights|speed-insights)\//;
+  /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\.clarity\.ms\/collect|\/\/c\.bing\.com\//;
 
 /** Every page the sitemap lists, both languages, at `base`. */
 export function routesFrom(xml, base) {

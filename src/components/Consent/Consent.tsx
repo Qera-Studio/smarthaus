@@ -4,65 +4,26 @@ import { ConsentShell } from "./ConsentShell";
 import styles from "./Consent.module.scss";
 
 type ConsentProps = {
-  /**
-   * Render the preferences panel on its own, with no banner stage.
-   *
-   * Used by /cookie-preferences. The same component serves both surfaces so
-   * the panel cannot drift into two implementations, which is the failure the
-   * design brief warns about when it says the panel may be "an expanded state
-   * of the banner itself".
-   */
+  /** The preferences panel alone, for /cookie-preferences (see ConsentShell). */
   standalone?: boolean;
 };
 
 /**
  * Cookie consent: the banner, and the preferences panel it expands into.
  *
- * Server Component. It renders every visible node and hands them to
- * ConsentShell, which adds only the state — so `Link` and the copy never enter
- * the client bundle. Named slots rather than one `children` because the banner
- * and the panel lay their pieces out differently and a single opaque node could
- * not be repositioned.
- *
- * ## What this does not do
- *
- * It records a choice and honours it. Google Analytics and Microsoft Clarity load
- * only through src/lib/ga4.ts and src/lib/clarity.ts, once their ids are set.
- *
- * That is deliberate, not unfinished. `consent-content-deck.md` §13 lists six
- * items as blocking before the tags may fire, and five are not engineering
- * work — regime confirmation (client), a DPIA screen for session recording
- * (counsel), the cross-border transfer basis for Google and Microsoft
- * (counsel), counsel review of the deck alongside the privacy policy, and the
- * new-tool intake gate (Qera). The sixth is engineering but cannot be done from
- * here: "a replay must be watched, and the person who watched it named", which
- * needs a real Clarity account.
- *
- * **The seam for adding them later:** a loader that reads the consent record
- * (src/lib/consent.ts already exposes everything it needs) and injects the two
- * scripts when `analytics` is true and the measurement IDs are present in the
- * environment. It goes in the same PR as the CSP entries from deck §8 and the
- * §7.2 provider-table move, per AGENTS.md's rule that a CSP update ships with
- * the dependency that needs it.
+ * Server Component: it renders every visible node and hands them to
+ * ConsentShell as named slots, so `Link` and the copy never enter the client
+ * bundle. Google Analytics and Clarity load through src/lib/ga4.ts and
+ * src/lib/clarity.ts, which ConsentShell applies the choice to.
  */
 export async function Consent({ standalone = false }: ConsentProps) {
   const copy = await getConsentCopy();
-  // Heading level for the category labels.
-  //
-  // Standalone, the page supplies an <h1> and the panel adds no heading of its
-  // own, so the rows are the next level down: h2. Inside the banner the chain
-  // is h2 "Cookies" -> h3 "Cookie preferences" -> h4 rows. Derived rather than
-  // hardcoded so the two placements cannot skip a level, which is an axe
-  // failure and a real problem for anyone navigating by headings.
+  // Standalone the page's <h1> is above the rows; in the banner it is
+  // h2 "Cookies" -> h3 "Cookie preferences" -> h4 rows. No skipped level.
   const RowHeading = standalone ? "h2" : "h4";
 
-  // Id namespace for this instance.
-  //
-  // There are only ever two on a page — the layout's banner and, on
-  // /cookie-preferences, the panel — and `standalone` is exactly what
-  // distinguishes them, so it makes a stable prefix with no hook needed. A
-  // literal rather than useId() because these ids must be baked into the copy
-  // nodes below, which are rendered here on the server.
+  // At most two instances on a page, told apart by `standalone`. A literal,
+  // not useId(), because the ids are baked into the server-rendered copy.
   const idPrefix = standalone ? "consent-page" : "consent-banner";
   const ids = {
     essentialLabel: `${idPrefix}-essential-label`,
@@ -87,15 +48,7 @@ export async function Consent({ standalone = false }: ConsentProps) {
       }
       panelIntro={
         <>
-          {/*
-            No heading when standalone: /cookie-preferences carries "Cookie
-            preferences" as its own <h1>, and repeating it here would announce
-            the same words twice in a row and give the page two competing
-            titles.
-
-            Inside the banner it needs one, because the banner opened at h2 with
-            "Cookies" and this panel is a subsection of it.
-          */}
+          {/* Standalone, the page's <h1> already says it. */}
           {!standalone && <h3 className={styles.panelHeading}>{copy.prefs.heading}</h3>}
           <p className={styles.body}>{copy.prefs.intro}</p>
         </>
@@ -116,11 +69,8 @@ export async function Consent({ standalone = false }: ConsentProps) {
             {copy.prefs.analytics.label}
           </RowHeading>
           {/*
-            Three paragraphs, and they stay three. The brief is explicit that a
-            designer's instinct is to merge them, and that the middle one — the
-            Clarity session-recording disclosure — is the one a careful reader
-            would object to if they found it buried. It gets its own visual
-            treatment rather than being folded into the body.
+            Three paragraphs, never merged: the middle one, the Clarity
+            session-recording disclosure, must not be buried.
           */}
           <p id={ids.analyticsBody} className={styles.rowText}>
             {copy.prefs.analytics.body}

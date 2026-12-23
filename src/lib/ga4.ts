@@ -1,29 +1,28 @@
 import type { ConsentState } from "./consent";
 
 /**
- * Google Analytics 4, loaded directly rather than through Tag Manager
- * (Shivanshu, 2026-11-04), so every tag change stays in a reviewed PR. Unlike
- * Clarity it has no cookieless mode here: it runs only after an accept.
+ * Google Analytics 4, loaded directly, not through Tag Manager, so every tag
+ * change is in a reviewed PR (Shivanshu, 2026-11-04). It runs only after an
+ * accept. NEXT_PUBLIC_GA_ID is the switch: without it nothing loads and the CSP
+ * stays closed.
  *
- * NEXT_PUBLIC_GA_ID is the switch. Without it nothing loads and the CSP stays
- * closed. Set it only once consent-content-deck.md §13 is cleared.
- *
- * Google's consent state alone does not honour a withdrawal: it stops new
- * cookies but leaves the old ones, so a withdrawal also sets the documented
- * `ga-disable-<id>` flag and erases `_ga` and `_ga_<stream>` itself.
+ * Google's consent state alone stops new cookies but leaves the old ones, so a
+ * withdrawal also sets `ga-disable-<id>` and erases `_ga` and `_ga_<stream>`.
  */
 
 declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    /** gtag.js's own switch: true and it sends nothing for that id. */
+    [key: `ga-disable-${string}`]: boolean;
   }
 }
 
 let on = false;
 
 function setDisabled(id: string, disabled: boolean) {
-  (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = disabled;
+  window[`ga-disable-${id}`] = disabled;
 }
 
 function load(id: string) {

@@ -2,18 +2,9 @@ import { render, screen } from "@testing-library/react";
 
 import { Button } from "../Button";
 
-/**
- * The element choice is the only thing here worth guarding.
- *
- * A link that renders as a <button> loses middle-click, open-in-new-tab and the
- * href in the status bar; a submit that renders as an <a> silently stops
- * submitting the form. Both are invisible in a screenshot and neither shows up
- * in a typecheck, because the failure is in what the component decided to
- * render rather than in what it was handed.
- *
- * Appearance is not asserted: jsdom applies no CSS Modules, so a test that
- * checked the variant's colours would pass against an empty stylesheet.
- */
+// The element choice is what is guarded: a link rendered as a <button> loses middle-click and
+// open-in-new-tab, a submit rendered as an <a> silently stops submitting, and neither shows in a
+// screenshot or a typecheck. Appearance is not asserted: jsdom applies no CSS Modules.
 describe("Button", () => {
   it("renders a link when given an href", () => {
     render(<Button href="/contact">Book a site visit</Button>);

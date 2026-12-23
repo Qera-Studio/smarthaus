@@ -9,9 +9,8 @@ $hero-parallax-spare: 25%;
 $hero-title-words: 6;
 $hero-lede-words: 24;
 
-// The glass's ground: a drawn line at each reed's edge, over the ring picture
-// (512 by 288, scripts/bake-glass-ground.mjs), and on a tall screen how far
-// down that picture ends, at 1.9 screens wide.
+// The glass's ground: a line at each reed's edge over the ring picture (512 by
+// 288, scripts/bake-glass-ground.mjs), and where it ends drawn 1.9 screens wide.
 $hero-reed-line: linear-gradient(
   to right,
   transparent calc(100% - 1px),
@@ -23,43 +22,32 @@ $hero-ground-end: calc(190vw * 9 / 16);
 @layer blocks {
   .hero {
     // L2 component tokens.
-    //
-    // One pass of the eight cards: 8s a card (Shivanshu, 2026-10-28: 2s
-    // faster than the 10s it was). Slow on purpose: the strip is texture
-    // while the copy is read, not something to watch.
+    // 8s a card, slow on purpose: texture while the copy is read.
     --hero-strip-duration: 64s;
-    // The strip's height: a share of the screen, the same proportion on any
-    // laptop.
+    // A share of the screen, the same proportion on any laptop.
     --hero-strip-block: 42svh;
-    // How much of the strip shows above the fold: its top edge sits at 95% of
-    // the screen, so the page asks to be scrolled (Shivanshu, 2026-11-14).
+    // The strip's top edge sits at 95% of the screen, so the page asks to be scrolled.
     --hero-peek: 5svh;
-    // The title and the line under it, by the design's frame: the title about
-    // two thirds of a 1440 screen wide, the line a quarter of its size.
-    // Then 4px and 2px under that (Shivanshu, 2026-11-14).
+    // By the design's frame: the title about two thirds of a 1440 screen wide,
+    // the line a quarter of its size, then 4px and 2px under that (the owner's call).
     --hero-title-size: clamp(#{$font-size-3xl}, calc(6.6vw - 4px), 6.25rem);
     --hero-lede-size: clamp(#{$font-size-md}, calc(1.7vw - 2px), 1.375rem);
-    // The makers' marks: one pass of the rail, when it runs, and how faint
-    // they sit. One run of the three marks is about 490px, so 14s keeps the
-    // 35px a second the rail ran at with ten makers (48s for about 1,700px).
+    // The makers' marks: one pass of the rail and how faint they sit.
     --hero-brands-duration: 14s;
     --hero-brands-ink: 0.6;
-    // What sits above the hero and, below lg, the nav floating over its foot:
-    // the screen's height less these is what the hero has to itself.
+    // What sits above the hero and, below lg, the nav floating over its foot;
+    // the screen less these is the hero's own.
     --hero-above: var(--announce-block-size);
     --hero-below: calc(
       var(--nav-bar-block-size) + var(--nav-float-inset) + env(safe-area-inset-bottom)
     );
-    // The strip comes in like a metro (Shivanshu, 2026-11-04): very fast, on
-    // past the cards ahead of the first, then braking hard to where it rests.
+    // The strip's arrival: very fast past the lead cards, then braking hard.
     --hero-arrive-duration: 1600ms;
     --hero-arrive-ease: cubic-bezier(0.16, 1, 0.3, 1);
-    // The photographs inside their cards: each is taller than its card by
-    // $hero-parallax-spare and slides down through it as the page scrolls,
-    // moving more slowly than the page, as the About page's pictures do.
+    // The scroll over which each photograph slides through its card.
     --hero-parallax-range: 100svh;
-    // One reed of the glass: the design's 1440 / 59.25 across, held between
-    // 40 and 80px. reedWidth() in glass.ts is the same sum.
+    // One reed: the design's 1440 / 59.25, held to 40 to 80px. reedWidth() in
+    // glass.ts is the same sum.
     --hero-reed: clamp(40px, calc(100vw / 24.3), 80px);
     // How far the ground runs up past the section, under the nav at rest.
     --hero-nav-over: 0px;
@@ -67,26 +55,22 @@ $hero-ground-end: calc(190vw * 9 / 16);
     // negative level is the one thing the z scale has no token for.
     --hero-behind: -1;
 
-    // Positioned for the ground and the canvas, but not an isolated stacking
-    // context: they sit at a negative level in the page's own.
+    // Positioned, but no stacking context: the ground and the canvas sit at a
+    // negative level in the page's own.
     position: relative;
     display: flex;
     flex-direction: column;
     gap: $space-4;
-    // The glass fills the screen down to the strip's top edge, and the strip
-    // runs on below the fold. A minimum, so copy that needs more room pushes
-    // the strip down rather than running under it.
-    // svh, never vh or dvh: Footer.module.scss has the long version.
+    // Down to the strip's top edge. A minimum, so longer copy pushes the strip
+    // down rather than running under it. svh, never vh or dvh: Footer.module.scss.
     min-block-size: calc(
       100svh - var(--hero-above) - var(--hero-below) - var(--hero-peek) + var(--hero-strip-block)
     );
     padding-block-start: clamp(#{$space-6}, 4vh, #{$space-12});
 
     @include bp-lg {
-      // 20% under the 28.125vw it was (Shivanshu, 2026-11-04), a card 30vw wide
-      // at 4:3. The svh cap is that same 20% on a laptop, where the strip was
-      // already giving way to the copy and 22.5vw alone would barely show. It
-      // still gives way on a shorter screen.
+      // A card 30vw wide at 4:3, capped on a laptop, where the strip already
+      // gives way to the copy and 22.5vw alone would barely show.
       --hero-strip-block: min(22.5vw, 36svh);
       --hero-above: calc(
         var(--announce-block-size) + var(--nav-rest-inset) + var(--nav-top-block-size)
@@ -95,9 +79,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
       --hero-nav-over: calc(var(--nav-rest-inset) + var(--nav-top-block-size));
     }
 
-    // The ground, from the stylesheet: the ring picture, blurred, under a
-    // drawn line at each reed's edge (an edge on the centre line, as the
-    // canvas has). The first paint, and all there is under Save-Data or
+    // The blurred ring under a line at each reed's edge, one on the centre line
+    // as the canvas has. The first paint, and all there is under Save-Data or
     // without WebGL.
     &::before {
       content: "";
@@ -116,12 +99,10 @@ $hero-ground-end: calc(190vw * 9 / 16);
       background-repeat: repeat-x, no-repeat;
       pointer-events: none;
 
-      // On a tall screen, covering would show only the ring's dark middle:
-      // the picture stops at 1.9 screens wide and sits at the top, as
-      // cover() in glass.ts does (MAX_ZOOM). Its last rows, near black, ended
-      // in a faint line over the brown-950 below, under the email field on a
-      // phone (2026-12-13): its last quarter fades into the ground. The
-      // canvas, once drawn, carries the last row on down instead.
+      // On a tall screen cover shows only the ring's dark middle, so the picture
+      // stops at 1.9 screens wide, at the top, as cover() in glass.ts (MAX_ZOOM).
+      // Its last quarter fades out, or its near-black foot draws a faint line
+      // under the email field on a phone. The canvas carries its last row on down.
       @media (orientation: portrait) {
         background-image:
           $hero-reed-line,
@@ -152,8 +133,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
-  // The glass, over the ground and on its box. Unseen until its first frame
-  // is drawn (GlassCanvas sets data-ready), then faded in.
+  // Unseen until its first frame is drawn (GlassCanvas sets data-ready).
   .glass {
     position: absolute;
     inset-block-start: calc(-1 * var(--hero-nav-over));
@@ -172,8 +152,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     opacity: 1;
   }
 
-  // Centred on the glass (the design's), in whatever the rail and the strip
-  // leave: auto margins, which also keep the rail at the glass's foot.
+  // Auto margins centre it in what the rail and the strip leave, and keep the
+  // rail at the glass's foot.
   .copy {
     margin-block: auto;
     display: flex;
@@ -183,9 +163,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     text-align: center;
   }
 
-  // The four proofs. One line wherever they fit it, with a drawn rule between
-  // them, drawn so a screen reader never says "vertical bar". On a phone they
-  // cannot, so they wrap, and a rule would be left hanging at a line's end.
+  // A drawn rule between the proofs, so a screen reader never says "vertical
+  // bar". None where they wrap, where it would hang at a line's end.
   .proof {
     display: flex;
     flex: none;
@@ -223,8 +202,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
-  // The file is a mask and the box's ground is what shows, so the star takes
-  // the text's colour.
+  // A mask over the text's colour, so the star takes it.
   .star {
     flex: none;
     inline-size: 1em;
@@ -246,9 +224,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     font-size: var(--hero-title-size);
     font-weight: $font-weight-medium;
     line-height: $line-height-tight;
-    // Twice the headings' -0.02em (Shivanshu, 2026-12-15): at up to 100px
-    // the title read loose at theirs.
-    letter-spacing: -0.04em;
+    // Twice the headings' -0.02em: at up to 100px theirs read loose.
+    letter-spacing: calc(-0.04em * var(--tracking));
     color: var(--color-text-inverse);
     text-wrap: balance;
   }
@@ -271,9 +248,6 @@ $hero-ground-end: calc(190vw * 9 / 16);
     align-items: center;
     gap: $space-3;
     inline-size: 100%;
-    // Room between the subtitle and the field (Shivanshu, 2026-11-04, for the
-    // buttons it replaced): 40px on a phone, up to 64px on a tall screen. A
-    // short phone keeps 24px.
     margin-block-start: clamp(#{$space-10}, 6.5vh, #{$space-16});
 
     @include bp-max($bp-lg) {
@@ -283,25 +257,21 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
-  // One frame around the input and its button, on a light wash of the dark
-  // ground (40%, down from 80: Shivanshu, 2026-11-14), so the glass shows
-  // through it and the placeholder still has something to sit on.
+  // A 40% wash of the dark ground: the glass shows through, and the
+  // placeholder still has something to sit on.
   .field {
     display: flex;
     align-items: center;
     gap: $space-2;
-    // 44px tall and 376 wide (Shivanshu, 2026-11-14): the button fills what
-    // the frame's 4px leaves, 34px, where on its own it stands 39.
+    // 44px by 376: the button fills the 34px inside, not its own 39.
     inline-size: min(100%, 23.5rem);
     block-size: var(--size-touch-target);
     padding: $space-1;
-    border-style: solid;
-    border-width: 1px;
-    border-color: color-mix(in srgb, var(--color-text-inverse) 60%, transparent);
+    @include border(color-mix(in srgb, var(--color-text-inverse) 60%, transparent));
     background-color: color-mix(in srgb, var(--brown-950) 40%, transparent);
 
-    // The frame is the field's focus indicator: it goes from 60% to full
-    // strength. There is no ring inside it (Shivanshu, 2026-11-14).
+    // The frame is the focus indicator, 60% to full strength; deliberately no
+    // ring inside it (the owner's call).
     &:focus-within {
       border-color: var(--color-text-inverse);
     }
@@ -324,10 +294,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
     color: var(--color-text-inverse);
     outline-style: none;
 
-    // An address the browser filled in: it paints its own pale blue ground
-    // and dark text, and neither can be overridden outright. The ground's
-    // change is put off for longer than any visit lasts, so it never shows,
-    // and the text is filled in the field's own colour.
+    // Autofill paints a pale blue ground and dark text that cannot be
+    // overridden outright: the ground's change is put off past any visit, and
+    // the text is filled in the field's own colour.
     &:autofill,
     &:-webkit-autofill {
       -webkit-text-fill-color: var(--color-text-inverse);
@@ -366,9 +335,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
 
   // --- The makers' marks -----------------------------------------------------
 
-  // Edge to edge at the glass's foot, as the strip is. The marks stand still
-  // in the middle, wrapping on a narrow screen (Shivanshu, 2026-12-12); the
-  // drift below runs only once brands.ts lays the list out more than once.
+  // Edge to edge, as the strip is. Still and centred, wrapping on a narrow
+  // screen, unless brands.ts lays the list out more than once (the drift below).
   .brands {
     flex: none;
     inline-size: 100vw;
@@ -395,8 +363,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     list-style: none;
   }
 
-  // One tone for every mark, whatever colours its file carries: black, then
-  // inverted to white, then let down to sit behind the copy.
+  // One light tone for every mark, whatever colours its file carries.
   .brand {
     display: block;
     max-inline-size: none;
@@ -413,7 +380,6 @@ $hero-ground-end: calc(190vw * 9 / 16);
 
   // --- The pause button ----------------------------------------------------
 
-  // Above the strip, at the end of the content column.
   .controls {
     display: flex;
     flex: none;
@@ -421,10 +387,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     justify-content: flex-end;
   }
 
-  // The hardware carousel's glass until it went (2026-12-21), at 32px
-  // rather than 48 (2026-10-28): glass, the glyph at 45% until hover or pressed, the
-  // ground stepping a shade on hover. The tap area stays 44px
-  // through an invisible ::after; glass has the ::before.
+  // 32px of glass; the tap area stays 44px through an invisible ::after, since
+  // glass() has the ::before.
   .control {
     position: relative;
     display: grid;
@@ -463,14 +427,10 @@ $hero-ground-end: calc(190vw * 9 / 16);
 
   // --- The strip --------------------------------------------------------------
 
-  // Edge to edge, out of body's capped, guttered column: body is centred, so
-  // half its width minus half the viewport lands on the screen edge. html
-  // carries overflow-x: clip (globals.scss), so the track running past it is
-  // never sideways scroll. It takes every pixel the copy leaves, so the
-  // cards end at the bottom of the screen.
-  // A share of the screen, shrinking first when the copy needs the room.
-  // touch-action leaves vertical scroll to the page and gives sideways
-  // movement to StripControls, which drags the strip with it.
+  // Edge to edge out of body's centred column: half its width less half the
+  // viewport is the screen's edge. html's overflow-x: clip (globals.scss) keeps
+  // the track from scrolling sideways. touch-action leaves vertical scroll to
+  // the page and sideways to StripControls' drag.
   .strip {
     position: relative;
     flex: none;
@@ -484,16 +444,15 @@ $hero-ground-end: calc(190vw * 9 / 16);
     overflow: hidden;
     // So a card can size from the height this comes to (.card).
     container-type: size;
-    // Left to right in Arabic too (2.1.0). The loop moves two copies left by
-    // half, which laid right to left would open a gap; and pictures have no
-    // reading order. Each card's words read right to left again (.card), and
-    // StripControls' scrollLeft and drag stay in this one direction.
+    // Left to right in Arabic too: laid right to left, the loop's move left by
+    // half would open a gap. Each card's words read right to left again (.card),
+    // and StripControls' scrollLeft and drag stay in this one direction.
     direction: ltr;
   }
 
-  // Two copies of the list side by side. Moving the pair left by half its
-  // width puts the second copy exactly where the first started, so the loop
-  // has no seam. Each list ends in the gap, which keeps that half exact.
+  // Two copies of the list: moving the pair left by half puts the second where
+  // the first started, so the loop has no seam. Each list ends in its gap,
+  // which keeps that half exact.
   .track {
     position: relative;
     display: flex;
@@ -525,13 +484,10 @@ $hero-ground-end: calc(190vw * 9 / 16);
       animation-iteration-count: infinite;
     }
 
-    // The drift, kept for when there are makers enough to run (brands.ts,
-    // BRAND_RUNS), and only while the track holds the list's copies: laid end
-    // to end, each run ending in its gap, the track moves left by one run, so
-    // the second lands where the first began and the loop has no seam. It runs
-    // as the strip does, and stops with the strip's pause button, the stop
-    // WCAG 2.2.2 asks for. Under a pointer it slows to a crawl instead
-    // (StripControls, BRANDS_HOVER_RATE).
+    // Only while the track holds the list's copies (brands.ts, BRAND_RUNS): it
+    // moves left one run, each ending in its gap, so the loop has no seam. It
+    // stops with the strip's pause button (WCAG 2.2.2); under a pointer it slows
+    // to a crawl instead (StripControls, BRANDS_HOVER_RATE).
     .brandTrack:has([data-copy]) {
       inline-size: max-content;
       justify-content: flex-start;
@@ -551,11 +507,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
       animation-play-state: paused;
     }
 
-    // Focus on a card stops it, so one a keyboard user has reached does not
-    // slide away under them. On the track, not the strip, so focus on a
-    // control never holds it. Hover only slows it, through the animation's
-    // own rate (StripControls, 2026-12-13). Two values: the second is the
-    // opening's, which nothing here may stop halfway.
+    // Focus on a card stops it, so it never slides away from a keyboard user;
+    // on the track, so focus on a control never holds it. Hover only slows it
+    // (StripControls). The second value is the opening's, never stopped halfway.
     .track:focus-within,
     .strip[data-paused] .track {
       animation-play-state: paused, running;
@@ -567,29 +521,18 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
 
     // --- The opening ---------------------------------------------------------
-    //
     // Only while <html> carries data-intro: set by the splash boot script on
-    // every full load, and taken off by StripControls when the last of this
-    // has played, so a soft navigation back here finds the hero at rest.
-    // Without JavaScript nothing is set and nothing waits on an animation.
-    //
-    // The timings live on <html> for that time, so the nav and the contact
-    // bar (Nav.module.scss, AnnouncementBar.module.scss) arrive with the CTAs
-    // from the same numbers (Shivanshu, 2026-11-04: 1.5x the speed of the cut
-    // before, the title and subtitle word by word): the title, the subtitle
-    // from 533ms, the CTAs with the strip, the nav and the bar at 800ms, then
-    // the proofs and the pause button. The last of it lands at about 3.3s;
-    // five seconds is the ceiling, since motion that starts by itself and runs
-    // past that would need a pause control (WCAG 2.2.2).
-    //
-    // Filled both ways: the start state holds through each delay, and the end
-    // holds until data-intro goes, some 1.4s later at most, when opacity and
-    // translate are the element's own again. Let go at its end instead, some
-    // pieces blinked out for one last frame in WebKit (2026-12-21).
-    // Paused while the splash covers the page, so it begins as the splash
-    // fades rather than finishing unseen beneath it, and while a seen tab's
-    // HTML is still coming in (`parsing`, splash-boot.ts), so pieces styled in
-    // different passes still start as one.
+    // every full load, taken off by StripControls once this has played, so a
+    // soft navigation back finds the hero at rest. Without JavaScript nothing waits.
+    // The timings live on <html> so the nav and the contact bar
+    // (Nav.module.scss, AnnouncementBar.module.scss) arrive from the same numbers.
+    // The last lands at about 3.3s; past five seconds, motion that starts by
+    // itself needs a pause control (WCAG 2.2.2).
+    // Filled both ways, the end held until data-intro goes: let go at its end,
+    // some pieces blinked out for one last frame in WebKit. Paused under the
+    // splash, so it starts as the splash fades, and while a seen tab's HTML is
+    // still coming in (`parsing`, splash-boot.ts), so pieces styled in different
+    // passes start as one.
     :where(:root[data-intro]) {
       --intro-duration: 2133ms;
       --intro-shift: #{$space-6};
@@ -600,9 +543,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
       --intro-together: 800ms;
       --intro-rest: 1133ms;
 
-      // Word by word. Opacity alone, on inline spans: anything that moved a
-      // word would need inline-block, and a screen reader can stop at each
-      // of those instead of reading one sentence.
+      // Opacity alone, on inline spans: moving a word needs inline-block, where
+      // a screen reader stops at each word instead of reading one sentence.
       .word {
         animation-name: hero-word;
         animation-duration: var(--intro-word-duration);
@@ -613,9 +555,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
         --place: calc(var(--tens) * 10 + var(--ones) - 1);
       }
 
-      // The delay by position: no inline style, which the strict CSP twin
-      // would report. A word's place is its ones and its tens, as in
-      // RollingText. HomeHero.test.tsx holds the copy under both counts.
+      // The delay by position. A word's place is
+      // its ones and tens, as in RollingText; HomeHero.test.tsx holds the copy
+      // under both counts.
       @for $one from 1 through 9 {
         .word:nth-of-type(10n + #{$one}) {
           --ones: #{$one};
@@ -735,18 +677,11 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
-  // As tall as the strip, 4:3: the height is the space left, the width
-  // follows it. A width in the strip's own height, not aspect-ratio: where the
-  // strip shrank from its basis, WebKit sized each list for the height before
-  // the shrink and left a blank gap of hundreds of pixels at the loop's seam
-  // (744px on an iPhone 17's height, found 2026-11-04).
-  //
-  // Never wider than 80% of the strip, which is the screen (Shivanshu,
-  // 2026-12-13): on a phone 4:3 came to more than the screen (437px on a
-  // 360px Galaxy S24), so one card filled it and a focused one ran off its
-  // edge. There a card is 80% of the screen and the next one shows beside
-  // it, as a carousel does; the photograph is cropped at its sides to fill
-  // it. From a tablet up 4:3 fits, and nothing changes.
+  // 4:3 as a width in the strip's own height (cqb), not aspect-ratio: where the
+  // strip shrank, WebKit sized each list for the height before the shrink and
+  // left a blank gap of hundreds of pixels at the loop's seam.
+  // At most 80% of the screen: on a phone 4:3 is wider than it (437px on a
+  // 360px Galaxy S24), and a focused card ran off its edge.
   .card {
     position: relative;
     flex: none;
@@ -755,8 +690,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     overflow: hidden;
     isolation: isolate;
 
-    // The page's own direction for the words, out of the strip's ltr, by the
-    // page's attribute, which the strip's CSS does not change.
+    // The page's direction back for the words, read from its dir attribute,
+    // which the strip's ltr does not change.
     [dir="rtl"] & {
       direction: rtl;
     }
@@ -772,9 +707,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
   //
   // After .image, so the photograph's parallax height wins over its own.
   @media (prefers-reduced-motion: no-preference) {
-    // The photographs slide through their cards on the page's scroll, with
-    // no script. Where the timeline is not supported (Firefox), they sit
-    // still. The strip itself never runs on the scroll (2026-12-21).
+    // Without scroll timelines (Firefox) the photographs sit still. The strip
+    // is on no scroll timeline: from lg the page's scroll glides it in script
+    // (glide.ts).
     @supports (animation-timeline: scroll()) {
       .image {
         block-size: calc(100% + #{$hero-parallax-spare});
@@ -787,8 +722,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
     }
   }
 
-  // The whole card is its link (HomeHero, 2026-12-13): the photograph clean,
-  // no shade, no blur, no title or line.
+  // The whole card is its link, over a clean photograph: deliberately no shade,
+  // blur, title or line.
   .link {
     position: absolute;
     inset: 0;
@@ -796,14 +731,10 @@ $hero-ground-end: calc(190vw * 9 / 16);
     @include focus-ring($color: var(--color-text-inverse), $offset: -4px);
   }
 
-  // The tag, a card's link's words, and the one label that takes the pointer's
-  // place over the strip and says them (StripControls, Shivanshu, 2026-12-21).
-  //
-  // The site's glass, square, as its buttons are, in its light tint: the ink
-  // on it is dark and the photograph behind it can be black, where the brown
-  // glass at 55% gave 2.9:1 as browsers blend; the light glass gives 6.5:1
-  // (_tokens.scss, 2026-12-13). Then it reads on any picture, the ones to
-  // come included. Less blur, so it stays light on the photograph.
+  // The tag, a card's link's words, and the label that says them in the
+  // pointer's place (StripControls). Light glass: its ink is dark and a
+  // photograph can be black, where the brown glass gave 2.9:1 and the light
+  // gives 6.5:1 (_tokens.scss). Less blur, so it stays light on the photograph.
   .label,
   .tag {
     position: absolute;
@@ -817,9 +748,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
-    transition-property: opacity;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
+    @include transition(opacity);
 
     @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
       background-color: var(--glass-light);
@@ -832,9 +761,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
     inset-inline-start: $space-4;
   }
 
-  // On the screen, not in the strip, which would clip it at its edges, and
-  // moved from the page's start corner (StripControls). It eases its width, so
-  // it grows and shrinks at its end, and the words at its start never move.
+  // On the screen, not in the strip, which would clip it, and moved from the
+  // page's start corner (StripControls). It eases its width at its end, so the
+  // words at its start never move.
   .label {
     position: fixed;
     inset-block-start: 0;
@@ -864,9 +793,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     @media (prefers-reduced-motion: no-preference) {
       span span:not([data-now]) {
         translate: 0 -100%;
-        transition-property: opacity, translate;
-        transition-duration: var(--duration-normal);
-        transition-timing-function: var(--ease-out);
+        @include transition((opacity, translate), var(--duration-normal));
       }
 
       [data-now] {
@@ -927,7 +854,6 @@ $hero-ground-end: calc(190vw * 9 / 16);
   }
 
   // After .card and .control, so these win at equal specificity.
-  //
   // Nothing moves: the strip scrolls sideways under the visitor's own hand,
   // and the second copy and the pause button have nothing to do.
   @media (prefers-reduced-motion: reduce) {

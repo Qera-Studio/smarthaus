@@ -2,10 +2,8 @@
  * @jest-environment node
  */
 
-// A view timeline's inset defaults to html's scroll padding, which moves: the
-// consent banner's height arrives after hydration, and the chat standing aside
-// gives room back (globals.scss). So every one states a zero inset, the
-// screen's own edges, and none can run early or late with either (2026-12-13).
+// A view timeline's inset defaults to html's scroll padding, which moves with the consent banner
+// and the chat, so every one states a zero inset, the screen's own edges (2026-12-13).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 

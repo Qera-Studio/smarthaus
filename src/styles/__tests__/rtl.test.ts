@@ -3,22 +3,14 @@ import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * Right to left (2.1.0). Logical properties turn over with the page's dir by
- * themselves; what CSS has no logical form for does not. A translate along
- * x, a transform-origin at a side or a background at one is a physical
- * direction, and in Arabic it points the wrong way: the knob of the consent
- * switch slid off its track, and the small button's tap area sat off its
- * centre. Each now multiplies by --inline-sign, 1 in English and -1 in
- * Arabic. This finds any that does not.
+ * Right to left (2.1.0). A translate along x, or a transform-origin, gradient or background at a
+ * side, has no logical form and points the wrong way in Arabic (the consent switch's knob slid
+ * off its track), unless it multiplies by --inline-sign. This finds any that does not.
  */
 
 const SRC = join(process.cwd(), "src");
 
-/**
- * Stylesheets that keep a physical direction on purpose. The hero's strip and
- * makers' marks are pictures without a reading order, pinned to ltr so their
- * loop (two copies moved left by half) has no seam in either language.
- */
+// Physical on purpose: the hero's loops are pinned to ltr so they have no seam in either language.
 const EXEMPT: Readonly<Record<string, string>> = {
   "components/HomeHero/HomeHero.module.scss": "the strip and marks are pinned to ltr",
 };
@@ -65,6 +57,55 @@ describe("the inline sign", () => {
   it("is 1 on every page and -1 on a right-to-left one", () => {
     expect(css).toMatch(/:root\s*\{\s*--inline-sign:\s*1;\s*\}/);
     expect(css).toMatch(/:root\[dir=["']?rtl["']?\]\s*\{\s*--inline-sign:\s*-1;\s*\}/);
+  });
+});
+
+// Digits, which Manrope draws in both languages, keep their tracking.
+const TRACKED: Readonly<Record<string, string>> = {
+  "components/Bento/Bento.module.scss": ".figure",
+  "components/Stats/Stats.module.scss": ".value",
+  "components/ParticleText/ParticleText.module.scss": ".fallback",
+};
+
+/** Every rule whose letter-spacing is not 0 and does not multiply by --tracking. */
+function tracked(css: string): string[] {
+  const found: string[] = [];
+  for (const [, selector, body] of css.matchAll(/([^{};]+)\{([^{}]*)\}/g))
+    for (const [, value] of body!.matchAll(/letter-spacing:\s*([^;}]+)/g))
+      if (!/^(0|normal)$/.test(value!.trim()) && !value!.includes("--tracking"))
+        found.push(selector!.trim());
+  return found;
+}
+
+describe("tracking", () => {
+  const css = compile(join(SRC, "styles/globals.scss")).css;
+
+  it("is 1 on every page and 0 wherever the text is Arabic, whose letters join", () => {
+    expect(css).toMatch(/:root\s*\{\s*--tracking:\s*1;\s*\}/);
+    expect(css).toMatch(/\[lang=["']?ar["']?\]\s*\{\s*--tracking:\s*0;\s*\}/);
+  });
+
+  const all = sheets(SRC).map((path) => [relative(SRC, path), path] as const);
+
+  it("finds every stylesheet it lets keep its tracking", () => {
+    const names = all.map(([name]) => name);
+    for (const name of Object.keys(TRACKED)) expect(names).toContain(name);
+  });
+
+  it.each(all)("multiplies every letter-spacing by it: %s", (name, path) => {
+    const kept = tracked(compile(path).css);
+    if (name in TRACKED) {
+      expect(kept).toHaveLength(1);
+      expect(kept[0]).toContain(TRACKED[name]);
+    } else expect(kept).toEqual([]);
+  });
+
+  it("would catch one", () => {
+    expect(
+      tracked(
+        ".a { letter-spacing: -0.02em; } .b { letter-spacing: calc(-0.02em * var(--tracking)); }",
+      ),
+    ).toEqual([".a"]);
   });
 });
 

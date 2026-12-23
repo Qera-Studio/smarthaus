@@ -1,13 +1,12 @@
-// Seed for the faqPage document, from src/content/faq.ts on 2026-11-11.
+// Seed for the faqPage document.
 //
 // Every answer is confirmed (Shivanshu, 2026-11-19): the founding year, 2019,
 // is Maple Technologies' (the same team, ownership and operations as
 // Smarthaus); what the price includes is the package deck's; the payment split
 // and the three designer commitments were approved as written. So no pending
-// note is left, and /faq is in search (its FAQPage waits for a set of questions
-// within 4 KB, 2.1.0). Care is /pricing's: a separate annual package chosen
-// after the installation, never a first year included (Shivanshu, 2026-12-12:
-// /pricing comes before every other page). No answer says what a site visit
+// note is left. Care is /pricing's: a separate annual package chosen after the
+// installation, never a first year included (Shivanshu, 2026-12-12: /pricing
+// comes before every other page). No answer says what a site visit
 // costs (Shivanshu, 2026-12-21; visit-cost.test.ts).
 import type { FaqPage } from "../../src/sanity/types";
 
@@ -131,8 +130,9 @@ export const FAQ_PAGE: FaqPage = {
           ],
         },
         {
+          // Not in the FAQPage data since row 237: its Arabic took /ar/faq
+          // over 4 KB, and the cost answer above says the price is fixed.
           id: "fixed-price",
-          structured: true,
           question: "Is the price fixed?",
           answer: [
             "Yes. Your proposal is itemised line by line: every device, every hour of work. If something changes mid-job, we agree it with you in writing before we do it.",

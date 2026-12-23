@@ -1,12 +1,8 @@
 import { test, expect } from "./fixtures";
 
 /**
- * Every internal link on every real page lands somewhere, and every fragment
- * lands on an element. The homepage crawl in coming-soon.spec.ts strips the
- * fragment before it asks, which is how seven footer links to ids that did not
- * exist on /solutions shipped (fixed 2026-09-27, src/lib/nav-links.ts).
- *
- * Desktop Chrome only: the link set is the same markup on every device.
+ * Every internal link lands somewhere, and every fragment on an element: seven footer
+ * links to ids missing from /solutions once shipped (fixed 2026-09-27).
  */
 const PAGES = [
   "/",

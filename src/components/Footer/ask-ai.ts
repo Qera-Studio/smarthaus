@@ -1,21 +1,12 @@
 /**
- * The footer's "Ask your AI" links (2.1.0, Shivanshu, 2026-12-12): each opens
- * an assistant in a new tab with the question already typed. The heading and
- * the question are content (siteSettings.footer in Sanity, both languages);
- * which assistants, how each takes a typed question, and their marks are code.
+ * The footer's "Ask your AI" links (Shivanshu, 2026-12-12): each opens an
+ * assistant in a new tab with the question typed. The words are Sanity's; the
+ * assistants and their marks are code. Plain links: no script, no CSP change,
+ * nothing sent unless pressed. None documents its `q`, so each is checked by
+ * hand before it ships (docs/updates/2.1.0.md).
  *
- * Plain links: no script, no CSP change, and nothing reaches an assistant
- * unless the visitor presses one. None of the five documents its `q`: each is
- * pressed by hand, signed in and out, before it ships (docs/updates/2.1.0.md).
- * Where one ignores it, the visitor lands on the assistant with an empty box.
- *
- * The marks are Shivanshu's files (2026-12-12), on the 90-unit square they
- * were drawn on, with the square itself left out, and drawn at the social
- * icons' size beside them (MARK_BOX): each is drawn in one colour
- * by the stylesheet, as `currentColor`, so the geometry here carries none.
- * Google AI Mode, in Gemini's place since 2026-12-14 (Shivanshu), wears
- * Google's G from Simple Icons (CC0), scaled from 24 units to the same box.
- * Other companies' marks: docs/launch-gate/accepted-risks.md.
+ * The marks are drawn in one colour by the stylesheet. Google's G is from
+ * Simple Icons (CC0). Other companies' marks: docs/launch-gate/accepted-risks.md.
  */
 export type Assistant = {
   readonly id: string;
@@ -28,9 +19,8 @@ export type Assistant = {
 };
 
 /**
- * The box every mark is drawn in: its 60 units with 6 to spare on each side,
- * the 20-in-24 of the social icons beside them, so both draw 13.3px of their
- * 16px box (Shivanshu, 2026-12-12: "the same size" as theirs).
+ * The box every mark is drawn in, so it matches the social icons' 20-in-24
+ * (Shivanshu, 2026-12-12).
  */
 export const MARK_BOX = "9 9 72 72";
 

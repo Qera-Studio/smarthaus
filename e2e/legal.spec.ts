@@ -1,10 +1,8 @@
 import { test, expect, type Page } from "./fixtures";
 import { expectAccessible, expectHydrated, expectNoEmDash, withConsentDecided } from "./checks";
 
-// Every legal page shares one layout, so they share one suite. The ToC
-// assertions run only on desktop — below lg the rail is not rendered at all
-// (a fixed rail would eat a phone screen), and the document's own headings are
-// the navigation there.
+// Every legal page shares one layout, so one suite. The ToC is checked from lg only:
+// below it the rail is not rendered, and the headings are the navigation.
 
 const PAGES = [
   { path: "/privacy", heading: "Privacy Policy", sections: 12 },
@@ -12,16 +10,14 @@ const PAGES = [
   { path: "/accessibility", heading: "Accessibility statement", sections: 5 },
 ] as const;
 
-// Every scroll below is `behavior: "instant"`. These pages set
-// `scroll-behavior: smooth` on <html> (globals.scss), which makes a plain
-// window.scrollTo asynchronous — an immediate measurement then reads the
-// position the page is animating FROM, not the one it is going to, and the
-// assertion fails for a timing reason rather than a real one. The smooth
-// behaviour itself is covered by the ToC click test, which does not opt out.
+// Every scroll below is `behavior: "instant"`: under `scroll-behavior: smooth` a plain
+// scrollTo is asynchronous and a measurement reads where the page is animating from.
+// The smooth scroll itself is the ToC click test's.
 
-/** True when the viewport is at or above the lg breakpoint, where the rail shows. */
-async function isDesktop(page: Page) {
-  return page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches);
+/** The page, skipped below lg, where the rail is not rendered. */
+async function openWithRail(page: Page, path: string) {
+  await page.goto(path);
+  if (!(await page.evaluate(() => window.matchMedia("(min-width: 1024px)").matches))) test.skip();
 }
 
 for (const { path, heading, sections } of PAGES) {
@@ -39,15 +35,12 @@ for (const { path, heading, sections } of PAGES) {
     });
 
     test("every ToC entry resolves to a real heading", async ({ page }) => {
-      await page.goto(path);
-      if (!(await isDesktop(page))) test.skip();
+      await openWithRail(page, path);
 
       const links = page.locator('nav[aria-label$="sections"] a');
       await expect(links).toHaveCount(sections);
 
-      // A ToC entry pointing at an id that does not exist is the failure mode
-      // this guards: the rail and the headings are generated from one array, and
-      // this proves the two stayed in step in the rendered DOM.
+      // An entry pointing at an id that does not exist: rail and headings stay in step.
       const hrefs = await links.evaluateAll((els) =>
         els.map((el) => (el as HTMLAnchorElement).getAttribute("href") ?? ""),
       );
@@ -58,8 +51,7 @@ for (const { path, heading, sections } of PAGES) {
     });
 
     test("the active entry follows the scroll position", async ({ page }) => {
-      await page.goto(path);
-      if (!(await isDesktop(page))) test.skip();
+      await openWithRail(page, path);
 
       const active = page.locator('nav[aria-label$="sections"] a[data-active="true"]');
 
@@ -76,22 +68,13 @@ for (const { path, heading, sections } of PAGES) {
     });
 
     test("the active entry matches the section actually on screen", async ({ page }) => {
-      await page.goto(path);
-      if (!(await isDesktop(page))) test.skip();
+      await openWithRail(page, path);
 
       const active = page.locator('nav[aria-label$="sections"] a[data-active="true"]');
 
-      // Walk each heading to its reading position and check the rail agrees.
-      // The weaker "it changed by the bottom of the page" assertion above passed
-      // while the rail was in fact stuck on section 1 for the whole document —
-      // an IntersectionObserver stops reporting headings far above the viewport,
-      // so the original accumulated-state tracking silently never advanced. This
-      // is the test that catches that.
-      //
-      // Deliberately not the last section: the final headings sit within the
-      // bottom viewport-height of the document, so the page cannot scroll far
-      // enough to bring them to the reading line and an earlier section stays
-      // active — correctly. Mid-document sections are what this can assert.
+      // Each heading walked to its reading position: the test above passed while the
+      // rail was stuck on section 1 (an observer stops reporting headings far above).
+      // Not the last section, which can never scroll up to the reading line.
       for (const index of [2, Math.floor(sections / 2)]) {
         const id = await page
           .locator('nav[aria-label$="sections"] a')
@@ -109,19 +92,14 @@ for (const { path, heading, sections } of PAGES) {
         });
         if (!reachable) continue;
 
-        // Wait for the rail to settle on this section rather than reading it
-        // immediately: the observer callback lands a frame or two after the
-        // scroll, so an instant read catches the previous section and fails for
-        // a timing reason rather than a real one.
+        // Waited for: the observer lands a frame or two after the scroll.
         await expect(page.locator(`nav[aria-label$="sections"] a[href="${id}"]`)).toHaveAttribute(
           "data-active",
           "true",
         );
         await expect(active).toHaveCount(1);
 
-        // The rail entry renders as "<number><label>" via a CSS counter, and
-        // some labels are abbreviated, so compare the rail's label against the
-        // heading text with both stripped to letters only.
+        // Letters only: the rail numbers by a CSS counter and abbreviates some labels.
         const words = (s: string) =>
           s
             .toLowerCase()
@@ -135,8 +113,7 @@ for (const { path, heading, sections } of PAGES) {
     });
 
     test("clicking a ToC entry scrolls its heading into view", async ({ page }) => {
-      await page.goto(path);
-      if (!(await isDesktop(page))) test.skip();
+      await openWithRail(page, path);
 
       const link = page.locator('nav[aria-label$="sections"] a').nth(4);
       const href = await link.getAttribute("href");
@@ -177,8 +154,7 @@ for (const { path, heading, sections } of PAGES) {
     });
 
     test("the ToC stops at the end of the article", async ({ page }) => {
-      await page.goto(path);
-      if (!(await isDesktop(page))) test.skip();
+      await openWithRail(page, path);
 
       // All the way down, where the footer owns the screen.
       await page.evaluate(() =>
@@ -195,22 +171,15 @@ for (const { path, heading, sections } of PAGES) {
         return toc.bottom - article.bottom;
       });
 
-      // The rail must never extend past the article it belongs to. It used to
-      // be position:fixed, so it stayed pinned over the footer and was hidden
-      // only by paint order — this is the assertion that catches a regression
-      // back to that.
+      // Never past its article: once position:fixed, it stayed pinned over the footer.
       expect(overhang).toBeLessThanOrEqual(1);
     });
 
     test("the whole ToC stays on screen while reading", async ({ page }) => {
-      await page.goto(path);
-      if (!(await isDesktop(page))) test.skip();
+      await openWithRail(page, path);
 
-      // Every entry must be reachable without scrolling the rail off the top or
-      // bottom of the viewport. The rail is sized to its content and sticks at
-      // the top rather than centring: a full-viewport box that centred itself
-      // started below the fold on first paint (the article begins under the
-      // header), leaving the last entries unreachable until the reader scrolled.
+      // Every entry on screen: a full-height rail that centred itself started below the
+      // fold, its last entries out of reach until the reader scrolled.
       const box = await page.evaluate(() => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         window.scrollTo({ top: Math.round(max * 0.5), behavior: "instant" as ScrollBehavior });
@@ -223,11 +192,9 @@ for (const { path, heading, sections } of PAGES) {
     });
 
     test("the ToC is fully visible without scrolling", async ({ page }) => {
-      await page.goto(path);
-      if (!(await isDesktop(page))) test.skip();
+      await openWithRail(page, path);
 
-      // At the top of the page, before any scrolling — this is the regression
-      // that hid the last ToC entries behind the fold.
+      // At the top, before any scrolling: the regression that hid the last entries.
       const box = await page.evaluate(() => {
         const r = document.querySelector('nav[aria-label$="sections"]')!.getBoundingClientRect();
         return { top: r.top, bottom: r.bottom, vh: window.innerHeight };
@@ -249,17 +216,13 @@ for (const { path, heading, sections } of PAGES) {
         return a.x + a.width / 2 - window.innerWidth / 2;
       });
 
-      // The rail sits beside the prose rather than pushing it right, so the
-      // prose lands on the page's own centre line. Tolerance covers the
-      // sub-pixel difference between the measure cap and the column width.
+      // The rail sits beside the prose rather than pushing it off the centre line.
       expect(Math.abs(offCentre)).toBeLessThan(24);
     });
 
     test("the ToC rail never leaves the screen", async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== "Desktop Chrome", "desktop layout only");
-      // One load, then resize: the layout is pure CSS, so a reload per width
-      // would only add page loads to a suite that already runs three device
-      // profiles.
+      // One load, then resize: the layout is pure CSS.
       await page.goto(path);
       for (const width of [1024, 1280, 1440, 1800]) {
         await page.setViewportSize({ width, height: 900 });
@@ -351,10 +314,9 @@ for (const path of ["/privacy", "/ar/privacy"]) {
   });
 }
 
-// The list is a little taller than its space on a laptop's screen, and keeping
-// its current entry in view used to scroll the page as well: End stopped some
-// 530px short of the foot, and going backwards from the top the footer's last
-// link took focus off the screen (WCAG 2.4.7, checklist 192).
+// Keeping the list's current entry in view used to scroll the page too: End stopped
+// 530px short of the foot, and backwards from the top the footer's last link took
+// focus off the screen (WCAG 2.4.7, checklist 192).
 test.describe("a contents list taller than its space", () => {
   test.use({ viewport: { width: 1366, height: 657 } });
 
@@ -399,9 +361,8 @@ test.describe("a contents list taller than its space", () => {
     );
   }
 
-  // In one step, so that the last entry is marked with the page already at its
-  // foot. The End key glides there, and on some runs the entry was marked early
-  // enough on the way to hide the fault.
+  // In one step, the page already at its foot when the last entry is marked: End's
+  // glide marked it early enough on some runs to hide the fault.
   test("the page stays at its foot, and the list comes to its last entry", async ({ page }) => {
     await page.evaluate(() =>
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),

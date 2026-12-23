@@ -9,12 +9,7 @@ import { renderServer } from "../../../__tests__/helpers/server";
 
 const STATS = HOME_PAGE.stats.items;
 
-/**
- * "The work so far" makes four claims about Smarthaus's own record, so it sits
- * under the AGENTS.md claims audit. What fails silently: a figure dropped or
- * reordered, a label that no longer reads with its number, and a superlative
- * or "trusted by" slipping in beside the figures.
- */
+// Four claims about Smarthaus's own record, so under the claims audit (docs/project-guide.md).
 
 const items = () => within(screen.getByRole("list")).getAllByRole("listitem");
 
@@ -35,8 +30,11 @@ beforeAll(async () => {
 });
 
 describe("Stats", () => {
-  it("is a region named by its h2", async () => {
+  beforeEach(async () => {
     await renderServer(<Stats />);
+  });
+
+  it("is a region named by its h2", async () => {
     const region = screen.getByRole("region", { name: "The work so far" });
     expect(region.tagName).toBe("SECTION");
     expect(region).toHaveAttribute("data-stats");
@@ -46,7 +44,6 @@ describe("Stats", () => {
   // Shivanshu, 2026-12-21: no visible title. Hidden the way a screen reader
   // still reads it, so the section keeps its name and the page its outline.
   it("reads its title and does not show it, and never waits for it to arrive", async () => {
-    await renderServer(<Stats />);
     const title = screen.getByRole("heading", { level: 2 });
     expect(title).toHaveClass("visually-hidden", { exact: true });
     expect(title).not.toHaveAttribute("hidden");
@@ -57,13 +54,11 @@ describe("Stats", () => {
   });
 
   it("opens on the line, then the figures, with nothing between them", async () => {
-    await renderServer(<Stats />);
     const region = screen.getByRole("region");
     expect(Array.from(region.children).map((el) => el.tagName)).toEqual(["H2", "P", "UL"]);
   });
 
   it("lists every figure once, in order", async () => {
-    await renderServer(<Stats />);
     expect(items()).toHaveLength(STATS.length);
     items().forEach((item, index) => {
       const stat = STATS[index]!;
@@ -74,12 +69,10 @@ describe("Stats", () => {
   it("reads each figure number first, as a sentence", async () => {
     // The space between the two spans is what keeps a screen reader from
     // running "150+Residential" together.
-    await renderServer(<Stats />);
     expect(items()[0]!.textContent).toBe("150+ Households we've worked for");
   });
 
   it("adds no heading inside the cards", async () => {
-    await renderServer(<Stats />);
     expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 });

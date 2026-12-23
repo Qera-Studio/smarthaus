@@ -37,13 +37,14 @@ jobs:
       NEXT_PUBLIC_SANITY_PROJECT_ID: nqc5m5ls
       NEXT_PUBLIC_SANITY_DATASET: production
       NEXT_PUBLIC_SITE_URL: https://smarthaus.ae
-      # The analytics switches (AGENTS.md "Analytics"): unset, nothing loads.
+      # The analytics switches (docs/project-guide.md, "Analytics"): unset, nothing loads.
       NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
       NEXT_PUBLIC_CLARITY_ID: ${{ vars.NEXT_PUBLIC_CLARITY_ID }}
     steps:
       - uses: actions/checkout@v7
       # Pinned to a commit: a third-party action, in the job that holds the
-      # deploy token. Dependabot moves the pin.
+      # deploy token. Moved by hand, monthly (docs/launch-gate/cadence.md):
+      # Dependabot opens no pull requests (.github/dependabot.yml).
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
         with:

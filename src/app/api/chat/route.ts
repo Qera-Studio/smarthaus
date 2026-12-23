@@ -11,7 +11,7 @@ import {
 } from "../../../lib/chat";
 import { HONEYPOT_FIELD } from "../../../lib/contact-fields";
 import { LOCALES } from "../../../lib/locale";
-import { clientIp, clientKey, createLimiter } from "../../../lib/rate-limit";
+import { clientIp, clientKey, createLimiter, readCapped } from "../../../lib/rate-limit";
 
 /**
  * The chat box's two calls: GET reads a chat (the box polls it while open),
@@ -68,11 +68,11 @@ export async function POST(request: Request): Promise<Response> {
   if (!sendLimiter.take(clientKey(request.headers)).ok) {
     return Response.json({ error: "rate" }, { status: 429 });
   }
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return new Response(null, { status: 413 });
+  const raw = await readCapped(request, MAX_BODY);
+  if (!raw) return new Response(null, { status: 413 });
   let json: unknown;
   try {
-    json = JSON.parse(raw);
+    json = JSON.parse(raw.toString("utf8"));
   } catch {
     return new Response(null, { status: 400 });
   }

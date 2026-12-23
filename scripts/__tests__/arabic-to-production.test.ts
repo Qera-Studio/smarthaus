@@ -8,12 +8,8 @@ import {
   withProductionAssets,
 } from "../arabic-to-production.mjs";
 
-/**
- * The production Arabic write (scripts/arabic-to-production.mjs): what it may
- * set, what it leaves for a translator, and that what it sends is safe to
- * send. Production's English is the Studio's, so every case here is about not
- * writing Arabic for English it was not translated from.
- */
+// Production's English is the Studio's, so every case here is about not writing
+// Arabic for English it was not translated from.
 
 const text = (en: string, ar?: string) => ({
   _type: "localeString",

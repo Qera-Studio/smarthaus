@@ -10,24 +10,13 @@ import { ui } from "../../../content/ui";
 import { altFor } from "../../../lib/picture-alt";
 import { Bento, BENTO_DRAWINGS } from "../Bento";
 
-/**
- * The six cards under the homepage's hardware (Shivanshu, 2026-12-21). What
- * fails silently: words that never reach the page, a digit read out beside the
- * title that already says it, a drawing with no words of its own, and the demo
- * going anywhere but the site visit page. How they look is the stylesheet's
- * (styles.test.ts) and the browser's (e2e/bento.spec.ts).
- */
+// Shivanshu, 2026-12-21. How the cards look is styles.test.ts's and e2e/bento.spec.ts's.
 
 const COPY = HOME_PAGE.bento;
 const WORDS = ui("en");
-const TITLES = [
-  COPY.privacy.title,
-  COPY.team.title,
-  COPY.response.title,
-  COPY.licence.title,
-  COPY.lockIn.title,
-  COPY.demo.title,
-];
+const TITLES = (["privacy", "team", "response", "licence", "lockIn", "demo"] as const).map(
+  (key) => COPY[key].title,
+);
 const section = () => screen.getByRole("region", { name: COPY.heading });
 const cards = () => within(section()).getAllByRole("listitem");
 const card = (title: string) => cards().find((item) => within(item).queryByText(title))!;

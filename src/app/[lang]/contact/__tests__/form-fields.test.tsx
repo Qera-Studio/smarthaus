@@ -31,8 +31,9 @@ jest.mock("../actions", () => ({
   submitEnquiry: (...args: unknown[]) => submitEnquiry(...args),
 }));
 
-async function submitWith(state: unknown) {
-  submitEnquiry.mockResolvedValue(state);
+/** Submits the form, and the server refuses the fields named, sending these values back. */
+async function refuse(fieldErrors: Record<string, string>, values: Record<string, string> = {}) {
+  submitEnquiry.mockResolvedValue({ status: "invalid", fieldErrors, values });
   render(<ContactForm {...FORM} />);
   await act(async () => {
     fireEvent.submit(document.querySelector("form")!);
@@ -60,11 +61,7 @@ describe("session recording", () => {
 
 describe("errors on the optional fields", () => {
   it("shows a message error beside the message field, tied to it", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { message: "Keep the message to 2,000 characters or fewer." },
-      values: {},
-    });
+    await refuse({ message: "Keep the message to 2,000 characters or fewer." });
     const field = screen.getByLabelText("Message (optional)");
     expect(field).toHaveAttribute("aria-invalid", "true");
     // The error alone: there is no standing limit hint to read before it.
@@ -72,7 +69,7 @@ describe("errors on the optional fields", () => {
   });
 
   it("moves focus to the message field when it is the only error", async () => {
-    await submitWith({ status: "invalid", fieldErrors: { message: "Too long." }, values: {} });
+    await refuse({ message: "Too long." });
     expect(screen.getByLabelText("Message (optional)")).toHaveFocus();
   });
 
@@ -80,12 +77,8 @@ describe("errors on the optional fields", () => {
   // meets first takes the focus, and the summary lists them in the same order.
   it.each([0, 1, 2, 3, 4])("focuses the first of the fields refused, from field %i", async (at) => {
     const refused = ORDER.slice(at);
-    await submitWith({
-      status: "invalid",
-      // Backwards, so the order is the form's and not the server's.
-      fieldErrors: Object.fromEntries([...refused].reverse().map((name) => [name, "Look again."])),
-      values: {},
-    });
+    // Backwards, so the order is the form's and not the server's.
+    await refuse(Object.fromEntries([...refused].reverse().map((name) => [name, "Look again."])));
     expect(document.activeElement).toHaveAttribute("name", refused[0]);
     expect(
       [...screen.getByRole("alert").querySelectorAll("a")].map((link) => link.getAttribute("href")),
@@ -93,7 +86,7 @@ describe("errors on the optional fields", () => {
   });
 
   it("marks neither optional field invalid when they have no error", async () => {
-    await submitWith({ status: "invalid", fieldErrors: { name: "Add your name." }, values: {} });
+    await refuse({ name: "Add your name." });
     expect(screen.getByLabelText("Message (optional)")).not.toHaveAttribute("aria-invalid");
     expect(screen.getByLabelText("Email (optional)")).not.toHaveAttribute("aria-invalid");
   });
@@ -174,11 +167,7 @@ describe("the message", () => {
   });
 
   it("comes back with its lines after a failed attempt", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { name: "Add your name." },
-      values: { message: "Line one\nLine two" },
-    });
+    await refuse({ name: "Add your name." }, { message: "Line one\nLine two" });
     expect(screen.getByLabelText("Message (optional)")).toHaveValue("Line one\nLine two");
   });
 });
@@ -219,11 +208,7 @@ describe("the interest, with none chosen for the visitor", () => {
   });
 
   it("keeps the visitor's choice after a failed attempt", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { name: "Add your name." },
-      values: { interest: "Both" },
-    });
+    await refuse({ name: "Add your name." }, { interest: "Both" });
     expect(interest()).toHaveValue("Both");
   });
 });
@@ -235,7 +220,7 @@ describe("errors on the email and the interest", () => {
     ["email", "Email (optional)", "Check the email address."],
     ["interest", CONTACT_PAGE.form.interest.label, "Choose one of the options."],
   ])("shows a %s error beside its field, tied to it", async (field, label, message) => {
-    await submitWith({ status: "invalid", fieldErrors: { [field]: message }, values: {} });
+    await refuse({ [field]: message });
     const control = screen.getByLabelText(label);
     expect(control).toHaveAttribute("aria-invalid", "true");
     expect(control).toHaveAccessibleDescription(message);
@@ -285,11 +270,7 @@ describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
 
   // The label says which numbers: "Phone (UAE mobile)" (Shivanshu, 2026-12-20).
   it("says a number is wrong in a few words, under a label that says which are right", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { phone: "Please enter a valid UAE mobile number." },
-      values: {},
-    });
+    await refuse({ phone: "Please enter a valid UAE mobile number." });
     const phone = screen.getByLabelText("Phone (UAE mobile)");
     expect(phone).toHaveAttribute("aria-invalid", "true");
     expect(phone).toHaveAccessibleDescription("Please enter a valid UAE mobile number.");
@@ -303,15 +284,7 @@ describe("instructions without standing hint lines (WCAG 3.3.2)", () => {
 
 describe("the error summary (Accessibility System §12)", () => {
   it("lists every problem once, in the order the fields appear", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: {
-        message: "Too long.",
-        phone: "Add a phone.",
-        name: "Add your name.",
-      },
-      values: {},
-    });
+    await refuse({ message: "Too long.", phone: "Add a phone.", name: "Add your name." });
     const summary = screen.getByRole("alert");
     expect(summary).toHaveTextContent("Check these before sending:");
     expect(Array.from(summary.querySelectorAll("li")).map((item) => item.textContent)).toEqual([
@@ -322,16 +295,12 @@ describe("the error summary (Accessibility System §12)", () => {
   });
 
   it("says 'this' for a single problem", async () => {
-    await submitWith({ status: "invalid", fieldErrors: { name: "Add your name." }, values: {} });
+    await refuse({ name: "Add your name." });
     expect(screen.getByRole("alert")).toHaveTextContent("Check this before sending:");
   });
 
   it("links each problem to its field", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { phone: "Add a phone.", interest: "Choose one." },
-      values: {},
-    });
+    await refuse({ phone: "Add a phone.", interest: "Choose one." });
     const links = screen.getAllByRole("link", { name: /Add a phone|Choose one/ });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["#phone", "#interest"]);
     for (const link of links) {
@@ -340,31 +309,29 @@ describe("the error summary (Accessibility System §12)", () => {
   });
 
   it("is the only alert: the field messages are read with their fields instead", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { name: "Add your name.", phone: "Add a phone." },
-      values: {},
-    });
+    await refuse({ name: "Add your name.", phone: "Add a phone." });
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByLabelText("Name")).toHaveAccessibleDescription("Add your name.");
   });
 
   it("still moves focus to the first field in error", async () => {
-    await submitWith({
-      status: "invalid",
-      fieldErrors: { phone: "Add a phone.", name: "Add your name." },
-      values: {},
-    });
+    await refuse({ phone: "Add a phone.", name: "Add your name." });
     expect(screen.getByLabelText("Name")).toHaveFocus();
   });
 
   it("is absent before a submit and after a failed send, which has its own banner", async () => {
+    submitEnquiry.mockResolvedValue({ status: "failed", values: {} });
     render(<ContactForm {...FORM} />);
+    expect(screen.queryByText(/before sending/)).toBeNull();
+    await act(async () => {
+      fireEvent.submit(document.querySelector("form")!);
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("That didn’t send.");
     expect(screen.queryByText(/before sending/)).toBeNull();
   });
 
   it("ignores an empty error map rather than rendering an empty box", async () => {
-    await submitWith({ status: "invalid", fieldErrors: {}, values: {} });
+    await refuse({});
     expect(screen.queryByText(/before sending/)).toBeNull();
   });
 });

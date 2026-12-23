@@ -2,11 +2,7 @@ import { expect, test, type Page } from "./fixtures";
 import { ui } from "../src/content/ui";
 import { expectAccessible, expectHydrated, expectNoHorizontalOverflow } from "./checks";
 
-/**
- * The contact bar above the nav, on all three devices. From md (768px) the
- * three items share one row; below it the bar shows one at a time, stepped by
- * the arrows or swiped (native scroll snap).
- */
+// The contact bar above the nav: one row from md, one item at a time below it (native scroll snap).
 
 const bar = (page: Page) => page.getByRole("complementary", { name: "Contact Smarthaus" });
 const viewport = (page: Page) => bar(page).getByRole("list").locator("..");
@@ -75,9 +71,8 @@ test.describe("from md up", () => {
 });
 
 test.describe("at every width, in both languages", () => {
-  // Arabic's three lines are too long for one row until lg, where English's
-  // fit from md (the responsiveness sweep, 2026-12-13): at 768 the Arabic
-  // phone item ran off the screen and WhatsApp under the "English" link.
+  // Arabic's lines fit one row only from lg (sweep, 2026-12-13): at 768 its phone item ran off the
+  // screen and WhatsApp under the "English" link.
   for (const width of [768, 900, 1023, 1024, 1280])
     for (const path of ["/", "/ar"])
       test(`${path} at ${width}: every item it shows is on the screen, clear of the language link`, async ({

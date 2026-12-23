@@ -2,14 +2,8 @@ import Home from "../[lang]/page";
 import { renderMarkup } from "../../__tests__/helpers/server";
 import { BRAND_RUNS } from "../../components/HomeHero/brands";
 
-/**
- * The homepage rendered to the HTML the server sends. The hero swap of
- * 2026-10-28 is what this pins: HomeHero is mounted, the fluid hero and the
- * villa are not, the page still has exactly one h1, and the other sections are
- * where they were. Rendering the whole tree also runs every server component the
- * page composes, so a section that throws at render fails here, not in CI's
- * production build.
- */
+// The homepage as the server sends it, since the hero swap of 2026-10-28. Rendering the whole
+// tree runs every server component, so a section that throws fails here, not in CI's build.
 
 // The hero's email field imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. The action is not under test here.

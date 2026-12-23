@@ -12,6 +12,12 @@ import { FRAGMENT, REEDS_ACROSS, UNIFORMS, VERTEX } from "../glass-shader";
 
 type Call = [string, ...unknown[]];
 
+/** The calls that only need recording. */
+const PLAIN = `shaderSource compileShader attachShader bindAttribLocation linkProgram useProgram
+  bindVertexArray bindBuffer bufferData enableVertexAttribArray vertexAttribPointer activeTexture
+  bindTexture texParameteri texImage2D uniform1i uniform1f uniform2f uniform4f viewport
+  drawArrays deleteTexture deleteBuffer deleteVertexArray deleteProgram deleteShader`.split(/\s+/);
+
 function fakeGl({ compiles = true, links = true, shader = true, program = true } = {}) {
   const calls: Call[] = [];
   const record =
@@ -42,41 +48,16 @@ function fakeGl({ compiles = true, links = true, shader = true, program = true }
     UNSIGNED_BYTE: 0x1401,
     TRIANGLE_STRIP: 0x0005,
     createShader: record("createShader", (type: unknown) => (shader ? { shader: type } : null)),
-    shaderSource: record("shaderSource"),
-    compileShader: record("compileShader"),
     getShaderParameter: record("getShaderParameter", compiles),
     getShaderInfoLog: record("getShaderInfoLog", "ERROR: 0:12: syntax error"),
     createProgram: record("createProgram", program ? { program: true } : null),
-    attachShader: record("attachShader"),
-    bindAttribLocation: record("bindAttribLocation"),
-    linkProgram: record("linkProgram"),
     getProgramParameter: record("getProgramParameter", links),
     getProgramInfoLog: record("getProgramInfoLog", "link: mismatch"),
-    useProgram: record("useProgram"),
     getUniformLocation: record("getUniformLocation", (_p: unknown, name: unknown) => ({ name })),
     createVertexArray: record("createVertexArray", { vao: true }),
     createBuffer: record("createBuffer", { buffer: true }),
-    bindVertexArray: record("bindVertexArray"),
-    bindBuffer: record("bindBuffer"),
-    bufferData: record("bufferData"),
-    enableVertexAttribArray: record("enableVertexAttribArray"),
-    vertexAttribPointer: record("vertexAttribPointer"),
     createTexture: record("createTexture", { texture: true }),
-    activeTexture: record("activeTexture"),
-    bindTexture: record("bindTexture"),
-    texParameteri: record("texParameteri"),
-    texImage2D: record("texImage2D"),
-    uniform1i: record("uniform1i"),
-    uniform1f: record("uniform1f"),
-    uniform2f: record("uniform2f"),
-    uniform4f: record("uniform4f"),
-    viewport: record("viewport"),
-    drawArrays: record("drawArrays"),
-    deleteTexture: record("deleteTexture"),
-    deleteBuffer: record("deleteBuffer"),
-    deleteVertexArray: record("deleteVertexArray"),
-    deleteProgram: record("deleteProgram"),
-    deleteShader: record("deleteShader"),
+    ...Object.fromEntries(PLAIN.map((name) => [name, record(name)])),
   };
   const named = (name: string) => calls.filter((c) => c[0] === name);
   const uniform = (name: string) =>

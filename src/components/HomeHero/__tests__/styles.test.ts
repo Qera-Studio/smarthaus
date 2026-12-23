@@ -5,21 +5,10 @@ import { join } from "node:path";
 import { DRIFT_RUNS } from "../brands";
 
 /**
- * The hero stylesheet's contract, on the compiled CSS. jsdom applies no CSS
- * Modules, so the component tests cannot see any of this, and the strip's
- * behaviour is all CSS. Three of these rules were bugs before they were
- * tests (2026-10-28):
- *
- * - focus pausing the strip sat on .strip, so the pause button's own focus
- *   held it still after "play";
- * - the reduced-motion block came before .pause, which then won and showed
- *   the button with nothing to pause;
- * - the blur inside the fading overlay would only appear once the fade
- *   ended, because an ancestor below opacity 1 cuts backdrop-filter off
- *   (the overlay went on 2026-12-13, for the tag).
- *
- * Plus the project's SCSS rules: blocks layer, logical properties, longhands,
- * no !important, no ID selectors.
+ * The hero stylesheet's contract, on the compiled CSS: jsdom applies no CSS
+ * Modules, and the strip's behaviour is all CSS. Two of these were bugs first
+ * (2026-10-28): focus pausing on .strip held it still after "play", and a
+ * reduced-motion block before .pause let .pause win with nothing to pause.
  */
 
 const compiled = compile(join(__dirname, "../HomeHero.module.scss")).css;
@@ -48,6 +37,7 @@ function media(query: string) {
 
 /** .proof's own rule: rule() would stop at .copy .proof, which comes first. */
 const proofRule = () => css.match(/\n\s+\.proof\s*\{([^}]*)\}/)?.[1] ?? "";
+const moving = () => media("(prefers-reduced-motion: no-preference)");
 
 describe("HomeHero.module.scss", () => {
   test("everything is in the blocks layer", () => {
@@ -57,17 +47,15 @@ describe("HomeHero.module.scss", () => {
 
   describe("the strip's motion", () => {
     test("runs only for a visitor who has not asked for less motion", () => {
-      const motion = media("(prefers-reduced-motion: no-preference)");
-      expect(motion).toMatch(/animation-name:\s*hero-strip/);
-      // Nowhere else: the reset's 0.01ms trick would run it once and stop it
-      // a frame later at a random offset. Once more for the opening's list.
+      expect(moving()).toMatch(/animation-name:\s*hero-strip/);
+      // Nowhere else: the reset's 0.01ms trick would stop it a frame later at
+      // a random offset. Once more for the opening's list.
       expect(css.match(/animation-name:\s*hero-strip/g)).toHaveLength(2);
-      expect(motion.match(/animation-name:\s*hero-strip/g)).toHaveLength(2);
+      expect(moving().match(/animation-name:\s*hero-strip/g)).toHaveLength(2);
     });
 
     test("loops forever at a steady, slow pace, as longhands", () => {
-      const motion = media("(prefers-reduced-motion: no-preference)");
-      const track = rule(".track", motion);
+      const track = rule(".track", moving());
       expect(track).toMatch(/animation-duration:\s*var\(--hero-strip-duration\)/);
       expect(track).toMatch(/animation-timing-function:\s*linear/);
       expect(track).toMatch(/animation-iteration-count:\s*infinite/);
@@ -89,9 +77,8 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("stops on focus inside the track and on the pause button", () => {
-      const motion = media("(prefers-reduced-motion: no-preference)");
-      // The second value is the opening's: see "holds neither" below.
-      const paused = motion.match(
+      // The second value is the opening's.
+      const paused = moving().match(
         /([^{}]+)\{\s*animation-play-state:\s*paused, running;?\s*\}/,
       )?.[1];
       const selectors = paused?.split(",").map((s) => s.trim());
@@ -104,21 +91,17 @@ describe("HomeHero.module.scss", () => {
       expect(css).not.toMatch(/\.track:hover/);
     });
 
+    const dragging = () => rule(".strip[data-dragging] .track", moving());
+
     test("no hold on the drift stops the opening's own run, which comes second", () => {
-      const motion = media("(prefers-reduced-motion: no-preference)");
-      expect(rule(".strip[data-dragging] .track", motion)).toMatch(
-        /animation-play-state:\s*paused, running/,
-      );
-      expect(rule(":where(:root[data-intro]) .track", motion)).toMatch(
+      expect(dragging()).toMatch(/animation-play-state:\s*paused, running/);
+      expect(rule(":where(:root[data-intro]) .track", moving())).toMatch(
         /animation-name:\s*hero-strip, hero-arrive/,
       );
     });
 
     test("holds still under a dragging hand", () => {
-      const motion = media("(prefers-reduced-motion: no-preference)");
-      expect(rule(".strip[data-dragging] .track", motion)).toMatch(
-        /animation-play-state:\s*paused/,
-      );
+      expect(dragging()).toMatch(/animation-play-state:\s*paused/);
       expect(css).not.toMatch(/data-nudging/);
     });
 
@@ -136,8 +119,9 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("the strip scrolls sideways by hand, snapping to cards", () => {
-      expect(rule(".strip", reduce())).toMatch(/overflow-x:\s*auto/);
-      expect(rule(".strip", reduce())).toMatch(/scroll-snap-type:\s*x proximity/);
+      const strip = rule(".strip", reduce());
+      expect(strip).toMatch(/overflow-x:\s*auto/);
+      expect(strip).toMatch(/scroll-snap-type:\s*x proximity/);
       expect(rule(".card", reduce())).toMatch(/scroll-snap-align:\s*start/);
     });
 
@@ -158,9 +142,8 @@ describe("HomeHero.module.scss", () => {
     });
   });
 
-  // Shivanshu, 2026-12-13: in place of the overlay, the link's words in a
-  // tag of glass. Since 2026-12-21 a mouse has the strip's one label instead,
-  // and a card's tag is for keyboard focus and a touch screen.
+  // Shivanshu, 2026-12-13: the link's words in a tag of glass. Since
+  // 2026-12-21 it is for keyboard focus and a touch screen; a mouse has the label.
   describe("the card's tag", () => {
     /** Every plain .tag rule's declarations: the glass mixin's, then its own. */
     const tag = () =>
@@ -216,9 +199,8 @@ describe("HomeHero.module.scss", () => {
       expect(css).toMatch(/\.tag::before\s*\{[^}]*background-image:\s*var\(--glass-noise\)/);
     });
 
-    // The ink is the glass's own, brown-900. Over a black photograph the tint
-    // alone lifts the ground, so the tint is the light glass, which
-    // contrast.test.ts holds to 4.5:1 there as browsers blend (in sRGB).
+    // Over a black photograph the tint alone is the ground; contrast.test.ts
+    // holds the light glass to 4.5:1 there.
     test("is the light glass, so its words pass 4.5:1 over a black photograph", () => {
       expect(css).toMatch(/\.tag\s*\{\s*background-color:\s*var\(--glass-light\)/);
       expect(css).not.toMatch(/\.tag\s*\{\s*background-color:\s*rgb\(var\(--glass-tint\)/);
@@ -237,7 +219,7 @@ describe("HomeHero.module.scss", () => {
 
     test("the link's focus ring is drawn inside the card, which clips", () => {
       expect(css).toMatch(
-        /\.link:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
+        /\.link:focus-visible\s*\{\s*outline:\s*2px solid;\s*outline-color:\s*var\(--color-text-inverse\);\s*outline-offset:\s*-4px/,
       );
       expect(rule(".card")).toMatch(/overflow:\s*hidden/);
     });
@@ -256,8 +238,7 @@ describe("HomeHero.module.scss", () => {
     };
 
     test("is the tag's glass and type, so the tag is its measure", () => {
-      // One rule draws both: a tag of another size would give the label a
-      // width its words do not fill.
+      // One rule for both: a tag of another size would misfit the label.
       expect(css).toMatch(/\.label,\s*\.tag\s*\{[^}]*font-size:\s*var\(--font-size-sm\)/);
       expect(css).toMatch(/\.label,\s*\.tag\s*\{[^}]*padding-inline:\s*12px/);
       expect(css).toMatch(/\.label,\s*\.tag\s*\{\s*background-color:\s*var\(--glass-light\)/);
@@ -273,8 +254,8 @@ describe("HomeHero.module.scss", () => {
       expect(rule(".label")).toMatch(/position:\s*fixed/);
     });
 
-    // Shivanshu, 2026-12-21: "View" never moves, so the box is pinned by the
-    // side its words start at, right in Arabic, and nothing centres it.
+    // Shivanshu, 2026-12-21: "View" never moves, so the box is pinned at its
+    // words' start side, and nothing centres it.
     test("grows and shrinks at its end alone", () => {
       const own = rule(".label");
       expect(own).toMatch(/inset-inline-start:\s*0/);
@@ -315,14 +296,12 @@ describe("HomeHero.module.scss", () => {
       expect(css).toMatch(
         /@keyframes hero-label\s*\{\s*from\s*\{\s*opacity:\s*0;\s*translate:\s*0 100%/,
       );
-      // Only the words that leave transition: on the ones that come in, a
-      // transition would outrank the keyframes and bring them down from above.
+      // On the words that come in, a transition would outrank the keyframes.
       expect(rule(".label [data-now]", rolls())).not.toMatch(/transition/);
     });
 
-    // The reset only shortens an animation to a hundredth of a millisecond,
-    // which still draws its first frame: the new name out of sight and out of
-    // place, for one frame of every change (found 2026-12-21).
+    // The reset's 0.01ms animation still draws its first frame, the new name
+    // out of place for a frame of every change (found 2026-12-21).
     test("has nothing to roll under reduced motion, not even for a frame", () => {
       const still = css.replace(rolls(), "");
       for (const [, body] of still.matchAll(/\.label[^{},]*\{([^}]*)\}/g)) {
@@ -347,15 +326,13 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("the glass fills the screen to the strip's top edge, at 95% of it", () => {
-      // 2026-11-14: the strip shows only its top above the fold, so the page
-      // asks to be scrolled; first at 90%, then 95% the same day.
+      // 2026-11-14: only the strip's top above the fold, so the page asks to be scrolled.
       const hero = rule(".hero");
       expect(hero).toMatch(/--hero-peek:\s*5svh/);
       expect(hero).toMatch(
         /min-block-size:\s*calc\(100svh - var\(--hero-above\) - var\(--hero-below\) - var\(--hero-peek\) \+ var\(--hero-strip-block\)\)/,
       );
-      // A minimum, so copy that needs more room pushes the strip down rather
-      // than running under it. The old fixed height and its floor are gone.
+      // A minimum, so longer copy pushes the strip down rather than under it.
       expect(hero).not.toMatch(/(^|[;\s])block-size:/);
       expect(css).not.toMatch(/--hero-min-block/);
       expect(hero).not.toMatch(/padding-block-end/);
@@ -387,8 +364,7 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("the copy is centred, as the design sets it", () => {
-      // 2026-11-14 (Figma 4886:1856): centred on the glass, where until then
-      // everything read from the start edge.
+      // 2026-11-14 (Figma 4886:1856).
       const copy = rule(".copy");
       expect(copy).toMatch(/align-items:\s*center/);
       expect(copy).toMatch(/text-align:\s*center/);
@@ -430,9 +406,8 @@ describe("HomeHero.module.scss", () => {
       for (const selector of [".track", ".list", ".card"]) {
         expect(rule(selector)).toMatch(/block-size:\s*100%/);
       }
-      // In the strip's height, not aspect-ratio, which left a gap in WebKit;
-      // at most 80% of its width, so a phone shows the next card beside it
-      // (Shivanshu, 2026-12-13).
+      // In the strip's height, as aspect-ratio left a gap in WebKit; at most 80%
+      // of its width, so a phone shows the next card (Shivanshu, 2026-12-13).
       expect(rule(".card")).toMatch(/inline-size:\s*min\(133\.3333333333cqb, 80cqi\)/);
       expect(rule(".strip")).toMatch(/container-type:\s*size/);
     });
@@ -465,8 +440,7 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("the proofs are small, in the light ink at full strength, no weight, no outline", () => {
-      // Full strength on the dark ground: the glass can be as bright as its
-      // cap (glass-shader.ts), where 70% would fall under 4.5:1.
+      // At 70% they would fall under 4.5:1 on the glass at its cap (glass-shader.ts).
       const proof = proofRule();
       expect(proof).toMatch(/font-size:\s*var\(--font-size-sm\)/);
       expect(proof).toMatch(/(^|[;\s])gap:\s*4px 12px/);
@@ -506,7 +480,7 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("sets the title tighter than the headings, at -0.04em (Shivanshu, 2026-12-15)", () => {
-      expect(rule(".title")).toMatch(/letter-spacing:\s*-0\.04em/);
+      expect(rule(".title")).toMatch(/letter-spacing:\s*calc\(-0\.04em \* var\(--tracking\)\)/);
     });
 
     test("sets the copy in the light ink, on the dark ground", () => {
@@ -545,6 +519,7 @@ describe("HomeHero.module.scss", () => {
     const motion = () => media("(prefers-reduced-motion: no-preference)").replace(/,\s+/g, ", ");
     const gate = ":where(:root[data-intro])";
     const held = ":where(:root[data-intro]:is([data-splash=show], [data-splash=parsing]))";
+    const track = () => rule(`${gate} .track`, motion());
 
     test("plays only for a visitor who has not asked for less motion", () => {
       expect(css.match(/animation-name:\s*hero-in\b/g)).toHaveLength(1);
@@ -553,8 +528,6 @@ describe("HomeHero.module.scss", () => {
       expect(motion()).toMatch(/animation-name:\s*hero-strip, hero-arrive/);
     });
 
-    // The email field took the CTAs' place, and the makers' marks join the
-    // last step (2026-11-14).
     const fades = `${gate} .leadForm, ${gate} .leadDone, ${gate} .proof, ${gate} .brands, ${gate} .controls`;
     const ms = (name: string) =>
       Number(rule(gate, motion()).match(new RegExp(`--${name}:\\s*(\\d+)ms`))?.[1]);
@@ -562,18 +535,17 @@ describe("HomeHero.module.scss", () => {
     test("plays only while <html> carries data-intro", () => {
       expect(rule(fades, motion())).toMatch(/animation-name:\s*hero-in/);
       expect(rule(`${gate} .word`, motion())).toMatch(/animation-name:\s*hero-word/);
-      expect(rule(`${gate} .track`, motion())).toMatch(/animation-name:\s*hero-strip, hero-arrive/);
+      expect(track()).toMatch(/animation-name:\s*hero-strip, hero-arrive/);
     });
 
-    // Let go at its own end, a piece could draw its first frame again as its
-    // last in WebKit (2 in 12 loads, 2026-12-21). The hold ends with data-intro.
+    // Let go at its end, a piece could redraw its first frame in WebKit (2 in
+    // 12 loads, 2026-12-21). The hold ends with data-intro.
     test("holds each piece at its end, and only under the gate, so nothing is held for good", () => {
       expect(css).not.toMatch(/animation-fill-mode:\s*(forwards|backwards)/);
       expect(rule(fades, motion())).toMatch(/animation-fill-mode:\s*both/);
       expect(rule(`${gate} .word`, motion())).toMatch(/animation-fill-mode:\s*both/);
-      expect(rule(`${gate} .track`, motion())).toMatch(/animation-fill-mode:\s*none, both/);
-      // The third is the scroll-driven parallax, which holds its place at
-      // either end of the scroll by design.
+      expect(track()).toMatch(/animation-fill-mode:\s*none, both/);
+      // The third is the scroll-driven parallax, held at either end by design.
       expect(css.match(/animation-fill-mode:\s*both/g)).toHaveLength(3);
     });
 
@@ -587,11 +559,8 @@ describe("HomeHero.module.scss", () => {
       expect(rule(`${gate} .leadForm, ${gate} .leadDone`, motion())).toMatch(
         /animation-delay:\s*var\(--intro-together\)/,
       );
-      expect(rule(`${gate} .track`, motion())).toMatch(
-        /animation-delay:\s*0s, var\(--intro-together\)/,
-      );
-      // The list that opens right after a closing brace, not the tail of the
-      // longer list that sets the keyframes.
+      expect(track()).toMatch(/animation-delay:\s*0s, var\(--intro-together\)/);
+      // The list right after a brace, not the tail of the one with the keyframes.
       expect(
         rule(
           `}\n${gate} .proof, ${gate} .brands, ${gate} .controls`,
@@ -647,8 +616,7 @@ describe("HomeHero.module.scss", () => {
         expect(css).not.toMatch(/\.word\s*\{[^}]*display/);
       });
 
-      // Every word's place, as the browser would count it: its ones, and the
-      // last tens rule that reaches it.
+      // Every word's place as the browser counts it: its ones, and the last tens rule.
       test("gives every word a place of its own, in order, from none", () => {
         const ones = [
           ...motion().matchAll(/\.word:nth-of-type\(10n ?\+ ?(\d+)\)\s*\{\s*--ones: (\d+)/g),
@@ -697,18 +665,14 @@ describe("HomeHero.module.scss", () => {
       expect(y1! / x1!).toBeGreaterThan(5);
       expect(y2).toBe(1);
       expect(x2).toBeGreaterThan(0);
-      expect(rule(`${gate} .track`, motion())).toMatch(
-        /animation-timing-function:\s*linear, var\(--hero-arrive-ease\)/,
-      );
+      expect(track()).toMatch(/animation-timing-function:\s*linear, var\(--hero-arrive-ease\)/);
     });
 
     test("is added to the drift, so the drift keeps its clock under it", () => {
-      expect(rule(`${gate} .track`, motion())).toMatch(/animation-composition:\s*replace, add/);
+      expect(track()).toMatch(/animation-composition:\s*replace, add/);
     });
 
-    // A fling's glide is an animation of its own over the drift
-    // (StripControls), which hover and the pause button do not hold, so the
-    // stylesheet has nothing to run through them.
+    // A fling's glide is its own animation (StripControls), held by neither.
     test("no rule runs the drift through hover for a glide", () => {
       expect(motion()).not.toContain("data-gliding");
     });
@@ -829,8 +793,8 @@ describe("HomeHero.module.scss", () => {
       expect(portrait).toMatch(/background-position:[^;]*top/);
     });
 
-    // Its last rows are near black (#020200) and ended in a faint straight
-    // line over brown-950, under the email field on a phone (2026-12-13).
+    // Its near-black last rows ended in a faint line under the email field on
+    // a phone (2026-12-13).
     test("fades the picture's last quarter into the ground on a tall screen, so it ends in no line", () => {
       const portrait = rule(".hero::before", media("(orientation: portrait)"));
       const layers = portrait.match(/background-image:([^;]*)/)![1]!;
@@ -902,8 +866,7 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("shows focus by its frame going to full strength, in place of a ring", () => {
-      // The ring was removed at Shivanshu's call (2026-11-14); the frame is
-      // the field's focus indicator.
+      // The ring went at Shivanshu's call (2026-11-14).
       expect(rule(".field")).toMatch(
         /border-color:\s*color-mix\(in srgb, var\(--color-text-inverse\) 60%, transparent\)/,
       );
@@ -931,7 +894,7 @@ describe("HomeHero.module.scss", () => {
     test("underlines the link after a send, ringed on keyboard focus", () => {
       expect(rule(".leadDone a")).toMatch(/text-decoration-line:\s*underline/);
       expect(css).toMatch(
-        /\.leadDone a:focus-visible\s*\{\s*outline:\s*2px solid var\(--color-text-inverse\)/,
+        /\.leadDone a:focus-visible\s*\{\s*outline:\s*2px solid;\s*outline-color:\s*var\(--color-text-inverse\)/,
       );
     });
   });
@@ -948,15 +911,14 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("drift only while the track holds copies, by one run, and never under reduced motion", () => {
-      const motion = media("(prefers-reduced-motion: no-preference)");
       const drift = ".brandTrack:has([data-copy])";
-      const track = rule(drift, motion);
+      const track = rule(drift, moving());
       expect(track).toMatch(/animation-name:\s*hero-marks/);
       expect(track).toMatch(/inline-size:\s*max-content/);
       expect(css.match(/animation-name:\s*hero-marks/g)).toHaveLength(1);
       expect(track).toMatch(/animation-duration:\s*var\(--hero-brands-duration\)/);
       expect(track).toMatch(/animation-iteration-count:\s*infinite/);
-      expect(rule(`${drift} .brandList`, motion)).toMatch(/flex-wrap:\s*nowrap/);
+      expect(rule(`${drift} .brandList`, moving())).toMatch(/flex-wrap:\s*nowrap/);
       // One run of DRIFT_RUNS: a seventh of the track.
       const by = Number(
         css.match(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*(-[\d.]+)% 0/)?.[1],
@@ -967,8 +929,7 @@ describe("HomeHero.module.scss", () => {
     });
 
     test("stop with the strip's pause button, the stop WCAG 2.2.2 asks for", () => {
-      const motion = media("(prefers-reduced-motion: no-preference)");
-      expect(motion).toMatch(
+      expect(moving()).toMatch(
         /:where\(\.hero:has\(\.strip\[data-paused\]\)\) \.brandTrack\s*\{\s*animation-play-state:\s*paused/,
       );
     });
@@ -993,8 +954,7 @@ describe("HomeHero.module.scss", () => {
       expect(rail).toMatch(/inline-size:\s*100vw/);
       expect(rail).toMatch(/overflow:\s*hidden/);
       expect(rule(".brandList")).toMatch(/gap:\s*80px/);
-      const motion = media("(prefers-reduced-motion: no-preference)");
-      expect(rule(".brandTrack:has([data-copy]) .brandList", motion)).toMatch(
+      expect(rule(".brandTrack:has([data-copy]) .brandList", moving())).toMatch(
         /padding-inline:\s*0 80px/,
       );
     });
@@ -1002,18 +962,18 @@ describe("HomeHero.module.scss", () => {
 });
 
 describe("the strip and the marks in Arabic", () => {
-  // Two copies moved left by half: laid right to left, the second copy would
-  // sit to the left of the first and the loop would open on empty track.
-  test("the strip runs left to right whatever the page's direction", () => {
-    expect(rule(".strip")).toMatch(/direction:\s*ltr/);
-  });
-
-  test("the makers' marks too", () => {
-    expect(rule(".brands")).toMatch(/direction:\s*ltr/);
-  });
-
-  test("a card's words read in the page's direction again, by its dir attribute", () => {
-    expect(rule("[dir=rtl] .card")).toMatch(/direction:\s*rtl/);
+  // Laid right to left, the second copy would sit left of the first and the
+  // loop would open on empty track.
+  test.each([
+    ["the strip runs left to right whatever the page's direction", ".strip", /direction:\s*ltr/],
+    ["the makers' marks too", ".brands", /direction:\s*ltr/],
+    [
+      "a card's words read in the page's direction again, by its dir attribute",
+      "[dir=rtl] .card",
+      /direction:\s*rtl/,
+    ],
+  ])("%s", (_name, selector, pattern) => {
+    expect(rule(selector)).toMatch(pattern);
   });
 
   test("nothing above the strip is pinned: the copy and the field follow the page", () => {

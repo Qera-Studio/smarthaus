@@ -1,7 +1,5 @@
-// The particle text reaches a page only when the page shows it: the 404
-// boundary sits in every page's tree, and a static import shipped the effect
-// with all of them. The effect itself has its own suite (ParticleText.test.tsx);
-// here it is stubbed to the heading it renders.
+// The 404 boundary sits in every page's tree, and a static import shipped the effect with all
+// of them. The effect's own suite is ParticleText.test.tsx; here it is a stub.
 import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

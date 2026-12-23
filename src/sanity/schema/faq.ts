@@ -62,25 +62,32 @@ export const faqList = (name: string, title: string) => list(name, title, faqEnt
 export const structuredFaqList = (name: string, title: string) =>
   list(name, title, structuredEntry);
 
-type StoredEntry = {
-  question?: { en?: string };
-  answer?: { en?: string }[];
-  structured?: boolean;
-};
+type Text = { en?: string; ar?: string };
+type StoredEntry = { question?: Text; answer?: Text[]; structured?: boolean };
 
-/** /faq's ticked questions, as their FAQPage data, must fit FAQ_DATA_BUDGET. */
+/**
+ * /faq's ticked questions, as their FAQPage data, must fit FAQ_DATA_BUDGET in
+ * each language. Counted in bytes, so the Arabic, two to a letter, is the one
+ * that runs out first.
+ */
 export function faqDataRule(categories: { entries?: StoredEntry[] }[] | undefined): true | string {
   const ticked = (categories ?? [])
     .flatMap((category) => category.entries ?? [])
-    .filter((entry) => entry.structured)
-    .map((entry) => ({
-      question: entry.question?.en ?? "",
-      answer: (entry.answer ?? []).map((p) => p.en ?? ""),
-    }));
-  const size = faqDataSize(ticked);
-  return size <= FAQ_DATA_BUDGET
-    ? true
-    : `The questions ticked for the FAQPage data come to ${size} characters, over the ${FAQ_DATA_BUDGET} the page has room for. Untick one, or shorten an answer.`;
+    .filter((entry) => entry.structured);
+  for (const [lang, name] of [
+    ["en", "English"],
+    ["ar", "Arabic"],
+  ] as const) {
+    const size = faqDataSize(
+      ticked.map((entry) => ({
+        question: entry.question?.[lang] ?? "",
+        answer: (entry.answer ?? []).map((p) => p[lang] ?? ""),
+      })),
+    );
+    if (size > FAQ_DATA_BUDGET[lang])
+      return `In ${name}, the questions ticked for the FAQPage data come to ${size} bytes, over the ${FAQ_DATA_BUDGET[lang]} the page has room for. Untick one, or shorten an answer.`;
+  }
+  return true;
 }
 
 export const closingCta = obj("closing", "Closing prompt", [

@@ -51,22 +51,16 @@ describe("clarityMode", () => {
 });
 
 describe("applyClarity", () => {
-  it("does nothing at all without a project id", () => {
-    fresh().applyClarity(NO_CHOICE, "");
-    jest.runAllTimers();
-    expect(window.clarity).toBeUndefined();
-    expect(scripts()).toEqual([]);
-  });
-
-  it("reads the id from the environment by default, so an unset one loads nothing", () => {
-    fresh().applyClarity(ACCEPTED);
-    jest.runAllTimers();
-    expect(window.clarity).toBeUndefined();
-    expect(scripts()).toEqual([]);
-  });
-
-  it("loads nothing for a visitor who has declined", () => {
-    fresh().applyClarity(DECLINED, ID);
+  it.each([
+    ["does nothing at all without a project id", NO_CHOICE, ""],
+    [
+      "reads the id from the environment by default, so an unset one loads nothing",
+      ACCEPTED,
+      undefined,
+    ],
+    ["loads nothing for a visitor who has declined", DECLINED, ID],
+  ])("%s", (_name, state, id) => {
+    fresh().applyClarity(state, id);
     jest.runAllTimers();
     expect(window.clarity).toBeUndefined();
     expect(scripts()).toEqual([]);

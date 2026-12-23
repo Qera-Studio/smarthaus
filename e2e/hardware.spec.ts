@@ -3,18 +3,9 @@ import { ui } from "../src/content/ui";
 import { contrast, expectAccessible, expectHydrated, withConsentDecided } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
-/**
- * What goes in the house, on the homepage: eight rows that open one at a time,
- * with the open one's picture beside the list, or under its words on a phone
- * (Figma 5193:578; Shivanshu, 2026-12-20, in place of the carousel). They take
- * turns every 4s, with a pause button (Shivanshu, 2026-12-21).
- *
- * The rows are the browser's own <details>. What only a browser shows: one
- * shutting another, the open one staying open, the turns and what holds them,
- * nothing outside the section moving as they take turns, a pressed row
- * staying under the finger, the pictures sliding, and the pictures being there
- * before they are asked for.
- */
+// The homepage's hardware: eight <details> rows, one open at a time, its picture beside the list
+// or under its words on a phone (Figma 5193:578; Shivanshu, 2026-12-20, in place of the
+// carousel), taking turns every 4s with a pause button (2026-12-21).
 
 const ITEMS = HOME_PAGE.hardware.items;
 
@@ -31,10 +22,7 @@ const pause = (page: Page) =>
     name: new RegExp(`^(${ui("en").hardware.pause}|${ui("ar").hardware.pause})$`),
   });
 
-/**
- * The section's own animations, done. The button's hover is another's, and
- * the turns' line, which loops for as long as they run, is the resting state.
- */
+// The section's own animations done; the turns' line loops while they run, so it is at rest.
 const settled = (page: Page) =>
   expect
     .poll(() =>
@@ -50,10 +38,7 @@ const settled = (page: Page) =>
     )
     .toBe(0);
 
-/**
- * The homepage at the rows, the turns paused unless a test is about them: a
- * row opening by itself under a test that reads one is a race.
- */
+// The turns paused unless a test is about them: a row opening by itself under a test is a race.
 async function visit(page: Page, path = "/", { turns = false } = {}) {
   await withConsentDecided(page);
   await page.goto(path);
@@ -250,9 +235,7 @@ test.describe("the turns", () => {
     await expect(open(page)).toHaveCount(1);
   });
 
-  // A shift with no input counts against CLS (ours is under 0.05), and on a
-  // phone it would move the page under the reader: every row opens to one
-  // height, so the section's own height never changes.
+  // A shift with no input counts against CLS (ours is under 0.05): every row opens to one height.
   for (const path of ["/", "/ar"]) {
     test(`${path}: a row opening by itself moves nothing outside the section, frame by frame`, async ({
       page,
@@ -287,12 +270,9 @@ test.describe("the turns", () => {
   }
 });
 
-// One change, 1.5s on one clock and one curve: 90% of the way at 0.3s, the last
-// 10% over the other 1.2s (Shivanshu, 2026-12-21). It had stood still for 0.2s
-// first. Every part is read in each frame, so a delay, a second curve or a
-// duration of its own shows, whichever part it is on. Within one frame: some
-// parts are transitions and some animations, and WebKit on a slow machine reads
-// the two a few milliseconds apart. The last picture never moves.
+// One clock and one curve (Shivanshu, 2026-12-21; it stood still 0.2s first). Every part is read
+// each frame, so a delay, a second curve or a duration of its own shows. Within one frame, as
+// WebKit on a slow machine reads transitions and animations a few milliseconds apart.
 test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s", async ({
   page,
 }) => {
@@ -506,9 +486,8 @@ test.describe("from lg, beside the list", () => {
     expect((await rows(page).nth(1).locator("h3").boundingBox())!.x).toBeCloseTo(heading.x, 0);
   });
 
-  // The new picture slides in over the last, up when its row is further down
-  // the list, down when it is further up. The last stays where it is and
-  // shows wherever the new one has not yet reached, and goes once covered.
+  // Up when its row is further down the list, down when further up. The last shows wherever the
+  // new one has not reached, and goes once covered.
   for (const [to, way] of [
     [4, "up"],
     [1, "down"],
@@ -595,10 +574,8 @@ test.describe("on a phone, inside the row", () => {
     expect(shown.y + shown.height).toBeLessThanOrEqual(next.y - 24);
   });
 
-  // The row above it folds by a whole picture: the pressed one went with it,
-  // off the top of the screen, when the reader had scrolled past its name.
-  // Read in the page as the press lands: Playwright first scrolls a name out
-  // from under the consent banner, which is its own scroll and not the row's.
+  // The row above folds by a whole picture, which took the pressed one off screen. Read as the
+  // press lands: Playwright's own scroll out from under the consent banner is not the row's.
   test("a pressed row stays under the finger, however much folds above it", async ({ page }) => {
     await visit(page);
     for (const [pressed, at] of [

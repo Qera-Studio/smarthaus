@@ -52,7 +52,7 @@ describe("process content", () => {
 
   it("resolves every image path to a real file", () => {
     for (const page of PROCESS_PAGES) {
-      for (const image of page.images) {
+      for (const image of page.images ?? []) {
         const path = join(process.cwd(), "public", image.src);
         expect(existsSync(path)).toBe(true);
       }
@@ -61,7 +61,7 @@ describe("process content", () => {
 
   it("gives every image alt text, intrinsic dimensions and a sizes hint", () => {
     for (const page of PROCESS_PAGES) {
-      for (const image of page.images) {
+      for (const image of page.images ?? []) {
         // These photographs carry the meaning of each step, so none of them is
         // decorative and an empty alt would be wrong.
         expect(image.alt.trim()).not.toBe("");
@@ -77,7 +77,7 @@ describe("process content", () => {
     // Without `sizes` the browser picks the largest candidate at every
     // viewport. It belongs to the slot, so ProcessPage holds it per layout.
     for (const page of PROCESS_PAGES) {
-      expect(SLOT_SIZES[page.layout]).toHaveLength(page.images.length);
+      expect(SLOT_SIZES[page.layout]).toHaveLength(page.images?.length ?? 0);
       for (const sizes of SLOT_SIZES[page.layout]) expect(sizes.trim()).not.toBe("");
     }
   });
@@ -99,7 +99,7 @@ describe("process content", () => {
       page.title,
       page.duration,
       ...page.body,
-      ...page.images.map((image) => image.alt),
+      ...(page.images ?? []).map((image) => image.alt),
     ]);
     for (const text of copy) {
       expect(text).not.toContain("—");
@@ -109,7 +109,7 @@ describe("process content", () => {
   // The client's approved pictures replaced the stock (Shivanshu,
   // 2026-12-13), so none is marked temporary any more.
   it("marks no picture as temporary stock", () => {
-    const images = PROCESS_PAGES.flatMap((page) => page.images);
+    const images = PROCESS_PAGES.flatMap((page) => page.images ?? []);
     expect(images.filter((image) => image.stock)).toEqual([]);
   });
 });

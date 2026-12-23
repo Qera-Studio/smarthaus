@@ -1,10 +1,9 @@
-// The Arabic beside every English (2.1.0), held in the Studio. Run on the
-// Arabic half of each piece of copy, it refuses two things at publish:
+// The Arabic beside every English, held in the Studio. On each piece of copy's
+// Arabic it refuses at publish:
 //
-// - English with no Arabic. A visitor on /ar would read English in its place.
-// - English changed while its Arabic was not. The two would say different
-//   things, and nobody reading only one would know. "Changed" is against the
-//   published document, read through the Studio's own client.
+// - English with no Arabic, which /ar would show in its place;
+// - English changed while its Arabic was not (against the published document,
+//   read through the Studio's client), so the two never silently differ.
 //
 // Plain functions, no import from "sanity" but its types, so Jest can run them.
 import type { ValidationContext } from "sanity";
@@ -35,9 +34,8 @@ export function valueAt(doc: unknown, path: readonly unknown[]): unknown {
 }
 
 /**
- * The published document, one read shared by every field of a validation
- * pass. Five seconds is long enough to cover a pass and short enough that a
- * publish in another tab is seen at the next.
+ * The published document, one read shared by a validation pass: five seconds
+ * covers a pass, and a publish in another tab is seen at the next.
  */
 const PUBLISHED_FRESH_MS = 5_000;
 const published = new Map<string, { at: number; doc: Promise<unknown> }>();

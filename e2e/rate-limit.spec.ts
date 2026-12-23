@@ -3,18 +3,10 @@ import { expectHydrated } from "./checks";
 import { mailFor, uniqueName } from "./mail";
 
 /**
- * The send ceiling as a visitor meets it: five enquiries from one address go
- * through, the sixth is refused with its own message, and nothing is sent.
- * Emails land in the e2e mail sink, so this costs no Resend quota.
- *
- * Each test pins its own address, per project and retry, because locally every
- * project shares one server and would otherwise share one bucket.
- *
- * Slow, by design: each test is six or seven full page loads and submits,
- * hydration waited for every time, on WebKit in the iPhone project. Inside
- * the default 30s budget that failed once and passed on retry on CI's loaded
- * runner (2026-09-28, "another visitor is unaffected"), and the no-flaky rule
- * made it a red required check. Three times the budget is the sends, not slack.
+ * The send ceiling: five enquiries from one address go through, the sixth is refused
+ * and not sent. Each test pins its own address per project and retry, since locally
+ * the projects share one server. Six or seven loads and sends a test: in 30s it
+ * failed once on CI's loaded runner (2026-09-28), so three times the budget.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -33,10 +25,7 @@ async function fill(page: Page, name: string, phone: string) {
 
 async function sendEnquiry(page: Page, name: string) {
   await page.goto("/contact");
-  // Hydrated first. On CI's iPhone 17 a tap that landed mid-hydration was
-  // dropped outright (2026-09-26: no navigation, no confirmation, the name
-  // still in the field), so the send never reached the limiter this file is
-  // about. The before-hydration post is no-js.spec.ts's subject, not this one.
+  // Hydrated first: on CI's iPhone 17 a tap mid-hydration was dropped (2026-09-26).
   await expectHydrated(page);
   await fill(page, name, "0543755150");
   await submit(page);
@@ -118,10 +107,8 @@ test("failed validations do not use up the allowance", async ({ page }) => {
   await expectHydrated(page);
   for (let i = 0; i < 6; i += 1) {
     await fill(page, "Typo", "12");
-    // Each refusal answered before the next. From the second on, the alert
-    // left by the one before is already on screen, so it alone waited for
-    // nothing: the sixth was still in flight when sendEnquiry left the page,
-    // never reached the limiter, and WebKit logged its cancelled fetch as
+    // Each refusal answered before the next: the alert left by the one before waited
+    // for nothing, and the sixth, still in flight as the page left, logged WebKit's
     // "TypeError: Load failed" (2026-12-04).
     const answered = page.waitForResponse(
       (response) =>

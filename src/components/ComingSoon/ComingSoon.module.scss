@@ -9,12 +9,10 @@
     display: grid;
     place-items: center;
     align-content: center;
-    // Fills the viewport minus the space the layout already reserves for the
-    // bottom nav below lg, so the block is optically centred rather than
-    // centred in a box that extends behind the nav.
+    // Less the space reserved for the bottom nav below lg, so the block is
+    // centred in what shows, not in a box running behind the nav.
     min-block-size: calc(100svh - var(--nav-bar-block-size));
     padding-inline: var(--content-gutter);
-    // padding-block: $space-6;
     text-align: center;
 
     @include bp-lg {
@@ -30,13 +28,11 @@
     max-inline-size: 60ch;
     margin-block-start: $space-6;
     font-size: var(--type-body-lg);
-    // line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
   }
 
-  // The band itself is the Button component. This only places it: a button
-  // that carries its own outer margin positions itself differently in every
-  // layout it lands in.
+  // Placement only: a button with its own outer margin sits differently in
+  // every layout it lands in.
   .ctaRow {
     margin-block-start: $space-16;
   }

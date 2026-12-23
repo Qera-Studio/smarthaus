@@ -1,8 +1,24 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
-import { JsonLd, serializeJsonLd } from "../JsonLd";
-import { pageGraph, priceRange, siteGraph, SITE_URL, streetAddress } from "../schema";
+import { JsonLd, jsonLdBytes, serializeJsonLd } from "../JsonLd";
+import {
+  FAQ_DATA_BUDGET,
+  SOLUTION_FAQ_BUDGET,
+  withinBudget,
+  type FaqText,
+} from "../../../lib/faq-data";
+import { claimProblem } from "../../../sanity/claims";
+import type { Seo } from "../../../sanity/types";
+import {
+  BUSINESS_DESCRIPTION,
+  pageGraph,
+  priceRange,
+  siteGraph,
+  SITE_URL,
+  streetAddress,
+} from "../schema";
+import { seedDoc } from "../../../../sanity/seed";
 import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
@@ -30,12 +46,24 @@ const contact = {
 describe("siteGraph", () => {
   const graph = siteGraph(SITE_SETTINGS, TIERS);
   const business = byType(graph, "LocalBusiness");
-  const website = byType(graph, "WebSite");
+  const website = byType(
+    pageGraph({ ...contact, path: "/", title: "Smarthaus | Home" }),
+    "WebSite",
+  );
 
-  it("is one business node and one website, not duplicate Organization types", () => {
+  it("is one business node, not duplicate Organization types, and leaves the website to the homepage", () => {
     expect(graph["@context"]).toBe("https://schema.org");
-    expect(nodes(graph).map((node) => node["@type"])).toEqual(["LocalBusiness", "WebSite"]);
+    expect(nodes(graph).map((node) => node["@type"])).toEqual(["LocalBusiness"]);
   });
+
+  it.each(["en", "ar"] as const)(
+    "describes the business in the page's language, in words the claims audit passes, in %s",
+    (locale) => {
+      const node = byType(siteGraph(SITE_SETTINGS, TIERS, locale), "LocalBusiness");
+      expect(node.description).toBe(BUSINESS_DESCRIPTION[locale]);
+      expect(claimProblem(BUSINESS_DESCRIPTION[locale])).toBeNull();
+    },
+  );
 
   it("gives both persistent @ids on the canonical host, and links them", () => {
     expect(business["@id"]).toBe(`${SITE_URL}/#organization`);
@@ -60,11 +88,33 @@ describe("siteGraph", () => {
     expect(business.address).toHaveProperty("addressLocality", "Dubai");
   });
 
+  it("names Maple Technologies as its parent, as the footer does, with the footer's link", () => {
+    expect(business.parentOrganization).toEqual({
+      "@type": "Organization",
+      name: "Maple Technologies Security Systems LLC",
+      url: "https://www.mapletech.ae",
+    });
+    // A fact the page shows, in both languages: the footer's "Brand by".
+    for (const locale of ["en", "ar"]) {
+      const { footer, identity } = seedDoc("siteSettings", locale) as typeof SITE_SETTINGS;
+      expect(footer.parent).toContain(identity.legalName);
+      expect(footer.parentHref).toBe("https://www.mapletech.ae");
+    }
+  });
+
   it("takes the street from every address line but the city, without its trailing comma", () => {
     expect(STREET_ADDRESS).toBe(
       "The Iridium, 2nd Floor, Office 225, Umm Suqeim St, Al Barsha First",
     );
     expect(streetAddress(["One St,", "Dubai"])).toBe("One St");
+  });
+
+  it("takes the Arabic address's trailing comma (،) off too, as the English one's", () => {
+    const { contact } = seedDoc("siteSettings", "ar") as typeof SITE_SETTINGS;
+    expect(streetAddress(contact.addressLines)).toBe(
+      "مبنى ذا إيريديوم، الطابق الثاني، مكتب 225، شارع أم سقيم، البرشاء الأولى",
+    );
+    expect(streetAddress(["شارع واحد، ", "دبي"])).toBe("شارع واحد");
   });
 
   it("names the legal entity, and neither of its licence numbers", () => {
@@ -81,8 +131,7 @@ describe("siteGraph", () => {
   });
 
   it("lists only the live profiles as sameAs, never WhatsApp or a placeholder", () => {
-    // WhatsApp is a chat link, not a profile. A placeholder would be left out
-    // too; none is seeded since X came out (2026-12-13).
+    // WhatsApp is a chat link, not a profile; no placeholder is seeded since X came out (2026-12-13).
     expect(business).toHaveProperty("sameAs", [
       "https://www.instagram.com/smarthaus_dxb/",
       "https://www.facebook.com/profile.php?id=61596663210810",
@@ -109,8 +158,7 @@ describe("siteGraph", () => {
     expect(node).not.toHaveProperty("sameAs");
   });
 
-  // openingHours, the string form, is left out because the specification
-  // above says the same thing in the structured form.
+  // openingHours, the string form, is left out: the specification above says the same.
   it("names the four languages the team answers in (Shivanshu, 2026-12-18)", () => {
     expect(business.contactPoint).toHaveProperty("availableLanguage", [
       "English",
@@ -176,6 +224,21 @@ describe("pageGraph", () => {
     ]);
   });
 
+  it("puts the website's node on the homepage alone, in either language, and points every page to it", () => {
+    for (const locale of ["en", "ar"] as const) {
+      const home = pageGraph({ ...contact, path: "/", locale, title: "Smarthaus | Home" });
+      expect(nodes(home).map((node) => node["@type"])).toEqual([
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList",
+      ]);
+      expect(byType(home, "WebSite")).toMatchObject({ url: SITE_URL, inLanguage: ["en", "ar"] });
+    }
+    const page = pageGraph(contact);
+    expect(nodes(page).map((node) => node["@type"])).not.toContain("WebSite");
+    expect(byType(page, "WebPage").isPartOf).toEqual({ "@id": `${SITE_URL}/#website` });
+  });
+
   it("gives the homepage a one-step breadcrumb at the bare host", () => {
     const home = pageGraph({ ...contact, path: "/", title: "Smarthaus | Home" });
     expect(byType(home, "WebPage").url).toBe(SITE_URL);
@@ -202,10 +265,75 @@ describe("pageGraph", () => {
 
   it("keeps the site and page blocks together under 4KB, SEO System §9", () => {
     const bytes =
-      serializeJsonLd(siteGraph(SITE_SETTINGS, TIERS)).length +
-      serializeJsonLd(pageGraph(contact, EDITED)).length;
+      jsonLdBytes(siteGraph(SITE_SETTINGS, TIERS)) + jsonLdBytes(pageGraph(contact, EDITED));
     expect(bytes).toBeLessThan(4096);
   });
+
+  // The two pages with questions are the fullest, and Arabic the heavier
+  // language: /ar/contact sent 4,366 bytes while a count of its characters
+  // passed it at 3,588 (row 237). Held with the questions at their full budget.
+  it.each(["en", "ar"] as const)(
+    "keeps /contact and /faq under 4KB in bytes, questions and all, in %s",
+    (locale) => {
+      const site = jsonLdBytes(
+        siteGraph(seedDoc("siteSettings", locale) as typeof SITE_SETTINGS, TIERS, locale),
+      );
+      const contactPage = seedDoc("contactPage", locale) as {
+        seo: Seo;
+        faqs: { question: string; answer: string }[];
+      };
+      const faqPage = seedDoc("faqPage", locale) as {
+        seo: Seo;
+        categories: { entries: (FaqText & { structured?: boolean })[] }[];
+      };
+      const pages: [string, Seo, FaqText[]][] = [
+        ["/contact", contactPage.seo, contactPage.faqs.map((q) => ({ ...q, answer: [q.answer] }))],
+        [
+          "/faq",
+          faqPage.seo,
+          faqPage.categories.flatMap((c) => c.entries).filter((e) => e.structured),
+        ],
+      ];
+      for (const [path, seo, questions] of pages) {
+        const kept = withinBudget(questions, locale);
+        expect(kept.length).toBeGreaterThanOrEqual(3);
+        const bytes =
+          site +
+          jsonLdBytes(pageGraph({ ...seo, path, locale, index: true }, EDITED)) +
+          FAQ_DATA_BUDGET[locale];
+        expect(bytes).toBeLessThan(4096);
+      }
+    },
+  );
+
+  // A solution page carries its Service as well, so its questions get less room.
+  it.each(["en", "ar"] as const)(
+    "keeps every solution page under 4KB in bytes, its questions at their full budget, in %s",
+    (locale) => {
+      const site = jsonLdBytes(
+        siteGraph(seedDoc("siteSettings", locale) as typeof SITE_SETTINGS, TIERS, locale),
+      );
+      for (const slug of Object.keys(SOLUTION_PAGES)) {
+        const page = seedDoc(`solution-${slug}`, locale) as {
+          seo: Seo;
+          title: string;
+          lede: string;
+        };
+        const graph = pageGraph(
+          { ...page.seo, path: `/solutions/${slug}`, locale, index: true },
+          EDITED,
+          { name: page.title, description: page.lede },
+        );
+        expect({
+          slug,
+          under: site + jsonLdBytes(graph) + SOLUTION_FAQ_BUDGET[locale] < 4096,
+        }).toEqual({
+          slug,
+          under: true,
+        });
+      }
+    },
+  );
 
   it("adds a service a page offers as its main entity, provided by the business, where it works", () => {
     const graph = pageGraph(contact, EDITED, {
@@ -266,18 +394,25 @@ describe("pageGraph", () => {
   it("stays under 4KB with the longest service the seed describes", () => {
     const longest = Object.values(SOLUTION_PAGES).sort((a, b) => b.lede.length - a.lede.length)[0]!;
     const bytes =
-      serializeJsonLd(siteGraph(SITE_SETTINGS, TIERS)).length +
-      serializeJsonLd(
+      jsonLdBytes(siteGraph(SITE_SETTINGS, TIERS)) +
+      jsonLdBytes(
         pageGraph({ ...contact, description: "x".repeat(160) }, EDITED, {
           name: longest.title,
           description: longest.lede,
         }),
-      ).length;
+      );
     expect(bytes).toBeLessThan(4096);
   });
 });
 
 describe("JsonLd", () => {
+  it("counts a block in the bytes it is sent in: one for ASCII, two for an Arabic letter, six for an escaped <", () => {
+    expect(jsonLdBytes({ a: "x" })).toBe(serializeJsonLd({ a: "x" }).length);
+    expect(jsonLdBytes({ a: "بب" }) - jsonLdBytes({ a: "" })).toBe(4);
+    expect(jsonLdBytes({ a: "<" }) - jsonLdBytes({ a: "" })).toBe(6);
+    expect(jsonLdBytes({ a: "€" }) - jsonLdBytes({ a: "" })).toBe(3);
+  });
+
   it("escapes < so a string can never close the script early, and still parses back", () => {
     const data = { name: "</script><script>alert(1)</script>" };
     const out = serializeJsonLd(data);

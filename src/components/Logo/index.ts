@@ -1,1 +1,1 @@
-export { Logo } from "./Logo";
+export { Logo, LogoDefs } from "./Logo";

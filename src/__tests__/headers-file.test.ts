@@ -2,14 +2,9 @@
  * @jest-environment node
  */
 
-/**
- * public/_headers gives the files the Worker's assets binding serves the
- * headers next.config.ts gives everything on `next start` (checklist 84). The
- * binding answers before the Worker runs, so headers() never reaches those
- * files: before this file, chunks, fonts and the hero's pictures went out on
- * the Worker with no nosniff, HSTS or CORP, and /hero, /brand and /icons with
- * Cloudflare's default caching. These tests hold the two files together.
- */
+// The Worker's assets binding answers before headers() in next.config.ts can, so
+// public/_headers must give its files the same headers (checklist 84): without it chunks,
+// fonts and pictures went out with no nosniff, HSTS or CORP. These tests hold the two together.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import nextConfig from "../../next.config";
@@ -51,7 +46,14 @@ async function configHeaders(source: string): Promise<Map<string, string>> {
 
 describe("public/_headers", () => {
   it("has exactly the rules the Worker's files need", () => {
-    expect([...rules.keys()]).toEqual(["/*", "/_next/static/*", "/hero/*", "/brand/*", "/icons/*"]);
+    expect([...rules.keys()]).toEqual([
+      "/*",
+      "/_next/static/*",
+      "/fonts/*",
+      "/hero/*",
+      "/brand/*",
+      "/icons/*",
+    ]);
   });
 
   it.each([
@@ -79,6 +81,13 @@ describe("public/_headers", () => {
   it("keeps Next's fingerprinted files a year, immutable", () => {
     expect(rules.get("/_next/static/*")!.get("cache-control")).toBe(IMMUTABLE);
     expect([...rules.get("/_next/static/*")!.keys()]).toEqual(["cache-control"]);
+  });
+
+  it("keeps the faces a year, immutable, as next.config.ts does: their names carry their hash", async () => {
+    const config = await configHeaders("/fonts/:path*");
+    expect(rules.get("/fonts/*")!.get("cache-control")).toBe(IMMUTABLE);
+    expect(config.get("cache-control")).toBe(IMMUTABLE);
+    expect([...rules.get("/fonts/*")!.keys()]).toEqual(["cache-control"]);
   });
 
   it.each(["hero", "brand", "icons"])("gives /%s next.config.ts's one-day rule", async (folder) => {

@@ -18,19 +18,17 @@ const constant = (name: string) => {
   return match[1];
 };
 const number = (name: string) => Number(constant(name));
+const SHADERS = [
+  ["vertex", VERTEX],
+  ["fragment", FRAGMENT],
+];
 
 describe("the glass's GLSL", () => {
-  it.each([
-    ["vertex", VERTEX],
-    ["fragment", FRAGMENT],
-  ])("the %s shader opens on the GLSL ES 3.00 version line", (_name, source) => {
+  it.each(SHADERS)("the %s shader opens on the GLSL ES 3.00 version line", (_name, source) => {
     expect(source.startsWith("#version 300 es\n")).toBe(true);
   });
 
-  it.each([
-    ["vertex", VERTEX],
-    ["fragment", FRAGMENT],
-  ])("the %s shader's braces and brackets balance", (_name, source) => {
+  it.each(SHADERS)("the %s shader's braces and brackets balance", (_name, source) => {
     for (const [open, close] of [
       ["{", "}"],
       ["(", ")"],
@@ -98,8 +96,7 @@ describe("the glass, as fitted to the design", () => {
   });
 
   it("keeps the glow small, round and faint (Shivanshu, 2026-11-14)", () => {
-    // 60% smaller than the first, then smaller and softer again: under a reed
-    // in radius, and bent far less than the picture so it stays round.
+    // Under a reed in radius, and bent far less than the picture so it stays round.
     expect(number("GLOW_RADIUS")).toBeLessThan(1);
     expect(number("GLOW_BEND")).toBeLessThan(number("MAGNIFY") / 2);
     expect(number("GLOW_STRENGTH")).toBeLessThan(0.5);

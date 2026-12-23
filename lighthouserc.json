@@ -3,6 +3,7 @@
     "collect": {
       "url": [
         "http://localhost:3210/",
+        "http://localhost:3210/ar",
         "http://localhost:3210/packages",
         "http://localhost:3210/contact",
         "http://localhost:3210/visit",
@@ -69,7 +70,7 @@
           }
         },
         {
-          "matchingUrlPattern": "^http://localhost:3210/(contact|visit|packages|solutions/cameras|blog/one-home-five-vendors)?$",
+          "matchingUrlPattern": "^http://localhost:3210/(ar|contact|visit|packages|solutions/cameras|blog/one-home-five-vendors)?$",
           "assertions": {
             "categories:seo": [
               "error",

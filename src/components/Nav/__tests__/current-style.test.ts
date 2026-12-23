@@ -5,11 +5,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * The current page's nav link carries aria-current="page" and no visual mark:
- * the 1px rule under it was removed at Shivanshu's request (2026-09-28).
- * NavLink.test.tsx pins the attribute; this pins that the stylesheet adds
- * nothing for it, so the rule cannot come back unnoticed. CLAUDE.md's 2.4.8
- * row records the cue as programmatic only.
+ * The current page's nav link carries aria-current="page" and no visual mark
+ * (Shivanshu, 2026-09-28; docs/project-guide.md's 2.4.8 row). NavLink.test.tsx
+ * pins the attribute; this pins that the stylesheet adds nothing for it.
  */
 const scss = readFileSync(join(__dirname, "../Nav.module.scss"), "utf8");
 const code = scss.replace(/\/\/[^\n]*/g, "");

@@ -23,18 +23,23 @@ export function related(post: Post, posts: readonly Post[]): Post[] {
   );
 }
 
-/**
- * One article (Figma 4898:2609): the way back, then a column a thousand
- * pixels wide with the title, who wrote it, its tags, its date and how long
- * it takes to read, the main picture and the text; under it, the articles to
- * read next.
- *
- * The h1 is the title. The main picture is the page's largest paint, so it
- * alone is fetched at high priority.
- */
+/** One article (Figma 4898:2609). Its main picture is the LCP, fetched at high priority. */
 export async function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[] }) {
   const locale = await requestLocale();
   const t = ui(locale);
+  const hero = (
+    <div className={styles.hero}>
+      <Image
+        src={post.image.src}
+        width={post.image.width}
+        height={post.image.height}
+        alt={post.image.alt}
+        sizes="(min-width: 65rem) 1000px, 100vw"
+        loading="eager"
+        fetchPriority="high"
+      />
+    </div>
+  );
   return (
     <div className={styles.page} data-blog-article="">
       <Link className={styles.back} href="/blog">
@@ -66,23 +71,30 @@ export async function ArticlePage({ post, posts }: { post: Post; posts: readonly
               <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
             </dd>
           </div>
+          {/* Only once an editor marks a change in substance; never on the cards (row 237). */}
+          {post.updated ? (
+            <div>
+              <dt>{t.blog.updatedLabel}</dt>
+              <dd>
+                <time dateTime={post.updated}>{formatDate(post.updated, locale)}</time>
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t.blog.read}</dt>
             <dd>{t.blog.minutes(readMinutes(post.body, locale))}</dd>
           </div>
         </dl>
 
-        <div className={styles.hero}>
-          <Image
-            src={post.image.src}
-            width={post.image.width}
-            height={post.image.height}
-            alt={post.image.alt}
-            sizes="(min-width: 65rem) 1000px, 100vw"
-            loading="eager"
-            fetchPriority="high"
-          />
-        </div>
+        {/* A figure only once an editor writes a caption (row 237); until then the picture alone. */}
+        {post.imageCaption ? (
+          <figure className={styles.heroFigure}>
+            {hero}
+            <figcaption>{post.imageCaption}</figcaption>
+          </figure>
+        ) : (
+          hero
+        )}
 
         <ArticleBody nodes={post.body} />
       </article>

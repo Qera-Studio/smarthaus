@@ -1,12 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { RollingText } from "../RollingText";
 
-/**
- * One span per character and nothing else per character. It was four spans
- * and an inline style each, about 1,500 elements across the nav and footer on
- * every page (2026-09-28). The incoming copy is now a text-shadow, so it is
- * not in the DOM at all.
- */
+// One span per character: it was four spans and an inline style each, about 1,500 elements
+// across the nav and footer on every page (2026-09-28).
 describe("RollingText", () => {
   it("announces the word once, from the real text beside the animation", () => {
     render(

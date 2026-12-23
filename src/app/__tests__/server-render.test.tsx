@@ -2,12 +2,8 @@
  * @jest-environment node
  */
 
-/**
- * What the server sends for the pages whose head and structured data Phase 5
- * changed, rendered to static HTML as the server renders them: no effects, no
- * browser. e2e/metadata.spec.ts and e2e/consent-boot.spec.ts check the same
- * things in a real browser; this pins them where a regression shows in seconds.
- */
+// The pages' head and structured data as the server renders them, no effects and no browser.
+// e2e/metadata.spec.ts and e2e/consent-boot.spec.ts check the same in a real browser.
 import { renderToStaticMarkup } from "react-dom/server";
 import { lang } from "next/root-params";
 import { FAQ_PAGE } from "../../../sanity/seed/faq-page";
@@ -22,7 +18,7 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-type Node = { "@type": string; url?: string };
+type Node = { "@type": string; url?: string; description?: string };
 type Graph = Partial<Node> & { "@graph"?: Node[] };
 
 /** Every JSON-LD block in a chunk of HTML, parsed. */
@@ -41,8 +37,7 @@ describe("the homepage", () => {
     const pages = nodes(html).filter((node) => node["@type"] === "WebPage");
     expect(pages).toEqual([expect.objectContaining({ url: "https://smarthaus.ae" })]);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    // The hero has no poster: the h1 is the LCP element, and it is in the
-    // server HTML.
+    // The hero has no poster: the h1 is the LCP element, and it is in the server HTML.
     expect(html).toMatch(/<h1[^>]*id="hero-title"/);
   });
 });
@@ -110,7 +105,8 @@ describe("the contact page", () => {
   });
 
   // Withheld until every answer was confirmed (2026-11-19); now every question
-  // the page shows is in its FAQPage, and nothing else is.
+  // the page shows is in its FAQPage, and nothing else is. All five fit the
+  // budget in English; in Arabic the first three do (row 237).
   it("carries its questions as one FAQPage, exactly as the page shows them", async () => {
     const { default: ContactPage } = await import("../[lang]/contact/page");
     const { CONTACT_PAGE } = await import("../../../sanity/seed/contact-page");
@@ -246,6 +242,13 @@ describe("the root layout", () => {
     },
   );
 
+  it("draws the logo's paths once, for every <use> of them in the nav and the footer", async () => {
+    const html = await renderLayout("production");
+    expect(html.match(/id="smarthaus-lockup"/g)).toHaveLength(1);
+    // The nav's four lockups and the footer's two.
+    expect(html.match(/<use href="#smarthaus-lockup">/g)).toHaveLength(6);
+  });
+
   it("renders the splash as the first thing in <body>, hidden until the boot script shows it", async () => {
     const html = await renderLayout("production");
     const body = html.slice(html.indexOf("<body"));
@@ -300,9 +303,61 @@ describe("the root layout", () => {
     jest.doMock("next-sanity/visual-editing", () => ({ VisualEditing: () => null }));
   });
 
+  it("preloads the faces each language's first screen is drawn with through React, and no other", async () => {
+    // React's preload() writes each once, first in <head>; a <link rel="preload">
+    // rendered as well was written twice (e2e/headers.spec.ts reads the HTML).
+    // The helper renders outside React's request, where preload() does nothing,
+    // so its calls are read here.
+    const preload = jest.fn();
+    jest.doMock("react-dom", () => ({ ...jest.requireActual("react-dom"), preload }));
+    const font = { as: "font", type: "font/woff2", crossOrigin: "" };
+    try {
+      const en = await renderLayout("production", {}, "en");
+      expect(preload.mock.calls).toEqual([["/fonts/manrope-latin.8bd97e6b.woff2", font]]);
+      preload.mockClear();
+      // Readex Pro, found only through the stylesheet, swapped in late and moved /ar's text.
+      const ar = await renderLayout("production", {}, "ar");
+      expect(preload.mock.calls).toEqual([
+        ["/fonts/readex-pro-arabic.1a432d26.woff2", font],
+        ["/fonts/readex-pro-latin.87022255.woff2", font],
+      ]);
+      for (const html of [en, ar]) expect(html).not.toContain('as="font"');
+    } finally {
+      jest.dontMock("react-dom");
+    }
+  });
+
+  it("looks up each analytics host early only on a build with its id, and never connects", async () => {
+    const hints = (html: string) =>
+      html.match(/<link rel="(?:dns-prefetch|preconnect)"[^>]*>/g) ?? [];
+    // CI's and Lighthouse's builds: no id, so no hint at all.
+    expect(hints(await renderLayout("production"))).toEqual([]);
+    const withIds = await renderLayout("production", {
+      NEXT_PUBLIC_CLARITY_ID: "abc123",
+      NEXT_PUBLIC_GA_ID: "G-TEST",
+    });
+    expect(hints(withIds)).toEqual([
+      '<link rel="dns-prefetch" href="https://www.clarity.ms"/>',
+      '<link rel="dns-prefetch" href="https://scripts.clarity.ms"/>',
+      '<link rel="dns-prefetch" href="https://www.googletagmanager.com"/>',
+    ]);
+    expect(hints(await renderLayout("production", { NEXT_PUBLIC_GA_ID: "G-TEST" }))).toEqual([
+      '<link rel="dns-prefetch" href="https://www.googletagmanager.com"/>',
+    ]);
+  });
+
   it("puts the cookie banner in the server HTML, where the boot script can gate it", async () => {
     const html = await renderLayout("production");
     expect(html).toContain('aria-label="Cookie preferences"');
+  });
+
+  it("describes the business in the page's language", async () => {
+    const { BUSINESS_DESCRIPTION } = await import("../../components/Schema/schema");
+    const business = (html: string) => nodes(html).find((n) => n["@type"] === "LocalBusiness")!;
+    expect(business(await renderLayout("production", {}, "ar")).description).toBe(
+      BUSINESS_DESCRIPTION.ar,
+    );
+    expect(business(await renderLayout("production")).description).toBe(BUSINESS_DESCRIPTION.en);
   });
 
   it("describes the business once, after the page, keeping the skip link first", async () => {
@@ -317,11 +372,58 @@ describe("the root layout", () => {
 describe("FaqSchema", () => {
   it("renders the FAQPage through the shared, escaped JSON-LD block", async () => {
     const { FaqSchema } = await import("../../components/Faq/FaqSchema");
-    const html = renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} />);
+    const html = renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} locale="en" />);
     const [schema] = jsonLd(html) as { "@type": string; mainEntity: unknown[] }[];
     expect(schema!["@type"]).toBe("FAQPage");
     expect(schema!.mainEntity.length).toBeGreaterThan(0);
     // No raw "<" can reach the script body.
     expect(html.replace(/^<script[^>]*>|<\/script>$/g, "")).not.toContain("<");
+  });
+
+  it("carries the questions in order up to the budget's bytes, and none after the first that would not fit", async () => {
+    const { FaqSchema } = await import("../../components/Faq/FaqSchema");
+    const { FAQ_DATA_BUDGET, faqDataSize } = await import("../../lib/faq-data");
+    // All forty are about 11.5 KB.
+    const all = FAQ_PAGE.categories.flatMap((category) => category.entries);
+    const [schema] = jsonLd(
+      renderToStaticMarkup(<FaqSchema categories={FAQ_PAGE.categories} locale="en" />),
+    ) as {
+      mainEntity: { name: string }[];
+    }[];
+    const names = schema!.mainEntity.map((question) => question.name);
+    expect(names).toEqual(all.slice(0, names.length).map((entry) => entry.question));
+    expect(faqDataSize(all.slice(0, names.length))).toBeLessThanOrEqual(FAQ_DATA_BUDGET.en);
+    expect(faqDataSize(all.slice(0, names.length + 1))).toBeGreaterThan(FAQ_DATA_BUDGET.en);
+  });
+
+  it("never carries a question still pending, whose figures are unconfirmed", async () => {
+    const { FaqSchema } = await import("../../components/Faq/FaqSchema");
+    const entry = (id: string, pending?: string) => ({
+      id,
+      question: `${id}?`,
+      answer: ["A."],
+      ...(pending ? { pending } : {}),
+    });
+    const html = renderToStaticMarkup(
+      <FaqSchema
+        locale="en"
+        categories={[
+          { id: "c", title: "C", entries: [entry("kept"), entry("held", "unconfirmed")] },
+        ]}
+      />,
+    );
+    const [schema] = jsonLd(html) as { mainEntity: { name: string }[] }[];
+    expect(schema!.mainEntity.map((q) => q.name)).toEqual(["kept?"]);
+  });
+
+  it("renders no block at all when not one question fits", async () => {
+    const { FaqSchema } = await import("../../components/Faq/FaqSchema");
+    const { FAQ_DATA_BUDGET } = await import("../../lib/faq-data");
+    const long = { id: "long", question: "Q?", answer: ["x".repeat(FAQ_DATA_BUDGET.en)] };
+    expect(
+      renderToStaticMarkup(
+        <FaqSchema categories={[{ id: "c", title: "C", entries: [long] }]} locale="en" />,
+      ),
+    ).toBe("");
   });
 });

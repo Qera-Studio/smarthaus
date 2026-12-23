@@ -41,7 +41,8 @@ Code: `src/components/ChatBox/`, `src/lib/chat.ts`, `src/lib/whatsapp.ts`,
 
 While any setting below is missing, the site shows the WhatsApp button at
 every hour and the chat endpoints answer 404. That is the off switch too:
-remove `CHAT_ALIAS` and redeploy.
+`pnpm exec wrangler secret delete CHAT_ALIAS`, live at once, and the
+alias out of the deploy's build (step 8).
 
 ## Turning it on
 
@@ -109,14 +110,13 @@ remove `CHAT_ALIAS` and redeploy.
 6. **The webhook** in the app's WhatsApp settings: callback URL
    `https://smarthaus.ae/api/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN`
    below (any long random string), and subscribe to the `messages` field.
-7. **Upstash Redis** from the Vercel Marketplace (Storage, Upstash, Redis).
-   It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` for the project. It holds
-   chats in progress only, for seven days.
-8. **The project's environment variables** on Vercel, **Production only**,
-   each marked **Sensitive**, so nobody can read a value back. Preview
-   deployments then have no chat and show the WhatsApp button: with these
-   values they would share the live store and catch replies meant for live
-   visitors.
+7. **Upstash Redis**, a database of its own at console.upstash.com (Redis,
+   the region nearest the UAE). Its REST URL and token are `KV_REST_API_URL`
+   and `KV_REST_API_TOKEN`. It holds chats in progress only, for seven days.
+8. **The Worker's secrets**, from this Mac, each piped into
+   `pnpm exec wrangler secret put` as in `docs/runbooks/deploy-and-rollback.md`
+   (step 4), so no value is printed: the two from step 7 and those below. A
+   secret cannot be read back, and each is live at once.
 
    | Name                       | What                                                              |
    | -------------------------- | ----------------------------------------------------------------- |
@@ -129,8 +129,13 @@ remove `CHAT_ALIAS` and redeploy.
    | `CHAT_ALIAS_AR`            | The same name in Arabic, for example `سارة` (optional)            |
    | `ANTHROPIC_API_KEY`        | The translator's key, step 9 (optional)                           |
 
-   Then redeploy: the pages read the alias when they are built. Check the
-   variables by name only (`vercel env ls`); never print a value.
+   **The build must have them too.** The layout decides when a page is built
+   whether it shows the box (`chatFromEnv()`), and the deploy's build
+   (`.github/workflows/deploy.yml`) is given none of these, so every page
+   keeps the WhatsApp button and only a page re-rendered after a publish
+   shows the box. The chat cannot be turned on in production until that
+   workflow passes them to its build. Check the secrets by name only
+   (`pnpm exec wrangler secret list`); never print a value.
 
    Replies by email go out with the forms' settings, already set:
    `RESEND_API_KEY` and `LEAD_FROM_EMAIL`, from "Smarthaus", with answers to
@@ -255,7 +260,7 @@ front.
 | What                         | Where to look                                                                                                                                            |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No chat box                  | A variable missing, or Upstash missing on a deployment. The WhatsApp button shows instead, by design                                                     |
-| The visitor sees "Not sent"  | Vercel logs, `[chat] relay to staff failed`: a template not approved, an expired token, or the number's quality rating                                   |
+| The visitor sees "Not sent"  | The Worker's logs, `[chat] relay to staff failed`: a template not approved, an expired token, or the number's quality rating                             |
 | Ticks stay at one            | The webhook is not subscribed to `messages`, or `WHATSAPP_APP_SECRET` is wrong (the webhook answers 401)                                                 |
 | Replies never reach the box  | The reply came from a number other than `CHAT_STAFF_NUMBER`, or the webhook is down                                                                      |
 | A hand-off fails             | `[chat] hand-off failed`: usually the `chat_handoff` template in that language is not approved; with `day's cap`, the 30 numbers a day were reached      |

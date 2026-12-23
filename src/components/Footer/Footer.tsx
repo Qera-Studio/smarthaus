@@ -11,22 +11,15 @@ import { solutionLinks } from "../Nav/Nav";
 import { NavLink } from "../Nav/NavLink";
 import { RollingText } from "../RollingText";
 import { LanguageToggle } from "../LanguageToggle";
+import { Logo } from "../Logo";
 import { WhatsAppLink } from "../WhatsAppLink";
 import { ASSISTANTS, MARK_BOX, askHref } from "./ask-ai";
-import { BrandArt } from "./BrandArt";
 import { SOCIAL_ICONS } from "./socials";
 import styles from "./Footer.module.scss";
 
 /**
- * Site footer — the contentinfo landmark, mounted once in the root layout.
- *
- * Fills the viewport at lg and up. The gap between the top and bottom halves
- * is the only flexible dimension: both halves keep their natural height and
- * the spacer between them absorbs the slack, so nothing inside either half
- * stretches or re-spaces as the viewport grows. See Footer.module.scss.
- *
- * A Server Component with no client island — the newsletter field ships
- * disabled (see below), so the whole footer costs zero client JS.
+ * The site footer, the contentinfo landmark. From lg it fills the viewport and
+ * only the spacer between its halves flexes.
  */
 export async function Footer() {
   const {
@@ -40,19 +33,15 @@ export async function Footer() {
   const locale = await requestLocale();
   const t = ui(locale);
   return (
-    // data-ground: the footer paints brown-950, where the default brown-900
-    // cursor dot is 1.06:1 and invisible. See globals.scss.
+    // data-ground: the default cursor dot is invisible on brown-950 (globals.scss).
     <footer className={styles.footer} data-ground="dark">
       <div className={styles.top}>
         <div className={styles.left}>
           <div className={styles.brand}>
-            {/* No prefetch, as the nav's logo (Nav.tsx). */}
-            <Link href="/" prefetch={false} aria-label={t.logoHome}>
-              {/* BrandArt, not Logo: this branch is off main, where Logo has no
-                  `variant` prop yet. Swap for <Logo variant="mark" /> once
-                  feature/navbar lands. Sizing lives in the SCSS — the reset's
-                  `svg { block-size: auto }` would override a height attribute. */}
-              <BrandArt part="mark" className={styles.brandMark} />
+            {/* Prefetched only on intent, as the nav's logo (Nav.tsx). */}
+            <Link href="/" prefetchOnIntent aria-label={t.logoHome}>
+              {/* Sized in the SCSS: the reset's `block-size: auto` beats a height attribute. */}
+              <Logo variant="mark" className={styles.brandMark} />
             </Link>
             <p className={styles.tagline}>{text.tagline}</p>
             <p className={styles.brandParent}>
@@ -62,11 +51,7 @@ export async function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {/* No RollingText here, unlike every other footer link. The roll
-                  lays each character out as a flex item on one unwrappable
-                  row, so this 47-character line ran 333px wide and overflowed
-                  a 320px viewport. It is the only footer link long enough to
-                  need two lines, and it keeps the colour hover instead. */}
+                {/* No RollingText: its one unwrappable row overflowed a 320px screen. */}
                 {text.parent}
                 <span className="visually-hidden">{t.newTab}</span>
               </a>
@@ -78,19 +63,14 @@ export async function Footer() {
             <p className={styles.newsletterSubtitle}>{text.newsletterSubtitle}</p>
 
             {/*
-              Disabled deliberately. Resend delivers enquiries, but there is no
-              newsletter list, no subscribe action and no unsubscribe route, and
-              a field that accepts an address and silently discards it is a dark
-              pattern, and a consent-record problem under UAE PDPL.
-
-              To go live: add a subscribe Server Action + Zod + honeypot, a list
-              to hold the addresses, an unsubscribe route and a privacy-policy
-              row, drop the `disabled` attributes and this note, and add the
-              schema test.
+              Disabled on purpose: with no list, subscribe action or unsubscribe
+              route, a field that took an address would be a dark pattern and a
+              consent-record problem under UAE PDPL. To go live: a Server Action
+              with Zod and a honeypot, a list, an unsubscribe route and a
+              privacy-policy row.
             */}
             <div className={styles.field} data-disabled>
-              {/* A real label, not just the placeholder: the placeholder sits
-                  at 2.08:1 on this field, so it cannot be the accessible name. */}
+              {/* A real label: the placeholder is 2.08:1, too faint to be the name. */}
               <label htmlFor="footer-email" className="visually-hidden">
                 {t.emailAddress}
               </label>
@@ -98,7 +78,6 @@ export async function Footer() {
                 id="footer-email"
                 className={styles.input}
                 type="email"
-                // Typed left to right in Arabic too: an address and a number are.
                 dir="ltr"
                 name="email"
                 autoComplete="email"
@@ -170,8 +149,7 @@ export async function Footer() {
           </div>
         </div>
 
-        {/* One nav landmark with two labelled lists, rather than two sibling
-            navs — fewer landmarks in the rotor for the same information. */}
+        {/* One nav with two labelled lists: fewer landmarks in the rotor. */}
         <nav className={styles.right} aria-label={t.footer}>
           <LinkColumn id="footer-pages" title={text.pagesTitle} links={pageLinks} />
           {/* The nav's solutions, each to its own page. */}
@@ -182,11 +160,8 @@ export async function Footer() {
           />
         </nav>
 
-        {/* Ask your AI (ask-ai.ts): from lg under the link columns, its foot
-            level with the contact block's; below lg, last in the top half. A press is
-            heard by ConsentShell's one listener, by data-ai-ask. Left out
-            while the settings lack its words, as production's do until the
-            merge: an empty heading over links asking "undefined" otherwise. */}
+        {/* Ask your AI (ask-ai.ts); ConsentShell hears a press by data-ai-ask.
+            Left out while the settings lack its words. */}
         {text.askTitle && text.askQuestion && (
           <div className={styles.ask}>
             {/* The contact heading's size, as it sits beside it. */}
@@ -221,23 +196,19 @@ export async function Footer() {
         )}
       </div>
 
-      {/* The flexible gap. Grows to fill a tall viewport, holds at the
-          footer's gap floor on a short one. */}
+      {/* The flexible gap. */}
       <div className={styles.spacer} aria-hidden="true" />
 
       <div className={styles.bottom}>
         <div className={styles.legal}>
-          {/* The year is written in the Studio, not new Date().getFullYear():
-              that pins to build time and goes stale silently on a site that is
-              not rebuilt. */}
+          {/* The year is the Studio's: getFullYear() would pin it to build time. */}
           <p className={styles.copyright}>{text.copyright}</p>
 
           <nav aria-label={t.legal}>
             <ul className={styles.legalLinks}>
               {legalLinks.map(({ href, label }) => (
                 <li key={href}>
-                  {/* Cookie preferences opens the panel in place; the href is
-                      its no-JS fallback. Every other legal link is a page. */}
+                  {/* Cookie preferences opens the panel in place; href is the no-JS fallback. */}
                   {href === PREFERENCES_ROUTE ? (
                     <PreferencesLink className={styles.legalLink}>
                       <RollingText>{label}</RollingText>
@@ -253,7 +224,7 @@ export async function Footer() {
           </nav>
 
           <div className={styles.end}>
-            {/* The other language, as in the contact bar (2.1.0). */}
+            {/* The other language, as in the contact bar. */}
             <LanguageToggle className={styles.toggle} />
             <p className={styles.credit}>
               <a
@@ -269,25 +240,20 @@ export async function Footer() {
           </div>
         </div>
 
-        {/* Decorative: the brand name is already the accessible name of the
-            logo link above, so repeating it as a large graphic adds nothing. */}
+        {/* Decorative: the logo link above already names the brand. */}
         <div className={styles.wordmarkWrap} aria-hidden="true">
-          {/* Paint server for the wordmark gradient, in its own zero-size svg
-              so Logo.tsx needs no change — the CSS `fill` on .wordmark points
-              at this id and beats the fill attribute on each path. */}
+          {/* The wordmark's gradient, which .wordmark's CSS `fill` points at. */}
           <svg className={styles.gradientDefs} aria-hidden="true" focusable="false">
             <defs>
               <linearGradient id="footer-wordmark-gradient" x1="0" y1="0" x2="0" y2="1">
-                {/* brown-100 at the top, brown-950 by the halfway mark. The
-                    dark colour matches --color-bg-inverse-strong, the footer's
-                    ground, so it must change with that token. */}
+                {/* The dark stop is --color-bg-inverse-strong: change it with the token. */}
                 <stop offset="0%" stopColor="#f0e9dd" />
                 {/* <stop offset="50%" stopColor="#0a080725" /> */}
                 <stop offset="85%" stopColor="#0a0807" />
               </linearGradient>
             </defs>
           </svg>
-          <BrandArt part="wordmark" className={styles.wordmark} />
+          <Logo variant="wordmark" className={styles.wordmark} />
         </div>
       </div>
     </footer>
@@ -306,8 +272,7 @@ function LinkColumn({
 }) {
   return (
     <div className={styles.linkCol}>
-      {/* Labelled by the visible heading rather than a duplicated aria-label,
-          so the group's name and its visible text cannot drift. */}
+      {/* Labelled by the visible heading, so name and text cannot drift. */}
       <h2 className={styles.linkColTitle} id={id}>
         {title}
       </h2>

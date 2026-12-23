@@ -11,8 +11,7 @@ const { comparison: COMPARISON, faqs: PRICING_FAQS, tiers: PRICING_TIERS } = PRI
  * The comparison is read POSITIONALLY: `values[2]` is the Elevate column
  * because Elevate is the third package. A row with three values renders a
  * missing cell and a row with five renders one into a column that does not
- * exist, and neither is a type error. Same shape of risk as the process rail's
- * image slots. These are the invariants that fail quietly.
+ * exist, and neither is a type error. These are the invariants that fail quietly.
  */
 
 /** Every visible string in the module, for the copy guards. */
@@ -160,12 +159,9 @@ describe("the device table", () => {
   });
 
   it("ticks installation and configuration in every package", () => {
-    expect(row("installation").values).toEqual([
-      { included: true },
-      { included: true },
-      { included: true },
-      { included: true },
-    ]);
+    expect(row("installation").values).toEqual(
+      Array.from({ length: 4 }, () => ({ included: true })),
+    );
   });
 
   it("names the makers the deck names, confirmed on 2026-11-19", () => {

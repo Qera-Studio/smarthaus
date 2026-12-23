@@ -4,11 +4,7 @@ import { renderToString } from "react-dom/server";
 import { stubBrowser, type FakeBrowser } from "../../../__tests__/helpers/browser";
 import { LoopingDrawing } from "../LoopingDrawing";
 
-/**
- * Which of a drawing's two files is shown, and when there is a button: still
- * first, the loop once a script is there to stop it, still again on a press
- * (WCAG 2.2.2). The files themselves are read in drawings.test.ts.
- */
+// Still first, the loop once a script can stop it, still again on a press (WCAG 2.2.2).
 
 const LOOP = "/bento/privacy.svg";
 const STILL = "/bento/privacy-still.svg";

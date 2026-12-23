@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# made by `pnpm build` from node_modules (scripts/third-party-notices.mjs)
+/public/third-party-notices.txt
+
 # vercel
 .vercel
 

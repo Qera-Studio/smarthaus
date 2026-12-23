@@ -1,9 +1,8 @@
 import type { Picture } from "../sanity/localize";
 
 /**
- * A solution's picture, as its page draws it: half the screen from lg, all of
- * it below. The opening's links warm the same file with these props
- * (solution-opening.ts), so it is already loaded when the page needs it.
+ * A solution's picture as its page draws it: half the screen from lg, all of it
+ * below. solution-opening.ts warms the same file with these props.
  */
 export const SOLUTION_PICTURE_SIZES = "(min-width: 64rem) 50vw, 100vw";
 
@@ -24,11 +23,10 @@ export function solutionPictureProps(picture: Picture) {
 }
 
 /**
- * The picture each page was last opened with, by its address, when that was
- * not the menu's: a card of the hero strip or an open hardware row (Shivanshu,
- * 2026-12-21: whichever picture opens the page stays as its own). In memory
- * and never in the address, so a full load, a refresh, a shared link and
- * search have the menu's.
+ * The picture each page was last opened with, by its address, when not the
+ * menu's (Shivanshu, 2026-12-21: whichever picture opens a page stays its own).
+ * In memory, never in the address, so a full load, a shared link and search
+ * have the menu's.
  */
 const opened = new Map<string, Picture>();
 let pressed: { path: string; picture: Picture } | null = null;
@@ -43,8 +41,8 @@ export function pressPicture(path: string, picture: Picture) {
 
 /**
  * As the router starts for another page (instrumentation-client.ts): a page
- * reached any other way has its own picture again. Back and forward leave what
- * was last seen there, and a link to the page already open changes nothing.
+ * reached any other way has its own picture again. Back, forward and a link to
+ * the page already open leave it as it was.
  */
 export function noteOpening(url: string, type: "push" | "replace" | "traverse") {
   const { pathname } = new URL(url, window.location.href);

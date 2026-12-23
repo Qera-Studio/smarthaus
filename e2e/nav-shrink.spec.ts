@@ -1,31 +1,13 @@
 import { test, expect, type Page } from "./fixtures";
 
 /**
- * The desktop nav shrinks into its capsule without moving its contents.
- *
- * The contract, measured per frame on a scroll that outruns the observer:
- *
- *   - the box holds its top edge (the sticky inset is the same in both
- *     states, so the observer landing a frame late cannot drop it);
- *   - the links do not move on either axis. Their offset from the box's
- *     centre is a constant, because the edge tracks are half the leftover
- *     space shifted by half the difference between the two end pieces, which
- *     is the same shift at any width;
- *   - the two gaps around the link row stay equal on every frame of the
- *     shrink. That is what the shifted tracks buy: with symmetric edges, all
- *     106px of the capsule's slack pooled beside the 23px mark while the
- *     129px CTA had none;
- *   - the mark and the CTA keep a constant inset from the frame and only
- *     slide inward with it;
- *   - the two brand lockups cross-fade on one centre line (both in flow);
- *   - the bar's own box never moves. The frame is two halves that translate
- *     inward ([data-nav-frame]), so the shrink is drawn rather than laid
- *     out and shifts nothing (e2e/nav-cls.spec.ts measures the CLS).
- *
- * Each was a measured defect before it was fixed: a 24px drop of the whole
- * bar, a 55px sideways drift of the links, an 8px drop of every item, an 11px
- * offset between the fading lockups, and a 106px imbalance between the gaps.
- * Desktop only: below lg the nav is a fixed bottom bar and none of this holds.
+ * The desktop nav shrinks into its capsule without moving its contents, measured per
+ * frame on a scroll that outruns the observer: the box holds its top edge and never
+ * moves (the frame's halves translate, e2e/nav-cls.spec.ts), the links stay put, the
+ * gaps round the row stay equal, the mark and CTA keep their inset, and the lockups
+ * cross-fade on one centre line. Each was a measured defect: a 24px drop of the bar,
+ * a 55px drift of the links, an 8px drop of every item, an 11px offset between the
+ * lockups, and 106px of imbalance between the gaps. Below lg none of this holds.
  */
 
 test.skip(({ isMobile }) => Boolean(isMobile), "the capsule is a desktop-only behaviour");
@@ -51,14 +33,9 @@ type Frame = {
 };
 
 /**
- * Scroll, then read the bar and its contents on every frame until it settles.
- *
- * Settled means the header has flipped to the state the scroll implies and no
- * animation or transition inside it is still running. A fixed 600ms window
- * passed locally and failed in CI, where the slower runner was still mid-shrink
- * at 600ms (measured 766, 858 and 969px on three attempts): the "settled" frame
- * was a moving one. Sampling to the real end also means the per-frame checks
- * cover the whole motion on any machine, not its first 600ms.
+ * Scroll, then read the bar on every frame until it settles: flipped to the state the
+ * scroll implies, with nothing inside it running. A fixed 600ms window failed on CI,
+ * still mid-shrink (766 to 969px wide); this covers the whole motion on any machine.
  */
 function sample(
   page: Page,
@@ -156,11 +133,8 @@ async function expandBack(page: Page): Promise<Frame[]> {
 test("the capsule closes around a fixed row with the gaps held equal", async ({ page }) => {
   // /about rather than the homepage: it has content to scroll.
   await page.goto("/about");
-  // Scroll only once NavShell has measured. The capsule is JS-driven and cannot
-  // form before hydration, and until then the bar uses the macOS fallback
-  // widths: on CI's Linux Chrome, a scroll that landed first sampled that
-  // server-rendered bar with the CTA 3px from the edge instead of 9. That
-  // pre-hydration state is a known residual, not what this test measures.
+  // Scroll only once NavShell has measured: before, the bar has the macOS fallback
+  // widths, and CI's Linux Chrome sampled the CTA 3px from the edge instead of 9.
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -169,10 +143,8 @@ test("the capsule closes around a fixed row with the gaps held equal", async ({ 
     )
     .not.toBe("");
 
-  // The contact bar (AnnouncementBar, 2026-10-28) sits above the nav in flow.
-  // At the top of the page the nav starts below it; at 80px down the bar has
-  // scrolled away and the nav holds the 16px sticky inset. At rest the gap
-  // under the bar is 4px (2026-10-28, Shivanshu), not the sticky 16.
+  // The contact bar sits above the nav in flow: at rest the nav is 4px under it
+  // (Shivanshu, 2026-10-28); 80px down it has gone and the nav holds the 16px inset.
   const barHeight = (await page
     .getByRole("complementary", { name: "Contact Smarthaus" })
     .boundingBox())!.height;
@@ -182,17 +154,10 @@ test("the capsule closes around a fixed row with the gaps held equal", async ({ 
   const { frames: shrink, settled: shrinkSettled, why } = await sample(page, 80);
   expect(shrinkSettled, `shrink finished within 5s: ${why}`).toBe(true);
 
-  // Settled capsule: it hugs its content, 8px of padding and a 1px border on
-  // each side, around mark, gap, links, gap, CTA. The row and the CTA are text,
-  // and text width depends on the platform's font rendering (Linux Chrome draws
-  // the row about 10px wider than macOS), so the expected geometry is derived
-  // from what this browser rendered, measured here independently of how
-  // NavShell measures it. On macOS this is 520px wide with 77px gaps.
-  //
-  // The equations: width = 2 * (cta + 24 + 8 + 1) + row, and each gap is
-  // 24 + (cta - 23) / 2, where 23 is the mark the stylesheet assumes. A gap
-  // off by more than a pixel means the capsule was built from widths the page
-  // did not render: the CTA poking out, or slack beside the mark.
+  // Settled, the capsule hugs mark, gap, links, gap, CTA, with 8px padding and a 1px
+  // border. Text widths vary by platform, so the geometry is derived from what this
+  // browser rendered (on macOS 520px, gaps 77px): width = 2 * (cta + 24 + 8 + 1) + row,
+  // and each gap 24 + (cta - 23) / 2, 23 being the mark the stylesheet assumes.
   const settled = shrink.at(-1)!;
   expect(settled.stuck, "settled in the capsule").toBe(true);
   const geometry = await page.evaluate(() => {
@@ -239,13 +204,9 @@ test("the capsule closes around a fixed row with the gaps held equal", async ({ 
       // Both ends keep their distance from the frame while it travels.
       expect(Math.round(f.leftInset), `${label}: mark inset at ${at}`).toBe(9);
       expect(Math.round(f.rightInset), `${label}: CTA inset at ${at}`).toBe(9);
-      // The two lockups cross-fade on one centre line. Their heights differ by
-      // ~5px so the tops never match; the centres must.
+      // The lockups cross-fade on one centre line (their heights differ by ~5px).
       expect(Math.abs(f.markMid - f.fullMid), `${label}: lockup centres`).toBeLessThan(3);
-      // Equal gaps, but only once the capsule owns the row. In the tall bar
-      // the visible lockup is the 133px wordmark rather than the 23px mark, so
-      // the two gaps around it genuinely differ by the lockup's extra width —
-      // the cross-fade is what resolves it, on the first stuck frame.
+      // Equal gaps once the capsule owns the row: the tall bar's wordmark is 133px.
       if (f.stuck) {
         expect(Math.abs(f.leftGap - f.rightGap), `${label}: gaps unequal at ${at}`).toBeLessThan(1);
       }

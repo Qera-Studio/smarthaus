@@ -3,7 +3,7 @@
  */
 
 // Meta's webhook as Meta, or an attacker who found the address, reaches it.
-import { createHmac } from "node:crypto";
+import crypto, { createHmac } from "node:crypto";
 import { chatFromEnv, post } from "../../../../lib/chat";
 import { GET as poll } from "../../chat/route";
 import { GET, maxDuration, POST } from "../route";
@@ -117,13 +117,11 @@ afterEach(() => {
 describe("GET /api/whatsapp: Meta's check that the address is ours", () => {
   const verify = (query: Record<string, string>) =>
     GET(new Request(`https://smarthaus.ae/api/whatsapp?${new URLSearchParams(query)}`));
+  const check = (mode: string, token: string, challenge: string) =>
+    verify({ "hub.mode": mode, "hub.verify_token": token, "hub.challenge": challenge });
 
   it("echoes the challenge as plain text when the verify token matches", async () => {
-    const response = await verify({
-      "hub.mode": "subscribe",
-      "hub.verify_token": "verify-me",
-      "hub.challenge": "1158201444",
-    });
+    const response = await check("subscribe", "verify-me", "1158201444");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("text/plain");
     expect(await response.text()).toBe("1158201444");
@@ -136,13 +134,17 @@ describe("GET /api/whatsapp: Meta's check that the address is ours", () => {
   });
 
   it("refuses 403 a caller with the wrong verify token", async () => {
-    const response = await verify({
-      "hub.mode": "subscribe",
-      "hub.verify_token": "guess",
-      "hub.challenge": "x",
-    });
+    const response = await check("subscribe", "guess", "x");
     expect(response.status).toBe(403);
     expect(await response.text()).toBe("");
+  });
+
+  it("refuses 403 a wrong token of the right length, compared in constant time", async () => {
+    const compare = jest.spyOn(crypto, "timingSafeEqual");
+    expect((await check("subscribe", "verify-mf", "x")).status).toBe(403);
+    expect(compare).toHaveBeenCalledTimes(1);
+    expect((await check("subscribe", "verify-me", "x")).status).toBe(200);
+    expect(compare).toHaveBeenCalledTimes(2);
   });
 
   it("refuses 403 a caller without a verify token", async () => {
@@ -150,11 +152,7 @@ describe("GET /api/whatsapp: Meta's check that the address is ours", () => {
   });
 
   it("refuses 403 a mode other than subscribe", async () => {
-    const response = await verify({
-      "hub.mode": "unsubscribe",
-      "hub.verify_token": "verify-me",
-      "hub.challenge": "x",
-    });
+    const response = await check("unsubscribe", "verify-me", "x");
     expect(response.status).toBe(403);
   });
 
@@ -166,11 +164,7 @@ describe("GET /api/whatsapp: Meta's check that the address is ours", () => {
     async (_n, token) => {
       if (token === undefined) delete process.env.WHATSAPP_VERIFY_TOKEN;
       else process.env.WHATSAPP_VERIFY_TOKEN = token;
-      const response = await verify({
-        "hub.mode": "subscribe",
-        "hub.verify_token": "",
-        "hub.challenge": "x",
-      });
+      const response = await check("subscribe", "", "x");
       expect(response.status).toBe(403);
     },
   );

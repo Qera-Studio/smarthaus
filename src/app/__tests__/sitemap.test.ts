@@ -12,9 +12,9 @@ import { POSTS } from "../../../sanity/seed/blog";
 import { PRICING_PAGE } from "../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
 
-// A dev preview and the e2e error fixture: noindex or 404 in production on
-// their own terms. The Studio is outside [lang] and asserted in e2e.
-const NOT_BROWSED = new Set(["/loader-preview", "/e2e-error"]);
+// The e2e error fixture: 404 in production on its own terms. The Studio is
+// outside [lang] and asserted in e2e.
+const NOT_BROWSED = new Set(["/e2e-error"]);
 
 /** The indexable pages, in both languages, by what their own metadata says. */
 async function indexableRoutes(locales: readonly Locale[] = LOCALES): Promise<string[]> {
@@ -39,18 +39,20 @@ describe("the sitemap", () => {
     expect((await urls()).map(route).sort()).toEqual(indexable);
   });
 
-  it("lists each page in both languages, each naming the other", async () => {
+  it("lists each page in both languages, and leaves hreflang to the head", async () => {
+    // SEO System: hreflang in one place only, never the head and the sitemap both (row 237).
     const entries = await sitemap();
-    const contact = ["https://smarthaus.ae/contact", "https://smarthaus.ae/ar/contact"];
-    for (const url of contact) {
-      expect(entries.find((e) => e.url === url)?.alternates).toEqual({
-        languages: { en: contact[0], ar: contact[1] },
-      });
-    }
-    expect(entries.find((e) => e.url === "https://smarthaus.ae/ar")?.alternates).toEqual({
-      languages: { en: "https://smarthaus.ae", ar: "https://smarthaus.ae/ar" },
-    });
+    const urls = entries.map((e) => e.url);
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        "https://smarthaus.ae",
+        "https://smarthaus.ae/ar",
+        "https://smarthaus.ae/contact",
+        "https://smarthaus.ae/ar/contact",
+      ]),
+    );
     expect(entries.length).toBe(2 * entries.filter((e) => !e.url.includes("/ar")).length);
+    for (const entry of entries) expect(entry).not.toHaveProperty("alternates");
   });
 
   it("knows every routed page, so a new route is not silently left out", async () => {
@@ -123,24 +125,26 @@ describe("the sitemap", () => {
     };
     const blog = () => sitemap().then((all) => all.find((e) => e.url.endsWith("/blog")));
     const own = "2026-11-14T08:00:00Z";
-    const article = "2026-11-20T08:00:00Z";
+    const article = "2026-11-20";
     jest
       .mocked(getDoc)
       .mockImplementation(async (id: string) =>
         id === "blogPage" ? { ...seed.seedDoc(id), updatedAt: own } : seed.seedDoc(id),
       );
-    jest
-      .mocked(getDocs)
-      .mockImplementation(async (type: string) =>
-        seed.seedDocs(type).map((doc, i) => (i === 1 ? { ...doc, updatedAt: article } : doc)),
-      );
+    jest.mocked(getDocs).mockImplementation(async (type: string) =>
+      seed.seedDocs(type).map((doc, i) => ({
+        ...doc,
+        date: "2026-11-01",
+        ...(i === 1 ? { updated: article } : {}),
+      })),
+    );
     try {
       expect((await blog())?.lastModified).toBe(article);
       // An article older than the page leaves the page's own date.
       jest
         .mocked(getDocs)
         .mockImplementation(async (type: string) =>
-          seed.seedDocs(type).map((doc) => ({ ...doc, updatedAt: "2026-11-01T08:00:00Z" })),
+          seed.seedDocs(type).map((doc) => ({ ...doc, date: "2026-11-01", updated: undefined })),
         );
       expect((await blog())?.lastModified).toBe(own);
     } finally {
@@ -150,10 +154,8 @@ describe("the sitemap", () => {
   });
 
   it("names a page's own pictures for image search, and never a stock one", async () => {
-    // A stock picture is temporary and would put the wrong picture in Google
-    // Images (2.1.0, section 10). Since 2026-12-13 the solution pages' menu
-    // pictures and every article's main picture are the client's approved
-    // ones; a picture inside an article is not listed.
+    // A stock picture would put the wrong picture in Google Images (2.1.0, section 10).
+    // A picture inside an article is not listed.
     const pictured = (await sitemap()).filter((entry) => entry.images);
     const ours = POSTS.filter((post) => !post.image.stock);
     expect(ours.map((post) => post.slug).sort()).toEqual([
@@ -203,9 +205,47 @@ describe("the sitemap", () => {
     }
   });
 
-  it("invents no date for a document that has none", async () => {
-    // The seed carries no edit times; Sanity always does.
-    for (const entry of await sitemap()) expect(entry).not.toHaveProperty("lastModified");
+  it("invents no date for a document that has none, and dates an article by its publication", async () => {
+    // The seed carries no edit times; Sanity always does. An article is dated by its
+    // editor's "Updated on", or else the day it was published (row 237).
+    for (const entry of await sitemap()) {
+      // The articles page is dated by its newest article, which it lists.
+      const slug = entry.url.match(/\/blog\/([^/]+)$/)?.[1];
+      const post = slug
+        ? POSTS.find((p) => p.slug === slug)
+        : /\/blog$/.test(entry.url)
+          ? [...POSTS].sort((a, b) => b.date.localeCompare(a.date))[0]
+          : undefined;
+      if (post) expect([entry.url, entry.lastModified]).toEqual([entry.url, post.date]);
+      else expect(entry).not.toHaveProperty("lastModified");
+    }
+  });
+
+  it("dates an article by its editor's update, never by Sanity's own edit time", async () => {
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDocs: (type: string) => { slug: string }[];
+    };
+    const [first, second] = seed.seedDocs("post");
+    jest
+      .mocked(getDocs)
+      .mockImplementation(async (type: string) =>
+        seed
+          .seedDocs(type)
+          .map((doc) =>
+            doc === first
+              ? { ...doc, updated: "2026-12-20", updatedAt: "2026-12-22T08:00:00Z" }
+              : { ...doc, updatedAt: "2026-12-22T08:00:00Z" },
+          ),
+      );
+    try {
+      const entries = await sitemap();
+      const of = (slug: string) =>
+        entries.find((e) => e.url === `https://smarthaus.ae/blog/${slug}`)?.lastModified;
+      expect(of(first!.slug)).toBe("2026-12-20");
+      expect(of(second!.slug)).toBe(POSTS.find((p) => p.slug === second!.slug)!.date);
+    } finally {
+      jest.mocked(getDocs).mockImplementation(async (type: string) => seed.seedDocs(type));
+    }
   });
 
   it("carries no changefreq or priority, which Google ignores", async () => {
@@ -230,10 +270,8 @@ describe("the Lighthouse gate", () => {
   });
 
   it("errors on every assertion except the two the accepted-risk record names", () => {
-    // Phase 5 merged with performance and TBT as warnings (decided
-    // 2026-09-28); Phase 5b restores them. This fails if anything else is
-    // downgraded, and fails once the risk row is resolved while they are
-    // still warnings, so the downgrade cannot outlive its record.
+    // Performance and TBT are warnings by accepted risk (2026-09-28). This fails if anything
+    // else is downgraded, or once the risk row is resolved while they still warn.
     const warns = groups.flatMap((group) =>
       Object.entries(group.assertions)
         .filter(([, value]) => Array.isArray(value) && value[0] === "warn")
@@ -266,6 +304,11 @@ describe("the Lighthouse gate", () => {
     }
   });
 
+  it("measures the Arabic homepage as well as the English", () => {
+    // An Arabic page loads its own face and words, and none was measured until row 237.
+    expect(urls.map(routeOf)).toEqual(expect.arrayContaining(["/", "/ar"]));
+  });
+
   it("holds every URL to the performance, accessibility and budget assertions", () => {
     for (const url of urls) {
       const ids = groupsFor(url).flatMap((group) => Object.keys(group.assertions));
@@ -282,7 +325,7 @@ describe("the Lighthouse gate", () => {
   });
 
   it("holds every indexable URL to the whole SEO category, and exempts only noindex ones", async () => {
-    const indexable = await indexableRoutes(["en"]);
+    const indexable = await indexableRoutes();
     for (const url of urls) {
       const hasCategory = groupsFor(url).some((group) => "categories:seo" in group.assertions);
       // A noindex page fails is-crawlable by design, so it is held to every

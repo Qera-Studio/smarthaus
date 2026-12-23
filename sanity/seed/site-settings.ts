@@ -1,9 +1,7 @@
-// Seed for the siteSettings document, verbatim from the constants it replaced
-// (src/lib/contact.ts, src/lib/nav-links.ts, the footer, the contact strip,
-// src/lib/metadata.ts) on 2026-11-11. The address is the trade licence's,
-// confirmed 2026-09-26. Instagram, Facebook and LinkedIn are the brand's own
-// profiles and the hours are its own (Shivanshu, 2026-11-20). X has no
-// profile yet: it stays marked pending, and says so.
+// Seed for the siteSettings document. The address is the trade licence's.
+// Instagram, Facebook and LinkedIn are the brand's own profiles and the hours
+// are its own (Shivanshu, 2026-11-20). X has no profile yet: it stays marked
+// pending, and says so.
 import type { SiteSettings } from "../../src/sanity/types";
 
 export const SITE_SETTINGS: SiteSettings = {

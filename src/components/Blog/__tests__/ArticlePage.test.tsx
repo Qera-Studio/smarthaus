@@ -119,6 +119,30 @@ describe("ArticlePage", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(POST.title);
   });
 
+  it("says when the article was updated only once an editor has marked it", async () => {
+    // Its own row in the details, never on the cards (row 237).
+    await page();
+    expect(screen.queryByText("updated:")).toBeNull();
+    await page({ ...POST, updated: "2026-12-20" });
+    const row = screen.getByText("updated:").parentElement!;
+    expect(row.querySelector("time")).toHaveAttribute("datetime", "2026-12-20");
+  });
+
+  it("sets the main picture alone until an editor writes its caption, then as a figure with it", async () => {
+    // Exactly as before the field came, so the page is unchanged until text arrives (row 237).
+    const bare = await page();
+    expect(bare.querySelector(".heroFigure")).toBeNull();
+    expect(bare.querySelector(".hero")!.parentElement!.tagName).toBe("ARTICLE");
+    const figure = (await page({ ...POST, imageCaption: "The villa at dusk." })).querySelector(
+      ".heroFigure",
+    )!;
+    expect(figure.tagName).toBe("FIGURE");
+    expect(figure.querySelector(".hero img")).toHaveAttribute("alt", POST.image.alt);
+    expect(within(figure as HTMLElement).getByText("The villa at dusk.").tagName).toBe(
+      "FIGCAPTION",
+    );
+  });
+
   it("offers the way back to the articles page, first", async () => {
     await page();
     const back = screen.getByRole("link", { name: "Back" });

@@ -4,10 +4,7 @@
 import manifestJson from "@/content/scene-manifest.json";
 import { sceneManifestSchema } from "@/lib/manifest";
 
-/**
- * Deep clone so each case mutates in isolation. Typed loosely on purpose —
- * every case below deliberately builds a shape the schema must reject.
- */
+// Typed loosely: every case deliberately builds a shape the schema must reject.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const valid = (): any => structuredClone(manifestJson);
 
@@ -16,52 +13,61 @@ describe("scene manifest schema", () => {
     expect(() => sceneManifestSchema.parse(manifestJson)).not.toThrow();
   });
 
-  it("rejects a path that does not resolve under public/hero/", () => {
+  // Each case names the issue it must raise, so none passes by failing for another reason.
+  const still = ["landing", "still"];
+  const poster = ["explorer", "services", 0, "poster"];
+  it.each<[string, (m: any) => void, object]>([
+    [
+      "rejects a path that does not resolve under public/hero/",
+      (m) => (m.landing.still.desktop = "landing/does-not-exist.avif"),
+      { path: [...still, "desktop"], message: "File does not exist under public/hero/" },
+    ],
+    [
+      "rejects an absolute path",
+      (m) => (m.landing.still.desktop = "/hero/landing/front.avif"),
+      {
+        path: [...still, "desktop"],
+        message: "Path must be relative to public/hero/, not absolute",
+      },
+    ],
+    [
+      "rejects a service missing its poster",
+      (m) => delete m.explorer.services[0].poster,
+      { path: poster, code: "invalid_type" },
+    ],
+    [
+      "rejects a poster set to null",
+      (m) => (m.explorer.services[0].poster = null),
+      { path: poster, code: "invalid_type" },
+    ],
+    [
+      "rejects a mobile composition missing from a responsive asset",
+      (m) => delete m.landing.still.mobile,
+      { path: [...still, "mobile"], code: "invalid_type" },
+    ],
+    [
+      "rejects a negative parallax value",
+      (m) => (m.landing.parallax.x = -5),
+      { path: ["landing", "parallax", "x"], code: "too_small" },
+    ],
+    [
+      "rejects an empty services list",
+      (m) => (m.explorer.services = []),
+      { path: ["explorer", "services"], code: "too_small" },
+    ],
+  ])("%s", (_name, mutate, issue) => {
     const m = valid();
-    m.landing.still.desktop = "landing/does-not-exist.avif";
+    mutate(m);
     expect(() => sceneManifestSchema.parse(m)).toThrow();
-  });
-
-  it("rejects an absolute path", () => {
-    const m = valid();
-    m.landing.still.desktop = "/hero/landing/front.avif";
-    expect(() => sceneManifestSchema.parse(m)).toThrow();
+    expect(sceneManifestSchema.safeParse(m).error?.issues).toContainEqual(
+      expect.objectContaining(issue),
+    );
   });
 
   it("rejects a duplicate service id", () => {
     const m = valid();
     m.explorer.services[1].id = m.explorer.services[0].id;
     expect(() => sceneManifestSchema.parse(m)).toThrow(/Duplicate service id/);
-  });
-
-  it("rejects a service missing its poster", () => {
-    const m = valid();
-    delete m.explorer.services[0].poster;
-    expect(() => sceneManifestSchema.parse(m)).toThrow();
-  });
-
-  it("rejects a poster set to null", () => {
-    const m = valid();
-    m.explorer.services[0].poster = null;
-    expect(() => sceneManifestSchema.parse(m)).toThrow();
-  });
-
-  it("rejects a mobile composition missing from a responsive asset", () => {
-    const m = valid();
-    delete m.landing.still.mobile;
-    expect(() => sceneManifestSchema.parse(m)).toThrow();
-  });
-
-  it("rejects a negative parallax value", () => {
-    const m = valid();
-    m.landing.parallax.x = -5;
-    expect(() => sceneManifestSchema.parse(m)).toThrow();
-  });
-
-  it("rejects an empty services list", () => {
-    const m = valid();
-    m.explorer.services = [];
-    expect(() => sceneManifestSchema.parse(m)).toThrow();
   });
 
   it("allows clips to be null so placeholders degrade to posters", () => {

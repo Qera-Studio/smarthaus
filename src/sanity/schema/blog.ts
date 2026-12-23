@@ -15,6 +15,7 @@ import {
   txt,
   type SchemaField,
   type SchemaType,
+  url,
 } from "./primitives";
 
 /**
@@ -67,6 +68,12 @@ export function readTimeRule(value: unknown, locale: Locale = "en"): true | stri
   );
 }
 
+/** An article's "Updated on", when set, is on or after its publication date. */
+export function updatedRule(updated: unknown, published: string | undefined): true | string {
+  if (typeof updated !== "string" || !published || updated >= published) return true;
+  return "An article cannot be updated before it was published.";
+}
+
 /** Every check on an article's text, the claims audit first. */
 export function articleTextRule(value: unknown, locale: Locale = "en"): true | string {
   const claims = articleClaimsRule(value);
@@ -99,7 +106,7 @@ const articleBlock = {
         name: "link",
         title: "Link",
         type: "object",
-        fields: [plain("href", "Goes to")],
+        fields: [url("href", "Goes to")],
       },
     ],
   },
@@ -161,6 +168,17 @@ export const post: SchemaType = {
       validation: (rule) => rule.required(),
     },
     {
+      name: "updated",
+      title: "Updated on",
+      type: "date",
+      description:
+        "Only when the text has changed in substance. Shown on the article, and given to search as its last change; left empty, the publication date is.",
+      validation: (rule) =>
+        rule.custom((value, context) =>
+          updatedRule(value, (context?.document as { date?: string } | undefined)?.date),
+        ),
+    },
+    {
       name: "tags",
       title: "Tags (the first shows on the article's card)",
       type: "array",
@@ -170,6 +188,7 @@ export const post: SchemaType = {
     },
     txt("excerpt", "One or two lines, shown under the title on the articles page"),
     pic("image", "Main picture"),
+    optional(str("imageCaption", "Caption, under the main picture")),
     { name: "body", title: "Text", type: "localeArticle", validation: (rule) => rule.required() },
     seoField,
   ],

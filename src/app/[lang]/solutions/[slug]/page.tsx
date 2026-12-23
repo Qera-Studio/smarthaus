@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { FaqSchema } from "../../../../components/Faq";
 import { JsonLd, pageGraph } from "../../../../components/Schema";
 import { SolutionPage } from "../../../../components/Solution";
+import { SOLUTION_FAQ_BUDGET } from "../../../../lib/faq-data";
 import { pageMetadata, seoInput, shareImage } from "../../../../lib/metadata";
 import {
   getSettings,
@@ -15,13 +17,11 @@ import { requestLocale } from "../../../../lib/request-locale";
 type Props = { params: Promise<{ slug: string }> };
 
 /**
- * One page per solution with a document; every other address is a 404.
- *
- * `dynamicParams = false` serves that 404 without rendering this page: a
- * notFound() thrown under [lang] escapes server rendering in Next 16 and
- * leaves an empty error shell, blank without JavaScript, where an unmatched
- * slug gets src/app/global-not-found.tsx, whole in its HTML. Safe here, not
- * on articles: the list is in the code, so a new solution ships with a deploy.
+ * One page per solution with a document; every other address is a 404, by
+ * `dynamicParams = false`: a notFound() thrown under [lang] escapes server
+ * rendering in Next 16 and leaves a shell blank without JavaScript, where an
+ * unmatched slug gets global-not-found.tsx whole. Safe here, not on articles:
+ * the list is in the code, so a new solution ships with a deploy.
  */
 export const dynamicParams = false;
 
@@ -45,16 +45,23 @@ export default async function SolutionRoute({ params }: Props) {
   const { slug } = await params;
   if (!SOLUTION_SLUGS.includes(slug)) notFound();
   const page = await getSolutionPage(slug);
+  const locale = await requestLocale();
   return (
     <>
       {page.seo.index ? (
-        <JsonLd
-          data={pageGraph(
-            seoInput(solutionPath(slug), page.seo, await requestLocale()),
-            page.updatedAt,
-            { name: page.title, description: page.lede },
-          )}
-        />
+        <>
+          <JsonLd
+            data={pageGraph(seoInput(solutionPath(slug), page.seo, locale), page.updatedAt, {
+              name: page.title,
+              description: page.lede,
+            })}
+          />
+          <FaqSchema
+            locale={locale}
+            budget={SOLUTION_FAQ_BUDGET}
+            categories={[{ id: "solution", title: page.faqHeading, entries: page.faqs }]}
+          />
+        </>
       ) : null}
       <SolutionPage slug={slug} />
     </>

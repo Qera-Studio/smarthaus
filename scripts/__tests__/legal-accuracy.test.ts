@@ -8,11 +8,8 @@ import { PROCESSORS, PROMISES, evidenceFor, plainText, problems } from "../legal
 import { LEGAL } from "../../sanity/seed/legal";
 import { seedDoc } from "../../sanity/seed";
 
-/**
- * The privacy policy's accuracy gate. It runs before every build against the
- * published policy; here it runs against the seed (the policy as published on
- * 2026-11-11) and against a temporary repo, so each rule is proven both ways.
- */
+// The privacy policy's accuracy gate, run against the seed (the policy as published on
+// 2026-11-11) and against a temporary repo, so each rule is proven both ways.
 
 type Evidence = {
   dep: (n: string) => boolean;
@@ -64,6 +61,12 @@ const today: Evidence = evidence(
   ["@opennextjs/cloudflare", "resend", "sanity"],
   ["src/lib/ga4.ts", "src/lib/clarity.ts"],
 );
+/** Today's code without the Cloudflare adapter, with this config text and these settings. */
+const unhosted = (config = "", vars: string[] = []) =>
+  evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"], config, vars);
+const withTurnstile = unhosted("frame-src https://challenges.cloudflare.com");
+/** The published policy with its JSON edited. */
+const edited = (edit: (json: string) => string) => JSON.parse(edit(JSON.stringify(published())));
 
 describe("the privacy policy as published", () => {
   it("matches what the code does today", () => {
@@ -88,15 +91,14 @@ describe("the rules", () => {
   });
 
   it("fails when no table is marked as the processors in use", () => {
-    const doc = published();
-    const unmarked = JSON.parse(JSON.stringify(doc).replace(/"processorsActive"/g, '"x"'));
+    const unmarked = edited((json) => json.replace(/"processorsActive"/g, '"x"'));
     expect(problems(unmarked, today)).toEqual([
       'The privacy policy has no table marked "processorsActive".',
     ]);
   });
 
   it("fails when a processor the code installs is not in the in-use table", () => {
-    const doc = JSON.parse(JSON.stringify(published()).replace('"Sanity"', '"Someone else"'));
+    const doc = edited((json) => json.replace('"Sanity"', '"Someone else"'));
     expect(problems(doc, today)).toEqual([
       'Sanity is in use, but the policy\'s "in use" table does not name it.',
     ]);
@@ -104,15 +106,11 @@ describe("the rules", () => {
 
   // 2.1.0 runs on Cloudflare: its adapter is the evidence of the host.
   it("asks for Cloudflare as the host while the site builds for it", () => {
-    const vercel = JSON.parse(
-      JSON.stringify(published()).replace('"Cloudflare, Inc."', '"Vercel Inc."'),
-    );
+    const vercel = edited((json) => json.replace('"Cloudflare, Inc."', '"Vercel Inc."'));
     expect(problems(vercel, today)).toEqual([
       'Cloudflare, Inc. is in use, but the policy\'s "in use" table does not name it.',
     ]);
-    expect(
-      problems(vercel, evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"])),
-    ).toEqual([]);
+    expect(problems(vercel, unhosted())).toEqual([]);
   });
 
   it("never takes the planned Cloudflare Turnstile for the host", () => {
@@ -121,13 +119,10 @@ describe("the rules", () => {
   });
 
   it("asks for Meta and Upstash once the chat's credentials are set, and not before", () => {
-    const on = evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"], "", [
-      "WHATSAPP_TOKEN",
-      "KV_REST_API_URL",
-    ]);
+    const on = unhosted("", ["WHATSAPP_TOKEN", "KV_REST_API_URL"]);
     expect(problems(published(), on)).toEqual([]);
-    const unnamed = JSON.parse(
-      JSON.stringify(published())
+    const unnamed = edited((json) =>
+      json
         .replace('"Meta (WhatsApp Business Platform)"', '"Someone"')
         .replace('"Upstash"', '"Someone else"'),
     );
@@ -140,23 +135,14 @@ describe("the rules", () => {
 
   it("asks for Anthropic once the chat's translation key is set, and not before", () => {
     const missing = 'Anthropic is in use, but the policy\'s "in use" table does not name it.';
-    const keyed = evidence(["resend", "sanity"], ["src/lib/ga4.ts", "src/lib/clarity.ts"], "", [
-      "ANTHROPIC_API_KEY",
-    ]);
+    const keyed = unhosted("", ["ANTHROPIC_API_KEY"]);
     expect(problems(published(), keyed)).toEqual([]);
-    const unnamed = JSON.parse(
-      JSON.stringify(published()).replace('"Anthropic (Claude)"', '"Someone"'),
-    );
+    const unnamed = edited((json) => json.replace('"Anthropic (Claude)"', '"Someone"'));
     expect(problems(unnamed, today)).toEqual([]);
     expect(problems(unnamed, keyed)).toEqual([missing]);
   });
 
   it("fails when an installed processor is still listed as planned", () => {
-    const withTurnstile = evidence(
-      ["resend", "sanity"],
-      ["src/lib/ga4.ts", "src/lib/clarity.ts"],
-      "frame-src https://challenges.cloudflare.com",
-    );
     expect(problems(published(), withTurnstile)).toEqual([
       'Cloudflare Turnstile is in use, but the policy\'s "in use" table does not name it.',
       "Cloudflare Turnstile is in use, but the policy still lists it as planned.",
@@ -166,16 +152,14 @@ describe("the rules", () => {
   it.each(PROMISES.map((p: { while: string; says: string }) => [p.while, p.says]))(
     "fails when %s is wired in and the policy drops %p",
     (_tool, says) => {
-      const doc = JSON.parse(JSON.stringify(published()).split(says).join("Something else."));
+      const doc = edited((json) => json.split(says).join("Something else."));
       expect(problems(doc, today)).toEqual([expect.stringContaining(says)]);
     },
   );
 
   it("asks nothing of a tool's promises once the tool is gone", () => {
-    const doc = JSON.parse(
-      JSON.stringify(published())
-        .split("Google Analytics runs only if you accept analytics.")
-        .join(""),
+    const doc = edited((json) =>
+      json.split("Google Analytics runs only if you accept analytics.").join(""),
     );
     const withoutGa = evidence(["resend", "sanity"], ["src/lib/clarity.ts"]);
     expect(problems(doc, withoutGa)).toEqual([]);
@@ -208,11 +192,6 @@ describe("the rules, in the Arabic", () => {
   );
 
   it("fail in both languages when a planned processor is installed", () => {
-    const withTurnstile = evidence(
-      ["resend", "sanity"],
-      ["src/lib/ga4.ts", "src/lib/clarity.ts"],
-      "frame-src https://challenges.cloudflare.com",
-    );
     expect(problems(bilingual(), withTurnstile)).toEqual([
       'Cloudflare Turnstile is in use, but the policy\'s "in use" table does not name it.',
       "Cloudflare Turnstile is in use, but the policy still lists it as planned.",

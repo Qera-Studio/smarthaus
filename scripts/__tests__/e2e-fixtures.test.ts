@@ -95,6 +95,16 @@ describe("the shared checks", () => {
     }
   });
 
+  it("switch on the rules axe ships off that the site is held to, and switch none off", () => {
+    expect(checks).toContain(
+      'SWITCHED_ON = ["target-size", "duplicate-id", "duplicate-id-active"] as const;',
+    );
+    expect(checks).toContain(
+      "rules: Object.fromEntries(SWITCHED_ON.map((rule) => [rule, { enabled: true }])),",
+    );
+    expect(checks).not.toContain("enabled: false");
+  });
+
   it("read text with textContent, which includes a closed <details>", () => {
     // Read inside one evaluate, with the attributes a screen reader speaks.
     expect(checks).toContain("root.textContent");

@@ -7,6 +7,7 @@ import {
   changedSince,
   INDEXNOW_ENDPOINT,
   INDEXNOW_KEY,
+  INDEXNOW_WAIT_MS,
   notifyIndexNow,
   RECENT_MS,
 } from "../indexnow";
@@ -77,6 +78,28 @@ describe("notifyIndexNow", () => {
     });
   });
 
+  it("gives up after ten seconds, so a hung endpoint cannot hold the revalidation open", async () => {
+    const timeout = jest.spyOn(AbortSignal, "timeout");
+    await notifyIndexNow(urls);
+    expect(INDEXNOW_WAIT_MS).toBe(10_000);
+    expect(timeout).toHaveBeenCalledWith(INDEXNOW_WAIT_MS);
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].signal).toBe(
+      timeout.mock.results[0]!.value,
+    );
+    timeout.mockRestore();
+  });
+
+  it("logs a notice that timed out, and does not throw", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError"));
+    await expect(notifyIndexNow(urls)).resolves.toBeUndefined();
+    expect(JSON.parse(warn.mock.calls[0]![0] as string)).toEqual({
+      event: "indexnow",
+      error: "TimeoutError: The operation timed out.",
+    });
+    warn.mockRestore();
+  });
+
   it("sends nothing outside production", async () => {
     process.env.DEPLOY_ENV = "preview";
     await notifyIndexNow(urls);
@@ -92,26 +115,22 @@ describe("notifyIndexNow", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("logs a refusal, and does not throw", async () => {
+  /** Notifies, expects it not to throw, and returns the first line it logged. */
+  async function logged() {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    fetchMock.mockResolvedValue({ ok: false, status: 422 });
     await expect(notifyIndexNow(urls)).resolves.toBeUndefined();
-    expect(JSON.parse(warn.mock.calls[0]![0] as string)).toEqual({
-      event: "indexnow",
-      status: 422,
-      urls: 1,
-    });
+    const line = JSON.parse(warn.mock.calls[0]![0] as string);
     warn.mockRestore();
+    return line;
+  }
+
+  it("logs a refusal, and does not throw", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 422 });
+    expect(await logged()).toEqual({ event: "indexnow", status: 422, urls: 1 });
   });
 
   it("logs a network failure, and does not throw", async () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     fetchMock.mockRejectedValue(new Error("offline"));
-    await expect(notifyIndexNow(urls)).resolves.toBeUndefined();
-    expect(JSON.parse(warn.mock.calls[0]![0] as string)).toEqual({
-      event: "indexnow",
-      error: "Error: offline",
-    });
-    warn.mockRestore();
+    expect(await logged()).toEqual({ event: "indexnow", error: "Error: offline" });
   });
 });

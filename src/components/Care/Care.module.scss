@@ -2,11 +2,8 @@
 @use "../../styles/mixins" as *;
 
 @layer components {
-  // No padding-inline: body already carries the site-wide cap and gutter
-  // (globals.scss), so a gutter here would be a second one on top of it.
+  // No padding-inline: body already carries the cap and gutter (globals.scss).
   // 96px above and below, fixed rather than fluid, on the client's call.
-  //
-  // The lead-in on the left and the packages on the right from lg, tops level.
   .care {
     display: grid;
     gap: clamp(#{$space-12}, 8vw, #{$space-20});
@@ -20,8 +17,6 @@
 
   // --- Lead-in --------------------------------------------------------------
 
-  // Start aligned, as every section's title is but a closing band's
-  // (Shivanshu, 2026-12-12); it was centred.
   .lead {
     max-inline-size: 80ch;
   }
@@ -32,11 +27,7 @@
   }
 
   .leadBody {
-    max-inline-size: 62ch;
-    margin-block-start: $space-4;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
+    @include section-lede;
   }
 
   // --- The packages ---------------------------------------------------------
@@ -53,9 +44,8 @@
     color: var(--color-text-primary);
   }
 
-  // Two equal panels, identical in both dimensions: equal width from 1fr/1fr,
-  // equal height from the row. As tall as the longer description needs: with
-  // the prices gone (2026-11-04) the old 3:4 panels stood half empty.
+  // Equal panels: width from 1fr/1fr, height from the row, as tall as the
+  // longer description needs. A fixed 3:4 stood half empty.
   .packages {
     display: grid;
     gap: $space-4;
@@ -81,8 +71,7 @@
     }
 
     &[data-tone="light"] {
-      // brown-200 at 25%. Written as color-mix rather than as an opacity on the
-      // element, which would fade the text with it.
+      // color-mix, not opacity on the element, which would fade the text too.
       background-color: color-mix(in srgb, #{$brown-200} 25%, transparent);
       color: var(--color-text-primary);
     }
@@ -103,8 +92,8 @@
     max-inline-size: 34ch;
     font-size: var(--type-body);
     line-height: $line-height-snug;
-    // 70% of the card's own ink, so one rule covers both tones. On the light
-    // card that is brown-900 over brown-100, which clears 4.5:1 comfortably.
+    // 70% of the card's own ink, so one rule covers both tones; on the light
+    // card brown-900 over brown-100 clears 4.5:1 comfortably.
     opacity: 0.7;
   }
 }

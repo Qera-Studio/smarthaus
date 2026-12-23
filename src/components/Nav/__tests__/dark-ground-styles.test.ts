@@ -3,11 +3,9 @@ import { join } from "node:path";
 import { NAV_LINKS } from "../../../lib/nav-links";
 
 /**
- * The bar over dark ground (Nav.module.scss, checklist 71): its row drawn a
- * second time in light ink on dark glass, cut to the page's dark boxes by
- * ground.ts and moved with the page by a scroll timeline. jsdom applies no
- * stylesheet; e2e/nav-dark-ground.spec.ts measures what is painted, and this
- * pins the rules that measurement relies on.
+ * The bar over dark ground (Nav.module.scss, checklist 71): its row drawn again
+ * in light ink on dark glass, cut to the page's dark boxes by ground.ts. jsdom
+ * applies no stylesheet; e2e/nav-dark-ground.spec.ts measures what is painted.
  */
 
 // One line, single spaces: Sass breaks long values across lines.
@@ -105,7 +103,7 @@ describe("the bar's light copy", () => {
 
   describe("when it shows", () => {
     it("from lg, once the bar is glass, and only where the bar is not one colour whole", () => {
-      const shown = ".nav[data-stuck]:not([data-ground]) .plane";
+      const shown = ".nav[data-stuck]:where(:not([data-ground])) .plane";
       expect(rule(shown, within(TIMELINE, lg()))).toContain("opacity: 1;");
     });
 
@@ -137,8 +135,7 @@ describe("the bar's light copy", () => {
       expect(columns(".inverse")).toBe(columns(".nav"));
     });
 
-    // Both were on the mark's wrapper and on the svg in it, which shares the
-    // class: the second margin hung the mark 4px low (2026-12-19).
+    // The svg shares the wrapper's class: a second margin hung the mark 4px low (2026-12-19).
     it("gives the mark's margin to the row's own child, never the svg in it too", () => {
       expect(phone()).toContain(".nav > .brandMark, .toggle, .ctaSlot {");
     });
@@ -148,7 +145,7 @@ describe("the bar's light copy", () => {
     const moving = within("@media (prefers-reduced-motion: no-preference)");
     for (const n of NAV_LINKS.keys()) {
       expect(moving).toContain(
-        `.nav:has(.item:nth-child(${n + 1}) > .link:is(:hover, :focus)) .inverse li:nth-child(${n + 1}) { --roll-char: translateY(-1lh); }`,
+        `:where(.nav:has(.item:nth-child(${n + 1}) > .link:is(:hover, :focus))) .inverse li:nth-child(${n + 1}) { --roll-char: translateY(-1lh); }`,
       );
     }
     expect(css.match(/--roll-char/g)).toHaveLength(NAV_LINKS.length);

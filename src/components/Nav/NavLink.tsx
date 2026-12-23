@@ -6,14 +6,9 @@ import { isCurrentPath } from "../../lib/nav-links";
 import { usePage } from "../../lib/use-page";
 
 /**
- * A nav link that says when it is the current page: aria-current="page" for
- * assistive technology, and nothing visual (CLAUDE.md, 2.4.8). The one client
- * piece of an otherwise server-rendered nav, because only the client router
- * knows the path after a soft navigation.
- *
- * `menu` makes it the button that opens a menu instead (Solutions, 2026-12-04:
- * a click opens the menu and goes nowhere). It keeps the mark on every page of
- * its section; NavShell says whether its menu is open.
+ * A nav link with aria-current="page" on the current page (WCAG 2.4.8), a
+ * client piece because only the router knows the path after a soft navigation.
+ * `menu` makes it the button that opens a menu, current on its whole section.
  */
 export function NavLink({
   href,
@@ -26,8 +21,7 @@ export function NavLink({
   children: ReactNode;
   menu?: boolean;
 }) {
-  // The page's English path against the English href: the link itself adds
-  // the /ar (LocaleLink).
+  // English path against English href; LocaleLink adds the /ar.
   const current = isCurrentPath(usePage().path, href) ? "page" : undefined;
   return menu ? (
     <button type="button" className={className} aria-current={current}>

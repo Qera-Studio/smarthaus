@@ -21,17 +21,16 @@ import {
   singleton,
   str,
   type SchemaField,
+  url,
 } from "../schema/primitives";
+import { LINK_FIELD } from "../../lib/safe-href";
 import { seoRule } from "../schema/seo";
 import { schemaTypes } from "../schema";
 import { siteSettings } from "../schema/site-settings";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/**
- * Runs a field's validation the way the Studio does, against a stand-in Rule
- * that records `required` and runs `custom`. Returns the first problem, or true.
- */
+/** A field's validation as the Studio runs it: the first problem, or true. */
 function validate(field: SchemaField, value: unknown, document?: unknown): true | string {
   let problem: true | string = true;
   let required = false;
@@ -53,11 +52,7 @@ function validate(field: SchemaField, value: unknown, document?: unknown): true 
   return problem;
 }
 
-/**
- * A field's custom check alone, on an empty field. The Studio runs it there
- * too, beside `required` (@sanity/validation, Rule.validate), which validate()
- * above leaves out.
- */
+/** A field's custom check on an empty field: the Studio runs it there; validate() skips it. */
 function customOnEmpty(field: SchemaField, document?: unknown): unknown {
   let result: unknown;
   const rule = {
@@ -74,28 +69,10 @@ function customOnEmpty(field: SchemaField, document?: unknown): unknown {
 const field = (parent: SchemaField, name: string) => parent.fields!.find((f) => f.name === name)!;
 
 describe("every type, as the Studio's own validator reads it", () => {
-  // Sanity refuses an array member named after a built-in type unless it is
-  // that type: { name: "string", type: "text" } broke the whole Studio, and
-  // Jest cannot load Sanity's validator to catch it, so this holds the rule.
-  const BUILT_IN = [
-    "string",
-    "text",
-    "number",
-    "boolean",
-    "array",
-    "object",
-    "block",
-    "image",
-    "file",
-    "date",
-    "datetime",
-    "url",
-    "slug",
-    "reference",
-    "span",
-    "email",
-    "geopoint",
-  ];
+  // Sanity refuses an array member named after a built-in type it is not:
+  // { name: "string", type: "text" } broke the whole Studio, and Jest cannot load its validator.
+  const BUILT_IN = `string text number boolean array object block image file date datetime
+    url slug reference span email geopoint`.split(/\s+/);
 
   function members(node: unknown, path: string, out: string[]) {
     if (Array.isArray(node)) node.forEach((n, i) => members(n, `${path}[${i}]`, out));
@@ -150,6 +127,58 @@ describe("the field helpers", () => {
     expect(singleton("a", "A", [], [{ name: "g", title: "G" }]).groups).toEqual([
       { name: "g", title: "G" },
     ]);
+  });
+});
+
+describe("every link field", () => {
+  // Every field the schema names as a link (LINK_FIELD), wherever it sits.
+  function links(node: unknown, out: SchemaField[]) {
+    if (Array.isArray(node)) node.forEach((n) => links(n, out));
+    else if (node && typeof node === "object") {
+      const n = node as SchemaField;
+      if (typeof n.name === "string" && n.type === "string" && LINK_FIELD.test(n.name)) out.push(n);
+      Object.values(node).forEach((v) => links(v, out));
+    }
+  }
+  const found: SchemaField[] = [];
+  links(schemaTypes, found);
+
+  it("is found under every name a link has", () => {
+    expect(new Set(found.map((f) => f.name))).toEqual(
+      new Set(["href", "mapsUrl", "parentHref", "creditHref", "linkHref", "helperHref"]),
+    );
+  });
+
+  it("refuses a link the site may not follow, and says what to write", () => {
+    for (const f of found) {
+      for (const href of [
+        "javascript:alert(1)",
+        "data:text/html,x",
+        "http://x.example",
+        "//x.example",
+      ]) {
+        expect([f.name, href, validate(f, href)]).toEqual([
+          f.name,
+          href,
+          "Start the link with https://, mailto:, tel: or / for a page on this site.",
+        ]);
+      }
+    }
+  });
+
+  it("takes https, mailto, tel and a path on this site, and is required", () => {
+    for (const f of found) {
+      for (const href of ["https://wa.me/1", "mailto:a@b.ae", "tel:+9711", "/privacy#cookies"]) {
+        expect([f.name, href, validate(f, href)]).toEqual([f.name, href, true]);
+      }
+      expect([f.name, validate(f, undefined)]).toEqual([f.name, "Required"]);
+    }
+  });
+
+  it("holds the footer's links and the profile links to it, through url()", () => {
+    expect(validate(field(link, "href"), "javascript:alert(1)")).not.toBe(true);
+    expect(validate(url("x", "X"), "javascript:alert(1)")).not.toBe(true);
+    expect(validate(url("x", "X"), 7)).toBe(true);
   });
 });
 
@@ -272,19 +301,35 @@ describe("faqDataRule, /faq's FAQPage budget", () => {
   });
 
   it("counts only the ticked questions", () => {
-    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const long = "x".repeat(FAQ_DATA_BUDGET.en);
     expect(faqDataRule([{ entries: [stored("Q?", long), stored("Q?", "A.", true)] }])).toBe(true);
   });
 
   it("refuses a ticked set over the budget, saying by how much", () => {
-    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const long = "x".repeat(FAQ_DATA_BUDGET.en);
     const verdict = faqDataRule([{ entries: [stored("Q?", long, true)] }]);
-    expect(verdict).toMatch(new RegExp(`over the ${FAQ_DATA_BUDGET}`));
-    expect(verdict).toMatch(/come to \d+ characters/);
+    expect(verdict).toMatch(new RegExp(`over the ${FAQ_DATA_BUDGET.en}`));
+    expect(verdict).toMatch(/^In English, .* come to \d+ bytes/);
+  });
+
+  it("counts each language in bytes, so Arabic that fits by its letters is still refused", () => {
+    // Two bytes to an Arabic letter: under Arabic's budget in letters, over in bytes,
+    // and under English's in bytes, so only Arabic's own budget refuses it.
+    const ar = "ب".repeat(FAQ_DATA_BUDGET.ar / 2 + 10);
+    expect(ar.length).toBeLessThan(FAQ_DATA_BUDGET.ar);
+    const entry = {
+      question: { en: "Q?", ar: "س؟" },
+      answer: [{ en: "A.", ar }],
+      structured: true,
+    };
+    expect(faqDataRule([{ entries: [entry] }])).toMatch(
+      new RegExp(`^In Arabic, .* come to \\d+ bytes, over the ${FAQ_DATA_BUDGET.ar}`),
+    );
+    expect(faqDataRule([{ entries: [{ ...entry, answer: [{ en: "A.", ar: "ب" }] }] }])).toBe(true);
   });
 
   it("adds the ticked questions across categories", () => {
-    const half = "x".repeat(FAQ_DATA_BUDGET / 2);
+    const half = "x".repeat(FAQ_DATA_BUDGET.en / 2);
     const one = [{ entries: [stored("Q?", half, true)] }];
     expect(faqDataRule(one)).toBe(true);
     expect(faqDataRule([...one, ...one])).not.toBe(true);
@@ -298,10 +343,10 @@ describe("faqDataRule, /faq's FAQPage budget", () => {
 
   it("holds the FAQ page's categories in the Studio, which must have at least one", () => {
     const categories = field(faqPage, "categories");
-    const long = "x".repeat(FAQ_DATA_BUDGET);
+    const long = "x".repeat(FAQ_DATA_BUDGET.en);
     expect(validate(categories, [{ entries: [stored("Q?", "A.", true)] }])).toBe(true);
     expect(validate(categories, [{ entries: [stored("Q?", long, true)] }])).toMatch(
-      new RegExp(`over the ${FAQ_DATA_BUDGET}`),
+      new RegExp(`over the ${FAQ_DATA_BUDGET.en}`),
     );
     expect(validate(categories, undefined)).toBe("Required");
   });
@@ -389,15 +434,9 @@ describe("the site settings", () => {
   it("takes the opening hours as days of the week and 24-hour times", () => {
     const hours = field(contact, "hours");
     const days = field(hours, "days");
-    expect(days.options?.list).toEqual([
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday",
-    ]);
+    expect(days.options?.list).toEqual(
+      "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(" "),
+    );
     expect(validate(days, undefined)).toBe("Required");
     for (const name of ["opens", "closes"]) {
       const time = field(hours, name);
@@ -428,8 +467,7 @@ describe("the site settings", () => {
   it("refuses a Solutions menu item without its picture", () => {
     const item = field(field(siteSettings, "solutionsMenu"), "items").of![0] as SchemaField;
     expect(validate(field(item, "image"), undefined)).toBe("Required");
-    // About's opening (2026-12-21), as its mission's: the page does without it
-    // only until the document has it, and an editor cannot take it away.
+    // About's opening (2026-12-21): once the document has it, an editor cannot take it away.
     expect(validate(field(field(aboutPage, "opening"), "image"), undefined)).toBe("Required");
     expect(field(field(aboutPage, "opening"), "image").type).toBe("figure");
   });
@@ -455,9 +493,7 @@ describe("the pricing comparison", () => {
 });
 
 describe("the icons", () => {
-  // The eight systems' icons are code's: Works with cuts them by mask
-  // (WorksWith.module.scss). The Studio picked one for each of the homepage's
-  // rows until 2026-12-21, when the rows stopped showing any.
+  // The eight systems' icons are code's, cut by mask in WorksWith.module.scss.
   const SYSTEM_ICONS = readdirSync(join(process.cwd(), "public/hero/hardware/icons")).filter((f) =>
     f.endsWith(".svg"),
   );

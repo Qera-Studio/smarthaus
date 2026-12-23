@@ -27,36 +27,36 @@ async function submit() {
   });
 }
 
+const NADIA = { status: "ok", name: "Nadia", phone: "+971501234567" };
+/** Sends the form, the server answering `state`, and finds what it said. */
+async function send(state: object, role: "status" | "alert" = "status") {
+  submitEnquiry.mockResolvedValue(state);
+  render(<ContactForm {...FORM} />);
+  await submit();
+  return screen.findByRole(role);
+}
+
 describe("the confirmation", () => {
   beforeEach(() => {
     submitEnquiry.mockReset();
   });
 
   it("says we will call or message, on the number given, within 6 hours", async () => {
-    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    const status = await screen.findByRole("status");
+    const status = await send(NADIA);
     expect(status).toHaveTextContent(
       "Thanks, Nadia. We’ll call or message you on +971501234567 within 6 hours.",
     );
   });
 
   it("never promises a call alone, since six hours can fall at night", async () => {
-    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    const status = await screen.findByRole("status");
+    const status = await send(NADIA);
     expect(status.textContent).not.toMatch(/We’ll call you/);
   });
 
   it("promises 6 hours and no other time, and no business hours to wait for", async () => {
     // "Within the hour" was withdrawn on 2026-10-02. Six hours is the one time
     // Shivanshu has confirmed (2026-12-21), for every website enquiry.
-    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    const status = await screen.findByRole("status");
+    const status = await send(NADIA);
     expect(status.textContent!.match(/within[^.]*|minutes|business|usually/gi)).toEqual([
       "within 6 hours",
     ]);
@@ -64,10 +64,7 @@ describe("the confirmation", () => {
 
   it("reads naturally without a name or number, as after a caught bot", async () => {
     // The honeypot answers with an empty name and phone.
-    submitEnquiry.mockResolvedValue({ status: "ok", name: "", phone: "" });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    const status = await screen.findByRole("status");
+    const status = await send({ status: "ok", name: "", phone: "" });
     expect(status).toHaveTextContent("Thanks. We’ll reply within 6 hours.");
   });
 
@@ -76,10 +73,7 @@ describe("the confirmation", () => {
     // recorded. The confirmation shows it again as page text, outside the
     // masked form, so it carries Clarity's mask itself: with the project's
     // masking relaxed, nothing else would hide it.
-    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    const status = await screen.findByRole("status");
+    const status = await send(NADIA);
     expect(status).toHaveTextContent("Nadia");
     expect(status).toHaveAttribute("data-clarity-mask", "true");
     // Nothing that repeats them sits outside it.
@@ -112,20 +106,14 @@ describe("the lead, as the analytics hear it", () => {
   const leads = () => clarity.mock.calls.filter(([, name]) => name === "lead_sent");
 
   it("counts a sent enquiry from the contact page once, as the contact page's", async () => {
-    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    await screen.findByRole("status");
+    await send(NADIA);
     expect(leads()).toHaveLength(1);
     expect(clarity).toHaveBeenCalledWith("set", "lead_source", "contact_form");
     expect(gtag).toHaveBeenCalledWith("event", "generate_lead", { lead_source: "contact_form" });
   });
 
   it("counts nothing for a send that failed or a form that needs correcting", async () => {
-    submitEnquiry.mockResolvedValue({ status: "failed", values: {} });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    await screen.findByRole("alert");
+    await send({ status: "failed", values: {} }, "alert");
     submitEnquiry.mockResolvedValue({
       status: "invalid",
       fieldErrors: { name: "Enter your name" },
@@ -137,10 +125,7 @@ describe("the lead, as the analytics hear it", () => {
   });
 
   it("never passes on what was typed", async () => {
-    submitEnquiry.mockResolvedValue({ status: "ok", name: "Nadia", phone: "+971501234567" });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    await screen.findByRole("status");
+    await send(NADIA);
     expect(JSON.stringify([clarity.mock.calls, gtag.mock.calls])).not.toMatch(/Nadia|501234567/);
   });
 });
@@ -151,10 +136,7 @@ describe("a refused or failed send", () => {
   });
 
   it("says a rate-limited send was not sent, asks for a few minutes, and offers WhatsApp", async () => {
-    submitEnquiry.mockResolvedValue({ status: "failed", reason: "rate-limited", values: {} });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    const alert = await screen.findByRole("alert");
+    const alert = await send({ status: "failed", reason: "rate-limited", values: {} }, "alert");
     expect(alert).toHaveTextContent(
       `Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes. Message us on WhatsApp${NEW_TAB} and we’ll pick it up there.`,
     );
@@ -162,10 +144,7 @@ describe("a refused or failed send", () => {
   });
 
   it("keeps the plain failure copy when the send itself failed", async () => {
-    submitEnquiry.mockResolvedValue({ status: "failed", values: {} });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    const alert = await screen.findByRole("alert");
+    const alert = await send({ status: "failed", values: {} }, "alert");
     expect(alert).toHaveTextContent(
       `That didn’t send. Message us on WhatsApp${NEW_TAB} and we’ll pick it up there.`,
     );
@@ -173,14 +152,14 @@ describe("a refused or failed send", () => {
   });
 
   it("refills what was typed after a refusal, so nothing has to be retyped", async () => {
-    submitEnquiry.mockResolvedValue({
-      status: "failed",
-      reason: "rate-limited",
-      values: { name: "Nadia", phone: "0501234567", message: "Two villas" },
-    });
-    render(<ContactForm {...FORM} />);
-    await submit();
-    await screen.findByRole("alert");
+    await send(
+      {
+        status: "failed",
+        reason: "rate-limited",
+        values: { name: "Nadia", phone: "0501234567", message: "Two villas" },
+      },
+      "alert",
+    );
     expect(screen.getByLabelText("Name")).toHaveValue("Nadia");
     expect(screen.getByLabelText("Phone (UAE mobile)")).toHaveValue("0501234567");
   });

@@ -1,8 +1,6 @@
-// One page per solution in the nav's Solutions menu, at /solutions/<id>
-// (Shivanshu, 2026-11-15). Fixed documents, like every page: a solution gets
-// a page when its id is added to FIXED_DOCUMENTS.solutionPage in ./index.ts.
-// Its picture is its menu item's, in the site settings, so the menu's picture
-// and the page's are one file and the opening can grow one into the other.
+// One page per solution in the Solutions menu, at /solutions/<id>. A solution
+// gets a page when its id is added to FIXED_DOCUMENTS.solutionPage in ./index.ts.
+// Its picture is its menu item's, so the opening can grow one into the other.
 import { BLOG_TAGS } from "./blog";
 import { faqList } from "./faq";
 import {
@@ -69,11 +67,7 @@ export const SOLUTION_ICONS = [
 /** The grid has nine boxes for features, round its picture and its button. */
 export const FEATURE_COUNT = 9;
 
-/**
- * The solutions a "Works with" pair can name (Shivanshu, 2026-11-16): every
- * solution with a page, and nothing else (the tests hold it to
- * FIXED_DOCUMENTS).
- */
+/** The solutions a "Works with" pair can name: every one with a page (tests hold it to FIXED_DOCUMENTS). */
 export const SOLUTION_IDS = [
   "cameras",
   "smart-lock",
@@ -109,8 +103,7 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
   seoField,
   str("title", "Heading"),
   str("lede", "The line under it"),
-  // Under the hero (Shivanshu, 2026-11-16): this solution at the left, wired to
-  // the solutions it is paired with in a column beside it.
+  // Under the hero: this solution at the left, wired to its pairs in a column.
   obj("worksWith", "Works with", [
     str("heading", "Heading"),
     txt("subtext", "The line under it"),

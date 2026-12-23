@@ -1,20 +1,16 @@
 #!/usr/bin/env node
 // The privacy policy's accuracy gate, run before every build.
 //
-// The policy is written in Sanity, so a test in the repo can no longer read it.
-// This reads the published policy from the dataset the build uses and fails
-// the build when it no longer matches what the site actually does:
+// Reads the published policy from the build's dataset and fails the build when
+// it no longer matches what the site actually does:
 //
 //   1. every processor the code installs is named in the "in use" table;
 //   2. no processor in the "planned" table is installed yet;
 //   3. the promises the policy makes about Clarity and Google Analytics are
 //      still there, word for word, while either is wired in.
 //
-// The same three in the Arabic (2.1.0), once the policy has one: a visitor on
-// /ar reads only that. Processors keep their names in Arabic, but for one.
-//
-// A failure blocks the deploy until the policy is corrected in the Studio (or
-// the code is). That is the point: the policy must never fall behind the code.
+// The same three in the Arabic, once the policy has one: a visitor on /ar
+// reads only that. Processors keep their names in Arabic, but for one.
 //
 // Usage: node scripts/legal-accuracy.mjs [--root <dir>]
 import { existsSync, readFileSync } from "node:fs";

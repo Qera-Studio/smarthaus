@@ -5,7 +5,7 @@ import { test, expect } from "./fixtures";
  *
  * A layer's precedence is fixed by where its name FIRST appears across all
  * stylesheets, and Next does not always deliver the globals chunk first: a
- * route that calls notFound() (/loader-preview in production) ships an HTML
+ * route that calls notFound() (an unknown article, as here) ships an HTML
  * document with no stylesheet links, and React then inserts the page's own
  * chunk before the layout's. With the order statement only in globals.scss,
  * that page registered `components` before `reset` and the reset won every
@@ -22,7 +22,7 @@ const ORDER = ["reset", "base", "components", "blocks", "utilities"];
 // Engine-independent; one project is enough.
 test.skip(({ isMobile }) => Boolean(isMobile), "layer order is not device-specific");
 
-for (const path of ["/", "/this-page-does-not-exist", "/loader-preview"]) {
+for (const path of ["/", "/this-page-does-not-exist", "/blog/no-such-article"]) {
   test(`layers are ordered reset < base < components < blocks < utilities on ${path}`, async ({
     page,
   }) => {

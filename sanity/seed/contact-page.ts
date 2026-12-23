@@ -1,5 +1,4 @@
-// Seed for the contactPage document, verbatim from src/app/contact/page.tsx
-// and ContactForm.tsx on 2026-11-11.
+// Seed for the contactPage document.
 //
 // Every answer is confirmed (2026-11-19), the founding year, 2019, among them,
 // as /faq says, so /contact emits its questions as FAQPage structured data.

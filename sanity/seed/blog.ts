@@ -1,16 +1,12 @@
-// The blog: the articles page and its articles, the first four as published.
+// The blog: the articles page and its articles.
 //
-// "One Home, Five Vendors" is Shivanshu's text (2026-11-14). The other three
-// were drafted the same day for his review, approved as written (2026-11-19)
-// and in search since 2026-11-20. Anything they say about Smarthaus itself is
-// from the confirmed list in AGENTS.md (claims audit): the visit, the fixed
-// itemised price, work in homes already lived in, the record left behind.
-// Everything else is general advice and names no figure.
+// "One Home, Five Vendors" is Shivanshu's text; the others were drafted for his
+// review and approved as written. Anything they say about Smarthaus itself is
+// from the confirmed list in docs/project-guide.md (claims audit): the visit,
+// the fixed itemised price, work in homes already lived in, the record left
+// behind. Everything else is general advice and names no figure.
 //
-// Every picture is the client's approved AI image (2026-12-13), so none is
-// marked as stock; installation day's is cropped to its bottom 16:9. The
-// living room inside "One Home, Five Vendors" was its main picture until the
-// villa replaced it the same day.
+// Every picture is the client's approved AI image, so none is marked as stock.
 import type { ArticleBlock, ArticleNode, BlogPage, Post } from "../../src/sanity/types";
 import type { Picture } from "../../src/sanity/localize";
 
@@ -64,7 +60,7 @@ function body(pieces: Piece[]): ArticleNode[] {
   });
 }
 
-const AUTHOR = "Sunil Pareek";
+// Bylines spread across the team (Shivanshu, 2026-12-23), not one name on every article.
 
 export const BLOG_PAGE: BlogPage = {
   seo: {
@@ -79,7 +75,7 @@ export const BLOG_PAGE: BlogPage = {
 const FIVE_VENDORS: Post = {
   title: "One home, five vendors: the hidden cost of a piecemeal smart home",
   slug: "one-home-five-vendors",
-  author: AUTHOR,
+  author: "Sunil Pareek",
   date: "2026-11-05",
   tags: ["Planning", "Security"],
   excerpt:
@@ -137,7 +133,7 @@ const FIVE_VENDORS: Post = {
 const INSTALLATION_DAY: Post = {
   title: "What actually happens on installation day",
   slug: "installation-day",
-  author: AUTHOR,
+  author: "Sreyes Munderi",
   date: "2026-11-12",
   tags: ["Installation", "Planning"],
   excerpt:
@@ -193,7 +189,7 @@ const INSTALLATION_DAY: Post = {
 const ON_THE_WALL: Post = {
   title: "Why the best smart homes still have something on the wall",
   slug: "something-on-the-wall",
-  author: AUTHOR,
+  author: "Ashraf Khairallah",
   date: "2026-10-29",
   tags: ["Design", "Everyday use"],
   excerpt:
@@ -249,7 +245,7 @@ const ON_THE_WALL: Post = {
 const WIFI: Post = {
   title: "Wi-Fi isn’t enough: the network your smart home really runs on",
   slug: "wifi-is-not-enough",
-  author: AUTHOR,
+  author: "Sreyes Munderi",
   date: "2026-10-20",
   tags: ["Networking", "Planning"],
   excerpt:
@@ -303,16 +299,13 @@ const WIFI: Post = {
   },
 };
 
-// Two more, drafted for Shivanshu's review (2026-12-13) on the topics Search
-// Console shows people already reach the site for: "room control system
-// dubai" and "uae", and "automatic garage doors in dubai" (docs/updates/
-// 2.1.0.md, read 2026-12-12). Held to the same limits as the three above;
-// the pairings they describe are the solution pages' confirmed Works with.
+// On the queries Search Console shows people reach the site for. Held to the
+// same limits; their pairings are the solution pages' confirmed Works with.
 const ROOM_CONTROL: Post = {
   title: "Room control systems: how a villa works one room at a time",
   slug: "room-control-systems",
-  author: AUTHOR,
-  date: "2026-12-22",
+  author: "Ashraf Khairallah",
+  date: "2026-12-23",
   tags: ["Planning", "Everyday use"],
   excerpt:
     "A room control system puts a room’s lights, cooling, curtains and music behind one control by the door. Here is what it should do.",
@@ -379,8 +372,8 @@ const ROOM_CONTROL: Post = {
 const GARAGE_AND_GATES: Post = {
   title: "Automatic garage doors and gates: what to check before you connect them",
   slug: "garage-doors-and-gates",
-  author: AUTHOR,
-  date: "2026-12-22",
+  author: "Sreyes Munderi",
+  date: "2026-12-23",
   tags: ["Security", "Everyday use"],
   excerpt:
     "A gate you can open from your phone is useful. One that closes on a car, or stays open all afternoon, is not. What to check first.",
@@ -430,24 +423,23 @@ const GARAGE_AND_GATES: Post = {
     li("Who can open it, and can I see when it was opened?"),
   ]),
   seo: {
-    title: "Automatic garage doors and gates in Dubai",
+    // The question the article answers, not the garage page's title: the two
+    // shared "Automatic garage doors and gates in Dubai" and took turns in
+    // search for it (row 237). The page sells; this explains.
+    title: "Connecting a garage door or gate: what to check",
     description:
       "What to check before connecting a garage door or gate: safety sensors, power cuts, who can open it, the camera at the gate and reminders when it is left open.",
     index: true,
   },
 };
 
-// Row 132 (SEO's report, 2026-12-19): the first of two articles a month on
-// the queries that sell, drafted for Shivanshu's read. Its figures are the
-// package deck's, as the pricing seed holds them; blog.test.ts compares the
-// two, so a price change in the deck fails until the article follows it.
-// The packages close it, and the introduction gives the range (Shivanshu,
-// 2026-12-19).
+// Its figures are the package deck's, as the pricing seed holds them;
+// blog.test.ts fails if a price changes in one and not the other.
 const COST: Post = {
   title: "What home automation costs in Dubai",
   slug: "home-automation-cost-dubai",
-  author: AUTHOR,
-  date: "2026-12-22",
+  author: "Sunil Pareek",
+  date: "2026-12-23",
   tags: ["Planning"],
   excerpt:
     "Four packages, sized by the home, with installation included. What each costs, what the price covers and what moves the final figure.",
@@ -538,16 +530,14 @@ const COST: Post = {
   },
 };
 
-// Approved as written by Shivanshu on 2026-12-19, who confirmed its three
-// claims the same day: what an older house can change (room in the conduits,
-// the depth of the switch boxes, space in the electrical panel), a cable to
-// each speaker set into a ceiling or a wall, and the order to do rooms in (the
-// network, rooms about to be painted, everyday rooms, the rest).
+// Its three claims confirmed by Shivanshu (2026-12-19): what an older house
+// can change (conduits, switch-box depth, panel space), a cable to each
+// built-in speaker, and the order to do rooms in.
 const EXISTING_VILLA: Post = {
   title: "Fitting a smart home into a villa you already live in",
   slug: "smart-home-in-an-existing-villa",
-  author: AUTHOR,
-  date: "2026-12-22",
+  author: "Ashraf Khairallah",
+  date: "2026-12-23",
   tags: ["Planning", "Installation"],
   excerpt:
     "You do not need to be renovating. What can use the wiring that is there, what needs a new cable, and what the work is like to live with.",
@@ -655,7 +645,7 @@ const EXISTING_VILLA: Post = {
 
 /**
  * Newest first, as the site lists them. The first four carry the day they go
- * live, 2026-12-22. The date is a day with no time, so two articles on one day
+ * live, 2026-12-23. The date is a day with no time, so two articles on one day
  * go by document id, A to Z (LIST_QUERY in src/sanity/fetch.ts): the id is
  * "post-" and the slug here, and in the Studio whatever Sanity made up. To put
  * one article ahead of another, give it a later day.

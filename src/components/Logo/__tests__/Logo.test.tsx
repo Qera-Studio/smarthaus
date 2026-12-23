@@ -3,14 +3,13 @@ import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { compile } from "sass";
 
-import { aspectRatio, Logo, VIEW_BOX } from "../Logo";
+import { aspectRatio, Logo, LogoDefs, VIEW_BOX } from "../Logo";
+import { STRANDS } from "../strands";
 
 /**
- * The lockup's sizing contract. The ratio a stylesheet reads, --logo-ratio,
- * lives in Logo.module.scss, one class per variant, since a style attribute
- * is reported by the strict CSP twin (2026-12-04). So the numbers are written
- * twice, here held to one another: change a viewBox and this fails until the
- * stylesheet follows.
+ * The lockup's sizing contract. --logo-ratio lives in Logo.module.scss, one
+ * class per variant, since the strict CSP twin reports a style attribute
+ * (2026-12-04). The numbers are written twice and held to one another here.
  */
 
 const VARIANTS = Object.keys(VIEW_BOX) as (keyof typeof VIEW_BOX)[];
@@ -57,6 +56,41 @@ describe("Logo", () => {
     const svg = container.querySelector("svg")!;
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg).toHaveAttribute("focusable", "false");
+  });
+});
+
+describe("one copy of the paths", () => {
+  // Seven inline copies of the lockup were some 66KB of every page's HTML.
+  const defs = () => render(<LogoDefs />).container;
+
+  it("draws every variant through a <use> of the one lockup, in the text's colour", () => {
+    for (const variant of VARIANTS) {
+      const { container, unmount } = render(<Logo variant={variant} />);
+      const svg = container.querySelector("svg")!;
+      expect(svg).toHaveAttribute("fill", "currentColor");
+      expect(svg.querySelector("path")).toBeNull();
+      expect([...svg.children].map((child) => child.outerHTML)).toEqual([
+        '<use href="#smarthaus-lockup"></use>',
+      ]);
+      unmount();
+    }
+  });
+
+  it("keeps the lockup's paths, the mark's strands and the wordmark's five, in hidden defs", () => {
+    const svg = defs().querySelector("svg")!;
+    expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(svg).toHaveAttribute("focusable", "false");
+    expect(svg).toHaveClass("visually-hidden");
+    const lockup = svg.querySelector("defs > g#smarthaus-lockup")!;
+    expect(lockup.querySelectorAll("path")).toHaveLength(STRANDS.length + 5);
+    const mark = lockup.children[0]!;
+    expect([...mark.querySelectorAll("path")].map((path) => path.getAttribute("d"))).toEqual(
+      STRANDS.map((strand) => strand.d),
+    );
+  });
+
+  it("gives no path a fill of its own, so each Logo's fill, or the footer's gradient, reaches it", () => {
+    for (const path of defs().querySelectorAll("path")) expect(path).not.toHaveAttribute("fill");
   });
 });
 

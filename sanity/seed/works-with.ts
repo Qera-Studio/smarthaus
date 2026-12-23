@@ -7,7 +7,7 @@ type WorksWith = SolutionPage["worksWith"];
  * solutions it is paired with, and what happens when the two work together.
  * Every pairing here has been delivered on a client's job, one app runs all
  * of it, and gates are installed as well as garage doors (each confirmed by
- * Shivanshu the same day, AGENTS.md claims audit). The copy is his brief's.
+ * Shivanshu the same day, docs/project-guide.md claims audit). The copy is his brief's.
  */
 export const WORKS_WITH: Record<string, WorksWith> = {
   cameras: {

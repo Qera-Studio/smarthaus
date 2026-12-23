@@ -4,14 +4,10 @@ import { getFaqPage, getHomePage, getPricingPage, getSettings, routes } from "..
 import type { FaqPage, PricingPage } from "../../sanity/types";
 
 /**
- * /llms.txt, a summary for answer engines (llmstxt.org), built from the same
- * content as the site so it cannot fall out of step: the brand summary and the
- * facts from the site settings, and one line per page that is in search, in
- * that page's own title and description. A noindex page is one the site has
- * said is not ready to be quoted, so it is not listed.
- *
- * Every fact is read from Sanity, none typed here (checklist 94), so the
- * claims audit has seen each one where it was written.
+ * /llms.txt, a summary for answer engines (llmstxt.org), from the site's own
+ * content: the brand summary and facts, and one line per page in search (a
+ * noindex page is not ready to be quoted). Every fact is read from Sanity, none
+ * typed here, so the claims audit has seen each where it was written.
  */
 export const dynamic = "force-static";
 

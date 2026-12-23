@@ -5,7 +5,7 @@ import { WORKS_WITH } from "./works-with";
 type Feature = SolutionPage["features"]["items"][number];
 type Faq = SolutionPage["faqs"][number];
 
-// What every page says the same way: confirmed facts (AGENTS.md), so they are
+// What every page says the same way: confirmed facts (docs/project-guide.md), so they are
 // written once.
 const BUTTON = "Book a site visit";
 const ENQUIRY =
@@ -24,8 +24,8 @@ const PRICED: Faq = {
   ],
 };
 
-// The deeper questions (Shivanshu, 2026-12-12, approach A), each answered
-// only from facts already on the site: the package deck's counts and prices
+// The deeper questions (Shivanshu, 2026-12-12), each answered only from facts
+// already on the site: the package deck's counts and prices
 // (/pricing), each page's "Works with", one app for all of it, starting small
 // (/pricing's FAQ) and the two care packages (the homepage). Pages whose
 // system the deck has say what it costs in place of PRICED; the rest keep it.
@@ -60,15 +60,13 @@ const CARE: Faq = {
 };
 
 /**
- * The solution pages, by their id in the Solutions menu and in its order
- * (Shivanshu, 2026-11-15): cameras first, the other seven the same day, each
- * a service Smarthaus has installed in clients' homes (confirmed by Shivanshu,
- * 2026-11-15). The copy was drafted for his review: it names no maker, no
- * figure and no price, says nothing about Smarthaus beyond the confirmed facts
- * in AGENTS.md (one team, the visit by a technician and a technical lead, the
- * fixed and itemised price, most homes already lived in, footage kept in the
- * house, the SIRA licence for security work). Approved as written
- * (Shivanshu, 2026-11-19) and in search since 2026-11-20.
+ * The solution pages, by their id in the Solutions menu and in its order, each
+ * a service Smarthaus has installed in clients' homes (Shivanshu, 2026-11-15).
+ * The copy names no maker, no figure and no price, and says nothing about
+ * Smarthaus beyond the confirmed facts in docs/project-guide.md (one team, the
+ * visit by a technician and a technical lead, the fixed and itemised price,
+ * most homes already lived in, footage kept in the house, the SIRA licence for
+ * security work). Approved as written (Shivanshu, 2026-11-19).
  */
 export const SOLUTION_PAGES: Record<string, SolutionPage> = {
   cameras: {

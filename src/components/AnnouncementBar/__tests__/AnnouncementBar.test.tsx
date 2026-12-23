@@ -3,28 +3,29 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { AnnouncementBar } from "../AnnouncementBar";
 import { renderMarkup, renderServer } from "../../../__tests__/helpers/server";
-import { NEW_TAB, pageMessage } from "../../../lib/contact";
+import { NEW_TAB } from "../../../lib/contact";
+import { pageMessage } from "../../WhatsAppLink/WhatsAppLink";
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/pricing" }));
 
 const { email: EMAIL, phoneDisplay: PHONE_DISPLAY, phoneE164: PHONE_E164 } = SITE_SETTINGS.contact;
 
-/**
- * The contact bar above the nav. The one-row layout from md and the snap
- * scrolling below it are CSS; e2e/announcement-bar.spec.ts covers them in a
- * browser. Here: the three links, their targets, and the arrows' stepping.
- */
+// The one-row layout from md and the snap scrolling below it are CSS:
+// e2e/announcement-bar.spec.ts covers them in a browser.
 
-const viewport = () => screen.getByRole("list").parentElement as HTMLElement;
-
-/** jsdom has no layout: give the scroller the sizes a phone would. */
-function sizeViewport(el: HTMLElement, width: number, items: number) {
-  Object.defineProperty(el, "clientWidth", { configurable: true, value: width });
-  Object.defineProperty(el, "scrollWidth", { configurable: true, value: width * items });
+/** The bar, its scroller given the sizes a phone would: three items 300px wide. */
+async function bar() {
+  await renderServer(<AnnouncementBar />);
+  const el = screen.getByRole("list").parentElement as HTMLElement;
+  Object.defineProperty(el, "clientWidth", { configurable: true, value: 300 });
+  Object.defineProperty(el, "scrollWidth", { configurable: true, value: 300 * 3 });
   el.scrollTo = jest.fn(({ left }: ScrollToOptions) => {
     el.scrollLeft = left ?? 0;
   }) as unknown as typeof el.scrollTo;
+  return el;
 }
+
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(async () => {
   window.matchMedia = jest.fn().mockReturnValue({ matches: false });
@@ -84,8 +85,9 @@ describe("AnnouncementBar", () => {
     const prev = screen.getByRole("button", { name: "Previous contact" });
     const next = screen.getByRole("button", { name: "Next contact" });
     const list = screen.getByRole("list");
-    expect(prev.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(list.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Exactly following: beside the list, neither holding it nor inside it.
+    expect(prev.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(list.compareDocumentPosition(next)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     for (const arrow of [prev, next]) {
       expect(arrow).toHaveAttribute("type", "button");
       expect(arrow.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
@@ -101,65 +103,35 @@ describe("AnnouncementBar", () => {
 
   describe("the arrows", () => {
     it("step forward one item at a time", async () => {
-      await renderServer(<AnnouncementBar />);
-      const el = viewport();
-      sizeViewport(el, 300, 3);
-      const next = screen.getByRole("button", { name: "Next contact" });
-      fireEvent.click(next);
+      const el = await bar();
+      press("Next contact");
       expect(el.scrollLeft).toBe(300);
-      fireEvent.click(next);
+      press("Next contact");
       expect(el.scrollLeft).toBe(600);
     });
 
-    it("wrap from the last item to the first", async () => {
-      await renderServer(<AnnouncementBar />);
-      const el = viewport();
-      sizeViewport(el, 300, 3);
-      el.scrollLeft = 600;
-      fireEvent.click(screen.getByRole("button", { name: "Next contact" }));
-      expect(el.scrollLeft).toBe(0);
-    });
-
-    it("wrap from the first item back to the last", async () => {
-      await renderServer(<AnnouncementBar />);
-      const el = viewport();
-      sizeViewport(el, 300, 3);
-      fireEvent.click(screen.getByRole("button", { name: "Previous contact" }));
-      expect(el.scrollLeft).toBe(600);
-    });
-
-    it("step back one item from the middle", async () => {
-      await renderServer(<AnnouncementBar />);
-      const el = viewport();
-      sizeViewport(el, 300, 3);
-      el.scrollLeft = 300;
-      fireEvent.click(screen.getByRole("button", { name: "Previous contact" }));
-      expect(el.scrollLeft).toBe(0);
-    });
-
-    it("tolerate a scroll position a fraction off an item", async () => {
-      await renderServer(<AnnouncementBar />);
-      const el = viewport();
-      sizeViewport(el, 300, 3);
-      el.scrollLeft = 599.5;
-      fireEvent.click(screen.getByRole("button", { name: "Next contact" }));
-      expect(el.scrollLeft).toBe(0);
+    it.each([
+      ["wrap from the last item to the first", 600, "Next contact", 0],
+      ["wrap from the first item back to the last", 0, "Previous contact", 600],
+      ["step back one item from the middle", 300, "Previous contact", 0],
+      ["tolerate a scroll position a fraction off an item", 599.5, "Next contact", 0],
+    ])("%s", async (_name, from, arrow, to) => {
+      const el = await bar();
+      el.scrollLeft = from;
+      press(arrow);
+      expect(el.scrollLeft).toBe(to);
     });
 
     it("glide by default", async () => {
-      await renderServer(<AnnouncementBar />);
-      const el = viewport();
-      sizeViewport(el, 300, 3);
-      fireEvent.click(screen.getByRole("button", { name: "Next contact" }));
+      const el = await bar();
+      press("Next contact");
       expect(el.scrollTo).toHaveBeenCalledWith({ left: 300, behavior: "smooth" });
     });
 
     it("jump under reduced motion", async () => {
       window.matchMedia = jest.fn().mockReturnValue({ matches: true });
-      await renderServer(<AnnouncementBar />);
-      const el = viewport();
-      sizeViewport(el, 300, 3);
-      fireEvent.click(screen.getByRole("button", { name: "Next contact" }));
+      const el = await bar();
+      press("Next contact");
       expect(window.matchMedia).toHaveBeenCalledWith("(prefers-reduced-motion: reduce)");
       expect(el.scrollTo).toHaveBeenCalledWith({ left: 300, behavior: "auto" });
     });
@@ -177,30 +149,23 @@ describe("the arrows in Arabic", () => {
   afterEach(() => document.documentElement.removeAttribute("dir"));
 
   it("step forward one item at a time, leftwards", async () => {
-    await renderServer(<AnnouncementBar />);
-    const el = viewport();
-    sizeViewport(el, 300, 3);
-    const next = screen.getByRole("button", { name: "Next contact" });
-    fireEvent.click(next);
+    const el = await bar();
+    press("Next contact");
     expect(el.scrollLeft).toBe(-300);
-    fireEvent.click(next);
+    press("Next contact");
     expect(el.scrollLeft).toBe(-600);
   });
 
   it("wrap from the last item to the first", async () => {
-    await renderServer(<AnnouncementBar />);
-    const el = viewport();
-    sizeViewport(el, 300, 3);
+    const el = await bar();
     el.scrollLeft = -600;
-    fireEvent.click(screen.getByRole("button", { name: "Next contact" }));
+    press("Next contact");
     expect(Object.is(el.scrollLeft, -0) ? 0 : el.scrollLeft).toBe(0);
   });
 
   it("wrap from the first item back to the last", async () => {
-    await renderServer(<AnnouncementBar />);
-    const el = viewport();
-    sizeViewport(el, 300, 3);
-    fireEvent.click(screen.getByRole("button", { name: "Previous contact" }));
+    const el = await bar();
+    press("Previous contact");
     expect(el.scrollLeft).toBe(-600);
   });
 });

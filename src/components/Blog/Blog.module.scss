@@ -1,17 +1,13 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// The blog: the articles page and one article (Figma 4900:2914 and 4898:2609).
-// Both are set in the design's own sizes, a little apart from the site's type
-// scale: 36px for an article's title, 16px text on a 1.4 line.
+// The articles page and one article (Figma 4900:2914 and 4898:2609), in the
+// design's own sizes, a little apart from the site's type scale.
 
-// L2 component tokens: the two pages', and the related articles' where they
-// stand on a page of their own (a solution page's foot).
+// The two pages' tokens, and the related articles' on a solution page's foot.
 @mixin blog-tokens {
-  // The design's line: 1.4 for the text on these pages; the headings keep
-  // the heading system's (2026-12-12).
+  // The design's line for text; headings keep the heading system's.
   --blog-leading: 1.4;
-  // The column an article is read in.
   --blog-column: 62.5rem;
   // Half the space between two cards, where the rule between them stands;
   // the design's cards are 96px apart with the rule midway.
@@ -23,8 +19,7 @@
   --blog-tag: color-mix(in srgb, var(--brown-200) 62%, var(--brown-100));
   --blog-rule: color-mix(in srgb, var(--brown-950) 50%, transparent);
   --blog-ink-dim: color-mix(in srgb, var(--color-text-primary) 70%, transparent);
-  // An article's details (who, tags, when) are set 4px under the design's
-  // sizes (Shivanshu, 2026-11-14): 12px labels and tags, 16px values.
+  // An article's details sit 4px under the design's sizes, the owner's call.
   --blog-meta-less: 0.25rem;
 
   @include bp-lg {
@@ -60,8 +55,7 @@
     gap: $space-8;
   }
 
-  // The way back, at the page's own edge, where the nav's logo starts
-  // (Shivanshu, 2026-11-14): out past the blog's inset, which the rest keeps.
+  // Out past the blog's inset, to where the nav's logo starts.
   .back {
     display: inline-flex;
     align-items: center;
@@ -70,7 +64,7 @@
     margin-inline-start: calc(-1 * var(--blog-inset));
     min-block-size: var(--size-touch-target);
     font-size: var(--font-size-base);
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     color: var(--color-text-primary);
     text-decoration-line: none;
 
@@ -114,8 +108,7 @@
     @include heading(page);
   }
 
-  // Who, what and when, in three columns: the first two share what the date
-  // leaves. On a phone they stack.
+  // Three columns, the first two sharing what the date leaves; stacked on a phone.
   .meta {
     display: flex;
     flex-direction: column;
@@ -138,13 +131,13 @@
 
     dt {
       font-size: calc(var(--font-size-base) - var(--blog-meta-less));
-      letter-spacing: -0.02em;
+      letter-spacing: calc(-0.02em * var(--tracking));
       color: var(--blog-ink-dim);
     }
 
     dd {
       font-size: calc(var(--font-size-lg) - var(--blog-meta-less));
-      letter-spacing: -0.02em;
+      letter-spacing: calc(-0.02em * var(--tracking));
     }
   }
 
@@ -176,12 +169,16 @@
     }
   }
 
-  // The text. One blank line between paragraphs, as the design sets it; a
-  // heading sits closer to the paragraph it names than to the one before.
-  // The column's whole width, as the title and the picture span it
-  // (Shivanshu, 2026-12-18, checklist 125). It was 68ch from 2026-12-12, about
-  // 70 characters a line where 1000px is about 150, which left the text short
-  // of the picture above it.
+  // Its caption, once an editor writes one, set as a caption in the text.
+  .heroFigure figcaption {
+    margin-block-start: $space-2;
+    font-size: var(--type-body);
+    color: var(--blog-ink-dim);
+  }
+
+  // One blank line between paragraphs, as the design sets it; a heading sits
+  // closer to the paragraph it names. The column's whole width, as the title
+  // and picture span it: a 68ch measure left the text short of the picture.
   .body {
     font-size: var(--font-size-base);
     line-height: var(--blog-leading);
@@ -242,7 +239,7 @@
       border-inline-start-width: 2px;
       border-inline-start-color: var(--brown-500);
       font-size: var(--font-size-lg);
-      letter-spacing: -0.02em;
+      letter-spacing: calc(-0.02em * var(--tracking));
       text-wrap: balance;
     }
   }
@@ -258,10 +255,8 @@
 
   .related {
     margin-block-start: $space-12;
-    // The grid reaches a cell past this box on both sides. Its clip-path hides
-    // that from sight but not from layout, so the overflow is clipped here:
-    // where the box is a 24px gutter from the screen (the homepage), the grid
-    // made the page 24px wider than the screen.
+    // The grid reaches a cell past this box, and its clip-path hides that from
+    // sight, not layout: on the homepage the page grew 24px past the screen.
     overflow-x: clip;
   }
 
@@ -289,15 +284,10 @@
   }
 
   // --- The rows of cards ------------------------------------------------------------
-  //
-  // A grid with no gaps: each cell is padded by half the space between two
-  // cards, and the list is pulled out by the same on both sides, so the cards
-  // themselves line up with the page. That leaves every cell edge to edge
-  // with the next, which is what lets a rule along a row's head run unbroken
-  // and one down a cell's side stand midway between two cards, at any number
-  // of columns and with no counting of children. What the pull puts outside
-  // the page's own edges is clipped away: the first column's side rule, and
-  // each row rule's overhang.
+  // No gaps: cells padded by half the space between cards, the list pulled out
+  // by the same, so the cards line up with the page and the cells meet. A row's
+  // head rule then runs unbroken and a side rule stands midway, at any column
+  // count without counting children. The pull past the page's edges is clipped.
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -396,22 +386,20 @@
     }
 
     &:focus-visible::after {
-      outline: 2px solid var(--color-border-focus);
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
       outline-offset: 2px;
     }
   }
 
   .cardExcerpt {
     font-size: var(--type-body);
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
   }
 
-  // The tag, the date and how long it reads as a line of text, and the arrow
-  // floated to its end: a float stands on the line it follows where it fits
-  // there and drops to the next where it does not, so no width is asked
-  // (Shivanshu, 2026-12-21). A line too long for its card breaks before the
-  // reading time, and the arrow is then at the end of that line. The line is
-  // the arrow's height, so the two are level.
+  // A line of text with the arrow floated to its end: a float stays on the
+  // line where it fits and drops where not, so no width is asked. A long line
+  // breaks before the reading time. The line is the arrow's height: level.
   .cardMeta {
     display: flow-root;
     margin-block-start: auto;
@@ -432,15 +420,10 @@
     word-spacing: $space-4;
   }
 
-  // The design's arrow in its dark square, up and towards the end edge: up and
-  // to the right, and up and to the left in Arabic.
-  //
-  // Under a pointer the arrow leaves through the corner it points at and
-  // another follows it in from the corner behind, on the same diagonal
-  // (Shivanshu, 2026-12-19, in place of a nudge; the picture's growth and the
-  // title's underline went with it). They move only as the pointer arrives:
-  // once it leaves, the two are the same drawing, so the swap back is at once
-  // and unseen, and the arrow never runs backwards.
+  // The arrow points up and to the end edge (up-left in Arabic). Under a
+  // pointer it leaves through that corner as another comes in behind it. They
+  // move only as the pointer arrives: the two are the same drawing, so the
+  // swap back is unseen and the arrow never runs backwards.
   .open {
     position: relative;
     float: inline-end;
@@ -449,7 +432,7 @@
     inline-size: $space-5;
     block-size: $space-5;
     background-color: var(--brown-950);
-    // A drawing, as it was when the square was part of the file.
+    // A drawing, kept whole under forced colours.
     forced-color-adjust: none;
 
     &::before,
@@ -471,9 +454,7 @@
   .card:hover .open {
     &::before,
     &::after {
-      transition-property: translate;
-      transition-duration: var(--duration-slow);
-      transition-timing-function: var(--ease-in-out);
+      @include transition(translate, var(--duration-slow), var(--ease-in-out));
     }
 
     &::before {
@@ -550,9 +531,8 @@
     color: var(--color-text-primary);
   }
 
-  // The search is a line under the words with its button at the end
-  // (Shivanshu, 2026-11-14). The line is the field's, under the button too,
-  // and so is the ring while the words have focus: one field, one frame.
+  // The line, under the button too, and the ring while the words have focus
+  // are the field's: one field, one frame.
   .searchField {
     display: flex;
     flex: 1;
@@ -563,7 +543,8 @@
     border-block-end-color: var(--color-border-input);
 
     &:has(.search:focus-visible) {
-      outline: 2px solid var(--color-border-focus);
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
       outline-offset: 2px;
     }
   }
@@ -611,9 +592,8 @@
     }
   }
 
-  // The filter keeps its frame. The browser's own arrow sat on the frame's
-  // edge whatever the padding, so the arrow is drawn here, a padding in from
-  // the end, on the side the words end in either direction.
+  // The browser's own arrow sat on the frame's edge whatever the padding, so
+  // it is drawn here, a padding in from the end, in either direction.
   .selectField {
     position: relative;
     display: flex;
@@ -642,16 +622,12 @@
     appearance: none;
     // Room for the arrow: its 16px, and a padding either side.
     padding-inline-end: $space-10;
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border-input);
+    @include border(var(--color-border-input));
     @include focus-ring;
   }
 
-  // Smaller under a mouse (Shivanshu, 2026-11-15): 32px tall at 14px, the
-  // magnifier and the arrow a size down. A mouse needs 24px (the register's
-  // target-size row); a finger keeps 44px and 16px, the size a phone will not
-  // zoom into.
+  // Smaller under a mouse, which needs 24px (the register's target-size row);
+  // a finger keeps 44px and 16px, the size a phone will not zoom into.
   @media (hover: hover) and (pointer: fine) {
     .search,
     .select {

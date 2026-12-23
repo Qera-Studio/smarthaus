@@ -2,12 +2,8 @@ import { fireEvent, render } from "@testing-library/react";
 
 import { HOVER_RATE, StripControls } from "../StripControls";
 
-/**
- * The makers' marks slow to a crawl under a pointer and pick up as it leaves
- * (Shivanshu, 2026-11-14: "like a snail"). Not a stop: the pause button is
- * the stop. The rate is the CSS animation's own, so nothing jumps; jsdom runs
- * no animation, so the marks' track carries a stand-in.
- */
+// The makers' marks crawl under a pointer (Shivanshu, 2026-11-14: "like a snail"), never stop:
+// the pause button is the stop. jsdom runs no animation, so the marks carry a stand-in.
 
 beforeAll(() => {
   Object.defineProperty(window, "IntersectionObserver", {
@@ -24,11 +20,12 @@ beforeAll(() => {
   document.elementFromPoint = () => null;
 });
 
-function setup(animations = 1) {
+/** The hero with `animations` running on its marks, or with no marks rendered yet. */
+function setup(animations = 1, marks = true) {
   const view = render(
     <section data-hero>
       <div data-hero-brands data-testid="rail">
-        <div data-testid="marks" />
+        {marks && <div data-testid="marks" />}
       </div>
       <StripControls className="controls" buttonClassName="control" />
       <div data-hero-strip>
@@ -38,7 +35,7 @@ function setup(animations = 1) {
   );
   const rail = view.getByTestId("rail");
   const running = Array.from({ length: animations }, () => ({ updatePlaybackRate: jest.fn() }));
-  view.getByTestId("marks").getAnimations = () => running as unknown as Animation[];
+  if (marks) view.getByTestId("marks").getAnimations = () => running as unknown as Animation[];
   return { ...view, rail, running };
 }
 
@@ -75,16 +72,8 @@ describe("StripControls, on the makers' marks", () => {
   });
 
   it("does nothing on a rail whose marks have not rendered", () => {
-    const { getByTestId } = render(
-      <section data-hero>
-        <div data-hero-brands data-testid="empty-rail" />
-        <StripControls />
-        <div data-hero-strip>
-          <div />
-        </div>
-      </section>,
-    );
-    expect(() => fireEvent.pointerEnter(getByTestId("empty-rail"))).not.toThrow();
+    const { rail } = setup(0, false);
+    expect(() => fireEvent.pointerEnter(rail)).not.toThrow();
   });
 
   it("stops listening when the hero goes", () => {

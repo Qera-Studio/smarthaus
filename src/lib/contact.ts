@@ -1,27 +1,17 @@
 /**
- * The contact details live in Sanity (siteSettings.contact), and every page
- * reads them from there, so a published fact cannot say one thing on /contact
- * and another on /privacy.
+ * The contact details live in Sanity (siteSettings.contact), so every page says
+ * the same. Here is what must work without Sanity: the link builder, and the
+ * error pages' details, since those render when the content may have failed.
+ * src/lib/__tests__/contact.test.ts holds them equal to the seed; a new number
+ * in the Studio needs the same change here.
  *
- * What stays here is what must work without Sanity: the link builder, and the
- * details the two error pages show. Those pages render when something has
- * failed, possibly the content itself, so they carry their own copy.
- * src/lib/__tests__/contact.test.ts holds it equal to the seed, and a change
- * of number in the Studio needs the same change here.
- *
- * The same number appears in three formats and they are not interchangeable:
- * `tel:` wants E.164 with no spaces, wa.me wants digits with no `+`, and the
- * visible copy wants it grouped.
+ * One number, three formats: `tel:` wants E.164, wa.me digits with no `+`, the
+ * visible copy grouped.
  */
 
-import { ui } from "../content/ui";
-import type { Locale } from "./locale";
-
 /**
- * A wa.me deep link, optionally pre-filled.
- *
- * encodeURIComponent, not URLSearchParams: the latter encodes spaces as `+`,
- * and WhatsApp renders those literally in the message box.
+ * A wa.me deep link, optionally pre-filled. encodeURIComponent, not
+ * URLSearchParams, whose `+` for a space WhatsApp shows literally.
  */
 export function whatsappLink(number: string, message?: string): string {
   const base = `https://wa.me/${number}`;
@@ -31,20 +21,14 @@ export function whatsappLink(number: string, message?: string): string {
 /** The canonical host, also the structured data's (Schema/schema.ts). */
 export const SITE_URL = "https://smarthaus.ae";
 
-/**
- * The message a WhatsApp link without one of its own starts: the page it was
- * sent from, so whoever answers knows what the visitor was reading, and
- * WhatsApp shows the page's card under it. A link, not a topic, so no table
- * of page names to keep beside the pages.
- */
-export function pageMessage(path: string, locale: Locale = "en"): string {
-  return ui(locale).pageMessage(`${SITE_URL}${path === "/" ? "" : path}`);
-}
-
 /** Said after every link that opens a new tab (WCAG technique G201). */
 export const NEW_TAB = " (opens in a new tab)";
 
-/** What the error pages show. Never read where Sanity can be. */
+/**
+ * What the error pages show. Never read where Sanity can be. This file imports
+ * nothing: global-error.tsx loads on every page, and the ui tables it once
+ * pulled in through here were a second copy of the layout's.
+ */
 export const FALLBACK_CONTACT = {
   phoneE164: "+971543755150",
   phoneDisplay: "+971 54 375 5150",

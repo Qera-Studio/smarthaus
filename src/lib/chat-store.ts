@@ -1,22 +1,22 @@
 /**
- * The chat box's store: chats in progress and nothing else. The leads mailbox
- * stays the system of record (AGENTS.md, "When to add a database").
- *
- * A handful of Redis commands, sent to Upstash's REST API with fetch, so there
- * is no client library. Without its address (development and tests) the same
- * commands run against a Map in this process, which a deployment never uses:
- * each serverless instance would hold its own chats.
+ * The chat box's store: chats in progress only; the leads mailbox stays the
+ * system of record. A few Redis commands to Upstash's REST API by fetch, no
+ * client library. Without its address (development, tests) they run against a
+ * Map, which a deployment never uses: each instance would hold its own chats.
  */
 export type Command = (string | number)[];
 export type Redis = (commands: Command[]) => Promise<unknown[]>;
 
-export function upstash(url: string, token: string): Redis {
+/** Five seconds by default: a store that answers in milliseconds, under a visitor waiting on a send. */
+export function upstash(url: string, token: string, waitMs = 5_000): Redis {
   return async (commands) => {
     const response = await fetch(`${url}/pipeline`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}` },
       body: JSON.stringify(commands),
       cache: "no-store",
+      // An Upstash that hangs fails the call, rather than holding the chat's request open.
+      signal: AbortSignal.timeout(waitMs),
     });
     if (!response.ok) throw new Error(`upstash answered ${response.status}`);
     const results = (await response.json()) as { result?: unknown; error?: string }[];

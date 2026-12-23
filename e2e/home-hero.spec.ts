@@ -9,14 +9,7 @@ import {
 import { line, mailFor, sentMail } from "./mail";
 import { BRANDS, DRIFT_RUNS } from "../src/components/HomeHero/brands";
 
-/**
- * The homepage hero in a browser, on all three devices: the strip drifts,
- * slows to a crawl under the pointer, stops under focus and on the pause
- * button, has one label in the pointer's place that says the card under it
- * (each card's own tag is for keyboard focus and a touch screen), and never
- * moves under reduced motion.
- * The unit suite pins the markup; this pins the CSS.
- */
+// The homepage hero on all three devices. The unit suite pins the markup; this pins the CSS.
 
 const hero = (page: Page) => page.locator("section[data-hero]");
 const strip = (page: Page) => page.locator("[data-hero-strip]");
@@ -31,18 +24,14 @@ const said = (page: Page) =>
   );
 const pause = (page: Page) => page.getByRole("button", { name: "Pause the images" });
 
-/**
- * Bring the whole strip on screen. Since 2026-11-14 only its top shows above
- * the fold, so a test that hovers or drags a card scrolls to it first, then
- * puts the drift back to its start, where the cards are as a test expects them.
- */
+// Only the strip's top shows above the fold (2026-11-14): scroll it wholly on screen, then put
+// the drift back to its start, where the cards are as a test expects them.
 async function showStrip(page: Page) {
   const moved = await page.evaluate(() => {
     const box = document.querySelector("[data-hero-strip]")!.getBoundingClientRect();
     if (box.bottom <= innerHeight) return false;
-    // Rounded up: the strip's bottom is fractional and the page scrolls by
-    // whole pixels, rounding down, which left it 0.188px below a 1280x720
-    // screen and no card wholly on it (2026-12-13).
+    // Rounded up: the page scrolls by whole pixels, rounding down, which left the fractional
+    // strip 0.188px below a 1280x720 screen and no card wholly on it (2026-12-13).
     scrollTo(0, scrollY + Math.ceil(box.bottom - innerHeight));
     return true;
   });
@@ -52,12 +41,8 @@ async function showStrip(page: Page) {
   });
 }
 
-/**
- * Hover a card by coordinates: hover() waits for a still element, and this
- * one moves. Near the card's top, clear of the consent banner in the bottom
- * corner, and kept on screen: the cards are wide enough that the third
- * one's centre can sit past the right edge.
- */
+// By coordinates, since hover() waits for a still element: near the card's top, clear of the
+// consent banner, and kept on screen, where a wide third card's centre can pass the right edge.
 async function hoverCard(page: Page, index: number) {
   await showStrip(page);
   const box = (await cards(page).nth(index).boundingBox())!;
@@ -66,16 +51,9 @@ async function hoverCard(page: Page, index: number) {
   await page.mouse.move(Math.max(x, box.x + 8), box.y + box.height * 0.2);
 }
 
-/**
- * Press the pause button as a person would: bring it on screen, let the page
- * answer that scroll, then press. Any scroll shows Back to top, which on a
- * phone with the cookie banner up floats mid-screen at the right, where the
- * pause button lands. Pressed at once, Back to top faded in between the press
- * and the release: the press went down on one button and up on the other, and
- * the click reached neither (2 runs in 10 on iPhone 17, found 2026-11-20).
- * Pressed after it, Playwright's own check sees anything over the button and
- * scrolls again.
- */
+// Any scroll shows Back to top, which on a phone with the banner up floats over this button:
+// pressed at once, it faded in between press and release and the click reached neither (2 runs
+// in 10 on iPhone 17, 2026-11-20). Pressed after it, Playwright's own check scrolls again.
 async function pressPause(page: Page) {
   await pause(page).scrollIntoViewIfNeeded();
   if (await page.evaluate(() => scrollY > 0)) {
@@ -89,7 +67,6 @@ const rate = (page: Page) =>
   track(page).evaluate((el) => el.getAnimations()[0]?.playbackRate ?? null);
 const CRAWL = 0.08;
 
-/** The middle of an element's box. */
 async function middle(locator: import("@playwright/test").Locator) {
   const box = (await locator.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -113,7 +90,6 @@ const under = (page: Page, x: number, y: number) =>
 type Frame = {
   open: boolean;
   opacity: number;
-  /** The mouse is within the label's box. */
   inside: boolean;
   /** The words that stay: what they are, that their text is the one it began with, and their place from the mouse. */
   kept: string;
@@ -127,11 +103,7 @@ type Frame = {
   cursor: string;
 };
 
-/**
- * Watches the label a frame at a time from here on, in the page, since what is
- * asked is that no frame shows it shut, off the mouse, or its first word
- * moved. Returns what hands over the frames so far.
- */
+/** Records the label every frame in the page: no frame may show it shut, off the mouse or moved. */
 async function watchLabel(page: Page): Promise<() => Promise<Frame[]>> {
   await page.evaluate(() => {
     const [box, strip] = ["[data-strip-label]", "[data-hero-strip]"].map((it) =>
@@ -205,6 +177,13 @@ async function drift(page: Page): Promise<[string, string]> {
   const first = await read();
   await page.waitForTimeout(600);
   return [first, await read()];
+}
+
+/** Consent decided, so the banner covers none of the strip at 1280x720, then loaded and hydrated. */
+async function openDecided(page: Page, path = "/") {
+  await withConsentDecided(page);
+  await page.goto(path);
+  await expectHydrated(page);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -284,8 +263,7 @@ test("each card's CTA leads to its own solution page", async ({ page }) => {
 test("the title, email field, proofs, marks, pause button and strip read top to bottom", async ({
   page,
 }) => {
-  // 2026-11-14: the email field took the two CTAs' place, and the makers'
-  // marks run between the proofs and the strip.
+  // 2026-11-14: the email field took the CTAs' place, the makers' marks above the strip.
   const order = [
     page.getByRole("heading", { level: 1 }),
     hero(page).getByRole("textbox", { name: "Email" }),
@@ -308,8 +286,7 @@ test("the subtitle is 896px wide at most, two lines on a desktop", async ({ page
 const proofs = (page: Page) => hero(page).locator("ul:not([aria-label]):not([data-copy]) > li");
 
 test("the title, subtitle, email field and proofs are centred on one axis", async ({ page }) => {
-  // Centred since 2026-11-14 (Figma 4886:1856), where all of it read from
-  // the start edge.
+  // Centred since 2026-11-14 (Figma 4886:1856), where it read from the start edge.
   const centres = [];
   for (const locator of [
     page.getByRole("heading", { level: 1 }),
@@ -371,9 +348,7 @@ test("the email field is 44px tall, and 376px wide where there is room", async (
 
 test.describe("the email field", () => {
   test.beforeEach(async ({ page }) => {
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openDecided(page);
   });
 
   test("sends an address as a lead, and thanks the visitor", async ({ page }) => {
@@ -400,9 +375,8 @@ test.describe("the email field", () => {
     expect(await mailFor(marker)).toEqual([]);
   });
 
-  // The light band swipes as the nav's light button beside it does
-  // (Shivanshu, 2026-11-15): empty to a brown-100 outline, the ground back in
-  // from the start edge in 300ms, ending brown-900 on brown-100 as it began.
+  // As the nav's light button does (Shivanshu, 2026-11-15): empty to a brown-100 outline, the
+  // ground back in from the start edge in 300ms, ending brown-900 on brown-100 as it began.
   test("its button swipes on hover, ending as it began", async ({ page, hasTouch }) => {
     test.skip(hasTouch, "hover is a mouse concern");
     const button = hero(page).getByRole("button", { name: "Book a site visit" });
@@ -459,9 +433,8 @@ test.describe("the makers' marks", () => {
         .getAnimations()
         .find((a) => (a as CSSAnimation).animationName.endsWith("hero-marks"));
       if (!drift) return null;
-      // Once a pending pause has settled: on CI's slow runner Linux WebKit
-      // gave the running time while the pause was pending, then settled it
-      // 70ms earlier (PR #94, 2026-12-18). A running drift is ready at once.
+      // Once a pending pause has settled: Linux WebKit on CI gave the running time while it was
+      // pending, then settled 70ms earlier (PR #94, 2026-12-18). A running drift is ready at once.
       await drift.ready;
       return Number(drift.currentTime);
     });
@@ -517,9 +490,8 @@ test("the strip is a share of the screen: about 42% of its height, or less", asy
 test("the strip's top edge sits at 95% of the screen, so the page asks to be scrolled", async ({
   page,
 }) => {
-  // 2026-11-14: only its top shows above the fold, where it used to end at
-  // the screen's foot. Below lg the nav floats over the foot, so the 5% is
-  // above it; a phone whose copy needs more room pushes it further down.
+  // 2026-11-14, where it ended at the screen's foot. Below lg the nav floats over the foot, so
+  // the 5% is above it; a phone whose copy needs more room pushes it further down.
   await page.evaluate(() => scrollTo(0, 0));
   const top = (await strip(page).boundingBox())!.y;
   const height = page.viewportSize()!.height;
@@ -533,10 +505,7 @@ test("the strip's top edge sits at 95% of the screen, so the page asks to be scr
   }
 });
 
-/**
- * A card's width: 4:3 at the strip's height, or 80% of the strip where that
- * is less, as on a phone (Shivanshu, 2026-12-13).
- */
+// 4:3 at the strip's height, or 80% of the strip where that is less (Shivanshu, 2026-12-13).
 const cardWidth = (stripBox: { width: number; height: number }) =>
   Math.min((stripBox.height * 4) / 3, stripBox.width * 0.8);
 
@@ -558,8 +527,7 @@ test("on a phone a card is 80% of the screen, and the next one shows beside it",
     all.slice(0, 2).map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
   );
   expect(Math.abs(first!.width - width * 0.8)).toBeLessThan(1);
-  // One gap between them, and 80% and a gap leave the rest of the screen to
-  // the next card.
+  // One gap between them, and the rest of the screen to the next card.
   expect(second!.left - first!.right).toBeLessThan(10);
   expect(first!.width + 10).toBeLessThan(width);
 });
@@ -571,10 +539,7 @@ test.describe("the hand on the strip", () => {
       .evaluate((el) => el.getBoundingClientRect().x);
 
   test.beforeEach(async ({ page }) => {
-    // The banner would sit over the strip on a 1280x720 screen.
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openDecided(page);
     // Paused, so only the hand moves it.
     await pressPause(page);
     await showStrip(page);
@@ -606,11 +571,9 @@ test.describe("the hand on the strip", () => {
     const box = (await strip(page).boundingBox())!;
     const y = box.y + box.height * 0.2;
     const before = await firstX(page);
-    // 100px, 10px every 16ms, let go 16ms after the last move, each event's
-    // time set through CDP. Playwright's mouse waits for the page to take each
-    // move, so on a busy runner the release came more than FLING_WINDOW_MS
-    // after the last one and read, rightly, as a hand that rested (PR #92's
-    // CI, 2026-12-18). The strip reads the hand's speed from event.timeStamp.
+    // 100px, 10px every 16ms, let go 16ms later, timed through CDP: Playwright's mouse waits on
+    // the page, so on a busy runner the release came past FLING_WINDOW_MS and read as a hand that
+    // rested (PR #92's CI, 2026-12-18). The strip reads the speed from event.timeStamp.
     const cdp = await page.context().newCDPSession(page);
     const start = Date.now() / 1000;
     const hand = (
@@ -670,9 +633,8 @@ test.describe("the hand on the strip", () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
   });
 
-  // Found 2026-10-28: the browser recomputes :hover only when the pointer
-  // moves, so a swipe under a still pointer left the overlay (now the label)
-  // speaking for the card it began on.
+  // Found 2026-10-28: :hover is recomputed only when the pointer moves, so a swipe under a still
+  // pointer left the overlay (now the label) speaking for the card it began on.
   test("a swipe under a still pointer gives the label the card now under it", async ({
     page,
     hasTouch,
@@ -775,9 +737,8 @@ test.describe("with a mouse", () => {
     test.skip(hasTouch, "hover is a pointer behaviour");
   });
 
-  // The second copy took no pointer while it was inert, which lost the hover
-  // on every card once the loop brought it round, Lighting first, and after any
-  // swipe that landed on it (reported three ways, found 2026-11-04).
+  // The inert second copy took no pointer, so hover was lost once the loop brought it round, and
+  // after any swipe that landed on it (reported three ways, found 2026-11-04).
   test.describe("in the loop's second round", () => {
     // The consent banner sits over the strip's left end, where these hover.
     test.beforeEach(async ({ page }) => {
@@ -936,10 +897,8 @@ test.describe("with a mouse", () => {
   });
 });
 
-// Shivanshu, 2026-12-21: one label for the whole strip, which follows the
-// pointer everywhere over it and never shuts or opens again inside, where a tag
-// to each card stopped short of its edge, closed there and opened on the next.
-// "View" stays exactly where it is: only the name after it flips.
+// Shivanshu, 2026-12-21: one label for the whole strip, which follows the pointer and never shuts
+// inside it, where a tag to each card closed at its edge. "View" stays put; only the name flips.
 test.describe("the one label, with a mouse", () => {
   for (const { path, word } of [
     { path: "/", word: "View " },
@@ -950,20 +909,13 @@ test.describe("the one label, with a mouse", () => {
 
       test.beforeEach(async ({ hasTouch, page }) => {
         test.skip(hasTouch, "a mouse's; a finger has each card's own tag");
-        // The banner covers the first cards on a 1280x720 screen.
-        await withConsentDecided(page);
-        await page.goto(path);
-        await expectHydrated(page);
+        await openDecided(page, path);
         await showStrip(page);
         frames = await watchLabel(page);
       });
 
-      /**
-       * The first card with its end edge well inside the screen, and a line
-       * across its middle. Read with the mouse already on it and the strip at its
-       * crawl: at the drift's full pace, a slow machine can have the next card under
-       * the mouse by the time it gets there.
-       */
+      // The first card with its end edge well inside the screen, read with the mouse on it at the
+      // crawl: at full pace a slow machine can have the next card under the mouse by then.
       const crossing = async (page: Page) => {
         const read = () =>
           cards(page).evaluateAll((els) =>
@@ -1081,7 +1033,6 @@ test.describe("the one label, with a mouse", () => {
         const rest = to.slots.find((it) => it.now)!.rise;
         expect(came.rise).toBeGreaterThan(rest);
         expect(went.rise).toBeLessThan(rest);
-        // And it is gone at the end.
         expect(to.slots.find((it) => !it.now)!.opacity).toBe(0);
       });
 
@@ -1184,9 +1135,7 @@ test.describe("under reduced motion", () => {
 
   test("a mouse drag scrolls the strip instead", async ({ page, hasTouch }) => {
     test.skip(hasTouch, "a mouse drag");
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openDecided(page);
     await showStrip(page);
     const box = (await strip(page).boundingBox())!;
     const y = box.y + box.height * 0.2;
@@ -1282,12 +1231,9 @@ test.describe("keyboard", () => {
   test("every card Tab reaches is brought fully on screen, and the strip never scrolls", async ({
     page,
   }) => {
-    // Found 2026-10-28: the browser half-revealed off-screen cards by
-    // scrolling the clipped strip and left the offset behind.
-    //
-    // The whole card is the focused link (2026-12-13), so every card has to
-    // fit the screen: on a phone it is 80% of it, where 4:3 came to more
-    // (437px on Galaxy S24's 360, which failed this on CI).
+    // Found 2026-10-28: the browser half-revealed off-screen cards by scrolling the clipped strip.
+    // The whole card is the link (2026-12-13), so it must fit: 80% of a phone, where 4:3 came to
+    // 437px on Galaxy S24's 360 and failed on CI.
     test.skip(
       test.info().project.name === "iPhone 17",
       "WebKit emulation does not scroll Tab focus into view (focus-visible.spec.ts)",
@@ -1315,11 +1261,8 @@ test.describe("keyboard", () => {
   test("brings the first card back on screen after the strip has run past a pass", async ({
     page,
   }) => {
-    // Found 2026-11-21 on CI (focus-visible.spec.ts): the reveal clamped to
-    // the first pass, so once currentTime had run past it, as a minute on the
-    // page leaves it, the strip went to that pass's end and
-    // the focused card a whole copy's width off screen. A focus, not a Tab,
-    // so every engine runs it: the reveal is in the focus event.
+    // Found 2026-11-21 on CI: the reveal clamped to the first pass, so a minute on the page left
+    // the focused card a copy's width off screen. A focus, not a Tab, so every engine runs it.
     await expectHydrated(page);
     const first = cards(page).first();
     await strip(page).evaluate((el) => {
@@ -1351,6 +1294,8 @@ test.describe("keyboard", () => {
   });
 
   test("Space on the pause button toggles it", async ({ page }) => {
+    // A press before hydration does nothing: seen on CI's Desktop Chrome, 2026-12-23.
+    await expectHydrated(page);
     await pause(page).focus();
     await page.keyboard.press("Space");
     await expect(pause(page)).toHaveAttribute("aria-pressed", "true");
@@ -1580,10 +1525,8 @@ test.describe("every card, with a mouse", () => {
   });
 });
 
-// React turns every eager <img> into a preload in the head, so a picture far
-// down the page competed with the hero's ground for the first screen: the
-// hardware section's icons and its first picture and the footer's WhatsApp
-// logo, until 2026-12-04. Each is lazy now, and the head asks for none.
+// React preloads every eager <img>, so pictures far down the page (the hardware's, the footer's
+// WhatsApp logo) competed with the hero's ground until 2026-12-04. Each is lazy now.
 test("the head preloads no picture from far down the page", async ({ page }) => {
   await page.goto("/");
   const preloads = await page
@@ -1601,22 +1544,16 @@ test("the head preloads no picture from far down the page", async ({ page }) => 
   ).toHaveAttribute("fetchpriority", "high");
 });
 
-// Since the glass (2026-11-14) the largest paint is usually the hero section
-// itself: its ground picture, painted as its background. It is 3KB and
-// preloaded at high priority, so it lands with the first paint. On an iPhone
-// 17 (measured 2026-11-02) the subtitle was the largest; text in the hero
-// copy is painted from the server HTML, so it is as good as the h1. Consent decided first: on
-// a first visit the cookie banner's paragraph is larger still, which says
-// nothing about the hero (consent-boot.spec.ts covers the banner's paint).
+// Since the glass (2026-11-14) it is usually the section, its 3KB ground preloaded at high
+// priority; on iPhone 17 the subtitle (2026-11-02), server HTML as the h1 is. Consent decided
+// first: the banner's paragraph is larger still (consent-boot.spec.ts covers its paint).
 test("the largest paint is the hero's copy or an eager strip image, never a lazy one", async ({
   page,
 }) => {
   await withConsentDecided(page);
   await page.goto("/", { waitUntil: "load" });
-  // The largest paint is decided only once the strip's eager pictures have
-  // painted. Read before that and the answer is whatever was largest so far:
-  // since the pictures come through the optimiser (Sanity, 2026-11-11), the
-  // header sometimes, on a reload with warm assets.
+  // Decided only once the strip's eager pictures have painted: read before that, it was whatever
+  // was largest so far, the header sometimes, since they come through the optimiser (2026-11-11).
   await page.waitForFunction(() =>
     [
       ...document.querySelectorAll<HTMLImageElement>('[data-hero-strip] img:not([loading="lazy"])'),
@@ -1694,9 +1631,7 @@ test.describe("under reduced motion, with a mouse", () => {
     hasTouch,
   }) => {
     test.skip(hasTouch, "hover is a pointer behaviour");
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openDecided(page);
     await showStrip(page);
     const frames = await watchLabel(page);
     const card = (await cards(page).nth(1).boundingBox())!;

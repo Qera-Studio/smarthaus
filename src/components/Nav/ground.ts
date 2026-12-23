@@ -1,21 +1,14 @@
 /**
- * What lies under the bar, dark or light (checklist 71). The bar's ink is dark
- * on its light glass, which reads at 1.4 to 2.3:1 over a dark section, so the
- * part of the bar that lies over one is drawn again in light ink on dark glass
- * (NavShell's `inverse`, Nav.module.scss "Over dark ground").
- *
- * This file knows where the dark is. Nothing here listens to the scroll: the
- * places are written once in the page's own coordinates, and the stylesheet
- * moves them with the page (trackGround). Where the bar is one sheet, on a
- * phone or a touch screen always and elsewhere with an open menu, an observer
+ * Where the page is dark under the bar. The bar's dark ink reads at 1.4 to
+ * 2.3:1 over a dark section, so that part is drawn again in light ink (NavShell's
+ * `inverse`). No scroll listener: the places are in page coordinates and the
+ * stylesheet moves them (trackGround); where the bar is one sheet, an observer
  * says whether anything dark is under it (watchGround).
  */
 
 /**
- * Sections, cards and buttons that paint a dark ground. The Process sheets pin
- * and cover one another, so their list is one stretch of dark. The contact
- * card's ground is a mid-brown, and its own ink dark: with its title blurred
- * under the bar the menu's words read at 3.9:1, on neither side of dark.
+ * What paints a dark ground. The Process sheets cover one another, so their
+ * list is one stretch. The contact card's mid-brown counts: dark ink read 3.9:1.
  */
 const GROUNDS = [
   "[data-hero]",
@@ -32,29 +25,24 @@ const SHUT = "details:not([open])";
 /** These paint to both edges of the screen, past their own box. */
 const FULL_WIDTH = "[data-hero], footer";
 
-/** How long the light must last before the bar turns back to it. Boxes go past
- *  one after another in a fast scroll, and the dark glass holds over anything. */
+/** How long light must last before the bar turns back to it, so a fast scroll does not flicker. */
 export const LIGHT_HOLD_MS = 200;
 
-/** Light this narrow is no ground of its own. A box whose end is this close
- *  inside the bar's reaches it (a phone's cards are 8px narrower than the bar
- *  at each end), and two boxes this close are joined (two pictures side by
- *  side cut a sliver of the dark copy through the bar's button). */
+/**
+ * Light this narrow is no ground: a box this near the bar's end reaches it, and two boxes this
+ * close join.
+ */
 const SLIVER_PX = 16;
 
 /** A picture smaller than this passes under the bar as an icon, not a ground. */
 const MIN_PICTURE_PX = 64;
 
-/** Anything that starts this near the top of the page starts at its very top:
- *  the homepage's hero paints up behind the contact bar and this one, past its
- *  own box, and the bar rides down over it before it sticks. */
+/** Anything starting this near the page's top starts at 0: the hero paints up behind the bars. */
 const PAGE_HEAD_PX = 128;
 
 /**
- * Every dark box on the page, outermost only. A photograph counts as dark
- * whatever it shows: its tones change under each letter, and the light ink on
- * dark glass holds over all of them, white included, where dark ink on light
- * glass does not.
+ * Every dark box on the page, outermost only. A photograph counts as dark: light ink holds over any
+ * tone.
  */
 export function darkBoxes(): HTMLElement[] {
   const pictures = [...document.querySelectorAll<HTMLElement>("main img")]
@@ -67,8 +55,9 @@ export function darkBoxes(): HTMLElement[] {
   );
 }
 
-/** How far down the page a box is laid out. Not getBoundingClientRect, which
- *  counts the scroll reveal's rise: the box would be marked 28px too low. */
+/**
+ * How far down the page a box is laid out; getBoundingClientRect counts the scroll reveal's rise.
+ */
 function pageTop(box: HTMLElement): number {
   let top = 0;
   for (let at: Element | null = box; at instanceof HTMLElement; at = at.offsetParent) {
@@ -130,17 +119,14 @@ export function groundPath(header: HTMLElement, boxes: HTMLElement[]): string {
 }
 
 /**
- * What grows when the page does: an answer opening, a font landing. Not the
- * body, which also grows when the footer makes room for the cookie banner, as
- * another observer reports: WebKit calls that a loop and logs an error. The
- * footer's own foot is never under the bar, which hides before it.
+ * What grows when the page does. Not the body, which grows with the cookie
+ * banner as another observer reports: WebKit logs that as a loop error.
  */
 const pageContent = () => document.querySelector("main")!;
 
 /**
- * Looks whenever the page or the bar changes size, or a row opens: on a phone
- * one of the hardware's pictures gives way to another in a different place,
- * and where the two rows' words run to as many lines the page has not grown.
+ * Looks again when the page or bar resizes, or a row opens, which can move a picture without
+ * resizing.
  */
 function onLayout(header: HTMLElement, look: () => void): () => void {
   const sizes = new ResizeObserver(look);
@@ -165,9 +151,8 @@ export function trackGround(header: HTMLElement, plane: HTMLElement): () => void
 
 /**
  * Says "dark" as soon as anything dark lies under the bar or its open menu, and
- * "light" once nothing has for LIGHT_HOLD_MS: for when the two are one sheet
- * and take one colour. The sheet is measured again as it grows, and as the
- * screen does: a phone's browser folds its own bars away in a scroll.
+ * "light" once nothing has for LIGHT_HOLD_MS. Measured again on resize: a
+ * phone's browser folds its bars away in a scroll.
  */
 export function watchGround(
   header: HTMLElement,
@@ -181,8 +166,7 @@ export function watchGround(
     observer?.disconnect();
     under.clear();
     const bar = header.getBoundingClientRect();
-    // From lg the panel hangs under the bar, always the capsule's width and
-    // place; below it there is no panel, and the bar itself grows.
+    // From lg the panel hangs under the bar; below it the bar itself grows.
     const menu = panel?.getBoundingClientRect();
     const sheet = menu?.width ? menu : bar;
     const open = menu?.width && header.dataset.menu ? menuBlock(header) : 0;

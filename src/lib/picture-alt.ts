@@ -9,13 +9,10 @@ type CodePicture =
   | (typeof BENTO_DRAWINGS)[number];
 
 /**
- * What each picture kept in code shows, as its alt text: no picture on the
- * site is decoration (Shivanshu, 2026-12-03). The about icons
- * are Lucide's drawings since 2026-12-12, the solution pages' family, so
- * these say what Lucide draws (each file names its icon). The Studio picks icons from
- * these files by name, so their words live here, beside the lists, and
- * TypeScript fails when a file joins a list without them. In both languages
- * (2.1.0), each table typed by the same list.
+ * What each picture kept in code shows, as its alt text: no picture on the site
+ * is decoration (Shivanshu, 2026-12-03). The icons are Lucide's drawings, so
+ * these say what Lucide draws (each file names its icon). Both languages' tables
+ * are typed by the same list, so a file without words fails TypeScript.
  */
 const EN: Record<CodePicture, string> = {
   "boundary.svg": "A stretch of fence",

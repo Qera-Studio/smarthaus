@@ -1,7 +1,5 @@
-// The interface's words in both languages (src/content/ui.ts). TypeScript
-// holds the two tables to one shape; these hold what it cannot: that every
-// word is said in its own language, in the site's voice, and passes the same
-// claims audit the Studio runs over Sanity's copy.
+// TypeScript holds ui.ts's two tables to one shape; these hold what it cannot: each word in its
+// own language, in the site's voice, and past the claims audit the Studio runs.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { normalisePhone, UAE_PHONE } from "../../lib/contact-schema";
@@ -10,11 +8,7 @@ import { LOCALES, type Locale } from "../../lib/locale";
 import { claimProblem } from "../../sanity/claims";
 import { ui, type Ui } from "../ui";
 
-/**
- * Arguments for every phrase that takes some, of the kinds it declares. A new
- * phrase without an entry here fails the first test below, so it is checked
- * too.
- */
+/** Arguments for every phrase that takes some; a new phrase without an entry fails the first test. */
 const SAMPLES: Readonly<Record<string, readonly unknown[][]>> = {
   pageMessage: [["https://smarthaus.ae/pricing"]],
   thanks: [["Amal"], [undefined]],
@@ -209,8 +203,7 @@ describe("how Arabic is written", () => {
   });
 
   it("keeps a visitor's name and number apart from the sentence round it", () => {
-    // A Latin name or a phone number inside Arabic would otherwise take the
-    // full stop or the words beside it into its own direction.
+    // Otherwise a Latin name or number pulls the full stop beside it into its own direction.
     expect(ar.form.thanks("Amal")).toContain("⁨Amal⁩");
     expect(ar.form.callBack("+971 4 000 0000")).toContain("⁨+971 4 000 0000⁩");
     expect(ar.visit.doneByCall("+971 50 123 4567")).toContain("⁨+971 50 123 4567⁩");
@@ -258,12 +251,7 @@ describe("how Arabic is written", () => {
   });
 });
 
-/**
- * The chat box's words as ChatBox.tsx puts them together: the on-duty alias
- * in the page's language, opening times from clock() in Dubai's time, the day
- * from the days table. A visitor reads each line whole, so each is checked
- * whole, in both languages.
- */
+/** The chat box's words as ChatBox.tsx puts them together, each line checked whole. */
 describe("the chat box's words", () => {
   const ALIAS = { en: "Sara", ar: "سارة" } as const;
   const DUBAI = { en: "Dubai time", ar: "بتوقيت دبي" } as const;
@@ -321,8 +309,7 @@ describe("the chat box's words", () => {
   });
 
   it("says each argument once, exactly as given: nothing escaped, nothing dropped, nothing twice", () => {
-    // Markup and entities, as a name or a reply could hold. React and a
-    // plain-text email show them as typed, so a phrase must not escape them.
+    // React and a plain-text email show markup as typed, so a phrase must not escape it.
     const mark = (i: number) => `<b>&amp;${i}"'</b>`;
     for (const locale of LOCALES) {
       for (const [path, phrase] of phrases(ui(locale).chat, "chat")) {
@@ -480,8 +467,7 @@ describe("the chat box's words", () => {
   });
 
   it("says nothing in Arabic that takes the alias's gender, which the code cannot know", () => {
-    // ui.ts's own rule for the Arabic chat. An adjective after the name, or a
-    // verb before it, agrees with a man or with a woman, and is wrong for the other.
+    // An adjective after the name, or a verb before it, agrees with a man or a woman.
     const alias = ALIAS.ar;
     const gendered = new RegExp(
       `${alias} (?:غير )?(?:متاح|متصل|موجود|مشغول)|(?:قرأ|كتب|شاهد|أرسل|أجاب)ت?(?:ها|ه)? ${alias}`,

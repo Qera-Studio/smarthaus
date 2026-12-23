@@ -16,10 +16,7 @@ import {
   solutionPictureProps,
 } from "../solution-picture";
 
-/**
- * A card's picture opening its solution's page and staying as the page's
- * (Shivanshu, 2026-12-21). The menu's way in is SolutionsMenu.test.tsx's.
- */
+// A card's picture opens its solution's page (Shivanshu, 2026-12-21); the menu's is SolutionsMenu's.
 
 const PATH = "/solutions/cameras";
 const PICTURE = { src: "/hero/a.jpg", width: 1600, height: 2000, alt: "A camera" };
@@ -135,10 +132,8 @@ describe("which picture a page keeps", () => {
   });
 });
 
-// Reaching a link sends for its page's picture. By an image and never a preload
-// link: Chrome wrote a warning for each one a visitor did not click, and on
-// Linux it takes the mouse to be at the screen's corner, so scrolling past the
-// hero strip was enough (2026-12-21).
+// By an image, never a preload link: Chrome warned for each one not clicked, and on Linux merely
+// scrolling past the hero strip set them off (2026-12-21).
 describe("the warm-up", () => {
   /** What each new image was given, in the order it was given it. */
   let made: [string, unknown][][];

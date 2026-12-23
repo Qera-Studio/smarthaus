@@ -5,11 +5,8 @@ import { join } from "node:path";
 import DRAWINGS from "../drawings.json";
 
 /**
- * The process cards' stylesheet contract, on the compiled CSS. jsdom applies
- * no CSS Modules, so this is where the layout is held: one column on a phone
- * and a row from md, the title's glide under a pointer, and the drawings'
- * motion, every part of it done inside five seconds.
- * e2e/process-cards.spec.ts measures it drawn.
+ * The process cards' stylesheet contract, on the compiled CSS: jsdom applies no
+ * CSS Modules. e2e/process-cards.spec.ts measures it drawn.
  */
 
 const SOURCE = join(__dirname, "../ProcessCards.module.scss");
@@ -26,10 +23,10 @@ function rule(selector: string, within = flat) {
   return found.map((match) => match[1]).join(" ");
 }
 
-/** Every @media block with this query, joined. */
-function media(query: string) {
+/** Every outermost @media block with this query, whole. */
+function mediaBlocks(query: string) {
   const blocks: string[] = [];
-  for (let start = flat.indexOf(`@media ${query}`); start !== -1;) {
+  for (let start = flat.indexOf(`@media${query}`); start !== -1;) {
     let depth = 0;
     let end = flat.indexOf("{", start);
     for (; end < flat.length; end += 1) {
@@ -38,27 +35,20 @@ function media(query: string) {
       if (depth === 0) break;
     }
     blocks.push(flat.slice(start, end + 1));
-    start = flat.indexOf(`@media ${query}`, end);
+    start = flat.indexOf(`@media${query}`, end);
   }
+  return blocks;
+}
+
+/** Every @media block with this query, joined. */
+function media(query: string) {
+  const blocks = mediaBlocks(` ${query}`);
   if (!blocks.length) throw new Error(`no @media ${query}`);
   return blocks.join(" ");
 }
 
 /** The stylesheet with its @media blocks taken out: what a phone gets. */
-function outsideMedia() {
-  let out = flat;
-  for (let start = out.indexOf("@media"); start !== -1; start = out.indexOf("@media")) {
-    let depth = 0;
-    let end = out.indexOf("{", start);
-    for (; end < out.length; end += 1) {
-      if (out[end] === "{") depth += 1;
-      if (out[end] === "}") depth -= 1;
-      if (depth === 0) break;
-    }
-    out = out.slice(0, start) + out.slice(end + 1);
-  }
-  return out;
-}
+const outsideMedia = () => mediaBlocks("").reduce((out, block) => out.replace(block, ""), flat);
 
 const md = () => media("(min-width: 768px)");
 
@@ -185,9 +175,8 @@ describe("ProcessCards.module.scss", () => {
 
     test("leaves the words at the start: nothing in a card is centred but the drawing", () => {
       expect(rule(".step")).not.toMatch(/align-items:\s*center/);
-      expect(rule(".step")).not.toMatch(/text-align/);
-      expect(rule(".stepTitle")).not.toMatch(/text-align/);
-      expect(rule(".stepText")).not.toMatch(/text-align/);
+      for (const s of [".step", ".stepTitle", ".stepText"])
+        expect(rule(s)).not.toMatch(/text-align/);
     });
 
     test("draws it large, but never wider than its card", () => {
@@ -205,7 +194,7 @@ describe("ProcessCards.module.scss", () => {
 
     test("rings a focused card as every control is", () => {
       expect(flat).toMatch(
-        /\.step:focus-visible \{ outline: 2px solid var\(--color-border-focus\);/,
+        /\.step:focus-visible \{ outline: 2px solid; outline-color: var\(--color-border-focus\);/,
       );
     });
 
@@ -219,10 +208,8 @@ describe("ProcessCards.module.scss", () => {
     });
   });
 
-  // A process card's title stands large at its foot, and under a pointer
-  // glides up and comes down to its own size while the line fades in under it
-  // a letter at a time (Shivanshu, 2026-12-19; the box that grew over the
-  // cards is gone). e2e/process-cards.spec.ts measures it drawn.
+  // The title stands large at the foot and glides home under a pointer while
+  // its line fades in a letter at a time (Shivanshu, 2026-12-19).
   describe("under a pointer", () => {
     const hover = () => media("(hover: hover) and (prefers-reduced-motion: no-preference) {");
     const OVER = ".step:is(:hover, :focus-visible)";
@@ -310,8 +297,7 @@ describe("ProcessCards.module.scss", () => {
       );
     });
 
-    // Every letter's turn, as the browser would count it: its ones, and the
-    // last tens rule that reaches it.
+    // Every letter's turn as the browser counts it: its ones, and the last tens rule.
     test("gives every letter up to 209 a turn of its own, in order", () => {
       const ones = [...hover().matchAll(/:nth-child\(10n ?\+ ?(\d+)\) \{ --ones: (\d+)/g)];
       const tens = [...hover().matchAll(/:nth-child\(n ?\+ ?(\d+)\) \{ --tens: (\d+)/g)];
@@ -378,9 +364,8 @@ describe("ProcessCards.module.scss", () => {
       },
     );
 
-    // The run is held under five seconds with every delay and ease (WCAG
-    // 2.2.2 needs no pause for motion that stops by then), so no card needs
-    // a pause button. The browser's own timing is e2e's.
+    // Under five seconds, every delay included, so no card needs a pause button
+    // (WCAG 2.2.2). The browser's own timing is e2e's.
     test.each(MARKED)("ends %s's run under five seconds, its last delay included", (part) => {
       const body = partRule(part);
       const period = seconds(/animation-duration:\s*([\d.]+s)/.exec(body)![1]!);

@@ -2,31 +2,24 @@
 @use "../../styles/mixins" as *;
 
 @layer components {
-  // No ground of its own: this sits on the page's light canvas like every other
-  // section. It painted a full-bleed brown-950 first, which put two dark blocks
-  // back to back under the Process rail and read as one long tunnel. The dark
-  // ground is the rail's alone.
-  //
-  // It does still set padding-inline, which is unusual here: a row of filled
-  // cards needs a gutter exactly where body stops supplying one. The reasoning
-  // is with the mixin.
+  // No ground of its own: a dark one, back to back with Process's, read as one
+  // long tunnel. Its padding-inline is unusual: a row of filled cards needs a
+  // gutter where body stops supplying one (reasoning with the mixin).
   .pricing {
     @include card-gutter;
     padding-block: $space-24;
 
-    // Taller cards here than on /packages, with more room between their parts
-    // (Shivanshu, 2026-12-21). PricingTiers.module.scss reads each of these
-    // with its own value behind it, so that page's cards never see them.
+    // Roomier cards than /packages'. PricingTiers.module.scss reads each with
+    // its own fallback, so that page's cards never see them.
     --tier-pad: #{$space-8};
     --tier-pad-inline: #{$space-6};
     --tier-gap: #{$space-4};
     --tier-break: #{$space-10};
     --tier-more: #{$space-6};
     --tier-last: span 2;
-    // Elevate's gradient under a mouse, faster and starker here (Shivanshu,
-    // 2026-12-21): its pools go nearly to black and up to leather, and swell as
-    // they turn. Leather at 75% took a line at 1024px down to 4.4:1; at 66% no
-    // line goes under 4.5:1 at any moment of the 20s the two take to meet.
+    // Elevate's gradient under a mouse, faster and starker here. Leather at 75%
+    // took a line at 1024px down to 4.4:1; at 66% no line goes under 4.5:1 at
+    // any moment of the 20s the two take to meet.
     --tier-dark-turn: 5s;
     --tier-light-turn: 4s;
     --tier-dark: var(--brown-800);
@@ -36,8 +29,7 @@
 
   // --- Intro ------------------------------------------------------------------
 
-  // Centred over the cards, whose own text stays at the start (Shivanshu,
-  // 2026-12-21); at the start from 2026-12-12.
+  // Centred over the cards, whose own text stays at the start: the owner's call.
   .intro {
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
     text-align: center;
@@ -49,12 +41,8 @@
   }
 
   .standfirst {
-    max-inline-size: 62ch;
-    margin-block-start: $space-4;
+    @include section-lede;
     margin-inline: auto;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
   }
 
   // --- Comparison link --------------------------------------------------------

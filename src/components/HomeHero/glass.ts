@@ -24,10 +24,8 @@ export interface Glass {
 }
 
 /**
- * On a screen much taller than the picture, covering it would show only the
- * dark middle of the ring. The picture is never scaled past this many canvas
- * widths: it sits at the top, and below it the glass shows its last row,
- * which is dark. The stylesheet's portrait ground is the same sum.
+ * The most the picture is scaled, in canvas widths, so a tall screen does not
+ * show only the ring's dark middle. The stylesheet's portrait ground matches.
  */
 export const MAX_ZOOM = 1.9;
 
@@ -53,10 +51,8 @@ export function cover(
 }
 
 /**
- * One reed's width for a canvas this wide, both in CSS pixels: the design's
- * share of the width, held between 40 and 80 so a phone is not all edges and
- * a wide screen not all slabs. --hero-reed in HomeHero.module.scss is the
- * same sum, for the lines the stylesheet draws before this runs.
+ * One reed's width for a canvas this wide, in CSS pixels, clamped to 40..80.
+ * --hero-reed in HomeHero.module.scss is the same sum.
  */
 export function reedWidth(width: number): number {
   return Math.min(80, Math.max(40, width / REEDS_ACROSS));

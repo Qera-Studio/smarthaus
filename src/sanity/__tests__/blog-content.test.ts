@@ -81,10 +81,15 @@ describe("every route, content's included", () => {
   });
 
   it("loads each article's own document, for its search switch, its date and its picture", async () => {
+    // Dated by when it last changed in substance: no editor's update, so its publication (row 237).
     const all = await routes();
     for (const post of POSTS) {
       const route = all.find((r) => r.path === `/blog/${post.slug}`)!;
-      expect(await route.load()).toEqual({ ...post, pictures: [post.image] });
+      expect(await route.load()).toEqual({
+        ...post,
+        updatedAt: post.date,
+        pictures: [post.image],
+      });
     }
   });
 

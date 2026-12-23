@@ -1,13 +1,9 @@
 /**
- * One-off: turns the hand-written legal pages (privacy, terms, accessibility,
- * as they were at commit 8a38290) into Portable Text seed files, so the
- * wording moves to Sanity exactly as published. Run once, under Jest because
- * the pages are TSX with SCSS imports:
+ * One-off: turned the hand-written legal pages (at commit 8a38290) into
+ * Portable Text seed files, wording unchanged. Run under Jest, since the pages
+ * are TSX with SCSS imports, after restoring them from git:
  *
  *   pnpm jest --rootDir . --testRegex 'sanity/seed/extract-legal\.run\.tsx$'
- *
- * Kept for the record of how sanity/seed/legal/*.json were made. The pages it
- * reads no longer exist after the migration; restore them from git to re-run.
  */
 import { writeFileSync } from "node:fs";
 import path from "node:path";

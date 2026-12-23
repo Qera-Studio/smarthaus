@@ -24,7 +24,10 @@ export function checkVisit(
     // One of the two is enough to answer somebody on, whichever it is.
     ...(phone === "" && email === "" && { phone: e.reachMissing }),
     ...(phone !== "" && !UAE_PHONE.test(phone) && { phone: e.phoneInvalid }),
-    ...(email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && { email: e.emailInvalid }),
+    // A dot in the domain with a character either side; written so the domain
+    // takes one path through, where `[^\s@]+\.[^\s@]+` tried every dot.
+    ...(email !== "" &&
+      !/^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/.test(email) && { email: e.emailInvalid }),
     ...(values.community.trim() === "" && { community: e.communityMissing }),
     ...(values.unit.trim() === "" && { unit: e.unitMissing }),
     ...(values.street.trim() === "" && { street: e.streetMissing }),

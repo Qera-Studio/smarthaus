@@ -135,9 +135,11 @@ describe("the cf: scripts", () => {
     expect(scripts["cf:preview"]).toMatch(/--var DEPLOY_ENV:(?!production)\w+/);
   });
 
-  it("builds through OpenNext, which runs the build script and its legal check", () => {
+  it("builds through OpenNext, which runs the build script, its legal check and the notices", () => {
     expect(scripts["cf:build"]).toBe("opennextjs-cloudflare build");
-    expect(scripts["build"]).toMatch(/^node scripts\/legal-accuracy\.mjs && next build$/);
+    expect(scripts["build"]).toMatch(
+      /^node scripts\/legal-accuracy\.mjs && node scripts\/third-party-notices\.mjs && next build$/,
+    );
   });
 
   it("deploys through no other script", () => {

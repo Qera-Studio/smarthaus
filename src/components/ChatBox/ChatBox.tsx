@@ -24,17 +24,16 @@ import {
 import { HONEYPOT_FIELD } from "../../lib/contact-fields";
 import { clock, isOpen, reopens, type Hours } from "../../lib/hours";
 import { trackLead } from "../../lib/lead-events";
-import { latestEntry } from "../../lib/observer";
 import { usePage } from "../../lib/use-page";
 import { LocaleLink } from "../LocaleLink";
 import { WhatsAppLink } from "../WhatsAppLink";
 import styles from "./ChatBox.module.scss";
+import { WhatsAppCorner, useStandAside } from "./ChatCorner";
 
 /**
- * The chat box (docs/updates/2.1.0.md, "A live chat box in business hours";
- * redesigned from Shivanshu's brief, 2026-12-12). The corner holds a launcher
- * that says a real person is there, or when they are back, in Dubai's time;
- * before the script runs, the WhatsApp link.
+ * The chat box (docs/runbooks/chat-box.md). The corner holds a launcher that
+ * says a real person is there, or when they are back, in Dubai's time; before
+ * the script runs, the WhatsApp link.
  *
  * The visitor writes; the server relays to the on-duty staff member's
  * WhatsApp (lib/chat.ts), and the box polls for their reply and its receipt.
@@ -166,7 +165,6 @@ export function ChatBox({
   const [draft, setDraft] = useState("");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [below, setBelow] = useState(false);
-  const [pauseAt, setPauseAt] = useState<{ href: string; shown: boolean } | null>(null);
   const [held, setHeld] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -230,39 +228,8 @@ export function ChatBox({
     [replies],
   );
 
-  // The hero's pause button (HomeHero) sits in this corner on the home page's
-  // first screen, so the launcher, or the WhatsApp link in its place, stands
-  // aside while that button is on screen: faded, and inert, out of the tab
-  // order (Design, 2026-12-13, after CI found the launcher over it). Until
-  // the observer answers for this page it is unknown, and the box stands
-  // aside only if the page has a hero (the stylesheet), so the server's HTML
-  // shows nothing over the button before hydration. Shown while it holds the
-  // focus closing the box gave it. The site-visit form's own buttons
-  // (data-keep-clear) get the same; from lg only while they are down where the
-  // launcher floats, since they are on screen most of the time there. Below lg
-  // it floats higher while the cookie banner is up, so anywhere is in the way.
-  useEffect(() => {
-    const pause = document.querySelector("[data-hero] [data-pause], [data-keep-clear]");
-    if (!pause) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        setPauseAt({ href, shown: latestEntry(entries)?.isIntersecting ?? false });
-      },
-      {
-        rootMargin:
-          pause.matches("[data-keep-clear]") && matchMedia("(min-width: 1024px)").matches
-            ? "-70% 0px 0px"
-            : "0px",
-      },
-    );
-    io.observe(pause);
-    return () => io.disconnect();
-  }, [href]);
-  const hero = pauseAt?.href === href ? pauseAt.shown : null;
-  const aside = {
-    "data-shy": (hero !== false && !held) || undefined,
-    inert: (hero === true && !held) || undefined,
-  };
+  // Out of the way of the hero's pause button (ChatCorner.tsx), unless it holds the focus.
+  const aside = useStandAside(held);
 
   useEffect(() => {
     if (!open) return;
@@ -273,9 +240,8 @@ export function ChatBox({
     return () => document.removeEventListener("keydown", escape);
   }, [open, toggle]);
 
-  // Focus goes into the box on opening: to the field, or on a touch screen to
-  // the heading, so the keyboard does not cover the box; and back to the
-  // launcher on closing.
+  // Focus goes to the field on opening, or on a touch screen to the heading so
+  // the keyboard does not cover the box; back to the launcher on closing.
   useEffect(() => {
     if (open) (finePointer() ? field.current : heading.current)?.focus();
     else if (wasOpen.current) launcher.current?.focus();
@@ -380,19 +346,7 @@ export function ChatBox({
     setBelow(false);
   }
 
-  if (!alias || minute === null) {
-    return (
-      // Masked in Clarity, as the contact form is: what is typed here names people.
-      <aside aria-label={c.region} data-clarity-mask="true" data-chat {...aside}>
-        <WhatsAppLink number={whatsapp} className={styles.whatsapp} label={t.messageWhatsApp}>
-          {/* Named, as every picture on the site is; lazy, so React does not
-              preload it in the head of every page. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/whatsapp.svg" alt="WhatsApp" width={24} height={24} loading="lazy" />
-        </WhatsAppLink>
-      </aside>
-    );
-  }
+  if (!alias || minute === null) return <WhatsAppCorner whatsapp={whatsapp} aside={aside} />;
 
   const now = new Date(minute * 60_000);
   const live = isOpen(hours, now);

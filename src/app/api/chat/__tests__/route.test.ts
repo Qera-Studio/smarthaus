@@ -4,6 +4,7 @@
 
 // The chat box's endpoint as a visitor's browser, or a script, reaches it.
 import { randomUUID } from "node:crypto";
+import { MAX_TEXT } from "../../../../lib/chat-shared";
 import { HONEYPOT_FIELD } from "../../../../lib/contact-fields";
 import { GET, maxDuration, POST } from "../route";
 
@@ -227,17 +228,47 @@ describe("POST /api/chat", () => {
   });
 
   describe("bodies it refuses", () => {
-    it("answers 413 to a body over 4096 characters, and sends nothing", async () => {
+    it("answers 413 to a body over 4096 bytes, and sends nothing", async () => {
       const padded = JSON.stringify(message("hi", { pad: "x".repeat(4096) }));
       expect((await send(padded)).status).toBe(413);
       expect(sent).toHaveLength(0);
     });
 
-    it("takes a body of exactly 4096 characters", async () => {
+    it("takes a body of exactly 4096 bytes", async () => {
       const base = JSON.stringify(message("hi", { pad: "" }));
       const padded = JSON.stringify(message("hi", { pad: "x".repeat(4096 - base.length) }));
       expect(padded).toHaveLength(4096);
       expect((await send(padded)).status).toBe(200);
+    });
+
+    it("still takes the longest message the box allows, at three bytes a character", async () => {
+      // The most bytes a character the length counts once can take: emoji count twice at four.
+      const longest = message("€".repeat(MAX_TEXT));
+      expect(Buffer.byteLength(JSON.stringify(longest))).toBeLessThan(4096);
+      expect((await send(longest)).status).toBe(200);
+    });
+
+    it("refuses an upload that declares no length, before reading it all", async () => {
+      let pulls = 0;
+      const stream = new ReadableStream<Uint8Array>({
+        // 64KB in all, so reading it whole would show as 64 pulls, not a hang.
+        pull(controller) {
+          pulls += 1;
+          if (pulls > 64) controller.close();
+          else controller.enqueue(new Uint8Array(1024).fill(0x20));
+        },
+      });
+      const response = await POST(
+        new Request("https://smarthaus.ae/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": freshIp() },
+          body: stream,
+          duplex: "half",
+        } as RequestInit),
+      );
+      expect(response.status).toBe(413);
+      expect(pulls).toBeLessThanOrEqual(6);
+      expect(sent).toHaveLength(0);
     });
 
     it.each([

@@ -2,11 +2,8 @@ import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * A link to the page already open goes back to its top (LocaleLink). Every
- * internal link on the site is one, so this is what it must leave alone, and
- * only a browser has: a fragment, a new tab, Back and Forward, the solution
- * opening and the other language. That it does go up is process.spec.ts's, and
- * which addresses count as the same page is the component's own test.
+ * A link to the page already open goes back to its top (LocaleLink). Every internal
+ * link is one, so this is what it must leave alone, which only a browser has.
  */
 
 const at = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
@@ -42,9 +39,8 @@ async function watchScroll(page: Page) {
 const book = (page: Page) => page.locator('[data-site-nav] a[href="/visit"]').first();
 
 /**
- * Press a link where it is drawn, as a mouse does. Playwright's own click
- * first scrolls its target into view, and the stuck bar lies under html's
- * scroll padding, so it moves the page 300px before the press it is testing.
+ * Press a link where it is drawn, as a mouse does: Playwright's click scrolls it into
+ * view first, and under html's scroll padding the stuck bar moved the page 300px.
  */
 async function press(
   page: Page,
@@ -60,6 +56,11 @@ async function press(
 async function open(page: Page, path: string) {
   await page.goto(path);
   await expectHydrated(page);
+}
+
+async function openDecided(page: Page, path: string) {
+  await withConsentDecided(page);
+  await open(page, path);
 }
 
 test("a link to a place on the page goes to it, and not by way of the top", async ({ page }) => {
@@ -86,8 +87,7 @@ test("a press meant for a new tab leaves this one where it is", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "a mouse and a keyboard");
-  await withConsentDecided(page);
-  await open(page, "/visit");
+  await openDecided(page, "/visit");
   const before = await down(page);
   for (const how of [{ modifier: "ControlOrMeta" }, { button: "middle" }] as const) {
     const opened = context.waitForEvent("page");
@@ -100,8 +100,7 @@ test("a press meant for a new tab leaves this one where it is", async ({
 });
 
 test("Back and Forward find each page where it was left", async ({ page }) => {
-  await withConsentDecided(page);
-  await open(page, "/packages");
+  await openDecided(page, "/packages");
   const packages = await down(page, 900);
   await press(page, book(page));
   await expect(page).toHaveURL(/\/visit$/);
@@ -124,8 +123,7 @@ test("Back and Forward find each page where it was left", async ({ page }) => {
 });
 
 test("the other language opens as its own page", async ({ page, isMobile }) => {
-  await withConsentDecided(page);
-  await open(page, "/visit");
+  await openDecided(page, "/visit");
   const toggle = page.locator('a[hreflang="ar"]');
   await (isMobile ? toggle.first() : toggle.last()).click();
   await expect(page).toHaveURL(/\/ar\/visit$/);
@@ -181,11 +179,8 @@ test("a solution still opens from the menu, and its own link there goes to its t
 });
 
 /**
- * Where the keyboard is after a press (WCAG 2.4.3). Next leaves focus where it
- * was, so a link in the footer kept it there while the new page showed its top,
- * and the next Tab went back to the foot. A link after the start of main hands
- * focus to main, so the next Tab is the page's first control; a link in the
- * nav, which comes before main, keeps it.
+ * Where the keyboard is after a press (WCAG 2.4.3): Next left a footer link's focus at
+ * the foot of the new page. A link after main's start hands focus to main; a nav link keeps it.
  */
 const inMain = (page: Page) =>
   page.evaluate(() => document.querySelector("main")!.contains(document.activeElement));
@@ -218,8 +213,7 @@ for (const [lang, prefix] of [
   test(`in ${lang}, a footer link to another page leaves the next Tab at the page's start`, async ({
     page,
   }) => {
-    await withConsentDecided(page);
-    await open(page, `${prefix}/packages`);
+    await openDecided(page, `${prefix}/packages`);
     const title = await page.locator("main h1").textContent();
     await page.locator(`footer a[href="${prefix}/contact"]`).first().focus();
     await page.keyboard.press("Enter");
@@ -241,8 +235,7 @@ for (const [lang, prefix] of [
 // Safari gives a tapped link no focus and starts the next Tab from where the
 // tap was, so the link itself decides there (iPhone 17 is WebKit).
 test("a tap on a footer link leaves the next Tab at the new page's start", async ({ page }) => {
-  await withConsentDecided(page);
-  await open(page, "/packages");
+  await openDecided(page, "/packages");
   const link = page.locator('footer a[href="/contact"]').first();
   await link.scrollIntoViewIfNeeded();
   await press(page, link);
@@ -254,8 +247,7 @@ test("a tap on a footer link leaves the next Tab at the new page's start", async
 test("a link inside main to another page leaves the next Tab in the new page's main", async ({
   page,
 }) => {
-  await withConsentDecided(page);
-  await open(page, "/packages");
+  await openDecided(page, "/packages");
   await page.locator('main a[href="/visit"]').first().focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/visit$/);
@@ -266,8 +258,7 @@ test("a link inside main to another page leaves the next Tab in the new page's m
 test("a footer link to the page already open leaves the next Tab at its start", async ({
   page,
 }) => {
-  await withConsentDecided(page);
-  await open(page, "/packages");
+  await openDecided(page, "/packages");
   await page.locator('footer a[href="/packages"]').first().focus();
   expect(await at(page)).toBeGreaterThan(500);
   await page.keyboard.press("Enter");
@@ -276,8 +267,7 @@ test("a footer link to the page already open leaves the next Tab at its start", 
 });
 
 test("a nav link keeps the keyboard where it was", async ({ page }) => {
-  await withConsentDecided(page);
-  await open(page, "/packages");
+  await openDecided(page, "/packages");
   const logo = page.locator('[data-site-nav] a[href="/"]:visible').first();
   await logo.focus();
   await page.keyboard.press("Enter");
@@ -292,8 +282,7 @@ test("on a phone, the menu's link to the page already open closes the menu as it
   isMobile,
 }) => {
   test.skip(!isMobile, "the phone menu");
-  await withConsentDecided(page);
-  await open(page, "/visit");
+  await openDecided(page, "/visit");
   await page.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
   await page.getByRole("button", { name: "Open menu" }).click();
   const link = page.locator('[data-site-nav] a[href="/visit"]:visible').first();
@@ -307,8 +296,7 @@ test("on a phone, the menu's link to the page already open closes the menu as it
 });
 
 test("focus on a control in the stuck bar leaves the page where it is", async ({ page }) => {
-  await withConsentDecided(page);
-  await open(page, "/packages");
+  await openDecided(page, "/packages");
   const before = await down(page);
   // html's scroll padding keeps focus clear of the bar, and the bar lies in
   // it: the browser took the bar's own controls for hidden under it, and

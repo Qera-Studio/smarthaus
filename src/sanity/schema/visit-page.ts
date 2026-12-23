@@ -94,7 +94,7 @@ export const visitPage = singleton("visitPage", "Site visit page", [
   str("submit", "Send button"),
   str("sending", "Send button, while sending"),
   txt("failedMessage", "WhatsApp message after a failed send"),
-  // The six sheets under the form (Shivanshu, 2026-12-20, from the homepage).
+  // The six sheets under the form.
   obj("process", "Process sheets, under the form", [
     str("heading", "Heading"),
     str("stepLabel", 'Before each step number ("Step")'),

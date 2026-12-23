@@ -15,10 +15,8 @@ import { pageMetadata, seoInput } from "../../lib/metadata";
 import { getHomePage, getPosts } from "../../sanity/content";
 import { requestLocale } from "../../lib/request-locale";
 
-// The homepage's own metadata. Without it the page inherited the layout's
-// defaults, which is how every other page ended up with og:url "/" too.
 // The description is the hero's published sentence, so it claims nothing the
-// page does not (AGENTS.md, claims audit).
+// page does not (docs/project-guide.md, claims audit).
 const PATH = "/";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,12 +36,7 @@ export default async function Home() {
     <>
       {meta.index ? <JsonLd data={pageGraph(meta, updatedAt)} /> : null}
       <HomeHero />
-      {/* What Smarthaus has done, and the standards it connects (under the
-          figures: Shivanshu, 2026-11-16); how a job goes; what the house is made
-          of; then keeping it running, and the levels (the figures above the
-          hardware: Shivanshu, 2026-11-14). The Process sheets stood between
-          the hardware and the care until they moved to /visit (Shivanshu,
-          2026-12-20). */}
+      {/* The order is Shivanshu's (2026-11-14 to 2026-12-20). */}
       <Stats />
       <Connectivity />
       {/* Visit, install, maintain (Shivanshu, 2026-12-20). */}
@@ -53,8 +46,7 @@ export default async function Home() {
       <Care />
       <Pricing />
       <ContactCard title={enquiry.title} text={enquiry.standfirst} />
-      {/* The three newest articles, last, directly above the footer, as at
-          the foot of a solution page (Shivanshu, 2026-11-20). */}
+      {/* The three newest articles, last, as on a solution page. */}
       <RelatedArticles
         heading={articlesHeading}
         posts={posts.slice(0, RELATED)}

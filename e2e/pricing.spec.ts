@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, type Page } from "./fixtures";
 import {
   expectAccessible,
   expectElevateLegible,
@@ -8,18 +8,10 @@ import {
 } from "./checks";
 
 /**
- * The four packages on the homepage, from the package deck (2026-11-19).
- *
- * Two things here cannot be caught by the unit suite, and both are the reason
- * this file exists: contrast on the Elevate card, whose ground is an image
- * rather than a token and so cannot be reasoned about from the stylesheet; and
- * the full-bleed ground, which depends on body's cap and the viewport width and
- * therefore only exists in a real browser.
- *
- * Keyed on [data-pricing]: the module's class names are hashed at build time.
+ * The four packages on the homepage, from the package deck (2026-11-19): what only a
+ * browser shows, the Elevate card's contrast on its picture and the layout.
  */
-
-const pricing = (page: import("@playwright/test").Page) => page.locator("[data-pricing]");
+const pricing = (page: Page) => page.locator("[data-pricing]");
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -45,10 +37,7 @@ test("shows four packages with no button of their own, and one to /packages", as
   );
 });
 
-/**
- * The amount shows only on /packages' cards (Shivanshu, 2026-12-19, checklist
- * 147; shown here from 2026-11-19), where e2e/pricing-page.spec.ts reads it.
- */
+// The amount shows only on /packages' cards (Shivanshu, 2026-12-19, checklist 147).
 test("prints no price on the cards: the amounts are on /packages", async ({ page }) => {
   await expect(pricing(page).getByText("Starting from", { exact: true })).toHaveCount(0);
   expect(await pricing(page).textContent()).not.toMatch(/AED|\d{2},\d{3}/);
@@ -99,23 +88,14 @@ test("sets every card's text at the start, its ticks beside their lines", async 
   }
 });
 
-/**
- * The section shipped with a full-bleed dark ground first, which put two dark
- * blocks back to back under the Process rail. It paints nothing of its own now
- * and sits on the page canvas, so a background reappearing here is a
- * regression rather than a style choice.
- */
+// It shipped with a dark ground, two dark blocks back to back under the Process rail.
 test("paints no ground of its own", async ({ page }) => {
   const bg = await pricing(page).evaluate((el) => getComputedStyle(el).backgroundColor);
   // Transparent, in whichever spelling the engine reports.
   expect(["rgba(0, 0, 0, 0)", "transparent"]).toContain(bg);
 });
 
-/**
- * Four across in one row is the point of the layout: the tiers are meant to be
- * compared at a glance, not scrolled through. Below lg they wrap, which is
- * intended, so this is asserted at a desktop width only.
- */
+// Four across, to be compared at a glance; below lg they wrap, as intended.
 test("puts all four tiers on one row at desktop width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await pricing(page).scrollIntoViewIfNeeded();
@@ -173,9 +153,8 @@ for (const path of ["/", "/ar"]) {
     // which landed 20px above the screen and could not be read (2026-12-21).
     await withConsentDecided(page);
     // The narrow width first: from its cache Chromium would keep the wide one's
-    // larger pictures, and warn that this one's preloads went unused. A phone
-    // keeps its own width and is made taller: the card is 493px since
-    // 2026-12-21, more than its screen has clear of the nav, and it is read whole.
+    // pictures and warn that this one's preloads went unused. A phone is made
+    // taller, since the 493px card (2026-12-21) is read whole.
     for (const width of isMobile ? [page.viewportSize()!.width] : [1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
@@ -205,21 +184,12 @@ test.describe("the four cards, scrolled to", () => {
   }
 });
 
-/**
- * No horizontal scrollbar. Four columns at a fixed minimum would be the usual
- * way to cause one, so this guards the `minmax(0, 1fr)` tracks: without the 0
- * a grid column refuses to shrink below its content and the row pushes the
- * page sideways at narrow widths.
- */
+// Guards the `minmax(0, 1fr)` tracks: without the 0 a column will not shrink below its content.
 test("does not introduce a horizontal scrollbar", async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
-/**
- * The gate that matters: 4.5:1 body contrast is an Accessibility System
- * [Floor], on each of the four cards' grounds. axe reads the composited
- * pixels, which reading the stylesheet cannot.
- */
+// 4.5:1 on each card's ground, read by axe from the composited pixels.
 test("passes axe with no violations", async ({ page }) => {
   await pricing(page).scrollIntoViewIfNeeded();
 

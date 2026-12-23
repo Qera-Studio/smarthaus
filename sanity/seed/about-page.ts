@@ -1,15 +1,12 @@
-// Seed for the aboutPage document, from src/content/about.ts and the About
-// page on 2026-11-11, verbatim from Shivanshu's mockup of 2026-10-07.
+// Seed for the aboutPage document, verbatim from Shivanshu's mockup.
 //
-// Every promise here was confirmed that day as true of every job (AGENTS.md,
-// claims audit): one team designs, installs and maintains; no finished home is
+// Every promise here was confirmed as true of every job (2026-10-07,
+// docs/project-guide.md claims audit): one team designs, installs and maintains; no finished home is
 // photographed, no address published, no plan shared; footage stays on
 // equipment in the house; no quote without a visit; the visit is a technician
 // and a technical lead for about 90 minutes, and the price after it is fixed
 // and itemised. A line that stops being true comes out before it comes out of
-// the business. The mission picture is an AI image of Shivanshu's own
-// (2026-12-19), in place of the last stock one. The towers came out on
-// 2026-12-12, when the page stopped opening on "About Us".
+// the business. The mission picture is an AI image of Shivanshu's own.
 import type { AboutPage } from "../../src/sanity/types";
 
 export const ABOUT_PAGE: AboutPage = {

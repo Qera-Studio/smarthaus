@@ -41,13 +41,13 @@ describe("Stats.module.scss", () => {
   const gate =
     "@media \\(prefers-reduced-motion: no-preference\\) and \\(forced-colors: none\\) \\{ @supports \\(animation-timeline: view\\(\\)\\) and \\(width: calc\\(sibling-index\\(\\) \\* 1px\\)\\) \\{";
 
-  test("holds each character at 30% until the fill reaches it, in reading order", () => {
+  test("holds each character at 50% until the fill reaches it, in reading order", () => {
     expect(css).toMatch(
       /@property --stats-fill \{ syntax: "<number>"; inherits: true; initial-value: 1; \}/,
     );
     const rule = css.match(new RegExp(`${gate} .*?\\.char \\{([^}]*)\\}`))?.[1];
     expect(rule).toMatch(
-      /opacity: clamp\(0\.3, 0\.3 \+ 0\.7 \* \(var\(--stats-fill\) \* sibling-count\(\) - sibling-index\(\) \+ 1\), 1\);/,
+      /opacity: clamp\(0\.5, 0\.5 \+ 0\.5 \* \(var\(--stats-fill\) \* sibling-count\(\) - sibling-index\(\) \+ 1\), 1\);/,
     );
   });
 
@@ -57,8 +57,7 @@ describe("Stats.module.scss", () => {
     expect(css).toMatch(/@media \(min-width: 1024px\) \{ \.stats \{ gap: 128px;/);
   });
 
-  // 8px up on the 24px it had, type and lines both, and about 100 characters
-  // to a line at 1440 (Shivanshu, 2026-12-21).
+  // 8px up, type and lines both, about 100 characters a line at 1440 (Shivanshu, 2026-12-21).
   test("sets the line at 32px at every width, on 40px lines", () => {
     const line = css.match(/\.statement \{([^}]*)\}/)?.[1];
     expect(line).toMatch(/font-size: 2rem;/);

@@ -18,6 +18,7 @@ import {
   launcher,
   log,
   mount,
+  mountOpen,
   openBox,
   posts,
   requests,
@@ -32,19 +33,14 @@ import {
   write,
 } from "./helpers/chat";
 
-/**
- * The chat as it goes on: asking for replies, unread replies, what follows
- * the first reply, out of hours and where the answer should reach the
- * visitor, the new-message pill, and storage the browser refuses.
- */
+// The chat box's first meeting with a visitor is in ChatBox.test.tsx.
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/pricing" }));
 
 describe("ChatBox, asking for replies", () => {
   it("asks every 4 seconds while open, for this chat, past any cache", async () => {
     resume(user("u1", "Hello", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     const before = gets();
     await wait(OPEN_POLL_MS - 1);
     expect(gets()).toBe(before);
@@ -86,8 +82,7 @@ describe("ChatBox, asking for replies", () => {
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
     try {
       resume(staff("s1", "Hello", MINUTE));
-      await mount();
-      await openBox();
+      await mountOpen();
       await wait(OPEN_POLL_MS * 3);
       expect(gets()).toBe(0);
       Object.defineProperty(document, "hidden", { configurable: true, value: false });
@@ -104,8 +99,7 @@ describe("ChatBox, asking for replies", () => {
     localStorage.setItem(SEEN, "1");
     localStorage.setItem(MOVED, "chat-1");
     localStorage.setItem(DECLINED, "chat-1");
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(bubble("Hi there")).toBeInTheDocument();
 
     server.poll = { status: 404 };
@@ -125,8 +119,7 @@ describe("ChatBox, asking for replies", () => {
     ["no network", "offline"],
   ])("keeps the chat as it is through %s", async (_what, answer) => {
     resume(staff("s1", "Hello", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     server.poll = answer;
     await wait(OPEN_POLL_MS);
     expect(bubble("Hello")).toBeInTheDocument();
@@ -158,8 +151,7 @@ describe("ChatBox, unread replies", () => {
 
   it("counts replies that came while open as seen on closing", async () => {
     resume(user("u1", "Hello", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(localStorage.getItem(SEEN)).toBe("0");
     server.messages.push(staff("s1", "Hi there", 0));
     await wait(OPEN_POLL_MS);
@@ -174,8 +166,7 @@ describe("ChatBox, unread replies", () => {
 describe("ChatBox, a page named in a reply", () => {
   it("shows a card under the reply that opens the page, the chat kept", async () => {
     resume(user("u1", "Prices?", 2 * MINUTE), staff("s1", "All on smarthaus.ae/packages", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     const card = within(bubble("All on smarthaus.ae/packages")).getByRole("link");
     expect(card).toHaveAccessibleName("Packages and what’s included smarthaus.ae/packages");
     expect(card).toHaveAttribute("href", "/packages");
@@ -188,8 +179,7 @@ describe("ChatBox, a page named in a reply", () => {
   ])("%s, the chat kept", async (_name, given, stays) => {
     given();
     resume(user("u1", "Prices?", 2 * MINUTE), staff("s1", "All on smarthaus.ae/packages", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     // The navigation itself is Next's; only the box's part is under test.
     window.addEventListener("click", (event) => event.preventDefault(), {
       capture: true,
@@ -209,8 +199,7 @@ describe("ChatBox, a page named in a reply", () => {
       user("u1", "Is smarthaus.ae/packages right?", 2 * MINUTE),
       staff("s1", "See smarthaus.ae/privacy", MINUTE),
     );
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(within(bubble("Is smarthaus.ae/packages right?")).queryByRole("link")).toBeNull();
     expect(within(bubble("See smarthaus.ae/privacy")).queryByRole("link")).toBeNull();
   });
@@ -229,8 +218,7 @@ describe("ChatBox, a reply Claude translated", () => {
       translated("s1", "أهلًا بك", 2 * MINUTE),
       translated("s2", "كيف أساعدك؟", MINUTE),
     );
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(labels()).toHaveLength(1);
     expect(labels()[0]).toHaveTextContent(/^\d{2}:\d{2} · Machine-translated from English$/);
     expect(within(bubble("كيف أساعدك؟")).getByText(/Machine-translated/)).toBeVisible();
@@ -238,39 +226,35 @@ describe("ChatBox, a reply Claude translated", () => {
 
   it("keeps the time a time, with the label beside it", async () => {
     resume(user("u1", "مرحبا", 2 * MINUTE), translated("s1", "أهلًا بك", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(bubble("أهلًا بك").querySelector("time")?.textContent).toMatch(/^\d{2}:\d{2}$/);
   });
 
-  it("says so for a run in which only some replies were translated", async () => {
+  /** A run of replies, the first translated and the second written in English. */
+  const mixed = () =>
     resume(
       user("u1", "مرحبا", 3 * MINUTE),
       translated("s1", "أهلًا بك", 2 * MINUTE),
       staff("s2", "Sorry, one moment", MINUTE),
     );
-    await mount();
-    await openBox();
+
+  it("says so for a run in which only some replies were translated", async () => {
+    mixed();
+    await mountOpen();
     expect(labels()).toHaveLength(1);
     expect(within(bubble("Sorry, one moment")).getByText(/Machine-translated/)).toBeVisible();
   });
 
   it("marks a translated reply as Arabic, so a screen reader on the English site reads it in Arabic", async () => {
-    resume(
-      user("u1", "مرحبا", 3 * MINUTE),
-      translated("s1", "أهلًا بك", 2 * MINUTE),
-      staff("s2", "Sorry, one moment", MINUTE),
-    );
-    await mount();
-    await openBox();
+    mixed();
+    await mountOpen();
     expect(within(log()).getByText("أهلًا بك")).toHaveAttribute("lang", "ar");
     expect(within(log()).getByText("Sorry, one moment")).not.toHaveAttribute("lang");
   });
 
   it("says nothing under replies written as they are", async () => {
     resume(user("u1", "Hello", 2 * MINUTE), staff("s1", "Hi, how can I help?", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(labels()).toHaveLength(0);
   });
 
@@ -281,8 +265,7 @@ describe("ChatBox, a reply Claude translated", () => {
       user("u2", "Is English fine?", 2 * MINUTE),
       staff("s2", "Of course", MINUTE),
     );
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(labels()).toHaveLength(1);
     expect(within(bubble("أهلًا بك")).getByText(/Machine-translated/)).toBeVisible();
     expect(within(bubble("Of course")).queryByText(/Machine-translated/)).toBeNull();
@@ -295,8 +278,7 @@ describe("ChatBox, after the first reply", () => {
 
   it("offers two quick replies, which send, and go once the visitor writes", async () => {
     resume(user("u1", "Prices?", 2 * MINUTE), staff("s1", "It depends on the villa.", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     const quick = screen.getByRole("button", { name: "Get a rough estimate" });
     expect(screen.getByRole("button", { name: "Book a site visit" })).toBeVisible();
     fireEvent.click(quick);
@@ -313,8 +295,7 @@ describe("ChatBox, after the first reply", () => {
       user("u2", "A four bed in Arabian Ranches", 2 * MINUTE),
       staff("s3", "Then Elevate.", MINUTE),
     );
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(card()).toBeVisible();
     expect(screen.getAllByText("Sara’s replies only show on this page.")).toHaveLength(1);
     // Under the first run of replies, not the latest.
@@ -331,23 +312,20 @@ describe("ChatBox, after the first reply", () => {
 
   it("says the chat went on in WhatsApp once the visitor took it there, on this visit and the next", async () => {
     resume(user("u1", "Prices?", 2 * MINUTE), staff("s1", "It depends.", MINUTE));
-    const first = await mount();
-    await openBox();
+    const first = await mountOpen();
     fireEvent.click(move());
     expect(localStorage.getItem(MOVED)).toBe("chat-1");
     expect(card()).toBeNull();
     expect(screen.getByText("Continued on WhatsApp")).toBeVisible();
     first.unmount();
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(screen.getByText("Continued on WhatsApp")).toBeVisible();
   });
 
   it("is not offered for a newer chat than the one taken to WhatsApp", async () => {
     resume(user("u1", "Prices?", 2 * MINUTE), staff("s1", "It depends.", MINUTE));
     localStorage.setItem(MOVED, "an-older-chat");
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(card()).toBeVisible();
   });
 
@@ -357,8 +335,7 @@ describe("ChatBox, after the first reply", () => {
   ])("is not offered %s", async (_when, given) => {
     given();
     resume(user("u1", "Prices?", 2 * MINUTE), staff("s1", "It depends.", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(card()).toBeNull();
     expect(screen.queryByText("Continued on WhatsApp")).toBeNull();
   });
@@ -372,9 +349,13 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
 
   async function ask() {
     jest.setSystemTime(EVENING);
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Do you install in Arabian Ranches 3?");
+  }
+  async function give(value: string) {
+    fireEvent.change(reach(), { target: { value } });
+    fireEvent.click(submit());
+    await settle();
   }
 
   it("is asked after a question, optionally, saying what it is for, with the privacy policy", async () => {
@@ -402,8 +383,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
   });
 
   it("is not asked in hours, nor out of them before a question", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     expect(form()).toBeNull();
     jest.setSystemTime(EVENING);
@@ -415,8 +395,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
   it("goes once the person has answered", async () => {
     jest.setSystemTime(EVENING);
     resume(user("u1", "Hello", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(form()).toBeVisible();
     server.messages.push(staff("s1", "Morning, yes we do", 0));
     await wait(OPEN_POLL_MS);
@@ -427,9 +406,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
     const { gate, release } = deferred();
     server.handoff = (body) => gate.then(() => handOver(body));
     await ask();
-    fireEvent.change(reach(), { target: { value: "054 375 5150" } });
-    fireEvent.click(submit());
-    await settle();
+    await give("054 375 5150");
     expect(submit()).toBeDisabled();
     expect(posts("/api/chat/handoff")[0]!.body).toEqual({ id: "chat-1", phone: "054 375 5150" });
     await release();
@@ -448,9 +425,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
     expect(reach()).toHaveAttribute("type", "email");
     expect(reach()).toHaveAttribute("autocomplete", "email");
     expect(reach()).toHaveAttribute("placeholder", "you@example.com");
-    fireEvent.change(reach(), { target: { value: "amal@example.com" } });
-    fireEvent.click(submit());
-    await settle();
+    await give("amal@example.com");
     expect(posts("/api/chat/handoff")[0]!.body).toEqual({
       id: "chat-1",
       email: "amal@example.com",
@@ -468,9 +443,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
       server.handoff = () => ({ status: 400, json: { error: "invalid" } });
       await ask();
       fireEvent.click(within(form()!).getByRole("radio", { name: channel }));
-      fireEvent.change(reach(), { target: { value } });
-      fireEvent.click(submit());
-      await settle();
+      await give(value);
       expect(reach()).toHaveAttribute("aria-invalid", "true");
       expect(reach()).toHaveAccessibleDescription(why);
       expect(screen.getByRole("alert")).toHaveTextContent(why);
@@ -494,9 +467,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
   ])("after %s, says so, and what was typed is not blamed", async (_what, answer, text) => {
     server.handoff = () => answer;
     await ask();
-    fireEvent.change(reach(), { target: { value: "054 375 5150" } });
-    fireEvent.click(submit());
-    await settle();
+    await give("054 375 5150");
     expect(reach()).not.toHaveAttribute("aria-invalid");
     expect(reach()).toHaveAccessibleDescription(text);
     expect(form()).toBeVisible();
@@ -516,9 +487,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
   it("sends what was typed without the spaces around it", async () => {
     await ask();
     fireEvent.click(within(form()!).getByRole("radio", { name: "Email" }));
-    fireEvent.change(reach(), { target: { value: "  amal@example.com \n" } });
-    fireEvent.click(submit());
-    await settle();
+    await give("  amal@example.com \n");
     expect(posts("/api/chat/handoff")[0]!.body).toEqual({
       id: "chat-1",
       email: "amal@example.com",
@@ -559,8 +528,7 @@ describe("ChatBox, out of hours, where the answer should reach them", () => {
     jest.setSystemTime(EVENING);
     resume(user("u1", "Hello", MINUTE));
     server.email = true;
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(form()).toBeNull();
   });
 });
@@ -569,8 +537,7 @@ describe("ChatBox, a new message while the visitor reads back", () => {
   it("says one came, rather than pulling them down, and takes them there on a press", async () => {
     const scrolled = jest.spyOn(Element.prototype, "scrollTop", "set");
     resume(user("u1", "Hello", 2 * MINUTE), staff("s1", "Hi", MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     // They scroll up: 600 tall, 200 seen, at the top.
     jest.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(600);
     jest.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(200);
@@ -590,8 +557,7 @@ describe("ChatBox, a new message while the visitor reads back", () => {
   it("drops the pill when they scroll back down themselves, and their own message always scrolls", async () => {
     const scrolled = jest.spyOn(Element.prototype, "scrollTop", "set");
     resume(user("u1", "Hello", 2 * MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     jest.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(600);
     jest.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(200);
     const top = jest.spyOn(Element.prototype, "scrollTop", "get").mockReturnValue(0);
@@ -621,8 +587,7 @@ describe("ChatBox, when the browser refuses storage", () => {
     jest.spyOn(Storage.prototype, "setItem").mockImplementation(refuse);
     jest.spyOn(Storage.prototype, "removeItem").mockImplementation(refuse);
 
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     expect(posts()[0]!.body).not.toHaveProperty("id");
     // The id lives on in memory: the box asks for this chat and sends to it.
@@ -649,8 +614,7 @@ describe("ChatBox, when the browser refuses storage", () => {
 describe("ChatBox, what a poll keeps", () => {
   it("keeps a message that did not send on screen through the polls after it", async () => {
     resume(user("earlier", "Hi", 2 * MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     server.send = () => ({ status: 429, json: { error: "rate" } });
     await write("Are you there?");
     expect(statusOf("Are you there?")).toBe("Not sent · Tap to retry");
@@ -661,8 +625,7 @@ describe("ChatBox, what a poll keeps", () => {
 
   it("puts a retry in the failed message's place, so it shows once", async () => {
     resume(user("earlier", "Hi", 2 * MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     server.send = () => "offline";
     await write("Are you there?");
     server.send = accept;
@@ -674,8 +637,7 @@ describe("ChatBox, what a poll keeps", () => {
 
   it("ignores a poll answered 200 with something that is not JSON, and keeps polling", async () => {
     resume(user("earlier", "Hi", 2 * MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     server.poll = { status: 200 };
     await wait(OPEN_POLL_MS);
     expect(within(log()).getByText("Hi")).toBeInTheDocument();

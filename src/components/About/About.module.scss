@@ -2,14 +2,12 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// How much taller the opening's picture is than its frame, for the parallax.
-// 128% of 16 by 7 is 16 by 9, the picture's own shape: from md it slides through
-// what the frame crops, and is no larger for it.
+// The opening picture's spare height for the parallax: 128% of 16 by 7 is
+// 16 by 9, the picture's own shape, so from md it is no larger for it.
 $opening-spare: 28%;
 
-// How far the mission photograph travels, as a share of its own layer: the
-// layer is 130%, 15% spare each way, and drifts 10% of that (13% of the
-// frame) each way across its whole pass.
+// The mission layer is 130%, 15% spare each way, and drifts 10% of itself
+// (13% of the frame) each way across its pass.
 $mission-spare: 15%;
 $mission-travel: 10%;
 
@@ -24,8 +22,6 @@ $mission-travel: 10%;
 
   // --- Opening ----------------------------------------------------------------
 
-  // The vision's line and its paragraph, in place of a title over a
-  // photograph (2026-12-12): the page's words come first.
   .openingTitle {
     @include heading(page);
   }
@@ -38,10 +34,8 @@ $mission-travel: 10%;
     color: var(--color-text-secondary);
   }
 
-  // Shivanshu's picture, under the words and across the column (2026-12-21).
-  // The frame sets the height, never the file, so nothing moves as it loads:
-  // upright on a phone, wide from md, and never most of a screen. Clip, not
-  // hidden, which is a scroll container that view() would watch.
+  // The frame sets the height, never the file, so nothing moves as it loads.
+  // Clip, not hidden, which is a scroll container that view() would watch.
   .openingFrame {
     position: relative;
     aspect-ratio: 4 / 5;
@@ -54,17 +48,14 @@ $mission-travel: 10%;
     }
   }
 
-  // The crop keeps to the people and the tower at the picture's right, in both
-  // languages, and to the tower's top.
+  // Keeps the people and the tower at the picture's right, in both languages.
   .openingImage {
     object-fit: cover;
     object-position: 85% 0;
   }
 
-  // Scroll-driven, so no script: both photographs move more slowly than the
-  // page across their own pass through the screen. Where the timeline is not
-  // supported (Firefox, Safari before 26), or motion is reduced, they simply
-  // sit still.
+  // Scroll-driven, no script. Without the timeline (Firefox, Safari before
+  // 26), or under reduced motion, both pictures sit still.
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .openingImage,
@@ -72,14 +63,13 @@ $mission-travel: 10%;
         animation-name: about-mission-parallax;
         animation-timing-function: linear;
         animation-fill-mode: both;
-        // Zero inset, the screen's own edges: the default is the scroll padding,
-        // which moves (globals.scss), and the fixed room shifted it by the nav.
+        // The screen's own edges: the default is the scroll padding, which
+        // moves with the nav (globals.scss).
         animation-timeline: view(block 0px);
         animation-range: cover;
       }
 
-      // Down through its frame, to the tower's top as it leaves (Shivanshu,
-      // 2026-12-21). A minimum, since next/image writes the height itself.
+      // A minimum, since next/image writes the height itself.
       .openingImage {
         min-block-size: 100% + $opening-spare;
         animation-name: about-opening-parallax;
@@ -113,9 +103,7 @@ $mission-travel: 10%;
 
   // --- Approach ---------------------------------------------------------------
 
-  // Six cards, three across from lg, two from md, one on a phone: the copy
-  // is a paragraph per card and two columns of it at 360px is a column of
-  // three words a line.
+  // One column on a phone: two at 360px gave three words a line.
   .approach {
     margin-block-start: $space-24;
   }
@@ -125,8 +113,8 @@ $mission-travel: 10%;
     @include heading(section);
   }
 
-  // 1fr rows: the tallest card in a row sets the height of the row, and from
-  // lg none is lower than the feature cards.
+  // The tallest card sets every row's height; from lg none is lower than the
+  // feature cards.
   .approachGrid {
     display: grid;
     grid-auto-rows: 1fr;
@@ -143,9 +131,7 @@ $mission-travel: 10%;
     }
   }
 
-  // brown-200 at half strength, with a thin border, built like the solution
-  // pages' feature cards (Shivanshu, 2026-12-21): the icon at the top start
-  // corner, the title and its line pinned to the foot.
+  // Built like the solution pages' feature cards.
   .approachCard {
     display: flex;
     flex-direction: column;
@@ -153,12 +139,9 @@ $mission-travel: 10%;
     gap: $space-8;
     padding: $space-4;
     background-color: rgba($brown-200, 0.5);
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border);
+    @include border;
   }
 
-  // A 20px icon in a 40px square, the line a fifth of the ink.
   .approachIcon {
     display: grid;
     flex: none;
@@ -174,26 +157,21 @@ $mission-travel: 10%;
     @include heading(card);
   }
 
-  // The feature cards' 14px, in the title's own ink at 80%: 8:1 or
-  // better on the tint.
+  // 80%: 8:1 or better on the tint.
   .approachBody {
     margin-block-start: $space-2;
     font-size: var(--font-size-sm);
     line-height: $line-height-snug;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     text-wrap: pretty;
     opacity: 0.8;
   }
 
   // --- Mission and Vision ------------------------------------------------------
 
-  // The screen's width up to 1440px, and centred in it past that (Shivanshu,
-  // 2026-12-21): the two statements floating on the photograph, under a
-  // brown-900 veil (Shivanshu, 2026-12-19, in place of a solid ground below
-  // it), pinned to its foot with a rule between them. A screen tall at least,
-  // and always with some of the picture clear above the copy: on a phone the
-  // two run past a screen. brown-900 stands in until the picture is
-  // there.
+  // The two statements on the veiled photograph, at its foot. The top padding
+  // keeps some picture clear above them; on a phone they run past a screen.
+  // brown-900 stands in until the picture is there.
   .dark {
     position: relative;
     display: grid;
@@ -201,7 +179,7 @@ $mission-travel: 10%;
     gap: $space-8;
     min-block-size: 100svh;
     margin-block-start: $space-24;
-    // Past body's gutter, as far as the cap; the copy gives the gutter back.
+    // Past body's gutter up to the cap; the copy gives the gutter back.
     margin-inline: calc((100% - min(100% + 2 * var(--page-gutter), var(--content-max))) / 2);
     padding-block: 40svh $space-12;
     padding-inline: var(--page-gutter);
@@ -216,7 +194,6 @@ $mission-travel: 10%;
     }
   }
 
-  // The rule between the two, in the copy's own light ink.
   .statement + .statement {
     padding-block-start: $space-8;
     border-block-start-style: solid;
@@ -247,8 +224,7 @@ $mission-travel: 10%;
 
   // --- The section pattern ----------------------------------------------------
 
-  // Values and the FAQ: a rule across the top with 96px above it, as the
-  // homepage's figures and enquiry have.
+  // Values and the FAQ, spaced as the homepage's figures and enquiry.
   .ruled {
     margin-block-start: $space-24;
     padding-block: $space-3 $space-24;
@@ -261,8 +237,6 @@ $mission-travel: 10%;
     }
   }
 
-  // The title on the left half, the content on the right, from lg; stacked
-  // below it.
   .pattern {
     display: grid;
     gap: $space-6;
@@ -273,18 +247,14 @@ $mission-travel: 10%;
     }
   }
 
-  // Mission, Vision, Values and the FAQ's title: section titles, as every
-  // section's is (2026-12-12). The FAQ's had been a size smaller, so its long
-  // title did not dwarf the answers beside it; one role now, and the column
-  // beside a heading is the layout's question (docs/updates/2.1.0.md, 6).
+  // One role for all; the column beside a long title is the layout's question
+  // (docs/updates/2.1.0.md, 6).
   .title,
   .titleSmall {
     @include heading(section);
   }
 
-  // The way on to every question: under the answers on a phone, and from lg at
-  // the section's foot on the title's side, a button like every other
-  // (Shivanshu, 2026-12-19; it was an underlined link under the title).
+  // The way on to every question: from lg at the foot, on the title's side.
   .patternFoot {
     @include bp-lg {
       grid-column: 1;
@@ -316,8 +286,7 @@ $mission-travel: 10%;
     color: var(--color-text-secondary);
   }
 
-  // On the veiled photograph: brown-100 at 85%, which is 4.7:1 even where the
-  // picture under the veil is pure white, and more everywhere else.
+  // 4.7:1 even where the picture under the veil is pure white.
   .dark .body {
     color: rgba($brown-100, 0.85);
   }
@@ -326,8 +295,7 @@ $mission-travel: 10%;
 
   // The FAQ's rows (Faq.module.scss), for the values and the page's own FAQ.
   .rows {
-    // The section's rule already sits just above the first row, so that
-    // row's own top rule read as a double line (Shivanshu, 2026-10-07).
+    // The section's rule sits just above, so this one read as a double line.
     > :first-child {
       border-block-start-width: 0;
     }

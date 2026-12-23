@@ -38,6 +38,16 @@ async function anotherInstance(): Promise<typeof POST> {
   return handler!;
 }
 
+/** The chat as the box's poll reads it. */
+const view = async (id: string) =>
+  (
+    await GET(
+      new Request("https://smarthaus.ae/api/chat", {
+        headers: { "x-forwarded-for": freshIp(), "x-chat-id": id },
+      }),
+    )
+  ).json();
+
 /** A chat in progress, as the box would have started it. */
 async function startChat(locale: "en" | "ar" = "en") {
   const result = await post(chatFromEnv()!, { text: "hello", page: "/", locale });
@@ -112,15 +122,9 @@ describe("POST /api/chat/handoff", () => {
   it("shows the box that the chat now goes on in WhatsApp", async () => {
     const id = await startChat();
     await handOff({ id, phone: "054 375 5150" });
-    const view = await (
-      await GET(
-        new Request("https://smarthaus.ae/api/chat", {
-          headers: { "x-forwarded-for": freshIp(), "x-chat-id": id },
-        }),
-      )
-    ).json();
-    expect(view.whatsapp).toBe(true);
-    expect(view.messages.at(-1)).toMatchObject({ from: "note", text: "handoff" });
+    const shown = await view(id);
+    expect(shown.whatsapp).toBe(true);
+    expect(shown.messages.at(-1)).toMatchObject({ from: "note", text: "handoff" });
   });
 
   it("writes in Arabic, with the Arabic alias, to a visitor from the Arabic site", async () => {
@@ -167,15 +171,6 @@ describe("POST /api/chat/handoff", () => {
   });
 
   describe("by email", () => {
-    const view = async (id: string) =>
-      (
-        await GET(
-          new Request("https://smarthaus.ae/api/chat", {
-            headers: { "x-forwarded-for": freshIp(), "x-chat-id": id },
-          }),
-        )
-      ).json();
-
     it("takes the address, writes to nobody, and shows the box the reply will come by email", async () => {
       const id = await startChat();
       const response = await handOff({ id, email: "amal@example.com" });
@@ -262,7 +257,7 @@ describe("POST /api/chat/handoff", () => {
       expect(await response.text()).toBe("");
     });
 
-    it("answers 413 to a body over 1024 characters", async () => {
+    it("answers 413 to a body over 1024 bytes", async () => {
       const id = await startChat();
       const padded = JSON.stringify({ id, phone: "054 375 5150", pad: "x".repeat(1024) });
       expect((await handOff(padded)).status).toBe(413);

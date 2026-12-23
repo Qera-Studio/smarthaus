@@ -9,16 +9,8 @@ import {
 import { ROUTES } from "./routes";
 import { ui } from "../src/content/ui";
 
-/**
- * Every page in Arabic (2.1.0), on all three devices: the same page at /ar,
- * from the same documents, right to left. What the English specs hold for
- * each page is held here for its twin, and what only Arabic can get wrong is
- * checked on its own: a direction left over, a link back into English, an
- * alternate that names the wrong page.
- *
- * The 404 for an address no page answers is in both languages at once, so it
- * is not here: e2e/not-found.spec.ts reads it.
- */
+// Every page's Arabic twin at /ar (2.1.0), and what only Arabic can get wrong: a direction left
+// over, a link back into English, a wrong alternate. The global 404 is e2e/not-found.spec.ts's.
 
 const t = ui("ar");
 const PAGES = ROUTES.filter((path) => path !== "/this-page-does-not-exist");

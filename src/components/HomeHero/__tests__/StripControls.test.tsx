@@ -13,20 +13,15 @@ import {
   StripControls,
 } from "../StripControls";
 
-/**
- * The strip's pause button, and the hand on the strip: a mouse or finger
- * drag and a sideways trackpad swipe move it. jsdom runs no CSS animation and
- * lays nothing out, so the track carries a stand-in animation (duration and
- * currentTime) and a width, and the strip a scrollLeft.
- */
+// jsdom runs no CSS animation and lays nothing out, so the track carries a stand-in
+// animation (duration and currentTime) and a width, and the strip a scrollLeft.
 
 const DURATION = 64_000;
 // The track holds two copies; one copy is 1600px, so one pixel is 40ms.
 const TRACK_WIDTH = 3200;
 const MS_PER_PX = DURATION / (TRACK_WIDTH / 2);
 
-// jsdom has no PointerEvent; without one fireEvent drops clientX and
-// pointerId.
+// jsdom has no PointerEvent; without one fireEvent drops clientX and pointerId.
 class FakePointerEvent extends MouseEvent {
   pointerId: number;
   pointerType: string;
@@ -364,39 +359,33 @@ describe("StripControls", () => {
   });
 
   describe("keyboard focus on a card off screen", () => {
-    // A 360px screen, and a card wherever each test puts it.
-    function place(strip: HTMLElement, left: number, width = 200) {
+    // A 360px screen, and the card focused wherever each test puts it. The reveal
+    // happens in the focus event, synchronously, before the browser would scroll.
+    function focusAt(strip: HTMLElement, left: number, width = 200) {
       strip.getBoundingClientRect = () => ({ left: 0, right: 360, width: 360 }) as DOMRect;
       const card = strip.querySelector("li")!;
       card.getBoundingClientRect = () => ({ left, right: left + width, width }) as DOMRect;
-      return card;
+      card.querySelector("a")!.focus();
     }
 
-    // Synchronous: the reveal happens in the focus event, before the browser
-    // would scroll anything.
-    const focusCard = (link: HTMLElement) => link.focus();
-
     it("brings a card past the right edge fully in, a gutter from the edge", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 300);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, 300);
       // Its right edge was 500; it goes to 360 - gutter, so 156px left.
       const moved = 500 - (360 - REVEAL_GUTTER_PX);
       expect(animation.currentTime).toBeCloseTo(10_000 + moved * MS_PER_PX);
     });
 
     it("brings a card past the left edge fully in", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, -120);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, -120);
       const moved = REVEAL_GUTTER_PX - -120;
       expect(animation.currentTime).toBeCloseTo(10_000 - moved * MS_PER_PX);
     });
 
     it("lines a card wider than the gap up by its start edge", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 40, 348);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, 40, 348);
       const moved = REVEAL_GUTTER_PX - 40;
       expect(animation.currentTime).toBeCloseTo(10_000 - moved * MS_PER_PX);
     });
@@ -405,42 +394,36 @@ describe("StripControls", () => {
       // Found 2026-10-28: near the start of a pass, a small nudge right
       // wrapped to the end, where the first copy (the focusable one) sits a
       // whole copy's width off screen.
-      const { strip, animation, link } = setup({ at: 5 * MS_PER_PX });
-      place(strip, -10);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 5 * MS_PER_PX });
+      focusAt(strip, -10);
       expect(animation.currentTime).toBe(0);
     });
 
     it("nor past its end", () => {
-      const { strip, animation, link } = setup({ at: DURATION - 5 * MS_PER_PX });
-      place(strip, 300);
-      focusCard(link);
+      const { strip, animation } = setup({ at: DURATION - 5 * MS_PER_PX });
+      focusAt(strip, 300);
       expect(animation.currentTime).toBe(DURATION - 1);
     });
 
-    // An animation's currentTime runs on past one pass after a minute on the
-    // page, four passes on after four minutes. Clamped to the first
-    // pass, a reveal threw the strip to that pass's end and the focused card
-    // a whole copy's width off screen (CI, 2026-11-21, focus-visible.spec.ts).
+    // An animation's currentTime runs on past one pass after a minute on the page. Clamped to
+    // the first pass, a reveal threw the focused card a whole copy's width off screen (CI,
+    // 2026-11-21, focus-visible.spec.ts).
     it("stays in the pass the strip is in, a minute on the page", () => {
-      const { strip, animation, link } = setup({ at: DURATION + 10_000 });
-      place(strip, -120);
-      focusCard(link);
+      const { strip, animation } = setup({ at: DURATION + 10_000 });
+      focusAt(strip, -120);
       const moved = REVEAL_GUTTER_PX - -120;
       expect(animation.currentTime).toBeCloseTo(DURATION + 10_000 - moved * MS_PER_PX);
     });
 
     it("stops at the start of that pass, four passes on", () => {
-      const { strip, animation, link } = setup({ at: 4 * DURATION + 5 * MS_PER_PX });
-      place(strip, -10);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 4 * DURATION + 5 * MS_PER_PX });
+      focusAt(strip, -10);
       expect(animation.currentTime).toBe(4 * DURATION);
     });
 
     it("and short of its end", () => {
-      const { strip, animation, link } = setup({ at: 2 * DURATION - 5 * MS_PER_PX });
-      place(strip, 300);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 2 * DURATION - 5 * MS_PER_PX });
+      focusAt(strip, 300);
       expect(animation.currentTime).toBe(2 * DURATION - 1);
     });
 
@@ -451,17 +434,15 @@ describe("StripControls", () => {
     });
 
     it("leaves a card that is already in view where it is", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 60);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, 60);
       expect(animation.currentTime).toBe(10_000);
     });
 
     it("hands the browser's scroll to the animation and puts the scroll back to 0", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 60);
+      const { strip, animation } = setup({ at: 10_000 });
       strip.scrollLeft = 300;
-      focusCard(link);
+      focusAt(strip, 60);
       expect(strip.scrollLeft).toBe(0);
       expect(animation.currentTime).toBeCloseTo(10_000 + 300 * MS_PER_PX);
     });
@@ -475,10 +456,9 @@ describe("StripControls", () => {
     });
 
     it("leaves a reduced-motion strip to the browser, which scrolls it properly", () => {
-      const { strip, link } = setup({ animated: false });
-      place(strip, 300);
+      const { strip } = setup({ animated: false });
       strip.scrollLeft = 300;
-      focusCard(link);
+      focusAt(strip, 300);
       expect(strip.scrollLeft).toBe(300);
     });
   });
@@ -574,8 +554,6 @@ describe("StripControls", () => {
 
   // Shivanshu, 2026-12-21: one label for the whole strip, in place of a tag to
   // each card, which closed at one card's edge and opened again on the next.
-  // The words two labels share at their start stay where they are against the
-  // pointer; the rest rolls over, and the label grows and shrinks at its end.
   describe("the one label in the pointer's place", () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => {
@@ -596,11 +574,8 @@ describe("StripControls", () => {
     /** Where the label is with the pointer here: its start, and its top. */
     const placed = (x: number, y = 200) => `${x - LEAD}px ${y - HEIGHT / 2}px`;
 
-    /**
-     * Three cards, 400 wide and 300 tall, GAP apart, the first at (100, 50),
-     * in a strip as wide as the screen. The hit test is by those places, so
-     * `carry` moves the cards under a still pointer as the drift would.
-     */
+    // Three cards, 400 by 300, GAP apart, the first at (100, 50), in a strip as wide as the
+    // screen. The hit test is by those places, so `carry` moves them as the drift would.
     function labelled({
       cards: own = CARDS,
       ...options
@@ -1126,6 +1101,7 @@ describe("StripControls", () => {
   });
 
   describe("the opening", () => {
+    beforeEach(() => document.documentElement.setAttribute("data-intro", ""));
     afterEach(() => document.documentElement.removeAttribute("data-intro"));
 
     /** An animationend on `target`, named as CSS Modules hashes it. */
@@ -1136,7 +1112,6 @@ describe("StripControls", () => {
     };
 
     test("leaves data-intro on <html> while the opening plays", () => {
-      document.documentElement.setAttribute("data-intro", "");
       setup();
       expect(document.documentElement.hasAttribute("data-intro")).toBe(true);
     });
@@ -1144,7 +1119,6 @@ describe("StripControls", () => {
     const row = () => screen.getByRole("button", { name: "Pause the images" }).parentElement!;
 
     test("takes it off once the pause row has faded in, the opening's last step", () => {
-      document.documentElement.setAttribute("data-intro", "");
       setup();
       ended(row(), "hero-in");
       expect(document.documentElement.hasAttribute("data-intro")).toBe(false);
@@ -1157,7 +1131,6 @@ describe("StripControls", () => {
       const animations = jest.spyOn(Element.prototype, "getAnimations");
       const played = (playState: AnimationPlayState) =>
         animations.mockReturnValue([{ playState } as Animation]);
-      document.documentElement.setAttribute("data-intro", "");
       played("running");
       const { unmount } = setup();
       expect(document.documentElement.hasAttribute("data-intro")).toBe(true);
@@ -1169,7 +1142,6 @@ describe("StripControls", () => {
     });
 
     test("not when the strip lands, which is sooner, or when anything else ends", () => {
-      document.documentElement.setAttribute("data-intro", "");
       const { strip, link } = setup();
       ended(strip, "hero-arrive");
       ended(strip, "hero-in");
@@ -1179,7 +1151,6 @@ describe("StripControls", () => {
     });
 
     test("survives development's mount, unmount and mount again", () => {
-      document.documentElement.setAttribute("data-intro", "");
       render(
         <StrictMode>
           <section data-hero>
@@ -1192,7 +1163,6 @@ describe("StripControls", () => {
     });
 
     test("stops listening on unmount", () => {
-      document.documentElement.setAttribute("data-intro", "");
       const { unmount } = setup();
       const button = row();
       unmount();
@@ -1438,11 +1408,8 @@ describe("StripControls: a drag let go carries on (Shivanshu, 2026-12-16)", () =
   });
 });
 
-/**
- * The page's scroll leaves the strip alone (Shivanshu, 2026-12-21): from lg
- * it glided the strip until then. It drifts at its own pace whatever the
- * page does; e2e/home-hero.spec.ts holds it in a browser.
- */
+// Shivanshu, 2026-12-21: from lg the page's scroll glided the strip until then.
+// e2e/home-hero.spec.ts holds it in a browser.
 it("StripControls: the page's scroll leaves the strip alone", () => {
   const { strip, animation, runs } = setup({ at: 10_000 });
   Object.defineProperty(window, "scrollY", { configurable: true, value: 600 });

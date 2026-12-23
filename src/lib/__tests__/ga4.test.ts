@@ -46,15 +46,11 @@ afterEach(() => {
 });
 
 describe("applyGa4", () => {
-  it("does nothing without a measurement id", () => {
-    fresh().applyGa4(ACCEPTED, "");
-    jest.runAllTimers();
-    expect(window.gtag).toBeUndefined();
-    expect(scripts()).toEqual([]);
-  });
-
-  it("reads the id from the environment by default, so an unset one loads nothing", () => {
-    fresh().applyGa4(ACCEPTED);
+  it.each([
+    ["does nothing without a measurement id", ""],
+    ["reads the id from the environment by default, so an unset one loads nothing", undefined],
+  ])("%s", (_name, id) => {
+    fresh().applyGa4(ACCEPTED, id);
     jest.runAllTimers();
     expect(window.gtag).toBeUndefined();
     expect(scripts()).toEqual([]);

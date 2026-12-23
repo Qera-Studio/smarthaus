@@ -1,27 +1,19 @@
 #!/usr/bin/env node
-// Coverage half of the testing policy (AGENTS.md "Testing policy"). The ratio
-// script proves there are enough test lines; this proves they exercise the
-// code, so a wall of trivial assertions cannot satisfy the rule.
+// Coverage half of the testing policy (AGENTS.md "Testing policy"): the ratio
+// script proves there are enough test lines, this that they exercise the code.
 //
 // Reads Jest's json-summary and lcov reports and applies two rules:
 //   1. Floor: global line and statement coverage may not fall below
-//      coverage-baseline.json. Functions and branches are reported, not gated,
-//      because v8 counts them only in files some test loads: the first test
-//      for an untested file adds its untested branches to the total, so a PR
-//      that took lines from 30% to 45% took branches from 77.9% to 76.7%. A
-//      floor on that number punishes exactly the work it should reward. Line
-//      and statement totals include every file, loaded or not, so they only
-//      rise when tests are added. Branches are held on changed lines instead.
+//      coverage-baseline.json. Functions and branches are not floored: v8
+//      counts them only in files some test loads, so the first test for an
+//      untested file lowers them. Branches are held on changed lines instead.
 //   2. Changed lines: every executable line added or changed against --base,
-//      in a coverable source file, must be run by a test. Across all changed
-//      lines, at least BRANCH_BAR percent of branch arms must be taken.
-//
-// Changed lines, not whole files (decided 2026-09-26): the rule is "three
-// lines of test for every line you write". Holding a one-line fix to the
-// coverage of the whole legacy file around it turned every bug fix into a
-// backfill project; the backfill is its own work, measured by the ratio.
-// `--update` raises the baseline to the current numbers, metric by metric,
-// and never lowers one. CI never runs --update; a person does, and commits it.
+//      in a coverable source file, must be run by a test, and at least
+//      BRANCH_BAR percent of their branch arms taken. Not whole files: a
+//      one-line fix is not held to the old file around it, which the ratio
+//      measures.
+// `--update` raises the baseline, metric by metric, and never lowers one. A
+// person runs it and commits it; CI never does.
 //
 // Usage:
 //   node scripts/coverage-gate.mjs [--summary <file>] [--lcov <file>] [--baseline <file>]

@@ -1,16 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The footer's social links. A profile not live yet points at the platform's
-// home page and says so in its label; none is seeded since X came out of the
-// footer (Shivanshu, 2026-12-13), and the Studio's rule still holds one.
+// A profile not live yet points at the platform's home page and says so in its
+// label; none is seeded since X came out (Shivanshu, 2026-12-13).
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { socialRule } from "../../../../src/sanity/schema/site-settings";
 import { SOCIAL_ICONS } from "../socials";
 import { arabicFile } from "../../../../sanity/seed/ar";
 
-// The profiles are content (siteSettings.socials); the glyphs are code. Joined
-// here, as the footer joins them. The seed is what the ci dataset holds.
+// The profiles are content, the glyphs code: joined as the footer joins them.
 const SOCIALS = SITE_SETTINGS.socials.map((social) => ({
   ...social,
   ...SOCIAL_ICONS[social.id],
@@ -29,14 +27,9 @@ const live = SOCIALS.filter((social) => !social.pending);
 
 describe("footer socials", () => {
   it("lists the six platforms in the designed order", () => {
-    expect(SOCIALS.map((social) => social.id)).toEqual([
-      "whatsapp",
-      "instagram",
-      "facebook",
-      "linkedin",
-      "tiktok",
-      "snapchat",
-    ]);
+    expect(SOCIALS.map((social) => social.id)).toEqual(
+      "whatsapp instagram facebook linkedin tiktok snapchat".split(" "),
+    );
   });
 
   it("gives every link a unique id", () => {
@@ -53,6 +46,10 @@ describe("footer socials", () => {
 
   it("gives every icon a non-empty path, drawn in the chip's ink", () => {
     for (const social of SOCIALS) expect(social.path.trim()).toMatch(/^M/);
+    // A bare path takes the icon's fill, which is the chip's colour.
+    const scss = readFileSync(join(__dirname, "../Footer.module.scss"), "utf8");
+    expect(scss).toMatch(/\.chip \{[^{}]*\n\s*color: var\(--footer-ink\);/);
+    expect(scss).toMatch(/\.chipIcon \{[^{}]*\n\s*fill: currentColor;\s*\}/);
   });
 
   it("keeps WhatsApp live: it is the one real channel", () => {
@@ -63,9 +60,8 @@ describe("footer socials", () => {
   });
 
   it("draws WhatsApp as its official one-colour glyph, the same one as the square in the corner", () => {
-    // The ring and the handset of WhatsApp's own logo file. Its green bubble
-    // suited neither place, and came out of the square's file last
-    // (Shivanshu, 2026-12-21), which is one path in the site's light ink.
+    // The ring and handset of WhatsApp's logo, one path in the site's light ink:
+    // its green bubble came out (Shivanshu, 2026-12-21).
     const whatsapp = SOCIALS.find((social) => social.id === "whatsapp")!;
     const svg = readFileSync(join(process.cwd(), "public", "whatsapp.svg"), "utf8");
     const paths = [...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
@@ -91,9 +87,8 @@ describe("footer socials", () => {
   });
 
   it("pairs each Arabic label with its English one's platform", () => {
-    // The Arabic is kept by position (socials[3].label), so a row taken out
-    // moves every later one up: when X came out (2026-12-13), LinkedIn's
-    // Arabic would otherwise have named X, and Snapchat's would have gone.
+    // The Arabic is kept by position (socials[3].label): when X came out
+    // (2026-12-13), LinkedIn's Arabic would otherwise have named X.
     const arabic = arabicFile("siteSettings");
     SITE_SETTINGS.socials.forEach((social, i) => {
       const platform = social.label.replace(/^Smarthaus on /, "").replace(SUFFIX, "");

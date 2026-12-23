@@ -23,6 +23,7 @@ import {
   launcher,
   log,
   mount,
+  mountOpen,
   openBox,
   posts,
   requests,
@@ -38,11 +39,7 @@ import {
   write,
 } from "./helpers/chat";
 
-/**
- * The chat box as a visitor and a screen reader meet it: where it shows, its
- * header, the first open, opening and closing, sending and what goes wrong,
- * and Arabic. The chat as it goes on is in ChatBox.ongoing.test.tsx.
- */
+// The chat as it goes on is in ChatBox.ongoing.test.tsx.
 
 let mockPath = "/pricing";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
@@ -124,8 +121,7 @@ describe("ChatBox, where it shows", () => {
 
   it("keeps an open box open at closing time, with what the visitor was typing", async () => {
     jest.setSystemTime(CLOSING);
-    await mount();
-    await openBox();
+    await mountOpen();
     fireEvent.change(field(), { target: { value: "One last question" } });
     await wait(MINUTE);
     expect(dialog()).toBeInTheDocument();
@@ -266,8 +262,7 @@ describe("ChatBox, with no hero on the page", () => {
 
 describe("ChatBox, its header", () => {
   it("shows the initial and the name, says until when in Dubai's time, and has one way out", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(within(header()).getByText("S")).toHaveAttribute("aria-hidden", "true");
     expect(header().querySelector('[data-live="true"]')).toBeInTheDocument();
     expect(within(header()).getByRole("heading", { level: 2 })).toHaveTextContent(/^Sara$/);
@@ -284,8 +279,7 @@ describe("ChatBox, its header", () => {
     ["early on a working day, before opening", Date.parse("2026-12-14T03:00:00Z"), "9am"],
   ])("%s, says when the person is back", async (_when, now, back) => {
     jest.setSystemTime(now);
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(within(header()).getByText(`Away · back at ${back}, Dubai time`)).toBeVisible();
     expect(header().querySelector('[data-live="false"]')).toBeInTheDocument();
   });
@@ -294,8 +288,7 @@ describe("ChatBox, its header", () => {
     // Monday 8:59am in Dubai, a question left overnight and not yet answered.
     jest.setSystemTime(Date.parse("2026-12-14T04:59:00Z"));
     resume(user("u1", "Do you do cinema rooms?", 9 * 60 * MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(within(log()).getByText("Sara is back at 9am", { selector: "strong" })).toBeVisible();
     expect(
       screen.getByRole("form", { name: "Want the reply after you close this page?" }),
@@ -310,8 +303,7 @@ describe("ChatBox, its header", () => {
   });
 
   it("says only Away when no day is open at all", async () => {
-    await mount({ hours: { days: [], opens: "09:00", closes: "18:00" } });
-    await openBox();
+    await mountOpen({ hours: { days: [], opens: "09:00", closes: "18:00" } });
     expect(within(header()).getByText("Away")).toBeVisible();
     expect(within(log()).getByText("Away", { selector: "strong" })).toBeVisible();
   });
@@ -319,8 +311,7 @@ describe("ChatBox, its header", () => {
 
 describe("ChatBox, the first open", () => {
   it("introduces the person, asks nothing of the visitor, and says the hours", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(within(log()).getByText("Hi, I’m Sara.")).toBeVisible();
     expect(within(log()).getByText("I answer new enquiries for Smarthaus.")).toBeVisible();
     expect(
@@ -334,8 +325,7 @@ describe("ChatBox, the first open", () => {
   });
 
   it("offers the popular questions as buttons in a named list", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     const list = within(log()).getByRole("list", { name: "Popular questions" });
     expect(
       within(list)
@@ -350,8 +340,7 @@ describe("ChatBox, the first open", () => {
   });
 
   it("sends a question as the visitor's first message, and the introduction gives way", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     fireEvent.click(screen.getByRole("button", { name: "What can you automate?" }));
     await settle();
     expect(posts()[0]!.body).toMatchObject({ text: "What can you automate?", page: "/pricing" });
@@ -363,8 +352,7 @@ describe("ChatBox, the first open", () => {
 
   it("out of hours, says when the person is back, and still takes a question", async () => {
     jest.setSystemTime(EVENING);
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(within(log()).getByText("Sara is back at 9am tomorrow")).toBeVisible();
     expect(
       within(log()).getByText("Dubai time. Leave your question and Sara will answer it."),
@@ -380,8 +368,7 @@ describe("ChatBox, the first open", () => {
 
 describe("ChatBox, opening and closing", () => {
   it("opens a non-modal dialog named for the person, with focus in the message field", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(dialog()).not.toHaveAttribute("aria-modal");
     expect(screen.queryByRole("button", { name: /is online/ })).toBeNull();
     expect(field()).toHaveFocus();
@@ -391,22 +378,19 @@ describe("ChatBox, opening and closing", () => {
 
   it("on a touch screen, puts focus on the name, so the keyboard does not cover the box", async () => {
     touchScreen();
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(screen.getByRole("heading", { name: "Sara" })).toHaveFocus();
   });
 
   it("closes with its button, and focus goes back to the launcher", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     fireEvent.click(screen.getByRole("button", { name: "Close the chat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(launcher()).toHaveFocus();
   });
 
   it("closes with Escape from anywhere on the page; other keys leave it open", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     fireEvent.keyDown(document.body, { key: "a" });
     expect(dialog()).toBeInTheDocument();
     fireEvent.keyDown(document.body, { key: "Escape" });
@@ -432,8 +416,7 @@ describe("ChatBox, opening and closing", () => {
 
 describe("ChatBox, the message field", () => {
   it("sends on Enter; Shift+Enter, a composing IME and other keys are left to the field", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     fireEvent.change(field(), { target: { value: "Hello" } });
     // fireEvent says whether the default went ahead: a new line, a letter.
     expect(fireEvent.keyDown(field(), { key: "Enter", shiftKey: true })).toBe(true);
@@ -449,8 +432,7 @@ describe("ChatBox, the message field", () => {
 
   it("on a touch screen, leaves Enter to make a new line: the button sends", async () => {
     touchScreen();
-    await mount();
-    await openBox();
+    await mountOpen();
     fireEvent.change(field(), { target: { value: "Hello" } });
     expect(fireEvent.keyDown(field(), { key: "Enter" })).toBe(true);
     await settle();
@@ -461,8 +443,7 @@ describe("ChatBox, the message field", () => {
   });
 
   it("sends with the Send button, which is off while the field is blank", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(sendButton()).toBeDisabled();
     fireEvent.change(field(), { target: { value: "   " } });
     expect(sendButton()).toBeDisabled();
@@ -481,15 +462,13 @@ describe("ChatBox, the message field", () => {
 
   it("grows with what is typed, from the height of what is in it", async () => {
     jest.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(72);
-    await mount();
-    await openBox();
+    await mountOpen();
     fireEvent.change(field(), { target: { value: "One\nTwo\nThree" } });
     expect(field().style.blockSize).toBe("74px");
   });
 
   it("says the chat is private under the field, with WhatsApp beside it", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     const footer = screen.getByText("Private. No sign-up.").parentElement!;
     const link = within(footer).getByRole("link", {
       name: "Prefer WhatsApp? Continue there (opens in a new tab)",
@@ -503,8 +482,7 @@ describe("ChatBox, the message field", () => {
   });
 
   it("carries the forms' honeypot out of sight, and sends what a bot put in it", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     const trap = document.querySelector<HTMLInputElement>(`input[name="${HONEYPOT_FIELD}"]`)!;
     expect(trap).toHaveAttribute("tabindex", "-1");
     expect(trap).toHaveAttribute("autocomplete", "off");
@@ -521,8 +499,7 @@ describe("ChatBox, sending", () => {
   it("sends a second message only once the first is answered, into the chat that answer started", async () => {
     const { gate, release } = deferred();
     server.send = (body) => (posts().length === 1 ? gate.then(() => accept(body)) : accept(body));
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hi");
     await write("How much is it?");
     expect(statusOf("How much is it?")).toBe("Sending…");
@@ -539,8 +516,7 @@ describe("ChatBox, sending", () => {
     const { gate, release } = deferred();
     server.send = (body) =>
       posts().length === 1 ? gate.then((): Answer => "offline") : accept(body);
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hi");
     await write("How much is it?");
     expect(posts()).toHaveLength(1);
@@ -556,8 +532,7 @@ describe("ChatBox, sending", () => {
   it("shows a first message at once as Sending…, then Sent with its time, and remembers the chat", async () => {
     const { gate, release } = deferred();
     server.send = (body) => gate.then(() => accept(body));
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
 
     expect(field()).toHaveValue("");
@@ -584,8 +559,7 @@ describe("ChatBox, sending", () => {
 
   it("keeps the whole box out of session recordings, messages and staff's replies alike", async () => {
     // Names, numbers and addresses get typed here, as in the contact form, which is masked too.
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(screen.getByRole("complementary")).toHaveAttribute("data-clarity-mask", "true");
     expect(screen.getByRole("complementary")).toContainElement(dialog());
   });
@@ -597,8 +571,7 @@ describe("ChatBox, sending", () => {
       const answer = accept(body) as { json: { message: unknown } };
       return { json: { id: "chat-2", message: answer.json.message } };
     };
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello again");
     expect(posts()[0]!.body).toMatchObject({ id: "chat-gone" });
     expect(localStorage.getItem(STORE)).toBe("chat-2");
@@ -611,8 +584,7 @@ describe("ChatBox, sending", () => {
     window.gtag = jest.fn();
     window.clarity = jest.fn();
     try {
-      await mount();
-      await openBox();
+      await mountOpen();
       await write("Hello");
       await wait(1000);
       await write("Are you there?");
@@ -629,8 +601,7 @@ describe("ChatBox, sending", () => {
   });
 
   it("says Seen only when the staff phone's receipt says read; delivered is still Sent", async () => {
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     expect(statusOf("Hello")).toMatch(/^Sent · /);
 
@@ -646,8 +617,7 @@ describe("ChatBox, sending", () => {
   it("says when the message was seen, not when it was sent", async () => {
     const hhmm = (at: number) =>
       new Intl.DateTimeFormat(ui("en").intl, { hour: "2-digit", minute: "2-digit" }).format(at);
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     const sent = server.messages[0]!.at;
     const seen = sent + 47 * MINUTE;
@@ -664,8 +634,7 @@ describe("ChatBox, sending", () => {
       staff("s1", "Hi, Sara here", 7 * MINUTE),
       staff("s2", "How can I help?", 6 * MINUTE),
     );
-    await mount();
-    await openBox();
+    await mountOpen();
     expect(statusOf("First")).toBeUndefined();
     expect(statusOf("Second")).toMatch(/^Seen by Sara · /);
     expect(statusOf("Hi, Sara here")).toBeUndefined();
@@ -683,8 +652,7 @@ describe("ChatBox, sending", () => {
       { id: "n0", from: "note", text: "something-new", at: Date.now() - 5 * MINUTE },
       staff("s3", "Still here", 4 * MINUTE),
     );
-    await mount();
-    await openBox();
+    await mountOpen();
     const nameOf = (text: string) => {
       const name = bubble(text).firstElementChild!;
       return `${name.textContent}, ${name.classList.contains("visually-hidden") ? "hidden" : "shown"}`;
@@ -706,8 +674,7 @@ describe("ChatBox, sending", () => {
       user("u2", "Yesterday's", 24 * 60 * MINUTE),
       user("u3", "Today's", MINUTE),
     );
-    await mount();
-    await openBox();
+    await mountOpen();
     const days = Array.from(log().querySelectorAll(".day"), (d) => d.textContent);
     expect(days).toHaveLength(3);
     expect(days[0]).toMatch(/^\d{1,2} Dec$/);
@@ -717,8 +684,7 @@ describe("ChatBox, sending", () => {
   it("shows every message as text, never as HTML", async () => {
     const html = '<img src="x" onerror="alert(1)"> <b>bold</b>';
     resume(staff("s1", '<a href="https://evil.example">Click</a>', MINUTE));
-    await mount();
-    await openBox();
+    await mountOpen();
     await write(html);
     expect(within(log()).getByText(html)).toBeInTheDocument();
     expect(within(log()).getByText('<a href="https://evil.example">Click</a>')).toBeInTheDocument();
@@ -732,8 +698,7 @@ describe("ChatBox, sending", () => {
       answer.json.message.tick = "failed";
       return answer;
     };
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     expect(statusOf("Hello")).toBe("Not sent · Tap to retry");
     const alert = screen.getByRole("alert");
@@ -745,16 +710,21 @@ describe("ChatBox, sending", () => {
     expect(localStorage.getItem(STORE)).toBe("chat-1");
   });
 
-  it("does not add a message again that a poll brought before the send returned", async () => {
+  /** "Hello" stored by the server at once, and its answer held back until released. */
+  async function relaying() {
     resume(staff("s1", "Ask away", MINUTE));
     const { gate, release } = deferred();
     server.send = (body) => {
       const answer = accept(body);
       return gate.then(() => answer);
     };
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
+    return release;
+  }
+
+  it("does not add a message again that a poll brought before the send returned", async () => {
+    const release = await relaying();
     await release();
     expect(within(log()).getAllByText("Hello")).toHaveLength(1);
     expect(statusOf("Hello")).toMatch(/^Sent · /);
@@ -764,15 +734,7 @@ describe("ChatBox, sending", () => {
   // send restarts the poll at once (lastAt changes), so while the relay is out
   // the poll's copy and the pending one are both shown.
   it("shows a message once while it is relayed", async () => {
-    resume(staff("s1", "Ask away", MINUTE));
-    const { gate, release } = deferred();
-    server.send = (body) => {
-      const answer = accept(body);
-      return gate.then(() => answer);
-    };
-    await mount();
-    await openBox();
-    await write("Hello");
+    const release = await relaying();
     try {
       expect(within(log()).getAllByText("Hello")).toHaveLength(1);
     } finally {
@@ -808,8 +770,7 @@ describe("ChatBox, when a message does not send", () => {
     "when %s: marked not sent, said aloud, and the words back in the field",
     async (_when, answer, text, link) => {
       server.send = () => answer;
-      await mount();
-      await openBox();
+      await mountOpen();
       await write("Hello");
       expect(statusOf("Hello")).toBe("Not sent · Tap to retry");
       const alert = screen.getByRole("alert");
@@ -824,8 +785,7 @@ describe("ChatBox, when a message does not send", () => {
 
   it("sends a not-sent message again from its own line, in its place", async () => {
     server.send = () => "offline";
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     fireEvent.change(field(), { target: { value: "" } });
     server.send = accept;
@@ -841,8 +801,7 @@ describe("ChatBox, when a message does not send", () => {
   it("keeps what was typed since, rather than putting the failed words back", async () => {
     const { gate, release } = deferred();
     server.send = () => gate.then((): Answer => "offline");
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     fireEvent.change(field(), { target: { value: "Also this" } });
     await release();
@@ -852,8 +811,7 @@ describe("ChatBox, when a message does not send", () => {
 
   it("clears the problem once a message goes through", async () => {
     server.send = () => "offline";
-    await mount();
-    await openBox();
+    await mountOpen();
     await write("Hello");
     expect(screen.getByRole("alert")).toBeInTheDocument();
     server.send = accept;

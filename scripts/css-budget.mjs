@@ -1,19 +1,14 @@
 #!/usr/bin/env node
 // The CSS budget, measured from the build. The figure is the owned-facts
-// register's ("CSS budget", owned by the Performance System), which nothing
-// checked until 2026-12-04; src/__tests__/docs-consistency.test.ts fails if
+// register's ("CSS budget"); src/__tests__/docs-consistency.test.ts fails if
 // this copy and the register's part.
 //
-// What is counted: every page Next prerendered (.next/server/app/**/*.html),
-// the stylesheets its HTML links, each gzipped as a server sends it. The
-// register says "site-wide", so both readings are held: each page's CSS, what
-// a visitor to it pays, and the site's, every stylesheet any page links,
-// counted once. The second is the tighter (39.6KB of 40 on 2026-12-04).
+// Counted gzipped, from every page Next prerendered: each page's linked CSS,
+// and the site's, every stylesheet any page links, once ("site-wide").
 //
 // Usage, after `pnpm build`: node scripts/css-budget.mjs [--root <dir>]
 // Exits 1 when a page or the site is over the budget, or when no page links a
-// stylesheet
-// (a build this cannot read would otherwise pass in silence).
+// stylesheet (a build this cannot read would otherwise pass in silence).
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";

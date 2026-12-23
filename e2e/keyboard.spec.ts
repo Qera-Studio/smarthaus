@@ -15,10 +15,7 @@ test.beforeEach(async ({}, info) => {
   test.skip(info.project.name !== "Desktop Chrome", "Tab reaches links only in Chromium");
 });
 
-/**
- * What has focus: a stable id per element (so four links all named "Get
- * started" are still four stops), and a name a failure message can print.
- */
+/** What has focus: a stable id per element, so four links of one name are four stops. */
 const focused = (page: Page) =>
   page.evaluate(() => {
     const w = window as unknown as { __ids?: WeakMap<Element, number>; __next?: number };
@@ -66,17 +63,9 @@ test("the skip link moves the next Tab into the main content", async ({ page }) 
   expect(now.inMain, `the Tab after skipping landed on ${now.name}`).toBe(true);
 });
 
-// Found out of order on 2026-09-27: the nav links came before the home link
-// in source, so on desktop Tab ran through the centre links, jumped back to
-// the logo at the far left, then on to the CTA (WCAG 2.4.3). NavShell.tsx now
-// puts the brand first; this keeps it there.
-//
-// 2026-10-28: the contact bar sits above the nav, so its links come between
-// the skip link and home, in the order they read on screen. Its arrows are
-// hidden from md up and take no stop here.
-//
-// 2026-10-28: focus on Solutions opens its menu, and the eight solutions are
-// the next stops, before Packages (e2e/nav-menu.spec.ts).
+// Found out of order on 2026-09-27: Tab ran through the centre links, back to the
+// logo, then the CTA (WCAG 2.4.3). The contact bar's links come before home (its
+// arrows are hidden from md), and focus on Solutions opens its menu (2026-10-28).
 test("the header reads in order: skip, the contact bar and its language, home, every nav link, then the CTA", async ({
   page,
 }) => {

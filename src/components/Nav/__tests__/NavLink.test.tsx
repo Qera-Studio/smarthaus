@@ -54,14 +54,18 @@ describe("NavLink", () => {
   });
 
   describe("as the button that opens a menu", () => {
-    it("is a button that goes nowhere, with the class it was given", () => {
-      pathname = "/";
+    const menuButton = (className?: string) => {
       render(
-        <NavLink href="/solutions" className="styled" menu>
+        <NavLink href="/solutions" className={className} menu>
           Solutions
         </NavLink>,
       );
-      const button = screen.getByRole("button", { name: "Solutions" });
+      return screen.getByRole("button", { name: "Solutions" });
+    };
+
+    it("is a button that goes nowhere, with the class it was given", () => {
+      pathname = "/";
+      const button = menuButton("styled");
       expect(button).toHaveAttribute("type", "button");
       expect(button).not.toHaveAttribute("href");
       expect(button).toHaveClass("styled");
@@ -70,25 +74,12 @@ describe("NavLink", () => {
 
     it("keeps the current-page mark on every page of its section", () => {
       pathname = "/solutions/cameras";
-      render(
-        <NavLink href="/solutions" menu>
-          Solutions
-        </NavLink>,
-      );
-      expect(screen.getByRole("button", { name: "Solutions" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
+      expect(menuButton()).toHaveAttribute("aria-current", "page");
     });
 
     it("says nothing elsewhere", () => {
       pathname = "/pricing";
-      render(
-        <NavLink href="/solutions" menu>
-          Solutions
-        </NavLink>,
-      );
-      expect(screen.getByRole("button", { name: "Solutions" })).not.toHaveAttribute("aria-current");
+      expect(menuButton()).not.toHaveAttribute("aria-current");
     });
   });
 

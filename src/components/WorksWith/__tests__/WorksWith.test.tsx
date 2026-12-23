@@ -8,14 +8,11 @@ import { getDoc } from "../../../sanity/fetch";
 import { SOLUTION_IDS } from "../../../sanity/schema/solution";
 import { lowerFirst, WorksWith } from "../WorksWith";
 
-/**
- * "Works with" on every solution page (Shivanshu, 2026-11-16), from the seed.
- * What it gathers is what can go wrong: the page's own copy, the menu's names,
- * only the pairs drawn and in the page's order, each in its row, and the
- * plain-text list a screen reader gets.
- */
+// "Works with" on every solution page (Shivanshu, 2026-11-16), from the seed.
 
 const mockedGetDoc = getDoc as jest.MockedFunction<typeof getDoc>;
+const actual =
+  jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
 const label = (id: string) => SITE_SETTINGS.solutionsMenu.items.find((i) => i.id === id)!.label;
 
 beforeEach(() => {
@@ -23,8 +20,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  const actual =
-    jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
   mockedGetDoc.mockImplementation(async (id: string) => actual.seedDoc(id) as never);
 });
 
@@ -35,8 +30,11 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
   const { worksWith } = page;
   const paired = worksWith.pairs.map((p) => p.with);
 
-  it("is a section named by its h2, with the line under it from the page's document", async () => {
+  beforeEach(async () => {
     await draw(slug);
+  });
+
+  it("is a section named by its h2, with the line under it from the page's document", async () => {
     const heading = screen.getByRole("heading", { level: 2 });
     expect(heading).toHaveTextContent(worksWith.heading);
     expect(section()).toHaveAttribute("aria-labelledby", heading.id);
@@ -45,23 +43,19 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
 
   // Shivanshu, 2026-11-16: the "Works with" label above the heading is gone.
   it("puts nothing above its heading", async () => {
-    await draw(slug);
     expect(screen.getByRole("heading", { level: 2 }).previousElementSibling).toBeNull();
   });
 
   it("is a dark ground, which brings the light focus ring and cursor with it", async () => {
-    await draw(slug);
     expect(section()).toHaveAttribute("data-ground", "dark");
   });
 
   // Shivanshu, 2026-12-19: only the pairs have cards.
   it("gives the page's own solution no card", async () => {
-    await draw(slug);
     expect(section().querySelector(`[data-panel="${slug}"]`)).toBeNull();
   });
 
   it("puts the page's own solution in the middle, by its name in the menu", async () => {
-    await draw(slug);
     const centre = section().querySelector(".centre")!;
     expect(centre).toHaveTextContent(label(slug));
     expect(centre.querySelector("[data-icon]")).toHaveAttribute("data-icon", slug);
@@ -69,7 +63,6 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
 
   // Shivanshu, 2026-11-16: only the connected ones.
   it("draws only the solutions it pairs with, in the page's order, by their names in the menu", async () => {
-    await draw(slug);
     const tabs = Array.from(section().querySelectorAll("li [data-node]"));
     expect(tabs.map((n) => n.textContent)).toEqual(paired.map(label));
     const icons = Array.from(section().querySelectorAll("[data-icon]"));
@@ -77,7 +70,6 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
   });
 
   it("names no other solution anywhere in the diagram or the panel", async () => {
-    await draw(slug);
     const others = SOLUTION_IDS.filter((id) => id !== slug && !paired.includes(id));
     for (const id of others) {
       expect(section().querySelector(`[data-panel="${id}"]`)).toBeNull();
@@ -86,7 +78,6 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
   });
 
   it("sets its three tabs in the column's three rows, each wire with its tab", async () => {
-    await draw(slug);
     const rows = ["top", "middle", "bottom"].slice(0, paired.length);
     const places = Array.from(section().querySelectorAll("li [data-node]")).map(
       (n) => n.parentElement!,
@@ -97,7 +88,6 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
   });
 
   it("opens on its first pair", async () => {
-    await draw(slug);
     const shown = section().querySelector("[data-shown]")!;
     expect(shown).toHaveAttribute("data-panel", paired[0]);
     expect(within(shown as HTMLElement).getByRole("heading", { level: 3 })).toHaveTextContent(
@@ -106,7 +96,6 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
   });
 
   it("links every pair to that solution's own page", async () => {
-    await draw(slug);
     for (const id of paired) {
       const panel = section().querySelector(`[data-panel="${id}"]`)!;
       expect(panel.querySelector("a")).toHaveAttribute("href", `/solutions/${id}`);
@@ -114,7 +103,6 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
   });
 
   it("lists its pairs as plain text for a screen reader, hidden from sight", async () => {
-    await draw(slug);
     const list = section().querySelector("ul.visually-hidden")!;
     const items = Array.from(list.querySelectorAll("li")).map((li) => li.textContent);
     expect(items).toEqual(
@@ -128,8 +116,6 @@ describe.each(Object.entries(SOLUTION_PAGES))("WorksWith on %s", (slug, page) =>
 
 describe("WorksWith", () => {
   it("fails the build when a solution has gone from the menu", async () => {
-    const actual =
-      jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
     mockedGetDoc.mockImplementation(
       async (id: string) =>
         (id === "siteSettings"
@@ -146,8 +132,6 @@ describe("WorksWith", () => {
   });
 
   it("leaves out a pair with the page's own solution", async () => {
-    const actual =
-      jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
     mockedGetDoc.mockImplementation(async (id: string) => {
       const doc = actual.seedDoc(id) as typeof SOLUTION_PAGES.cameras;
       if (id !== "solution-cameras") return doc as never;

@@ -1,14 +1,8 @@
 import { test, expect, type Page } from "./fixtures";
 import { expectHydrated, withConsentDecided } from "./checks";
 
-/**
- * The footer under the cookie banner. While the banner shows, the footer makes
- * room so its last links scroll clear of it (WCAG 2.4.11), and makes it above
- * the wordmark, not below: the wordmark is a picture, not a link, so it keeps
- * its place at the footer's foot and lies under the banner (Shivanshu,
- * 2026-12-12: "why is the wordmark lifted up?"). Before, the room was the
- * footer's padding, and the wordmark rose with everything above it.
- */
+// While the banner shows, the footer makes room so its last links scroll clear (WCAG 2.4.11), above
+// the wordmark, a picture that may lie under it (Shivanshu, 2026-12-12: "why is the wordmark lifted up?").
 
 /** Scrolled to the end, with the banner up and its height published. */
 async function atTheEnd(page: Page, path: string) {
@@ -24,11 +18,7 @@ async function atTheEnd(page: Page, path: string) {
   return measureTheEnd(page);
 }
 
-/**
- * The footer at the page's end: what lies under the banner, back-to-top, or
- * the chat's corner above it (the launcher, or before the script the WhatsApp
- * square), which float there at every scroll position.
- */
+// The footer at the page's end, under the banner, back-to-top or the chat's corner.
 async function measureTheEnd(page: Page) {
   // Twice, a frame apart: the end can move once the banner's room is made.
   for (let i = 0; i < 2; i += 1) {
@@ -65,10 +55,9 @@ async function measureTheEnd(page: Page) {
   });
 }
 
-// 880 to about 930px tall is where the footer's content, with the banner's
-// room made, is a little taller than the screen: a cap of one screen spilled
-// it, the wordmark down toward the footer's edge and past it, and "Terms" and
-// "Privacy" under the banner (2026-12-20).
+// From 880 to about 930px tall the footer with the banner's room is a little taller than the
+// screen: a cap of one screen spilled the wordmark past its edge and the legal row under the
+// banner (2026-12-20).
 const DESKTOP = [
   [1280, 880],
   [1280, 900],
@@ -92,11 +81,8 @@ for (const [width, height] of DESKTOP)
     expect(end.under).toEqual([]);
   });
 
-// Where the wordmark alone keeps the legal row clear of the banner, as it does
-// once the footer reaches its full width and the wordmark its full 249px, the
-// row does not move at all (Shivanshu, 2026-12-12: "the row above the wordmark
-// still lifts around 4px", when a margin was kept that it did not need). At
-// 1440 the wordmark is 241px and the row rises a pixel or two, which it needs.
+// Where the full 249px wordmark alone keeps the legal row clear, the row does not move (Shivanshu,
+// 2026-12-12: "still lifts around 4px"). At 1440 the 241px wordmark needs a pixel or two.
 for (const [width, height] of [
   [1680, 1027],
   [1920, 1080],
@@ -176,11 +162,9 @@ for (const path of ["/about", "/ar/about"])
     expect(end.under).toEqual([]);
   });
 
-// The chat's corner floats over the footer with the banner gone too, so the
-// footer keeps room for it then: on a phone the launcher was measured over
-// "Cookie preferences", the only way back to the choice once it is made. With
-// the chat off (the chat-off projects, playwright.config.ts) the corner holds
-// the WhatsApp square, as it does in production.
+// The chat's corner keeps its room with the banner gone: on a phone the launcher covered "Cookie
+// preferences", the only way back to the choice. With the chat off (the chat-off projects) the
+// corner holds the WhatsApp square, as in production.
 for (const path of ["/about", "/ar/about"])
   test(`on a phone, with a choice on file, no footer link lies under the chat or the back-to-top button, on ${path}`, async ({
     page,
@@ -203,11 +187,8 @@ for (const path of ["/about", "/ar/about"])
     expect(end.under).toEqual([]);
   });
 
-// The WhatsApp square in the server's HTML, which is what a phone shows until
-// the scripts have run, and with the chat off for good. The banner is in that
-// HTML too, shown or not, and the square left room for it either way: it hung
-// in the middle of the screen until the scripts took the banner out, and with
-// JavaScript off it stayed there (checklist 193).
+// The square in the server's HTML left room for the banner, which is in that HTML shown or not:
+// it hung mid-screen until the scripts ran, and with JavaScript off for good (checklist 193).
 test.describe("before the scripts have run, on a phone", () => {
   test.skip(({ isMobile }) => !isMobile, "the phone's own layout");
 

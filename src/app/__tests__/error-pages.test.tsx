@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 // The error screens. Security System §15: nothing from the error reaches the
 // page but its digest, and the visitor always has a way forward.
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -135,6 +135,24 @@ describe("global-error.tsx", () => {
 
   it("omits the reference without a digest", () => {
     expect(markup(error("boom"))).not.toContain("Reference:");
+  });
+
+  it("reaches only the fallback contact, never the ui tables: it loads on every page, beside the layout's own copy", () => {
+    const src = join(__dirname, "../..");
+    const seen = new Set<string>();
+    const walk = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      for (const [, spec] of readFileSync(file, "utf8").matchAll(/from "(\.[^"]+)"/g)) {
+        const base = join(file, "..", spec!);
+        walk([`${base}.ts`, `${base}.tsx`].find((path) => existsSync(path))!);
+      }
+    };
+    walk(join(src, "app/global-error.tsx"));
+    expect([...seen].map((file) => relative(src, file))).toEqual([
+      "app/global-error.tsx",
+      "lib/contact.ts",
+    ]);
   });
 
   it("retries when its button is pressed", () => {

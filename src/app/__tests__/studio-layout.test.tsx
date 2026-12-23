@@ -2,10 +2,8 @@
  * @jest-environment node
  */
 
-/**
- * The Studio's own root layout (2.1.0): the site's pages moved under [lang],
- * each language with its own <html>, and the Studio kept one of its own.
- */
+// The Studio's own root layout (2.1.0): the site's pages moved under [lang], each language
+// with its own <html>, and the Studio kept one of its own.
 import { renderToStaticMarkup } from "react-dom/server";
 import StudioLayout from "../studio/layout";
 

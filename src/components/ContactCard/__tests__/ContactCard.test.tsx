@@ -3,12 +3,7 @@ import { screen, within } from "@testing-library/react";
 import { renderServer } from "../../../__tests__/helpers/server";
 import { ContactCard } from "../ContactCard";
 
-/**
- * The card in place of the short enquiry form (Shivanshu, 2026-12-21). What
- * fails silently here is where the two buttons go: "Book a site visit" is
- * always /visit and "Contact us" always /contact, in the page's language.
- * e2e/contact-card.spec.ts measures it drawn.
- */
+// In place of the short enquiry form (Shivanshu, 2026-12-21). e2e/contact-card.spec.ts measures it.
 
 const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
 const draw = () => renderServer(<ContactCard title="Plan your cameras with us" text="Ask us." />);
@@ -22,8 +17,7 @@ describe("ContactCard", () => {
     expect(heading.nextElementSibling).toHaveTextContent("Ask us.");
   });
 
-  // Nav/ground.ts finds it by this. Its ink stays dark, so it is not one of the
-  // sections that say data-ground="dark" and take the light ring and cursor.
+  // Nav/ground.ts finds it by this; its ink stays dark, so not data-ground="dark".
   it("is marked for the bar, which turns light over it, and not as a dark section", async () => {
     await draw();
     expect(card()).toHaveAttribute("data-contact-card");

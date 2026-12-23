@@ -1,13 +1,6 @@
-// Stale IntersectionObserver entries, found by the nav-shrink e2e test in CI.
-//
-// A callback can receive several queued entries for one target at once, oldest
-// first. Six components read only the first (the villa hero among them,
-// deleted in 2.1.0), so when two arrived together they applied the stale
-// state and dropped the current one, with no later crossing to correct it. The back-to-top button's dark-ground observer had the
-// many-target form of the same mistake.
-//
-// Every component test below delivers the batch that broke it and asserts the
-// NEWEST state wins. Each fails against the code before the fix.
+// Stale IntersectionObserver entries, found by the nav-shrink e2e test in CI: a callback can get
+// several entries for one target, oldest first, and components that read only the first applied
+// the stale state. Each test delivers the batch that broke it and asserts the NEWEST state wins.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { BANNER_DELAY_MS } from "@/lib/consent";
 import { latestEntry } from "@/lib/observer";
@@ -17,8 +10,6 @@ import { ConsentShell } from "@/components/Consent/ConsentShell";
 import { CONSENT_COPY } from "../../../sanity/seed/consent-copy";
 
 jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
-
-// --- A controllable IntersectionObserver ------------------------------------
 
 class FakeObserver {
   static all: FakeObserver[] = [];
@@ -112,8 +103,6 @@ afterEach(() => {
 const SEEN = { isIntersecting: true };
 const GONE = { isIntersecting: false };
 
-// --- The helper -------------------------------------------------------------
-
 describe("latestEntry", () => {
   const el = document.createElement("div");
 
@@ -131,8 +120,6 @@ describe("latestEntry", () => {
     expect(latestEntry([])).toBeUndefined();
   });
 });
-
-// --- Nav --------------------------------------------------------------------
 
 describe("NavShell", () => {
   function renderNav() {
@@ -190,8 +177,6 @@ describe("NavShell", () => {
   });
 });
 
-// --- Back to top ------------------------------------------------------------
-
 describe("ScrollToTop", () => {
   function renderButton(darkSections = 0) {
     const sections = Array.from({ length: darkSections }, () => {
@@ -219,8 +204,6 @@ describe("ScrollToTop", () => {
     expect(button).not.toHaveAttribute("data-visible");
   });
 });
-
-// --- Consent Escape listener --------------------------------------------------
 
 describe("ConsentShell Escape", () => {
   function renderBanner() {

@@ -39,6 +39,17 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Security System §12: a CycloneDX bill of materials, so "were we
+      # affected?" is a search. Read from what this runner installed, the same
+      # OS the deploy builds on, so each package carries its licence. Before the
+      # audit, so a failing audit still leaves one; an artifact, never committed.
+      - name: SBOM
+        run: pnpm sbom --sbom-format cyclonedx --sbom-type application > "$RUNNER_TEMP/sbom.cdx.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom.cdx.json
+          retention-days: 14
       # Security System §12: no known high or critical advisory in what ships.
       # --prod: the dev-only tree (Lighthouse CI's dependencies) never reaches a
       # visitor; its advisories are tracked in docs/runbooks/compromised-dependency.md.
@@ -54,6 +65,8 @@ jobs:
         run: node scripts/assert-layer-order.mjs
       - name: CSS budget, a page and the site
         run: node scripts/css-budget.mjs
+      - name: JS budget, raw, a page
+        run: node scripts/js-budget.mjs
 
   unit:
     name: unit
@@ -164,9 +177,6 @@ jobs:
     env:
       CI: "true"
       E2E_REAL_MAIL: "1"
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      LEAD_EMAIL: ${{ secrets.LEAD_EMAIL }}
-      LEAD_FROM_EMAIL: ${{ secrets.LEAD_FROM_EMAIL }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -177,8 +187,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install browsers
         run: pnpm exec playwright install --with-deps chromium
+      # The key and the addresses reach this step alone: the install steps run
+      # code from the registry, and none of it needs them.
       - name: One real email through Resend
         run: pnpm exec playwright test --project delivery
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          LEAD_EMAIL: ${{ secrets.LEAD_EMAIL }}
+          LEAD_FROM_EMAIL: ${{ secrets.LEAD_FROM_EMAIL }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -292,6 +308,13 @@ jobs:
           check /sitemap.xml 200
           check /pricing 308
           check /nothing-here 404
+          # The notices pnpm build wrote, served by the assets binding as they are.
+          check /third-party-notices.txt 200
+          if curl -s http://localhost:8787/third-party-notices.txt | cmp -s - public/third-party-notices.txt; then
+            echo "/third-party-notices.txt is the file the build wrote"
+          else
+            echo "/third-party-notices.txt is not the file the build wrote"; fail=1
+          fi
           # The webhook runs: with no secret on this runner it answers 503.
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8787/api/revalidate)
           echo "POST /api/revalidate $code (want 503)"

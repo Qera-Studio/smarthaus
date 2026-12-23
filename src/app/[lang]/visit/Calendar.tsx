@@ -10,11 +10,10 @@ const MONDAY = Date.UTC(2026, 11, 21);
 const DAY_MS = 86_400_000;
 
 /**
- * The day, as a month at a time of native radios. Only the month shown is in
- * the page: with all three in one group, a day picked in one month was where
- * Safari's Tab went, so the days of the others could not be reached from a
- * keyboard. The day itself is a hidden input, since its month may not be the
- * one shown, and the radios' own name is no field's.
+ * The day, as a month of native radios at a time. Only the month shown is in the
+ * page: in one group of three, Safari's Tab went to the picked day, and the other
+ * months could not be reached by keyboard. The day is a hidden input, since its
+ * month may not be the one shown.
  */
 export function Calendar({
   label,

@@ -5,15 +5,9 @@ import { Wiring, type WiringNode } from "./Wiring";
 import styles from "./WorksWith.module.scss";
 
 /**
- * "Works with", under a solution page's hero (Shivanshu, 2026-11-16): this
- * solution at the left, the solutions it is paired with in a column beside
- * it, each wired to it, and a panel saying what each pairing does. Smarthaus
- * is one system, not eight gadgets. Only the pairs are drawn; the others are
- * one menu away.
- *
- * Every name is the Solutions menu's. The diagram and the panel are the one
- * client island (Wiring); the header and a plain-text list of the pairs for
- * a screen reader are here.
+ * "Works with": this solution wired to the ones it pairs with, and a panel per
+ * pair. The diagram is the client island (Wiring); the header and a plain list
+ * of the pairs for screen readers render here.
  */
 export async function WorksWith({ slug }: { slug: string }) {
   const [page, { solutionsMenu }, locale] = await Promise.all([

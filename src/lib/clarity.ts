@@ -3,17 +3,12 @@ import type { ConsentState } from "./consent";
 /**
  * Microsoft Clarity, run by the visitor's choice (Shivanshu, 2026-11-04):
  * without cookies until they choose, with cookies if they accept, and not at
- * all if they decline or their browser sends an opt-out signal.
+ * all on a decline or an opt-out signal. NEXT_PUBLIC_CLARITY_ID is the switch:
+ * without it nothing loads and the CSP stays closed.
  *
- * NEXT_PUBLIC_CLARITY_ID is the switch. Without it nothing loads and the CSP
- * stays closed, so merging this starts nothing: set it only once deck §13 is
- * cleared, the replay check included (consent-content-deck.md §9).
- *
- * Why these calls: https://learn.microsoft.com/clarity/setup-and-installation/clarity-consent-api-v2
- * Denied storage is Clarity's no-consent mode, one id per page view and no
- * cookies. `consent, false` erases its cookies but only drops it back to that
- * mode, and it kept sending (seen in a browser, 2026-11-04), so a decline also
- * has to call `stop`, and a later accept `start`.
+ * https://learn.microsoft.com/clarity/setup-and-installation/clarity-consent-api-v2
+ * Denied storage is the no-consent mode (no cookies). `consent, false` only drops
+ * back to it and kept sending, so a decline also calls `stop`, an accept `start`.
  */
 
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[][] };

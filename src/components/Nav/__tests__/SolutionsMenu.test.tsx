@@ -23,14 +23,9 @@ jest.mock("next/navigation", () => ({
 const SOLUTIONS_MENU_ITEMS = SITE_SETTINGS.solutionsMenu.items;
 const MENU = solutionLinks(SITE_SETTINGS.solutionsMenu);
 
-/**
- * The eight solutions and the picture of the one in hand. jsdom runs no CSS,
- * so what is asserted is the state the stylesheet reads: data-shown on one
- * link and one picture.
- */
+// jsdom runs no CSS: what is asserted is the state the stylesheet reads, data-shown.
 
-// jsdom has no PointerEvent; without one fireEvent drops clientX and
-// pointerType. Same shim as StripControls.test.tsx.
+// jsdom has no PointerEvent; without one fireEvent drops clientX and pointerType.
 class FakePointerEvent extends MouseEvent {
   pointerId: number;
   pointerType: string;
@@ -77,11 +72,8 @@ function swipe(media: HTMLElement, from: number, to: number) {
   fireEvent.pointerUp(media, { pointerType: "touch", clientX: to });
 }
 
-/**
- * A click that a handler may cancel, and whether one did. Cancelled last
- * either way, on the window, so jsdom never tries to follow the link: its
- * "not implemented" lands in whichever test is running when it gets there.
- */
+// Whether a handler cancelled the click. Cancelled last on the window either way, or jsdom's
+// "not implemented" for following the link lands in whichever test is running then.
 function click(target: Element, init: MouseEventInit = {}) {
   const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init });
   let prevented = false;
@@ -177,10 +169,13 @@ describe("SolutionsMenu", () => {
       expect(activeImage(images)).toBe(4);
     });
 
-    it("follows a pen too", () => {
+    it.each([
+      ["follows a pen too", 2, "pen", 2],
+      ["ignores a finger, which has no hover", 5, "touch", 0],
+    ])("%s", (_name, index, pointerType, shown) => {
       const { links } = setup();
-      fireEvent.pointerEnter(links[2]!, { pointerType: "pen" });
-      expect(activeLink(links)).toBe(2);
+      fireEvent.pointerEnter(links[index]!, { pointerType });
+      expect(activeLink(links)).toBe(shown);
     });
 
     it("stays where it is when the mouse leaves", () => {
@@ -188,12 +183,6 @@ describe("SolutionsMenu", () => {
       fireEvent.pointerEnter(links[6]!, { pointerType: "mouse" });
       fireEvent.pointerLeave(links[6]!, { pointerType: "mouse" });
       expect(activeLink(links)).toBe(6);
-    });
-
-    it("ignores a finger, which has no hover", () => {
-      const { links } = setup();
-      fireEvent.pointerEnter(links[5]!, { pointerType: "touch" });
-      expect(activeLink(links)).toBe(0);
     });
 
     it("follows keyboard focus", () => {
@@ -246,10 +235,13 @@ describe("SolutionsMenu", () => {
   });
 
   describe("swiped, on a phone", () => {
-    it("left moves to the next solution", () => {
+    it.each([
+      ["left moves to the next solution", 200 - SWIPE_MIN_PX, 1],
+      ["ignores a movement shorter than SWIPE_MIN_PX", 200 - SWIPE_MIN_PX + 1, 0],
+    ])("%s", (_name, to, shown) => {
       const { media, links } = setup({ swipe: true });
-      swipe(media, 200, 200 - SWIPE_MIN_PX);
-      expect(activeLink(links)).toBe(1);
+      swipe(media, 200, to);
+      expect(activeLink(links)).toBe(shown);
     });
 
     it("right moves to the previous one, wrapping from the first to the last", () => {
@@ -272,12 +264,6 @@ describe("SolutionsMenu", () => {
       expect(activeLink(links)).toBe(1);
       swipe(media, 380, 0);
       expect(activeLink(links)).toBe(2);
-    });
-
-    it("ignores a movement shorter than SWIPE_MIN_PX", () => {
-      const { media, links } = setup({ swipe: true });
-      swipe(media, 200, 200 - SWIPE_MIN_PX + 1);
-      expect(activeLink(links)).toBe(0);
     });
 
     it("ignores a lift with no press before it", () => {
@@ -337,14 +323,8 @@ describe("SolutionsMenu", () => {
   });
 });
 
-/**
- * The opening: a click on a solution with a page grows its picture into the
- * page's in a view transition. jsdom has no view transitions and draws
- * nothing, so the browser's part is a stand-in that runs the update the way
- * the browser does, after the old screen is taken; what is asserted is what
- * the menu names, when, and that it leaves nothing behind. e2e/solutions.spec.ts
- * runs the real thing.
- */
+// jsdom has no view transitions: the stand-in runs the update after the old screen is taken,
+// as the browser does. e2e/solutions.spec.ts runs the real thing.
 describe("the opening", () => {
   type Run = {
     ran: Promise<void>;
@@ -360,14 +340,14 @@ describe("the opening", () => {
   const pictureOf = (images: HTMLElement[], index: number) => images[index]!;
 
   /** The page the router would render: its picture and its copy. */
-  function arriveOnPush(slug = "cameras") {
-    mockPush.mockImplementation(() => {
-      const page = document.createElement("div");
-      page.dataset.testPage = "";
-      page.innerHTML = `<div data-solution-picture="${slug}"><img alt=""></div><div data-solution-copy=""></div>`;
-      document.body.append(page);
-    });
+  function addPage(slug = "cameras", copy = '<div data-solution-copy=""></div>') {
+    const page = document.createElement("div");
+    page.dataset.testPage = "";
+    page.innerHTML = `<div data-solution-picture="${slug}"><img alt=""></div>${copy}`;
+    document.body.append(page);
   }
+  const arriveOnPush = (slug?: string, copy?: string) =>
+    mockPush.mockImplementation(() => addPage(slug, copy));
 
   const pagePicture = () => document.querySelector<HTMLElement>("[data-solution-picture]");
   const pageCopy = () => document.querySelector<HTMLElement>("[data-solution-copy]");
@@ -428,6 +408,14 @@ describe("the opening", () => {
     });
   }
 
+  /** A click on the first solution, whose page the router renders. */
+  function open() {
+    arriveOnPush();
+    const view = setup();
+    click(view.links[0]!);
+    return view;
+  }
+
   async function finish(run = runs[0]!) {
     run.finish();
     await act(async () => {
@@ -443,33 +431,25 @@ describe("the opening", () => {
   });
 
   it("names the menu's picture before the old screen is taken", () => {
-    arriveOnPush();
-    const { links } = setup();
-    click(links[0]!);
+    open();
     expect(runs[0]!.nameAtStart).toBe("solution-picture");
   });
 
   it("shows the picture as it is, whatever its fade was doing", () => {
-    arriveOnPush();
-    const { links, images } = setup();
-    click(links[0]!);
+    const { images } = open();
     expect(pictureOf(images, 0).style.opacity).toBe("1");
     expect(pictureOf(images, 0).style.transition).toBe("none");
   });
 
   it("navigates inside the transition, to the solution's page", async () => {
-    arriveOnPush();
-    const { links } = setup();
-    click(links[0]!);
+    open();
     expect(mockPush).not.toHaveBeenCalled();
     await update();
     expect(mockPush).toHaveBeenCalledWith("/solutions/cameras");
   });
 
   it("hands the name from the menu's picture to the page's, with the copy's", async () => {
-    arriveOnPush();
-    const { links, images } = setup();
-    click(links[0]!);
+    const { images } = open();
     await update();
     expect(pictureOf(images, 0).style.viewTransitionName).toBe("");
     expect(pagePicture()!.style.viewTransitionName).toBe("solution-picture");
@@ -477,17 +457,13 @@ describe("the opening", () => {
   });
 
   it("waits for the page's picture to decode before the new screen is taken", async () => {
-    arriveOnPush();
-    const { links } = setup();
-    click(links[0]!);
+    open();
     await update();
     expect(HTMLImageElement.prototype.decode).toHaveBeenCalledTimes(1);
   });
 
   it("marks the document while it runs, for the stylesheet, and only then", async () => {
-    arriveOnPush();
-    const { links } = setup();
-    click(links[0]!);
+    open();
     // Not on the old screen: the panel must still be in its snapshot.
     expect(document.documentElement.hasAttribute(OPENING)).toBe(false);
     await update();
@@ -499,9 +475,7 @@ describe("the opening", () => {
   // Shivanshu, 2026-11-15: the page opened from stays under the picture, so
   // the old bar and its open panel must leave it, as their own layer.
   it("marks the old screen as leaving as it is taken, and the new screen not", async () => {
-    arriveOnPush();
-    const { links } = setup();
-    click(links[0]!);
+    open();
     expect(LEAVING).toBe("data-solution-leaving");
     expect(runs[0]!.leavingAtStart).toBe(true);
     // Not the opening's mark, which would collapse the panel the picture is in.
@@ -514,17 +488,13 @@ describe("the opening", () => {
 
   it("never marks a plain navigation as leaving", () => {
     reduced = true;
-    arriveOnPush();
-    const { links } = setup();
-    click(links[0]!);
+    open();
     expect(document.startViewTransition).not.toHaveBeenCalled();
     expect(document.documentElement.hasAttribute(LEAVING)).toBe(false);
   });
 
   it("leaves no name and no style behind once it ends", async () => {
-    arriveOnPush();
-    const { links, images } = setup();
-    click(links[0]!);
+    const { images } = open();
     await update();
     await finish();
     const picture = pictureOf(images, 0);
@@ -553,12 +523,7 @@ describe("the opening", () => {
   });
 
   it("names the page's copy only if there is one", async () => {
-    mockPush.mockImplementation(() => {
-      const page = document.createElement("div");
-      page.dataset.testPage = "";
-      page.innerHTML = `<div data-solution-picture="cameras"><img alt=""></div>`;
-      document.body.append(page);
-    });
+    arriveOnPush("cameras", "");
     const { links } = setup();
     click(links[0]!);
     await update();
@@ -567,10 +532,7 @@ describe("the opening", () => {
   });
 
   it("finds a page that is already in the document", async () => {
-    const page = document.createElement("div");
-    page.dataset.testPage = "";
-    page.innerHTML = `<div data-solution-picture="cameras"><img alt=""></div>`;
-    document.body.append(page);
+    addPage("cameras", "");
     const { links } = setup();
     click(links[0]!);
     await update();
@@ -634,9 +596,7 @@ describe("the opening", () => {
         configurable: true,
         value: () => Promise.reject(new Error("EncodingError")),
       });
-      arriveOnPush();
-      const { links } = setup();
-      click(links[0]!);
+      open();
       await update();
       expect(pagePicture()!.style.viewTransitionName).toBe("solution-picture");
     });
@@ -700,10 +660,8 @@ describe("the opening", () => {
   });
 });
 
-/**
- * Reaching a solution's link warms its page's picture, so the opening finds it
- * loaded. What is sent for, and once, is solution-opening.test.ts's.
- */
+// Reaching a solution's link warms its page's picture; what is sent, and once, is
+// solution-opening.test.ts's.
 describe("the warm-up", () => {
   beforeEach(() => mockWarm.mockReset());
 

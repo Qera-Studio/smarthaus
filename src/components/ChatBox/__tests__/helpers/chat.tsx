@@ -181,6 +181,12 @@ export async function openBox() {
   fireEvent.click(launcher());
   await settle();
 }
+/** mount(), then openBox(). */
+export async function mountOpen(props: Partial<Props> = {}) {
+  const utils = await mount(props);
+  await openBox();
+  return utils;
+}
 export async function write(text: string) {
   fireEvent.change(field(), { target: { value: text } });
   fireEvent.keyDown(field(), { key: "Enter" });

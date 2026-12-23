@@ -2,16 +2,10 @@ import { test, expect } from "./fixtures";
 import { withConsentDecided } from "./checks";
 
 /**
- * What takes a press on the stuck bar, from lg. The capsule does, between its
- * links too, so a press there never reaches the page behind the glass. What
- * does not: the glass reaching down over the Solutions menu while it folds
- * back after the menu closes, about half a second. Until 2026-12-12 the glass
- * took presses all the way down, and for that half second a column under the
- * capsule, 370px deep, swallowed clicks and covered every link in it from a
- * keyboard's focus (found by e2e/focus-visible.spec.ts, traced by the Design
- * session). The grain, cut to the capsule and never reaching, takes them now.
+ * On the stuck bar the capsule takes a press, between its links too, but the glass
+ * folding back over the closed Solutions menu does not. Until 2026-12-12 it did, and for
+ * half a second a column 370px deep swallowed clicks and covered links from focus.
  */
-
 test.skip(({ isMobile }) => Boolean(isMobile), "the capsule is a desktop-only behaviour");
 test.use({ viewport: { width: 1280, height: 720 } });
 

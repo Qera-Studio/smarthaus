@@ -2,11 +2,7 @@ import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 import { SOLUTION_ICONS } from "../../../sanity/schema/solution";
 import { SOLUTION_ICON, solutionIcon } from "../icons";
 
-/**
- * The icons an editor can pick, and Lucide's drawing of each. The Studio
- * offers SOLUTION_ICONS; the page draws SOLUTION_ICON. A name in one and not
- * the other is a feature drawn with nothing, or an option that fails a build.
- */
+// A name in SOLUTION_ICONS (the Studio's) and not SOLUTION_ICON (the page's) draws nothing.
 describe("the solution icons", () => {
   it("have a drawing for every name the Studio offers, and no more", () => {
     expect(Object.keys(SOLUTION_ICON).sort()).toEqual([...SOLUTION_ICONS].sort());

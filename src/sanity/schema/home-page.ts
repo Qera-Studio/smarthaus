@@ -11,6 +11,7 @@ import {
   str,
   txt,
   type SchemaField,
+  url,
 } from "./primitives";
 
 /** The stylesheet's word counts (HomeHero.module.scss, $hero-*-words). */
@@ -58,7 +59,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("line", "Line"),
               str("cta", "Link text"),
-              plain("href", "Goes to (its solution's page)"),
+              url("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",
@@ -82,7 +83,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("description", "Description"),
               str("cta", "Button"),
-              plain("href", "Goes to (its solution's page)"),
+              url("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",
@@ -111,7 +112,7 @@ export const homePage = singleton(
       "connectivity",
       obj("connectivity", "Standards we connect", [str("heading", "Heading"), txt("lead", "Lead")]),
     ),
-    // Visit, install, maintain, above the hardware (Shivanshu, 2026-12-20).
+    // Visit, install, maintain, above the hardware.
     group(
       "processCards",
       obj("processCards", "Process cards", [
@@ -125,8 +126,8 @@ export const homePage = singleton(
         ),
       ]),
     ),
-    // Six cards under the hardware (Shivanshu, 2026-12-21). Their layout,
-    // grounds and drawings are code's (src/components/Bento/).
+    // Six cards under the hardware; their layout, grounds and drawings are code's
+    // (src/components/Bento/).
     group(
       "bento",
       obj("bento", "Six cards", [
@@ -190,8 +191,7 @@ export const homePage = singleton(
         txt("standfirst", "Line under it"),
       ]),
     ),
-    // The three newest articles under the contact card (Shivanshu,
-    // 2026-11-20). Chosen by date, never by hand, as on a solution page.
+    // The three newest articles under the contact card, by date, never by hand.
     group("articles", str("articlesHeading", "Articles heading")),
   ],
   [

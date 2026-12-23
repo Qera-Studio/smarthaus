@@ -9,17 +9,15 @@ import { getDoc, getDocs } from "../../../sanity/fetch";
 import { FEATURE_COUNT } from "../../../sanity/schema/solution";
 import { SolutionPage } from "../SolutionPage";
 
-/**
- * One solution's page (Figma 4903:4464), from the seed. jsdom draws no CSS,
- * so the grid's placing is styles.test.ts's and e2e/solutions.spec.ts's; what
- * is here is what each section says, in what order, and what the opening
- * looks for: the picture and the copy, marked.
- */
+// One solution's page (Figma 4903:4464), from the seed. The grid's placing is
+// styles.test.ts's and e2e's; here is what each section says, in what order.
 
 const CAMERAS = SOLUTION_PAGES.cameras!;
 const ITEM = SITE_SETTINGS.solutionsMenu.items.find((entry) => entry.id === "cameras")!;
 const mockedGetDocs = getDocs as jest.MockedFunction<typeof getDocs>;
 const mockedGetDoc = getDoc as jest.MockedFunction<typeof getDoc>;
+const actual =
+  jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
 
 const render = () => renderServer(<SolutionPage slug="cameras" />);
 
@@ -32,11 +30,15 @@ beforeEach(() => {
 const section = (name: string | RegExp) =>
   screen.getByRole("heading", { name }).closest("section")!;
 
+// jest.setup.ts's mock, locale and all: without it every test after the first
+// read English, the Arabic one included.
 afterEach(() => {
-  const actual =
-    jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
-  mockedGetDocs.mockImplementation(async (type: string) => actual.seedDocs(type) as never);
-  mockedGetDoc.mockImplementation(async (id: string) => actual.seedDoc(id) as never);
+  mockedGetDocs.mockImplementation(
+    async (type: string, locale?: string) => actual.seedDocs(type, locale) as never,
+  );
+  mockedGetDoc.mockImplementation(
+    async (id: string, locale?: string) => actual.seedDoc(id, locale) as never,
+  );
 });
 
 describe("SolutionPage", () => {
@@ -180,8 +182,6 @@ describe("SolutionPage", () => {
 
     it("keep one still picture, and no button over it, where there is no second", async () => {
       const features = { ...CAMERAS.features, secondImage: undefined };
-      const actual =
-        jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
       mockedGetDoc.mockImplementation(
         async (id: string) =>
           (id === "solution-cameras" ? { ...CAMERAS, features } : actual.seedDoc(id)) as never,
@@ -314,6 +314,9 @@ describe("SolutionPage", () => {
         await render();
         const faqs = screen.getAllByRole("region").find((r) => r.querySelector("details"))!;
         expect(within(faqs).getByRole("link", { name: "كل الأسئلة" })).toBeInTheDocument();
+        // The page's own words are its Arabic too, not only the button's.
+        const arabic = actual.seedDoc("solution-cameras", "ar") as typeof CAMERAS;
+        expect(faqs).toHaveAccessibleName(arabic.faqHeading);
       } finally {
         lang.mockResolvedValue("en");
       }
@@ -380,8 +383,6 @@ describe("SolutionPage", () => {
   });
 
   it("fails the build when its item has gone from the menu", async () => {
-    const actual =
-      jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
     mockedGetDoc.mockImplementation(
       async (id: string) =>
         (id === "siteSettings"
@@ -398,12 +399,8 @@ describe("SolutionPage", () => {
   });
 });
 
-/**
- * Every page, not only cameras (Shivanshu, 2026-11-15): one component draws
- * all eight, so what differs is the document. Each must draw its own nine
- * features with their icons, its picture, its dark box, its questions and
- * the same order of sections.
- */
+// Every page, not only cameras (Shivanshu, 2026-11-15): one component draws all
+// eight, so what differs is the document.
 describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) => {
   const draw = () => renderServer(<SolutionPage slug={slug} />);
 

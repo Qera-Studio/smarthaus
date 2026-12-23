@@ -11,18 +11,9 @@ import {
 } from "./checks";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
-/**
- * The chat box in real browsers, for what jsdom cannot see: where the box sits
- * and what may cover it, the panel's size on a phone and on a desktop, focus,
- * scrolling, the field's growth, right to left, forced colours, and axe on
- * each state a visitor meets.
- *
- * The box's server is faked in the browser (page.route), so nothing reaches
- * Meta; src/lib/__tests__/chat.test.ts and the route tests cover the server.
- * The e2e server runs with the chat's settings (playwright.config.ts), as
- * production does, and the clock is fixed so "online" and "away" are chosen,
- * not whatever the runner's hour is.
- */
+// The chat box where jsdom cannot see. Its server is faked in the browser (page.route), so nothing
+// reaches Meta (src/lib/__tests__/chat.test.ts covers the server); the clock is fixed so "online"
+// and "away" are chosen, not the runner's hour.
 
 const en = ui("en").chat;
 const ar = ui("ar").chat;
@@ -56,10 +47,7 @@ type Fake = {
   asked: Record<string, unknown>[];
 };
 
-/**
- * The chat's endpoints, answered in the browser. With `earlier`, the visitor
- * comes back to a chat already under way.
- */
+/** The chat's endpoints, answered in the browser. With `earlier`, a chat already under way. */
 async function fakeChat(page: Page, now: Date, earlier: Line[] = []): Promise<Fake> {
   const fake: Fake = { messages: [...earlier], whatsapp: false, email: false, sent: [], asked: [] };
   const note = (text: string) =>
@@ -114,6 +102,11 @@ const user = (id: string, text: string, at: number): Line => ({
   tick: "read",
 });
 const staff = (id: string, text: string, at: number): Line => ({ id, from: "staff", text, at });
+/** The visitor's question two minutes ago, and the reply one minute ago. */
+const exchange = (asked: string, replied: string) => [
+  user("u1", asked, MONDAY_MORNING.getTime() - 2 * MINUTE),
+  staff("s1", replied, MONDAY_MORNING.getTime() - MINUTE),
+];
 
 async function visit(page: Page, at: Date, path = "/faq") {
   await page.clock.setFixedTime(at);
@@ -221,9 +214,8 @@ test.describe("the launcher", () => {
     });
   }
 
-  // The hero's pause button (WCAG 2.2.2) sits in the launcher's corner on the
-  // home page's first screen. Walked down from the top until the button has
-  // left the screen: nothing of the chat's is ever over any of it.
+  // The hero's pause button (WCAG 2.2.2) sits in the launcher's corner: walked down until it has
+  // left the screen, nothing of the chat's is ever over any of it.
   for (const banner of [false, true]) {
     test(`never covers the hero's pause button, ${banner ? "with" : "without"} the consent banner`, async ({
       page,
@@ -264,9 +256,8 @@ test.describe("the launcher", () => {
     });
   }
 
-  // The page keeps focus clear of the launcher's corner (globals.scss), and
-  // the pause button sits in that room. Stood aside, the launcher needs none:
-  // focus on the button must not scroll the page, which glides the strip.
+  // The page keeps focus clear of the launcher's corner (globals.scss), where the pause button
+  // sits; stood aside, focus on it must not scroll the page, which glides the strip.
   test("keeps no room for itself while it stands aside, so focus on the pause button scrolls nothing", async ({
     page,
   }) => {
@@ -277,9 +268,8 @@ test.describe("the launcher", () => {
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
-  // The box lives in the layout, so a soft navigation keeps it: it must find
-  // the hero's pause button on the page it arrives at, and let it go again on
-  // the way out, or it would stay out of reach on one page or the other.
+  // The box lives in the layout, so a soft navigation keeps it: it must find the pause button on
+  // arrival and let it go on the way out, or it stays out of reach on one page or the other.
   test("finds the pause button after a soft navigation home, and lets it go on the way out", async ({
     page,
   }) => {
@@ -310,10 +300,7 @@ test.describe("the launcher", () => {
   });
 
   test("dots a reply the visitor has not seen", async ({ page }) => {
-    await fakeChat(page, MONDAY_MORNING, [
-      user("u1", "Hello", MONDAY_MORNING.getTime() - 2 * MINUTE),
-      staff("s1", "Hi, how can I help?", MONDAY_MORNING.getTime() - MINUTE),
-    ]);
+    await fakeChat(page, MONDAY_MORNING, exchange("Hello", "Hi, how can I help?"));
     await visit(page, MONDAY_MORNING);
     await expect(launcher(page, en.online(ALIAS))).toHaveAccessibleName(
       new RegExp(`${en.unread}$`),
@@ -432,10 +419,7 @@ test.describe("a conversation", () => {
     page,
   }) => {
     await withConsentDecided(page);
-    await fakeChat(page, MONDAY_MORNING, [
-      user("u1", "Prices?", MONDAY_MORNING.getTime() - 2 * MINUTE),
-      staff("s1", "All on smarthaus.ae/packages", MONDAY_MORNING.getTime() - MINUTE),
-    ]);
+    await fakeChat(page, MONDAY_MORNING, exchange("Prices?", "All on smarthaus.ae/packages"));
     await visit(page, MONDAY_MORNING);
     const box = await openBox(page);
     await box.getByRole("link", { name: /Packages and what’s included/ }).click();
@@ -450,10 +434,11 @@ test.describe("a conversation", () => {
   test("Move to WhatsApp opens a new tab with the chat's reference and the last question", async ({
     page,
   }) => {
-    await fakeChat(page, MONDAY_MORNING, [
-      user("u1", "A four bed in Arabian Ranches?", MONDAY_MORNING.getTime() - 2 * MINUTE),
-      staff("s1", "Yes, we do those.", MONDAY_MORNING.getTime() - MINUTE),
-    ]);
+    await fakeChat(
+      page,
+      MONDAY_MORNING,
+      exchange("A four bed in Arabian Ranches?", "Yes, we do those."),
+    );
     await visit(page, MONDAY_MORNING);
     const box = await openBox(page);
     const move = box.getByRole("link", { name: new RegExp(`^${en.move}`) });
@@ -573,10 +558,7 @@ test.describe("in Arabic", () => {
     page,
   }) => {
     await withConsentDecided(page);
-    await fakeChat(page, MONDAY_MORNING, [
-      user("u1", "كم السعر؟", MONDAY_MORNING.getTime() - 2 * MINUTE),
-      staff("s1", "كل شيء على smarthaus.ae/packages", MONDAY_MORNING.getTime() - MINUTE),
-    ]);
+    await fakeChat(page, MONDAY_MORNING, exchange("كم السعر؟", "كل شيء على smarthaus.ae/packages"));
     await visit(page, MONDAY_MORNING, "/ar/faq");
     const button = launcher(page, ar.online(ALIAS_AR));
     await expect(button).toBeVisible();
@@ -639,8 +621,7 @@ test.describe("on a phone", () => {
   });
 });
 
-// It floats over every page, the open phone menu included: until 2026-12-20
-// it lay over "About" there and took every tap meant for it (row 181).
+// Until 2026-12-20 it lay over "About" in the open phone menu and took every tap (row 181).
 test.describe("beside the open phone menu", () => {
   test.use({ viewport: { width: 360, height: 780 } });
 
@@ -969,17 +950,14 @@ test.describe("scrolling", () => {
 
 test.describe("in Arabic, the times", () => {
   test("are in Latin digits, as the rest of the Arabic site writes them", async ({ page }) => {
-    await fakeChat(page, MONDAY_MORNING, [
-      user("u1", "مرحبا", MONDAY_MORNING.getTime() - 2 * MINUTE),
-      staff("s1", "أهلًا", MONDAY_MORNING.getTime() - MINUTE),
-    ]);
+    await fakeChat(page, MONDAY_MORNING, exchange("مرحبا", "أهلًا"));
     await visit(page, MONDAY_MORNING, "/ar/faq");
     await launcher(page, ar.online(ALIAS_AR)).click();
     const box = dialog(page, ar, ALIAS_AR);
     const times = await box.locator("time").allTextContents();
     expect(times.length).toBeGreaterThan(0);
-    // A 12-hour clock with Arabic's own morning and evening marks, ص and م,
-    // after a space WebKit writes as a narrow no-break one or a direction mark.
+    // A 12-hour clock with ص or م, after a space WebKit writes as a narrow no-break one or a
+    // direction mark.
     for (const time of times) expect(time).toMatch(/^[0-9]{1,2}:[0-9]{2}\P{L}+[صم]$/u);
     expect(await box.textContent()).not.toMatch(/[٠-٩۰-۹]/);
   });
@@ -988,10 +966,7 @@ test.describe("in Arabic, the times", () => {
 test.describe("forced colours @forced-colors", () => {
   test("every bubble and the message box keep an edge when backgrounds go", async ({ page }) => {
     await withConsentDecided(page);
-    await fakeChat(page, MONDAY_MORNING, [
-      user("u1", "Prices?", MONDAY_MORNING.getTime() - 2 * MINUTE),
-      staff("s1", "It depends on the villa.", MONDAY_MORNING.getTime() - MINUTE),
-    ]);
+    await fakeChat(page, MONDAY_MORNING, exchange("Prices?", "It depends on the villa."));
     await visit(page, MONDAY_MORNING);
     const box = await openBox(page);
     const edges = box.locator("[class*=bubble], :has(> textarea)");
@@ -1005,5 +980,82 @@ test.describe("forced colours @forced-colors", () => {
         .map((el) => el.textContent),
     );
     expect(missing, "no visible edge in forced colours").toEqual([]);
+  });
+
+  // Each shows focus by its edge's colour alone, which forced colours replace:
+  // the transparent ring is the one they draw.
+  test("the message box and the reply field show focus by a ring", async ({ page }) => {
+    await withConsentDecided(page);
+    await fakeChat(page, MONDAY_NIGHT);
+    await visit(page, MONDAY_NIGHT);
+    const box = await openBox(page, en.awayNow(ALIAS));
+    const ring = async (el: Locator) => {
+      const [style, width, color, canvas] = await el.evaluate((e) => {
+        const s = getComputedStyle(e);
+        return [
+          s.outlineStyle,
+          s.outlineWidth,
+          s.outlineColor,
+          getComputedStyle(document.body).backgroundColor,
+        ];
+      });
+      expect(style).toBe("solid");
+      expect(parseFloat(width!)).toBeGreaterThanOrEqual(2);
+      expect(color).not.toBe(canvas);
+    };
+    await box.locator("textarea").focus();
+    await ring(box.locator(":has(> textarea)"));
+    await send(page, box, "Do you do cinema rooms?");
+    const reply = box
+      .getByRole("form", { name: en.capture.title })
+      .getByRole("textbox", { name: en.capture.labelWhatsapp });
+    await reply.focus();
+    await ring(reply);
+  });
+
+  // Filled with no edge, so with the fill gone each was only its words.
+  test("the filled controls keep an edge when their fill goes", async ({ page }) => {
+    await withConsentDecided(page);
+    await fakeChat(page, MONDAY_NIGHT);
+    await visit(page, MONDAY_NIGHT);
+    const edge = (el: Locator) =>
+      el.evaluate(
+        (e) => `${getComputedStyle(e).borderTopStyle} ${getComputedStyle(e).borderTopWidth}`,
+      );
+    expect(await edge(launcher(page, en.awayNow(ALIAS)))).toBe("solid 1px");
+    const box = await openBox(page, en.awayNow(ALIAS));
+    expect(await edge(box.getByRole("button", { name: en.send, exact: true }))).toBe("solid 1px");
+    await send(page, box, "Do you do cinema rooms?");
+    const form = box.getByRole("form", { name: en.capture.title });
+    expect(await edge(form.getByRole("button", { name: en.capture.submit }))).toBe("solid 1px");
+  });
+
+  // The choice is a fill, which forced colours take away: the system's
+  // selected colours show it instead.
+  test("the reply-by choice shows which is picked", async ({ page }) => {
+    await withConsentDecided(page);
+    await fakeChat(page, MONDAY_NIGHT);
+    await visit(page, MONDAY_NIGHT);
+    const box = await openBox(page, en.awayNow(ALIAS));
+    await send(page, box, "Do you do cinema rooms?");
+    const form = box.getByRole("form", { name: en.capture.title });
+    const option = (name: string) =>
+      form.locator("label").filter({ has: page.getByRole("radio", { name }) });
+    await form.getByText(en.capture.email, { exact: true }).click();
+    await expect(form.getByRole("radio", { name: en.capture.email })).toBeChecked();
+    // What shows behind each: its own ground, or the first one painted under it.
+    const paint = (el: Locator) =>
+      el.evaluate((e) => {
+        let at: Element | null = e;
+        const ground = (box: Element) => getComputedStyle(box).backgroundColor;
+        while (at && /^rgba\(.*, 0\)$|transparent/.test(ground(at))) at = at.parentElement;
+        return [ground(at ?? document.documentElement), getComputedStyle(e).color];
+      });
+    const [[on, onInk], [off]] = [
+      await paint(option(en.capture.email)),
+      await paint(option(en.capture.whatsapp)),
+    ];
+    expect(on).not.toBe(off);
+    expect(onInk).not.toBe(on);
   });
 });

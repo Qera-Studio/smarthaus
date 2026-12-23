@@ -1,10 +1,7 @@
 import { compile } from "sass";
 import { join } from "node:path";
 
-/**
- * The hardware rows' stylesheet, on the compiled CSS: jsdom applies none of
- * it. What is measured in a browser is in e2e/hardware.spec.ts.
- */
+// The hardware rows' compiled stylesheet, which jsdom ignores; e2e/hardware.spec.ts measures it.
 
 const css = compile(join(__dirname, "../Hardware.module.scss")).css;
 
@@ -28,7 +25,9 @@ function rule(selector: string, sheet = anywhere) {
 describe("Hardware.module.scss", () => {
   describe("the list", () => {
     test("draws a line over each row and none under the last, as the design has it", () => {
-      expect(rule(".row")).toMatch(/border-block-start:\s*1px solid var\(--color-border\)/);
+      expect(rule(".row")).toMatch(
+        /border-block-start:\s*1px solid;\s*border-block-start-color:\s*var\(--color-border\)/,
+      );
       expect(css).not.toMatch(/border-block-end|last-child/);
     });
 
@@ -113,10 +112,12 @@ describe("Hardware.module.scss", () => {
 
   describe("the change, on one clock", () => {
     const together = () => rule(".name,\n    .title,\n    .row::details-content", moving);
-    const coming = () => rule("[data-from] .row[open] :is(.copy, .image)", moving);
+    const coming = () => rule(":where([data-from]) .row[open] :is(.copy, .image)", moving);
+    const goingRule = () => rule(".row:not([open]) .copy", moving);
+    const fold = () => rule(".row::details-content", still);
 
     test("the open row's words fade where they stand, in 200ms, as it starts", () => {
-      const going = rule(".row:not([open]) .copy", moving);
+      const going = goingRule();
       expect(going).toMatch(/opacity:\s*0/);
       expect(going).toMatch(/animation-name:\s*hardware-fade/);
       expect(going).toMatch(/animation-duration:\s*0\.2s/);
@@ -128,9 +129,8 @@ describe("Hardware.module.scss", () => {
     // Chromium cuts a transition that follows an animation held on the same
     // words, and WebKit draws some a frame at full as they end (2026-12-21).
     test("and are held at the end of that fade, never left to a transition", () => {
-      const going = rule(".row:not([open]) .copy", moving);
-      expect(going).toMatch(/animation-fill-mode:\s*both/);
-      expect(going).not.toMatch(/transition/);
+      expect(goingRule()).toMatch(/animation-fill-mode:\s*both/);
+      expect(goingRule()).not.toMatch(/transition/);
     });
 
     // Shivanshu, 2026-12-21: 1.5s in all, with nothing still before it.
@@ -185,9 +185,7 @@ describe("Hardware.module.scss", () => {
     });
 
     test("folds and unfolds the rows on the same clock and curve, so two heights always add up", () => {
-      expect(rule(".row::details-content", still)).toMatch(
-        /transition-property:\s*block-size, visibility/,
-      );
+      expect(fold()).toMatch(/transition-property:\s*block-size, visibility/);
       expect(css).toMatch(/\.row \{\s*interpolate-size:\s*allow-keywords/);
     });
 
@@ -198,25 +196,22 @@ describe("Hardware.module.scss", () => {
       expect(still).not.toMatch(/animation-name:\s*hardware-(slide|in)\b/);
     });
 
-    // WebKit drops content-visibility: hidden content at once, its height with
-    // it, so the section shrank for a frame as a row shut. visibility is held to
-    // the end of a transition by the browser itself.
+    // WebKit drops content-visibility: hidden content and its height at once, so the section
+    // shrank for a frame as a row shut; visibility is held to the transition's end.
     test("hides a shut row's words by visibility, held to the fold's end, never by content-visibility", () => {
-      const fold = rule(".row::details-content", still);
-      expect(fold).toMatch(/content-visibility:\s*visible/);
-      expect(fold).toMatch(/visibility:\s*hidden/);
+      expect(fold()).toMatch(/content-visibility:\s*visible/);
+      expect(fold()).toMatch(/visibility:\s*hidden/);
       expect(rule(".row[open]::details-content", still)).toMatch(/visibility:\s*visible/);
     });
 
     // A margin is lost while the fold's height moves unless the fold holds it.
     test("keeps the picture's margin inside the fold", () => {
-      expect(rule(".row::details-content", still)).toMatch(/display:\s*flow-root/);
+      expect(fold()).toMatch(/display:\s*flow-root/);
     });
 
     test("cuts the folding words top and bottom only: the button's ring stands outside it", () => {
-      const fold = rule(".row::details-content", still);
-      expect(fold).toMatch(/overflow-y:\s*clip/);
-      expect(fold).not.toMatch(/overflow:|overflow-x/);
+      expect(fold()).toMatch(/overflow-y:\s*clip/);
+      expect(fold()).not.toMatch(/overflow:|overflow-x/);
     });
 
     test("shuts a row HardwareRows marks data-snap at once, its name with it", () => {
@@ -228,7 +223,7 @@ describe("Hardware.module.scss", () => {
 
   describe("the new picture", () => {
     test("slides only once a row has been opened, never on load", () => {
-      expect(rule("[data-from] .row[open] .image", moving)).toMatch(
+      expect(rule(":where([data-from]) .row[open] .image", moving)).toMatch(
         /animation-name:\s*hardware-slide/,
       );
     });
@@ -246,7 +241,7 @@ describe("Hardware.module.scss", () => {
     });
 
     test("and the new words rise 16px into place as they fade in", () => {
-      expect(rule("[data-from] .row[open] :is(.copy, .image)", moving)).toMatch(
+      expect(rule(":where([data-from]) .row[open] :is(.copy, .image)", moving)).toMatch(
         /animation-name:\s*hardware-in/,
       );
       expect(css).toMatch(
@@ -256,7 +251,7 @@ describe("Hardware.module.scss", () => {
   });
 
   describe("the turns", () => {
-    const line = rule("[data-timer] .row[open] .name::before");
+    const line = rule(":where([data-timer]) .row[open] .name::before");
 
     test("draw a line over the open row's rule, filling from the start edge", () => {
       expect(line).toMatch(/inset-block-start:\s*-1px/);
@@ -271,7 +266,7 @@ describe("Hardware.module.scss", () => {
       expect(line).toMatch(/animation-iteration-count:\s*infinite/);
       expect(line).toMatch(/animation-play-state:\s*paused/);
       expect(
-        rule("[data-timer=running]:not(:has(:focus-visible)) .row[open] .name::before"),
+        rule(":where([data-timer=running]:not(:has(:focus-visible))) .row[open] .name::before"),
       ).toMatch(/animation-play-state:\s*running/);
     });
 

@@ -2,77 +2,54 @@
 @use "../../styles/mixins" as *;
 @use "sass:math";
 
-// The "How a job runs" stack.
+// The "How a job runs" stack: six full-screen sheets in one list, each sticky
+// at the top while the next, painted above it, rises over it. The list is the
+// sticky containing block, so the stack leaves together after the last sheet.
 //
-// Six full-screen sheets in one list. Each is `position: sticky` at the top
-// of the screen, so it holds still once it gets there while the next sheet,
-// later in the list and so painted above it, scrolls up from the bottom edge
-// and covers it. The list is the sticky containing block: when the last sheet
-// arrives, the whole stack leaves together and the page carries on.
-//
-// Replaced the horizontal rail and its portal zoom on 2026-10-04. The rail is
-// at the git tag `archive/process-rail`.
-//
-// ## Every sheet is exactly one screen
-//
-// A pinned sheet taller than the screen would have its foot covered by the
-// next one before anyone saw it, and CSS cannot pin a box by its bottom edge
-// without knowing its height. So the sheet is the screen's height and its
-// images take whatever the copy leaves (`min-block-size: 0` on the frames).
-// e2e/process.spec.ts asserts that every sheet's content fits on all three
-// devices.
-//
-// Where it cannot fit, the stack is off: under reduced motion, and on a
-// screen shorter than $stack-min-block (a phone on its side, or the desktop
-// at 200% zoom), the sheets are plain sections one after another.
+// Every sheet is exactly one screen: CSS cannot pin a box by its foot without
+// its height, so a taller sheet's foot would be covered unseen. The images
+// take what the copy leaves (`min-block-size: 0` on the frames), and
+// e2e/process.spec.ts asserts every sheet's content fits on all three devices.
+// Under reduced motion, or on a screen shorter than $stack-min-block (a phone
+// on its side, the desktop at 200% zoom), the sheets are plain sections.
 
-// Below this viewport height the copy and a picture no longer share one
-// screen, so the sheets stop pinning.
+// Below this height the copy and a picture no longer share one screen.
 $stack-min-block: $bp-short;
 
-// How far the page scrolls with a sheet pinned whole before the next begins
-// to rise over it (Shivanshu, 2026-12-15: the next lifted as soon as the last
-// had arrived). A gap after every sheet but the last, which the pinned sheet
-// covers, so it reads as the sheet holding still.
+// How far the page scrolls with a sheet pinned whole before the next rises: a
+// gap after every sheet but the last, covered by the pinned sheet.
 $sheet-hold: 50svh;
 
-// How much taller each picture is than its frame, for the parallax: a tenth
-// shallower than the hero strip's photographs (Shivanshu, 2026-11-04).
+// Each picture's extra height for the parallax: a tenth shallower than the
+// hero strip's.
 $parallax-spare: 22.5%;
 
 @layer blocks {
   .process {
-    // 96px above, clear of the form, and none below: the last sheet meets the
-    // footer, dark on dark, where a gap was a light stripe between the two.
+    // None below: the last sheet meets the dark footer, where a gap was a
+    // light stripe.
     padding-block-start: $space-24;
-    // So a sheet can tell how far the screen runs past the page's column:
-    // 50vw - 50cqi is the column's own gutter up to the column's cap, and
-    // more than that on a wider screen (.sheets).
+    // 50vw - 50cqi is the column's gutter up to its cap, and more past it.
     container-type: inline-size;
     position: relative;
 
-    // L2 ink ramp. Colour tokens rather than `opacity`, which would inherit to
-    // every descendant. Same approach as the footer's --footer-ink-* set.
+    // Colour tokens, not `opacity`, which would inherit to every descendant.
     --process-ink: #{$brown-100};
     // brown-100 at 70%, not brown-300, which reads gold on this ground.
     --process-ink-dim: #{rgba($brown-100, 0.7)};
-    // brown-950 with the sheet edge one step up the ramp, so a sheet over a
-    // sheet reads as two pieces of paper rather than one dark field.
+    // The edge one step up the ramp, so a sheet over a sheet reads as two.
     --process-sheet: var(--color-bg-inverse-strong);
     --process-edge: #{$brown-800};
   }
 
   .sheets {
     list-style: none;
-    // Out to the screen's edges, on any screen (Shivanshu, 2026-11-14: the
-    // ground used to stop at the column's cap, 1440). Each sheet gives the
-    // distance back as padding, so its content stays in the column.
+    // Out to the screen's edges; each sheet gives the distance back as
+    // padding, so its content stays in the column.
     --sheet-side: calc(50vw - 50cqi - var(--page-gutter));
     margin-inline: calc(50cqi - 50vw);
-    // Keeps each sheet's shadow on the sheets. On a screen wider than the
-    // content column the page shows either side, and six shadows stacked up on
-    // it, darkest by the last step (found 2026-11-04). clip, not hidden: a
-    // scroll container would take the sheets' sticky and view() with it.
+    // Keeps the shadows off the page either side, where six stacked up. clip,
+    // not hidden: a scroll container would take the sticky and view() with it.
     overflow: clip;
   }
 
@@ -85,8 +62,8 @@ $parallax-spare: 22.5%;
     background-color: var(--process-sheet);
     // The top edge is what shows as a sheet slides over the one below it.
     border-block-start: 1px solid $brown-800;
-    // Cast upward, onto the sheet it is covering. Faint (Shivanshu, 2026-11-04):
-    // at 60% it blacked out the foot of the picture under it.
+    // Cast up onto the sheet it covers, faint: at 60% it blacked out the
+    // picture under it.
     box-shadow: 0 (-$space-2) $space-8 rgba($brown-950, 0.2);
 
     // Nothing dark under the first one: the shadow would smudge the light
@@ -108,9 +85,8 @@ $parallax-spare: 22.5%;
 
   // The stack. Only where it can work; see the head of this file.
   @media (prefers-reduced-motion: no-preference) and (min-height: $stack-min-block) {
-    // The ground under the holds: where the screen is taller than 100svh (iOS
-    // with its bar tucked away) the gap would show the light page below a
-    // pinned sheet.
+    // Where the screen is taller than 100svh (iOS with its bar tucked away)
+    // the holds would show the light page under a pinned sheet.
     .sheets {
       background-color: var(--process-sheet);
     }
@@ -122,12 +98,11 @@ $parallax-spare: 22.5%;
     .sheet {
       position: sticky;
       inset-block-start: 0;
-      // svh, never vh or dvh: 100vh on iOS is the large viewport and would
-      // hide each sheet's foot under the URL bar, and dvh reflows as that bar
-      // collapses.
+      // svh, never vh or dvh: 100vh on iOS hides each sheet's foot under the
+      // URL bar, and dvh reflows as that bar collapses.
       block-size: 100svh;
-      // clip, not hidden, here and on the frame: a box with overflow: hidden
-      // is a scroll container, and view() below would watch it, not the page.
+      // clip, not hidden, here and on the frame: a hidden box is a scroll
+      // container, and view() below would watch it, not the page.
       overflow: clip;
 
       .frame {
@@ -136,24 +111,19 @@ $parallax-spare: 22.5%;
         overflow: clip;
       }
 
-      // Each picture moves more slowly than its sheet as the sheet rises,
-      // sliding down through its frame, as the hero strip's do. Scroll-driven,
-      // so no script. Where the timeline is not supported (Firefox), it sits
-      // still at the frame's own size.
+      // Each picture slides down through its frame as the sheet rises, as the
+      // hero strip's do. Still where the timeline is unsupported (Firefox).
       @supports (animation-timeline: view()) {
         .image {
           block-size: calc(100% + #{$parallax-spare});
           animation-name: process-parallax;
           animation-timing-function: linear;
           animation-fill-mode: both;
-          // Zero inset, the screen's own edges: the default is the scroll padding,
-          // which moves (globals.scss), and the fixed room shifted it by the nav.
+          // Zero inset, the screen's own edges: the default is the scroll
+          // padding, which moves with the nav (globals.scss).
           animation-timeline: view(block 0px);
           // One screen of scroll, by length: a pinned box's timeline stretches
-          // over all the time it stays pinned, and a plain `entry` left the
-          // picture all but still. Browsers start it part of the way up the
-          // rise, so it runs on while the sheet is pinned, until the next has
-          // covered it.
+          // over all its pinned time, and a plain `entry` left it all but still.
           animation-range: entry 0% entry 100svh;
         }
       }
@@ -181,14 +151,11 @@ $parallax-spare: 22.5%;
     flex-shrink: 0;
   }
 
-  // The section's h2, on the intro: for a screen reader only (Shivanshu,
-  // 2026-12-15, who took the line off the sheet), so the six steps' h3s
-  // still sit under a heading of their own.
+  // For a screen reader only, so the six steps' h3s still sit under an h2.
   .heading {
     @include visually-hidden;
   }
 
-  // "Step 01".
   .step {
     font-size: var(--font-size-sm);
     font-weight: $font-weight-medium;
@@ -213,14 +180,13 @@ $parallax-spare: 22.5%;
     color: var(--process-ink-dim);
   }
 
-  // The intro's index of the five steps, from lg in the half its copy leaves
-  // (design review, 2026-11-17: the first sheet was mostly empty black). On
-  // hairlines, as the figures are: number, name, time. Below lg the sheet is
-  // one column, its copy already a screen's worth, so the index is left out.
+  // The intro's index of the steps, from lg in the half its copy leaves.
+  // Below lg the copy is already a screen's worth, so it is left out.
   .index {
     display: none;
     list-style: none;
-    border-block-end: 1px solid var(--process-edge);
+    border-block-end: 1px solid;
+    border-block-end-color: var(--process-edge);
 
     @include bp-lg {
       display: block;
@@ -233,7 +199,8 @@ $parallax-spare: 22.5%;
     align-items: baseline;
     gap: $space-4;
     padding-block: $space-5;
-    border-block-start: 1px solid var(--process-edge);
+    border-block-start: 1px solid;
+    border-block-start-color: var(--process-edge);
   }
 
   .indexNumber,
@@ -242,7 +209,6 @@ $parallax-spare: 22.5%;
     color: var(--process-ink-dim);
   }
 
-  // Half the h3 it was at its cap, 32px (Shivanshu, 2026-12-15: too large).
   .indexTitle {
     font-size: var(--font-size-base);
     font-weight: $font-weight-medium;
@@ -252,10 +218,8 @@ $parallax-spare: 22.5%;
 
   // --- Image frames -----------------------------------------------------------
 
-  // Outside the stack the frame takes the picture's usual 4:3. In the stack
-  // the sheet is one screen tall, and the frames share what the copy leaves
-  // of it instead (the rule in the stack block above). Either way the box is
-  // sized before the image loads, so nothing shifts.
+  // 4:3 outside the stack; in it the frames share what the copy leaves (the
+  // stack block above). Sized before the image loads either way: no shift.
   .frame {
     position: relative;
     overflow: hidden;
@@ -275,15 +239,11 @@ $parallax-spare: 22.5%;
   }
 
   // --- The six layouts --------------------------------------------------------
-  //
-  // Grid only, and desktop only. Which slot an image lands in is the layout's
-  // business, and the component just names them .slot1 and .slot2 in source
-  // order. Below lg every sheet is the single column above.
+  // From lg; the layout places the slots, which the component names .slot1
+  // and .slot2 in source order.
 
   @include bp-lg {
-    // No image: the copy at the sheet's top start, the index of steps at its
-    // bottom end (Shivanshu, 2026-12-15; both sat in the middle of its
-    // height).
+    // No image: the copy at the top start, the index at the bottom end.
     .intro {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: minmax(0, 1fr);

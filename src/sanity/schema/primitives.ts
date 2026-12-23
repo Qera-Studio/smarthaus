@@ -1,11 +1,10 @@
-// The building blocks every content schema is made of, as plain objects.
-//
-// Plain, not defineType(): defineType only returns its argument, and importing
-// "sanity" here would keep Jest (which cannot load it) away from the schemas.
-// The seed converter (sanity/seed/to-documents.ts) walks these same objects to
-// turn today's content into documents, so a field added here is a field the
-// seed must fill, and the round-trip test says so.
+// The building blocks of every content schema, as plain objects, not
+// defineType(), which only returns its argument: importing "sanity" would keep
+// Jest, which cannot load it, away from the schemas. The seed converter
+// (sanity/seed/to-documents.ts) walks these objects, so a field added here is
+// one the seed must fill, and the round-trip test says so.
 import type { Rule } from "sanity";
+import { isSafeHref } from "../../lib/safe-href";
 import { arabicRule } from "../arabic";
 import { claimsRule } from "../claims";
 
@@ -31,9 +30,9 @@ export type SchemaType = SchemaField & { title: string };
 const required = (rule: Rule) => rule.required();
 
 /**
- * Field-level translation (AGENTS.md, CMS content rules): every piece of copy
- * is { en, ar }. English is required, and its Arabic with it (2.1.0): an
- * editor who changes one changes the other, or the Studio will not publish.
+ * Field-level translation (docs/project-guide.md, CMS content rules): every
+ * piece of copy is { en, ar }, English required and its Arabic with it. Change
+ * one without the other and the Studio will not publish.
  */
 const localized = (name: string, type: "string" | "text"): SchemaType => ({
   name,
@@ -105,6 +104,20 @@ export const plain = (
   ...extra,
 });
 
+/** A link's address: https, mailto, tel or a path on this site (src/lib/safe-href.ts). */
+export const url = (name: string, title: string, extra: Partial<SchemaField> = {}): SchemaField =>
+  plain(name, title, {
+    validation: (rule) =>
+      rule
+        .required()
+        .custom((value) =>
+          typeof value !== "string" || isSafeHref(value)
+            ? true
+            : "Start the link with https://, mailto:, tel: or / for a page on this site.",
+        ),
+    ...extra,
+  });
+
 /** One line of copy. */
 export const str = (
   name: string,
@@ -158,8 +171,8 @@ export const obj = (
     title,
     type: "object",
     fields,
-    // Required: a section left empty would leave its page with nothing to
-    // render. Inside it, each field says for itself whether it is optional.
+    // Required, or its page has nothing to render; each field inside says for
+    // itself whether it is optional.
     validation: required,
     preview: { select: { title: localizedPreview ? `${previewField}.en` : previewField } },
   };
@@ -185,7 +198,7 @@ export const paragraphs = (name: string, title: string): SchemaField =>
   list(name, title, { name: "localeText", type: "localeText" });
 
 /** A link: where it goes and what it says. */
-export const link = obj("link", "Link", [str("label", "Label"), plain("href", "Goes to")]);
+export const link = obj("link", "Link", [str("label", "Label"), url("href", "Goes to")]);
 
 /** Optional, for a field the site renders only when it is filled. */
 export const optional = (field: SchemaField): SchemaField => {

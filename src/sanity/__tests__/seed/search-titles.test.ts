@@ -1,4 +1,4 @@
-import { seedDoc } from "../../../../sanity/seed";
+import { SEED, seedDoc } from "../../../../sanity/seed";
 import { fullTitle } from "../../../lib/metadata";
 import { claimProblem } from "../../claims";
 import { seoRule } from "../../schema/seo";
@@ -68,4 +68,39 @@ it("describes the wall controller's page as approved, in both languages", () => 
   expect(seo("solution-wall-controller", "ar").description).toBe(
     "مفاتيح ولوحات ذكية تتحكم من الجدار في إضاءة الغرفة وتكييفها وستائرها وموسيقاها، دون حاجة إلى تطبيق. نخطط لها معك في زيارة معاينة، ويركّبها فريقنا.",
   );
+});
+
+/**
+ * Two pages in search under one title take turns for it, and neither holds it:
+ * the garage page and the garage article did (row 237), word for word in
+ * English and in their first three words in Arabic. So no two may open alike.
+ */
+it.each(["en", "ar"])(
+  "opens no two titles in search with the same three words, in %s",
+  (locale) => {
+    const opening = (seo: Seo) =>
+      fullTitle(seo).split(" | ")[0]!.toLowerCase().split(/\s+/).slice(0, 3).join(" ");
+    const openings = SEED.flatMap(({ id }) => {
+      const { seo } = seedDoc(id, locale) as { seo?: Seo };
+      return seo?.index ? [opening(seo)] : [];
+    });
+    expect(openings.length).toBeGreaterThanOrEqual(26);
+    expect(openings.filter((o, i) => openings.indexOf(o) !== i)).toEqual([]);
+  },
+);
+
+it("titles the garage article for its question, apart from the garage page it links to", () => {
+  expect([
+    seo("post-garage-doors-and-gates", "en").title,
+    seo("post-garage-doors-and-gates", "ar").title,
+  ]).toEqual([
+    "Connecting a garage door or gate: what to check",
+    "ربط باب المرآب أو البوابة: ما الذي تتحقق منه",
+  ]);
+  const [first] = (
+    seedDoc("post-garage-doors-and-gates") as {
+      body: { children?: { text?: string }[]; markDefs?: { href?: string }[] }[];
+    }
+  ).body;
+  expect(first!.markDefs?.map((mark) => mark.href)).toContain("/solutions/garage");
 });

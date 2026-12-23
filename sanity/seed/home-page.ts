@@ -1,13 +1,9 @@
-// Seed for the homePage document, from the content files and components it
-// replaced on 2026-11-11 (src/content/hero-carousel.ts, partners.ts,
-// hardware.ts, stats.ts, process.ts, and the copy in HomeHero, Hardware,
-// Stats, Process, Care, Pricing and HomeEnquiry).
+// Seed for the homePage document.
 //
-// Claims, as confirmed (AGENTS.md, claims audit): the rating and "182+ Dubai
-// projects" (Shivanshu, 2026-10-28 and 2026-11-04; 182 from Sunil's records,
-// 2026-12-12); the four figures are Smarthaus's own record (2026-10-07);
-// Premium Care's six-hour window (2026-09-28). The hero, hardware and
-// process pictures are the client's approved AI images (2026-12-13).
+// Claims, as confirmed (docs/project-guide.md, claims audit): the rating and
+// "182+ Dubai projects" (182 from Sunil's records); the four figures are
+// Smarthaus's own record; Premium Care's six-hour window. The pictures are
+// the client's approved AI images.
 import type { HomePage } from "../../src/sanity/types";
 
 export const HOME_PAGE: HomePage = {

@@ -5,9 +5,8 @@ import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * Visit, install, maintain: three cards over their drawings, above the
- * homepage's hardware (Shivanshu, 2026-12-20). They were on every
- * solution page from 2026-11-16 until then, and these checks with them.
+ * Visit, install, maintain: three cards over their drawings, above the homepage's
+ * hardware (Shivanshu, 2026-12-20); on every solution page from 2026-11-16 until then.
  */
 const CARDS = 'section[aria-labelledby="process-cards"]';
 
@@ -167,11 +166,8 @@ test.describe("the layout, from lg", () => {
   });
 });
 
-// A process card at rest shows its drawing and its title, large, at its foot.
-// Under a pointer the title glides up and comes down to its own size, and the
-// step's line fades in under it a letter at a time (Shivanshu, 2026-12-19, in
-// place of a box that grew over the cards and the features). The layout is the
-// card with its line shown, and never moves.
+// At rest a card's title stands large at its foot; under a pointer it glides home and
+// its line fades in a letter at a time (Shivanshu, 2026-12-19). The layout never moves.
 test.describe("under a pointer, from lg", () => {
   test.skip(({ isMobile }) => Boolean(isMobile), "hover is a mouse concern");
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -341,15 +337,13 @@ test.describe("under a pointer, from lg", () => {
     }
     expect(new Set(frames[0]!.on)).toEqual(new Set([0]));
     expect(new Set(frames.at(-1)!.on)).toEqual(new Set([1]));
-    // One at a time, not all at once: some frame has the first letter in and
-    // the last still out.
+    // One at a time: some frame has the first letter in and the last still out.
     expect(frames.some(({ on }) => on[0] === 1 && on.at(-1) === 0)).toBe(true);
   });
 
   test("shows a keyboard the same, a card at a time", async ({ page }) => {
     const cards = page.locator(`${CARDS} li`);
-    // Off the second card and back to the first by the keyboard, so
-    // :focus-visible holds.
+    // Back to the first by the keyboard, so :focus-visible holds.
     await cards.nth(1).focus();
     await page.keyboard.press("Shift+Tab");
     await expect(cards.first()).toBeFocused();
@@ -445,8 +439,8 @@ test.describe("the drawings' run", () => {
   test("plays each card's run once on screen, every part of it done in under five seconds", async ({
     page,
   }) => {
-    // Read as each card arrives: a finished run leaves getAnimations(), and
-    // from md the three cards arrive together.
+    // Read as each card arrives: a finished run leaves getAnimations(), and from md
+    // the three arrive together.
     const cards = await page.locator(`${CARDS} li`).all();
     for (const [index, card] of cards.entries()) {
       await card.scrollIntoViewIfNeeded();
@@ -460,16 +454,14 @@ test.describe("the drawings' run", () => {
             end: Number(a.effect!.getComputedTiming().endTime),
           })),
       );
-      // Many parts, as Shivanshu asked, and each one's last frame, its
-      // delay and its ease included, under five seconds from the start.
+      // Many parts, as Shivanshu asked, each done (delay and ease included) under 5s.
       expect(
         new Set(runs.map((run) => run.part)).size,
         `drawing ${index + 1}`,
       ).toBeGreaterThanOrEqual(6);
       for (const run of runs) expect(run.end, run.part!).toBeLessThan(5_000);
     }
-    // Then rest. The five seconds are held above, from each run's own
-    // start; this wait starts later and only needs it to end.
+    // Then rest: the five seconds are held above, so this wait only needs it to end.
     for (const card of cards) {
       await expect.poll(() => runsLeft(card), { timeout: 8_000 }).toBe(0);
       expect(await loops(card)).toEqual(["paused"]);

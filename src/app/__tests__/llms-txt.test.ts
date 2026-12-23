@@ -15,14 +15,8 @@ import { formatHours } from "../../lib/hours";
 import type { FaqPage, PricingPage } from "../../sanity/types";
 import { GET, buildLlmsTxt, faqSentence, packagesLine } from "../llms.txt/route";
 
-/**
- * /llms.txt is a summary for answer engines (llmstxt.org), built from the
- * same content as the site: the brand summary and facts from the site
- * settings, and one line per page that is in search. It may only point at
- * indexable pages (a noindex page is one the site has said is not ready to be
- * quoted), and every fact in it comes from the settings the rest of the site
- * prints (AGENTS.md, claims audit). The seed stands in for the dataset.
- */
+// /llms.txt (llmstxt.org) may point only at indexable pages, since a noindex page is not
+// ready to be quoted, and states only facts the rest of the site prints (the claims audit).
 
 let text: string;
 let links: string[];
@@ -55,18 +49,8 @@ describe("llms.txt", () => {
   });
 
   it("drops a page the moment it leaves search", async () => {
-    const seed = jest.requireActual("../../../sanity/seed") as {
-      seedDoc: (id: string) => { seo: object };
-    };
-    jest.mocked(getDoc).mockImplementation(async (id: string) => {
-      const doc = seed.seedDoc(id);
-      return id === "aboutPage" ? { ...doc, seo: { ...doc.seo, index: false } } : doc;
-    });
-    try {
-      expect(await buildLlmsTxt()).not.toContain(`${SITE_URL}/about`);
-    } finally {
-      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
-    }
+    const hidden = (doc: { seo: object }) => ({ ...doc, seo: { ...doc.seo, index: false } });
+    expect(await buildWith("aboutPage", hidden)).not.toContain(`${SITE_URL}/about`);
   });
 
   it("names each page by its own search title and description", () => {
@@ -89,7 +73,7 @@ describe("llms.txt", () => {
 
   it("makes no claim the claims audit forbids", () => {
     // No invented heritage, no superlatives. 2019 is the one confirmed year
-    // (Shivanshu, 2026-11-19, AGENTS.md), stated in the FAQ's own words; any
+    // (Shivanshu, 2026-11-19, docs/project-guide.md), stated in the FAQ's own words; any
     // other "since <year>" is still an invented claim.
     const forbidden = /years of experience|since (?!2019\b)\d{4}|trusted by|leading|best/i;
     expect(text).not.toMatch(forbidden);

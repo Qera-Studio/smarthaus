@@ -1,8 +1,7 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// Six cards in three rows (Shivanshu's design, 2026-12-21, at 1428px wide):
-// each row 275px, the narrow cards 304px of 1362.
+// From the design at 1428px wide: each row 275px, the narrow cards 304px of 1362.
 $row: 17.1875rem;
 $narrow: 304fr;
 $middle: 353fr;
@@ -12,7 +11,7 @@ $figure: 15.25rem;
 
 @layer components {
   // The hardware above and the care below bring 96px each; from lg this adds
-  // the rest of the 160px between what is drawn (Shivanshu, 2026-12-21).
+  // the rest of the 160px between what is drawn.
   .bento {
     @include bp-lg {
       padding-block: $space-16;
@@ -33,11 +32,7 @@ $figure: 15.25rem;
   }
 
   .line {
-    max-inline-size: 62ch;
-    margin-block-start: $space-4;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
+    @include section-lede;
     text-wrap: pretty;
   }
 
@@ -60,8 +55,8 @@ $figure: 15.25rem;
   }
 
   .card {
-    // The light grounds. The design's page is white and its light cards
-    // porcelain, which is this page's own ground: each is a step darker here.
+    // A step darker than the design's: its light cards are porcelain, which is
+    // this page's own ground.
     --bento-light: var(--brown-100);
     --bento-warm: color-mix(in srgb, var(--brown-200) 50%, var(--brown-100));
 
@@ -102,9 +97,8 @@ $figure: 15.25rem;
     }
   }
 
-  // 56px at the design's width, 8px under it at every one (Shivanshu,
-  // 2026-12-21). Larger than any role in the heading system, whose weight,
-  // leading and tracking it keeps.
+  // 8px under the design at every width (56px at its own), the owner's call.
+  // Larger than any heading role, whose weight, leading and tracking it keeps.
   .title {
     @include heading(page);
     font-size: calc(clamp(#{$font-size-2xl}, 4.45vw, 4rem) - 0.5rem);
@@ -191,7 +185,7 @@ $figure: 15.25rem;
     font-size: calc(var(--type-h1) - 0.5rem);
     font-weight: $font-weight-medium;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tracking));
     color: var(--brown-50);
   }
 
@@ -206,14 +200,12 @@ $figure: 15.25rem;
     );
     color: var(--brown-50);
     // On a phone as tall as its words made it when they stopped before the
-    // emblem, about 250px at 320 and 206 at 402 (Shivanshu, 2026-12-21): wider
-    // words take fewer lines, and the card keeps its size.
+    // emblem, about 250px at 320 and 206 at 402, so the card keeps its size.
     @include bp-max($bp-md) {
       min-block-size: calc(26.75rem - 55vw);
     }
 
-    // From md both end before the emblem. On a phone they run over it, the
-    // card's full width (Shivanshu, 2026-12-21).
+    // From md both end before the emblem; on a phone they run over it.
     .title,
     .text {
       @include bp-md {
@@ -225,10 +217,8 @@ $figure: 15.25rem;
       color: var(--brown-200);
     }
 
-    // The emblem, 305px and past the card at the top, the foot and the end,
-    // fading as it goes. Drawn in the card's own ink through the file, and
-    // faint enough for the words over it on a phone: 5.1:1 on its brightest
-    // line (e2e/bento.spec.ts).
+    // The emblem, in the card's own ink through the file, and faint enough for
+    // the words over it on a phone: 5.1:1 on its brightest line (e2e/bento.spec.ts).
     &::after {
       content: "";
       position: absolute;
@@ -312,7 +302,8 @@ $figure: 15.25rem;
       outline: none;
 
       &::after {
-        outline: 2px solid var(--color-border-focus);
+        outline: 2px solid;
+        outline-color: var(--color-border-focus);
         outline-offset: -6px;
       }
     }

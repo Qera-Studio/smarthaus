@@ -1,11 +1,17 @@
 import { test, expect } from "./fixtures";
+import { FONT_PRELOADS } from "../src/lib/fonts";
 
-/**
- * The security headers every route serves (Security System §8), on the pages
- * a visitor lands on and on the endpoints that are not pages at all.
- */
+// The security headers every route serves (Security System §8), pages and endpoints alike.
 
-const ROUTES = ["/", "/contact", "/privacy", "/this-page-does-not-exist", "/api/csp-report"];
+const ROUTES = [
+  "/",
+  "/contact",
+  "/privacy",
+  "/this-page-does-not-exist",
+  "/api/csp-report",
+  "/feed.xml",
+  "/ar/feed.xml",
+];
 
 const directives = (policy: string) =>
   Object.fromEntries(
@@ -128,6 +134,28 @@ test.describe("caching of public assets", () => {
   });
 });
 
+// Each of a language's font files once, and no other font. React turns a
+// <link rel="preload"> a server component renders into a hint and then writes
+// the element too, so each was preloaded twice until 2026-12-22. The global 404
+// is drawn in English first.
+test.describe("the fonts a page preloads", () => {
+  for (const [route, files] of [
+    ["/", FONT_PRELOADS.en],
+    ["/ar", FONT_PRELOADS.ar],
+    ["/this-page-does-not-exist", FONT_PRELOADS.en],
+  ] as const) {
+    test(`${route} preloads its language's font files, each once`, async ({ request }) => {
+      const html = await (await request.get(route)).text();
+      const preloaded = [...html.matchAll(/<link\b[^>]*\bas="font"[^>]*>/g)].map(
+        ([tag]) => tag.match(/\bhref="([^"]+)"/)?.[1],
+      );
+      expect(preloaded).toEqual(files);
+      // First in <head>, ahead of every script.
+      expect(html.indexOf('as="font"')).toBeLessThan(html.indexOf("<script"));
+    });
+  }
+});
+
 test.describe("addresses that send you elsewhere", () => {
   for (const [from, to] of [
     ["/index", "/"],
@@ -176,10 +204,8 @@ test.describe("files crawlers and researchers read", () => {
   });
 });
 
-// Safari posts each violation as one Reporting API report labelled
-// application/csp-report. The endpoint refused that shape with a 400 until
-// 2026-09-28, so every Safari report was lost. The pages violate nothing, so
-// the test provokes one: a picture from a host img-src does not allow.
+// Safari posts each violation as a Reporting API report labelled application/csp-report, which
+// the endpoint refused until 2026-09-28. The test provokes one with a picture img-src refuses.
 test.describe("every CSP report the browser sends", () => {
   test.use({ consoleAllow: [/evil\.example/] });
 

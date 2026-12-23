@@ -46,17 +46,14 @@ export const SEED: readonly SeedEntry[] = [
 ];
 
 /**
- * The documents the blog added (2026-11-14). Production was seeded before
- * they existed and is never re-seeded, so these alone were imported into it:
- * sanity/seed/export.run.ts writes them to their own file.
+ * The blog's documents, imported into production alone since it is never
+ * re-seeded (sanity/seed/export.run.ts writes them to their own file).
  */
 export const BLOG_SEED = SEED.filter((e) => e.type === "blogPage" || e.type === "post");
 
 /**
- * The solution pages (2026-11-15), written on their own like the blog's.
- * Cameras was imported into production alone, without --replace, at
- * Shivanshu's yes, and the other seven the same way later that day (this file
- * less cameras), at his second yes. They are the Studio's from then on.
+ * The solution pages, written on their own like the blog's: imported into
+ * production once, without --replace, at Shivanshu's yes. The Studio's since.
  */
 export const SOLUTION_SEED = SEED.filter((e) => e.type === "solutionPage");
 

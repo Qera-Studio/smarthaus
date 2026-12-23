@@ -4,6 +4,8 @@ import CONTACT_ARABIC from "../../../../sanity/seed/ar/contactPage.json";
 import ARABIC from "../../../../sanity/seed/ar/faqPage.json";
 import { plainAnswer } from "../../../components/Faq/FaqAccordion";
 import { FAQ_DATA_BUDGET, faqDataSize } from "../../../lib/faq-data";
+import { seedDoc } from "../../../../sanity/seed";
+import type { FaqCategory } from "../../types";
 
 const FAQ_CATEGORIES = FAQ_PAGE.categories;
 
@@ -121,19 +123,25 @@ describe("FAQ content", () => {
     expect(text).toContain("operating since 2019");
   });
 
-  it("ticks five core questions for /faq's FAQPage, within its budget", () => {
+  it("ticks four core questions for /faq's FAQPage, within its budget in both languages", () => {
     // Chosen 2026-12-04: what a reader asks an answer engine first, and the
-    // facts the claims audit confirms (where, the licence, the fixed price, the
-    // deck's range, no lock-in).
+    // facts the claims audit confirms (where, the licence, the deck's range, no
+    // lock-in). The fixed price came out on 2026-12-22 (row 237): its Arabic
+    // took /ar/faq over 4 KB, and the cost answer says the price is fixed.
     const ticked = allEntries.filter((entry) => entry.structured);
     expect(ticked.map((entry) => entry.id).sort()).toEqual([
       "brand-lock-in",
-      "fixed-price",
       "licensed",
       "system-cost",
       "where-you-work",
     ]);
-    expect(faqDataSize(ticked)).toBeLessThanOrEqual(FAQ_DATA_BUDGET);
+    expect(ticked.find((e) => e.id === "system-cost")!.answer.join(" ")).toContain("fixed");
+    for (const locale of ["en", "ar"] as const) {
+      const { categories } = seedDoc("faqPage", locale) as { categories: FaqCategory[] };
+      const inLocale = categories.flatMap((c) => c.entries).filter((e) => e.structured);
+      expect(inLocale).toHaveLength(4);
+      expect(faqDataSize(inLocale)).toBeLessThanOrEqual(FAQ_DATA_BUDGET[locale]);
+    }
   });
 
   it("strips placeholder braces from the schema text", () => {
@@ -155,10 +163,8 @@ describe("FAQ content", () => {
   });
 
   it("uses no em dashes in questions, answers or pending notes", () => {
-    // The site-wide copy rule, asserted here as well as in e2e/faq.spec.ts so
-    // it fails in the unit run rather than only after a build. The content is
-    // the likeliest place for one to arrive, because it is pasted in from
-    // elsewhere.
+    // Also in e2e/faq.spec.ts, so it fails in the unit run, not after a build:
+    // pasted-in content is where one most likely arrives.
     for (const entry of allEntries) {
       const copy = [entry.question, ...entry.answer, entry.pending ?? ""].join(" ");
       expect(copy).not.toContain("—");

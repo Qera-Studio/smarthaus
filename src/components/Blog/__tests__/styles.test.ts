@@ -3,11 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * The blog stylesheet's contract, on the compiled CSS. jsdom applies no CSS
- * Modules, so the component tests cannot see any of this: the column an
- * article is read in, the rules between cards, the one link that covers a
- * card. Plus the project's SCSS rules: blocks layer, logical properties,
- * longhands, no !important, no ID selectors.
+ * The blog stylesheet's contract, on the compiled CSS: jsdom applies no CSS
+ * Modules. Plus the project's SCSS rules.
  */
 
 const compiled = compile(join(__dirname, "../Blog.module.scss")).css;
@@ -24,23 +21,17 @@ function rule(selector: string, within = css) {
 /** Every @media block's body whose query contains `query`, joined. */
 function media(query: string) {
   const out: string[] = [];
-  let from = 0;
-  for (;;) {
-    const start = css.indexOf("@media", from);
-    if (start === -1) break;
+  for (let start = css.indexOf("@media"); start !== -1;) {
     const open = css.indexOf("{", start);
     let depth = 0;
     let end = open;
-    for (let i = open; i < css.length; i += 1) {
-      if (css[i] === "{") depth += 1;
-      if (css[i] === "}") depth -= 1;
-      if (depth === 0) {
-        end = i;
-        break;
-      }
+    for (; end < css.length; end += 1) {
+      if (css[end] === "{") depth += 1;
+      if (css[end] === "}") depth -= 1;
+      if (depth === 0) break;
     }
     if (css.slice(start, open).includes(query)) out.push(css.slice(open + 1, end));
-    from = end + 1;
+    start = css.indexOf("@media", end + 1);
   }
   if (out.length === 0) throw new Error(`no @media ${query}`);
   return out.join("\n");
@@ -71,13 +62,10 @@ describe("Blog.module.scss", () => {
 
     test("sets the text on the design's 1.4; the headings keep their own leading", () => {
       expect(rule(".page,\n  .index")).toMatch(/--blog-leading:\s*1\.4/);
-      for (const selector of [".body"]) {
-        expect(rule(selector)).toMatch(/line-height:\s*var\(--blog-leading\)/);
-      }
+      expect(rule(".body")).toMatch(/line-height:\s*var\(--blog-leading\)/);
     });
 
-    // Shivanshu, 2026-12-18, checklist row 125: the 68ch measure of 2026-12-12
-    // left the text short of the picture above it.
+    // Shivanshu, 2026-12-18 (row 125): a 68ch measure left the text short of the picture.
     test("runs the text the column's whole width, as the title and the picture", () => {
       expect(rule(".article")).toMatch(/max-inline-size:\s*var\(--blog-column\)/);
       expect(rule(".body")).not.toMatch(/max-inline-size|inline-size|margin-inline/);
@@ -154,7 +142,7 @@ describe("Blog.module.scss", () => {
     test("rings the whole card on keyboard focus, not the title's text", () => {
       expect(rule(".cardLink:focus-visible")).toMatch(/outline-style:\s*none/);
       expect(rule(".cardLink:focus-visible::after")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
@@ -180,8 +168,7 @@ describe("Blog.module.scss", () => {
         expect(dot).not.toMatch(/background-color/);
       });
 
-      // A float stands on the line it follows where it fits there, and drops
-      // to the next where it does not.
+      // A float stands on the line it follows where it fits, else drops to the next.
       test("have the arrow floated to their end, 8px clear, and held inside the card", () => {
         const open = rule(".open");
         expect(open).toMatch(/float:\s*inline-end/);
@@ -195,8 +182,7 @@ describe("Blog.module.scss", () => {
         expect(rule(".open")).toMatch(new RegExp(`inline-size:\\s*${line}`));
       });
 
-      // One-row widths in container queries until 2026-12-21, measured by hand
-      // for each language and wrong on Linux once.
+      // Container-query widths, measured by hand per language, went wrong on Linux.
       test("ask no width and no language", () => {
         expect(css).not.toMatch(/@container|container-type|\[dir=/);
       });
@@ -331,10 +317,10 @@ describe("Blog.module.scss", () => {
     test("rings the whole search field, button and all, while the words have focus", () => {
       expect(rule(".search")).toMatch(/outline-style:\s*none/);
       const ring = rule(".searchField:has(.search:focus-visible)");
-      expect(ring).toMatch(/outline:\s*2px solid var\(--color-border-focus\)/);
+      expect(ring).toMatch(/outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/);
       expect(ring).toMatch(/outline-offset:\s*2px/);
       expect(rule(".searchButton:focus-visible")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
@@ -344,15 +330,14 @@ describe("Blog.module.scss", () => {
       expect(select).toMatch(/border-width:\s*1px/);
       expect(select).toMatch(/border-color:\s*var\(--color-border-input\)/);
       expect(rule(".select:focus-visible")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
     test("draws the filter's arrow a padding in from its end, clear of the frame", () => {
       const select = own(".select");
       expect(select).toMatch(/appearance:\s*none/);
-      // The arrow's 12px in and its 16px take 28 of the 40: the words never
-      // run under it.
+      // The arrow's 12px in and its 16px take 28 of the 40.
       expect(select).toMatch(/padding-inline-end:\s*40px/);
       const arrow = rule(".selectField::after");
       expect(arrow).toMatch(/inset-inline-end:\s*12px/);

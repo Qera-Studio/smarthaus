@@ -2,10 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Meta's WhatsApp Business Platform (Cloud API), by fetch: what the chat box
- * sends to the on-duty staff member and, after a hand-off, to the visitor.
- *
- * The version is Meta's; each lasts about two years. Check it when the number
- * is set up.
+ * sends to staff and, after a hand-off, to the visitor. Each Graph version
+ * lasts about two years; check it when the number is set up.
  */
 const GRAPH = "https://graph.facebook.com/v24.0";
 
@@ -71,15 +69,25 @@ export function cloudApi(token: string, phoneNumberId: string, waitMs = 10_000):
 }
 
 /**
+ * Whether a caller's string is the secret, in a time that does not depend on
+ * where they differ, so it cannot be guessed a character at a time. Only the
+ * length can be learnt.
+ */
+export function sameSecret(given: string, secret: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
  * Whether a webhook call is Meta's: `X-Hub-Signature-256` is the app secret's
- * HMAC of the raw bytes. Compared in constant time.
+ * HMAC of the raw bytes.
  */
 export function signedByMeta(raw: Buffer, header: string | null, appSecret: string): boolean {
-  const expected = Buffer.from(
+  return sameSecret(
+    header ?? "",
     `sha256=${createHmac("sha256", appSecret).update(raw).digest("hex")}`,
   );
-  const given = Buffer.from(header ?? "");
-  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 /** What one webhook call carries that the chat box reads. */

@@ -9,13 +9,9 @@ import {
 import { expect, test, type Page } from "./fixtures";
 
 /**
- * The homepage opening (HomeHero.module.scss, "The opening"): the title and
- * subtitle word by word, then the CTAs with the strip, the nav and the contact
- * bar, then the proofs and the pause button, all in within five seconds.
- * Then the page's scroll leaves the strip to its drift and slides the
- * photographs through their cards.
- *
- * Every other spec runs with the opening off (e2e/fixtures.ts).
+ * The homepage opening (HomeHero.module.scss, "The opening"), all in within five
+ * seconds, and the page's scroll after it. Every other spec runs with it off
+ * (e2e/fixtures.ts).
  */
 test.use({ intro: true });
 
@@ -28,24 +24,13 @@ type Start = { name: string; at: number | null; frame: number; el: string };
 type Read = Start & { at: number };
 
 /**
- * Every animation start, with its time and the frame its event came in. The
- * time is where the page's timeline puts the start, the animation's startTime
- * plus its delay, not the event's timeStamp: a stalled main thread sends every
- * start that came due in the stall in one update, at one timeStamp, while the
- * timeline still plays each where it belongs (the subtitle and the email
- * field, 267ms apart, both sent at 1221ms after a 718ms stall on CI's iPhone,
- * 2026-12-14).
- *
- * So every opening animation is read off document.getAnimations() each
- * frame, from while it waits out its delay: a stall that outlasts the opening
- * finishes it before its events are sent, and once data-intro goes a finished
- * animation is gone from getAnimations() (CI, 2026-12-14). One
- * held paused at its start has no startTime yet, and is read again next frame.
- *
- * The frame is a requestAnimationFrame count: animation events are sent in a
- * frame's update, before its rAF callbacks, so starts in one frame share a
- * count. Time alone held "together" to 100ms, which a single slow frame on CI
- * broke (100.08ms, 102.06ms, 115ms; 2026-11-21).
+ * Every animation start, with its time and the frame its event came in. The time is
+ * the timeline's (startTime plus delay), not the event's timeStamp: a stalled main
+ * thread sends every start due in the stall at one timeStamp (718ms on CI's iPhone,
+ * 2026-12-14). Read off getAnimations() each frame, since a stall can finish an
+ * animation before its event, and a finished one leaves the list once data-intro goes.
+ * The frame is a rAF count, since one slow frame on CI broke "together" by time
+ * (100ms; 2026-11-21).
  */
 async function recordStarts(page: Page) {
   await page.addInitScript((source) => {
@@ -161,10 +146,8 @@ test.describe("the homepage opening", () => {
     expect(lede.at(-1)! - lede[0]!).toBeGreaterThan(600);
   });
 
-  // And through a freeze, as on CI's iPhone (2026-12-14): the order is the
-  // timeline's, whenever the events are sent. 1.5s outlasts the email field's
-  // and the proofs' delays, and the first title words' whole fade, on any
-  // machine.
+  // And through a freeze, as on CI's iPhone (2026-12-14): the order is the timeline's.
+  // 1.5s outlasts the email field's and the proofs' delays, on any machine.
   for (const stall of [0, 1_500]) {
     test(`plays in order: title, subtitle, the email field with the strip and nav, then the proofs${stall ? ", through a stalled main thread" : ""}`, async ({
       page,
@@ -193,10 +176,8 @@ test.describe("the homepage opening", () => {
     });
   }
 
-  // A slow device parses the page in passes, and each piece's clock started
-  // when its pass was styled: on CI's phones the nav and the bar started two
-  // frames before the CTAs (2026-12-12). A seen tab now holds the opening at
-  // `parsing` until the HTML is all in (splash-boot.ts).
+  // Parsed in passes, each piece's clock started with its pass: on CI's phones the nav
+  // and the bar started two frames early (2026-12-12). Now held at `parsing` (splash-boot.ts).
   test("runs on one clock where a slow device parses the page in passes", async ({
     page,
     browserName,
@@ -226,9 +207,7 @@ test.describe("the homepage opening", () => {
         );
       })
       .toBe(true);
-    // Within half a frame, not to the microsecond: the strip's start is
-    // stamped up to 0.03ms off the rest's within one frame, while a start a
-    // pass later was 16.6ms off or more.
+    // Within half a frame: one frame stamps up to 0.03ms apart, a pass later 16.6ms or more.
     const list = await clocks();
     const at = list.map((c) => c.at as number);
     expect(Math.max(...at) - Math.min(...at), JSON.stringify(list)).toBeLessThan(8);
@@ -291,9 +270,7 @@ test.describe("the homepage opening", () => {
     await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
     const strip = page.locator("[data-hero-strip]");
     await expect(page.locator("html")).not.toHaveAttribute("data-intro");
-    // Its first card about at the edge, the drift's few seconds on from it,
-    // and the drift a single, running animation: nothing jumped as the
-    // opening let go of it.
+    // The first card about at the edge and the drift one running animation: nothing jumped.
     const firstCard = await strip.locator("li").first().boundingBox();
     expect(firstCard!.x).toBeLessThanOrEqual(0);
     expect(firstCard!.x).toBeGreaterThan(-firstCard!.width);
@@ -390,10 +367,8 @@ test.describe("the homepage opening", () => {
   test.describe("behind the splash", () => {
     test.use({ splash: true });
 
-    // A paused animation at its start still fires animationstart, so the
-    // proof is where the title's fade stands as the splash lets the page
-    // through: at its very start, held, however long the splash was up. A
-    // page ready inside the grace goes from show to done with no fade.
+    // A paused animation still fires animationstart, so the proof is the title's fade
+    // still at its start as the splash lets go (show to done inside the grace).
     test("holds at its start until the splash lets the page through", async ({ page }) => {
       await page.addInitScript(() => {
         new MutationObserver(() => {
@@ -427,10 +402,8 @@ test.describe("the page's scroll", () => {
       const [animation] = el.firstElementChild!.getAnimations();
       return {
         at: Number(animation!.currentTime),
-        // The clock the drift runs on, read in the same task. Not
-        // performance.now(): the timeline moves once a frame, so the wall
-        // clock runs ahead of it by as long as the last frame has stood, up
-        // to a whole slow frame on a busy runner (101ms, 2026-12-21).
+        // The drift's own clock, not performance.now(), which runs ahead of the
+        // timeline by up to a slow frame (101ms on a busy runner, 2026-12-21).
         timeline: Number(document.timeline.currentTime),
         paused: animation!.playState === "paused",
         rate: animation!.playbackRate,
@@ -466,8 +439,7 @@ test.describe("the page's scroll", () => {
       const after = await drift(page);
       expect(after.rate).toBe(before.rate);
       expect(after.paused).toBe(false);
-      // Only its own clock moved it. Its time is the timeline's times its
-      // rate, so nothing is left but rounding: 0 in every read measured.
+      // Only its own clock moved it: nothing left but rounding (0 in every read measured).
       expect(Math.abs(added(before, after))).toBeLessThan(1);
     }
   });

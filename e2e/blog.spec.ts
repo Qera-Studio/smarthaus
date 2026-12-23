@@ -8,11 +8,7 @@ import {
   withConsentDecided,
 } from "./checks";
 
-/**
- * The blog (2026-11-14): the articles page, with its search and tag filter,
- * and one article with the three to read next. Read from the ci dataset,
- * which holds the same articles as the seed.
- */
+// The blog (2026-11-14), read from the ci dataset, which holds the seed's articles.
 
 const ARTICLE = "/blog/one-home-five-vendors";
 const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
@@ -108,10 +104,8 @@ test.describe("the articles page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTICLE_TITLE);
   });
 
-  // Shivanshu, 2026-12-19: under a pointer the arrow leaves its square through
-  // the top corner it points at while another comes in from the opposite one,
-  // and nothing else on the card moves: no picture growing, no underline, no
-  // arrow nudged along. In Arabic it points, and goes, the other way.
+  // Shivanshu, 2026-12-19: out through the corner it points at, another in from the opposite one,
+  // and nothing else on the card moves. In Arabic the other way.
   for (const path of ["/blog", "/ar/blog"]) {
     test(`swaps the arrow through its square under a pointer, and nothing else: ${path}`, async ({
       page,
@@ -267,6 +261,15 @@ test.describe("what an article tells crawlers", () => {
     test.skip(info.project.name !== "Desktop Chrome", "the head is identical on every device");
   });
 
+  const graphTypes = (page: Page) =>
+    page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) =>
+        els.flatMap(
+          (el) => (JSON.parse(el.textContent ?? "{}")["@graph"] ?? []) as { "@type": string }[],
+        ),
+      );
+
   test("an article in search is shared as an article, with its own picture", async ({ page }) => {
     await page.goto(ARTICLE);
     const head = page.locator("head");
@@ -276,14 +279,7 @@ test.describe("what an article tells crawlers", () => {
       /^https:\/\/cdn\.sanity\.io\/images\/.+\?w=1200&h=630&fit=crop&auto=format$/,
     );
     await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
-    const graph = await page
-      .locator('script[type="application/ld+json"]')
-      .evaluateAll((els) =>
-        els.flatMap(
-          (el) => (JSON.parse(el.textContent ?? "{}")["@graph"] ?? []) as { "@type": string }[],
-        ),
-      );
-    expect(graph.map((n) => n["@type"])).toContain("BlogPosting");
+    expect((await graphTypes(page)).map((n) => n["@type"])).toContain("BlogPosting");
   });
 
   test("a reviewed draft is in search and described as an article", async ({ page }) => {
@@ -293,14 +289,7 @@ test.describe("what an article tells crawlers", () => {
       "content",
       /^index, follow/,
     );
-    const types = await page
-      .locator('script[type="application/ld+json"]')
-      .evaluateAll((els) =>
-        els.flatMap(
-          (el) => (JSON.parse(el.textContent ?? "{}")["@graph"] ?? []) as { "@type": string }[],
-        ),
-      );
-    expect(types.map((n) => n["@type"])).toContain("BlogPosting");
+    expect((await graphTypes(page)).map((n) => n["@type"])).toContain("BlogPosting");
   });
 
   test("the sitemap lists the articles page and every article", async ({ request }) => {
@@ -459,13 +448,8 @@ test.describe("the review's fixes", () => {
   });
 });
 
-/**
- * How long each article takes to read (Shivanshu, 2026-11-15): on its card,
- * beside the tag and the date wherever the card holds all three, with the
- * arrow at the row's end wherever that fits too (2026-12-21), and in the
- * article's details. 238 words a minute, rounded up; the
- * articles read in two to four minutes, and none may read longer than five.
- */
+// Shivanshu, 2026-11-15: on each card and in the article's details, 238 words a minute rounded
+// up, and none longer than five.
 test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
     [VILLA]: 4,
@@ -487,11 +471,9 @@ test.describe("the reading time", () => {
     }
   });
 
-  // One row wherever the card holds it (Shivanshu, 2026-12-21): the tag, the
-  // date and the reading time where the three fit, and the arrow at its end
-  // where there is room for it 8px clear of them. A line too long for its card
-  // breaks before the reading time, and the arrow is at that line's end. What
-  // fits is read off each card, by its own words, so no width is assumed.
+  // Shivanshu, 2026-12-21: the three on one row where they fit, the arrow 8px clear at its end
+  // where it fits, else the line breaks before the reading time. Read off each card's own words,
+  // so no width is assumed.
   const layout = (page: Page) =>
     page.locator("[data-blog-index] article").evaluateAll((cards) =>
       cards.map((card) => {
@@ -564,9 +546,8 @@ test.describe("the reading time", () => {
           : ["Everyday use", "28 September 2026", "4 min read"];
       await page.goto(path);
       const PHONES = [320, 344, 360, 390, 402];
-      // 21px of card apart, less than the arrow's place: each system sets the
-      // words its own width, and the row that has room for them but not for the
-      // arrow is met on every one.
+      // 21px of card apart, less than the arrow's place, so each system meets the row with room
+      // for the words but not the arrow.
       const DESKTOPS = [1024, 1088, 1152, 1216, 1280, 1344, 1408, 1440];
       const seen = new Set<string>();
       const every = async (what: string) => {
@@ -598,10 +579,8 @@ test.describe("the reading time", () => {
     });
   }
 
-  // Within each row of cards, a row being the cards whose tops lie within a
-  // pixel of each other. Each card asks for itself whether its arrow fits
-  // (2026-12-21), so one may take a line more than its neighbour: the last
-  // lines stay level, which is where every arrow is.
+  // A row is the cards whose tops are within a pixel. Each card decides for itself whether its
+  // arrow fits (2026-12-21), so one may take a line more: the last lines, the arrows, stay level.
   test("every card's arrow is level with its neighbours', so a row of cards lines up", async ({
     page,
     isMobile,

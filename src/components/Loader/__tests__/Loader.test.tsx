@@ -7,16 +7,13 @@ import { Splash } from "../Splash";
 
 /**
  * The loader in the server HTML carries no style attribute, which the strict
- * CSP twin reports (2026-12-04): each strand's place in the sequence is an
- * attribute the stylesheet reads, and the splash sets the size from its own
- * stylesheet. Only /loader-preview, which tunes size and speed, still passes
- * them inline.
+ * CSP twin reports (2026-12-04): its stylesheets size and time it.
  */
 
 const css = (file: string) => compile(join(__dirname, "..", file)).css.replace(/\s+/g, " ");
 
 describe("Loader", () => {
-  it("carries no style attribute anywhere when given no size or speed", () => {
+  it("carries no style attribute anywhere", () => {
     const { container } = render(<Loader />);
     expect(container.querySelector("[style]")).toBeNull();
   });
@@ -28,22 +25,6 @@ describe("Loader", () => {
     );
     expect(steps).toHaveLength(5);
     expect(steps.toSorted()).toEqual(["0", "1", "1", "2", "2"]);
-  });
-
-  it("takes a size and a speed inline for the preview page, and only those", () => {
-    const { container } = render(<Loader size={140} cycleSeconds={4} />);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.style.getPropertyValue("--loader-size")).toBe("140px");
-    expect(root.style.getPropertyValue("--loader-cycle")).toBe("4s");
-  });
-
-  it("sets only what it is given", () => {
-    const { container, rerender } = render(<Loader size={140} />);
-    const root = () => container.firstElementChild as HTMLElement;
-    expect(root().style.getPropertyValue("--loader-cycle")).toBe("");
-    rerender(<Loader cycleSeconds={10} />);
-    expect(root().style.getPropertyValue("--loader-size")).toBe("");
-    expect(root().style.getPropertyValue("--loader-cycle")).toBe("10s");
   });
 
   it("announces its label, and Loading when given none", () => {

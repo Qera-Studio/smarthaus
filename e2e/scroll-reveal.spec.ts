@@ -12,13 +12,10 @@ const marked = (page: Page) => page.locator("[data-reveal]");
 const waiting = (page: Page) => page.locator('[data-reveal="waiting"]');
 
 /**
- * Scrolls the whole page down a part-screen at a time, as a visitor would.
- *
- * Each step waits for two frames as well as 40ms: an IntersectionObserver
- * looks only when the browser draws, and on a step whose frame came late the
- * page had already moved on, so what was on screen for that step was never
- * seen and stayed hidden (5 runs in 20 on iPhone 17 against one build,
- * 2026-11-20). A visitor's scroll is drawn; a script's need not be.
+ * Scrolls the whole page down a part-screen at a time. Each step waits two frames as
+ * well as 40ms: an IntersectionObserver looks only when the browser draws, and a step
+ * whose frame came late was never seen and stayed hidden (5 runs in 20 on iPhone 17,
+ * 2026-11-20).
  */
 async function walkDown(page: Page) {
   await page.evaluate(async () => {

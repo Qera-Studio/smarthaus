@@ -6,11 +6,8 @@ import { FaqAccordion, plainAnswer } from "../FaqAccordion";
 
 const FAQ_CATEGORIES = FAQ_PAGE.categories;
 
-/**
- * One FAQ entry: a native <details>, so the behaviour under test is the
- * markup, not state. The braces matter most: an unconfirmed figure must reach
- * the page marked, and must never reach the JSON-LD with its braces on.
- */
+// The braces matter most: an unconfirmed figure must reach the page marked, and never reach the
+// JSON-LD with its braces on.
 
 const entry = (over: Partial<FaqEntry> = {}): FaqEntry => ({
   id: "assessment-fee",
@@ -19,6 +16,7 @@ const entry = (over: Partial<FaqEntry> = {}): FaqEntry => ({
   ...over,
 });
 
+const draw = (over?: Partial<FaqEntry>) => render(<FaqAccordion entry={entry(over)} />).container;
 const marks = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("[data-placeholder]")).map((m) => m.textContent);
 
@@ -29,12 +27,12 @@ describe("FaqAccordion", () => {
   });
 
   it("stays ungrouped by default, as /faq wants", () => {
-    const { container } = render(<FaqAccordion entry={entry()} />);
+    const container = draw();
     expect(container.querySelector("details")).not.toHaveAttribute("name");
   });
 
   it("is a closed native disclosure, anchored by the entry's id", () => {
-    const { container } = render(<FaqAccordion entry={entry()} />);
+    const container = draw();
     const details = container.querySelector("details")!;
     expect(details.id).toBe("assessment-fee");
     expect(details.open).toBe(false);
@@ -42,7 +40,7 @@ describe("FaqAccordion", () => {
   });
 
   it("puts the question in the summary and hides the chevron from readers", () => {
-    const { container } = render(<FaqAccordion entry={entry()} />);
+    const container = draw();
     const summary = container.querySelector("summary")!;
     expect(summary).toHaveTextContent("What does a site assessment cost?");
     expect(summary.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
@@ -52,35 +50,31 @@ describe("FaqAccordion", () => {
   });
 
   it("renders every paragraph, present in the HTML while closed", () => {
-    const { container } = render(<FaqAccordion entry={entry()} />);
+    const container = draw();
     const paragraphs = container.querySelectorAll("details > div > p");
     expect(paragraphs).toHaveLength(2);
     expect(paragraphs[1]).toHaveTextContent("It takes about an hour.");
   });
 
   it("marks each braced figure and drops the braces from the page", () => {
-    const { container } = render(
-      <FaqAccordion entry={entry({ answer: ["From {AED 18,000} to {AED 60,000}."] })} />,
-    );
+    const container = draw({ answer: ["From {AED 18,000} to {AED 60,000}."] });
     expect(marks(container)).toEqual(["AED 18,000", "AED 60,000"]);
     expect(container.textContent).not.toMatch(/[{}]/);
     expect(screen.getByText(/From/).textContent).toBe("From AED 18,000 to AED 60,000.");
   });
 
   it("leaves an answer with no braces unmarked", () => {
-    const { container } = render(<FaqAccordion entry={entry({ answer: ["Yes."] })} />);
+    const container = draw({ answer: ["Yes."] });
     expect(marks(container)).toEqual([]);
   });
 
   it("shows the reviewer's note under the answer while the fact is pending", () => {
-    const { container } = render(
-      <FaqAccordion entry={entry({ pending: "Fee to be confirmed with Sunil." })} />,
-    );
+    const container = draw({ pending: "Fee to be confirmed with Sunil." });
     expect(marks(container)).toContain("Fee to be confirmed with Sunil.");
   });
 
   it("shows no note once the fact is confirmed", () => {
-    const { container } = render(<FaqAccordion entry={entry({ answer: ["Confirmed."] })} />);
+    const container = draw({ answer: ["Confirmed."] });
     expect(container.querySelectorAll("p")).toHaveLength(1);
   });
 });
@@ -112,9 +106,7 @@ describe("plainAnswer, against the edges and the real content", () => {
 
 describe("FaqAccordion, against a stray brace", () => {
   it("leaves an unmatched brace as text rather than marking the rest of the answer", () => {
-    const { container } = render(
-      <FaqAccordion entry={entry({ answer: ["An open { with no close."] })} />,
-    );
+    const container = draw({ answer: ["An open { with no close."] });
     expect(marks(container)).toEqual([]);
     expect(container.querySelector("details > div > p")).toHaveTextContent(
       "An open { with no close.",

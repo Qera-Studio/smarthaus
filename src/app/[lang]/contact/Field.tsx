@@ -2,12 +2,9 @@ import { usePage } from "../../../lib/use-page";
 import styles from "./page.module.scss";
 
 /**
- * A field's error, when it has one, as its aria-describedby.
- *
- * No standing hint lines under the fields (2026-10-06, at Shivanshu's call).
- * The phone format WCAG 3.3.2 asks for upfront is in the field's label
- * instead; the message limit needs no notice, since maxLength stops the field
- * at it, and the server's error covers anything that gets past.
+ * A field's error, when it has one, as its aria-describedby. No standing hint
+ * lines (Shivanshu, 2026-10-06): the phone format WCAG 3.3.2 asks for is in the
+ * label, and maxLength stops the message at its limit.
  */
 export function describedBy(id: string, error: string | undefined) {
   return error ? `${id}-error` : undefined;
@@ -30,8 +27,7 @@ export function Field({
   id: string;
   label: string;
   error?: string | undefined;
-  /** Says so beside the label: nothing said which fields can be left
-      empty until 2026-12-20 (Shivanshu). */
+  /** Says so beside the label. */
   optional?: boolean;
   /** Has a row to itself where the fields stand in two columns. */
   wide?: boolean;

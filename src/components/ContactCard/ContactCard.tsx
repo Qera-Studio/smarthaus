@@ -5,11 +5,8 @@ import { Words } from "../Words";
 import styles from "./ContactCard.module.scss";
 
 /**
- * The card above the footer on the homepage, /about and every solution page
- * (Shivanshu, 2026-12-21, his Figma 5221:550): a title, a line, and the two
- * ways to reach us, in place of the short enquiry form that stood here.
- * "Book a site visit" always goes to /visit and "Contact us" to /contact,
- * which keep the forms.
+ * The card above the footer (Shivanshu, 2026-12-21, Figma 5221:550): links to
+ * /visit and /contact, which hold the forms.
  */
 export async function ContactCard({ title, text }: { title: string; text: string }) {
   const t = ui(await requestLocale());

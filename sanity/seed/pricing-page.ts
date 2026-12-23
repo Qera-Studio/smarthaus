@@ -1,14 +1,8 @@
 // Seed for the pricingPage document, from the package deck ("Smart Haus_Smart
-// Home Packages.pdf"), which Shivanshu made the source for every package,
-// device count and price on 2026-11-19: Starter, Aura, Elevate and Luxe,
-// sized by the home, with starting prices.
-//
-// Prices are shown from 2026-11-19 (Shivanshu). Until then the site disclosed
-// none (2026-11-04), and this file held the brief's placeholder tiers.
-//
-// From the same answers: every maker the deck names is confirmed, the switches
-// and thermostats come in both finishes in every package, the CCTV count is a
-// count of cameras, and both controllers in Elevate and Luxe are intended.
+// Home Packages.pdf"), the source for every package, device count and price
+// (Shivanshu, 2026-11-19). Also confirmed: every maker the deck names, the
+// switches and thermostats in both finishes in every package, the CCTV count
+// as a count of cameras, and both controllers in Elevate and Luxe.
 // Smoke and CO sensors are worded as alerts, not as fire protection.
 //
 // One count is not the deck's: it gives Elevate 4 colour lighting controllers

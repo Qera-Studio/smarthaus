@@ -48,6 +48,17 @@ import { enquiryDedupe } from "../../../../lib/dedupe";
 
 const PRIVACY_POLICY_VERSION = LEGAL.privacy.version!;
 
+// Every describe starts from its own copy of the environment.
+const env = process.env;
+afterAll(() => {
+  process.env = env;
+});
+const RESEND = {
+  RESEND_API_KEY: "re_test",
+  LEAD_EMAIL: "contact@mapletech.ae",
+  LEAD_FROM_EMAIL: "leads@smarthaus.ae",
+};
+
 // These tests send the same enquiry over and over, which the duplicate guard
 // would rightly swallow after the first. Each starts with it empty; the guard's
 // own behaviour is asserted in its own describe below and in dedupe.test.ts.
@@ -69,21 +80,10 @@ function validForm(overrides: Record<string, string> = {}): FormData {
 }
 
 describe("enquiry delivery", () => {
-  const env = process.env;
-
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env = {
-      ...env,
-      RESEND_API_KEY: "re_test",
-      LEAD_EMAIL: "contact@mapletech.ae",
-      LEAD_FROM_EMAIL: "leads@smarthaus.ae",
-    };
+    process.env = { ...env, ...RESEND };
     send.mockResolvedValue({ data: { id: "sent" }, error: null });
-  });
-
-  afterAll(() => {
-    process.env = env;
   });
 
   it("sends the lead and confirms", async () => {
@@ -284,25 +284,14 @@ function field(text: string, label: string): string | undefined {
 }
 
 describe("the record in the lead email", () => {
-  const env = process.env;
-
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env = {
-      ...env,
-      RESEND_API_KEY: "re_test",
-      LEAD_EMAIL: "contact@mapletech.ae",
-      LEAD_FROM_EMAIL: "leads@smarthaus.ae",
-    };
+    process.env = { ...env, ...RESEND };
     send.mockResolvedValue({ data: { id: "sent" }, error: null });
   });
 
   afterEach(() => {
     jest.useRealTimers();
-  });
-
-  afterAll(() => {
-    process.env = env;
   });
 
   // No form has a tick box since 2026-12-20 (Shivanshu), so there is no yes or
@@ -340,39 +329,34 @@ describe("the record in the lead email", () => {
     expect(field(sentText(), "Privacy policy at the time")).toBe(PRIVACY_POLICY_VERSION);
   });
 
-  it("reads that version from the published policy in Sanity", async () => {
-    const seed = jest.requireActual("../../../../../sanity/seed") as {
-      seedDoc: (id: string) => object;
-    };
+  /** Sends with the published privacy policy as `policy` makes it, and reads the version given. */
+  async function versionWith(policy: (doc: Record<string, unknown>) => Record<string, unknown>) {
+    const { seedDoc } = jest.requireActual<{ seedDoc: (id: string) => Record<string, unknown> }>(
+      "../../../../../sanity/seed",
+    );
     jest
       .mocked(getDoc)
       .mockImplementation(async (id: string) =>
-        id === "legal-privacy" ? { ...seed.seedDoc(id), version: "0.6.0" } : seed.seedDoc(id),
+        id === "legal-privacy" ? policy(seedDoc(id)) : seedDoc(id),
       );
     try {
       await submitEnquiry(initial, validForm());
-      expect(field(sentText(), "Privacy policy at the time")).toBe("0.6.0");
+      return field(sentText(), "Privacy policy at the time");
     } finally {
-      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
+      jest.mocked(getDoc).mockImplementation(async (id: string) => seedDoc(id));
     }
+  }
+
+  it("reads that version from the published policy in Sanity", async () => {
+    expect(await versionWith((doc) => ({ ...doc, version: "0.6.0" }))).toBe("0.6.0");
   });
 
   it("says the policy has no version rather than inventing one", async () => {
-    const seed = jest.requireActual("../../../../../sanity/seed") as {
-      seedDoc: (id: string) => Record<string, unknown>;
-    };
-    jest.mocked(getDoc).mockImplementation(async (id: string) => {
-      if (id !== "legal-privacy") return seed.seedDoc(id);
-      const { version: _version, ...rest } = seed.seedDoc(id);
+    const unversioned = ({ version: _version, ...rest }: Record<string, unknown>) => {
       void _version;
       return rest;
-    });
-    try {
-      await submitEnquiry(initial, validForm());
-      expect(field(sentText(), "Privacy policy at the time")).toBe("unversioned");
-    } finally {
-      jest.mocked(getDoc).mockImplementation(async (id: string) => seed.seedDoc(id));
-    }
+    };
+    expect(await versionWith(unversioned)).toBe("unversioned");
   });
 
   it("still sends the lead when the policy cannot be read, and says why the version is missing", async () => {
@@ -382,12 +366,6 @@ describe("the record in the lead email", () => {
     expect(field(sentText(), "Privacy policy at the time")).toBe(
       "unknown (content unavailable when sent)",
     );
-  });
-
-  it("stamps the send time in UTC ISO form", async () => {
-    jest.useFakeTimers({ now: new Date("2026-09-26T09:15:00.000Z") });
-    await submitEnquiry(initial, validForm());
-    expect(field(sentText(), "Sent at")).toBe("2026-09-26T09:15:00.000Z");
   });
 
   it("keeps it after the message, so a long message cannot bury it", async () => {
@@ -403,7 +381,6 @@ describe("the record in the lead email", () => {
 });
 
 describe("the e2e mail sink", () => {
-  const env = process.env;
   let dir: string;
 
   beforeEach(() => {
@@ -423,16 +400,12 @@ describe("the e2e mail sink", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  afterAll(() => {
-    process.env = env;
-  });
-
   const written = () =>
     readdirSync(dir).map((file) => JSON.parse(readFileSync(join(dir, file), "utf8")));
+  const sink = (to = dir) => Object.assign(process.env, { PLAYWRIGHT: "1", E2E_MAIL_SINK: to });
 
   it("writes the email to the sink instead of sending it, under Playwright", async () => {
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = dir;
+    sink();
     const result = await submitEnquiry(initial, validForm());
     expect(result.status).toBe("ok");
     expect(send).not.toHaveBeenCalled();
@@ -446,8 +419,7 @@ describe("the e2e mail sink", () => {
   it("writes each email whole before a reader can see it: a name the reader skips, then a rename to .json", async () => {
     // Parallel e2e workers read the sink while others write to it; a .json
     // file caught half-written failed lead-email.spec.ts on 2026-12-12.
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = dir;
+    sink();
     await submitEnquiry(initial, validForm());
     const { writeFile, rename } = jest.requireMock<{
       writeFile: jest.Mock;
@@ -460,16 +432,14 @@ describe("the e2e mail sink", () => {
   });
 
   it("works without any Resend configuration, so local e2e needs no keys", async () => {
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = dir;
+    sink();
     const result = await submitEnquiry(initial, validForm());
     expect(result.status).toBe("ok");
     expect(written()).toHaveLength(1);
   });
 
   it("records the configured addresses when they are set", async () => {
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = dir;
+    sink();
     process.env.LEAD_EMAIL = "contact@mapletech.ae";
     process.env.LEAD_FROM_EMAIL = "leads@smarthaus.ae";
     await submitEnquiry(initial, validForm());
@@ -479,45 +449,33 @@ describe("the e2e mail sink", () => {
   });
 
   it("is ignored without PLAYWRIGHT, so a stray sink setting cannot divert a real lead", async () => {
-    process.env.E2E_MAIL_SINK = dir;
-    process.env.RESEND_API_KEY = "re_test";
-    process.env.LEAD_EMAIL = "contact@mapletech.ae";
-    process.env.LEAD_FROM_EMAIL = "leads@smarthaus.ae";
+    Object.assign(process.env, RESEND, { E2E_MAIL_SINK: dir });
     await submitEnquiry(initial, validForm());
     expect(send).toHaveBeenCalledTimes(1);
     expect(written()).toHaveLength(0);
   });
 
   it("is ignored unless PLAYWRIGHT is exactly '1'", async () => {
-    process.env.PLAYWRIGHT = "true";
-    process.env.E2E_MAIL_SINK = dir;
-    process.env.RESEND_API_KEY = "re_test";
-    process.env.LEAD_EMAIL = "contact@mapletech.ae";
-    process.env.LEAD_FROM_EMAIL = "leads@smarthaus.ae";
+    Object.assign(process.env, RESEND, { PLAYWRIGHT: "true", E2E_MAIL_SINK: dir });
     await submitEnquiry(initial, validForm());
     expect(send).toHaveBeenCalledTimes(1);
     expect(written()).toHaveLength(0);
   });
 
   it("sends for real under Playwright when no sink is set, as the delivery job does", async () => {
-    process.env.PLAYWRIGHT = "1";
-    process.env.RESEND_API_KEY = "re_test";
-    process.env.LEAD_EMAIL = "contact@mapletech.ae";
-    process.env.LEAD_FROM_EMAIL = "leads@smarthaus.ae";
+    Object.assign(process.env, RESEND, { PLAYWRIGHT: "1" });
     await submitEnquiry(initial, validForm());
     expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("creates the sink directory if it does not exist yet", async () => {
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = join(dir, "nested", "mail");
+    sink(join(dir, "nested", "mail"));
     await submitEnquiry(initial, validForm());
     expect(readdirSync(join(dir, "nested", "mail"))).toHaveLength(1);
   });
 
   it("gives every email its own file, even when several arrive at once", async () => {
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = dir;
+    sink();
     await Promise.all(
       Array.from({ length: 5 }, (_, i) => submitEnquiry(initial, validForm({ name: `Lead ${i}` }))),
     );
@@ -529,19 +487,17 @@ describe("the e2e mail sink", () => {
   });
 
   it("writes nothing for a caught bot or an invalid submission", async () => {
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = dir;
+    sink();
     await submitEnquiry(initial, validForm({ [HONEYPOT_FIELD]: "bot" }));
     await submitEnquiry(initial, validForm({ phone: "nope" }));
     expect(written()).toHaveLength(0);
   });
 
   it("reports failure when the sink cannot be written, like any failed send", async () => {
-    process.env.PLAYWRIGHT = "1";
     // A file where the directory should be: mkdir fails.
     const blocker = join(dir, "blocker");
     writeFileSync(blocker, "");
-    process.env.E2E_MAIL_SINK = join(blocker, "mail");
+    sink(join(blocker, "mail"));
     jest.spyOn(console, "error").mockImplementation(() => {});
     const result = await submitEnquiry(initial, validForm());
     expect(result.status).toBe("failed");
@@ -549,30 +505,19 @@ describe("the e2e mail sink", () => {
 });
 
 describe("the send rate limit", () => {
-  const env = process.env;
-
   // Five DIFFERENT enquiries. Identical ones are one send by design (the
   // duplicate guard), so they would never reach the ceiling this is about.
   const nth = (i: number) => validForm({ message: `Enquiry ${i}` });
 
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env = {
-      ...env,
-      RESEND_API_KEY: "re_test",
-      LEAD_EMAIL: "contact@mapletech.ae",
-      LEAD_FROM_EMAIL: "leads@smarthaus.ae",
-    };
+    process.env = { ...env, ...RESEND };
     delete process.env.PLAYWRIGHT;
     send.mockResolvedValue({ data: { id: "sent" }, error: null });
   });
 
   afterEach(() => {
     pinnedIp = undefined;
-  });
-
-  afterAll(() => {
-    process.env = env;
   });
 
   it("sends five from one client, then refuses the sixth without sending it", async () => {
@@ -633,6 +578,19 @@ describe("the send rate limit", () => {
       expect(send).toHaveBeenCalledTimes(1);
     });
 
+    it("refuses the send when it errors, logged where the lead-delivery Monitor looks", async () => {
+      const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+      limit.mockRejectedValue(new Error("counter unavailable"));
+      const refused = await submitEnquiry(initial, nth(0));
+      expect(send).not.toHaveBeenCalled();
+      // The plain failure, not "a lot of tries": the visitor did nothing wrong.
+      expect(refused).toMatchObject({ status: "failed", values: { name: "Nadia Rahman" } });
+      expect(refused).not.toHaveProperty("reason");
+      expect(logged).toHaveBeenCalledWith("[contact] delivery failed", expect.any(Error));
+      expect(String(logged.mock.calls[0]![1])).toContain("rate-limit binding failed");
+      logged.mockRestore();
+    });
+
     it("is not asked once the in-memory limit has refused", async () => {
       pinnedIp = "203.0.113.61";
       limit.mockResolvedValue({ success: true });
@@ -678,26 +636,15 @@ describe("the send rate limit", () => {
 });
 
 describe("the send timeout", () => {
-  const env = process.env;
-
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
-    process.env = {
-      ...env,
-      RESEND_API_KEY: "re_test",
-      LEAD_EMAIL: "contact@mapletech.ae",
-      LEAD_FROM_EMAIL: "leads@smarthaus.ae",
-    };
+    process.env = { ...env, ...RESEND };
     delete process.env.PLAYWRIGHT;
   });
 
   afterEach(() => {
     jest.useRealTimers();
-  });
-
-  afterAll(() => {
-    process.env = env;
   });
 
   it("gives up after eight seconds and shows the fallback, with the typing kept", async () => {
@@ -749,8 +696,7 @@ describe("the send timeout", () => {
 
   it("does not apply to the e2e sink, which never calls Resend", async () => {
     const dir = mkdtempSync(join(tmpdir(), "mail-sink-"));
-    process.env.PLAYWRIGHT = "1";
-    process.env.E2E_MAIL_SINK = dir;
+    Object.assign(process.env, { PLAYWRIGHT: "1", E2E_MAIL_SINK: dir });
     jest.useRealTimers();
     expect((await submitEnquiry(initial, validForm())).status).toBe("ok");
     expect(send).not.toHaveBeenCalled();
@@ -759,17 +705,62 @@ describe("the send timeout", () => {
   });
 });
 
-describe("the duplicate guard", () => {
-  const env = process.env;
-
+describe("the key Resend holds for every isolate", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env = {
-      ...env,
-      RESEND_API_KEY: "re_test",
-      LEAD_EMAIL: "contact@mapletech.ae",
-      LEAD_FROM_EMAIL: "leads@smarthaus.ae",
-    };
+    jest.useFakeTimers({ now: 9_000_000 });
+    process.env = { ...env, ...RESEND };
+    delete process.env.PLAYWRIGHT;
+    send.mockResolvedValue({ data: { id: "sent" }, error: null });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  /** One enquiry, then `second` after `ms`, as two isolates send them: each with its own memory. */
+  async function twice(ms: number, second = validForm()) {
+    await submitEnquiry(initial, validForm());
+    enquiryDedupe.clear();
+    jest.setSystemTime(9_000_000 + ms);
+    await submitEnquiry(initial, second);
+    expect(send).toHaveBeenCalledTimes(2);
+    return send.mock.calls.map(([email, options]) => ({ email, key: options?.idempotencyKey }));
+  }
+
+  // 9,000,000ms starts a two-minute window, so 30 seconds on is still inside it.
+  it("sends the same email under the same key within the window, so Resend sends it once", async () => {
+    const [a, b] = await twice(30_000);
+    expect(a!.key).toMatch(/^enquiry\/[0-9a-f]{64}\/\d+$/);
+    expect(b).toEqual(a);
+  });
+
+  it("gives the next window a new key, so the same words sent later arrive", async () => {
+    const [a, b] = await twice(120_000);
+    expect(b!.key).not.toBe(a!.key);
+  });
+
+  it("gives the other language's page its own key, since its email says which", async () => {
+    const [a, b] = await twice(0, validForm({ [LOCALE_FIELD]: "ar" }));
+    expect(b!.email).not.toEqual(a!.email);
+    expect(b!.key).not.toBe(a!.key);
+  });
+
+  it.each(["invalid_idempotent_request", "concurrent_idempotent_requests"])(
+    "takes Resend's %s for a failure, since the lead may never have gone",
+    async (name) => {
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      send.mockResolvedValue({ data: null, error: { name, message: "conflict" } });
+      expect((await submitEnquiry(initial, validForm())).status).toBe("failed");
+    },
+  );
+});
+
+describe("the duplicate guard", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env = { ...env, ...RESEND };
     delete process.env.PLAYWRIGHT;
     send.mockResolvedValue({ data: { id: "sent" }, error: null });
   });
@@ -779,9 +770,20 @@ describe("the duplicate guard", () => {
     jest.restoreAllMocks();
   });
 
-  afterAll(() => {
-    process.env = env;
-  });
+  /** Two identical enquiries sent while one send, answering `answer`, is still out. */
+  async function twoInFlight(answer: object) {
+    let release!: () => void;
+    send.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(answer);
+        }),
+    );
+    const both = [submitEnquiry(initial, validForm()), submitEnquiry(initial, validForm())];
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+    return Promise.all(both);
+  }
 
   it("sends an identical enquiry once, and confirms both", async () => {
     const first = await submitEnquiry(initial, validForm());
@@ -815,36 +817,14 @@ describe("the duplicate guard", () => {
   });
 
   it("sends two identical submissions in flight at once only once, and confirms both", async () => {
-    let release!: () => void;
-    send.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          release = () => resolve({ data: { id: "sent" }, error: null });
-        }),
-    );
-    const a = submitEnquiry(initial, validForm());
-    const b = submitEnquiry(initial, validForm());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    release();
-    const results = await Promise.all([a, b]);
+    const results = await twoInFlight({ data: { id: "sent" }, error: null });
     expect(send).toHaveBeenCalledTimes(1);
     expect(results.map((r) => r.status)).toEqual(["ok", "ok"]);
   });
 
   it("fails both when the one send they share fails, so neither is told it arrived", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
-    let fail!: () => void;
-    send.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          fail = () => resolve({ data: null, error: { name: "x", message: "down" } });
-        }),
-    );
-    const a = submitEnquiry(initial, validForm());
-    const b = submitEnquiry(initial, validForm());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    fail();
-    const results = await Promise.all([a, b]);
+    const results = await twoInFlight({ data: null, error: { name: "x", message: "down" } });
     expect(results.map((r) => r.status)).toEqual(["failed", "failed"]);
     expect(send).toHaveBeenCalledTimes(1);
   });
@@ -896,21 +876,10 @@ describe("the duplicate guard", () => {
 describe("the visitor's language", () => {
   // The form posts the page's language in a hidden field (2.1.0): the errors
   // come back in it, and the lead says which language to answer in.
-  const env = process.env;
-
   beforeEach(() => {
     jest.clearAllMocks();
-    process.env = {
-      ...env,
-      RESEND_API_KEY: "re_test",
-      LEAD_EMAIL: "contact@mapletech.ae",
-      LEAD_FROM_EMAIL: "leads@smarthaus.ae",
-    };
+    process.env = { ...env, ...RESEND };
     send.mockResolvedValue({ data: { id: "sent" }, error: null });
-  });
-
-  afterAll(() => {
-    process.env = env;
   });
 
   it("tells whoever answers that the enquiry came from the Arabic site", async () => {

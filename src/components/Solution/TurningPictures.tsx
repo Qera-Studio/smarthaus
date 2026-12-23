@@ -9,28 +9,17 @@ import styles from "./Solution.module.scss";
 /** How long each picture is the one on top, its slide included. */
 export const TURN_MS = 5000;
 
-/**
- * The slide, 1.5s in all: 80% of the way at 0.4s, and the last 20% over the
- * other 1.1s (Shivanshu, 2026-12-21). The softest start that still gets there:
- * no frame covers more than 4% of the way.
- */
+/** The slide: 80% of the way at 0.4s, the rest over 1.1s (Shivanshu, 2026-12-21). */
 export const SLIDE = { duration: 1500, easing: "cubic-bezier(0.34, 1, 0.15, 0.98)" };
 
 /**
- * The features grid's two pictures, taking turns (Shivanshu, 2026-12-21: "no
- * controls, no progress bar, nothing, just image changing, new one comes from
- * right to left, always"). The new one slides in over the last, which stays
- * put under it. From the right in Arabic too: always means always.
+ * The features grid's two pictures, taking turns, the new one always sliding
+ * in from the right, Arabic too (Shivanshu, 2026-12-21: no visible controls).
  *
- * It moves by itself for longer than five seconds, so it needs a way to stop
- * it (WCAG 2.2.2): a button over the pictures that draws nothing but the
- * keyboard's focus ring. Over them, not round them, so each keeps its own alt
- * text. Nothing is announced; a turn is not news.
- *
- * The server's HTML holds the first picture alone, which is what a visitor
- * without JavaScript or with reduced motion has. The second comes with the
- * button, under the first and loading lazily, and no picture slides in before
- * it is decoded. The turns wait off screen and in a hidden tab.
+ * It moves past five seconds, so a button over the pictures, drawing only its
+ * focus ring, stops it (WCAG 2.2.2); over them, so each keeps its alt text.
+ * Without JavaScript or with reduced motion only the first picture renders.
+ * The turns wait off screen, in a hidden tab, and for the next to decode.
  */
 export function TurningPictures({
   children,
@@ -67,11 +56,10 @@ export function TurningPictures({
         () => {
           last.removeAttribute("data-top");
           next.setAttribute("data-top", "");
-          // Held at its end: without that, WebKit puts the picture back at the
-          // right edge for the last frame of about one slide in thirty.
+          // fill: without it WebKit sometimes shows the start frame once more at the end.
           next.animate({ translate: ["100% 0", "0 0"] }, { ...SLIDE, fill: "both" });
         },
-        // It failed, or its size changed as it was read: the next turn asks again.
+        // A failed decode waits for the next turn.
         () => {},
       );
     };

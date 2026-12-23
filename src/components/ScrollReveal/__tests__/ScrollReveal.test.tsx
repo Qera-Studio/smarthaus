@@ -3,11 +3,8 @@ import { StrictMode } from "react";
 
 import { REVEAL_MARGIN, ScrollReveal } from "../ScrollReveal";
 
-/**
- * The reveal's one job is to move an attribute. What can fail silently: a thing
- * already on screen hidden, a thing never shown again, or motion under reduced
- * motion.
- */
+// What can fail silently: a thing already on screen hidden, a thing never shown again, or motion
+// under reduced motion.
 
 const SCREEN = 800;
 let onSeen: IntersectionObserverCallback;
@@ -41,14 +38,13 @@ beforeEach(() => {
 
 /** Elements marked data-reveal at these distances from the top of the screen. */
 function page(...tops: number[]) {
-  const els = tops.map((top) => {
+  return tops.map((top) => {
     const el = document.createElement("p");
     el.setAttribute("data-reveal", "");
     el.getBoundingClientRect = () => ({ top }) as DOMRect;
     document.body.append(el);
     return el;
   });
-  return els;
 }
 afterEach(() => document.body.replaceChildren());
 

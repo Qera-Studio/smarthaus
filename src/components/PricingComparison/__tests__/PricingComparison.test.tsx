@@ -7,15 +7,14 @@ import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { renderServer } from "../../../__tests__/helpers/server";
 import { getDoc } from "../../../sanity/fetch";
 
+const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
 const COMPARISON = PRICING_PAGE.comparison;
 const PRICING_TIERS = PRICING_PAGE.tiers;
 
 /**
  * What the markup promises that the stylesheet cannot: every section starts
- * open, every description starts closed, and each cell names its column for a
- * screen reader because there is no <table> to do it.
- *
- * Appearance is not asserted; jsdom applies no CSS Modules.
+ * open, every description closed, and each cell names its column for a screen
+ * reader because there is no <table> to do it.
  */
 describe("PricingComparison", () => {
   it("opens every section and closes every description by default", async () => {
@@ -41,11 +40,8 @@ describe("PricingComparison", () => {
     }
   });
 
-  /**
-   * The load-bearing one. With no <table>, the only thing that tells a screen
-   * reader which package a count or a tick belongs to is the hidden label in
-   * the cell.
-   */
+  // The load-bearing one: with no <table>, only the hidden label tells a screen
+  // reader which package a count or a tick belongs to.
   it("names the package in every cell so a count or a mark reads as a sentence", async () => {
     const { container } = await renderServer(<PricingComparison />);
     const text = container.textContent ?? "";
@@ -56,6 +52,19 @@ describe("PricingComparison", () => {
     // The deck's counts: lighting keypads, then CCTV cameras, by package.
     expect(text).toContain("Starter: 3Aura: 6Elevate: 13Luxe: 20");
     expect(text).toContain("Starter: 1Aura: 1Elevate: 1Luxe: 4");
+  });
+
+  it("says included and not included in Arabic on an Arabic page", async () => {
+    lang.mockResolvedValue("ar");
+    try {
+      const { container } = await renderServer(<PricingComparison />);
+      const text = container.textContent ?? "";
+      expect(text).toContain(": مشمول");
+      expect(text).toContain(": غير مشمول");
+      expect(text).not.toMatch(/Included|Not included/);
+    } finally {
+      lang.mockResolvedValue("en");
+    }
   });
 
   it("gives every cell of a row one package, in the cards' order", async () => {
@@ -82,8 +91,7 @@ describe("PricingComparison", () => {
     ).toBeInTheDocument();
   });
 
-  // It scrolled sideways on a phone until 2026-12-20, behind a Tab stop of its
-  // own. Now the only stops are the sections and the rows.
+  // It scrolled sideways on a phone, behind a Tab stop of its own, until 2026-12-20.
   it("has no scroll region, so nothing to focus but its summaries", async () => {
     const { container } = await renderServer(<PricingComparison />);
     expect(container.querySelector("[tabindex]")).toBeNull();
@@ -104,9 +112,8 @@ describe("PricingComparison", () => {
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
   });
 
-  // The Studio refuses to publish a row with a cell more than the packages,
-  // but a draft holds one, and the preview renders drafts. A key clash would
-  // fail the test on jest.setup.ts's console guard.
+  // The Studio refuses such a row, but the preview renders drafts. A key clash
+  // would fail on jest.setup.ts's console guard.
   it("draws every cell of a draft row longer than the packages, without a key clash", async () => {
     const seed = jest.requireActual("../../../../sanity/seed") as {
       seedDoc: (id: string) => typeof PRICING_PAGE;
@@ -131,10 +138,7 @@ describe("PricingComparison", () => {
   });
 });
 
-/**
- * All four packages on every screen (Shivanshu, 2026-12-20). e2e measures what
- * is drawn; this pins the rules it relies on.
- */
+// All four packages on every screen (Shivanshu, 2026-12-20). e2e measures what is drawn.
 describe("the comparison's stylesheet", () => {
   const css = compile(join(__dirname, "../PricingComparison.module.scss")).css.replace(/\s+/g, " ");
 

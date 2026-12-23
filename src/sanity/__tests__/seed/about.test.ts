@@ -12,28 +12,23 @@ const {
   values: VALUES,
   vision: VISION,
 } = ABOUT_PAGE;
-// The two partnerships confirmed (AGENTS.md, Claims, 2026-10-06).
+// The two partnerships confirmed (docs/project-guide.md, Claims, 2026-10-06).
 const PARTNERS = ["TIS", "Fibaro"];
 
 /**
  * The About copy makes promises a buyer will hold the company to, confirmed
- * by Shivanshu on 2026-10-07 (AGENTS.md, claims audit). These pin it, so a
+ * by Shivanshu on 2026-10-07 (docs/project-guide.md, claims audit). These pin it, so a
  * change to a promise is a deliberate edit to this suite too, and keep out
  * what the house rules forbid: em dashes, superlatives, invented heritage.
  */
 
-const all = [
-  OPENING.lead,
-  OPENING.body,
-  MISSION.lead,
-  MISSION.body,
-  VISION.lead,
-  VISION.body,
-].concat(
-  VALUES.flatMap((value) => [value.title, value.body]),
-  APPROACH.flatMap((step) => [step.title, step.body]),
-  ABOUT_FAQS.flatMap((entry) => [entry.question, ...entry.answer]),
-);
+const all = [OPENING, MISSION, VISION]
+  .flatMap(({ lead, body }) => [lead, body])
+  .concat(
+    VALUES.flatMap((value) => [value.title, value.body]),
+    APPROACH.flatMap((step) => [step.title, step.body]),
+    ABOUT_FAQS.flatMap((entry) => [entry.question, ...entry.answer]),
+  );
 
 describe("About content", () => {
   it("states the mission as one team for the whole home", () => {
@@ -76,15 +71,8 @@ describe("About content", () => {
     const arabic = JSON.parse(
       readFileSync(join(process.cwd(), "sanity/seed/ar/aboutPage.json"), "utf8"),
     ) as Record<string, string>;
-    for (const key of [
-      "opening.lead",
-      "opening.body",
-      "opening.image.alt",
-      "missionHeading",
-      "visionHeading",
-      "vision.lead",
-      "vision.body",
-    ]) {
+    const keys = "opening.lead opening.body opening.image.alt missionHeading visionHeading";
+    for (const key of `${keys} vision.lead vision.body`.split(" ")) {
       expect([key, arabic[key]]).toEqual([key, expect.stringMatching(/[\u0600-\u06ff]{3}/)]);
     }
     expect(arabic["opening.lead"]).not.toBe(arabic["mission.lead"]);

@@ -1,8 +1,7 @@
 /**
- * The site-visit form's closed lists and its fields, with no Zod in sight, as
- * ./contact-fields is for the enquiry form: the browser reads these, and the
- * server checks every answer against the same ones. The value is the English
- * label, which is what the lead email says; a page's own words for it are in
+ * The site-visit form's closed lists and fields, Zod-free as ./contact-fields
+ * is: the browser reads them, and the server checks against the same. A value
+ * is the English label the lead email shows; each page's words are in
  * src/content/ui.ts.
  */
 

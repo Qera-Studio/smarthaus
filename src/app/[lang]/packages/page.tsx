@@ -13,36 +13,23 @@ import { requestLocale } from "../../../lib/request-locale";
 
 const PATH = "/packages";
 
-/**
- * "Show in search" on the pricing document decides the robots line and the
- * sitemap entry. On since 2026-11-19, when the package deck confirmed every
- * package, device count and price on the page.
- */
+/** "Show in search" on the pricing document decides the robots line and the sitemap entry. */
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getPricingPage();
   return pageMetadata(seoInput(PATH, seo, await requestLocale()));
 }
 
 /**
- * The packages page (at /pricing until 2026-12-12, which now redirects here):
- * the four package cards, the device table, the deck's
- * package notes, then the questions a price raises.
- *
- * Not LegalPage. That shell brings a table-of-contents rail and a prose column
- * built for legal text, neither of which a row of cards wants. The header is
- * the contact page's pattern, restated because a CSS Module's classes are
- * local to its file.
- *
- * The cards are h2 here, under the page's h1; on the homepage the same cards
- * are h3 under the section's h2. PricingTiers takes the level as a prop for
- * exactly that.
+ * The packages page (/pricing redirects here): the cards, the device table, the
+ * deck's notes, then the questions a price raises. Not LegalPage, whose rail and
+ * prose column a row of cards does not want. The cards are h2 here and h3 on
+ * the homepage, hence PricingTiers' headingLevel.
  */
 export default async function PricingPage() {
   const page = await getPricingPage();
   return (
     <div className={styles.page}>
-      {/* The page and its breadcrumb, as every page in search has. No Offer:
-          a starting price is not the price (PricingTiers). */}
+      {/* No Offer: a starting price is not the price (PricingTiers). */}
       {page.seo.index ? (
         <JsonLd data={pageGraph(seoInput(PATH, page.seo, await requestLocale()), page.updatedAt)} />
       ) : null}
@@ -54,16 +41,14 @@ export default async function PricingPage() {
 
       <PricingTiers headingLevel="h2" prices />
 
-      {/* One button for the four (Shivanshu, 2026-12-19), in place of one on
-          each card. Every package goes to the same form: the enquiry is the
-          only conversion event on the site, and a package is not a checkout. */}
+      {/* One button for the four (Shivanshu, 2026-12-19): every package goes to
+          the same form, and a package is not a checkout. */}
       <div className={styles.visit}>
         <Button href="/visit">{page.tierCta}</Button>
       </div>
 
-      {/* What the parts look like, before the table that lists them
-          (Shivanshu, 2026-12-20). No captions: the third package note says the
-          exact products are settled in the proposal. */}
+      {/* No captions: the package notes say the exact products are settled in
+          the proposal (Shivanshu, 2026-12-20). */}
       <ul className={styles.pictures}>
         {page.pictures.map(({ src, alt }) => (
           <li key={src} className={styles.picture}>
@@ -71,8 +56,7 @@ export default async function PricingPage() {
               src={src}
               alt={alt}
               fill
-              // The first runs the full width on a phone, the other two share
-              // the row under it; from md the three share one.
+              // Below md the first runs full width and the other two share a row.
               sizes="(min-width: 90rem) 30rem, (min-width: 48rem) 33vw, 100vw"
               className={styles.pictureImage}
             />
@@ -82,8 +66,7 @@ export default async function PricingPage() {
 
       <PricingComparison />
 
-      {/* The deck's terms under its prices: what the survey can change and
-          what is quoted separately. An ordered list, as the deck numbers them. */}
+      {/* An ordered list, as the deck numbers them. */}
       <section className={styles.section} aria-labelledby="pricing-notes">
         <h2 className={styles.sectionTitle} id="pricing-notes">
           {page.notesHeading}
@@ -97,19 +80,14 @@ export default async function PricingPage() {
         </ol>
       </section>
 
-      {/* The questions a number raises. Six, not the full FAQ: that page is
-          linked from the closing prompt for everything else. The block is the
-          contact page's FAQ section, markup and styles copied, with only the
-          content swapped. */}
+      {/* Six questions, not the full FAQ, which the closing prompt links. */}
       <section className={styles.section} aria-labelledby="pricing-faqs">
         <h2 className={styles.sectionTitle} id="pricing-faqs">
           {page.faqHeading}
         </h2>
         <div className={styles.faqs}>
           {page.faqs.map(({ id, question, answer }) => (
-            // Native details/summary: keyboard operable and open without JS for
-            // free, and it costs no client component. `name` makes them an
-            // exclusive accordion, which browsers implement natively.
+            // Native details: keyboard and no-JS for free; `name` makes them exclusive.
             <details key={id} className={styles.faq} name="pricing-faq">
               <summary className={styles.faqQuestion}>
                 <span>{question}</span>

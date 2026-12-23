@@ -11,15 +11,9 @@ import {
 } from "./checks";
 
 /**
- * The "How a job runs" stack, under the form on /visit (Shivanshu, 2026-12-20;
- * on the homepage until then): six full-screen sheets, each pinned at the top of
- * the screen while the next rises from the bottom edge and covers it.
- *
- * What matters is what only a browser shows: that a sheet really holds still
- * and the next really paints over it, that every sheet's copy and pictures
- * fit the one screen it has (a pinned sheet's foot is otherwise covered
- * before anyone reads it), and that the stack steps aside where it cannot
- * work.
+ * The "How a job runs" stack, under the form on /visit (Shivanshu, 2026-12-20; on the
+ * homepage until then): six full-screen sheets, each pinned while the next rises over
+ * it. Each must fit its one screen, or a pinned sheet's foot is covered unread.
  */
 
 const section = (page: Page) => page.locator("[data-process]");
@@ -44,9 +38,8 @@ async function naturalTops(page: Page) {
 }
 
 /**
- * Scrolls, then waits until the page is actually there and has painted.
- * One frame was enough locally; under CI load WebKit had not settled the
- * scroll by then, and the sheets read 17px short of where they would be.
+ * Scrolls, then waits until the page is there and has painted: under CI load WebKit
+ * had not settled the scroll a frame on, and the sheets read 17px short.
  */
 async function scrollTo(page: Page, y: number) {
   await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
@@ -63,11 +56,7 @@ async function scrollTo(page: Page, y: number) {
   );
 }
 
-/**
- * Which sheet paints topmost at a point, or -1 when the page there is not a
- * sheet. Fixed overlays (the nav, the consent banner, back to top) are looked
- * through: they float over everything and say nothing about the stack.
- */
+/** Which sheet paints topmost at a point, or -1; fixed overlays are looked through. */
 function sheetAt(page: Page, x: number, y: number) {
   return page.evaluate(
     ([px, py]) => {
@@ -94,10 +83,8 @@ test("no sheet's shadow reaches the page beside the stack", async ({ page }) => 
 });
 
 /**
- * A picture's top against its frame's, with its sheet at `rise` of the way
- * on. Scrolled through scrollTo(), which waits until the page is there: two
- * frames alone read the picture 1.61px and 3.52px into a move of more than
- * 15 on the phones' WebKit and Chromium under CI load (PR #72, PR #75).
+ * A picture's top against its frame's, its sheet `rise` of the way on. Through
+ * scrollTo(): two frames alone read 1.61px into a move of 15 under CI load (PR #72, #75).
  */
 const at = async (page: Page, sheet: number, rise: number) => {
   const target = await page.evaluate(
@@ -140,12 +127,8 @@ test.describe("the pictures' parallax", () => {
     for (const sheet of [1, 2]) {
       const early = await at(page, sheet, 0.9);
       const later = await at(page, sheet, 1.4);
-      // Visibly, on the last of the rise and while the sheet is pinned:
-      // 18.83px on iPhone 17, 24.43px on Galaxy S24 and 55.97px on Desktop
-      // Chrome for the second sheet (2026-12-13). It read 5.76px on CI when
-      // the early reading came before the banner's 236px arrived in the
-      // scroll padding, which the timeline took for its inset (see the
-      // banner test below); the message carries both readings.
+      // Visibly: 18.83px on iPhone 17 to 55.97px on Desktop Chrome (2026-12-13). It read
+      // 5.76px on CI before the banner's inset arrived (the banner test below).
       expect(later.offset - early.offset, JSON.stringify({ sheet, early, later })).toBeGreaterThan(
         15,
       );
@@ -155,10 +138,8 @@ test.describe("the pictures' parallax", () => {
     }
   });
 
-  // The page's scroll padding carries the consent banner's height, which
-  // arrives after hydration. A view() left at its default inset takes that
-  // padding, so the slide began 236px early in a reading taken before it
-  // arrived (CI, 2026-12-13).
+  // The scroll padding carries the banner's height, after hydration; a view() at its
+  // default inset took it, and the slide began 236px early (CI, 2026-12-13).
   test("the consent banner's height does not move a picture", async ({ page }) => {
     const before = await at(page, 1, 1.2);
     await page.evaluate(async () => {
@@ -230,9 +211,8 @@ test("each sheet is one screen tall, and its copy and pictures fit inside it", a
         height: box.height,
         width: box.width,
         overflow: Math.max(...parts.map((part) => part.bottom - floor)),
-        // The smallest picture, so a frame squeezed to nothing fails. Its
-        // frames are the children holding a picture: the intro's index is
-        // a child too, hidden below lg.
+        // The smallest picture's frame, so one squeezed to nothing fails; a child
+        // holding a picture, since the intro's index is a child too.
         frame: Math.min(
           ...[...sheet.children]
             .filter((child) => child.querySelector("img"))
@@ -255,9 +235,7 @@ test("on a phone, a pinned sheet's copy and pictures stop above the floating nav
 }) => {
   test.skip(page.viewportSize()!.width >= 1024, "the nav is a top capsule from lg");
   const tops = await naturalTops(page);
-  // The site header is the floating bar below lg. Its top edge is the line
-  // the copy must stay above; a locator that found something else would put
-  // it near the top of the screen, so that is checked first.
+  // The floating bar's top edge, checked first to be the bar's at the foot.
   const navTop = await page
     .locator("header")
     .first()
@@ -302,8 +280,7 @@ test("ends on Care, then the stack leaves together", async ({ page }) => {
   await scrollTo(page, tops[5]!);
   expect(await sheetAt(page, width / 2, height / 2)).toBe(5);
 
-  // Half a screen on: every sheet has gone up with the last one, and the
-  // lower half of the screen is the next section.
+  // Half a screen on: every sheet has gone up with the last.
   await scrollTo(page, tops[5]! + height / 2);
   const bottoms = await sheets(page).evaluateAll((all) =>
     all.map((sheet) => sheet.getBoundingClientRect().bottom),
@@ -383,10 +360,8 @@ test.describe("a short screen", () => {
   });
 });
 
-// On the homepage the section before was once held still under the first sheet,
-// which rose at 80% and grew to fill the screen. Both were removed (Shivanshu,
-// 2026-12-12): the form scrolls away as any section does, and the first sheet
-// rises and pins whole, as every later one does.
+// The section before was once held under the first sheet, which rose at 80% and grew:
+// both removed (Shivanshu, 2026-12-12).
 test.describe("no hold and no snap", () => {
   const form = (page: Page) => page.locator("main form");
 

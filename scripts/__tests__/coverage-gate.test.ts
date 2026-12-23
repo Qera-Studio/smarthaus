@@ -1,9 +1,8 @@
 /**
  * @jest-environment node
  */
-// The coverage gate is the half of the testing policy that stops padding: a
-// PR can reach 2.5:1 in lines with assertions that exercise nothing, and this is
-// what catches it. Every rule is proven against the real CLI.
+// The coverage gate stops padding: lines at 2.5:1 that exercise nothing. Every
+// rule is proven against the real CLI.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -77,34 +76,22 @@ function git(...args: string[]) {
   execFileSync("git", ["-C", root, ...args], { stdio: "pipe", env: isolatedEnv() });
 }
 
+const COMMIT =
+  "-c user.name=fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit -q --no-verify -m";
+
 function commitAll(message: string) {
   git("add", "-A");
-  git(
-    "-c",
-    "user.name=fixture",
-    "-c",
-    "user.email=fixture@example.invalid",
-    "-c",
-    "commit.gpgsign=false",
-    "commit",
-    "-q",
-    "--no-verify",
-    "-m",
-    message,
-  );
+  git(...COMMIT.split(" "), message);
 }
 
 const FLOOR = { lines: 50, statements: 50, functions: 50, branches: 50 };
 
 describe("the floor", () => {
-  it("passes when every metric equals the baseline", () => {
-    writeSummary(entry(50));
-    writeBaseline(FLOOR);
-    expect(run().status).toBe(0);
-  });
-
-  it("passes when coverage rose", () => {
-    writeSummary(entry(80));
+  it.each([
+    ["passes when every metric equals the baseline", 50],
+    ["passes when coverage rose", 80],
+  ])("%s", (_name, pct) => {
+    writeSummary(entry(pct));
     writeBaseline(FLOOR);
     expect(run().status).toBe(0);
   });
@@ -201,13 +188,7 @@ function writeLcov(...records: string[]) {
   writeFileSync(path.join(root, "coverage", "lcov.info"), `${records.join("\n")}\n`);
 }
 
-const OLD = [
-  "export const a = 1;",
-  "export const b = 2;",
-  "export const c = 3;",
-  "export const d = 4;",
-  "",
-].join("\n");
+const OLD = "export const a = 1;\nexport const b = 2;\nexport const c = 3;\nexport const d = 4;\n";
 
 describe("changed lines, with --base", () => {
   beforeEach(() => {
@@ -244,13 +225,7 @@ describe("changed lines, with --base", () => {
   it("lists every uncovered changed line in order", () => {
     put(
       "src/lib/old.ts",
-      [
-        "export const a = 10;",
-        "export const b = 2;",
-        "export const c = 30;",
-        "export const d = 40;",
-        "",
-      ].join("\n"),
+      OLD.replace("a = 1", "a = 10").replace("c = 3", "c = 30").replace("d = 4", "d = 40"),
     );
     writeLcov(lcovRecord("src/lib/old.ts", { 1: 0, 2: 1, 3: 0, 4: 0 }));
     expect(run("--base", "base").stdout).toContain("changed lines not run by any test: 1, 3, 4");
@@ -265,7 +240,7 @@ describe("changed lines, with --base", () => {
   });
 
   it("judges committed and staged changes alike", () => {
-    put("src/lib/committed.ts", "export const x = 1;\n");
+    put("src/lib/committed.ts");
     commitAll("work");
     put("src/lib/staged.ts", "export const y = 1;\n");
     git("add", "src/lib/staged.ts");
@@ -307,7 +282,7 @@ describe("changed lines, with --base", () => {
   });
 
   it("fails a changed coverable file that is missing from the lcov report", () => {
-    put("src/lib/new.ts", "export const x = 1;\n");
+    put("src/lib/new.ts");
     writeLcov(lcovRecord("src/lib/other.ts", { 1: 1 }));
     const { status, stdout } = run("--base", "base");
     expect(status).toBe(1);
@@ -315,7 +290,7 @@ describe("changed lines, with --base", () => {
   });
 
   it("exits 2 when lines changed but there is no lcov report", () => {
-    put("src/lib/new.ts", "export const x = 1;\n");
+    put("src/lib/new.ts");
     const { status, stderr } = run("--base", "base");
     expect(status).toBe(2);
     expect(stderr).toContain("Coverage lcov not found");
@@ -337,21 +312,21 @@ describe("changed lines, with --base", () => {
   });
 
   it("accepts lcov paths written absolute as well as relative", () => {
-    put("src/lib/new.ts", "export const x = 1;\n");
+    put("src/lib/new.ts");
     writeLcov(lcovRecord(path.join(root, "src/lib/new.ts"), { 1: 1 }));
     expect(run("--base", "base").status).toBe(0);
   });
 
   describe("branches on changed lines", () => {
     it("passes at exactly the bar", () => {
-      put("src/lib/new.ts", "export const x = 1;\n");
+      put("src/lib/new.ts");
       const arms: [number, number][] = [...Array(9).fill([1, 1]), [1, 0]];
       writeLcov(lcovRecord("src/lib/new.ts", { 1: 1 }, arms));
       expect(run("--base", "base").status).toBe(0);
     });
 
     it("fails below the bar and reports the count", () => {
-      put("src/lib/new.ts", "export const x = 1;\n");
+      put("src/lib/new.ts");
       writeLcov(
         lcovRecord("src/lib/new.ts", { 1: 1 }, [
           [1, 1],
@@ -377,7 +352,7 @@ describe("changed lines, with --base", () => {
     });
 
     it("passes when changed lines carry no branches at all", () => {
-      put("src/lib/new.ts", "export const x = 1;\n");
+      put("src/lib/new.ts");
       writeLcov(lcovRecord("src/lib/new.ts", { 1: 1 }));
       expect(json("--base", "base")).toMatchObject({ pass: true, branchTotal: 0 });
     });
@@ -385,7 +360,7 @@ describe("changed lines, with --base", () => {
 
   it("applies the floor and the changed-line rule together", () => {
     writeBaseline(FLOOR);
-    put("src/lib/new.ts", "export const x = 1;\n");
+    put("src/lib/new.ts");
     writeLcov(lcovRecord("src/lib/new.ts", { 1: 0 }));
     const report = json("--base", "base");
     expect(report.pass).toBe(false);
@@ -394,7 +369,7 @@ describe("changed lines, with --base", () => {
   });
 
   it("honours --lcov", () => {
-    put("src/lib/new.ts", "export const x = 1;\n");
+    put("src/lib/new.ts");
     mkdirSync(path.join(root, "elsewhere"), { recursive: true });
     writeFileSync(path.join(root, "elsewhere", "l.info"), lcovRecord("src/lib/new.ts", { 1: 1 }));
     expect(run("--base", "base", "--lcov", "elsewhere/l.info").status).toBe(0);
@@ -408,16 +383,13 @@ describe("inputs", () => {
     expect(stderr).toContain("Coverage summary not found");
   });
 
-  it("exits 2 when the summary is not JSON", () => {
+  it.each([
+    ["is not JSON", "{nope", "Coverage summary is not valid JSON"],
+    ["has no total", "{}", 'has no "total"'],
+  ])("exits 2 when the summary %s", (_what, body, message) => {
     mkdirSync(path.join(root, "coverage"));
-    writeFileSync(path.join(root, "coverage", "coverage-summary.json"), "{nope");
-    expect(run().stderr).toContain("Coverage summary is not valid JSON");
-  });
-
-  it("exits 2 when the summary has no total", () => {
-    mkdirSync(path.join(root, "coverage"));
-    writeFileSync(path.join(root, "coverage", "coverage-summary.json"), "{}");
-    expect(run().stderr).toContain('has no "total"');
+    writeFileSync(path.join(root, "coverage", "coverage-summary.json"), body);
+    expect(run().stderr).toContain(message);
   });
 
   it("exits 2 when the baseline is not JSON", () => {

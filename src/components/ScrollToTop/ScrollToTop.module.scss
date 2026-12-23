@@ -2,8 +2,7 @@
 @use "../../styles/mixins" as *;
 
 @layer components {
-  // Sits at the very top of the page, out of flow, purely as an observer
-  // target. Zero height so it never affects layout.
+  // An observer target at the top of the page, out of flow so it moves nothing.
   .sentinel {
     position: absolute;
     inset-block-start: 0;
@@ -15,49 +14,42 @@
   .button {
     position: fixed;
     inset-inline-end: $space-6;
-    // Above the fixed bottom nav below lg: its height, the gap it floats by,
-    // and the home indicator. Same reservation main uses in globals.scss, and
-    // the same composition the consent card uses for its own clearance.
-    //
-    // And above the cookie banner while it is up, which spans the width from the
-    // same line: "Choose what to share" lay over this button. Moved, not hidden:
-    // a way back to the top that waits for an answer is a small cookie wall. The
-    // lift is the banner's own measured height (globals.scss), since its words
-    // wrap to a different number of lines on every screen.
+    // Above the bottom nav below lg: its height, its float gap and the home
+    // indicator, as main reserves in globals.scss. And above the cookie banner
+    // by its measured height (globals.scss), since its words wrap differently on
+    // every screen. Moved, not hidden: a way to the top that waits for an
+    // answer is a small cookie wall.
     inset-block-end: calc(
       var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
         var(--consent-lift, 0px)
     );
     z-index: var(--z-sticky);
 
-    // A square around the arrow. Fixed, so the footer can reserve exactly
-    // this much (see Footer.module.scss).
+    // Fixed, so the footer can reserve exactly this much (Footer.module.scss).
     display: grid;
     place-items: center;
     inline-size: var(--scroll-top-block-size);
     block-size: var(--scroll-top-block-size);
 
-    // Square, no shadow, no border — the brand's architectural edges. Matches
-    // every other control on the site; see the commit that took the radius off
-    // all of them.
+    // Square, no shadow, no border, as every control on the site.
     border: 0;
     border-radius: 0;
-    // brown-600 everywhere, rather than a colour that swaps with the ground
-    // behind it. Bone on it is 6:1 (text); against the light canvas it is
-    // 5.5:1 and against brown-950 3.0:1, so it holds WCAG 1.4.11's 3:1 as a
-    // control on both grounds the site has.
+    // brown-600 on every ground: bone on it is 6:1, and it is 5.5:1 on the
+    // canvas and 3.0:1 on brown-950, so it holds WCAG 1.4.11's 3:1 on both.
     background-color: #{$brown-600};
     color: #{$brown-50};
 
-    // Hidden by default, faded and nudged down. `visibility` rather than
-    // `display` so the transition has something to run on; the JS `inert`
+    // Forced colours take the fill: an edge in its place.
+    @media (forced-colors: active) {
+      border: 1px solid;
+    }
+
+    // `visibility`, not `display`, so the transition can run; the JS `inert`
     // keeps it out of the tab order either way.
     visibility: hidden;
     opacity: 0;
     translate: 0 $space-2;
-    transition-property: opacity, translate, visibility;
-    transition-duration: var(--duration-normal);
-    transition-timing-function: var(--ease-out);
+    @include transition((opacity, translate, visibility), var(--duration-normal));
 
     &[data-visible] {
       visibility: visible;

@@ -9,11 +9,7 @@ import {
   schemasFor,
 } from "@/lib/contact-schema";
 
-/**
- * The error strings are asserted verbatim, not by shape. They are the copy the
- * user reads, so a reworded message is a content change that should be made
- * deliberately and not slip through as a passing test.
- */
+// Error strings are asserted verbatim: they are the copy the visitor reads, so rewording is deliberate.
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const valid = (): any => ({
@@ -23,6 +19,7 @@ const valid = (): any => ({
   message: "Six villas next year.",
   interest: INTERESTS[0],
 });
+const parse = (over: object) => contactSchema.safeParse({ ...valid(), ...over });
 
 describe("contact schema", () => {
   it("accepts a complete, valid enquiry", () => {
@@ -40,26 +37,17 @@ describe("contact schema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects a missing name with the supplied wording", () => {
-    const input = valid();
-    input.name = "";
-    const result = contactSchema.safeParse(input);
+  it.each([
+    ["name", "Add your name so we know who we're calling."],
+    ["phone", "Add a phone number so we can call you back."],
+  ])("rejects a missing %s with the supplied wording", (field, message) => {
+    const result = parse({ [field]: "" });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe("Add your name so we know who we're calling.");
+    expect(result.error?.issues[0]?.message).toBe(message);
   });
 
   it("treats a whitespace-only name as missing", () => {
-    const input = valid();
-    input.name = "   ";
-    expect(contactSchema.safeParse(input).success).toBe(false);
-  });
-
-  it("rejects a missing phone with the supplied wording", () => {
-    const input = valid();
-    input.phone = "";
-    const result = contactSchema.safeParse(input);
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe("Add a phone number so we can call you back.");
+    expect(parse({ name: "   " }).success).toBe(false);
   });
 
   it.each([
@@ -69,9 +57,7 @@ describe("contact schema", () => {
     ["+9715437551500", "one digit long"],
     ["not a phone", "letters"],
   ])("rejects %s (%s) with the format message", (phone) => {
-    const input = valid();
-    input.phone = phone;
-    const result = contactSchema.safeParse(input);
+    const result = parse({ phone });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe("Please enter a valid UAE mobile number.");
   });
@@ -84,28 +70,20 @@ describe("contact schema", () => {
     "054 375 5150",
     "00971543755150",
     "971543755150",
-    // Bare subscriber number. The form prints "+971" beside the input, so this
-    // is the form the UI invites — it must not be a trap.
+    // Bare subscriber number: the form prints "+971" beside the input, so it invites this.
     "543755150",
     "54 375 5150",
   ])("canonicalises %s to one E.164 value", (written) => {
-    const input = valid();
-    input.phone = written;
-    // Every way of writing this number must produce ONE record. The value that
-    // survives is what gets logged, emailed, and read back to the visitor.
-    expect(contactSchema.safeParse(input).data?.phone).toBe("+971543755150");
+    // One record however it is written: this value is logged, emailed and read back.
+    expect(parse({ phone: written }).data?.phone).toBe("+971543755150");
   });
 
   it("rejects a malformed email when one is given", () => {
-    const input = valid();
-    input.email = "nadia@";
-    expect(contactSchema.safeParse(input).success).toBe(false);
+    expect(parse({ email: "nadia@" }).success).toBe(false);
   });
 
   it("rejects an interest outside the published list", () => {
-    const input = valid();
-    input.interest = "Something we never offered";
-    expect(contactSchema.safeParse(input).success).toBe(false);
+    expect(parse({ interest: "Something we never offered" }).success).toBe(false);
   });
 
   it("rejects a missing interest", () => {
@@ -123,7 +101,7 @@ describe("contact schema", () => {
     ["outside the list", "Something we never offered"],
   ])("asks for an interest in words when it is %s", (_case, value) => {
     const message = "Choose what you are looking for so the right person calls you back.";
-    const result = contactSchema.safeParse({ ...valid(), interest: value });
+    const result = parse({ interest: value });
     expect(result.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
       ["interest", message],
     ]);
@@ -153,11 +131,7 @@ describe("contact schema", () => {
     it.each(["on", "true", ""])(
       "keeps no tick posted as %j, and refuses nothing for it",
       (value) => {
-        const result = contactSchema.safeParse({
-          ...valid(),
-          contactConsent: value,
-          marketingConsent: value,
-        });
+        const result = parse({ contactConsent: value, marketingConsent: value });
         expect(result.success).toBe(true);
         expect(result.data).not.toHaveProperty("contactConsent");
         expect(result.data).not.toHaveProperty("marketingConsent");
@@ -168,7 +142,7 @@ describe("contact schema", () => {
   // The message takes line breaks (Shivanshu, 2026-12-20). A form posts each as
   // two characters and the browser's own limit counts it as one.
   describe("a message of several lines", () => {
-    const message = (text: string) => contactSchema.safeParse({ ...valid(), message: text });
+    const message = (text: string) => parse({ message: text });
 
     it("keeps its lines, each break one character", () => {
       expect(message("Two villas.\r\n\r\nOne in Al Barari.").data?.message).toBe(
@@ -193,7 +167,7 @@ describe("contact schema", () => {
 
 describe("length caps", () => {
   const issue = (field: string, value: string) => {
-    const result = contactSchema.safeParse({ ...valid(), [field]: value });
+    const result = parse({ [field]: value });
     return result.success
       ? undefined
       : result.error.issues.find((i) => i.path[0] === field)?.message;
@@ -225,9 +199,8 @@ describe("length caps", () => {
   );
 
   it("counts an emoji as one character, more leniently than the browser's two", () => {
-    // The browser's maxLength would stop 119 letters and an emoji (121 UTF-16
-    // units) at the field. The server counts code points, so it accepts it:
-    // whatever the field let through, the server takes.
+    // The browser counts 121 UTF-16 units and stops it; the server counts code points, so it takes
+    // whatever the field let through.
     expect(issue("name", `${letters(119)}\u{1F3E0}`)).toBeUndefined();
     expect(issue("name", `${letters(120)}\u{1F3E0}`)).toBe(
       "Keep the name to 120 characters or fewer.",
@@ -235,8 +208,7 @@ describe("length caps", () => {
   });
 
   it("accepts an email of exactly 254 characters and refuses 255", () => {
-    // The local part of a real address caps at 64, so build the length in the
-    // domain instead and keep the address valid apart from its length.
+    // The local part caps at 64, so the length is built in the domain.
     const long = (length: number) => {
       const domain = `${letters(length - "a@".length - ".com".length)}.com`;
       return `a@${domain}`;
@@ -253,7 +225,7 @@ describe("length caps", () => {
   });
 
   it("still treats an empty optional field as absent, not as zero-length text", () => {
-    const result = contactSchema.safeParse({ ...valid(), email: "", message: "   " });
+    const result = parse({ email: "", message: "   " });
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.email).toBeUndefined();
@@ -263,8 +235,7 @@ describe("length caps", () => {
 });
 
 describe("the hero's email field (heroLeadSchema)", () => {
-  // An address alone, and here it is required, where every other form makes
-  // it optional (2026-11-14).
+  // Required here, where every other form makes it optional (2026-11-14).
   const parse = (email: unknown) => heroLeadSchema.safeParse({ email });
   const message = (email: unknown) => {
     const result = parse(email);
@@ -371,7 +342,7 @@ describe("the schemas in each language", () => {
 });
 
 describe("the name drops control and direction characters (checklist 99)", () => {
-  const parsed = (name: string) => contactSchema.safeParse({ ...valid(), name });
+  const parsed = (name: string) => parse({ name });
   const hex = (c: number) => `U+${c.toString(16).toUpperCase().padStart(4, "0")}`;
 
   // Both ends of every range Compliance listed, so a range cut short fails here.
@@ -435,10 +406,8 @@ describe("a community, which only the site visit asks for", () => {
 });
 
 describe("the message, on the contact form", () => {
-  const parsed = (over: object) => contactSchema.safeParse({ ...valid(), ...over });
-
   it("leaves a message its lines, which is where they belong", () => {
-    expect(parsed({ message: "Six villas.\r\nThe first in May." }).data?.message).toBe(
+    expect(parse({ message: "Six villas.\r\nThe first in May." }).data?.message).toBe(
       "Six villas.\nThe first in May.",
     );
   });
