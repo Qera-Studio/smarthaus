@@ -383,9 +383,11 @@ describe("HomeHero", () => {
       expect(document.body.textContent).not.toMatch(/Licences/);
     });
 
-    it("no longer names Smarthaus in the Maple line", async () => {
+    // Left out on 2026-11-04, named again by Shivanshu on 2026-12-23, so the
+    // line says whose site it is.
+    it("names Smarthaus in the Maple line", async () => {
       await renderServer(<HomeHero />);
-      expect(proof().textContent).not.toMatch(/Smarthaus/);
+      expect(proof().lastElementChild).toHaveTextContent(/^Smarthaus by Maple Technologies$/);
     });
 
     it("comes after the email field in reading order, then the marks, then the strip", async () => {
