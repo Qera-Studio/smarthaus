@@ -164,7 +164,6 @@ const en = {
     reachHint: "Phone or email: one is enough.",
     // Between the parts of an address, as one is written.
     comma: ", ",
-    suggested: "Suggested areas",
     emirates: {
       "Abu Dhabi": "Abu Dhabi",
       Dubai: "Dubai",
@@ -510,7 +509,6 @@ const ar: Ui = {
     clear: "مسح",
     reachHint: "الهاتف أو البريد الإلكتروني: يكفي أحدهما.",
     comma: "، ",
-    suggested: "مناطق مقترحة",
     emirates: {
       "Abu Dhabi": "أبوظبي",
       Dubai: "دبي",

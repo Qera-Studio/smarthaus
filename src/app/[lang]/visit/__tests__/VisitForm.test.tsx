@@ -7,7 +7,6 @@ import { CONSENT_COPY } from "../../../../../sanity/seed/consent-copy";
 import { CONTACT_PAGE } from "../../../../../sanity/seed/contact-page";
 import { SITE_SETTINGS } from "../../../../../sanity/seed/site-settings";
 import { VISIT_PAGE } from "../../../../../sanity/seed/visit-page";
-import { AREAS } from "../../../../content/visit";
 import { ui } from "../../../../content/ui";
 import { HONEYPOT_FIELD, LOCALE_FIELD } from "../../../../lib/contact-fields";
 import { EMIRATES, VISIT_START } from "../../../../lib/visit-fields";
@@ -63,6 +62,12 @@ const mount = () =>
 
 const input = (name: string) => document.querySelector<HTMLInputElement>(`#${name}`)!;
 const type = (name: string, value: string) => fireEvent.change(input(name), { target: { value } });
+/** Leaves a field: for empty space, or with whatever was pressed instead. */
+const leaveFor = (name: string, at: Element | null = document.body) => {
+  act(() => input(name).focus());
+  if (at) fireEvent.pointerDown(at);
+  act(() => input(name).blur());
+};
 const radio = (name: string, value: string) =>
   document.querySelector<HTMLInputElement>(`[name="${name}"][value="${value}"]`)!;
 const pick = (name: string, value: string) => fireEvent.click(radio(name, value));
@@ -250,7 +255,8 @@ describe("going on and back", () => {
       const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
       const turn = () => new Promise((done) => setTimeout(done));
       const later = jest.spyOn(window, "setTimeout");
-      fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
+      type("community", "Palm Jumeirah");
+      leaveFor("community");
       const [look] = later.mock.calls.find(([, ms]) => ms === 200)!;
       later.mockRestore();
       type("unit", "Villa 24");
@@ -336,44 +342,18 @@ describe("going on and back", () => {
 });
 
 describe("the address", () => {
-  const suggested = () =>
-    within(screen.getByRole("group", { name: v.suggested }))
-      .getAllByRole("button")
-      .map((button) => button.textContent);
-
-  it("offers the emirate's areas until one is typed", async () => {
+  // The area is typed, with nothing offered under it (the client, 2026-12-23).
+  it("asks for the area and offers none", async () => {
     await toAddress();
-    expect(suggested()).toEqual(AREAS.en.Dubai.slice(0, 6));
-    type("community", "jum");
-    expect(suggested()).toEqual(["Palm Jumeirah", "Jumeirah Golf Estates", "Jumeirah Islands"]);
-    type("community", "Somewhere else");
-    expect(screen.queryByRole("group", { name: v.suggested })).toBeNull();
+    for (const emirate of EMIRATES) {
+      pick("emirate", emirate);
+      expect(input("community")).toHaveValue("");
+      expect(screen.queryByRole("group", { name: /area/i })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Dubai Hills|Aljada|Saadiyat/ })).toBeNull();
+    }
   });
 
-  it("takes a tapped area, and puts the offers away", async () => {
-    await toAddress();
-    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
-    expect(input("community")).toHaveValue("Palm Jumeirah");
-    expect(screen.queryByRole("group", { name: v.suggested })).toBeNull();
-    // A finger: the field would only bring the phone's keyboard up.
-    expect(input("community")).not.toHaveFocus();
-  });
-
-  it("keeps a keyboard's place: the field takes the focus the button had", async () => {
-    await toAddress();
-    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 0 });
-    expect(input("community")).toHaveFocus();
-  });
-
-  it("lets go of a Dubai area when the home turns out to be elsewhere", async () => {
-    await toAddress();
-    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }));
-    pick("emirate", "Sharjah");
-    expect(input("community")).toHaveValue("");
-    expect(suggested()).toEqual(AREAS.en.Sharjah);
-  });
-
-  it("but never of one the visitor typed", async () => {
+  it("keeps the area the visitor typed when the emirate changes", async () => {
     await toAddress();
     type("community", "Street 14, behind the school");
     pick("emirate", "Sharjah");
@@ -671,12 +651,6 @@ describe("moving on by itself", () => {
       data: number.at(-1),
       inputType: "insertText",
     });
-  /** Leaves a field: for empty space, or with whatever was pressed instead. */
-  const leaveFor = (name: string, at: Element | null = document.body) => {
-    act(() => input(name).focus());
-    if (at) fireEvent.pointerDown(at);
-    act(() => input(name).blur());
-  };
   const ABOUT = "First, how do we reach you?";
   const ADDRESS = "Where is the property?";
   const PROPERTY = "Tell us about the property";
@@ -719,7 +693,8 @@ describe("moving on by itself", () => {
   // A browser can fill in a whole address at a stroke, a moment after a press.
   it("reads the step as it was at the press, not as it was filled in since", async () => {
     await toAddress();
-    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
+    type("community", "Palm Jumeirah");
+    leaveFor("community");
     type("unit", "25");
     type("street", "Golf Place");
     beat();
@@ -928,7 +903,7 @@ describe("moving on by itself", () => {
     expect(heading()).toHaveTextContent(ADDRESS);
   });
 
-  it("goes on from whichever of the address comes last, a tapped area among them", async () => {
+  it("goes on from whichever of the address comes last, the area among them", async () => {
     await toAddress();
     type("unit", "25");
     type("street", "Golf Place");
@@ -936,19 +911,10 @@ describe("moving on by itself", () => {
     beat();
     expect(heading()).toHaveTextContent(ADDRESS);
     expect(alerts()).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 1 });
+    type("community", "Palm Jumeirah");
+    leaveFor("community");
     beat();
     expect(heading()).toHaveTextContent(PROPERTY);
-  });
-
-  it("but not from an area chosen by keyboard, whose focus is still in use", async () => {
-    await toAddress();
-    type("unit", "25");
-    type("street", "Golf Place");
-    fireEvent.click(screen.getByRole("button", { name: "Palm Jumeirah" }), { detail: 0 });
-    beat();
-    expect(heading()).toHaveTextContent(ADDRESS);
-    expect(input("community")).toHaveFocus();
   });
 
   it("goes on from the third step's last question and no other, the one chosen already too", async () => {
@@ -1282,13 +1248,13 @@ describe("on an Arabic page", () => {
     mockPathname = "/ar/visit";
   });
 
-  it("offers Arabic areas, sends the English values the server checks, and says its language", async () => {
+  it("sends the area as typed, the English values the server checks, and its language", async () => {
     submitVisit.mockResolvedValue(OK);
     mount();
     type("name", "أمل");
     type("phone", "0501234567");
     await press(ar.visit.next);
-    fireEvent.click(screen.getByRole("button", { name: "نخلة جميرا" }));
+    type("community", "نخلة جميرا");
     fireEvent.click(screen.getByText(ar.visit.emirates.Dubai, { selector: "label" }));
     type("unit", "فيلا 24");
     type("street", "جولف بليس");

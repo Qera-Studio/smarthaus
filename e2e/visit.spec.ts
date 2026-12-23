@@ -52,14 +52,14 @@ async function toAddress(page: Page, name = "Amal Haddad") {
   await next(page).click();
   await expectOpened(page, "Where is the property?");
 }
-/** No key pressed, as a browser fills it, so nothing calls off the move the area set going. */
+/** No key pressed, as a browser fills it. */
 async function fillHome(page: Page) {
+  await page.locator("#community").fill("Palm Jumeirah");
   await page.locator("#unit").fill("Villa 24");
   await page.locator("#street").fill("Golf Place");
 }
 async function toProperty(page: Page, name?: string) {
   await toAddress(page, name);
-  await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
   await fillHome(page);
   await next(page).click();
   await expectOpened(page, "Tell us about the property");
@@ -98,9 +98,8 @@ async function bookOne(page: Page) {
 
   await expect(heading(page, "Where is the property?")).toBeInViewport();
   await sound();
-  await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
-  await expect(page.getByLabel("Community or area")).toHaveValue("Palm Jumeirah");
   await fillHome(page);
+  await expect(page.getByLabel("Community or area")).toHaveValue("Palm Jumeirah");
   await next(page).click();
 
   await expect(heading(page, "Tell us about the property")).toBeInViewport();
@@ -153,7 +152,6 @@ test("an email alone is enough to be answered on", async ({ page }) => {
   await page.getByLabel("Name").fill(name);
   await page.locator("#email").fill("amal@example.com");
   await next(page).click();
-  await card(page).getByRole("button", { name: "Palm Jumeirah" }).click();
   await fillHome(page);
   for (let i = 0; i < 2; i += 1) await next(page).click();
   await pickDay(page, FIRST);
@@ -190,13 +188,10 @@ test("by keyboard alone, with Enter to go on and the arrows to choose", async ({
   await on('[name="emirate"][value="Sharjah"]');
   await keys.press("Tab");
   await on("#community");
-  await keys.type("Alj");
+  await keys.type("Aljada");
+  // Nothing offered under it: Tab goes on to the home number.
   await keys.press("Tab");
-  await expect(page.getByRole("button", { name: "Aljada" })).toBeFocused();
-  await keys.press("Enter");
-  await on("#community");
-  await expect(page.locator("#community")).toHaveValue("Aljada");
-  await page.locator("#unit").focus();
+  await on("#unit");
   await keys.type("25");
   await keys.press("Tab");
   await on("#street");
