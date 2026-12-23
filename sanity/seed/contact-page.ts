@@ -1,6 +1,6 @@
 // Seed for the contactPage document.
 //
-// Every answer is confirmed (2026-11-19), the founding year, 2019, among them,
+// Every answer is confirmed (2026-11-19), the founding year, 2020 (2026-12-23), among them,
 // as /faq says, so /contact emits its questions as FAQPage structured data.
 import type { ContactPage } from "../../src/sanity/types";
 
@@ -51,7 +51,7 @@ export const CONTACT_PAGE: ContactPage = {
     {
       question: "Is Smarthaus a new company?",
       answer:
-        "No. Smarthaus is the home division of Maple Technologies Security Systems LLC, a SIRA-licensed Dubai company operating since 2019. Same team, same licence, same accountability.",
+        "No. Smarthaus is the home division of Maple Technologies Security Systems LLC, a SIRA-licensed Dubai company operating since 2020. Same team, same licence, same accountability.",
     },
     {
       question: "Do you work outside Dubai?",

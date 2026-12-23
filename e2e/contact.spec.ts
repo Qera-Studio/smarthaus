@@ -177,10 +177,10 @@ test("the page quotes no price", async ({ page }) => {
 });
 
 test("the FAQ states the confirmed founding year, and not what a visit costs", async ({ page }) => {
-  // 2019, Maple Technologies' year, the same team as Smarthaus (Shivanshu, 2026-11-19). From the
+  // 2020, Maple Technologies' year, the same team as Smarthaus (the client, 2026-12-23). From the
   // DOM, not innerText, which leaves out a closed <details> answer.
   const copy = (await page.locator("details p").allTextContents()).join(" ");
-  expect(copy).toContain("SIRA-licensed Dubai company operating since 2019");
+  expect(copy).toContain("SIRA-licensed Dubai company operating since 2020");
   expect(copy).toContain("No. If you decide not to go ahead, you keep the report.");
   expect(copy).not.toMatch(/\bfree\b|\bowe\b/i);
   expect(copy).not.toContain("[YEAR]");

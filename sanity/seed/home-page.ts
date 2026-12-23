@@ -257,12 +257,12 @@ export const HOME_PAGE: HomePage = {
   stats: {
     heading: "The work so far",
     // Drafted 2026-12-12 and approved by Shivanshu the same day, from facts
-    // on the site: operating since 2019, one licensed team. Lengthened
+    // on the site: operating since 2020, one licensed team. Lengthened
     // 2026-12-14 (Shivanshu, draft B), from About's confirmed promises: the
     // visit, the fixed and itemised price, homes already lived in, and one
     // team that designs, installs and maintains.
     statement:
-      "Since 2019, one licensed team has designed, installed and looked after every system we put in. Each job starts with a visit to the home and a fixed, itemised price, and most are in homes already lived in. The people who fit a system are the ones you call when it needs care. These are the numbers it adds up to.",
+      "Since 2020, one licensed team has designed, installed and looked after every system we put in. Each job starts with a visit to the home and a fixed, itemised price, and most are in homes already lived in. The people who fit a system are the ones you call when it needs care. These are the numbers it adds up to.",
     items: [
       {
         value: "150+",
