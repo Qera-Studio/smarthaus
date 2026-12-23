@@ -388,18 +388,26 @@
     // A shadow on each side with more of the table past it, gone once that end
     // is reached: the ground's covers scroll with the table, over shadows that
     // stay with the box (Shivanshu, 2026-12-23: nobody saw there was more).
+    // The start side, then the end, by the inline sign, so Arabic turns them.
     @include bp-max($bp-md) {
+      --legal-start: calc(50% - 50% * var(--inline-sign));
+      --legal-end: calc(50% + 50% * var(--inline-sign));
+
       background-image:
-        linear-gradient(to right, var(--color-bg-canvas) 40%, transparent),
-        linear-gradient(to left, var(--color-bg-canvas) 40%, transparent),
-        radial-gradient(farthest-side at 0 50%, rgba($brown-900, 0.22), transparent),
-        radial-gradient(farthest-side at 100% 50%, rgba($brown-900, 0.22), transparent);
+        linear-gradient(calc(90deg * var(--inline-sign)), var(--color-bg-canvas) 40%, transparent),
+        linear-gradient(calc(-90deg * var(--inline-sign)), var(--color-bg-canvas) 40%, transparent),
+        radial-gradient(
+          farthest-side at var(--legal-start) 50%,
+          rgba($brown-900, 0.22),
+          transparent
+        ),
+        radial-gradient(farthest-side at var(--legal-end) 50%, rgba($brown-900, 0.22), transparent);
       background-repeat: no-repeat;
       background-position:
-        left center,
-        right center,
-        left center,
-        right center;
+        var(--legal-start) 50%,
+        var(--legal-end) 50%,
+        var(--legal-start) 50%,
+        var(--legal-end) 50%;
       background-size:
         $space-10 100%,
         $space-10 100%,

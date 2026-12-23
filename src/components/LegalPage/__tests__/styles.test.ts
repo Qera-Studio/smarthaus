@@ -21,8 +21,16 @@ describe("a table that scrolls on a phone", () => {
   test("shows a shadow on a side with more past it, covered once that end is reached", () => {
     const wrap = rule(".tableWrap");
     expect(wrap).toMatch(/background-attachment:\s*local, local, scroll, scroll/);
-    expect(wrap.match(/linear-gradient\([^)]*var\(--color-bg-canvas\)/g)).toHaveLength(2);
+    expect(
+      wrap.match(
+        /linear-gradient\(calc\(-?90deg \* var\(--inline-sign\)\), var\(--color-bg-canvas\)/g,
+      ),
+    ).toHaveLength(2);
     expect(wrap.match(/radial-gradient/g)).toHaveLength(2);
+    // Each at the start or the end side, turned by the inline sign in Arabic.
+    expect(wrap).toMatch(/--legal-start:\s*calc\(50% - 50% \* var\(--inline-sign\)\)/);
+    expect(wrap).toMatch(/--legal-end:\s*calc\(50% \+ 50% \* var\(--inline-sign\)\)/);
+    expect(wrap).toMatch(/background-position:\s*var\(--legal-start\) 50%, var\(--legal-end\) 50%/);
     expect(wrap).toMatch(/background-repeat:\s*no-repeat/);
   });
 

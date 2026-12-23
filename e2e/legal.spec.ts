@@ -311,16 +311,19 @@ for (const path of ["/privacy", "/ar/privacy"]) {
           // How much of the second column shows before the scroller's edge.
           next: (rtl ? next.right - box.left : box.right - next.left) / next.width,
           wide: next.width / innerWidth,
+          // The shadows' four layers, parsed: one the engine refused leaves none.
+          layers: getComputedStyle(scroller).backgroundImage.match(/gradient\(/g)?.length ?? 0,
         };
       }),
     );
     expect(tables).toHaveLength(4);
-    for (const { label, hidden, next, wide } of tables) {
+    for (const { label, hidden, next, wide, layers } of tables) {
       expect(label).toBeLessThan(isMobile ? 0.6 : 0.4);
       if (!isMobile) {
         expect(hidden).toBe(0);
         continue;
       }
+      expect(layers).toBe(4);
       expect(wide).toBeGreaterThan(0.6);
       expect(next).toBeGreaterThan(0.3);
       expect(next).toBeLessThan(0.9);
