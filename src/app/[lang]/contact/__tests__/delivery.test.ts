@@ -55,7 +55,7 @@ afterAll(() => {
 });
 const RESEND = {
   RESEND_API_KEY: "re_test",
-  LEAD_EMAIL: "contact@mapletech.ae",
+  LEAD_EMAIL: "hello@smarthaus.ae",
   LEAD_FROM_EMAIL: "leads@smarthaus.ae",
 };
 
@@ -94,7 +94,7 @@ describe("enquiry delivery", () => {
 
     const payload = send.mock.calls[0][0];
     expect(payload.from).toBe("Smarthaus enquiries <leads@smarthaus.ae>");
-    expect(payload.to).toBe("contact@mapletech.ae");
+    expect(payload.to).toBe("hello@smarthaus.ae");
     expect(payload.subject).toBe("New enquiry — Nadia Rahman");
     expect(payload.replyTo).toBe("nadia@example.com");
     // Normalised from the local 05… form the fixture posted.
@@ -440,11 +440,11 @@ describe("the e2e mail sink", () => {
 
   it("records the configured addresses when they are set", async () => {
     sink();
-    process.env.LEAD_EMAIL = "contact@mapletech.ae";
+    process.env.LEAD_EMAIL = "hello@smarthaus.ae";
     process.env.LEAD_FROM_EMAIL = "leads@smarthaus.ae";
     await submitEnquiry(initial, validForm());
     const [email] = written();
-    expect(email.to).toBe("contact@mapletech.ae");
+    expect(email.to).toBe("hello@smarthaus.ae");
     expect(email.from).toBe("Smarthaus enquiries <leads@smarthaus.ae>");
   });
 

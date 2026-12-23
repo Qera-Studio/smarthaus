@@ -10,7 +10,13 @@ const CHECKS: Record<string, { schema: z.ZodType; problem: string }> = {
     schema: z.string().regex(/^re_[A-Za-z0-9_]{8,}$/),
     problem: "must be a Resend API key (re_…)",
   },
-  LEAD_EMAIL: { schema: z.email(), problem: "must be the mailbox leads are sent to" },
+  // The privacy policy says every enquiry lands in the smarthaus.ae mailboxes, on
+  // Google Workspace (scripts/legal-accuracy.mjs): another domain's mailbox is a
+  // processor it never names (a Maple Technologies one, until 2026-12-23).
+  LEAD_EMAIL: {
+    schema: z.email().endsWith("@smarthaus.ae"),
+    problem: "must be a smarthaus.ae mailbox, where the privacy policy says enquiries land",
+  },
   LEAD_FROM_EMAIL: {
     schema: z.email(),
     problem: "must be an address on the domain verified in Resend",

@@ -5,7 +5,7 @@ import { checkConfig, REQUIRED_VARIABLES } from "../runtime-config";
 
 const good = {
   RESEND_API_KEY: "re_AbC123_xyz7890",
-  LEAD_EMAIL: "contact@mapletech.ae",
+  LEAD_EMAIL: "hello@smarthaus.ae",
   LEAD_FROM_EMAIL: "leads@smarthaus.ae",
   NEXT_PUBLIC_SANITY_PROJECT_ID: "nqc5m5ls",
   NEXT_PUBLIC_SANITY_DATASET: "production",
@@ -49,7 +49,21 @@ describe("checkConfig", () => {
   it.each([
     ["RESEND_API_KEY", "sk_live_abcdef123456", "must be a Resend API key (re_…)"],
     ["RESEND_API_KEY", "re_short", "must be a Resend API key (re_…)"],
-    ["LEAD_EMAIL", "not-an-email", "must be the mailbox leads are sent to"],
+    [
+      "LEAD_EMAIL",
+      "not-an-email",
+      "must be a smarthaus.ae mailbox, where the privacy policy says enquiries land",
+    ],
+    [
+      "LEAD_EMAIL",
+      "contact@mapletech.ae",
+      "must be a smarthaus.ae mailbox, where the privacy policy says enquiries land",
+    ],
+    [
+      "LEAD_EMAIL",
+      "hello@smarthaus.ae.example.com",
+      "must be a smarthaus.ae mailbox, where the privacy policy says enquiries land",
+    ],
     [
       "LEAD_FROM_EMAIL",
       "Smarthaus <leads@smarthaus.ae>",
@@ -65,7 +79,7 @@ describe("checkConfig", () => {
   });
 
   it("tolerates surrounding whitespace, as a pasted value often has", () => {
-    expect(checkConfig({ ...good, LEAD_EMAIL: " contact@mapletech.ae\n" })).toEqual([]);
+    expect(checkConfig({ ...good, LEAD_EMAIL: " hello@smarthaus.ae\n" })).toEqual([]);
   });
 
   it("never includes a value in what it reports", () => {
