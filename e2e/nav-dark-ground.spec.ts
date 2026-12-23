@@ -1,3 +1,4 @@
+import { LIGHT_HOLD_MS } from "../src/components/Nav/ground";
 import { contrast, expectHydrated, withConsentDecided, withoutScrollTimelines } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
@@ -335,28 +336,41 @@ test("a phone's bar is one layer through a fast scroll, and turns whole", async 
       document.querySelector<HTMLElement>(selector)!,
     );
     const end = document.querySelector("footer")!.offsetTop - innerHeight;
-    const frames = { drawn: 0, copies: 0, grounds: [] as string[] };
+    const frames = { drawn: 0, copies: 0, gap: 0, grounds: [] as { ground: string; at: number }[] };
     // A fixed number of frames a leg, a 60Hz screen's 600ms: timed by the clock,
     // a slow runner drew as few as ten frames in all three legs (2026-12-21).
     const steps = 36;
+    let last = performance.now();
     for (const to of [end, 0, end]) {
       const from = scrollY;
       for (let step = 1; step <= steps; step += 1) {
         await new Promise((frame) => requestAnimationFrame(frame));
+        const at = performance.now();
+        frames.gap = Math.max(frames.gap, at - last);
+        last = at;
         window.scrollTo({ top: from + ((to - from) * step) / steps, behavior: "instant" });
         frames.drawn += 1;
         if (copy!.getClientRects().length) frames.copies += 1;
         const ground = bar!.dataset.ground!;
-        if (ground !== frames.grounds.at(-1)) frames.grounds.push(ground);
+        if (ground !== frames.grounds.at(-1)?.ground) frames.grounds.push({ ground, at });
       }
     }
     return frames;
   });
   expect(seen.drawn).toBe(3 * 36);
   expect(seen.copies, "frames with a second bar").toBe(0);
-  // Never without a colour, and never flickering through the page's many edges.
-  expect(new Set(seen.grounds)).not.toContain(undefined);
-  expect(seen.grounds.length, seen.grounds.join(", ")).toBeLessThan(12);
+  // Never without a colour, and never flickering through the page's many edges: light
+  // waits LIGHT_HOLD_MS after the last dark, so every dark stretch that ends lasts that
+  // long, to within the longest frame; a fast screen stays dark the whole way. A count of
+  // turns held only while a slow runner finished the scroll in 600ms (2026-12-23).
+  expect(new Set(seen.grounds.map(({ ground }) => ground))).not.toContain(undefined);
+  const darks = seen.grounds.flatMap(({ ground, at }, i) => {
+    const next = seen.grounds[i + 1];
+    return ground === "dark" && next ? [next.at - at] : [];
+  });
+  expect(Math.min(...darks), darks.map(Math.round).join(", ")).toBeGreaterThanOrEqual(
+    LIGHT_HOLD_MS - seen.gap,
+  );
   const { dark, light } = await page.goto("/visit").then(() => places(page));
   for (const [y, ground] of [
     [dark, "dark"],
