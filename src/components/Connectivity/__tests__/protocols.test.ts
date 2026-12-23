@@ -1,13 +1,10 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { PROTOCOLS, PROTOCOLS_LABEL } from "../protocols";
 
-/**
- * The six standards under the section (Figma 4914:856). Each is a claim that
- * Smarthaus installs on it, confirmed 2026-11-16, so the list is pinned: a
- * new one is asked first (AGENTS.md, claims audit).
- */
+// Each is a claim that Smarthaus installs on it, confirmed 2026-11-16, so the list is pinned: a
+// new one is asked first (docs/project-guide.md, claims audit).
 
 const DIR = join(__dirname, "../../../../public/landing/connectivity");
 const root = (file: string) => readFileSync(join(DIR, file), "utf8").match(/<svg[^>]*>/)![0];
@@ -42,6 +39,12 @@ describe("PROTOCOLS", () => {
     for (const { logo } of PROTOCOLS) {
       const fills = new Set(readFileSync(join(DIR, logo), "utf8").match(/fill="#[0-9A-Fa-f]{6}"/g));
       expect(fills).toEqual(new Set(['fill="#F8F5F0"']));
+    }
+  });
+
+  it("stay light, each under 30KB: the traced originals ran 35 to 65KB", () => {
+    for (const { logo } of PROTOCOLS) {
+      expect(statSync(join(DIR, logo)).size).toBeLessThan(30_000);
     }
   });
 

@@ -1,8 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 
+import { ui } from "../../content/ui";
 import { formatDate } from "../../lib/date";
 import { readMinutes } from "../../lib/reading-time";
+import { requestLocale } from "../../lib/request-locale";
 import type { Post } from "../../sanity/types";
 import { ArticleBody } from "./ArticleBody";
 import styles from "./Blog.module.scss";
@@ -21,21 +23,28 @@ export function related(post: Post, posts: readonly Post[]): Post[] {
   );
 }
 
-/**
- * One article (Figma 4898:2609): the way back, then a column a thousand
- * pixels wide with the title, who wrote it, its tags, its date and how long
- * it takes to read, the main picture and the text; under it, the articles to
- * read next.
- *
- * The h1 is the title. The main picture is the page's largest paint, so it
- * alone is fetched at high priority.
- */
-export function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[] }) {
+/** One article (Figma 4898:2609). Its main picture is the LCP, fetched at high priority. */
+export async function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[] }) {
+  const locale = await requestLocale();
+  const t = ui(locale);
+  const hero = (
+    <div className={styles.hero}>
+      <Image
+        src={post.image.src}
+        width={post.image.width}
+        height={post.image.height}
+        alt={post.image.alt}
+        sizes="(min-width: 65rem) 1000px, 100vw"
+        loading="eager"
+        fetchPriority="high"
+      />
+    </div>
+  );
   return (
     <div className={styles.page} data-blog-article="">
       <Link className={styles.back} href="/blog">
         <span className={styles.backIcon} aria-hidden="true" />
-        Back
+        {t.back}
       </Link>
 
       <article className={styles.article}>
@@ -43,47 +52,54 @@ export function ArticlePage({ post, posts }: { post: Post; posts: readonly Post[
 
         <dl className={styles.meta}>
           <div>
-            <dt>by:</dt>
+            <dt>{t.blog.by}</dt>
             <dd>{post.author}</dd>
           </div>
           <div>
-            <dt>tags:</dt>
+            <dt>{t.blog.tagsLabel}</dt>
             <dd>
               <ul className={styles.tags}>
                 {post.tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
+                  <li key={tag}>{t.tags[tag] ?? tag}</li>
                 ))}
               </ul>
             </dd>
           </div>
           <div>
-            <dt>date:</dt>
+            <dt>{t.blog.dateLabel}</dt>
             <dd>
-              <time dateTime={post.date}>{formatDate(post.date)}</time>
+              <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
             </dd>
           </div>
+          {/* Only once an editor marks a change in substance; never on the cards (row 237). */}
+          {post.updated ? (
+            <div>
+              <dt>{t.blog.updatedLabel}</dt>
+              <dd>
+                <time dateTime={post.updated}>{formatDate(post.updated, locale)}</time>
+              </dd>
+            </div>
+          ) : null}
           <div>
-            <dt>read:</dt>
-            <dd>{readMinutes(post.body)} min</dd>
+            <dt>{t.blog.read}</dt>
+            <dd>{t.blog.minutes(readMinutes(post.body, locale))}</dd>
           </div>
         </dl>
 
-        <div className={styles.hero}>
-          <Image
-            src={post.image.src}
-            width={post.image.width}
-            height={post.image.height}
-            alt={post.image.alt}
-            sizes="(min-width: 65rem) 1000px, 100vw"
-            loading="eager"
-            fetchPriority="high"
-          />
-        </div>
+        {/* A figure only once an editor writes a caption (row 237); until then the picture alone. */}
+        {post.imageCaption ? (
+          <figure className={styles.heroFigure}>
+            {hero}
+            <figcaption>{post.imageCaption}</figcaption>
+          </figure>
+        ) : (
+          hero
+        )}
 
         <ArticleBody nodes={post.body} />
       </article>
 
-      <RelatedArticles heading="Related articles" posts={related(post, posts)} />
+      <RelatedArticles heading={t.blog.related} posts={related(post, posts)} locale={locale} />
     </div>
   );
 }

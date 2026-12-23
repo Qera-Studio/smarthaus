@@ -1,19 +1,19 @@
 /**
  * @jest-environment node
  */
-import { readdirSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
-import type { Metadata } from "next";
-import { POSTS } from "../../../sanity/seed/blog";
-import { SOLUTION_PAGES } from "../../../sanity/seed/solutions";
+import { appPages, metadataOf } from "../../__tests__/helpers/app-pages";
+import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
+import { LOCALES, localePath } from "../locale";
 import {
   DESCRIPTION_RANGE,
   INDEXABLE_ROBOTS,
   NOINDEX_ROBOTS,
+  OG_IMAGE_ALT,
   OG_IMAGES,
   TITLE_RANGE,
   fullTitle,
   pageMetadata,
+  shareImage,
 } from "../metadata";
 
 const text = (n: number) => "x".repeat(n);
@@ -24,8 +24,30 @@ const ok = { path: "/p", title: titleOf(40), description: text(140), index: true
 describe("pageMetadata", () => {
   it("sets the canonical and og:url from one path, so they cannot disagree", () => {
     const m = pageMetadata(ok);
-    expect(m.alternates).toEqual({ canonical: "/p" });
-    expect(m.openGraph).toMatchObject({ url: "/p" });
+    expect(m.alternates).toEqual({
+      canonical: "/p",
+      languages: { en: "/p", ar: "/ar/p", "x-default": "/p" },
+      types: { "application/rss+xml": "/feed.xml" },
+    });
+    expect(m.openGraph).toMatchObject({ url: "/p", locale: "en_AE", alternateLocale: ["ar_AE"] });
+  });
+
+  it("puts the Arabic under /ar, naming the English as the other language", () => {
+    const m = pageMetadata({ ...ok, locale: "ar" });
+    expect(m.alternates).toEqual({
+      canonical: "/ar/p",
+      languages: { en: "/p", ar: "/ar/p", "x-default": "/p" },
+      types: { "application/rss+xml": "/ar/feed.xml" },
+    });
+    expect(m.openGraph).toMatchObject({
+      url: "/ar/p",
+      locale: "ar_AE",
+      alternateLocale: ["en_AE"],
+    });
+    expect(pageMetadata({ ...ok, path: "/", locale: "ar" }).alternates).toMatchObject({
+      canonical: "/ar",
+      languages: { en: "/", ar: "/ar" },
+    });
   });
 
   it("carries the shared card fields a page's own openGraph would otherwise drop", () => {
@@ -105,73 +127,39 @@ describe("pageMetadata", () => {
   });
 });
 
-type Params = { slug: string };
-
-/**
- * Every page.tsx under src/app, as [route, file, params]. An article's page
- * is one file for every article: it is listed once per seeded article, and a
- * solution's once per seeded solution page.
- */
-function pages(): [string, string, Params | undefined][] {
-  const app = join(__dirname, "../../app");
-  const out: [string, string, Params | undefined][] = [];
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const full = join(dir, name);
-      if (statSync(full).isDirectory()) {
-        if (!name.startsWith("_") && name !== "__tests__" && !name.startsWith("api")) walk(full);
-      } else if (name === "page.tsx") {
-        const rel = relative(app, dir).split(sep).join("/");
-        const route = rel ? `/${rel}` : "/";
-        if (route.includes("[slug]")) {
-          const slugs = route.startsWith("/solutions/")
-            ? Object.keys(SOLUTION_PAGES)
-            : POSTS.map((post) => post.slug);
-          for (const slug of slugs) out.push([route.replace("[slug]", slug), full, { slug }]);
-          // Three places even with no params: it.each hands a row's missing
-          // third argument the test's done callback, not undefined.
-        } else out.push([route, full, undefined]);
-      }
-    }
-  };
-  walk(app);
-  return out.sort((a, b) => a[0].localeCompare(b[0]));
-}
-
-// Routes that are not pages a visitor browses: a dev preview and the e2e
-// error fixture. Both are noindex or 404 in production on their own terms.
-// The Studio is the editors' app, not a page: next-sanity's own noindex
-// metadata, checked in src/app/studio/__tests__/page.test.tsx.
-const NOT_BROWSED = new Set(["/loader-preview", "/e2e-error", "/studio/[[...tool]]"]);
+// The e2e error fixture, 404 in production on its own terms. The Studio is outside [lang]:
+// src/app/studio/__tests__/page.test.tsx checks its noindex.
+const NOT_BROWSED = new Set(["/e2e-error"]);
 
 describe("every page's metadata", () => {
-  const all = pages();
+  const all = appPages();
 
   it("finds the pages, so the sweep below is not vacuous", () => {
     expect(all.map(([route]) => route)).toEqual(
-      expect.arrayContaining(["/", "/contact", "/accessibility", "/privacy", "/pricing"]),
+      expect.arrayContaining(["/", "/contact", "/accessibility", "/privacy", "/packages"]),
     );
   });
 
   it.each(all.filter(([route]) => !NOT_BROWSED.has(route)))(
-    "%s names itself as canonical and og:url, with a robots line",
-    async (route, file, params) => {
-      // A page whose content is in Sanity builds its metadata from it
-      // (generateMetadata); the seed stands in for the dataset here.
-      const page = (await import(file)) as {
-        metadata?: Metadata;
-        generateMetadata?: (props: { params: Promise<Params | undefined> }) => Promise<Metadata>;
-      };
-      const metadata =
-        page.metadata ?? (await page.generateMetadata!({ params: Promise.resolve(params) }));
-      expect(metadata.alternates).toEqual({ canonical: route });
-      // Every page shares the site's two cards, except an article, which is
-      // shared with its own picture (2026-11-14).
-      const images = route.startsWith("/blog/")
-        ? [expect.objectContaining({ width: 1200, height: 630 })]
-        : OG_IMAGES;
-      expect(metadata.openGraph).toMatchObject({ url: route, images });
-      expect([INDEXABLE_ROBOTS, NOINDEX_ROBOTS]).toContainEqual(metadata.robots);
+    "%s names itself as canonical and og:url, in both languages, with a robots line",
+    async (route, file, slug) => {
+      for (const locale of LOCALES) {
+        // The seed stands in for the dataset a page's generateMetadata reads.
+        const metadata = await metadataOf(file, locale, slug);
+        const own = localePath(route, locale);
+        expect(metadata.alternates).toEqual({
+          canonical: own,
+          languages: { en: route, ar: localePath(route, "ar"), "x-default": route },
+          types: { "application/rss+xml": locale === "en" ? "/feed.xml" : "/ar/feed.xml" },
+        });
+        // Shared with its own picture: an article (2026-11-14), a solution page (2026-12-13), About
+        // and Contact (2026-12-19), each once its picture stopped being stock.
+        const images = /^\/(blog|solutions)\/|^\/(about|contact)$/.test(route)
+          ? [expect.objectContaining({ width: 1200, height: 630 })]
+          : OG_IMAGES;
+        expect(metadata.openGraph).toMatchObject({ url: own, images });
+        expect([INDEXABLE_ROBOTS, NOINDEX_ROBOTS]).toContainEqual(metadata.robots);
+      }
     },
   );
 });
@@ -211,10 +199,42 @@ describe("an article's metadata", () => {
     expect(meta.twitter).toMatchObject({ images: [card] });
   });
 
+  it("crops to the height a page names, so a tall picture shows the part it wants", () => {
+    const image = { ...article.image, focusY: 0.76 };
+    const meta = pageMetadata({ ...article, image });
+    const [card] = meta.openGraph!.images as { url: string }[];
+    expect(card!.url).toBe(
+      "https://cdn.sanity.io/images/p/d/abc-1000x562.png?w=1200&h=630&fit=crop&crop=focalpoint&fp-x=0.5&fp-y=0.76&auto=format",
+    );
+  });
+
   it("leaves every other page a website with the site's cards", () => {
     const meta = pageMetadata(ok);
     expect(meta.openGraph).toMatchObject({ type: "website", images: OG_IMAGES });
     expect(meta.openGraph).not.toHaveProperty("publishedTime");
     expect(meta.openGraph).not.toHaveProperty("authors");
+  });
+});
+
+describe("a page's own share card", () => {
+  it("comes from its picture once that picture is ours, and never from a stock one", () => {
+    const ours = { src: "https://cdn.sanity.io/images/p/d/wall-panel.jpg", alt: "A wall panel" };
+    expect(shareImage(ours)).toEqual({ image: ours });
+    // Ticked "Temporary stock image", or no picture: the site's own cards.
+    expect(shareImage({ ...ours, stock: true })).toEqual({});
+    expect(shareImage(undefined)).toEqual({});
+  });
+
+  it("carries the height to crop at, when a page names one", () => {
+    const ours = { src: "https://cdn.sanity.io/images/p/d/skyline.jpg", alt: "A skyline" };
+    expect(shareImage(ours, 0.76)).toEqual({ image: { ...ours, focusY: 0.76 } });
+    expect(shareImage({ ...ours, stock: true }, 0.76)).toEqual({});
+  });
+});
+
+describe("the default share card's alt", () => {
+  it("quotes the footer's tagline, which the card carries in its pixels", () => {
+    expect(OG_IMAGE_ALT).toContain(`"${SITE_SETTINGS.footer.tagline}"`);
+    expect(OG_IMAGE_ALT).not.toContain("Smarter living");
   });
 });

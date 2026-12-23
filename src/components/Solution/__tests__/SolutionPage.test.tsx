@@ -1,7 +1,4 @@
 import { screen, within } from "@testing-library/react";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { POSTS } from "../../../../sanity/seed/blog";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
@@ -9,28 +6,18 @@ import { stubBrowser } from "../../../__tests__/helpers/browser";
 import { renderServer } from "../../../__tests__/helpers/server";
 import { SOLUTION_PICTURE_SIZES } from "../../../lib/solution-picture";
 import { getDoc, getDocs } from "../../../sanity/fetch";
-import { FEATURE_COUNT, PROCESS_STEP_COUNT } from "../../../sanity/schema/solution";
-import { PROCESS_DRAWINGS, SolutionPage } from "../SolutionPage";
+import { FEATURE_COUNT } from "../../../sanity/schema/solution";
+import { SolutionPage } from "../SolutionPage";
 
-/**
- * One solution's page (Figma 4903:4464), from the seed. jsdom draws no CSS,
- * so the grid's placing is styles.test.ts's and e2e/solutions.spec.ts's; what
- * is here is what each section says, in what order, and what the opening
- * looks for: the picture and the copy, marked.
- */
-
-// The enquiry form imports the server action, which imports Resend, which
-// wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../../../app/contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
+// One solution's page (Figma 4903:4464), from the seed. The grid's placing is
+// styles.test.ts's and e2e's; here is what each section says, in what order.
 
 const CAMERAS = SOLUTION_PAGES.cameras!;
 const ITEM = SITE_SETTINGS.solutionsMenu.items.find((entry) => entry.id === "cameras")!;
 const mockedGetDocs = getDocs as jest.MockedFunction<typeof getDocs>;
 const mockedGetDoc = getDoc as jest.MockedFunction<typeof getDoc>;
+const actual =
+  jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
 
 const render = () => renderServer(<SolutionPage slug="cameras" />);
 
@@ -43,11 +30,15 @@ beforeEach(() => {
 const section = (name: string | RegExp) =>
   screen.getByRole("heading", { name }).closest("section")!;
 
+// jest.setup.ts's mock, locale and all: without it every test after the first
+// read English, the Arabic one included.
 afterEach(() => {
-  const actual =
-    jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
-  mockedGetDocs.mockImplementation(async (type: string) => actual.seedDocs(type) as never);
-  mockedGetDoc.mockImplementation(async (id: string) => actual.seedDoc(id) as never);
+  mockedGetDocs.mockImplementation(
+    async (type: string, locale?: string) => actual.seedDocs(type, locale) as never,
+  );
+  mockedGetDoc.mockImplementation(
+    async (id: string, locale?: string) => actual.seedDoc(id, locale) as never,
+  );
 });
 
 describe("SolutionPage", () => {
@@ -92,9 +83,13 @@ describe("SolutionPage", () => {
       expect(img).toHaveAttribute("loading", "eager");
     });
 
-    it("leaves it as decoration: the h1 says what it shows", async () => {
+    it("describes it with the menu item's own alt", async () => {
       const { container } = await render();
-      expect(container.querySelector("[data-solution-picture] img")).toHaveAttribute("alt", "");
+      expect(ITEM.image.alt).toMatch(/\w{3}/);
+      expect(container.querySelector("[data-solution-picture] img")).toHaveAttribute(
+        "alt",
+        ITEM.image.alt,
+      );
     });
 
     it("carries no transition name of its own: the opening names it only while it runs", async () => {
@@ -123,15 +118,20 @@ describe("SolutionPage", () => {
       });
     });
 
-    it("each wear their icon, as decoration, at 28px: 4px under the design's 32", async () => {
+    // Shivanshu, 2026-12-21: smaller, each in a frame of its own.
+    it("each wear their icon, as decoration, at 20px in a frame of its own", async () => {
       await render();
       const features = section(CAMERAS.features.heading);
       const icons = features.querySelectorAll("svg.lucide");
       expect(icons).toHaveLength(FEATURE_COUNT);
       icons.forEach((icon, index) => {
         expect(icon).toHaveAttribute("aria-hidden", "true");
-        expect(icon).toHaveAttribute("width", "28");
-        expect(icon).toHaveAttribute("height", "28");
+        expect(icon).toHaveAttribute("width", "20");
+        expect(icon).toHaveAttribute("height", "20");
+        expect(icon.parentElement).toHaveClass("icon");
+        expect(icon.parentElement!.childElementCount).toBe(1);
+        // The frame is the box's first child: the icon at its head.
+        expect(icon.parentElement!.parentElement!.firstElementChild).toBe(icon.parentElement);
         expect(icon).toHaveClass(`lucide-${CAMERAS.features.items[index]!.icon}`);
       });
     });
@@ -147,26 +147,73 @@ describe("SolutionPage", () => {
       const box = section(CAMERAS.features.heading)
         .querySelector("h3")!
         .closest("div")!.parentElement!;
-      expect(box.firstElementChild!.tagName.toLowerCase()).toBe("svg");
+      expect(box.firstElementChild!.querySelector("svg.lucide")).not.toBeNull();
       expect(box.lastElementChild!.querySelector("h3")).not.toBeNull();
     });
 
-    it("sit round the picture, decoration", async () => {
+    it("sit round the picture, which says what it shows", async () => {
       await render();
       const features = section(CAMERAS.features.heading);
       const picture = Array.from(features.querySelectorAll("img")).find((img) =>
         decodeURIComponent(img.getAttribute("src")!).includes(CAMERAS.features.image.src),
       )!;
-      expect(picture).toHaveAttribute("alt", "");
+      expect(CAMERAS.features.image.alt).toMatch(/\w{3}/);
+      expect(picture).toHaveAttribute("alt", CAMERAS.features.image.alt);
     });
 
-    it("end on the dark box: its line, then its button to the contact page", async () => {
+    // Shivanshu, 2026-12-21: the two take turns (TurningPictures).
+    it("have a second picture under the first, asked for late, with its own words", async () => {
+      await render();
+      const second = CAMERAS.features.secondImage!;
+      const [first, under, ...rest] = Array.from(
+        section(CAMERAS.features.heading).querySelectorAll("img"),
+      );
+      expect(rest).toEqual([]);
+      expect(first).toHaveAttribute("alt", CAMERAS.features.image.alt);
+      expect(under).toHaveAttribute("alt", second.alt);
+      expect(second.alt).not.toBe(CAMERAS.features.image.alt);
+      expect(decodeURIComponent(under!.getAttribute("src")!)).toContain(second.src);
+      expect(first).toHaveAttribute("data-top", "");
+      expect(under).not.toHaveAttribute("data-top");
+      expect(under).toHaveAttribute("loading", "lazy");
+      // Asked for at one size, so the two are cropped from the same file width.
+      expect(under).toHaveAttribute("sizes", first!.getAttribute("sizes"));
+    });
+
+    it("keep one still picture, and no button over it, where there is no second", async () => {
+      const features = { ...CAMERAS.features, secondImage: undefined };
+      mockedGetDoc.mockImplementation(
+        async (id: string) =>
+          (id === "solution-cameras" ? { ...CAMERAS, features } : actual.seedDoc(id)) as never,
+      );
+      await render();
+      const box = section(CAMERAS.features.heading);
+      const pictures = box.querySelectorAll("img");
+      expect(pictures).toHaveLength(1);
+      expect(pictures[0]).toHaveAttribute("alt", features.image.alt);
+      expect(within(box).queryByRole("button")).toBeNull();
+    });
+
+    it("end on the dark box: its line, then its button to the site-visit page", async () => {
       await render();
       const features = section(CAMERAS.features.heading);
       const button = within(features).getByRole("link", { name: CAMERAS.features.ctaLabel });
-      expect(button).toHaveAttribute("href", "/contact");
-      const box = button.parentElement!;
+      expect(button).toHaveAttribute("href", "/visit");
+      const box = button.parentElement!.parentElement!;
       expect(box.firstElementChild).toHaveTextContent(CAMERAS.features.ctaText);
+    });
+
+    // Nothing on a solution page led to the packages but the menu (Shivanshu,
+    // 2026-12-20): the second way on, quieter than the visit, and before it.
+    it("offer the packages beside it, in outline, in the page's language", async () => {
+      await render();
+      const features = section(CAMERAS.features.heading);
+      const packages = within(features).getByRole("link", { name: "See the packages" });
+      expect(packages).toHaveAttribute("href", "/packages");
+      expect(packages).toHaveAttribute("data-variant", "outline");
+      expect(packages.nextElementSibling).toBe(
+        within(features).getByRole("link", { name: CAMERAS.features.ctaLabel }),
+      );
     });
 
     it("draw the button light, as on any dark ground", async () => {
@@ -177,12 +224,24 @@ describe("SolutionPage", () => {
       expect(button).toHaveAttribute("data-variant", "inverse");
     });
 
-    it("mark the dark box for the cursor's light dot", async () => {
+    // On the black, joined to the Works With band (Shivanshu, 2026-12-19):
+    // the section brings the light dot and ring, the dark box included.
+    it("sit on the dark ground, which brings the cursor's light dot to the dark box", async () => {
       await render();
-      const button = within(section(CAMERAS.features.heading)).getByRole("link", {
-        name: CAMERAS.features.ctaLabel,
-      });
-      expect(button.parentElement).toHaveAttribute("data-ground", "dark");
+      const features = section(CAMERAS.features.heading);
+      expect(features).toHaveAttribute("data-ground", "dark");
+      const button = within(features).getByRole("link", { name: CAMERAS.features.ctaLabel });
+      expect(button.parentElement).not.toHaveAttribute("data-ground");
+    });
+
+    // Shivanshu, 2026-12-21: a feature turns light under a pointer, and takes
+    // the dark dot back while it is (globals.scss).
+    it("mark each feature as turning light under a pointer, and nothing else", async () => {
+      await render();
+      const features = section(CAMERAS.features.heading);
+      const marked = features.querySelectorAll('[data-hover-ground="light"]');
+      expect(marked).toHaveLength(FEATURE_COUNT);
+      marked.forEach((box) => expect(box.querySelector("h3")).not.toBeNull());
     });
 
     it("put the picture and the box after the nine, so they read last", async () => {
@@ -197,116 +256,17 @@ describe("SolutionPage", () => {
     });
   });
 
-  // Shivanshu, 2026-11-16: visit, install, maintain, under the features.
-  describe("the process", () => {
-    const PROCESS = CAMERAS.process;
-
-    it("is a section named by its h2, the line under it", async () => {
-      await render();
-      const heading = screen.getByRole("heading", { name: PROCESS.heading });
-      expect(heading.tagName).toBe("H2");
-      expect(heading.closest("section")).toHaveAttribute("aria-labelledby", heading.id);
-      expect(heading.nextElementSibling).toHaveTextContent(PROCESS.subtext);
-    });
-
-    it("has nothing above its heading: no eyebrow", async () => {
-      await render();
-      const heading = screen.getByRole("heading", { name: PROCESS.heading });
-      expect(heading.previousElementSibling).toBeNull();
-      expect(heading.parentElement!.children).toHaveLength(2);
-    });
-
-    it(`is an ordered list of ${PROCESS_STEP_COUNT} steps, read in order`, async () => {
-      await render();
-      const list = within(section(PROCESS.heading)).getByRole("list");
-      expect(list.tagName).toBe("OL");
-      expect(within(list).getAllByRole("listitem")).toHaveLength(PROCESS_STEP_COUNT);
-    });
-
-    it("leaves the list its own role: an explicit one is redundant on an <ol>", async () => {
-      await render();
-      expect(section(PROCESS.heading).querySelector("ol")).not.toHaveAttribute("role");
-    });
-
-    it("titles each step with an h3, its line under it", async () => {
-      await render();
-      const titles = within(section(PROCESS.heading)).getAllByRole("heading", { level: 3 });
-      expect(titles.map((h) => h.textContent)).toEqual(PROCESS.steps.map((step) => step.title));
-      PROCESS.steps.forEach((step, index) => {
-        expect(titles[index]!.nextElementSibling).toHaveTextContent(step.text);
-      });
-    });
-
-    it("draws each step's own drawing, in order", async () => {
-      await render();
-      const drawings = section(PROCESS.heading).querySelectorAll("img");
-      expect(Array.from(drawings, (img) => img.getAttribute("src"))).toEqual(
-        PROCESS_DRAWINGS.map((file) => `/solutions/process/${file}`),
-      );
-    });
-
-    it("leaves the drawings as decoration: each title says what it shows", async () => {
-      await render();
-      for (const img of section(PROCESS.heading).querySelectorAll("img")) {
-        expect(img).toHaveAttribute("alt", "");
-      }
-    });
-
-    it("gives each drawing its size, so nothing moves as it arrives", async () => {
-      await render();
-      for (const img of section(PROCESS.heading).querySelectorAll("img")) {
-        expect(img).toHaveAttribute("width", "480");
-        expect(img).toHaveAttribute("height", "440");
-      }
-    });
-
-    it("loads them late: they are below the fold on every screen", async () => {
-      await render();
-      for (const img of section(PROCESS.heading).querySelectorAll("img")) {
-        expect(img).toHaveAttribute("loading", "lazy");
-        expect(img).not.toHaveAttribute("fetchpriority");
-      }
-    });
-
-    it("sets the drawing first in each card and the words last, at its foot", async () => {
-      await render();
-      for (const card of within(section(PROCESS.heading)).getAllByRole("listitem")) {
-        expect(card.children).toHaveLength(2);
-        expect(card.firstElementChild!.tagName).toBe("IMG");
-        expect(card.lastElementChild!.querySelector("h3")).not.toBeNull();
-      }
-    });
-
-    it("links nowhere and asks for nothing: the dark box above already does", async () => {
-      await render();
-      expect(within(section(PROCESS.heading)).queryAllByRole("link")).toEqual([]);
-    });
-  });
-
-  describe("the process's drawings", () => {
-    const DIR = join(process.cwd(), "public/solutions/process");
-
-    it(`are ${PROCESS_STEP_COUNT}, one per step`, () => {
-      expect(PROCESS_DRAWINGS).toHaveLength(PROCESS_STEP_COUNT);
-    });
-
-    it("are numbered in the order they are drawn", () => {
-      PROCESS_DRAWINGS.forEach((file, index) => {
-        expect(file).toMatch(new RegExp(`^0${index + 1}-[a-z]+\\.svg$`));
-      });
-    });
-
-    it.each(PROCESS_DRAWINGS)("%s exists, drawn at the 480 by 440 the page reserves", (file) => {
-      const path = join(DIR, file);
-      expect(existsSync(path)).toBe(true);
-      const svg = readFileSync(path, "utf8");
-      expect(svg).toMatch(/<svg[^>]*\bviewBox="0 0 480 440"/);
-    });
-
-    it.each(PROCESS_DRAWINGS)("%s carries no script and loads nothing", (file) => {
-      const svg = readFileSync(join(DIR, file), "utf8");
-      expect(svg).not.toMatch(/<script|\bon[a-z]+=|xlink:href="http|href="http|<image\b/i);
-    });
+  // Shivanshu, 2026-12-20: the three process cards are the homepage's now
+  // ("it has no use on the solution pages").
+  it("goes from the features straight to the questions", async () => {
+    const { container } = await render();
+    const headings = within(container)
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+    expect(headings.indexOf(CAMERAS.faqHeading)).toBe(
+      headings.indexOf(CAMERAS.features.heading) + 1,
+    );
+    expect(container.querySelector("[data-motion]")).toBeNull();
   });
 
   describe("the questions", () => {
@@ -334,9 +294,36 @@ describe("SolutionPage", () => {
       );
       expect(new Set(names)).toEqual(new Set(["solution-faq"]));
     });
+
+    // Shivanshu, 2026-12-19: the section had no way on to the FAQ page, then
+    // an underlined link where every other action is a button.
+    it("ends on a button to every question, after the answers, as About and Contact do", async () => {
+      await render();
+      const faqs = section(CAMERAS.faqHeading);
+      const link = within(faqs).getByRole("link", { name: "All questions" });
+      expect(link).toHaveAttribute("href", "/faq");
+      expect(link).toHaveAttribute("data-variant", "solid");
+      const last = Array.from(faqs.querySelectorAll("details")).at(-1)!;
+      expect(last.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it("names that link in Arabic on an Arabic page", async () => {
+      const { lang } = jest.requireMock<{ lang: jest.Mock }>("next/root-params");
+      lang.mockResolvedValue("ar");
+      try {
+        await render();
+        const faqs = screen.getAllByRole("region").find((r) => r.querySelector("details"))!;
+        expect(within(faqs).getByRole("link", { name: "كل الأسئلة" })).toBeInTheDocument();
+        // The page's own words are its Arabic too, not only the button's.
+        const arabic = actual.seedDoc("solution-cameras", "ar") as typeof CAMERAS;
+        expect(faqs).toHaveAccessibleName(arabic.faqHeading);
+      } finally {
+        lang.mockResolvedValue("en");
+      }
+    });
   });
 
-  describe("the enquiry", () => {
+  describe("the contact card", () => {
     it("follows the questions, under the page's own heading", async () => {
       await render();
       const heading = screen.getByRole("heading", { name: CAMERAS.enquiry.title });
@@ -344,11 +331,12 @@ describe("SolutionPage", () => {
       expect(screen.getByText(CAMERAS.enquiry.standfirst)).toBeInTheDocument();
     });
 
-    it("is the short form", async () => {
-      await render();
-      const form = section(CAMERAS.enquiry.title).querySelector("form")!;
-      expect(within(form).getByLabelText("Name")).toBeInTheDocument();
-      expect(within(form).getByLabelText("Email")).toBeInTheDocument();
+    // Shivanshu, 2026-12-21: a card with two buttons, in place of the form.
+    it("offers a site visit and contact, and no form", async () => {
+      const { container } = await render();
+      const links = within(section(CAMERAS.enquiry.title)).getAllByRole("link");
+      expect(links.map((a) => a.getAttribute("href"))).toEqual(["/visit", "/contact"]);
+      expect(container.querySelector("form")).toBeNull();
     });
   });
 
@@ -366,11 +354,11 @@ describe("SolutionPage", () => {
     it("fill up with the newest others", async () => {
       await render();
       const links = within(section(CAMERAS.articlesHeading)).getAllByRole("link");
-      const others = [...POSTS]
-        .filter((post) => !post.tags.includes(CAMERAS.articlesTag))
-        .sort((a, b) => b.date.localeCompare(a.date));
-      expect(links.slice(1).map((link) => link.getAttribute("href"))).toEqual(
-        others.slice(0, 2).map((post) => `/blog/${post.slug}`),
+      const newest = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
+      const carries = (post: (typeof POSTS)[number]) => post.tags.includes(CAMERAS.articlesTag);
+      const expected = [...newest.filter(carries), ...newest.filter((post) => !carries(post))];
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(
+        expected.slice(0, 3).map((post) => `/blog/${post.slug}`),
       );
     });
 
@@ -382,13 +370,12 @@ describe("SolutionPage", () => {
   });
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads hero, works with, features, process, questions, enquiry, articles, in that order", async () => {
+  it("reads hero, works with, features, questions, contact card, articles, in that order", async () => {
     await render();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
       CAMERAS.worksWith.heading,
       CAMERAS.features.heading,
-      CAMERAS.process.heading,
       CAMERAS.faqHeading,
       CAMERAS.enquiry.title,
       CAMERAS.articlesHeading,
@@ -396,8 +383,6 @@ describe("SolutionPage", () => {
   });
 
   it("fails the build when its item has gone from the menu", async () => {
-    const actual =
-      jest.requireActual<typeof import("../../../../sanity/seed")>("../../../../sanity/seed");
     mockedGetDoc.mockImplementation(
       async (id: string) =>
         (id === "siteSettings"
@@ -414,30 +399,25 @@ describe("SolutionPage", () => {
   });
 });
 
-/**
- * Every page, not only cameras (Shivanshu, 2026-11-15): one component draws
- * all eight, so what differs is the document. Each must draw its own nine
- * features with their icons, its picture, its dark box, its questions and
- * the same order of sections.
- */
+// Every page, not only cameras (Shivanshu, 2026-11-15): one component draws all
+// eight, so what differs is the document.
 describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) => {
   const draw = () => renderServer(<SolutionPage slug={slug} />);
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  it("reads its own hero, works with, features, process, questions, enquiry and articles, in that order", async () => {
+  it("reads its own hero, works with, features, questions, contact card and articles, in that order", async () => {
     await draw();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(page.title);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       page.worksWith.heading,
       page.features.heading,
-      page.process.heading,
       page.faqHeading,
       page.enquiry.title,
       page.articlesHeading,
     ]);
   });
 
-  it("draws its nine features, each under its own Lucide icon at 28px", async () => {
+  it("draws its nine features, each under its own Lucide icon at 20px", async () => {
     await draw();
     const features = section(page.features.heading);
     expect(
@@ -449,7 +429,7 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     expect(icons).toHaveLength(FEATURE_COUNT);
     icons.forEach((icon, index) => {
       expect(icon).toHaveClass(`lucide-${page.features.items[index]!.icon}`);
-      expect(icon).toHaveAttribute("width", "28");
+      expect(icon).toHaveAttribute("width", "20");
     });
   });
 
@@ -458,25 +438,9 @@ describe.each(Object.entries(SOLUTION_PAGES))("SolutionPage: %s", (slug, page) =
     const features = section(page.features.heading);
     const picture = features.querySelector("img")!;
     expect(decodeURIComponent(picture.getAttribute("src")!)).toContain(page.features.image.src);
-    const slab = features.querySelector("[data-ground=dark]")!;
-    expect(slab).toHaveTextContent(page.features.ctaText);
-    expect(
-      within(slab as HTMLElement).getByRole("link", { name: page.features.ctaLabel }),
-    ).toHaveAttribute("href", "/contact");
-  });
-
-  it("draws its own process: each step's title over its line, under its drawing", async () => {
-    await draw();
-    const steps = within(section(page.process.heading)).getAllByRole("listitem");
-    expect(steps).toHaveLength(PROCESS_STEP_COUNT);
-    steps.forEach((step, index) => {
-      expect(step.querySelector("h3")).toHaveTextContent(page.process.steps[index]!.title);
-      expect(step).toHaveTextContent(page.process.steps[index]!.text);
-      expect(step.querySelector("img")).toHaveAttribute(
-        "src",
-        `/solutions/process/${PROCESS_DRAWINGS[index]}`,
-      );
-    });
+    const button = within(features).getByRole("link", { name: page.features.ctaLabel });
+    expect(button).toHaveAttribute("href", "/visit");
+    expect(button.parentElement!.parentElement).toHaveTextContent(page.features.ctaText);
   });
 
   it("lists its own questions", async () => {

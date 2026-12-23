@@ -1,11 +1,8 @@
 import nextConfig from "../../next.config";
+import { TRUSTED_SCRIPT_ORIGINS } from "../lib/trusted-types";
 
-/**
- * NEXT_PUBLIC_CLARITY_ID opens the policy as well as starting the script
- * (src/lib/clarity.ts). The e2e build has no id, so e2e/headers.spec.ts sees only
- * the closed policy; this holds the open one, in both the enforced policy and
- * its report-only twin.
- */
+// The e2e build has no NEXT_PUBLIC_CLARITY_ID, so e2e/headers.spec.ts sees only the closed
+// policy; this holds the one the id opens.
 const ID_VAR = "NEXT_PUBLIC_CLARITY_ID";
 const original = process.env[ID_VAR];
 
@@ -17,7 +14,7 @@ afterEach(() => {
 async function policies() {
   const rules = await nextConfig.headers!();
   const headers = rules.flatMap((rule) => rule.headers);
-  return ["Content-Security-Policy", "Content-Security-Policy-Report-Only"].map((key) => {
+  return ["Content-Security-Policy"].map((key) => {
     const value = headers.find((header) => header.key === key)!.value;
     return Object.fromEntries(
       value.split(";").map((directive) => {
@@ -94,5 +91,21 @@ describe("the CSP and Clarity", () => {
       expect(policy["frame-src"]).toBeUndefined();
       expect(policy["object-src"]).toEqual(["'none'"]);
     }
+  });
+});
+
+describe("the CSP and Trusted Types' default policy", () => {
+  afterEach(() => {
+    delete process.env["NEXT_PUBLIC_GA_ID"];
+  });
+
+  it("let through exactly the same third-party script origins", async () => {
+    process.env[ID_VAR] = "testproject";
+    process.env["NEXT_PUBLIC_GA_ID"] = "G-TEST123";
+    const [policy] = await policies();
+    const thirdParty = policy!["script-src"]!.filter((source: string) =>
+      source.startsWith("https:"),
+    );
+    expect([...thirdParty].sort()).toEqual([...TRUSTED_SCRIPT_ORIGINS].sort());
   });
 });

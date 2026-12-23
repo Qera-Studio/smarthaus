@@ -1,11 +1,8 @@
 import { expect, test, type Page } from "./fixtures";
+import { ui } from "../src/content/ui";
 import { expectAccessible, expectHydrated, expectNoHorizontalOverflow } from "./checks";
 
-/**
- * The contact bar above the nav, on all three devices. From md (768px) the
- * three items share one row; below it the bar shows one at a time, stepped by
- * the arrows or swiped (native scroll snap).
- */
+// The contact bar above the nav: one row from md, one item at a time below it (native scroll snap).
 
 const bar = (page: Page) => page.getByRole("complementary", { name: "Contact Smarthaus" });
 const viewport = (page: Page) => bar(page).getByRole("list").locator("..");
@@ -71,6 +68,48 @@ test.describe("from md up", () => {
     await expect(prev(page)).toBeHidden();
     await expect(next(page)).toBeHidden();
   });
+});
+
+test.describe("at every width, in both languages", () => {
+  // Arabic's lines fit one row only from lg (sweep, 2026-12-13): at 768 its phone item ran off the
+  // screen and WhatsApp under the "English" link.
+  for (const width of [768, 900, 1023, 1024, 1280])
+    for (const path of ["/", "/ar"])
+      test(`${path} at ${width}: every item it shows is on the screen, clear of the language link`, async ({
+        page,
+      }, info) => {
+        test.skip(info.project.name !== "Desktop Chrome", "sized by hand on the desktop");
+        await page.setViewportSize({ width, height: 600 });
+        await page.goto(path);
+        const t = ui(path === "/" ? "en" : "ar");
+        const aside = page.getByRole("complementary", { name: t.contactBar });
+        const { items, toggle, screen } = await aside.evaluate((aside) => {
+          const box = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return { left: r.left, right: r.right };
+          };
+          const list = aside.querySelector("ul, ol")!;
+          const shown = box(list.parentElement!);
+          return {
+            // The items in the scroller's view: one below the row, three in it.
+            items: [...list.querySelectorAll("li")]
+              .map(box)
+              .filter((r) => r.right > shown.left + 1 && r.left < shown.right - 1),
+            toggle: box(aside.querySelector(":scope > a")!),
+            screen: document.documentElement.clientWidth,
+          };
+        });
+        const row = path === "/" || width >= 1024;
+        expect(items).toHaveLength(row ? 3 : 1);
+        await expect(page.getByRole("button", { name: t.previousContact })).toBeVisible({
+          visible: !row,
+        });
+        for (const item of items) {
+          expect(item.left).toBeGreaterThanOrEqual(0);
+          expect(item.right).toBeLessThanOrEqual(screen);
+          expect(item.right <= toggle.left || item.left >= toggle.right).toBe(true);
+        }
+      });
 });
 
 test.describe("below md", () => {
@@ -257,7 +296,7 @@ test.describe("on a wide screen", () => {
 
 // Every page, since the bar lives in the root layout: above the nav, never
 // inside main, so the skip link still lands past it.
-for (const route of ["/about", "/pricing", "/faq", "/privacy", "/terms", "/solutions"]) {
+for (const route of ["/about", "/packages", "/faq", "/privacy", "/terms", "/solutions"]) {
   test(`${route}: the bar is the first thing on the page, outside main`, async ({ page }) => {
     await page.goto(route);
     await expect(bar(page)).toBeVisible();
@@ -283,12 +322,30 @@ test.describe("on the narrowest phone", () => {
     }
   });
 
-  test("the arrows sit at the two ends of the bar", async ({ page }) => {
+  test("the arrows sit at the two ends of the row, the other language at the bar's end", async ({
+    page,
+  }) => {
     test.skip(isWide(page), "wide screens hide the arrows");
     const barBox = (await bar(page).boundingBox())!;
     const left = (await prev(page).boundingBox())!;
     const right = (await next(page).boundingBox())!;
+    // The toggle (2.1.0) closes the bar on every screen, after the row.
+    const toggle = (await bar(page).getByRole("link", { name: "العربية" }).boundingBox())!;
     expect(Math.round(left.x)).toBe(Math.round(barBox.x));
-    expect(Math.round(right.x + right.width)).toBe(Math.round(barBox.x + barBox.width));
+    expect(Math.round(right.x + right.width)).toBeLessThanOrEqual(Math.round(toggle.x));
+    expect(Math.round(toggle.x + toggle.width)).toBe(Math.round(barBox.x + barBox.width));
   });
+});
+
+test("WhatsApp opens in a new tab with the page it was sent from, and follows the page", async ({
+  page,
+}) => {
+  const whatsapp = bar(page).getByRole("link", { name: /^whatsapp at .* \(opens in a new tab\)$/ });
+  await expect(whatsapp).toHaveAttribute("target", "_blank");
+  await expect(whatsapp).toHaveAttribute("href", /\?text=.*smarthaus\.ae$/);
+  // A soft navigation: the bar is in the layout and is not rendered again.
+  await expectHydrated(page);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Packages" }).first().click();
+  await expect(page).toHaveURL(/\/packages$/);
+  await expect(whatsapp).toHaveAttribute("href", /smarthaus\.ae%2Fpackages$/);
 });

@@ -7,14 +7,13 @@ type WorksWith = SolutionPage["worksWith"];
  * solutions it is paired with, and what happens when the two work together.
  * Every pairing here has been delivered on a client's job, one app runs all
  * of it, and gates are installed as well as garage doors (each confirmed by
- * Shivanshu the same day, AGENTS.md claims audit). The copy is his brief's.
+ * Shivanshu the same day, docs/project-guide.md claims audit). The copy is his brief's.
  */
 export const WORKS_WITH: Record<string, WorksWith> = {
   cameras: {
     heading: "Cameras that do more than watch",
     subtext:
       "Connected to the rest of your home, your cameras open doors, light paths and only alert you when it matters.",
-    line: "See home from anywhere",
     pairs: [
       {
         with: "smart-lock",
@@ -43,7 +42,6 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     heading: "Lighting that works with the whole house",
     subtext:
       "Your lights follow the time of day, your curtains and your cameras, so each room is lit right without you thinking about it.",
-    line: "The house sets the mood for you",
     pairs: [
       {
         with: "curtains",
@@ -72,7 +70,6 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     heading: "Sound that fits the moment",
     subtext:
       "Your audio works with your lights, curtains and wall panel, so music and movies start with the right setting, all in one tap.",
-    line: "Music in any room, from one tap",
     pairs: [
       {
         with: "lighting",
@@ -101,7 +98,6 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     heading: "Cooling that thinks ahead",
     subtext:
       "Your AC works with your gate, curtains and wall panel, so rooms are comfortable when you need them and not before.",
-    line: "Cool rooms on your schedule",
     pairs: [
       {
         with: "garage",
@@ -130,7 +126,6 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     heading: "A gate that knows who’s coming home",
     subtext:
       "Your garage and gate work with your cameras, lock and lights, so arriving home is smooth and leaving is secure.",
-    line: "Arrive without stopping the car",
     pairs: [
       {
         with: "cameras",
@@ -159,7 +154,6 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     heading: "A lock that knows the rest of the house",
     subtext:
       "Your front door works with your cameras, your gate and your wall panel, so locking up is one tap, not a walk around the house.",
-    line: "No keys, and a record of every entry",
     pairs: [
       {
         with: "cameras",
@@ -185,10 +179,9 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     ],
   },
   "wall-controller": {
-    heading: "One panel. The whole house.",
+    heading: "One panel for the whole house",
     subtext:
       "Your wall panel connects every Smarthaus system, so anyone in the home can control lights, climate, doors and music without an app.",
-    line: "One panel runs the whole house",
     pairs: [
       {
         with: "smart-lock",
@@ -217,7 +210,6 @@ export const WORKS_WITH: Record<string, WorksWith> = {
     heading: "Curtains that move with the day",
     subtext:
       "Your curtains work with your lights and AC, keeping rooms bright, private and cooler without you touching them.",
-    line: "Light and privacy on a schedule",
     pairs: [
       {
         with: "ac",

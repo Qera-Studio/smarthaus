@@ -1,5 +1,5 @@
-// /faq, /pricing, /about and the coming-soon pages.
-import { closingCta, faqList } from "./faq";
+// /faq, /packages, /about and the coming-soon pages.
+import { closingCta, faqDataRule, faqList, structuredFaqList } from "./faq";
 import {
   list,
   obj,
@@ -10,6 +10,7 @@ import {
   singleton,
   str,
   txt,
+  type SchemaField,
   type SchemaType,
 } from "./primitives";
 
@@ -32,10 +33,17 @@ export const faqPage = singleton("faqPage", "FAQ page", [
         plain("id", "Anchor"),
         str("title", "Title"),
         optional(str("short", "Short title, for the contents rail")),
-        faqList("entries", "Questions"),
+        structuredFaqList("entries", "Questions"),
       ],
       "title",
     ),
+    {
+      validation: (rule) =>
+        rule
+          .required()
+          .min(1)
+          .custom((value) => faqDataRule(value as never)),
+    },
   ),
   closingCta,
 ]);
@@ -50,11 +58,11 @@ const cell = obj(
   "note",
 );
 
-export const pricingPage = singleton("pricingPage", "Pricing", [
+export const pricingPage = singleton("pricingPage", "Packages", [
   seoField,
   str("title", "Heading"),
   txt("standfirst", "Standfirst"),
-  str("tierCta", "Button on each package"),
+  str("tierCta", "Button under the packages"),
   str("includes", 'After the package name ("includes:")'),
   str("priceLabel", 'Before each price ("Starting from")'),
   list(
@@ -76,10 +84,17 @@ export const pricingPage = singleton("pricingPage", "Pricing", [
         },
         list("includes", "Includes", { name: "localeString", type: "localeString" }),
         plain("tone", "Card ground", { options: { list: ["sand", "image", "dark"] } }),
-        plain("ctaVariant", "Button style", { options: { list: ["solid", "inverse", "outline"] } }),
       ],
       "name",
     ),
+  ),
+  // The row under the packages lays out exactly three; what each home gets is
+  // the comparison's to say, not theirs.
+  list(
+    "pictures",
+    "Pictures between the packages and the comparison (exactly three, upright 4:5)",
+    { name: "figure", type: "figure" },
+    { validation: (rule) => rule.required().length(3) },
   ),
   str("compareHeading", "Comparison heading"),
   list(
@@ -142,13 +157,16 @@ export const ABOUT_ICONS = [
   "aftercare.svg",
 ] as const;
 
-const statement = (name: string, title: string) =>
-  obj(name, title, [str("lead", "The answer, set large"), txt("body", "What it means")]);
+const statement = (name: string, title: string, ...more: SchemaField[]) =>
+  obj(name, title, [str("lead", "The answer, set large"), txt("body", "What it means"), ...more]);
 
 export const aboutPage = singleton("aboutPage", "About page", [
   seoField,
-  str("title", "Heading"),
-  pic("heroImage", "Hero picture (decoration)"),
+  statement(
+    "opening",
+    "Opening: the page's heading, the line under it and the picture",
+    pic("image", "Picture under the opening"),
+  ),
   str("approachHeading", "Approach heading"),
   list(
     "approach",
@@ -164,7 +182,7 @@ export const aboutPage = singleton("aboutPage", "About page", [
       "title",
     ),
   ),
-  pic("missionImage", "Mission picture (decoration)"),
+  pic("missionImage", "Picture behind the mission and the vision"),
   str("missionHeading", "Mission heading"),
   statement("mission", "Mission"),
   str("visionHeading", "Vision heading"),

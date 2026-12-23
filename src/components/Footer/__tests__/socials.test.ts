@@ -1,18 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The footer's social links. X points at the platform's home page until a
-// real profile exists. These keep the label honest about that, and
-// make going live a deliberate change rather than a silent one.
+// A profile not live yet points at the platform's home page and says so in its
+// label; none is seeded since X came out (Shivanshu, 2026-12-13).
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { socialRule } from "../../../../src/sanity/schema/site-settings";
 import { SOCIAL_ICONS } from "../socials";
+import { arabicFile } from "../../../../sanity/seed/ar";
 
-// The profiles are content (siteSettings.socials); the glyphs are code. Joined
-// here, as the footer joins them. The seed is what the ci dataset holds.
+// The profiles are content, the glyphs code: joined as the footer joins them.
 const SOCIALS = SITE_SETTINGS.socials.map((social) => ({
   ...social,
-  ...(SOCIAL_ICONS[social.id] as { path?: string; src?: string }),
+  ...SOCIAL_ICONS[social.id],
 }));
 
 const SUFFIX = " (profile coming soon)";
@@ -27,14 +26,10 @@ const pending = SOCIALS.filter((social) => social.pending);
 const live = SOCIALS.filter((social) => !social.pending);
 
 describe("footer socials", () => {
-  it("lists the five platforms in the designed order", () => {
-    expect(SOCIALS.map((social) => social.id)).toEqual([
-      "whatsapp",
-      "instagram",
-      "facebook",
-      "x",
-      "linkedin",
-    ]);
+  it("lists the six platforms in the designed order", () => {
+    expect(SOCIALS.map((social) => social.id)).toEqual(
+      "whatsapp instagram facebook linkedin tiktok snapchat".split(" "),
+    );
   });
 
   it("gives every link a unique id", () => {
@@ -49,11 +44,12 @@ describe("footer socials", () => {
     for (const social of SOCIALS) expect(new URL(social.href).protocol).toBe("https:");
   });
 
-  it("gives every icon a non-empty path or a logo file", () => {
-    for (const social of SOCIALS) {
-      if (social.src) expect(social.src).toMatch(/^\/[\w-]+\.svg$/);
-      else expect(social.path?.trim()).toMatch(/^M/);
-    }
+  it("gives every icon a non-empty path, drawn in the chip's ink", () => {
+    for (const social of SOCIALS) expect(social.path.trim()).toMatch(/^M/);
+    // A bare path takes the icon's fill, which is the chip's colour.
+    const scss = readFileSync(join(__dirname, "../Footer.module.scss"), "utf8");
+    expect(scss).toMatch(/\.chip \{[^{}]*\n\s*color: var\(--footer-ink\);/);
+    expect(scss).toMatch(/\.chipIcon \{[^{}]*\n\s*fill: currentColor;\s*\}/);
   });
 
   it("keeps WhatsApp live: it is the one real channel", () => {
@@ -63,59 +59,66 @@ describe("footer socials", () => {
     expect(whatsapp.label).toBe("Smarthaus on WhatsApp");
   });
 
-  it("draws WhatsApp with the official logo file, which exists", () => {
+  it("draws WhatsApp as its official one-colour glyph, the same one as the square in the corner", () => {
+    // The ring and handset of WhatsApp's logo, one path in the site's light ink:
+    // its green bubble came out (Shivanshu, 2026-12-21).
     const whatsapp = SOCIALS.find((social) => social.id === "whatsapp")!;
-    expect(whatsapp.src).toBe("/whatsapp.svg");
     const svg = readFileSync(join(process.cwd(), "public", "whatsapp.svg"), "utf8");
-    // The green bubble, not a stand-in shape.
-    expect(svg).toMatch(/<svg[\s>]/);
-    expect(svg).toContain("#1FAF38");
+    const paths = [...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
+    expect(paths).toEqual([whatsapp.path]);
+    const tokens = readFileSync(join(process.cwd(), "src/styles/_variables.scss"), "utf8");
+    const light = tokens.match(/^\$brown-50: (#\w+);/m)![1];
+    expect([...svg.matchAll(/fill="([^"]+)"/g)].map((m) => m[1])).toEqual([light]);
+    expect(svg).not.toMatch(/gradient|stroke/i);
   });
 
-  it("gives a logo file only to a real profile, never a placeholder", () => {
-    // A real brand mark on a link to a platform's home page would pass it off
-    // as the Smarthaus profile.
-    for (const social of pending) expect(social.src).toBeUndefined();
+  it("draws WhatsApp's glyph 20 in 24, as the other marks are drawn", () => {
+    // The glyph's extent, measured in Chrome (getBBox): its tail dips under
+    // the 128 grid, so the longer side is the height.
+    const glyph = { width: 128, height: 128.574 };
+    const [x, y, w, h] = SOCIAL_ICONS.whatsapp.viewBox!.split(" ").map(Number);
+    expect(w).toBeCloseTo((glyph.height * 24) / 20, 3);
+    expect(h).toBe(w);
+    // Centred: as much margin before the glyph as after it, both ways.
+    expect(x).toBeCloseTo(-(w! - glyph.width) / 2, 3);
+    expect(y).toBeCloseTo(-(w! - glyph.height) / 2, 3);
+    for (const social of SOCIALS.filter((s) => s.id !== "whatsapp"))
+      expect(SOCIAL_ICONS[social.id].viewBox).toBeUndefined();
   });
 
-  it("still has one placeholder profile, X; this fails when it lands", () => {
-    // Replacing a placeholder is meant to fail here, so the change that brings
-    // a real profile URL also updates this list and clears `pending`.
-    // Instagram, Facebook and LinkedIn went live on 2026-11-20 (Shivanshu).
-    expect(pending.map((social) => social.id)).toEqual(["x"]);
+  it("pairs each Arabic label with its English one's platform", () => {
+    // The Arabic is kept by position (socials[3].label): when X came out
+    // (2026-12-13), LinkedIn's Arabic would otherwise have named X.
+    const arabic = arabicFile("siteSettings");
+    SITE_SETTINGS.socials.forEach((social, i) => {
+      const platform = social.label.replace(/^Smarthaus on /, "").replace(SUFFIX, "");
+      expect(arabic[`socials[${i}].label`]).toMatch(new RegExp(`^Smarthaus على ${platform}( |$)`));
+    });
+    expect(Object.keys(arabic).filter((key) => key.startsWith("socials["))).toHaveLength(
+      SITE_SETTINGS.socials.length,
+    );
+  });
+
+  it("has no placeholder profile: X, the last, came out (Shivanshu, 2026-12-13)", () => {
+    expect(pending).toEqual([]);
   });
 
   it.each([
-    ["instagram", "https://www.instagram.com/smarthaus.dxb/", "Instagram"],
+    ["instagram", "https://www.instagram.com/smarthaus_dxb/", "Instagram"],
     ["facebook", "https://www.facebook.com/profile.php?id=61596663210810", "Facebook"],
     ["linkedin", "https://www.linkedin.com/company/smarthaus-smart-home-automation", "LinkedIn"],
+    // Live with their marks since 2026-12-12 (Shivanshu).
+    ["tiktok", "https://www.tiktok.com/@smarthaus.home.aut", "TikTok"],
+    ["snapchat", "https://www.snapchat.com/add/smarthaus.ae", "Snapchat"],
   ])("links %s to the Smarthaus profile, named without the pending suffix", (id, href, name) => {
-    // Instagram was smarthaus_dxb on 2026-11-19, an empty account: the brand's
-    // own is smarthaus.dxb ("Smarthaus Home Automation"), checked 2026-11-20.
+    // Instagram is smarthaus_dxb (Shivanshu, 2026-12-13); smarthaus.dxb showed
+    // a logged-out visitor "Profile isn't available" on 2026-12-04.
     const social = live.find((s) => s.id === id)!;
     expect(social.href).toBe(href);
     expect(isBareHomePage(social.href)).toBe(false);
     expect(social.label).toBe(`Smarthaus on ${name}`);
     expect(socialRule({ label: { en: social.label }, pending: social.pending })).toBe(true);
   });
-
-  describe.each(pending.map((social) => [social.id, social] as const))(
-    "pending %s",
-    (_id, social) => {
-      it("points at the platform's bare home page, never at a real profile", () => {
-        // A real URL left marked pending would still announce "coming soon".
-        expect(isBareHomePage(social.href)).toBe(true);
-      });
-
-      it("says the profile is coming soon in its accessible name", () => {
-        expect(social.label.endsWith(SUFFIX)).toBe(true);
-      });
-
-      it("says it once", () => {
-        expect(social.label.split(SUFFIX)).toHaveLength(2);
-      });
-    },
-  );
 
   describe.each(live.map((social) => [social.id, social] as const))("live %s", (_id, social) => {
     it("points at a specific profile, not a platform's home page", () => {

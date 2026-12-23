@@ -69,8 +69,7 @@ describe("ScrollToTop", () => {
   });
 
   it("watches only the page top, not the grounds behind it", () => {
-    // One colour everywhere since 2026-10-04: a dark section on the page is
-    // no longer anything the button needs to know about.
+    // One colour on every ground since 2026-10-04.
     const footer = document.createElement("footer");
     footer.setAttribute("data-ground", "dark");
     document.body.append(footer);

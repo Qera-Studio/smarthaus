@@ -1,11 +1,11 @@
-// The building blocks every content schema is made of, as plain objects.
-//
-// Plain, not defineType(): defineType only returns its argument, and importing
-// "sanity" here would keep Jest (which cannot load it) away from the schemas.
-// The seed converter (sanity/seed/to-documents.ts) walks these same objects to
-// turn today's content into documents, so a field added here is a field the
-// seed must fill, and the round-trip test says so.
+// The building blocks of every content schema, as plain objects, not
+// defineType(), which only returns its argument: importing "sanity" would keep
+// Jest, which cannot load it, away from the schemas. The seed converter
+// (sanity/seed/to-documents.ts) walks these objects, so a field added here is
+// one the seed must fill, and the round-trip test says so.
 import type { Rule } from "sanity";
+import { isSafeHref } from "../../lib/safe-href";
+import { arabicRule } from "../arabic";
 import { claimsRule } from "../claims";
 
 export type SchemaField = {
@@ -30,9 +30,9 @@ export type SchemaType = SchemaField & { title: string };
 const required = (rule: Rule) => rule.required();
 
 /**
- * Field-level translation (AGENTS.md, CMS content rules): every piece of copy
- * is { en, ar }. English is required; Arabic waits for V2, so the migration is
- * filling fields in rather than restructuring the schema.
+ * Field-level translation (docs/project-guide.md, CMS content rules): every
+ * piece of copy is { en, ar }, English required and its Arabic with it. Change
+ * one without the other and the Studio will not publish.
  */
 const localized = (name: string, type: "string" | "text"): SchemaType => ({
   name,
@@ -45,7 +45,16 @@ const localized = (name: string, type: "string" | "text"): SchemaType => ({
       type,
       validation: (rule) => rule.required().custom(claimsRule),
     },
-    { name: "ar", title: "Arabic (V2, leave empty for now)", type },
+    {
+      name: "ar",
+      title: "Arabic",
+      type,
+      validation: (rule) =>
+        rule.custom(async (value, context) => {
+          const arabic = await arabicRule(value, context);
+          return arabic === true ? claimsRule(value) : arabic;
+        }),
+    },
   ],
   options: { columns: 1 },
 });
@@ -67,8 +76,9 @@ export const figure: SchemaType = {
       name: "alt",
       title: "Description for screen readers",
       description:
-        "What the picture shows, as it is on screen. Leave empty only where the picture is decoration beside text that already says it.",
+        "What the picture shows, as it is on screen. Every picture has one: none on the site is decoration (2026-12-03).",
       type: "localeString",
+      validation: required,
     },
     {
       name: "stock",
@@ -93,6 +103,20 @@ export const plain = (
   validation: required,
   ...extra,
 });
+
+/** A link's address: https, mailto, tel or a path on this site (src/lib/safe-href.ts). */
+export const url = (name: string, title: string, extra: Partial<SchemaField> = {}): SchemaField =>
+  plain(name, title, {
+    validation: (rule) =>
+      rule
+        .required()
+        .custom((value) =>
+          typeof value !== "string" || isSafeHref(value)
+            ? true
+            : "Start the link with https://, mailto:, tel: or / for a page on this site.",
+        ),
+    ...extra,
+  });
 
 /** One line of copy. */
 export const str = (
@@ -147,8 +171,8 @@ export const obj = (
     title,
     type: "object",
     fields,
-    // Required: a section left empty would leave its page with nothing to
-    // render. Inside it, each field says for itself whether it is optional.
+    // Required, or its page has nothing to render; each field inside says for
+    // itself whether it is optional.
     validation: required,
     preview: { select: { title: localizedPreview ? `${previewField}.en` : previewField } },
   };
@@ -174,7 +198,7 @@ export const paragraphs = (name: string, title: string): SchemaField =>
   list(name, title, { name: "localeText", type: "localeText" });
 
 /** A link: where it goes and what it says. */
-export const link = obj("link", "Link", [str("label", "Label"), plain("href", "Goes to")]);
+export const link = obj("link", "Link", [str("label", "Label"), url("href", "Goes to")]);
 
 /** Optional, for a field the site renders only when it is filled. */
 export const optional = (field: SchemaField): SchemaField => {
@@ -197,24 +221,32 @@ export const singleton = (
   ...(groups ? { groups } : {}),
 });
 
-/** A word limit, for copy whose animation the stylesheet times word by word. */
-export const maxWords = (limit: number) => (value: unknown) => {
-  const text = typeof value === "string" ? value : (value as { en?: unknown } | undefined)?.en;
+/** Each language's text of a piece of copy, or the string itself, with its name. */
+const texts = (value: unknown): [string, string][] => {
+  if (typeof value === "string") return [["", value]];
+  const copy = (value ?? {}) as { en?: unknown; ar?: unknown };
   return (
-    typeof text !== "string" ||
-    text.trim().split(/\s+/).length <= limit ||
-    `At most ${limit} words: each word has its own timing in the stylesheet.`
-  );
+    [
+      ["", copy.en],
+      ["The Arabic: ", copy.ar],
+    ] as [string, unknown][]
+  ).filter((pair): pair is [string, string] => typeof pair[1] === "string");
 };
 
-/** A character limit, for copy that has to fit a fixed box. */
+/** A word limit, in each language, for copy the stylesheet times word by word. */
+export const maxWords = (limit: number) => (value: unknown) => {
+  for (const [which, text] of texts(value))
+    if (text.trim().split(/\s+/).length > limit)
+      return `${which}At most ${limit} words: each word has its own timing in the stylesheet.`;
+  return true;
+};
+
+/** A character limit, in each language, for copy that has to fit a fixed box. */
 export const maxChars = (limit: number) => (value: unknown) => {
-  const text = typeof value === "string" ? value : (value as { en?: unknown } | undefined)?.en;
-  return (
-    typeof text !== "string" ||
-    text.length <= limit ||
-    `At most ${limit} characters, to fit its box: this is ${text.length}.`
-  );
+  for (const [which, text] of texts(value))
+    if (text.length > limit)
+      return `${which}At most ${limit} characters, to fit its box: this is ${text.length}.`;
+  return true;
 };
 
 /** The seo field every page document carries. */

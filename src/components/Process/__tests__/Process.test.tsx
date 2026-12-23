@@ -1,33 +1,29 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { HOME_PAGE } from "../../../../sanity/seed/home-page";
+import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
 import { Process } from "../Process";
+import { ProcessPage } from "../ProcessPage";
 import { renderServer } from "../../../__tests__/helpers/server";
 
-const PROCESS_PAGES = HOME_PAGE.process.pages;
+const PROCESS_PAGES = VISIT_PAGE.process.pages;
 
 const dir = join(__dirname, "..");
+// jsdom applies no CSS; e2e/process.spec.ts measures the stack in a browser.
+const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
+const motion = scss.indexOf("@media (prefers-reduced-motion: no-preference)");
 
+/** The sheets: the section's own list's items, not the intro's index. */
 function sheets() {
-  return within(screen.getByRole("list")).getAllByRole("listitem");
+  const list = screen.getByRole("heading", { level: 2 }).closest("section")!.querySelector("ol")!;
+  return Array.from(list.children) as HTMLElement[];
 }
-
-// SheetSnap, the stack's one island, asks for the stack's own gate. jsdom has
-// no matchMedia; answering "no stack" keeps it out of these tests, which are
-// about the markup. SheetSnap.test.tsx tests it.
-beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: () => ({ matches: false }),
-  });
-});
 
 describe("Process", () => {
   it("is a region named by its own heading", async () => {
     await renderServer(<Process />);
-    const heading = screen.getByRole("heading", { level: 2, name: "Our Process" });
+    const heading = screen.getByRole("heading", { level: 2, name: "How a job runs" });
     expect(heading).toHaveAttribute("id", "our-process");
     expect(heading.closest("section")).toHaveAttribute("aria-labelledby", "our-process");
     expect(heading.closest("section")).toHaveAttribute("data-process", "");
@@ -43,7 +39,7 @@ describe("Process", () => {
   it("puts the section's title on the first sheet, in the slot the steps use", async () => {
     await renderServer(<Process />);
     const [intro, ...steps] = sheets();
-    expect(within(intro!).getByRole("heading", { level: 2 })).toHaveTextContent("Our Process");
+    expect(within(intro!).getByRole("heading", { level: 2 })).toHaveTextContent("How a job runs");
     expect(within(intro!).queryByText(/^Step /)).toBeNull();
     steps.forEach((sheet, index) => {
       expect(within(sheet).queryByRole("heading", { level: 2 })).toBeNull();
@@ -51,9 +47,88 @@ describe("Process", () => {
     });
   });
 
+  describe("the intro's index of the steps (design review, 2026-11-17)", () => {
+    const index = () => within(sheets()[0]!).getByRole("list");
+
+    it("lists the five steps the intro introduces, in order", async () => {
+      await renderServer(<Process />);
+      const steps = PROCESS_PAGES.slice(1);
+      expect(steps).toHaveLength(5);
+      const rows = within(index()).getAllByRole("listitem");
+      expect(rows.map((row) => row.textContent)).toEqual(
+        steps.map((step) => `${step.step}${step.title}${step.duration}`),
+      );
+    });
+
+    it("is on the intro alone, and adds no heading to the outline", async () => {
+      await renderServer(<Process />);
+      sheets()
+        .slice(1)
+        .forEach((sheet) => expect(within(sheet).queryByRole("list")).toBeNull());
+      expect(within(index()).queryAllByRole("heading")).toHaveLength(0);
+    });
+
+    it("is drawn from lg only, beside the copy, so a phone's sheet still fits one screen", () => {
+      expect(scss).toMatch(
+        /\.index \{\s*display: none;[\s\S]*?@include bp-lg \{\s*display: block;/,
+      );
+      expect(scss).toMatch(/\.intro \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+    });
+  });
+
+  describe("the first sheet (Shivanshu, 2026-12-15)", () => {
+    it("keeps the section's h2 for a screen reader only, so the steps' h3s sit under it", async () => {
+      await renderServer(<Process />);
+      const heading = screen.getByRole("heading", { level: 2, name: VISIT_PAGE.process.heading });
+      expect(heading).toHaveClass("heading");
+      expect(scss).toMatch(/\.heading \{\s*@include visually-hidden;/);
+    });
+
+    it("sets the index's names at 16px, half the 32px they reached", () => {
+      expect(scss).toMatch(/\.indexTitle \{\s*font-size: var\(--font-size-base\);/);
+    });
+
+    it("pins the copy to the top start and the index to the bottom end, from lg", () => {
+      expect(scss).toMatch(
+        /\.intro \{[^}]*grid-template-rows: minmax\(0, 1fr\);[\s\S]*?\.content \{\s*align-self: start;\s*justify-content: flex-start;\s*\}\s*\.index \{\s*align-self: end;/,
+      );
+      expect(scss).not.toMatch(/\.intro \{[^}]*align-content: center/);
+    });
+  });
+
+  describe("the hold", () => {
+    const stack = scss.slice(motion);
+
+    it("gives each sheet but the last half a screen of scroll before the next rises (Shivanshu, 2026-12-15)", () => {
+      expect(scss).toMatch(/\$sheet-hold: 50svh;/);
+      expect(stack).toMatch(/\.sheet:not\(:last-child\) \{\s*margin-block-end: \$sheet-hold;/);
+    });
+
+    it("grounds the holds in the sheets' own colour, and only in the stack", () => {
+      expect(stack).toMatch(/\.sheets \{\s*background-color: var\(--process-sheet\);/);
+      const plain = scss.slice(0, motion);
+      expect(plain).not.toMatch(/margin-block-end: \$sheet-hold/);
+    });
+  });
+
   it("marks every sheet as a dark ground, for the light cursor dot", async () => {
     await renderServer(<Process />);
     sheets().forEach((sheet) => expect(sheet).toHaveAttribute("data-ground", "dark"));
+  });
+
+  // The schema lets an intro sheet have no pictures, and one made in the
+  // Studio never sets the field, so its document has none to map (gap 40).
+  it("renders an intro sheet whose pictures were never set", () => {
+    const intro = { ...PROCESS_PAGES[0]! };
+    expect(intro.layout).toBe("intro");
+    delete intro.images;
+    render(
+      <ol>
+        <ProcessPage page={intro} stepLabel="Step" />
+      </ol>,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: intro.title })).toBeInTheDocument();
+    expect(screen.queryAllByRole("img")).toEqual([]);
   });
 
   it("renders every paragraph, duration and image of every page", async () => {
@@ -64,27 +139,26 @@ describe("Process", () => {
       page.body.forEach((paragraph) => expect(sheet.getByText(paragraph)).toBeInTheDocument());
       expect(sheet.getByText(page.duration)).toBeInTheDocument();
       expect(sheet.queryAllByRole("img").map((img) => img.getAttribute("alt"))).toEqual(
-        page.images.map((image) => image.alt),
+        (page.images ?? []).map((image) => image.alt),
       );
     });
   });
 
-  it("shares one box with the section it holds, that section first", async () => {
-    // 2026-11-14: the homepage hands it the hardware, which holds still while
-    // the first sheet rises over it.
-    const { container } = await renderServer(<Process held={<p>The held section</p>} />);
-    const stack = container.querySelector("[data-process-stack]")!;
-    const [held, section] = Array.from(stack.children);
-    expect(held).toHaveAttribute("data-process-held", "");
-    expect(held).toHaveTextContent("The held section");
-    expect(section!.tagName).toBe("SECTION");
-    expect(section).toHaveAttribute("data-process", "");
+  it("is the section alone: nothing wrapped round it, nothing held before it", async () => {
+    // The hold under the first sheet went on 2026-12-12 (Shivanshu).
+    const { container } = await renderServer(<Process />);
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild!.tagName).toBe("SECTION");
+    expect(container.firstElementChild).toHaveAttribute("data-process", "");
+    expect(container.querySelector("[data-process-stack], [data-process-held]")).toBeNull();
   });
 
-  it("draws no held box when it holds nothing", async () => {
-    const { container } = await renderServer(<Process />);
-    expect(container.querySelector("[data-process-held]")).toBeNull();
-    expect(container.querySelector("[data-process-stack] > section[data-process]")).not.toBeNull();
+  it("marks no sheet for a snap: the first rises whole, as the others do", async () => {
+    await renderServer(<Process />);
+    sheets().forEach((sheet) => {
+      expect(sheet).not.toHaveAttribute("data-snap");
+      expect(sheet).not.toHaveAttribute("style");
+    });
   });
 
   it("no longer offers a scroll region: nothing scrolls sideways", async () => {
@@ -95,9 +169,6 @@ describe("Process", () => {
 });
 
 describe("the stack's mechanism", () => {
-  // jsdom applies no CSS; e2e/process.spec.ts measures the stack in a browser.
-  const scss = readFileSync(join(dir, "Process.module.scss"), "utf8");
-
   it("is a sticky sheet per page: the stack itself needs no timeline", async () => {
     expect(scss).toMatch(/position:\s*sticky/);
     expect(scss).not.toMatch(/view-timeline|timeline-scope/);
@@ -107,10 +178,7 @@ describe("the stack's mechanism", () => {
   });
 
   describe("the pictures' parallax", () => {
-    const stack = () => {
-      const start = scss.indexOf("@media (prefers-reduced-motion: no-preference)");
-      return scss.slice(start, scss.indexOf("// --- Sheet content"));
-    };
+    const stack = () => scss.slice(motion, scss.indexOf("// --- Sheet content"));
 
     it("only in the stack, on a browser with scroll timelines", async () => {
       const block = stack();
@@ -120,7 +188,8 @@ describe("the stack's mechanism", () => {
     });
 
     it("runs on each frame's own way onto the screen", async () => {
-      expect(stack()).toMatch(/animation-timeline:\s*view\(\)/);
+      // On the screen's own edges, never the scroll padding (globals.scss).
+      expect(stack()).toMatch(/animation-timeline:\s*view\(block 0px\);/);
       expect(stack()).toMatch(/animation-range:\s*entry 0% entry 100svh/);
       expect(stack()).toMatch(/animation-timing-function:\s*linear/);
     });
@@ -166,25 +235,38 @@ describe("the stack's mechanism", () => {
     expect(scss).not.toMatch(/margin-block-start:\s*calc\(-1/);
   });
 
-  it("holds the section before it with its foot above the banner and the floating nav", async () => {
-    // Pinned at the very foot, a button near it sat under the cookie banner
-    // where no scroll could bring it out (WCAG 2.4.11, found 2026-11-14).
-    const held = scss.slice(scss.indexOf(".held {"), scss.indexOf(".stack {"));
-    expect(held).toMatch(/position:\s*sticky/);
-    expect(held).toMatch(/var\(--held-block, 1000000px\) - var\(--held-foot\)/);
-    expect(held).toMatch(
-      /--held-foot:\s*calc\(\s*var\(--nav-float-inset\) \+ var\(--nav-bar-block-size\) \+ var\(--consent-block-size, 0px\)/,
-    );
-    expect(held).toMatch(/@include bp-lg \{\s*--held-foot:\s*var\(--consent-block-size, 0px\);/);
+  // The hold and the snap were removed (Shivanshu, 2026-12-12).
+  describe("no hold and no snap", () => {
+    const rules = scss.replace(/\/\/.*$/gm, "");
+
+    it("holds nothing before the stack: no held box, its height or its foot", async () => {
+      expect(rules).not.toMatch(/\.held\b|--held-block|--held-foot|\.stack\b/);
+    });
+
+    it("draws the first sheet at full size from the start, with nothing to grow", async () => {
+      expect(rules).not.toMatch(/data-snap|\$snap-scale|\bscale:|transform-origin/);
+      expect(rules).not.toMatch(/transition-property|transition-duration/);
+    });
+
+    // Nothing below since it moved to /visit, before the dark footer (2026-12-20).
+    it("keeps 96px above the section, in the stack as out of it, and nothing below", async () => {
+      expect(rules).toMatch(/\.process \{\s*padding-block-start: \$space-24;/);
+      expect(rules).not.toMatch(/\.process \{[^}]*padding-block(-end)?:/);
+    });
+
+    it("still pins every sheet, the first included, at the top of the screen", async () => {
+      const stack = rules.slice(rules.indexOf("@media (prefers-reduced-motion: no-preference)"));
+      expect(stack).toMatch(/\.sheet \{\s*position: sticky;\s*inset-block-start: 0;/);
+      expect(stack).toMatch(/block-size: 100svh/);
+    });
   });
 
-  it("ships one client island, SheetSnap, which renders nothing", async () => {
-    // No client code until 2026-11-14: the first sheet's snap needs to know
-    // when it has covered four fifths of the screen, which CSS cannot tell.
+  it("ships no client code", async () => {
+    // SheetSnap, its one island, went with the snap (2026-12-12).
     const client = readdirSync(dir)
       .filter((name) => /\.tsx?$/.test(name) && !/ \d+\./.test(name))
       .filter((file) => /["']use client["']/.test(readFileSync(join(dir, file), "utf8")));
-    expect(client).toEqual(["SheetSnap.tsx"]);
-    expect(readFileSync(join(dir, "SheetSnap.tsx"), "utf8")).toMatch(/return null;\s*\}\s*$/);
+    expect(client).toEqual([]);
+    expect(readdirSync(dir)).not.toContain("SheetSnap.tsx");
   });
 });

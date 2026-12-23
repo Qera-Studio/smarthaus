@@ -1,6 +1,47 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
+// All three items in one centred row, split by a rule.
+@mixin row {
+  // The items stay centred on the screen, with the toggle beside them.
+  .bar {
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .scroller {
+    display: block;
+    grid-column: 2;
+  }
+
+  .toggle {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .arrow {
+    display: none;
+  }
+
+  .viewport {
+    overflow: visible;
+  }
+
+  .items {
+    justify-content: center;
+    gap: $space-6;
+  }
+
+  .item {
+    flex: none;
+  }
+
+  .item + .item::before {
+    // The alt text after the slash is empty: the rule is decoration.
+    content: "|" / "";
+    margin-inline-end: $space-6;
+  }
+}
+
 @layer components {
   // brown-900 ground, brown-100 text at 70%: 8.6:1.
   .bar {
@@ -13,6 +54,24 @@
     color: color-mix(in srgb, var(--brown-100) 70%, transparent);
     font-size: var(--font-size-sm);
     line-height: $line-height-normal;
+    // The toggle at the inline end, the left in Arabic with no rule of its own.
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  // As tall as the bar's links, not a full touch target: the bar is the
+  // homepage hero's to subtract, and the text clears 2.5.8's 24px.
+  .toggle {
+    padding-block: $space-2;
+    padding-inline: var(--page-gutter);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--brown-100);
+    }
+
+    @include focus-ring(var(--brown-100), -2px);
   }
 
   // Below md: arrow, one item, arrow.
@@ -37,12 +96,14 @@
     flex: 0 0 100%;
     scroll-snap-align: center;
     text-align: center;
+    // One line, always: wrapped, a number split in two and the bar outgrew
+    // the height the hero subtracts. The sizes below make the room for it.
+    white-space: nowrap;
   }
 
   .link {
     display: inline-block;
     padding-block: $space-2;
-    color: inherit;
     text-decoration: none;
 
     &:hover {
@@ -52,14 +113,20 @@
     @include focus-ring(var(--brown-100), -2px);
   }
 
+  // Each points the way it steps, which turns over in Arabic.
+  .arrow svg {
+    scale: var(--inline-sign) 1;
+  }
+
   .arrow {
     display: grid;
     place-items: center;
-    inline-size: var(--size-touch-target);
+    // Narrower than a full touch target, for the line between the two: on a
+    // 360px phone the longest is 197px of the 209px they leave it.
+    inline-size: 2.25rem;
     block-size: var(--size-touch-target);
     border: 0;
     background: none;
-    color: inherit;
 
     &:hover {
       color: var(--brown-100);
@@ -68,34 +135,28 @@
     @include focus-ring(var(--brown-100), -2px);
   }
 
-  // From md: all three in one centred row, split by a rule.
-  @include bp-md {
-    .scroller {
-      display: block;
+  // The narrowest phones, and a desktop at 400%: the same line at 12px.
+  @media (max-width: 22rem) {
+    .item {
+      font-size: 0.75rem;
     }
 
     .arrow {
-      display: none;
+      inline-size: 2rem;
     }
+  }
 
-    .viewport {
-      overflow: visible;
+  // The row from md in English, from lg in Arabic: Arabic's three lines run
+  // about 825px with their rules, more than the row has beside the language
+  // link until about 1000px, and at 768 they ran off the screen.
+  @include bp-md {
+    :where(:root:not(:lang(ar))) {
+      @include row;
     }
+  }
 
-    .items {
-      justify-content: center;
-      gap: $space-6;
-    }
-
-    .item {
-      flex: none;
-    }
-
-    .item + .item::before {
-      // The alt text after the slash is empty: the rule is decoration.
-      content: "|" / "";
-      margin-inline-end: $space-6;
-    }
+  @include bp-lg {
+    @include row;
   }
 
   // The homepage opening, with the nav, on the timings HomeHero.module.scss
@@ -107,7 +168,7 @@
       animation-duration: var(--intro-duration);
       animation-timing-function: var(--ease-out);
       animation-delay: var(--intro-together);
-      animation-fill-mode: backwards;
+      animation-fill-mode: both;
     }
 
     :where(:root[data-intro]:is([data-splash="show"], [data-splash="parsing"])) .bar {

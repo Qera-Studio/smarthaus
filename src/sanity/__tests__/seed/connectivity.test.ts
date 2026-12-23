@@ -36,8 +36,9 @@ describe("the connectivity copy", () => {
     expect(COPY.lead).toMatch(/these standards/);
   });
 
-  it("asks for the site visit, as the hero's button does", () => {
-    expect(COPY.cta).toBe(HOME_PAGE.hero.visitCta);
+  // Its button went on 2026-12-12: the homepage had eight.
+  it("is a heading and a line, with no button to label", () => {
+    expect(Object.keys(COPY)).toEqual(["heading", "lead"]);
   });
 });
 
@@ -48,17 +49,16 @@ describe("the connectivity fields in the Studio", () => {
     expect(groups.indexOf("connectivity")).toBe(groups.indexOf("stats") + 1);
   });
 
-  it("are the heading, the line and the button, as copy an editor translates", () => {
+  it("are the heading and the line, as copy an editor translates", () => {
     expect(section.fields.map((f) => [f.name, f.type])).toEqual([
       ["heading", "localeString"],
       ["lead", "localeText"],
-      ["cta", "localeString"],
     ]);
   });
 
-  it("sit after the figures and before the process, as the page draws them", () => {
+  it("sit after the figures and before the process cards, as the page draws them", () => {
     const names = fields.map((f) => f.name);
     expect(names.indexOf("connectivity")).toBe(names.indexOf("stats") + 1);
-    expect(names.indexOf("process")).toBe(names.indexOf("connectivity") + 1);
+    expect(names.indexOf("processCards")).toBe(names.indexOf("connectivity") + 1);
   });
 });

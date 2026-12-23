@@ -1,4 +1,5 @@
-import { Button } from "../Button";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import { getPricingPage } from "../../sanity/content";
 import styles from "./PricingTiers.module.scss";
 
@@ -11,60 +12,65 @@ export const formatPrice = (aed: number) =>
   }).format(aed);
 
 /**
- * The four package cards, as one row.
- *
- * Rendered in two places: under the homepage pricing section's h2, and under
- * the /pricing page's h1. The package name's heading level is therefore a prop,
- * so that neither surface skips a level in its outline. Two values only; a
- * free string would let a caller do exactly that.
- *
- * Content is the pricing document in Sanity, from the package deck that is
- * the source for every package, device count and price (Shivanshu,
- * 2026-11-19). Prices are shown from that date; until then the site disclosed
- * none (2026-11-04).
+ * Lines a card shows, first in the document's order; the rest are counted and
+ * the comparison table lists them (Shivanshu, 2026-12-12).
  */
-export async function PricingTiers({ headingLevel }: { headingLevel: "h2" | "h3" }) {
-  const { tiers, tierCta, includes, priceLabel } = await getPricingPage();
+export const CARD_LINES = 6;
+
+/**
+ * The four package cards, on the homepage and /packages, so the heading level
+ * is a prop of two values. No card has a button (Shivanshu, 2026-12-19).
+ * Content is the pricing document in Sanity, from the package deck.
+ */
+export async function PricingTiers({
+  headingLevel,
+  prices = false,
+}: {
+  headingLevel: "h2" | "h3";
+  /** Starting prices: /packages only, never the homepage (Shivanshu, 2026-12-19). */
+  prices?: boolean;
+}) {
+  const [{ tiers, includes, priceLabel }, locale] = await Promise.all([
+    getPricingPage(),
+    requestLocale(),
+  ]);
+  const t = ui(locale);
   const Heading = headingLevel;
 
   return (
-    <ul className={styles.tiers}>
+    <ul className={styles.tiers} data-prices={prices || undefined}>
       {tiers.map((tier) => (
-        // data-ground on the dark card only: it paints brown-950, where the
-        // default brown-900 cursor dot is invisible. See globals.scss. It
-        // inherits, so it cannot go on the list.
+        // data-ground on the dark cards only, where the default cursor dot is
+        // invisible (globals.scss). It inherits, so not on the list.
         <li
           key={tier.id}
           className={styles.tier}
-          // Does nothing on /pricing: only the homepage mounts ScrollReveal.
+          // Does nothing on /packages: only the homepage mounts ScrollReveal.
           data-reveal=""
           data-tone={tier.tone}
-          {...(tier.tone === "dark" ? { "data-ground": "dark" } : {})}
+          {...(tier.tone === "dark" || tier.tone === "image" ? { "data-ground": "dark" } : {})}
         >
           <Heading className={styles.tierName}>{tier.name}</Heading>
           <p className={styles.tierTagline}>{tier.tagline}</p>
           <p className={styles.tierDescription}>{tier.description}</p>
-          <p className={styles.price}>
-            <span className={styles.priceLabel}>{priceLabel}</span>{" "}
-            <span className={styles.priceAmount}>{formatPrice(tier.price)}</span>
-          </p>
-
-          <div className={styles.tierCta}>
-            {/* Every package goes to the same form: the enquiry is the only
-                conversion event on the site, and a package is not a checkout. */}
-            <Button href="/contact" variant={tier.ctaVariant}>
-              {tierCta}
-            </Button>
-          </div>
+          {prices && (
+            <p className={styles.price}>
+              <span className={styles.priceLabel}>{priceLabel}</span>{" "}
+              <span className={styles.priceAmount}>{formatPrice(tier.price)}</span>
+            </p>
+          )}
 
           <p className={styles.includesLabel}>
             {tier.name} {includes}
           </p>
           <ul className={styles.includes}>
-            {tier.includes.map((item) => (
+            {tier.includes.slice(0, CARD_LINES).map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
+          {tier.includes.length > CARD_LINES && (
+            <p className={styles.more}>{t.moreIncludes(tier.includes.length - CARD_LINES)}</p>
+          )}
         </li>
       ))}
     </ul>

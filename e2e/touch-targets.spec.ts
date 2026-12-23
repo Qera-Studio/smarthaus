@@ -2,13 +2,13 @@ import { test, expect, type Locator } from "./fixtures";
 import { withConsentDecided } from "./checks";
 
 /**
- * Touch targets on phones: 44x44 CSS px (Accessibility System §9, best
- * practice over WCAG 2.5.8's 24px floor). Measured by hit testing, not by box
- * size: 21px out from a control's centre in each direction, the control is
- * still what a finger lands on. That counts an invisible ::before that grows
- * the tap area, which is how the smaller controls reach it.
+ * Touch targets on phones: 44x44 CSS px (Accessibility System §9). By hit testing, 21px
+ * out from a control's centre each way, so an invisible ::before that grows it counts.
  */
 test.skip(({ isMobile }) => !isMobile, "touch targets are a phone concern");
+
+/** Every probe lands on the control. */
+const REACHED = [true, true, true, true];
 
 async function tapArea(control: Locator) {
   await control.scrollIntoViewIfNeeded();
@@ -37,12 +37,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the menu toggle is a 44px target", async ({ page }) => {
   await page.goto("/");
-  expect(await tapArea(page.getByRole("button", { name: "Open menu" }))).toEqual([
-    true,
-    true,
-    true,
-    true,
-  ]);
+  expect(await tapArea(page.getByRole("button", { name: "Open menu" }))).toEqual(REACHED);
 });
 
 test("each footer social chip is a 44px target that does not overlap its neighbour", async ({
@@ -50,10 +45,10 @@ test("each footer social chip is a 44px target that does not overlap its neighbo
 }) => {
   await page.goto("/contact");
   const chips = page.locator("footer").getByRole("link", { name: /^Smarthaus on / });
-  await expect(chips).toHaveCount(5);
+  await expect(chips).toHaveCount(6);
   for (const chip of await chips.all()) {
     const label = await chip.getAttribute("aria-label");
-    expect(await tapArea(chip), label!).toEqual([true, true, true, true]);
+    expect(await tapArea(chip), label!).toEqual(REACHED);
   }
   // Neighbours meet rather than overlap: 44px centre to centre, or more.
   const centres = await chips.evaluateAll((els) =>
@@ -67,18 +62,44 @@ test("each footer social chip is a 44px target that does not overlap its neighbo
   }
 });
 
-test("each hardware tab is a 44px target", async ({ page }) => {
+test("each hardware row's name is a 44px target, its whole width", async ({ page }) => {
   await page.goto("/");
-  // Scoped to the carousel, the homepage's one tablist since the partner
-  // cards were unmounted (2026-11-14).
-  const tabs = page.getByRole("tablist", { name: "Components" }).getByRole("tab");
-  expect(await tabs.count()).toBeGreaterThan(3);
-  for (const tab of (await tabs.all()).slice(0, 4)) {
-    expect(await tapArea(tab), (await tab.getAttribute("aria-label")) ?? "tab").toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
+  const names = page.locator("section:has(#hardware) summary");
+  expect(await names.count()).toBe(8);
+  for (const name of await names.all()) {
+    expect(await tapArea(name), (await name.textContent()) ?? "row").toEqual(REACHED);
   }
 });
+
+test("the capsule's logo link is at least 24px either way", async ({ page }) => {
+  // WCAG 2.5.8's floor (checklist 86): the mark alone was 23.1px wide.
+  await page.goto("/");
+  const logo = page.locator("header").getByRole("link", { name: /home/i }).first();
+  const box = (await logo.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
+});
+
+for (const path of ["/contact", "/visit", "/", "/blog", "/ar/contact"]) {
+  test(`every field on ${path} is set in 16px type and at least 24px tall`, async ({ page }) => {
+    // Under 16px a phone zooms the page into the field on every tap (checklist
+    // 86, critique 3). The honeypot is left out: no visitor ever meets it.
+    await page.goto(path);
+    const fields = await page
+      .locator("input:not([type=hidden], [tabindex='-1']), select, textarea")
+      .evaluateAll((els) =>
+        els
+          .filter((el) => (el as HTMLElement).offsetParent !== null)
+          .map((el) => ({
+            name: el.id || el.getAttribute("name"),
+            size: parseFloat(getComputedStyle(el).fontSize),
+            height: el.getBoundingClientRect().height,
+          })),
+      );
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) {
+      expect(field.size, `${field.name} text`).toBeGreaterThanOrEqual(16);
+      expect(field.height, `${field.name} height`).toBeGreaterThanOrEqual(24);
+    }
+  });
+}

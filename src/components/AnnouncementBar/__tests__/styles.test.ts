@@ -1,11 +1,7 @@
 import { compile } from "sass";
 import { join } from "node:path";
 
-/**
- * The contact bar's stylesheet, compiled. The one-row and one-at-a-time
- * layouts are pure CSS, so this is where they are pinned: the colours, the
- * full bleed, native swipe below md, and the rule between items from md.
- */
+// The contact bar's compiled stylesheet: its one-row and one-at-a-time layouts are pure CSS.
 
 const compiled = compile(join(__dirname, "../AnnouncementBar.module.scss")).css;
 const css = compiled.slice(compiled.indexOf("@layer components {"));
@@ -17,11 +13,14 @@ function rule(selector: string, within = css) {
   return match[1];
 }
 
-const wide = () => {
-  const start = css.indexOf("@media (min-width: 768px)");
-  if (start === -1) throw new Error("no md block");
-  return css.slice(start);
+const block = (query: string) => {
+  const start = css.indexOf(`@media (${query})`);
+  if (start === -1) throw new Error(`no ${query} block`);
+  const end = css.indexOf("@media", start + 1);
+  return css.slice(start, end === -1 ? undefined : end);
 };
+const wide = () => block("min-width: 768px");
+const widest = () => block("min-width: 1024px");
 
 describe("AnnouncementBar.module.scss", () => {
   test("everything is in the components layer", () => {
@@ -62,10 +61,24 @@ describe("AnnouncementBar.module.scss", () => {
       expect(item).toMatch(/scroll-snap-align:\s*center/);
     });
 
-    test("the arrows are full touch targets", () => {
+    // 36px by 44px since 2026-12-20: the line between them needed the room; AA asks 24px (2.5.8).
+    test("the arrows are a touch target, narrowed for the line between them", () => {
       const arrow = rule(".arrow");
-      expect(arrow).toMatch(/inline-size:\s*var\(--size-touch-target\)/);
+      expect(arrow).toMatch(/inline-size:\s*2\.25rem/);
       expect(arrow).toMatch(/block-size:\s*var\(--size-touch-target\)/);
+    });
+
+    // Wrapped, a number split on a narrow Arabic phone and the bar outgrew its height (row 178).
+    test("keeps each item on one line", () => {
+      expect(rule(".item")).toMatch(/white-space:\s*nowrap/);
+    });
+
+    test("on the narrowest phones sets that line at 12px, the arrows still over 24px", () => {
+      const at = css.indexOf("@media (max-width: 22rem)");
+      expect(at).toBeGreaterThan(-1);
+      const narrow = css.slice(at, css.indexOf("@media", at + 1));
+      expect(narrow).toMatch(/\.item\s*\{\s*font-size:\s*0\.75rem/);
+      expect(narrow).toMatch(/\.arrow\s*\{\s*inline-size:\s*2rem/);
     });
   });
 
@@ -82,6 +95,22 @@ describe("AnnouncementBar.module.scss", () => {
 
     test("splits the items by a rule that AT does not read", () => {
       expect(rule(".item + .item::before", wide())).toMatch(/content:\s*"\|"\s*\/\s*""/);
+    });
+
+    test("in English only: Arabic's lines are too long for the row until lg", () => {
+      const selectors = [...wide().matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim());
+      expect(selectors.length).toBeGreaterThanOrEqual(8);
+      for (const selector of selectors)
+        expect(selector.startsWith(":where(:root:not(:lang(ar))) ")).toBe(true);
+    });
+  });
+
+  describe("from lg", () => {
+    test("is the same row in both languages", () => {
+      const strip = (css: string) =>
+        css.replace(/^@media[^{]*\{/, "").replaceAll(":where(:root:not(:lang(ar))) ", "");
+      expect(strip(widest())).toBe(strip(wide()));
+      expect(widest()).not.toMatch(/:lang/);
     });
   });
 
@@ -107,13 +136,14 @@ describe("AnnouncementBar.module.scss", () => {
       if (start === -1) throw new Error("no motion block");
       return css.slice(start);
     };
+    const intro = (on: string) => rule(`:where(:root[data-intro]${on}) .bar`, motion());
 
     test("fades in with the nav, only on the homepage while data-intro is set", () => {
-      const arrive = rule(":where(:root[data-intro]:has([data-hero])) .bar", motion());
+      const arrive = intro(":has([data-hero])");
       expect(arrive).toMatch(/animation-name:\s*bar-in/);
       expect(arrive).toMatch(/animation-delay:\s*var\(--intro-together\)/);
       expect(arrive).toMatch(/animation-duration:\s*var\(--intro-duration\)/);
-      expect(arrive).toMatch(/animation-fill-mode:\s*backwards/);
+      expect(arrive).toMatch(/animation-fill-mode:\s*both/);
       expect(css.match(/animation-name:\s*bar-in/g)).toHaveLength(1);
     });
 
@@ -122,12 +152,9 @@ describe("AnnouncementBar.module.scss", () => {
     });
 
     test("waits while the splash covers the page, or a seen tab's HTML is still coming in", () => {
-      expect(
-        rule(
-          ":where(:root[data-intro]:is([data-splash=show], [data-splash=parsing])) .bar",
-          motion(),
-        ),
-      ).toMatch(/animation-play-state:\s*paused/);
+      expect(intro(":is([data-splash=show], [data-splash=parsing])")).toMatch(
+        /animation-play-state:\s*paused/,
+      );
     });
   });
 });

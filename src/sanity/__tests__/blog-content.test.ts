@@ -30,9 +30,11 @@ function imported(value: Json): Json {
 }
 
 describe("the articles", () => {
-  it("are read as one list of their type", async () => {
+  it("are read as one list of their type, in the page's language", async () => {
     await getPosts();
-    expect(getDocs).toHaveBeenCalledWith("post");
+    expect(getDocs).toHaveBeenCalledWith("post", "en");
+    await getPosts("ar");
+    expect(getDocs).toHaveBeenCalledWith("post", "ar");
   });
 
   it("come newest first", async () => {
@@ -78,11 +80,16 @@ describe("every route, content's included", () => {
     expect(all.slice(0, ROUTES.length)).toEqual([...ROUTES]);
   });
 
-  it("loads each article's own document, for its search switch and its date", async () => {
+  it("loads each article's own document, for its search switch, its date and its picture", async () => {
+    // Dated by when it last changed in substance: no editor's update, so its publication (row 237).
     const all = await routes();
     for (const post of POSTS) {
       const route = all.find((r) => r.path === `/blog/${post.slug}`)!;
-      expect(await route.load()).toBe(post);
+      expect(await route.load()).toEqual({
+        ...post,
+        updatedAt: post.date,
+        pictures: [post.image],
+      });
     }
   });
 
@@ -145,9 +152,11 @@ describe("an article's text, to Sanity and back", () => {
     expect(picture._key).toEqual(expect.any(String));
     expect(picture.image).toEqual({
       _type: "figure",
-      _sanityAsset: expect.stringMatching(/^image@file:\/\/.*\/public\/blog\/[a-z-]+\.png$/),
-      alt: { _type: "localeString", en: "A garden of conifers and shrubs beside a lawn" },
-      stock: true,
+      _sanityAsset: expect.stringMatching(/^image@file:\/\/.*\/public\/blog\/[a-z-]+\.jpg$/),
+      alt: {
+        _type: "localeString",
+        en: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
+      },
     });
   });
 
@@ -160,12 +169,13 @@ describe("an article's text, to Sanity and back", () => {
       if (original._type === "block") expect(node).toEqual(original);
       else {
         expect(node).toMatchObject({ _type: "articleImage", _key: original._key });
-        expect((node as { image: { alt: string; stock?: true } }).image).toMatchObject({
-          alt: "A garden of conifers and shrubs beside a lawn",
-          stock: true,
+        const { image } = node as { image: { alt: string; stock?: true } };
+        expect(image).toMatchObject({
+          alt: "A double-height living room at dusk, with a wall panel, tall curtains, a TV on a marble wall and floor speakers",
           width: 640,
           height: 360,
         });
+        expect(image).not.toHaveProperty("stock");
       }
     });
   });

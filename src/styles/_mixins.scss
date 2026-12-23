@@ -1,8 +1,9 @@
+@use "sass:list";
 @use "sass:math";
 @use "variables" as *;
 
 // ============================================================================
-// Mixins — Smarthaus
+// Mixins: Smarthaus
 // ============================================================================
 
 // --- Helper: strip unit from a value ----------------------------------------
@@ -43,40 +44,82 @@
 }
 
 // --- Breakpoint, max-width --------------------------------------------------
-// Mobile-first (min-width) is the default; reach for this only where a band
-// genuinely ends. Takes the breakpoint the band stops BEFORE, so
-// `bp-max($bp-lg)` means "below lg" and the -1px arithmetic lives in one place.
+// Only where a band genuinely ends. `bp-max($bp-lg)` means "below lg", so the
+// -1px arithmetic lives in one place.
 @mixin bp-max($bp) {
   @media (max-width: #{$bp - 1px}) {
     @content;
   }
 }
 
+// --- Longhands for the shorthands var() would break ------------------------
+// var() inside `transition` or `border` is substituted before the shorthand is
+// parsed, so one missing token silently voids the whole declaration. These
+// write the longhands. A list of properties goes in parentheses:
+// @include transition((opacity, visibility), var(--duration-normal));
+@mixin transition($properties, $duration: var(--duration-fast), $ease: var(--ease-out)) {
+  transition-property: $properties;
+  transition-duration: $duration;
+  transition-timing-function: $ease;
+}
+
+@mixin border($color: var(--color-border), $width: 1px) {
+  border-style: solid;
+  border-width: $width;
+  border-color: $color;
+}
+
+// --- Section lede ------------------------------------------------------------
+// The line under a section's title.
+@mixin section-lede {
+  max-inline-size: 62ch;
+  margin-block-start: $space-4;
+  font-size: var(--type-body-lg);
+  line-height: $line-height-snug;
+  color: var(--color-text-secondary);
+}
+
+// --- Smooth <details> -------------------------------------------------------
+// Opens and closes by height, and needs all three: interpolate-size to reach
+// `auto`, ::details-content as the only box that can be sized, and
+// content-visibility with allow-discrete to flip display at the close's end.
+// The text fades behind the height, so it does not slide out from under the
+// summary. Elsewhere it toggles at once; the reset zeroes it under reduced
+// motion. $clip-inline: false clips the block axis only, for content that
+// runs past the summary's column.
+@mixin smooth-details($duration: var(--duration-slow), $clip-inline: true) {
+  interpolate-size: allow-keywords;
+
+  &::details-content {
+    block-size: 0;
+    @if $clip-inline {
+      overflow: hidden;
+    } @else {
+      overflow-x: visible;
+      overflow-y: clip;
+    }
+    opacity: 0;
+    @include transition((block-size, opacity, content-visibility), $duration);
+    transition-behavior: allow-discrete;
+  }
+
+  &[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
 // --- Glass surface ----------------------------------------------------------
-// Dark brown-tinted frosted panel with a fine grain. Text on it uses
-// --glass-text / --glass-text-muted, which the mixin sets as the inherited
-// colour.
-//
-// Degrades to an opaque brown-800 panel where backdrop-filter is unsupported:
-// the tint and every contrast ratio are identical, only the see-through is
-// lost. See _variables.scss for the alpha derivation.
-//
-// Applies `isolation: isolate` and a ::before grain layer, so the caller must
-// not rely on its own ::before. z-index on the grain is scoped by that
-// isolation and cannot escape to fight anything on the page.
-//
-// The caller MUST establish a containing block (position other than static) —
-// the grain is absolutely positioned against it. This mixin deliberately does
-// not set `position` itself: it would silently override a caller's `fixed` or
-// `sticky`, which is exactly the bug that shipped the first time.
-@mixin glass($radius: var(--glass-radius)) {
+// Frosted panel with a fine grain; text takes --glass-text. Without
+// backdrop-filter it is the opaque tint, same contrast, no see-through. Alpha
+// derivation in _variables.scss. Takes the caller's ::before for the grain,
+// whose z-index the isolation keeps in. The caller must set a position other
+// than static: setting it here would override a caller's fixed or sticky,
+// which shipped as a bug once.
+@mixin glass($radius) {
   isolation: isolate;
   background-color: var(--glass-bg-opaque);
-  // Longhands: var() inside the `border` shorthand is substituted before the
-  // shorthand is parsed, so one missing token would silently void the lot.
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--glass-border);
+  @include border(var(--glass-border));
   border-radius: #{$radius};
   box-shadow: var(--glass-shadow);
   color: var(--glass-text);
@@ -87,17 +130,15 @@
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   }
 
-  // The grain. Its own layer rather than a second background on the element,
-  // because the element's background-color animates on the desktop scroll
-  // transition and a layered `background` shorthand cannot be tweened.
+  // The grain is its own layer because the element's background-color
+  // animates on the desktop scroll, and a layered background cannot tween.
   &::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     background-image: var(--glass-noise);
-    // The tile is authored at 140px; repeating it at that size keeps the grain
-    // a fixed physical size regardless of how large the panel grows.
+    // The tile's authored size, so the grain stays one size on any panel.
     background-size: 140px 140px;
     opacity: var(--glass-noise-opacity);
     border-radius: inherit;
@@ -106,9 +147,12 @@
 }
 
 // --- Focus ring (visible on keyboard, hidden on pointer) --------------------
+// Only where the colour or offset differs: globals.scss already draws these
+// defaults on every element.
 @mixin focus-ring($color: var(--color-border-focus), $offset: 2px) {
   &:focus-visible {
-    outline: 2px solid #{$color};
+    outline: 2px solid;
+    outline-color: #{$color};
     outline-offset: #{$offset};
   }
 }
@@ -137,22 +181,33 @@
   );
 }
 
+// --- Heading roles ----------------------------------------------------------
+// Usage: @include heading(section);
+// The whole of a heading's type, from the roles in _tokens.scss: one weight
+// for all, tight on the two large roles, snug on the rest. A component sets a
+// heading's place and colour, never its type. e2e/headings.spec.ts holds it.
+$heading-roles: (page, section, group, card, minor);
+
+@mixin heading($role) {
+  @if not list.index($heading-roles, $role) {
+    @error "heading(#{$role}): the roles are #{$heading-roles}";
+  }
+  font-size: var(--heading-#{$role});
+  font-weight: var(--heading-weight);
+  @if $role == page or $role == section {
+    line-height: $line-height-tight;
+    letter-spacing: calc(-0.02em * var(--tracking));
+  } @else {
+    line-height: $line-height-snug;
+    letter-spacing: calc(-0.01em * var(--tracking));
+  }
+}
+
 // --- Card gutter ------------------------------------------------------------
-// For a section that lays out a row of filled cards rather than text.
-//
-// Body's own gutter resolves to 0 above the 1440px cap, because past that
-// width the auto margin has taken over. That is right for text, which simply
-// stops at the cap. It is wrong for a row of filled cards: with no gutter the
-// outer two sit flush to the viewport edge and read as clipped by the screen
-// rather than as a deliberate edge.
-//
-// This is body's expression inverted: it supplies a gutter exactly where body
-// has stopped supplying one, so the two never stack. Below the cap body pays
-// and this is 0; above it body's is 0 and this pays. Cancelling the tokens by
-// name rather than picking a width keeps it correct if the cap ever moves.
-//
-// First written on the homepage pricing section; the pricing page is the
-// second consumer, which is when it moved here.
+// For a row of filled cards. Body's gutter is 0 past the 1440px cap, which
+// leaves the outer cards flush to the screen edge, as if clipped. This is
+// body's expression inverted: 0 below the cap, the gutter above it, so the
+// two never stack. Built from the tokens, so it holds if the cap moves.
 @mixin card-gutter {
   padding-inline: max(
     0px,
@@ -164,19 +219,22 @@
 }
 
 // --- Tick mark --------------------------------------------------------------
-// A tick drawn in the element's own ink. An inline SVG in a data URI applied
-// as a mask rather than as a background-image, so the stroke is `currentcolor`
-// and one asset serves brown-900 on a light card and brown-100 on a dark one;
-// a background-image bakes its colour in.
-//
-// Sets size and the mask only. The caller positions it (a pseudo-element in a
-// list, an inline block in a table cell) and sets `content` if it is one.
+// --tick-mark (_tokens.scss) as a mask, not a background-image, so the tick
+// takes currentcolor on light and dark cards alike. Size and mask only: the
+// caller positions it and sets `content` on a pseudo-element.
 @mixin tick-mark {
   inline-size: 0.75em;
   block-size: 0.75em;
   background-color: currentcolor;
-  mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  mask-image: var(--tick-mark);
   mask-repeat: no-repeat;
   mask-size: contain;
   mask-position: center;
+
+  // Forced colours paint a background as the canvas, mark and all. This keeps
+  // it in the parent's ink as drawn: forced, or the Elevate card's own.
+  @media (forced-colors: active) {
+    forced-color-adjust: preserve-parent-color;
+    color: inherit;
+  }
 }

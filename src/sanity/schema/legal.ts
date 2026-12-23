@@ -1,12 +1,10 @@
-// The legal pages: privacy, terms and the accessibility statement, one
-// document each (legal-privacy, legal-terms, legal-accessibility), and the
-// consent copy the cookie banner, the preferences panel and the enquiry form
-// share.
+// The legal pages (legal-privacy, legal-terms, legal-accessibility) and the
+// consent copy the banner, the preferences panel and the enquiry form share.
 //
-// An edit here is a legal change. Each document carries its version and a
-// changelog entry for every version; the privacy policy's table of processors
-// is checked at every build against what the site actually sends data to
-// (scripts/legal-accuracy.mjs), so the policy cannot fall behind the code.
+// An edit here is a legal change: each document carries its version and a
+// changelog, and the privacy policy's processors table is checked at every build
+// against what the site sends data to (scripts/legal-accuracy.mjs).
+import { arabicRule } from "../arabic";
 import {
   list,
   obj,
@@ -18,6 +16,7 @@ import {
   txt,
   type SchemaField,
   type SchemaType,
+  url,
 } from "./primitives";
 
 /** What a contact token prints, from the site settings, so it never drifts. */
@@ -43,13 +42,13 @@ const updatedDate: SchemaField = {
   fields: [{ name: "show", title: "Show the date", type: "boolean", initialValue: true }],
 };
 
+/** What a link target may be called: what follows the # in a URL, plainly. */
+export const ANCHOR_ID = /^[a-z][a-z0-9-]*$/;
+
 /**
  * A fixed link target on a paragraph or subheading, such as the cookie banner's
  * /privacy#cookies. Renaming the heading never moves it.
  */
-/** What a link target may be called: what follows the # in a URL, plainly. */
-export const ANCHOR_ID = /^[a-z][a-z0-9-]*$/;
-
 export const anchor: SchemaField = {
   name: "anchor",
   title: "Link target",
@@ -141,7 +140,7 @@ const block: SchemaField = {
         name: "link",
         title: "Link",
         type: "object",
-        fields: [plain("href", "Goes to")],
+        fields: [url("href", "Goes to")],
       },
     ],
   },
@@ -163,9 +162,10 @@ export const localeBlocks: SchemaType = {
     },
     {
       name: "ar",
-      title: "Arabic (V2, leave empty for now)",
+      title: "Arabic",
       type: "array",
       of: [block, legalTable, defTable],
+      validation: (rule) => rule.custom((value, context) => arabicRule(value, context)),
     },
   ],
 };
@@ -181,11 +181,18 @@ export function hasPlaceholder(blocks: readonly Block[] | undefined): boolean {
 /** An effective document has no placeholder left anywhere in it. */
 export function legalRule(
   doc:
-    | { status?: string; intro?: { en?: Block[] }; sections?: { body?: { en?: Block[] } }[] }
+    | {
+        status?: string;
+        intro?: { en?: Block[]; ar?: Block[] };
+        sections?: { body?: { en?: Block[]; ar?: Block[] } }[];
+      }
     | undefined,
 ): true | string {
   if (doc?.status !== "effective") return true;
-  const bodies = [doc.intro?.en, ...(doc.sections ?? []).map((s) => s.body?.en)];
+  const bodies = [doc.intro, ...(doc.sections ?? []).map((s) => s.body)].flatMap((body) => [
+    body?.en,
+    body?.ar,
+  ]);
   return bodies.some(hasPlaceholder)
     ? "A document with placeholders left cannot be effective. Confirm each, then publish."
     : true;
@@ -255,7 +262,7 @@ export const consentCopy = singleton("consentCopy", "Cookie and consent wording"
     str("decline", "Decline button"),
     str("customise", "Preferences button"),
     str("link", "Policy link text"),
-    plain("linkHref", "Policy link"),
+    url("linkHref", "Policy link"),
   ]),
   obj("prefs", "Preferences panel", [
     str("heading", "Heading"),
@@ -281,14 +288,13 @@ export const consentCopy = singleton("consentCopy", "Cookie and consent wording"
     txt("expired", "Re-asked: the choice expired"),
     txt("changed", "Re-asked: a tool was added"),
   ]),
-  obj("form", "Enquiry form consent", [
-    obj("required", "Contact consent", [
-      txt("label", "Label"),
-      str("marker", "Required marker"),
-      txt("helperLead", "Helper, before the link"),
-      str("helperLinkText", "Helper link text"),
-      plain("helperHref", "Helper link"),
+  // "required" is the name from the form's old tick box: renaming it would lose
+  // the line from a document that has it.
+  obj("form", "Enquiry form", [
+    obj("required", "What the details are for, above the button", [
+      txt("helperLead", "Text, before the link"),
+      str("helperLinkText", "Link text"),
+      url("helperHref", "Link"),
     ]),
-    obj("marketing", "Marketing consent", [txt("label", "Label")]),
   ]),
 ]);

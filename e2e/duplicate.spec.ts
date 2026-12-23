@@ -11,11 +11,12 @@ import { mailFor, sentMail, uniqueName } from "./mail";
  */
 
 async function send(page: Page, name: string, message = "") {
-  await page.goto("/");
+  await page.goto("/contact");
   await expectHydrated(page);
-  const form = page.locator('section[aria-labelledby="home-enquiry"]');
+  const form = page.locator("main");
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Phone").fill("0543755150");
+  await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   if (message) await form.getByLabel(/Message/).fill(message);
   // Enter, not a tap: the consent banner can sit over the button on a phone.
   await form.getByLabel("Phone").press("Enter");

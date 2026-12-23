@@ -36,10 +36,8 @@ describe("POST /api/csp-report", () => {
   let logged: jest.SpyInstance;
   let clock: jest.SpyInstance;
 
-  // Each test at one instant: the bucket refills a report every 250ms, and on
-  // a loaded machine a test's 240 reports took longer than that, so the one
-  // after them passed the limit (2026-12-12, under coverage in the whole
-  // suite, twice: the 241st report, then the unreadable body read as 400).
+  // Each test at one instant: the bucket refills a report every 250ms, so on a loaded machine
+  // the report after a test's 240 got through the limit (2026-12-12, under coverage).
   beforeEach(() => {
     logged = jest.spyOn(console, "info").mockImplementation(() => {});
     clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
@@ -151,9 +149,8 @@ describe("POST /api/csp-report", () => {
   });
 
   it("lets a Safari visitor read four pages a minute, the homepage among them", () => {
-    // Safari posts one report per inline style: 68 for the homepage, up to
-    // 35 for any other page. The limit of 30 it had before refused part of a
-    // single page view (2026-11-02).
+    // Safari posts one report per inline style: 68 for the homepage, up to 35 for any
+    // other page. A limit of 30 refused part of a single page view (2026-11-02).
     expect(REPORTS_PER_MINUTE).toBeGreaterThanOrEqual(68 + 3 * 35);
   });
 

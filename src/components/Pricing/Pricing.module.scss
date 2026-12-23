@@ -2,45 +2,47 @@
 @use "../../styles/mixins" as *;
 
 @layer components {
-  // No ground of its own: this sits on the page's light canvas like every other
-  // section. It painted a full-bleed brown-950 first, which put two dark blocks
-  // back to back under the Process rail and read as one long tunnel. The dark
-  // ground is the rail's alone.
-  //
-  // It does still set padding-inline, which is unusual here: a row of filled
-  // cards needs a gutter exactly where body stops supplying one. The reasoning
-  // is with the mixin.
+  // No ground of its own: a dark one, back to back with Process's, read as one
+  // long tunnel. Its padding-inline is unusual: a row of filled cards needs a
+  // gutter where body stops supplying one (reasoning with the mixin).
   .pricing {
     @include card-gutter;
     padding-block: $space-24;
+
+    // Roomier cards than /packages'. PricingTiers.module.scss reads each with
+    // its own fallback, so that page's cards never see them.
+    --tier-pad: #{$space-8};
+    --tier-pad-inline: #{$space-6};
+    --tier-gap: #{$space-4};
+    --tier-break: #{$space-10};
+    --tier-more: #{$space-6};
+    --tier-last: span 2;
+    // Elevate's gradient under a mouse, faster and starker here. Leather at 75%
+    // took a line at 1024px down to 4.4:1; at 66% no line goes under 4.5:1 at
+    // any moment of the 20s the two take to meet.
+    --tier-dark-turn: 5s;
+    --tier-light-turn: 4s;
+    --tier-dark: var(--brown-800);
+    --tier-light: color-mix(in srgb, var(--brown-500) 66%, transparent);
+    --tier-swell: 1.5;
   }
 
   // --- Intro ------------------------------------------------------------------
 
+  // Centred over the cards, whose own text stays at the start: the owner's call.
   .intro {
-    margin-inline: auto;
-    max-inline-size: 80ch;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
     text-align: center;
   }
 
   .heading {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--color-text-primary);
-    text-wrap: balance;
   }
 
   .standfirst {
-    max-inline-size: 62ch;
+    @include section-lede;
     margin-inline: auto;
-    margin-block-start: $space-4;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
   // --- Comparison link --------------------------------------------------------

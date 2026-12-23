@@ -8,7 +8,8 @@ export type { Picture };
 
 export type Link = { label: string; href: string };
 
-export type SocialPlatform = "whatsapp" | "instagram" | "facebook" | "x" | "linkedin";
+export type SocialPlatform =
+  "whatsapp" | "instagram" | "facebook" | "x" | "linkedin" | "tiktok" | "snapchat";
 
 export type SiteSettings = {
   contact: {
@@ -25,8 +26,6 @@ export type SiteSettings = {
   identity: {
     legalName: string;
     tradingAs: string;
-    tradeLicence: string;
-    siraLicence: string;
     licensingAuthority: string;
   };
   announcement: { call: string; mail: string; whatsapp: string };
@@ -42,12 +41,13 @@ export type SiteSettings = {
     contactTitle: string;
     pagesTitle: string;
     installTitle: string;
+    askTitle: string;
+    askQuestion: string;
     copyright: string;
     credit: string;
     creditHref: string;
   };
   pageLinks: Link[];
-  installLinks: (Link & { section: string })[];
   legalLinks: Link[];
   socials: { id: SocialPlatform; label: string; href: string; pending?: boolean }[];
   seo: { defaultTitle: string; defaultDescription: string; llmsSummary: string };
@@ -59,12 +59,11 @@ export type Seo = { title: string; absolute?: boolean; description: string; inde
 
 export type FormField = { label: string; placeholder: string };
 
-/** The enquiry form's labels, shared by /contact and the homepage. */
+/** The enquiry form's labels, on /contact. */
 export type ContactFormCopy = {
   name: FormField;
   email: FormField;
   phone: FormField;
-  community: FormField;
   interest: { label: string };
   message: FormField;
   submit: string;
@@ -91,18 +90,58 @@ export type ContactPage = {
   form: ContactFormCopy;
 };
 
-export type HeroCard = { id: string; title: string; line: string; cta: string; image: Picture };
-
-export type Partner = {
-  /** Stable key, and the tab's id. */
-  id: string;
-  /** The tab's label and the logo's accessible name. */
+/** One of the site-visit form's four steps. */
+export type VisitStep = {
+  /** Its name, read out on its Edit link: "About you". The address's is its label in the list too. */
   name: string;
+  /** The step's own heading: "First, how do we reach you?" */
+  heading: string;
+  /** The short line opposite "Step 1 of 4". */
+  hint: string;
+};
+
+/**
+ * /visit. The name, email and phone fields are the contact page's, so one
+ * label is one label on every form.
+ */
+export type VisitPage = {
+  updatedAt?: string;
+  seo: Seo;
   title: string;
-  body: string;
-  /** The maker's own site. */
-  href: string;
-  logo: Picture;
+  standfirst: string;
+  steps: { about: VisitStep; address: VisitStep; property: VisitStep; visit: VisitStep };
+  fields: {
+    company: FormField;
+    emirate: { label: string };
+    community: FormField;
+    unit: FormField;
+    street: FormField;
+    propertyType: { label: string };
+    stage: { label: string };
+    automation: { label: string };
+    date: { label: string };
+    time: { label: string };
+  };
+  /** Under the times: the day is asked for, and a person confirms it. */
+  confirmNote: string;
+  /** What the details are for, up to the link the consent document words. */
+  privacyLead: string;
+  submit: string;
+  sending: string;
+  /** The WhatsApp message pre-filled after a failed send. */
+  failedMessage: string;
+  /** The six sheets under the form, "How a job runs". */
+  process: { heading: string; stepLabel: string; pages: ProcessPage[] };
+};
+
+export type HeroCard = {
+  id: string;
+  title: string;
+  line: string;
+  cta: string;
+  /** Its solution's page; without one the card shows no button. */
+  href?: string;
+  image: Picture;
 };
 
 export type HardwareItem = {
@@ -110,8 +149,8 @@ export type HardwareItem = {
   title: string;
   description: string;
   cta: string;
-  /** A file in public/hero/hardware/icons/, picked from a list in the Studio. */
-  icon: string;
+  /** Its solution's page; no button without one, as HeroCard. */
+  href?: string;
   image: Picture;
 };
 
@@ -133,7 +172,8 @@ export type ProcessPage = {
   /** Rendered as written, brackets included. */
   duration: string;
   layout: ProcessLayout;
-  images: Picture[];
+  /** None on an intro sheet: one made in the Studio never sets the field. */
+  images?: Picture[];
 };
 
 export type Stat = { value: string; label: string };
@@ -141,7 +181,6 @@ export type Stat = { value: string; label: string };
 export type CarePackage = { name: string; description: string; tone: "light" | "dark" };
 
 export type HomePage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   hero: {
@@ -153,22 +192,33 @@ export type HomePage = {
     /** The proof line under the copy. The first carries the star. */
     proof: string[];
     stripLabel: string;
-    cardsHref: string;
     cards: HeroCard[];
   };
-  partners: { heading: string; visit: string; items: Partner[] };
-  hardware: { heading: string; lead: string; href: string; items: HardwareItem[] };
-  stats: { heading: string; items: Stat[] };
+  hardware: { heading: string; lead: string; items: HardwareItem[] };
+  stats: { heading: string; statement: string; items: Stat[] };
   /** The standards section under the figures; its logos are code's (Connectivity/protocols.ts). */
-  connectivity: { heading: string; lead: string; cta: string };
-  process: { heading: string; stepLabel: string; pages: ProcessPage[] };
+  connectivity: { heading: string; lead: string };
+  /** Visit, install, maintain: exactly PROCESS_CARD_COUNT steps, in that order. */
+  processCards: { heading: string; subtext: string; steps: { title: string; text: string }[] };
+  /** Six cards under the hardware; the `title` beside a figure is read, not shown. */
+  bento: {
+    heading: string;
+    lead: string;
+    privacy: { title: string; text: string };
+    team: { figure: string; word: string; title: string; text: string };
+    response: { figure: string; title: string; text: string };
+    licence: { title: string; text: string };
+    lockIn: { title: string };
+    demo: { cta: string; title: string; text: string };
+  };
   care: { heading: string; lead: string; packagesHeading: string; packages: CarePackage[] };
   pricing: { heading: string; standfirst: string; compareCta: string };
   enquiry: { title: string; standfirst: string };
+  /** Over the three newest articles, under the contact card. */
+  articlesHeading: string;
 };
 
 export type SolutionsMenu = {
-  href: string;
   items: { id: string; label: string; image: Picture }[];
 };
 
@@ -178,11 +228,10 @@ export type FaqEntry = {
   question: string;
   /** One entry per paragraph. A {BRACED} value is an unconfirmed fact. */
   answer: string[];
-  /**
-   * Set while the answer holds a fact still to be confirmed: the note shows
-   * under the answer as a placeholder marker and the page stays out of search.
-   */
+  /** Set while a fact is unconfirmed: shown under the answer, and keeps the page out of search. */
   pending?: string;
+  /** /faq only: one of the questions its FAQPage data carries. */
+  structured?: boolean;
 };
 
 export type FaqCategory = {
@@ -197,7 +246,6 @@ export type FaqCategory = {
 export type ClosingCta = { heading: string; body: string; cta: string; secondary?: string };
 
 export type FaqPage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   title: string;
@@ -219,9 +267,8 @@ export type PricingTier = {
   /** The starting price in AED, a whole number (the package deck, 2026-11-19). */
   price: number;
   includes: string[];
-  /** The card's ground; the button's style is chosen separately. */
+  /** The card's ground. */
   tone: "sand" | "image" | "dark";
-  ctaVariant: "solid" | "inverse" | "outline";
 };
 
 /** A tick, a rule, or the level at which the tier has the feature. */
@@ -234,7 +281,6 @@ export type ComparisonSection = {
 };
 
 export type PricingPage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   title: string;
@@ -245,6 +291,8 @@ export type PricingPage = {
   /** Before each price: "Starting from". */
   priceLabel: string;
   tiers: PricingTier[];
+  /** Three, upright, between the packages and the comparison. */
+  pictures: Picture[];
   compareHeading: string;
   comparison: ComparisonSection[];
   notesHeading: string;
@@ -257,11 +305,13 @@ export type PricingPage = {
 export type Statement = { lead: string; body: string };
 
 export type AboutPage = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
-  title: string;
-  heroImage: Picture;
+  /**
+   * Its lead is the page's h1, its body the line under it. The Studio requires
+   * the picture; a dataset without one yet opens on the words alone.
+   */
+  opening: Statement & { image?: Picture };
   approachHeading: string;
   approach: { title: string; body: string; icon: string }[];
   missionImage: Picture;
@@ -277,9 +327,9 @@ export type AboutPage = {
 
 export type ComingSoonPage = { seo: Seo; blurb: string; updatedAt?: string };
 
-/** Rich text, as Sanity stores it: Portable Text, keys and all. */
 export type ContactField = "email" | "phone" | "whatsapp" | "address";
 
+/** Rich text, as Sanity stores it: Portable Text, keys and all. */
 export type PtSpan = { _type: "span"; _key: string; text: string; marks?: string[] };
 
 export type PtInline =
@@ -317,7 +367,6 @@ export type PtDefTable = {
 export type PtNode = PtBlock | PtTable | PtDefTable;
 
 export type LegalDocument = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   seo: Seo;
   title: string;
@@ -334,7 +383,6 @@ export type LegalDocument = {
 };
 
 export type ConsentCopy = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   /** The /cookie-preferences page's metadata. */
   seo: Seo;
@@ -359,14 +407,8 @@ export type ConsentCopy = {
   };
   state: { on: string; off: string; expired: string; changed: string };
   form: {
-    required: {
-      label: string;
-      marker: string;
-      helperLead: string;
-      helperLinkText: string;
-      helperHref: string;
-    };
-    marketing: { label: string };
+    /** What the details are for, above the contact form's button. */
+    required: { helperLead: string; helperLinkText: string; helperHref: string };
   };
 };
 
@@ -391,7 +433,6 @@ export type ArticleImage = {
 export type ArticleNode = ArticleBlock | ArticleImage;
 
 export type Post = {
-  /** When the document was last published, from Sanity. */
   updatedAt?: string;
   title: string;
   /** The article's address under /blog/. */
@@ -399,17 +440,20 @@ export type Post = {
   author: string;
   /** The publication date, ISO: 2026-11-12. */
   date: string;
+  /** Set by an editor once the text changed in substance (row 237); else the publication date stands. */
+  updated?: string;
   /** From BLOG_TAGS (schema/blog.ts). The first shows on the card. */
   tags: string[];
   excerpt: string;
   image: Picture;
+  /** Under the main picture, once an editor writes one (row 237). */
+  imageCaption?: string;
   body: ArticleNode[];
   seo: Seo;
 };
 
 export type BlogPage = { updatedAt?: string; seo: Seo; heading: string };
 
-/** One solution's page (schema/solution.ts). Its picture is its menu item's. */
 /** One of a solution page's pairs: what happens when the two work together. */
 export type WorksWithPair = {
   /** The other solution's id, from SOLUTION_IDS. */
@@ -420,6 +464,7 @@ export type WorksWithPair = {
   body: string;
 };
 
+/** One solution's page (schema/solution.ts). Its picture is its menu item's. */
 export type SolutionPage = {
   updatedAt?: string;
   seo: Seo;
@@ -428,8 +473,6 @@ export type SolutionPage = {
   worksWith: {
     heading: string;
     subtext: string;
-    /** This solution in one line, for its own card when the middle is picked. */
-    line: string;
     /** One to MAX_PAIRS, top to bottom. */
     pairs: WorksWithPair[];
   };
@@ -439,11 +482,11 @@ export type SolutionPage = {
     /** Names from SOLUTION_ICONS. Exactly FEATURE_COUNT of them. */
     items: { icon: string; title: string; text: string }[];
     image: Picture;
+    /** Shown in turn with the first. Without it the first stands alone. */
+    secondImage?: Picture;
     ctaText: string;
     ctaLabel: string;
   };
-  /** Visit, install, maintain: exactly PROCESS_STEP_COUNT steps, in that order. */
-  process: { heading: string; subtext: string; steps: { title: string; text: string }[] };
   faqHeading: string;
   faqs: FaqEntry[];
   enquiry: { title: string; standfirst: string };

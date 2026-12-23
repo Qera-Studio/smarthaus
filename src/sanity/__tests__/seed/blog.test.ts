@@ -1,7 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import { pixelSize } from "../../../__tests__/helpers/pixel-size";
+import ARABIC_COST from "../../../../sanity/seed/ar/post-home-automation-cost-dubai.json";
+import { seedDocs } from "../../../../sanity/seed";
 import { BLOG_PAGE, POSTS } from "../../../../sanity/seed/blog";
+import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { DESCRIPTION_RANGE, fullTitle, TITLE_RANGE } from "../../../lib/metadata";
 import { claimProblem } from "../../claims";
 import { MAX_READ_MINUTES, readMinutes } from "../../../lib/reading-time";
@@ -9,21 +13,72 @@ import { articleClaimsRule, BLOG_TAGS, readTimeRule, SLUG } from "../../schema/b
 import type { ArticleBlock, ArticleImage, Post } from "../../types";
 
 /**
- * The four articles the blog launched with. What fails quietly: a picture
- * path that does not resolve or a size that disagrees with the file, a tag
- * the filter does not offer, a date in the future, and a claim in the text
- * (AGENTS.md: three of the four were drafted, and say only what is confirmed).
+ * The articles. What fails quietly: a picture path that does not resolve or a
+ * size that disagrees with the file, a tag the filter does not offer, a date in
+ * the future, and a claim in the text (docs/project-guide.md: drafts say only
+ * what is confirmed).
  */
 
 const PUBLIC = join(process.cwd(), "public");
-const TODAY = "2026-11-14";
+/** The day the four newest go live, the release's. */
+const TODAY = "2026-12-23";
+/** The three bylines (Shivanshu, 2026-12-23); a new one is his to add. */
+const BYLINES = ["Sunil Pareek", "Ashraf Khairallah", "Sreyes Munderi"];
 
-/** A PNG's pixel size, from its IHDR. */
-function pngSize(path: string): { width: number; height: number } {
-  const bytes = readFileSync(path);
-  expect(bytes.readUInt32BE(0)).toBe(0x89504e47);
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-}
+/** The one article that quotes prices (row 132), and only the deck's. */
+const PRICED = "home-automation-cost-dubai";
+const DECK_FIGURES = PRICING_PAGE.tiers.map(({ price }) => price.toLocaleString("en-US"));
+const DECK_PRICES = DECK_FIGURES.map((figure) => `AED ${figure}`);
+/** A price as it is written, without the comma a sentence may put after it. */
+const PRICE = /AED \d+(?:,\d{3})*/g;
+/** Its introduction gives the first and the last; its closing section, all four. */
+const rangeThenAll = (prices: string[]) => [prices[0]!, prices.at(-1)!, ...prices];
+
+/** The client's approved AI images (2026-12-13); approved-pictures.test.ts holds them. */
+const APPROVED = new Set([
+  "/blog/one-home-five-vendors.jpg",
+  "/blog/one-home-five-vendors-living-room.jpg",
+  "/blog/installation-day.jpg",
+  "/blog/something-on-the-wall.jpg",
+  "/blog/wifi-is-not-enough.jpg",
+  "/blog/room-control-systems.jpg",
+  "/blog/garage-doors-and-gates.jpg",
+  "/blog/home-automation-cost-dubai.jpg",
+  "/blog/home-automation-cost-dubai-living-room.jpg",
+  "/blog/home-automation-cost-dubai-visit.jpg",
+  "/blog/smart-home-in-an-existing-villa.jpg",
+  "/blog/smart-home-in-an-existing-villa-keypad.jpg",
+  "/blog/smart-home-in-an-existing-villa-living-room.jpg",
+]);
+
+/**
+ * Row 135: where each article links, in order, so a lost link fails. The
+ * Arabic keeps the same spans and marks (sanity/seed/ar/index.ts).
+ */
+const LINKS: Record<string, string[]> = {
+  "smart-home-in-an-existing-villa": [
+    "/solutions/lighting",
+    "/solutions/wall-controller",
+    "/solutions/ac",
+    "/solutions/smart-lock",
+    "/solutions/cameras",
+    "/solutions/curtains",
+    "/solutions/audio",
+    "/blog/wifi-is-not-enough",
+    "/visit",
+    "/faq",
+  ],
+  "home-automation-cost-dubai": ["/visit", "/packages"],
+  "room-control-systems": ["/solutions/wall-controller"],
+  "garage-doors-and-gates": ["/solutions/garage", "/visit"],
+};
+
+const links = (post: Post) =>
+  blocks(post).flatMap((b) =>
+    b.children.flatMap((c) =>
+      (c.marks ?? []).map((mark) => b.markDefs!.find((d) => d._key === mark)!.href),
+    ),
+  );
 
 const blocks = (post: Post) => post.body.filter((n): n is ArticleBlock => n._type === "block");
 const text = (post: Post) =>
@@ -59,19 +114,58 @@ describe("the articles page's document", () => {
 });
 
 describe("the articles", () => {
-  it("are four, as the blog launched", () => {
+  it("share the three bylines, none on more than three, so no one name signs everything", () => {
+    const count = (name: string) => POSTS.filter((p) => p.author === name).length;
+    for (const name of BYLINES) expect(count(name)).toBeGreaterThan(0);
+    for (const name of BYLINES) expect(count(name)).toBeLessThanOrEqual(3);
+  });
+
+  it("set no updated date: an editor marks one once an article changes in substance (row 237)", () => {
+    for (const locale of ["en", "ar"]) {
+      for (const post of seedDocs("post", locale) as object[])
+        expect(post).not.toHaveProperty("updated");
+    }
+  });
+
+  it("set no caption under a main picture yet: Content drafts them (row 237)", () => {
+    for (const locale of ["en", "ar"]) {
+      for (const post of seedDocs("post", locale) as object[])
+        expect(post).not.toHaveProperty("imageCaption");
+    }
+  });
+
+  it("are the four the blog launched with, the two drafted on 2026-12-13 and the two of row 132", () => {
     expect(POSTS.map((p) => p.slug).sort()).toEqual([
+      "garage-doors-and-gates",
+      "home-automation-cost-dubai",
       "installation-day",
       "one-home-five-vendors",
+      "room-control-systems",
+      "smart-home-in-an-existing-villa",
       "something-on-the-wall",
       "wifi-is-not-enough",
     ]);
   });
 
-  it("are listed newest first, with no two on one day", () => {
-    const dates = POSTS.map((p) => p.date);
-    expect(dates).toEqual([...dates].sort().reverse());
-    expect(new Set(dates).size).toBe(dates.length);
+  it("are listed newest first, the four that go live together by id, A to Z", () => {
+    // A tie on the date goes by document id (LIST_QUERY in src/sanity/fetch.ts).
+    expect(POSTS.map((p) => [p.slug, p.date])).toEqual([
+      ["garage-doors-and-gates", "2026-12-23"],
+      ["home-automation-cost-dubai", "2026-12-23"],
+      ["room-control-systems", "2026-12-23"],
+      ["smart-home-in-an-existing-villa", "2026-12-23"],
+      ["installation-day", "2026-11-12"],
+      ["one-home-five-vendors", "2026-11-05"],
+      ["something-on-the-wall", "2026-10-29"],
+      ["wifi-is-not-enough", "2026-10-20"],
+    ]);
+  });
+
+  it("come from the seed in that order in both languages, as the site's query gives them", () => {
+    for (const locale of ["en", "ar"]) {
+      const listed = seedDocs("post", locale) as Post[];
+      expect(listed.map((p) => [p.slug, p.date])).toEqual(POSTS.map((p) => [p.slug, p.date]));
+    }
   });
 
   it("have no two with one address or one title", () => {
@@ -79,8 +173,9 @@ describe("the articles", () => {
     expect(new Set(POSTS.map((p) => p.title)).size).toBe(POSTS.length);
   });
 
-  it("lead with the one the design features", () => {
-    expect(POSTS[0]!.title).toBe("What Actually Happens on Installation Day");
+  it("lead with the newest, which the articles page features", () => {
+    // Garage doors leads the four of 2026-12-23, by its id (Manager, 2026-12-21).
+    expect(POSTS[0]!.slug).toBe("garage-doors-and-gates");
   });
 
   it("use every tag at least once between them, or leave it out of the filter", () => {
@@ -90,8 +185,7 @@ describe("the articles", () => {
   });
 
   it("are all in search, the three drafts approved as written", () => {
-    // Shivanshu approved the drafts on 2026-11-19 and turned them on on
-    // 2026-11-20. Taking one out is a decision: say so in that change.
+    // Shivanshu, 2026-11-20. Taking one out is a decision: say so in that change.
     expect(POSTS.filter((p) => !p.seo.index).map((p) => p.slug)).toEqual([]);
   });
 });
@@ -102,8 +196,8 @@ describe.each(each)("%s", (_slug, post) => {
     expect(post.slug.length).toBeLessThanOrEqual(40);
   });
 
-  it("is by the confirmed byline", () => {
-    expect(post.author).toBe("Sunil Pareek");
+  it("is by one of the confirmed bylines", () => {
+    expect(BYLINES).toContain(post.author);
   });
 
   it("is dated as a calendar day, not in the future", () => {
@@ -142,12 +236,13 @@ describe.each(each)("%s", (_slug, post) => {
     for (const picture of pictures(post)) {
       const file = join(PUBLIC, picture.src);
       expect(existsSync(file)).toBe(true);
-      expect(pngSize(file)).toEqual({ width: picture.width, height: picture.height });
+      expect(pixelSize(file)).toEqual({ width: picture.width, height: picture.height });
     }
   });
 
   it("keeps its pictures in the blog's own folder, named for the article", () => {
-    for (const picture of pictures(post)) expect(picture.src).toMatch(/^\/blog\/[a-z-]+\.png$/);
+    for (const picture of pictures(post))
+      expect(picture.src).toMatch(/^\/blog\/[a-z-]+\.(png|jpg)$/);
   });
 
   it("describes every picture as it is on screen", () => {
@@ -160,15 +255,28 @@ describe.each(each)("%s", (_slug, post) => {
     }
   });
 
-  it("still marks every picture as pending replacement", () => {
-    // Licensed stock, standing in (AGENTS.md, photography). This fails once
-    // the last mark is cleared, so replacing them is a deliberate act.
-    for (const picture of pictures(post)) expect(picture.stock).toBe(true);
+  it("crops an approved picture to the 16:9 the article and its card show", () => {
+    // Both frames are 16:9 (Blog.module.scss); the 4:5 original's centre crop
+    // was mostly bare wall (2026-12-13).
+    for (const picture of pictures(post).filter(({ src }) => APPROVED.has(src))) {
+      expect(picture.width / picture.height).toBeCloseTo(16 / 9, 2);
+    }
+  });
+
+  it("still marks every picture but an approved one as pending replacement", () => {
+    // Fails once a mark is cleared without its picture being replaced and listed above.
+    for (const picture of pictures(post)) {
+      expect(picture.stock).toBe(APPROVED.has(picture.src) ? undefined : true);
+    }
   });
 
   it("is long enough to be worth reading and short enough to be read", () => {
     expect(words(post)).toBeGreaterThanOrEqual(250);
     expect(words(post)).toBeLessThanOrEqual(900);
+  });
+
+  it("links only where row 135 put its links", () => {
+    expect(links(post)).toEqual(LINKS[post.slug] ?? []);
   });
 
   it("opens with a paragraph, not a heading or a picture", () => {
@@ -230,9 +338,17 @@ describe.each(each)("%s", (_slug, post) => {
     expect(readMinutes(post.body)).toBeLessThanOrEqual(MAX_READ_MINUTES);
   });
 
-  it("quotes no price, and no figure in dirhams", () => {
-    // The site discloses no prices for now (Shivanshu, 2026-11-04).
-    expect(text(post)).not.toMatch(/\bAED\b|\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
+  it("quotes no price but the deck's, and those only in the cost article", () => {
+    // No prices in articles (2026-11-04) but the cost article's (row 132), the
+    // pricing seed's, so a change to the deck fails here until the article follows.
+    const all = [post.excerpt, post.seo.description, text(post)].join(" ");
+    if (post.slug !== PRICED) {
+      expect(all).not.toMatch(/\bAED\b|\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
+      return;
+    }
+    expect(text(post).match(PRICE)).toEqual(rangeThenAll(DECK_PRICES));
+    for (const price of all.match(PRICE)!) expect(DECK_PRICES).toContain(price);
+    expect(all.replace(PRICE, "")).not.toMatch(/\bdirhams?\b|\bDhs?\b|\$\s?\d/i);
   });
 
   it("names no maker or partner, which would be a claim to ask about first", () => {
@@ -247,11 +363,67 @@ describe.each(each)("%s", (_slug, post) => {
   });
 });
 
+describe("the cost article", () => {
+  // Shivanshu, 2026-12-19: the packages and their prices close the article,
+  // and one line near the top gives the range, for whoever came for the price.
+  const post = POSTS.find(({ slug }) => slug === PRICED)!;
+  const lines = post.body.map((node) =>
+    node._type === "block" ? node.children.map((c) => c.text).join("") : "",
+  );
+  const arabic = Object.entries(ARABIC_COST)
+    .filter(([at]) => /^body\[\d+\]\.children/.test(at))
+    .reduce<string[]>((out, [at, words]) => {
+      const i = Number(/\d+/.exec(at)![0]);
+      out[i] = (out[i] ?? "") + words;
+      return out;
+    }, []);
+  const styles = post.body.map((node) => (node._type === "block" ? node.style : "image"));
+  const packages = styles.lastIndexOf("h2");
+  const [least, , , most] = DECK_FIGURES;
+
+  it("ends on the packages, with only the closing box after them", () => {
+    expect(lines[packages]).toBe("Four packages, sized by the home");
+    expect(arabic[packages]).toBe("أربع باقات بحسب حجم المنزل");
+    expect(styles.slice(packages + 1)).toEqual([
+      "normal",
+      ...PRICING_PAGE.tiers.map(() => "normal"),
+      "normal",
+      "callout",
+    ]);
+  });
+
+  it("lists every package there with its own price, in both languages", () => {
+    PRICING_PAGE.tiers.forEach(({ name }, i) => {
+      const at = packages + 2 + i;
+      expect(lines[at]).toMatch(new RegExp(`^${name}, .*: from ${DECK_PRICES[i]}\\.$`));
+      expect(arabic[at]).toMatch(new RegExp(`^${name}، .*: من ${DECK_FIGURES[i]} درهم\\.$`));
+    });
+  });
+
+  it("gives the range in its first paragraph, each figure as a price to start from", () => {
+    // Not the least and the most a job can cost: the final price follows the visit.
+    expect(lines[0]).toContain(`starts from AED ${least}`);
+    expect(lines[0]).toContain(`the largest, for a four-bedroom home, from AED ${most}`);
+    expect(arabic[0]).toContain(`تبدأ أصغرها، لمنزل بغرفة نوم واحدة، من ${least} درهم`);
+    expect(arabic[0]).toContain(`وتبدأ أكبرها، لمنزل بأربع غرف نوم، من ${most} درهم`);
+  });
+
+  it("quotes the same prices in Arabic, in the same order", () => {
+    expect(arabic.join(" ").match(/[\d,]+(?= درهم)/g)).toEqual(rangeThenAll(DECK_FIGURES));
+  });
+
+  it("names no package before the section that says what each one is", () => {
+    const names = new RegExp(`\\b(${PRICING_PAGE.tiers.map(({ name }) => name).join("|")})\\b`);
+    for (const words of [lines, arabic])
+      expect(words.slice(0, packages).filter((line) => names.test(line))).toEqual([]);
+  });
+});
+
 describe("what the drafted articles say about Smarthaus itself", () => {
-  // Only what AGENTS.md lists as confirmed (claims audit). A figure or a
-  // promise beyond that list is a claim with no source.
+  // Only what docs/project-guide.md lists as confirmed (claims audit).
   const drafts = POSTS.filter((p) => p.slug !== "one-home-five-vendors");
-  const all = drafts.map(text).join(" ");
+  // The cost article's deck prices are the deck's, checked above.
+  const all = drafts.map(text).join(" ").replace(PRICE, "AED");
 
   it("states the visit as it was confirmed: two people, about 90 minutes", () => {
     expect(all).toContain("A technician and a technical lead spend about 90 minutes in the home");
@@ -275,5 +447,12 @@ describe("what the drafted articles say about Smarthaus itself", () => {
     expect(all).not.toMatch(
       /\b(hundreds|thousands|dozens) of\b|\byears\b.*\b(experience|business)\b/i,
     );
+  });
+});
+
+describe("the approved list", () => {
+  it("names only pictures an article uses, so a renamed file cannot leave it stale", () => {
+    const used = new Set(POSTS.flatMap((post) => pictures(post).map(({ src }) => src)));
+    for (const src of APPROVED) expect(used).toContain(src);
   });
 });

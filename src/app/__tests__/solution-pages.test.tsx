@@ -7,28 +7,18 @@ import { renderMarkup, renderServer } from "../../__tests__/helpers/server";
 import { INDEXABLE_ROBOTS, NOINDEX_ROBOTS } from "../../lib/metadata";
 import { getDoc } from "../../sanity/fetch";
 import { SOLUTION_SLUGS } from "../../sanity/content";
-import SolutionRoute, { generateMetadata, generateStaticParams } from "../solutions/[slug]/page";
+import SolutionRoute, {
+  generateMetadata,
+  generateStaticParams,
+} from "../[lang]/solutions/[slug]/page";
 
-/**
- * /solutions/<id>: one page per solution with a document (2026-11-15), all
- * eight in the menu since that afternoon. What
- * is tested is the route's own part: one page per solution with a document
- * and a 404 for the rest, metadata from the document, the picture taken from
- * the Solutions menu, and structured data only for a page in search.
- */
+// /solutions/<id> (2026-11-15): the route's own part. One page per solution with a document
+// and a 404 for the rest, the menu's picture, and structured data only for a page in search.
 
 // The "Works with" ring asks for matchMedia and IntersectionObserver on mount.
 beforeEach(() => {
   stubBrowser();
 });
-
-// The enquiry form imports the server action, which imports Resend, which
-// wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const CAMERAS = SOLUTION_PAGES.cameras!;
@@ -68,7 +58,7 @@ describe("/solutions/[slug]", () => {
       const meta = await generateMetadata(params(slug));
       expect(meta.title).toBe(page.seo.title);
       expect(meta.description).toBe(page.seo.description);
-      expect(meta.alternates).toEqual({ canonical: `/solutions/${slug}` });
+      expect(meta.alternates).toMatchObject({ canonical: `/solutions/${slug}` });
       expect(meta.robots).toEqual(INDEXABLE_ROBOTS);
     },
   );
@@ -93,7 +83,7 @@ describe("/solutions/[slug]", () => {
 
   it("names itself as canonical and og:url", async () => {
     const meta = await generateMetadata(params("cameras"));
-    expect(meta.alternates).toEqual({ canonical: "/solutions/cameras" });
+    expect(meta.alternates).toMatchObject({ canonical: "/solutions/cameras" });
     expect(meta.openGraph).toMatchObject({ url: "/solutions/cameras" });
   });
 
@@ -161,9 +151,68 @@ describe("/solutions/[slug]", () => {
 
   it("describes a page in search as a page of the site, with a breadcrumb", async () => {
     const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params("cameras"))));
-    expect(graph!["@graph"].map((node) => node["@type"])).toEqual(["WebPage", "BreadcrumbList"]);
+    expect(graph!["@graph"].map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "Service",
+      "BreadcrumbList",
+    ]);
     expect(graph!["@graph"][0]).toMatchObject({
       url: "https://smarthaus.ae/solutions/cameras",
     });
+  });
+
+  it("carries the page's own first questions as a FAQPage, each as the page shows it", async () => {
+    const html = await renderMarkup(await SolutionRoute(params("cameras")));
+    const faq = jsonLd(html)[1] as unknown as {
+      "@type": string;
+      mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+    };
+    expect(faq["@type"]).toBe("FAQPage");
+    const names = faq.mainEntity.map((q) => q.name);
+    expect(names).toEqual(CAMERAS.faqs.slice(0, names.length).map((q) => q.question));
+    expect(names.length).toBeGreaterThan(0);
+    const text = html.replaceAll("&amp;", "&").replaceAll("&#x27;", "'");
+    for (const name of names) expect(text).toContain(name);
+  });
+
+  it("never hands a pending question to the FAQPage", async () => {
+    const [first, ...rest] = CAMERAS.faqs;
+    withDoc("solution-cameras", {
+      ...CAMERAS,
+      faqs: [{ ...first!, pending: "Waiting on the figure" }, ...rest],
+    });
+    const faq = jsonLd(
+      await renderMarkup(await SolutionRoute(params("cameras"))),
+    )[1] as unknown as {
+      mainEntity: { name: string }[];
+    };
+    expect(faq.mainEntity[0]!.name).toBe(rest[0]!.question);
+  });
+
+  it.each(["cameras", "smart-lock", "lighting"])("offers %s across the UAE", async (slug) => {
+    const [graph] = jsonLd(await renderMarkup(await SolutionRoute(params(slug))));
+    expect(graph!["@graph"].find((node) => node["@type"] === "Service")).toMatchObject({
+      areaServed: { "@type": "Country", name: "United Arab Emirates" },
+    });
+  });
+
+  it("names the service the page offers in its own heading and lede, from the business", async () => {
+    const html = await renderMarkup(await SolutionRoute(params("cameras")));
+    const [graph] = jsonLd(html);
+    const [page, service] = graph!["@graph"];
+    expect(service).toEqual({
+      "@type": "Service",
+      "@id": "https://smarthaus.ae/solutions/cameras#service",
+      name: CAMERAS.title,
+      description: CAMERAS.lede,
+      url: "https://smarthaus.ae/solutions/cameras",
+      provider: { "@id": "https://smarthaus.ae/#organization" },
+      areaServed: { "@type": "Country", name: "United Arab Emirates" },
+    });
+    expect(page).toMatchObject({ mainEntity: { "@id": service!["@id"] } });
+    // Schema must match what the page shows (SEO System §9).
+    const text = html.replaceAll("&amp;", "&").replaceAll("&#x27;", "'");
+    expect(text).toContain(`>${CAMERAS.title}</h1>`);
+    expect(text).toContain(CAMERAS.lede);
   });
 });

@@ -23,10 +23,64 @@ describe("NavLink", () => {
     expect(screen.getByRole("link", { name: "Pricing" })).not.toHaveAttribute("aria-current");
   });
 
+  it.each([
+    ["/en/pricing", "/pricing"],
+    ["/en/solutions/lighting", "/solutions"],
+    ["/ar/pricing", "/pricing"],
+    ["/ar/solutions/lighting", "/solutions"],
+  ])("marks the page on %s, built under a language, as %s", (path, href) => {
+    // A prerendered English page reads /en/...; an Arabic one /ar/...
+    pathname = path;
+    render(<NavLink href={href}>Here</NavLink>);
+    expect(screen.getByRole("link", { name: "Here" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("does not mark the homepage's link on every page under /ar", () => {
+    pathname = "/ar/pricing";
+    render(<NavLink href="/">Home</NavLink>);
+    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("keeps its link in Arabic on an Arabic page", () => {
+    pathname = "/ar/about";
+    render(<NavLink href="/pricing">Pricing</NavLink>);
+    expect(screen.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/ar/pricing");
+  });
+
   it("copes with no pathname yet, as during the first render", () => {
     pathname = null;
     render(<NavLink href="/pricing">Pricing</NavLink>);
     expect(screen.getByRole("link", { name: "Pricing" })).not.toHaveAttribute("aria-current");
+  });
+
+  describe("as the button that opens a menu", () => {
+    const menuButton = (className?: string) => {
+      render(
+        <NavLink href="/solutions" className={className} menu>
+          Solutions
+        </NavLink>,
+      );
+      return screen.getByRole("button", { name: "Solutions" });
+    };
+
+    it("is a button that goes nowhere, with the class it was given", () => {
+      pathname = "/";
+      const button = menuButton("styled");
+      expect(button).toHaveAttribute("type", "button");
+      expect(button).not.toHaveAttribute("href");
+      expect(button).toHaveClass("styled");
+      expect(screen.queryByRole("link")).toBeNull();
+    });
+
+    it("keeps the current-page mark on every page of its section", () => {
+      pathname = "/solutions/cameras";
+      expect(menuButton()).toHaveAttribute("aria-current", "page");
+    });
+
+    it("says nothing elsewhere", () => {
+      pathname = "/pricing";
+      expect(menuButton()).not.toHaveAttribute("aria-current");
+    });
   });
 
   it("keeps the href and the class it was given", () => {

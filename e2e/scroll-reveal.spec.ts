@@ -1,4 +1,4 @@
-import { expectAccessible, expectHydrated } from "./checks";
+import { blinks, expectAccessible, expectHydrated, watchBlinks } from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
 /**
@@ -12,13 +12,10 @@ const marked = (page: Page) => page.locator("[data-reveal]");
 const waiting = (page: Page) => page.locator('[data-reveal="waiting"]');
 
 /**
- * Scrolls the whole page down a part-screen at a time, as a visitor would.
- *
- * Each step waits for two frames as well as 40ms: an IntersectionObserver
- * looks only when the browser draws, and on a step whose frame came late the
- * page had already moved on, so what was on screen for that step was never
- * seen and stayed hidden (5 runs in 20 on iPhone 17 against one build,
- * 2026-11-20). A visitor's scroll is drawn; a script's need not be.
+ * Scrolls the whole page down a part-screen at a time. Each step waits two frames as
+ * well as 40ms: an IntersectionObserver looks only when the browser draws, and a step
+ * whose frame came late was never seen and stayed hidden (5 runs in 20 on iPhone 17,
+ * 2026-11-20).
  */
 async function walkDown(page: Page) {
   await page.evaluate(async () => {
@@ -42,8 +39,18 @@ const settled = (page: Page) =>
         .filter((a) => a.playState !== "finished").length,
   );
 
+/**
+ * Holds every reveal at its start. A piece carries its mark only while it
+ * plays, 0.8s to 2s, which a slow machine can spend between two looks.
+ */
+const hold = (page: Page) =>
+  page.addStyleTag({
+    content: "[data-reveal], [data-reveal] > span { animation-play-state: paused !important; }",
+  });
+
 test.describe("on the homepage", () => {
   test.beforeEach(async ({ page }) => {
+    await watchBlinks(page, /reveal-/);
     await page.goto("/");
     await expectHydrated(page);
   });
@@ -53,10 +60,8 @@ test.describe("on the homepage", () => {
     await expect(waiting(page).first()).toHaveCSS("opacity", "0");
   });
 
-  test("nothing in the hero, the sheets, the carousels or the form is ever marked", async ({
-    page,
-  }) => {
-    for (const area of ["[data-hero]", "[data-process]", "[data-partners]", "form"]) {
+  test("nothing in the hero or the form is ever marked", async ({ page }) => {
+    for (const area of ["[data-hero]", "form"]) {
       await expect(page.locator(`${area} [data-reveal]`)).toHaveCount(0);
     }
   });
@@ -80,7 +85,26 @@ test.describe("on the homepage", () => {
     await expect(waiting(page)).toHaveCount(0);
   });
 
+  // Held at its end and let go right after: 66 pieces blinked over 12 loads in
+  // WebKit when each let go by itself (checklist 221, 2026-12-21).
+  test("no piece blinks as it arrives, and none keeps its animation after", async ({ page }) => {
+    await walkDown(page);
+    await expect.poll(() => waiting(page).count()).toBe(0);
+    await expect.poll(() => page.locator('[data-reveal="in"]').count()).toBe(0);
+    const seen = await blinks(page);
+    expect(seen.watched).toBeGreaterThan(20);
+    expect(seen.blinks).toEqual([]);
+    const held = await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((a) => /reveal-/.test((a as CSSAnimation).animationName ?? "")).length,
+    );
+    expect(held).toBe(0);
+  });
+
   test("a heading's words start apart, in reading order", async ({ page }) => {
+    await hold(page);
     const heading = page.locator("#pricing");
     await heading.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect(heading).toHaveAttribute("data-reveal", "in");
@@ -93,6 +117,7 @@ test.describe("on the homepage", () => {
   });
 
   test("words blur on a wide screen, and not on a phone", async ({ page }) => {
+    await hold(page);
     const heading = page.locator("#pricing");
     await heading.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect(heading).toHaveAttribute("data-reveal", "in");
@@ -105,6 +130,7 @@ test.describe("on the homepage", () => {
   });
 
   test("a group's members follow one another, with no layout shift", async ({ page }) => {
+    await hold(page);
     const tiers = page.locator("[data-pricing] ul > li[data-reveal]");
     const before = await tiers.first().evaluate((el) => (el as HTMLElement).offsetTop);
     await tiers.first().evaluate((el) => el.scrollIntoView({ block: "center" }));
@@ -132,11 +158,9 @@ test.describe("on the homepage", () => {
     await onScreen("[data-pricing] ul > li[data-reveal]");
     await page.reload();
     await expectHydrated(page);
-    // The figures' heading, not the hardware's (2026-11-14): the hardware is
-    // held under the Process stack, and on an iPhone WebKit scrolls its
-    // heading "into view" to where the held section has it above the screen.
-    // e2e/process.spec.ts tests the hold.
-    for (const selector of ["[data-pricing] ul > li[data-reveal]", "#stats"]) {
+    // The standards' heading: the figures' is read and not shown, so nothing
+    // on it waits any more (Shivanshu, 2026-12-21).
+    for (const selector of ["[data-pricing] ul > li[data-reveal]", "#connectivity[data-reveal]"]) {
       await onScreen(selector);
       await expect(page.locator(selector).first()).toHaveCSS("opacity", "1");
     }
@@ -152,8 +176,8 @@ test.describe("on the homepage", () => {
 });
 
 test.describe("elsewhere", () => {
-  test("/pricing shares the tier cards, and nothing on it ever waits", async ({ page }) => {
-    await page.goto("/pricing");
+  test("/packages shares the tier cards, and nothing on it ever waits", async ({ page }) => {
+    await page.goto("/packages");
     await expectHydrated(page);
     await expect(marked(page).first()).toHaveAttribute("data-reveal", "");
     await expect(waiting(page)).toHaveCount(0);

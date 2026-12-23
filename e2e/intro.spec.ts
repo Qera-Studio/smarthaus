@@ -1,14 +1,17 @@
-import { expectAccessible } from "./checks";
+import { HOME_PAGE } from "../sanity/seed/home-page";
+import {
+  blinks,
+  expectAccessible,
+  watchBlinks,
+  withConsentDecided,
+  withoutScrollTimelines,
+} from "./checks";
 import { expect, test, type Page } from "./fixtures";
 
 /**
- * The homepage opening (HomeHero.module.scss, "The opening"): the title and
- * subtitle word by word, then the CTAs with the strip, the nav and the contact
- * bar, then the proofs and the pause button, all in within five seconds.
- * Then the page's scroll runs the strip on going down and back going up, and
- * the photographs slide through their cards.
- *
- * Every other spec runs with the opening off (e2e/fixtures.ts).
+ * The homepage opening (HomeHero.module.scss, "The opening"), all in within five
+ * seconds, and the page's scroll after it. Every other spec runs with it off
+ * (e2e/fixtures.ts).
  */
 test.use({ intro: true });
 
@@ -21,24 +24,13 @@ type Start = { name: string; at: number | null; frame: number; el: string };
 type Read = Start & { at: number };
 
 /**
- * Every animation start, with its time and the frame its event came in. The
- * time is where the page's timeline puts the start, the animation's startTime
- * plus its delay, not the event's timeStamp: a stalled main thread sends every
- * start that came due in the stall in one update, at one timeStamp, while the
- * timeline still plays each where it belongs (the subtitle and the email
- * field, 267ms apart, both sent at 1221ms after a 718ms stall on CI's iPhone,
- * 2026-12-14).
- *
- * So every opening animation is read off document.getAnimations() each
- * frame, from while it waits out its delay: a stall that outlasts a word
- * finishes it before its event is sent, and a finished animation, filling
- * backwards only, is gone from getAnimations() by then (CI, 2026-12-14). One
- * held paused at its start has no startTime yet, and is read again next frame.
- *
- * The frame is a requestAnimationFrame count: animation events are sent in a
- * frame's update, before its rAF callbacks, so starts in one frame share a
- * count. Time alone held "together" to 100ms, which a single slow frame on CI
- * broke (100.08ms, 102.06ms, 115ms; 2026-11-21).
+ * Every animation start, with its time and the frame its event came in. The time is
+ * the timeline's (startTime plus delay), not the event's timeStamp: a stalled main
+ * thread sends every start due in the stall at one timeStamp (718ms on CI's iPhone,
+ * 2026-12-14). Read off getAnimations() each frame, since a stall can finish an
+ * animation before its event, and a finished one leaves the list once data-intro goes.
+ * The frame is a rAF count, since one slow frame on CI broke "together" by time
+ * (100ms; 2026-11-21).
  */
 async function recordStarts(page: Page) {
   await page.addInitScript((source) => {
@@ -143,8 +135,9 @@ test.describe("the homepage opening", () => {
     const list = await starts(page);
     const title = list.filter((s) => /word.*\|H1$/.test(s.el)).map((s) => s.at);
     const lede = list.filter((s) => /word.*\|P$/.test(s.el)).map((s) => s.at);
-    expect(title).toHaveLength(5);
-    expect(lede).toHaveLength(18);
+    // One per word of the seed's headline and of its line, whatever they say.
+    expect(title).toHaveLength(HOME_PAGE.hero.title.split(/\s+/).length);
+    expect(lede).toHaveLength(HOME_PAGE.hero.lede.split(/\s+/).length);
     // In reading order: no word starts ahead of the one before it.
     for (const words of [title, lede]) {
       expect([...words].sort((a, b) => a - b)).toEqual(words);
@@ -153,10 +146,8 @@ test.describe("the homepage opening", () => {
     expect(lede.at(-1)! - lede[0]!).toBeGreaterThan(600);
   });
 
-  // And through a freeze, as on CI's iPhone (2026-12-14): the order is the
-  // timeline's, whenever the events are sent. 1.5s outlasts the email field's
-  // and the proofs' delays, and the first title words' whole fade, on any
-  // machine.
+  // And through a freeze, as on CI's iPhone (2026-12-14): the order is the timeline's.
+  // 1.5s outlasts the email field's and the proofs' delays, on any machine.
   for (const stall of [0, 1_500]) {
     test(`plays in order: title, subtitle, the email field with the strip and nav, then the proofs${stall ? ", through a stalled main thread" : ""}`, async ({
       page,
@@ -185,10 +176,8 @@ test.describe("the homepage opening", () => {
     });
   }
 
-  // A slow device parses the page in passes, and each piece's clock started
-  // when its pass was styled: on CI's phones the nav and the bar started two
-  // frames before the CTAs (2026-12-12). A seen tab now holds the opening at
-  // `parsing` until the HTML is all in (splash-boot.ts).
+  // Parsed in passes, each piece's clock started with its pass: on CI's phones the nav
+  // and the bar started two frames early (2026-12-12). Now held at `parsing` (splash-boot.ts).
   test("runs on one clock where a slow device parses the page in passes", async ({
     page,
     browserName,
@@ -218,9 +207,7 @@ test.describe("the homepage opening", () => {
         );
       })
       .toBe(true);
-    // Within half a frame, not to the microsecond: the strip's start is
-    // stamped up to 0.03ms off the rest's within one frame, while a start a
-    // pass later was 16.6ms off or more.
+    // Within half a frame: one frame stamps up to 0.03ms apart, a pass later 16.6ms or more.
     const list = await clocks();
     const at = list.map((c) => c.at as number);
     expect(Math.max(...at) - Math.min(...at), JSON.stringify(list)).toBeLessThan(8);
@@ -240,14 +227,50 @@ test.describe("the homepage opening", () => {
     }
   });
 
+  // Held at their ends until data-intro goes: some words blinked out for one
+  // last frame in WebKit when each let go by itself (checklist 221, 2026-12-21).
+  test("no piece blinks as it lands, and every one is let go after", async ({ page }) => {
+    await watchBlinks(page, /hero-in|hero-word|nav-in|bar-in/);
+    await page.goto("/");
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro", { timeout: OPENING_MS });
+    const seen = await blinks(page);
+    expect(seen.watched).toBeGreaterThan(15);
+    expect(seen.blinks).toEqual([]);
+    const held = await page.evaluate(
+      (source) =>
+        document
+          .getAnimations()
+          .filter((a) => new RegExp(source).test((a as CSSAnimation).animationName ?? "")).length,
+      OPENING.source,
+    );
+    expect(held).toBe(0);
+  });
+
+  // The script that lets them go can come after they have all landed. Held for
+  // good, the nav would stand over the footer, where it hides.
+  test("lets go on a slow connection too, whose script comes after it is over", async ({
+    page,
+  }) => {
+    let send = () => {};
+    const late = new Promise<void>((done) => (send = done));
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      await late;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    await expect.poll(() => running(page)).toBeGreaterThan(0);
+    await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
+    await expect(page.locator("html")).toHaveAttribute("data-intro", "");
+    send();
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro", { timeout: 15_000 });
+  });
+
   test("the strip ends where it rests, with its drift running", async ({ page }) => {
     await page.goto("/");
     await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
     const strip = page.locator("[data-hero-strip]");
     await expect(page.locator("html")).not.toHaveAttribute("data-intro");
-    // Its first card about at the edge, the drift's few seconds on from it,
-    // and the drift a single, running animation: nothing jumped as the
-    // opening let go of it.
+    // The first card about at the edge and the drift one running animation: nothing jumped.
     const firstCard = await strip.locator("li").first().boundingBox();
     expect(firstCard!.x).toBeLessThanOrEqual(0);
     expect(firstCard!.x).toBeGreaterThan(-firstCard!.width);
@@ -324,7 +347,7 @@ test.describe("the homepage opening", () => {
 
     // Home by the footer's logo too: the nav's own transitions are not under
     // test here (nav-footer.spec.ts and nav-shrink.spec.ts have them).
-    await page.locator("footer").getByRole("link", { name: "Smarthaus — home" }).click();
+    await page.locator("footer").getByRole("link", { name: "Smarthaus, home" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator("[data-hero]")).toBeVisible();
     // Still the same document, so this was a soft navigation, not a reload.
@@ -344,15 +367,14 @@ test.describe("the homepage opening", () => {
   test.describe("behind the splash", () => {
     test.use({ splash: true });
 
-    // A paused animation at its start still fires animationstart, so the
-    // proof is where the title's fade stands as the splash starts leaving:
-    // at its very start, held, however long the splash was up.
-    test("holds at its start until the splash starts leaving", async ({ page }) => {
+    // A paused animation still fires animationstart, so the proof is the title's fade
+    // still at its start as the splash lets go (show to done inside the grace).
+    test("holds at its start until the splash lets the page through", async ({ page }) => {
       await page.addInitScript(() => {
         new MutationObserver(() => {
           const w = window as unknown as { __held?: number | null };
-          if (w.__held !== undefined || document.documentElement.dataset.splash !== "leaving")
-            return;
+          const state = document.documentElement.dataset.splash;
+          if (w.__held !== undefined || !state || state === "show") return;
           const fade = document.querySelector("h1 span")?.getAnimations()[0];
           w.__held = fade ? Number(fade.currentTime) : null;
         }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-splash"] });
@@ -369,6 +391,8 @@ test.describe("the homepage opening", () => {
 
 test.describe("the page's scroll", () => {
   test.beforeEach(async ({ page }) => {
+    // The banner floats over the foot of the screen, over the strip's top.
+    await withConsentDecided(page);
     await page.goto("/");
     await expect.poll(() => running(page), { timeout: OPENING_MS }).toBe(0);
   });
@@ -378,7 +402,9 @@ test.describe("the page's scroll", () => {
       const [animation] = el.firstElementChild!.getAnimations();
       return {
         at: Number(animation!.currentTime),
-        now: performance.now(),
+        // The drift's own clock, not performance.now(), which runs ahead of the
+        // timeline by up to a slow frame (101ms on a busy runner, 2026-12-21).
+        timeline: Number(document.timeline.currentTime),
         paused: animation!.playState === "paused",
         rate: animation!.playbackRate,
         duration: Number(animation!.effect!.getComputedTiming().duration),
@@ -388,79 +414,34 @@ test.describe("the page's scroll", () => {
 
   /** What the scroll added, in ms of the drift's clock, within half a pass. */
   const added = (before: Drift, after: Drift) => {
-    const clock = before.paused ? 0 : after.now - before.now;
+    // The drift's own run in the time, at its own rate: a crawl under the
+    // pointer (StripControls, HOVER_RATE).
+    const clock = before.paused ? 0 : (after.timeline - before.timeline) * before.rate;
     const raw = after.at - before.at - clock;
     const d = after.duration;
     return ((((raw + d / 2) % d) + d) % d) - d / 2;
   };
 
-  /** Scrolls, then waits for the glide to run out. */
-  const scrollAndSettle = async (page: Page, top: number) => {
-    const strip = page.locator("[data-hero-strip]");
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
-    await expect(strip).toHaveAttribute("data-gliding", "");
-    await expect(strip).not.toHaveAttribute("data-gliding", "", { timeout: 8_000 });
-  };
-
   // Off the strip, so hover does not hold the drift and muddy the clock.
   test.beforeEach(async ({ page }) => page.mouse.move(1, 1));
 
-  test("glides on as the page scrolls down, and back as it scrolls up", async ({ page }) => {
-    let before = await drift(page);
-    await scrollAndSettle(page, 200);
-    expect(added(before, await drift(page))).toBeGreaterThan(1_000);
-
-    before = await drift(page);
-    await scrollAndSettle(page, 0);
-    expect(added(before, await drift(page))).toBeLessThan(-1_000);
-  });
-
-  test("never jumps: a scroll changes the speed, then eases back to the drift", async ({
+  // From lg it glided the strip on and back until 2026-12-21 (Shivanshu).
+  test("leaves the strip to its drift at every width, its speed and its place", async ({
     page,
   }) => {
-    const firstCardX = () =>
-      page
-        .locator("[data-hero-strip] li")
-        .first()
-        .evaluate((el) => el.getBoundingClientRect().x);
-    const x = await firstCardX();
-    await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
-    await page.evaluate(() => new Promise(requestAnimationFrame));
-    // Well short of the 850px it comes to in all, a frame or two in.
-    expect(Math.abs((await firstCardX()) - x)).toBeLessThan(600);
-    await expect.poll(async () => (await drift(page)).rate, { timeout: 8_000 }).toBe(1);
-  });
-
-  test("responds while only a sliver of the strip is on screen", async ({ page }) => {
-    const bottom = await page
-      .locator("[data-hero-strip]")
-      .evaluate((el) => el.getBoundingClientRect().bottom);
-    // The strip's last few pixels at the top of the screen.
-    const sliver = Math.round(bottom - 6);
-    await scrollAndSettle(page, sliver);
-    const before = await drift(page);
-    await scrollAndSettle(page, sliver - 150);
-    const after = await drift(page);
-    // The readings ride in the message: the trace of the +20633 failure listed
-    // these reads but kept none of their values. It has failed on CI each way,
-    // -296 and +20633, without reproducing locally (2026-11-20, 2026-11-21).
-    expect(added(before, after), JSON.stringify({ sliver, before, after })).toBeLessThan(-500);
-  });
-
-  test("still runs while the pointer rests on the strip and its drift is held", async ({
-    page,
-  }) => {
-    test.skip(await page.evaluate(() => matchMedia("(hover: none)").matches), "no hover");
-    // By coordinates: hover() waits for the card to stop moving, and it drifts.
-    // Near its top: only the top 5% of the screen shows it (2026-11-14).
-    const box = (await page.locator("[data-hero-strip]").boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + 10);
-    await expect.poll(async () => (await drift(page)).paused).toBe(true);
-    const before = await drift(page);
-    await scrollAndSettle(page, 100);
-    const after = await drift(page);
-    expect(added(before, after)).toBeGreaterThan(500);
-    expect(after.paused).toBe(true);
+    const strip = page.locator("[data-hero-strip]");
+    for (const top of [300, 0]) {
+      const before = await drift(page);
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+      // As long as a glide ran: one would have added seconds of drift by now.
+      await page.waitForTimeout(700);
+      await expect(strip).not.toHaveAttribute("data-gliding", "");
+      const after = await drift(page);
+      expect(after.rate).toBe(before.rate);
+      expect(after.paused).toBe(false);
+      // Only its own clock moved it: nothing left but rounding (0 in every read measured).
+      expect(Math.abs(added(before, after))).toBeLessThan(1);
+    }
   });
 
   test("the photographs slide down through their cards, slower than the page", async ({ page }) => {
@@ -479,6 +460,26 @@ test.describe("the page's scroll", () => {
     const later = await offset();
     expect(later).toBeGreaterThan(start);
     expect(later).toBeLessThanOrEqual(0);
+  });
+
+  test("where there are no scroll timelines, the photographs sit still, filling their cards", async ({
+    page,
+  }) => {
+    await withoutScrollTimelines(page);
+    const image = page.locator("[data-hero-strip] img").first();
+    const fit = () =>
+      image.evaluate((el) => {
+        const frame = el.parentElement!.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return {
+          top: Math.round(box.top - frame.top),
+          spare: Math.round(box.height - frame.height),
+        };
+      });
+    expect(await fit()).toEqual({ top: 0, spare: 0 });
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    expect(await fit()).toEqual({ top: 0, spare: 0 });
   });
 });
 

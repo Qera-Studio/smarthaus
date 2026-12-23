@@ -1,31 +1,26 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 import { useActionState, useEffect, useRef } from "react";
 
-import { submitHeroLead } from "../../app/contact/actions";
-import { INITIAL_STATE } from "../../app/contact/state";
-import { HONEYPOT_FIELD, HONEYPOT_LABEL, MAX_LENGTH } from "../../lib/contact-fields";
+import { submitHeroLead } from "../../app/[lang]/contact/actions";
+import { INITIAL_STATE } from "../../app/[lang]/contact/state";
+import { HONEYPOT_FIELD, LOCALE_FIELD, MAX_LENGTH } from "../../lib/contact-fields";
+import { trackLead } from "../../lib/lead-events";
+import { usePage } from "../../lib/use-page";
 import { Button } from "../Button";
 import styles from "./HomeHero.module.scss";
 
 /**
- * The hero's one field: an email address, sent as a lead the moment it is
- * given (Shivanshu, 2026-11-14). The server validates it (submitHeroLead);
- * nothing here does, and without JavaScript the form posts and the page comes
- * back with the same answer.
- *
- * The label is for screen readers only and the placeholder is what is seen:
- * the design's, and the one field on the site without a visible label
- * (CLAUDE.md, 2.4.6). There is no privacy notice beside it (removed at
- * Shivanshu's call, 2026-11-14): the policy is one link away in the footer.
- *
- * Its ids are its own: the homepage also carries the enquiry form, with
- * id="email" and the honeypot's id.
+ * The hero's email field, sent as a lead at once (Shivanshu, 2026-11-14); the
+ * server validates it, and it works without JavaScript. The label is for
+ * screen readers only, the site's one field without a visible label (WCAG
+ * 2.4.6). Its ids differ from the enquiry form's "email" and "extra".
  */
 export function HeroLead({ cta }: { cta: string }) {
   const [state, formAction, isPending] = useActionState(submitHeroLead, INITIAL_STATE);
   const input = useRef<HTMLInputElement>(null);
+  const { locale, t } = usePage();
 
   const error = state.status === "invalid" ? state.fieldErrors.email : undefined;
   const failed = state.status === "failed";
@@ -35,11 +30,15 @@ export function HeroLead({ cta }: { cta: string }) {
     if (error) input.current?.focus();
   }, [error, state]);
 
+  // A sent lead, for the analytics the visitor allows (lib/lead-events.ts).
+  useEffect(() => {
+    if (state.status === "ok") trackLead("hero_email");
+  }, [state]);
+
   if (state.status === "ok") {
     return (
       <p className={styles.leadDone} role="status">
-        Thank you. We will reply by email to arrange your site visit.{" "}
-        <Link href="/contact">Tell us more about your home</Link>.
+        {t.heroLead.done} <Link href="/visit">{t.heroLead.more}</Link>.
       </p>
     );
   }
@@ -49,8 +48,8 @@ export function HeroLead({ cta }: { cta: string }) {
     ? error
     : failed
       ? state.reason === "rate-limited"
-        ? "That is a lot of tries in a short time. Please wait a few minutes and try again."
-        : "That did not send. Please try again in a moment."
+        ? t.heroLead.rateLimited
+        : t.heroLead.failed
       : undefined;
 
   return (
@@ -65,7 +64,7 @@ export function HeroLead({ cta }: { cta: string }) {
     >
       <div className={styles.field}>
         <label className="visually-hidden" htmlFor="hero-email">
-          Email
+          {t.heroLead.label}
         </label>
         <input
           ref={input}
@@ -73,9 +72,11 @@ export function HeroLead({ cta }: { cta: string }) {
           id="hero-email"
           name="email"
           type="email"
+          // Typed left to right in Arabic too: an address and a number are.
+          dir="ltr"
           inputMode="email"
           autoComplete="email"
-          placeholder="Enter email"
+          placeholder={t.heroLead.placeholder}
           maxLength={MAX_LENGTH.email}
           defaultValue={values?.email}
           aria-invalid={error ? true : undefined}
@@ -86,16 +87,18 @@ export function HeroLead({ cta }: { cta: string }) {
         </Button>
       </div>
 
+      {/* The answer comes back in the page's language. */}
+      <input type="hidden" name={LOCALE_FIELD} value={locale} />
+
       {problem ? (
         <p className={styles.leadProblem} id="hero-email-problem" role="alert">
           {problem}
         </p>
       ) : null}
 
-      {/* The honeypot, as the contact form's: hidden from sight, from the
-          accessibility tree and from the tab order, and never display:none. */}
+      {/* The honeypot: hidden from sight, AT and Tab, never display:none. */}
       <div className="visually-hidden" aria-hidden="true">
-        <label htmlFor="hero-extra">{HONEYPOT_LABEL}</label>
+        <label htmlFor="hero-extra">{t.form.leaveEmpty}</label>
         <input id="hero-extra" name={HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" />
       </div>
     </form>

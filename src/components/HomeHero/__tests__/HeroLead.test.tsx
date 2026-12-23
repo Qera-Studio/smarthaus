@@ -3,20 +3,27 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HONEYPOT_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
 import { HeroLead } from "../HeroLead";
 
-/**
- * The hero's email field (2026-11-14). The server decides everything
- * (hero-lead.test.ts); what this pins is what a visitor meets: a field a
- * screen reader can name, the answer in words, the way to the full form after
- * a send, and a field that never loses what was typed.
- */
+// The hero's email field (2026-11-14) as a visitor meets it. The server decides everything,
+// and hero-lead.test.ts tests that.
 
 const submitHeroLead = jest.fn();
-jest.mock("../../../app/contact/actions", () => ({
+jest.mock("../../../app/[lang]/contact/actions", () => ({
   submitHeroLead: (...args: unknown[]) => submitHeroLead(...args),
 }));
 
 const CTA = "Book a site visit";
 const mount = () => render(<HeroLead cta={CTA} />);
+const OK = { status: "ok", name: "", phone: "" };
+const INVALID = {
+  status: "invalid",
+  fieldErrors: { email: "Check the email address." },
+  values: { email: "james" },
+};
+/** The page with the server answering `result`. */
+function answering(result: unknown) {
+  submitHeroLead.mockResolvedValue(result);
+  return mount();
+}
 const field = () => screen.getByRole("textbox", { name: "Email" });
 
 async function send(value?: string) {
@@ -73,7 +80,7 @@ describe("HeroLead, as it arrives", () => {
     expect(trap.closest("[aria-hidden='true']")).toHaveClass("visually-hidden");
   });
 
-  it("uses ids of its own, beside the enquiry form further down the page", () => {
+  it("uses ids of its own, not the enquiry form's", () => {
     mount();
     expect(document.getElementById("email")).toBeNull();
     expect(document.getElementById("extra")).toBeNull();
@@ -95,8 +102,7 @@ describe("HeroLead, as it arrives", () => {
 
 describe("HeroLead, once sent", () => {
   it("hands the server what was typed", async () => {
-    submitHeroLead.mockResolvedValue({ status: "ok", name: "", phone: "" });
-    mount();
+    answering(OK);
     await send("james@example.com");
     const data = submitHeroLead.mock.calls[0][1] as FormData;
     expect(data.get("email")).toBe("james@example.com");
@@ -104,36 +110,28 @@ describe("HeroLead, once sent", () => {
   });
 
   it("replaces the field with thanks, and the way to say more", async () => {
-    submitHeroLead.mockResolvedValue({ status: "ok", name: "", phone: "" });
-    mount();
+    answering(OK);
     await send("james@example.com");
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(
-      "Thank you. We will reply by email to arrange your site visit. Tell us more about your home.",
+      "Thank you. We will reply by email within 6 hours to arrange your site visit. Tell us more about your home.",
     );
     expect(screen.getByRole("link", { name: "Tell us more about your home" })).toHaveAttribute(
       "href",
-      "/contact",
+      "/visit",
     );
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("promises no response time", async () => {
-    submitHeroLead.mockResolvedValue({ status: "ok", name: "", phone: "" });
-    mount();
+  it("promises 6 hours and no other time", async () => {
+    answering(OK);
     await send("james@example.com");
-    expect((await screen.findByRole("status")).textContent).not.toMatch(
-      /within|minutes|\bhour|today/i,
-    );
+    const said = (await screen.findByRole("status")).textContent!;
+    expect(said.match(/within \d+ \w+|minutes|today|business/gi)).toEqual(["within 6 hours"]);
   });
 
   it("says what to fix, ties it to the field, and puts the visitor back in it", async () => {
-    submitHeroLead.mockResolvedValue({
-      status: "invalid",
-      fieldErrors: { email: "Check the email address." },
-      values: { email: "james" },
-    });
-    mount();
+    answering(INVALID);
     await send("james");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Check the email address.");
@@ -144,20 +142,14 @@ describe("HeroLead, once sent", () => {
   });
 
   it("keeps what was typed after an error", async () => {
-    submitHeroLead.mockResolvedValue({
-      status: "invalid",
-      fieldErrors: { email: "Check the email address." },
-      values: { email: "james" },
-    });
-    mount();
+    answering(INVALID);
     await send("james");
     await screen.findByRole("alert");
     expect(field()).toHaveValue("james");
   });
 
   it("says a failed send failed, without blaming what was typed", async () => {
-    submitHeroLead.mockResolvedValue({ status: "failed", values: { email: "james@example.com" } });
-    mount();
+    answering({ status: "failed", values: { email: "james@example.com" } });
     await send("james@example.com");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That did not send. Please try again in a moment.",
@@ -168,12 +160,7 @@ describe("HeroLead, once sent", () => {
   });
 
   it("asks for a pause after too many tries", async () => {
-    submitHeroLead.mockResolvedValue({
-      status: "failed",
-      reason: "rate-limited",
-      values: { email: "james@example.com" },
-    });
-    mount();
+    answering({ status: "failed", reason: "rate-limited", values: { email: "james@example.com" } });
     await send("james@example.com");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That is a lot of tries in a short time. Please wait a few minutes and try again.",
@@ -184,14 +171,51 @@ describe("HeroLead, once sent", () => {
     let finish: (value: unknown) => void = () => {};
     submitHeroLead.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     mount();
-    fireEvent.change(field(), { target: { value: "james@example.com" } });
-    await act(async () => {
-      fireEvent.submit(document.querySelector("form")!);
-    });
-    await act(async () => {
-      fireEvent.submit(document.querySelector("form")!);
-    });
-    await act(async () => finish({ status: "ok", name: "", phone: "" }));
+    await send("james@example.com");
+    await send();
+    await act(async () => finish(OK));
     expect(submitHeroLead).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("HeroLead, as the analytics hear it", () => {
+  // lib/lead-events.ts says what is sent; this pins that the field says it,
+  // once, only for a send that went, and never with the address.
+  const clarity = jest.fn();
+  const gtag = jest.fn();
+
+  beforeEach(() => {
+    clarity.mockReset();
+    gtag.mockReset();
+    window.clarity = clarity;
+    window.gtag = gtag;
+  });
+
+  afterEach(() => {
+    delete window.clarity;
+    delete window.gtag;
+  });
+
+  it("counts a sent address once, as the hero's", async () => {
+    answering(OK);
+    await send("nadia@example.com");
+    expect(clarity.mock.calls.filter(([, name]) => name === "lead_sent")).toHaveLength(1);
+    expect(clarity).toHaveBeenCalledWith("set", "lead_source", "hero_email");
+    expect(gtag).toHaveBeenCalledWith("event", "generate_lead", { lead_source: "hero_email" });
+    expect(JSON.stringify([clarity.mock.calls, gtag.mock.calls])).not.toContain("nadia");
+  });
+
+  it("counts nothing for an address that needs correcting, or a send that failed", async () => {
+    submitHeroLead.mockResolvedValue({
+      status: "invalid",
+      fieldErrors: { email: "Enter an email address" },
+      values: { email: "nadia" },
+    });
+    mount();
+    await send("nadia");
+    submitHeroLead.mockResolvedValue({ status: "failed", values: { email: "nadia@example.com" } });
+    await send("nadia@example.com");
+    expect(clarity).not.toHaveBeenCalled();
+    expect(gtag).not.toHaveBeenCalled();
   });
 });

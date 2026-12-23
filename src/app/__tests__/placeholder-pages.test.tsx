@@ -5,9 +5,9 @@ import { screen } from "@testing-library/react";
 import type { Metadata } from "next";
 import type { ComponentType } from "react";
 
-import DesignersPage, { generateMetadata as designers } from "../designers/page";
-import DevelopersPage, { generateMetadata as developers } from "../developers/page";
-import SolutionsPage, { generateMetadata as solutions } from "../solutions/page";
+import DesignersPage, { generateMetadata as designers } from "../[lang]/designers/page";
+import DevelopersPage, { generateMetadata as developers } from "../[lang]/developers/page";
+import SolutionsPage, { generateMetadata as solutions } from "../[lang]/solutions/page";
 import { renderServer } from "../../__tests__/helpers/server";
 
 jest.mock("../../components/ComingSoon", () => ({

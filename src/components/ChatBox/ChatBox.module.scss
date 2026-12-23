@@ -1,0 +1,750 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+@layer components {
+  // One gap above back-to-top, with all its clearances (ScrollToTop.module.scss).
+  // Held while back-to-top is hidden, so nothing moves as the page scrolls.
+  .whatsapp,
+  .launcher {
+    position: fixed;
+    inset-inline-end: $space-6;
+    inset-block-end: calc(
+      var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
+        var(--consent-lift, 0px) + var(--scroll-top-block-size) + #{$space-2}
+    );
+    z-index: var(--z-sticky);
+
+    @include bp-lg {
+      inset-block-end: calc(#{$space-6} + var(--scroll-top-block-size) + #{$space-2});
+    }
+  }
+
+  // Stands aside for the hero's pause button or the site-visit form's own
+  // (ChatBox.tsx). The server's HTML marks it early; only a hero acts on that.
+  .whatsapp,
+  .launcher {
+    @include transition((opacity, translate, visibility), var(--duration-normal));
+  }
+
+  :global(body):has([data-hero]) [data-shy] :is(.whatsapp, .launcher),
+  [data-shy][inert] :is(.whatsapp, .launcher) {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 $space-2;
+  }
+
+  // And for the open phone menu, whose links' taps it took. Hidden, not
+  // unmounted, to keep a half-typed message. WhatsApp's square clears the links.
+  @include bp-max($bp-lg) {
+    :global(body):has(:global(header)[data-open]) .launcher {
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 $space-2;
+    }
+  }
+
+  // Before the script runs, or while the chat is off: back-to-top's square
+  // and colours, with WhatsApp's one-colour mark.
+  .whatsapp {
+    display: grid;
+    place-items: center;
+    inline-size: var(--scroll-top-block-size);
+    block-size: var(--scroll-top-block-size);
+    background-color: #{$brown-600};
+  }
+
+  .launcher {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-block-size: var(--chat-launcher-block-size);
+    padding-block: $space-2;
+    padding-inline: $space-2 $space-4;
+    border: 0;
+    border-radius: 0;
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+    box-shadow: var(--shadow-lg);
+    text-align: start;
+  }
+
+  .launcherText {
+    display: grid;
+    line-height: $line-height-snug;
+    font-size: $font-size-sm;
+  }
+
+  .online {
+    font-weight: $font-weight-semibold;
+  }
+
+  .person {
+    color: #{$brown-200};
+  }
+
+  .unread {
+    position: absolute;
+    inset-block-start: calc(#{$space-1} * -1);
+    inset-inline-end: calc(#{$space-1} * -1);
+    inline-size: $space-3;
+    block-size: $space-3;
+    border-radius: $radius-full;
+    @include border(#{$brown-50}, 2px);
+    background-color: #{$brown-400};
+  }
+
+  // Square, as every surface on the site is.
+  .avatar,
+  .portrait {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    background-color: #{$brown-600};
+    color: #{$brown-50};
+    font-weight: $font-weight-semibold;
+    text-transform: uppercase;
+  }
+
+  .avatar {
+    inline-size: $space-10;
+    block-size: $space-10;
+  }
+
+  .portrait {
+    inline-size: $space-12;
+    block-size: $space-12;
+    font-size: $font-size-md;
+  }
+
+  // Never alone: the words beside it say in or away.
+  .dot {
+    position: absolute;
+    inset-block-end: calc(#{$space-1} * -1);
+    inset-inline-end: calc(#{$space-1} * -1);
+    inline-size: $space-3;
+    block-size: $space-3;
+    border-radius: $radius-full;
+    @include border(#{$brown-900}, 2px);
+    background-color: #{$brown-500};
+
+    &[data-live="true"] {
+      background-color: #{$status-online};
+    }
+  }
+
+  .panel {
+    // No L0 token this small; the footer's legal line is 12px for the same reason.
+    --chat-small: 12px;
+    // Halfway from walnut to cocoa: cocoa itself is 4.27:1 on the glass's
+    // darkest grain, under AA at 12px; halfway is 5.31:1.
+    --chat-muted: color-mix(in srgb, #{$brown-700}, #{$brown-600});
+    // A step darker than the cards, so the notice and the WhatsApp offer read
+    // as a word from the box, not a message.
+    --chat-tint: color-mix(in srgb, #{$brown-100}, #{$brown-200});
+
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    animation: chat-open;
+    animation-duration: var(--duration-normal);
+    animation-timing-function: var(--ease-out);
+
+    @include bp-md {
+      inset-block-start: auto;
+      inset-inline-start: auto;
+      inset-inline-end: $space-6;
+      inset-block-end: $space-6;
+      // 448px: wide enough for the popular questions to pair up.
+      inline-size: min(calc(#{$space-32} * 3.5), calc(100vw - #{$space-12}));
+      block-size: min(calc(#{$space-32} * 5.5), calc(100dvh - #{$space-24}));
+      // No border: the glass one drew a light rim over the dark header.
+      box-shadow: var(--shadow-xl);
+    }
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding-block: $space-3;
+    padding-inline: $space-4 $space-2;
+    padding-block-start: calc(#{$space-3} + env(safe-area-inset-top));
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+
+    @include bp-md {
+      padding-block-start: $space-3;
+    }
+  }
+
+  .who {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .title {
+    font-size: $font-size-base;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-snug;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .status {
+    color: #{$brown-300};
+    font-size: var(--chat-small);
+    line-height: $line-height-snug;
+  }
+
+  .icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: $space-10;
+    block-size: $space-10;
+    border: 0;
+    background-color: transparent;
+    color: #{$brown-200};
+
+    @include focus-ring(#{$brown-50});
+  }
+
+  .body {
+    @include glass(0);
+
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+    border-width: 0;
+    box-shadow: none;
+  }
+
+  .log {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    block-size: 100%;
+    padding: $space-4;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .away,
+  .keep {
+    background-color: var(--chat-tint);
+    color: #{$brown-800};
+    font-size: $font-size-sm;
+  }
+
+  .away {
+    display: flex;
+    gap: $space-3;
+    padding-block: $space-3;
+    padding-inline: $space-4;
+
+    svg {
+      flex-shrink: 0;
+      color: #{$brown-600};
+    }
+
+    p {
+      display: grid;
+      gap: $space-1;
+    }
+
+    strong {
+      color: var(--color-text-primary);
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  .intro {
+    display: grid;
+    gap: $space-3;
+    padding: $space-5;
+    @include border;
+    background-color: #{$brown-50};
+    font-size: $font-size-sm;
+    line-height: $line-height-normal;
+  }
+
+  .introTop {
+    display: flex;
+    align-items: center;
+    gap: $space-4;
+  }
+
+  .hello {
+    display: grid;
+    gap: $space-1;
+    color: var(--chat-muted);
+    line-height: $line-height-snug;
+
+    strong {
+      color: var(--color-text-primary);
+      font-size: $font-size-md;
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  .hours {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding-block-start: $space-3;
+    border-block-start: 1px solid;
+    border-block-start-color: var(--color-border);
+    color: var(--chat-muted);
+    font-size: var(--chat-small);
+
+    svg {
+      flex-shrink: 0;
+      color: #{$brown-600};
+    }
+  }
+
+  .popular {
+    color: var(--chat-muted);
+    font-size: var(--chat-small);
+    font-weight: $font-weight-semibold;
+    letter-spacing: calc(0.08em * var(--tracking));
+    text-transform: uppercase;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+    list-style: none;
+  }
+
+  .chip {
+    min-block-size: $space-10;
+    padding-inline: $space-4;
+    @include border(var(--color-border-input));
+    border-radius: 0;
+    background-color: #{$brown-50};
+    color: var(--color-text-primary);
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+
+    &:hover {
+      border-color: #{$brown-900};
+    }
+  }
+
+  // Day breaks and the box's own lines: never a bubble.
+  .day,
+  .line {
+    align-self: center;
+    max-inline-size: 85%;
+    color: var(--chat-muted);
+    font-size: var(--chat-small);
+    text-align: center;
+  }
+
+  .day {
+    margin-block: $space-2;
+    font-weight: $font-weight-medium;
+  }
+
+  .message {
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+    align-self: flex-start;
+    align-items: flex-start;
+    max-inline-size: 85%;
+    animation: chat-fade;
+    animation-duration: var(--duration-fast);
+    animation-timing-function: var(--ease-out);
+
+    &[data-from="user"] {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+  }
+
+  .sender {
+    margin-block-start: $space-2;
+    font-size: var(--chat-small);
+    font-weight: $font-weight-semibold;
+  }
+
+  .bubble {
+    padding-block: $space-2;
+    padding-inline: $space-3;
+    @include border;
+    background-color: #{$brown-50};
+    color: var(--color-text-primary);
+    font-size: $font-size-sm;
+    line-height: $line-height-normal;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    [data-from="user"] > & {
+      border-color: #{$brown-900};
+      background-color: #{$brown-900};
+      color: #{$brown-50};
+    }
+  }
+
+  // A page named in a reply: a link, so the box stays open on the way.
+  .card {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    inline-size: 100%;
+    padding-block: $space-3;
+    padding-inline: $space-3;
+    @include border;
+    background-color: #{$brown-50};
+    color: var(--color-text-primary);
+    font-size: var(--chat-small);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--color-border-input);
+    }
+  }
+
+  .tile {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: $space-10;
+    block-size: $space-10;
+    background-color: var(--chat-tint);
+    color: #{$brown-600};
+  }
+
+  .cardText {
+    display: grid;
+    flex: 1;
+    gap: $space-1;
+    color: var(--chat-muted);
+  }
+
+  .cardTitle {
+    color: var(--color-text-primary);
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+  }
+
+  .arrow {
+    flex-shrink: 0;
+    color: #{$brown-600};
+    // It points the way the page reads.
+    scale: var(--inline-sign) 1;
+  }
+
+  .meta,
+  .retry {
+    color: var(--chat-muted);
+    font-size: var(--chat-small);
+  }
+
+  // Errors in ink, as the forms' are: the palette has no error hue on purpose
+  // (contact/page.module.scss), and the words carry the meaning.
+  .retry {
+    border: 0;
+    background: none;
+    color: var(--color-text-primary);
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+  }
+
+  .keep {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    padding-block: $space-3;
+    padding-inline: $space-4 $space-3;
+
+    p {
+      flex: 1;
+    }
+  }
+
+  .move,
+  .primary {
+    display: inline-grid;
+    place-items: center;
+    min-block-size: $space-10;
+    padding-inline: $space-4;
+    border: 0;
+    border-radius: 0;
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    text-decoration: none;
+  }
+
+  .move {
+    flex-shrink: 0;
+  }
+
+  .pill {
+    position: absolute;
+    inset-block-end: $space-3;
+    inset-inline-start: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    min-block-size: $space-8;
+    padding-inline: $space-3;
+    border: 0;
+    border-radius: 0;
+    background-color: #{$brown-900};
+    color: #{$brown-50};
+    box-shadow: var(--shadow-md);
+    font-size: var(--chat-small);
+    translate: calc(-50% * var(--inline-sign)) 0;
+  }
+
+  .problem {
+    padding-block: $space-2;
+    padding-inline: $space-4;
+    border-block-start: 1px solid;
+    border-block-start-color: var(--color-border);
+    background-color: var(--color-bg-surface);
+    font-size: $font-size-sm;
+  }
+
+  .link {
+    color: var(--color-text-secondary);
+    text-decoration: underline;
+  }
+
+  .composer {
+    display: grid;
+    gap: $space-2;
+    padding-block: $space-3;
+    padding-inline: $space-4;
+    padding-block-end: calc(#{$space-3} + env(safe-area-inset-bottom));
+    border-block-start: 1px solid;
+    border-block-start-color: var(--color-border);
+    background-color: #{$brown-50};
+
+    @include bp-md {
+      padding-block-end: $space-3;
+    }
+  }
+
+  .box {
+    display: flex;
+    align-items: flex-end;
+    gap: $space-1;
+    padding: $space-1;
+    @include border(var(--color-border-input));
+    background-color: #{$brown-50};
+
+    // No ring on the field, the owner's call: focus turns the box's edge to
+    // ink. The transparent ring is for forced colours, which replace the edge's.
+    &:focus-within {
+      border-color: #{$brown-900};
+      outline: 2px solid transparent;
+    }
+  }
+
+  // 40px with one line in it, growing to four.
+  .field {
+    flex: 1;
+    min-block-size: $space-10;
+    max-block-size: calc(4lh + #{$space-2} * 2);
+    padding-block: $space-2;
+    padding-inline: $space-2;
+    border: 0;
+    background-color: transparent;
+    color: var(--color-text-primary);
+    font-size: var(--type-field);
+    line-height: $line-height-normal;
+    resize: none;
+
+    &::placeholder {
+      color: var(--chat-muted);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    @include bp-md {
+      font-size: $font-size-sm;
+    }
+  }
+
+  .send {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: $space-10;
+    block-size: $space-10;
+    border: 0;
+    border-radius: 0;
+    background-color: #{$brown-400};
+    color: #{$brown-50};
+
+    &:hover:not(:disabled) {
+      background-color: #{$brown-500};
+    }
+
+    &:disabled {
+      background-color: #{$brown-100};
+      color: #{$brown-300};
+    }
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: $space-2;
+    color: var(--chat-muted);
+    font-size: var(--chat-small);
+  }
+
+  .capture {
+    display: grid;
+    gap: $space-3;
+    padding: $space-4;
+    @include border;
+    background-color: #{$brown-50};
+    font-size: $font-size-sm;
+  }
+
+  .captureTitle {
+    font-weight: $font-weight-semibold;
+  }
+
+  .captureSub {
+    color: var(--chat-muted);
+  }
+
+  .switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $space-1;
+    padding: $space-1;
+    border: 0;
+    background-color: var(--color-bg-surface);
+  }
+
+  .option {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-block-size: $space-10;
+    font-weight: $font-weight-medium;
+
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+
+    &:has(:checked) {
+      background-color: #{$brown-900};
+      color: #{$brown-50};
+      font-weight: $font-weight-semibold;
+
+      // The fill is the choice, and forced colours take fills away: the
+      // system's selected colours, as the visit form's tiles have.
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: SelectedItem;
+        color: SelectedItemText;
+      }
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .label {
+    margin-block-end: calc(#{$space-2} * -1);
+    font-size: var(--chat-small);
+    font-weight: $font-weight-semibold;
+  }
+
+  .input {
+    min-block-size: $space-10;
+    padding-inline: $space-3;
+    @include border(var(--color-border-input));
+    border-radius: 0;
+    background-color: #{$brown-50};
+    color: var(--color-text-primary);
+    font-size: var(--type-field);
+
+    &::placeholder {
+      color: var(--chat-muted);
+    }
+
+    &:focus-visible {
+      outline: 2px solid transparent;
+      border-color: #{$brown-900};
+    }
+  }
+
+  .error {
+    color: var(--color-text-primary);
+    font-size: var(--chat-small);
+    font-weight: $font-weight-medium;
+  }
+
+  .primary {
+    inline-size: 100%;
+
+    &:disabled {
+      background-color: #{$brown-300};
+    }
+  }
+
+  .decline {
+    justify-self: center;
+    border: 0;
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: $font-size-sm;
+    text-decoration: underline;
+  }
+
+  // Filled, with no edge: forced colours take the fill, so the system draws
+  // an edge in its place.
+  @media (forced-colors: active) {
+    .whatsapp,
+    .launcher,
+    .send,
+    .move,
+    .primary,
+    .pill {
+      border: 1px solid;
+    }
+  }
+}
+
+@keyframes chat-open {
+  from {
+    opacity: 0;
+    translate: 0 $space-2;
+  }
+}
+
+@keyframes chat-fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -2,11 +2,8 @@
 @use "../../styles/mixins" as *;
 
 @layer components {
-  // One band, three grounds. The shape, weight and motion are shared; only the
-  // two colours change per variant, which is what keeps them reading as one
-  // control rather than three buttons that happen to sit near each other.
-  //
-  // No margin: spacing is the parent's, so this sits where its layout puts it.
+  // Only the two colours change per variant, so the three read as one control.
+  // No margin: spacing is the parent's.
   .button {
     display: inline-flex;
     align-items: center;
@@ -18,24 +15,16 @@
     border-radius: 0;
     // Declared on every variant so the outline's 1px does not shift it half a
     // pixel out of line with a solid one sitting beside it.
-    border-style: solid;
-    border-width: 1px;
-    border-color: transparent;
+    @include border(transparent);
 
-    font-family: inherit;
     font-size: var(--font-size-sm);
     font-weight: $font-weight-semibold;
     text-align: center;
     text-decoration: none;
 
-    // Longhands, never the `transition` shorthand: var() substitution happens
-    // before the shorthand is parsed, so one missing token would silently
-    // invalidate the whole declaration.
-    transition-property: background-color, color, border-color, opacity;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
-
-    @include focus-ring;
+    // Longhands, never the `transition` shorthand: one missing token in a var()
+    // would silently invalidate the whole declaration.
+    @include transition((background-color, color, border-color, opacity));
 
     // Only reachable on the <button> arm; a link cannot be disabled.
     &:disabled,
@@ -45,10 +34,8 @@
 
     // --- Sizes --------------------------------------------------------------
 
-    // Tighter padding, same face: --font-size-sm is already the smallest step
-    // in the type scale. The band drops below 44px, so an invisible ::before,
-    // centred and never smaller than the touch target, keeps the tap area
-    // where e2e/touch-targets.spec.ts requires it.
+    // The band drops below 44px, so an invisible ::before, centred and never
+    // under the touch target, keeps the tap area e2e/touch-targets.spec.ts asks.
     &[data-size="sm"] {
       position: relative;
       padding-block: $space-2;
@@ -61,24 +48,21 @@
         inset-inline-start: 50%;
         inline-size: max(100%, var(--size-touch-target));
         block-size: max(100%, var(--size-touch-target));
-        translate: -50% -50%;
+        // Back by half along the inline axis, which is rightwards in Arabic.
+        translate: calc(-50% * var(--inline-sign)) -50%;
       }
     }
 
     // --- Variants -----------------------------------------------------------
 
-    // Hover is a swipe (Shivanshu, 2026-11-04): the band empties to its outline
-    // at once and its ground runs back in from the start edge to the end, in
-    // 300ms, the ink turning with it. It ends as it began. No transition on
-    // the ground or the ink, or leaving would fade through the emptied band.
-    // Under reduced motion the reset ends it at once, so nothing moves.
+    // Hover is a swipe: the band empties to its outline and its ground runs back
+    // in from the start edge over 300ms, the ink turning with it. No transition
+    // on the ground or the ink, or leaving would fade through the emptied band.
+    // Under reduced motion the reset ends it at once.
     //
-    // Two bands swipe, each naming its ground and ink. Solid only ever sits on
-    // a light ground, where the emptied brown-950 ink holds. Inverse, brown-100
-    // (Shivanshu, 2026-11-15, so the hero's email button swipes as the nav's
-    // light button beside it does), only on a dark ground or the strip's dark
-    // overlay, where the emptied brown-100 ink holds; the hero's glass is
-    // capped so brown-100 text clears 4.5:1 on it.
+    // Solid sits only on a light ground, where the emptied brown-950 ink holds.
+    // Inverse only on a dark ground or the strip's dark overlay, where emptied
+    // brown-100 ink holds; the hero's glass is capped so brown-100 clears 4.5:1.
     &[data-variant="solid"] {
       --button-ground: var(--color-bg-inverse-strong);
       --button-ink: var(--color-text-inverse);
@@ -89,16 +73,28 @@
       --button-ink: var(--color-text-primary);
     }
 
+    // Outline, always on a light ground, swipes in solid's pair.
+    &[data-variant="outline"] {
+      --button-ground: var(--color-bg-inverse-strong);
+      --button-ink: var(--color-text-inverse);
+    }
+
     &[data-variant="solid"],
     &[data-variant="inverse"] {
       background-color: var(--button-ground);
       color: var(--button-ink);
       transition-property: opacity;
+    }
 
-      &:hover:not(:disabled) {
+    &[data-variant="solid"],
+    &[data-variant="inverse"],
+    &[data-variant="outline"] {
+      &:hover:where(:not(:disabled)) {
         background-color: transparent;
         background-image: linear-gradient(var(--button-ground), var(--button-ground));
         background-repeat: no-repeat;
+        // Grown from the start edge: the left, or the right in Arabic.
+        background-position: calc(50% - 50% * var(--inline-sign)) 0;
         border-color: var(--button-ground);
         animation-name: button-swipe;
         animation-duration: 300ms;
@@ -106,29 +102,16 @@
       }
     }
 
-    // Bone on brown-800. --color-hover IS brown-800, so this one cannot share
-    // solid's hover: it steps darker to brown-900 instead.
-    &[data-variant="soft"] {
-      background-color: $brown-800;
-      color: var(--color-text-inverse);
-
-      &:hover:not(:disabled) {
-        background-color: var(--color-bg-inverse);
-      }
-    }
-
-    // Inherits the card's ink for both border and text, so one rule works on
-    // any ground. Hover fills with the same ink and flips the text to the
-    // surface colour, which is the only pair guaranteed to contrast with it.
+    // At rest it takes the ink of what it sits on; its hover ink is set here,
+    // or the swipe would end in the resting one.
     &[data-variant="outline"] {
       background-color: transparent;
       border-color: currentcolor;
       color: inherit;
+      transition-property: opacity;
 
-      &:hover:not(:disabled) {
-        background-color: var(--color-bg-inverse-strong);
-        border-color: var(--color-bg-inverse-strong);
-        color: var(--color-text-inverse);
+      &:hover:where(:not(:disabled)) {
+        color: var(--button-ink);
       }
     }
   }

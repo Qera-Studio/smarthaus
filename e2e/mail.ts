@@ -24,6 +24,11 @@ export function uniqueName(label: string): string {
   return `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** The same as an email address, for the hero's field, which asks for no name. */
+export function uniqueAddress(label: string): string {
+  return `${uniqueName(label).toLowerCase().replaceAll(" ", "-")}@example.com`;
+}
+
 async function all(): Promise<SentMail[]> {
   const files = await readdir(MAIL_SINK).catch(() => [] as string[]);
   return Promise.all(

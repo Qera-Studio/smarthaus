@@ -21,7 +21,7 @@ const rules = (selector: string) => {
 const SWIPING = ["solid", "inverse"] as const;
 
 describe.each(SWIPING)("the %s band's hover", (variant) => {
-  const hover = () => rules(`.button[data-variant=${variant}]:hover:not(:disabled)`);
+  const hover = () => rules(`.button[data-variant=${variant}]:hover:where(:not(:disabled))`);
 
   test("runs 300ms, on longhands and a token's curve", () => {
     expect(hover()).toMatch(/animation-name:\s*button-swipe/);
@@ -35,9 +35,10 @@ describe.each(SWIPING)("the %s band's hover", (variant) => {
     expect(hover()).toMatch(/border-color:\s*var\(--button-ground\)/);
   });
 
-  test("swipes in from the start edge: no position, no repeat", () => {
+  test("swipes in from the start edge, the right in Arabic, without repeating", () => {
     expect(hover()).toMatch(/background-repeat:\s*no-repeat/);
-    expect(hover()).not.toMatch(/background-position/);
+    // 0% in English, 100% in Arabic (--inline-sign is 1 or -1).
+    expect(hover()).toMatch(/background-position:\s*calc\(50% - 50% \* var\(--inline-sign\)\) 0/);
   });
 
   test("ends as it began: the same ground under the same ink", () => {
@@ -72,53 +73,73 @@ describe("the swipe", () => {
     expect(solid).toMatch(/--button-ink:\s*var\(--color-text-inverse\)/);
   });
 
-  test("one rule, and only the two bands in it", () => {
+  test("one rule, and only the three bands in it", () => {
     expect(css.match(/animation-name:/g)).toHaveLength(1);
     const swiping = RULES.find((r) => /animation-name:/.test(r.body))!;
     expect(swiping.selectors).toEqual(
-      SWIPING.map((v) => `.button[data-variant=${v}]:hover:not(:disabled)`),
+      [...SWIPING, "outline"].map((v) => `.button[data-variant=${v}]:hover:where(:not(:disabled))`),
     );
   });
+});
 
-  test("soft and outline keep a plain fill on hover", () => {
-    for (const variant of ["soft", "outline"]) {
-      const hover = rules(`.button[data-variant=${variant}]:hover:not(:disabled)`);
-      expect(hover).not.toMatch(/animation|--button-/);
-      expect(hover).toMatch(/background-color:/);
-    }
+// Starter's and Aura's buttons only changed colour (Shivanshu, 2026-11-20).
+describe("the outline band's hover", () => {
+  const hover = () => rules(".button[data-variant=outline]:hover:where(:not(:disabled))");
+  const rest = () => rules(".button[data-variant=outline]");
+
+  test("swipes as the others do", () => {
+    expect(hover()).toMatch(/animation-name:\s*button-swipe/);
+    expect(hover()).toMatch(
+      /background-image:\s*linear-gradient\(var\(--button-ground\),\s*var\(--button-ground\)\)/,
+    );
+    expect(hover()).toMatch(/border-color:\s*var\(--button-ground\)/);
+  });
+
+  test("fills with solid's pair, brown-950 under brown-100 ink", () => {
+    expect(rest()).toMatch(/--button-ground:\s*var\(--color-bg-inverse-strong\)/);
+    expect(rest()).toMatch(/--button-ink:\s*var\(--color-text-inverse\)/);
+  });
+
+  test("keeps that ink once the swipe ends, since its own at rest is the ground's", () => {
+    expect(hover()).toMatch(/(^|[;\s])color:\s*var\(--button-ink\)/);
+  });
+
+  test("is empty at rest, in the ink of what it sits on, with nothing to fade through", () => {
+    expect(rest()).toMatch(/background-color:\s*transparent/);
+    expect(rest()).toMatch(/border-color:\s*currentcolor/);
+    expect(rest()).toMatch(/(^|[;\s])color:\s*inherit/);
+    expect(rest()).toMatch(/transition-property:\s*opacity/);
   });
 
   test("the nav's CTA, the same band by hand, swipes alike", () => {
     const nav = compile(join(__dirname, "../../Nav/Nav.module.scss")).css;
-    const at = nav.indexOf(".cta:hover {");
+    const at = nav.indexOf(".cta:hover,");
+    expect(at).toBeGreaterThan(-1);
     const rule = nav.slice(at, nav.indexOf("}", at));
+    // And its light copy over dark ground, which no pointer reaches, with it.
+    expect(rule).toContain(":where(.nav:has(.cta:hover)) .inverse .cta {");
     expect(rule).toMatch(/animation-name:\s*nav-cta-swipe/);
     expect(rule).toMatch(/animation-duration:\s*300ms/);
     expect(rule).not.toMatch(/opacity/);
   });
 });
 
-// The light button is brown-100, the surface, not the page's ground: the
-// ground went to brown-50 on 2026-11-14 and the button went back to brown-100
-// the same day (Shivanshu). Both are light buttons over the dark hero, and
-// both swipe (2026-11-15).
+// The light button is brown-100, the surface, not the page's ground (brown-50
+// since 2026-11-14, Shivanshu). Both light buttons over the dark hero swipe.
 describe("the light button", () => {
   const nav = compile(join(__dirname, "../../Nav/Nav.module.scss")).css;
+  const inverse = () => rules(".button[data-variant=inverse]");
 
   test("fills with the surface, brown-100", () => {
-    expect(rules(".button[data-variant=inverse]")).toMatch(
-      /--button-ground:\s*var\(--color-bg-surface\)/,
-    );
+    expect(inverse()).toMatch(/--button-ground:\s*var\(--color-bg-surface\)/);
   });
 
   test("keeps the dark ink on it", () => {
-    expect(rules(".button[data-variant=inverse]")).toMatch(
-      /--button-ink:\s*var\(--color-text-primary\)/,
-    );
+    expect(inverse()).toMatch(/--button-ink:\s*var\(--color-text-primary\)/);
   });
 
   test("no longer steps down to brown-200 on hover: it swipes instead", () => {
-    expect(rules(".button[data-variant=inverse]:hover:not(:disabled)")).not.toMatch(
+    expect(rules(".button[data-variant=inverse]:hover:where(:not(:disabled))")).not.toMatch(
       /--color-bg-muted/,
     );
   });
@@ -132,7 +153,7 @@ describe("the light button", () => {
   });
 
   test("neither fills with the page's ground any more", () => {
-    expect(rules(".button[data-variant=inverse]")).not.toMatch(/--color-bg-canvas/);
+    expect(inverse()).not.toMatch(/--color-bg-canvas/);
     expect(nav).not.toMatch(/--nav-cta-bg:\s*var\(--color-bg-canvas\)/);
   });
 });

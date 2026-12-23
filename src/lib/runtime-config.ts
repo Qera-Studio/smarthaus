@@ -24,10 +24,15 @@ const CHECKS: Record<string, { schema: z.ZodType; problem: string }> = {
     problem: "must be production: the ci dataset is test content",
   },
   // Without it the publish webhook answers 503 and an edit in the Studio never
-  // reaches the site, silently.
+  // reaches the site, silently; and no draft preview opens (src/sanity/draft.ts).
   SANITY_REVALIDATE_SECRET: {
     schema: z.string().min(32),
     problem: "must be the webhook's secret, at least 32 characters",
+  },
+  // Without it the Studio's preview fails, and only when an editor opens one.
+  SANITY_API_TOKEN: {
+    schema: z.string().min(32),
+    problem: "must be a Sanity Viewer token, for the Studio's preview",
   },
 };
 

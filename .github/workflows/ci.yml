@@ -20,11 +20,11 @@ permissions:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
-  # This branch reads production, public and read without a token. The ci
-  # dataset now holds the next release's content, which this release does not
-  # build from.
+  # Every build in CI reads the ci dataset: a copy of sanity/seed/, public and
+  # read without a token. Production content changes in the Studio every day;
+  # the tests pin wording, so they read content an editor cannot change.
   NEXT_PUBLIC_SANITY_PROJECT_ID: nqc5m5ls
-  NEXT_PUBLIC_SANITY_DATASET: production
+  NEXT_PUBLIC_SANITY_DATASET: ci
 
 jobs:
   static:
@@ -36,9 +36,20 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Security System §12: a CycloneDX bill of materials, so "were we
+      # affected?" is a search. Read from what this runner installed, the same
+      # OS the deploy builds on, so each package carries its licence. Before the
+      # audit, so a failing audit still leaves one; an artifact, never committed.
+      - name: SBOM
+        run: pnpm sbom --sbom-format cyclonedx --sbom-type application > "$RUNNER_TEMP/sbom.cdx.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom.cdx.json
+          retention-days: 14
       # Security System §12: no known high or critical advisory in what ships.
       # --prod: the dev-only tree (Lighthouse CI's dependencies) never reaches a
       # visitor; its advisories are tracked in docs/runbooks/compromised-dependency.md.
@@ -52,6 +63,10 @@ jobs:
         run: pnpm build
       - name: Cascade layer order in every chunk
         run: node scripts/assert-layer-order.mjs
+      - name: CSS budget, a page and the site
+        run: node scripts/css-budget.mjs
+      - name: JS budget, raw, a page
+        run: node scripts/js-budget.mjs
 
   unit:
     name: unit
@@ -72,7 +87,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Resolve the base to compare against
@@ -136,7 +151,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install browsers
@@ -162,21 +177,24 @@ jobs:
     env:
       CI: "true"
       E2E_REAL_MAIL: "1"
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      LEAD_EMAIL: ${{ secrets.LEAD_EMAIL }}
-      LEAD_FROM_EMAIL: ${{ secrets.LEAD_FROM_EMAIL }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install browsers
         run: pnpm exec playwright install --with-deps chromium
+      # The key and the addresses reach this step alone: the install steps run
+      # code from the registry, and none of it needs them.
       - name: One real email through Resend
         run: pnpm exec playwright test --project delivery
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          LEAD_EMAIL: ${{ secrets.LEAD_EMAIL }}
+          LEAD_FROM_EMAIL: ${{ secrets.LEAD_FROM_EMAIL }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -197,13 +215,19 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install browsers
         run: pnpm exec playwright install --with-deps chromium
       - name: Forced colours and 200% zoom
         run: pnpm exec playwright test --project forced-colors --project zoom-200
+      # A second build, without the chat, as production has it: the footer's
+      # checks on the WhatsApp square that holds the chat's corner then.
+      - name: The footer with the chat off
+        run: pnpm exec playwright test --project "chat-off Desktop Chrome" --project "chat-off Galaxy S24"
+        env:
+          E2E_CHAT: "off"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -222,7 +246,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Production build
@@ -237,4 +261,97 @@ jobs:
           # The folder starts with a dot, and v4 skips hidden files unless
           # told not to: the reports were never uploaded before this line.
           include-hidden-files: true
+          retention-days: 14
+
+  # The site as Cloudflare runs it (2.1.0; open-next.config.ts, wrangler.jsonc):
+  # the Worker's build, the guard the deploy runs, then the built Worker
+  # answering on this runner. Not a required check until the cutover
+  # (docs/runbooks/deploy-and-rollback.md).
+  workers:
+    name: workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Worker
+        run: pnpm cf:build
+      - name: Only public values in the bundle
+        run: node scripts/worker-env-guard.mjs
+      - name: The built Worker answers
+        run: |
+          pnpm cf:preview --port 8787 > preview.log 2>&1 &
+          for _ in $(seq 90); do
+            curl -s -o /dev/null http://localhost:8787/robots.txt && break
+            sleep 2
+          done
+          fail=0
+          check() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8787$1")
+            echo "$1 $code (want $2)"
+            [ "$code" = "$2" ] || fail=1
+          }
+          check / 200
+          check /ar 200
+          check /packages 200
+          check /blog 200
+          check /solutions/cameras 200
+          check /contact 200
+          check /studio 200
+          check /sitemap.xml 200
+          check /pricing 308
+          check /nothing-here 404
+          # The notices pnpm build wrote, served by the assets binding as they are.
+          check /third-party-notices.txt 200
+          if curl -s http://localhost:8787/third-party-notices.txt | cmp -s - public/third-party-notices.txt; then
+            echo "/third-party-notices.txt is the file the build wrote"
+          else
+            echo "/third-party-notices.txt is not the file the build wrote"; fail=1
+          fi
+          # The webhook runs: with no secret on this runner it answers 503.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8787/api/revalidate)
+          echo "POST /api/revalidate $code (want 503)"
+          [ "$code" = 503 ] || fail=1
+          # The headers the Worker sends (checklist 84): next.config.ts's on the
+          # pages, public/_headers on the files the assets binding serves, and
+          # src/lib/image-cache.ts on /_next/image, which neither reaches.
+          want() {
+            if curl -s -D - -o /dev/null -H 'Accept: image/webp' "http://localhost:8787$1" | tr -d '\r' | grep -i "^$2:" | grep -q -i -- "$3"; then
+              echo "$1 $2 ok"
+            else
+              echo "$1 $2 (want $3)"; fail=1
+            fi
+          }
+          for page in / /ar; do
+            for name in strict-transport-security x-content-type-options x-frame-options cross-origin-opener-policy cross-origin-resource-policy content-security-policy content-security-policy-report-only; do
+              want "$page" "$name" .
+            done
+          done
+          chunk="/_next/static/chunks/$(ls .open-next/assets/_next/static/chunks | grep '\.js$' | head -1)"
+          want "$chunk" cache-control immutable
+          want "$chunk" x-content-type-options nosniff
+          want /hero/glass/ground.webp cache-control max-age=86400
+          want /hero/glass/ground.webp strict-transport-security max-age=63072000
+          want "/_next/image?url=%2Fcontact-dubai-skyline.jpg&w=640&q=75" cache-control max-age=86400
+          want "/_next/image?url=%2Fcontact-dubai-skyline.jpg&w=640&q=75" x-content-type-options nosniff
+          # A Sanity picture resizes; the same picture with a query string is
+          # refused, since each new query would be a new Cloudflare Images
+          # transformation (next.config.ts, remotePatterns).
+          sanity='https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fnqc5m5ls%2Fci%2F54c3235b837bc605b931890ad9c78c4957360506-2000x1125.jpg'
+          check "/_next/image?url=$sanity&w=640&q=75" 200
+          want "/_next/image?url=$sanity&w=640&q=75" cache-control immutable
+          check "/_next/image?url=$sanity%3Fw%3D11&w=640&q=75" 400
+          exit $fail
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: workers-preview
+          path: preview.log
           retention-days: 14

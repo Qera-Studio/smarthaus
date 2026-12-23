@@ -3,11 +3,8 @@ import { StrictMode } from "react";
 
 import { REVEAL_MARGIN, ScrollReveal } from "../ScrollReveal";
 
-/**
- * The reveal's one job is to move an attribute. What can fail silently: a thing
- * already on screen hidden, a thing never shown again, or motion under reduced
- * motion.
- */
+// What can fail silently: a thing already on screen hidden, a thing never shown again, or motion
+// under reduced motion.
 
 const SCREEN = 800;
 let onSeen: IntersectionObserverCallback;
@@ -41,14 +38,13 @@ beforeEach(() => {
 
 /** Elements marked data-reveal at these distances from the top of the screen. */
 function page(...tops: number[]) {
-  const els = tops.map((top) => {
+  return tops.map((top) => {
     const el = document.createElement("p");
     el.setAttribute("data-reveal", "");
     el.getBoundingClientRect = () => ({ top }) as DOMRect;
     document.body.append(el);
     return el;
   });
-  return els;
 }
 afterEach(() => document.body.replaceChildren());
 
@@ -101,6 +97,78 @@ describe("ScrollReveal", () => {
     render(<ScrollReveal />);
     enter(el!);
     expect(observed.has(el!)).toBe(false);
+  });
+
+  // Each is held at its end, so WebKit draws no blink there, and let go once it
+  // has ended, so a card's own hover is its own again (2026-12-21).
+  describe("lets go once played", () => {
+    /** What `getAnimations({ subtree: true })` finds on the element. */
+    const playing = (el: Element, ...animations: [name: string, state: AnimationPlayState][]) => {
+      el.getAnimations = jest.fn(() =>
+        animations.map(
+          ([animationName, playState]) => ({ animationName, playState }) as CSSAnimation,
+        ),
+      );
+    };
+    const end = (target: Element) =>
+      target.dispatchEvent(new Event("animationend", { bubbles: true }));
+    const arrived = () => {
+      const [el] = page(SCREEN + 1);
+      const view = render(<ScrollReveal />);
+      enter(el!);
+      return { el: el!, ...view };
+    };
+
+    it("a group, as its rise ends", () => {
+      const { el } = arrived();
+      playing(el, ["reveal-rise", "finished"]);
+      end(el);
+      expect(el).toHaveAttribute("data-reveal", "");
+      expect(el.getAnimations).toHaveBeenCalledWith({ subtree: true });
+    });
+
+    it("a heading, with its last word and not before", () => {
+      const { el } = arrived();
+      const words = [0, 1].map(() => el.appendChild(document.createElement("span")));
+      playing(el, ["reveal-word", "finished"], ["reveal-word", "running"]);
+      end(words[0]!);
+      expect(el).toHaveAttribute("data-reveal", "in");
+      playing(el, ["reveal-word", "finished"], ["reveal-word", "finished"]);
+      end(words[1]!);
+      expect(el).toHaveAttribute("data-reveal", "");
+    });
+
+    it("whatever else moves inside it, such as the Elevate card's gradient or a hover", () => {
+      const { el } = arrived();
+      playing(el, ["reveal-rise", "finished"], ["tier-turn", "running"], [undefined!, "running"]);
+      end(el);
+      expect(el).toHaveAttribute("data-reveal", "");
+    });
+
+    it("not while its rise still plays and something inside it ends", () => {
+      const { el } = arrived();
+      playing(el, ["button-swipe", "finished"], ["reveal-rise", "running"]);
+      end(el.appendChild(document.createElement("a")));
+      expect(el).toHaveAttribute("data-reveal", "in");
+    });
+
+    it("nothing that is still waiting, or was never marked", () => {
+      const [waiting] = page(SCREEN + 1);
+      render(<ScrollReveal />);
+      end(waiting!);
+      end(document.body);
+      expect(waiting).toHaveAttribute("data-reveal", "waiting");
+      expect(document.body).not.toHaveAttribute("data-reveal");
+    });
+
+    it("nothing more once it has unmounted", () => {
+      const { el, unmount } = arrived();
+      unmount();
+      el.setAttribute("data-reveal", "in");
+      playing(el, ["reveal-rise", "finished"]);
+      end(el);
+      expect(el).toHaveAttribute("data-reveal", "in");
+    });
   });
 
   it("waits until a little above the screen's foot, so the rise is seen", () => {

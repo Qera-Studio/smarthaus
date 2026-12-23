@@ -1,5 +1,6 @@
 import {
   expectAccessible,
+  expectFaqButton,
   expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
@@ -10,10 +11,8 @@ import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../sanity/seed/solutions";
 
 /**
- * A solution's page (Figma 4903:4464, 2026-11-15), and the opening that
- * takes a visitor there from the nav's Solutions menu: the menu's picture
- * grows into the page's, half the screen, in one view transition. Read from
- * the ci dataset, which holds the seed's cameras page.
+ * A solution's page (Figma 4903:4464, 2026-11-15), and the opening from the Solutions
+ * menu, its picture grown into the page's in one view transition. The ci dataset's.
  */
 
 const PAGE = "/solutions/cameras";
@@ -21,13 +20,17 @@ const TITLE = "Cameras & CCTV";
 // The features grid, by its heading: since 2026-11-16 the "Works with"
 // section sits between it and the hero, with h3s and Lucide arrows of its own.
 const FEATURES = 'section[aria-labelledby="solution-features"]';
-// The process under the features (Shivanshu, 2026-11-16): visit, install, maintain.
-const PROCESS = 'section[aria-labelledby="solution-process"]';
 
 const header = (page: Page) => page.locator("header");
+// The box that asks for a visit, by its button: on the black since 2026-12-19
+// it needs no data-ground of its own.
+const slabOf = (page: Page) =>
+  page.locator(FEATURES).getByRole("link", { name: "Book a site visit" }).locator("../..");
 const zone = (page: Page) => header(page).locator("[data-menu-zone]");
-const trigger = (page: Page) => zone(page).locator("> a");
+const trigger = (page: Page) => zone(page).locator("> button");
 const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
+
+type Transition = { ready?: boolean; error?: string; finished?: boolean };
 
 /**
  * Records every view transition the page starts, and how it ends, from before
@@ -36,11 +39,11 @@ const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 async function watchTransitions(page: Page) {
   await page.addInitScript(() => {
     const start = document.startViewTransition?.bind(document);
-    const log: { ready?: boolean; error?: string; finished?: boolean }[] = [];
+    const log: Transition[] = [];
     (window as unknown as { __transitions: typeof log }).__transitions = log;
     if (!start) return;
     document.startViewTransition = ((arg: Parameters<typeof start>[0]) => {
-      const entry: (typeof log)[number] = {};
+      const entry: Transition = {};
       log.push(entry);
       const transition = start(arg);
       transition.ready.then(
@@ -68,14 +71,7 @@ async function watchTransitions(page: Page) {
 }
 
 const transitions = (page: Page) =>
-  page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          __transitions: { ready?: boolean; error?: string; finished?: boolean }[];
-        }
-      ).__transitions,
-  );
+  page.evaluate(() => (window as unknown as { __transitions: Transition[] }).__transitions);
 
 /** What the opening must leave behind: no names, no attribute. */
 async function expectSettled(page: Page) {
@@ -90,11 +86,7 @@ async function expectSettled(page: Page) {
   expect(named).toBe(0);
 }
 
-/**
- * Every solution's page (Shivanshu, 2026-11-15: all eight), each read from
- * its own document. Cameras has its own describe below; these hold what every
- * page must do.
- */
+// Every solution's page (Shivanshu, 2026-11-15: all eight); cameras has more below.
 for (const [slug, solution] of Object.entries(SOLUTION_PAGES)) {
   const path = `/solutions/${slug}`;
 
@@ -128,27 +120,12 @@ for (const [slug, solution] of Object.entries(SOLUTION_PAGES)) {
         .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
         .toBeGreaterThan(0);
       await expect(
-        page
-          .locator(`${FEATURES} [data-ground=dark]`)
-          .getByRole("link", { name: "Book a site visit" }),
-      ).toHaveAttribute("href", "/contact");
-    });
-
-    test("shows its process: three steps, each under a drawing that loads", async ({ page }) => {
-      await page.goto(path);
-      await expect(page.locator(`${PROCESS} h2`)).toHaveText(solution.process.heading);
-      await expect(page.locator(`${PROCESS} li h3`)).toHaveText(
-        solution.process.steps.map((step) => step.title),
-      );
-      const drawings = page.locator(`${PROCESS} li img`);
-      await expect(drawings).toHaveCount(3);
-      // Lazy: go to each, then wait for it to decode.
-      for (const drawing of await drawings.all()) {
-        await drawing.scrollIntoViewIfNeeded();
-        await expect
-          .poll(() => drawing.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
-          .toBeGreaterThan(0);
-      }
+        page.locator(FEATURES).getByRole("link", { name: "Book a site visit" }),
+      ).toHaveAttribute("href", "/visit");
+      // Nothing here led to the packages but the menu (Shivanshu, 2026-12-20).
+      await expect(
+        page.locator(FEATURES).getByRole("link", { name: "See the packages" }),
+      ).toHaveAttribute("href", "/packages");
     });
 
     test("is in search, reviewed and approved", async ({ page }) => {
@@ -185,14 +162,13 @@ test.describe(PAGE, () => {
   });
 
   // Works with went under the hero on 2026-11-16 (Shivanshu).
-  test("reads hero, works with, features, process, questions, enquiry, articles, in that order", async ({
+  test("reads hero, works with, features, questions, contact card, articles, in that order", async ({
     page,
   }) => {
     await page.goto(PAGE);
     await expect(page.locator("main h2")).toHaveText([
       "Cameras that do more than watch",
       "How the cameras work",
-      "One team, start to finish",
       "Questions about cameras",
       "Plan your cameras with us",
       "Related articles",
@@ -204,16 +180,25 @@ test.describe(PAGE, () => {
     const features = page.locator(`${FEATURES} h3`).filter({ hasNot: page.locator("a") });
     await expect(features).toHaveCount(9);
     await expect(page.locator(`${FEATURES} svg.lucide`)).toHaveCount(9);
-    const icon = await page.locator(`${FEATURES} svg.lucide`).first().boundingBox();
-    expect(icon).toMatchObject({ width: 28, height: 28 });
+    // Shivanshu, 2026-12-21: 20px, centred in a 40px square with only a line.
+    const icon = page.locator(`${FEATURES} svg.lucide`).first();
+    const glyph = (await icon.boundingBox())!;
+    const frame = (await icon.locator("..").boundingBox())!;
+    expect(glyph).toMatchObject({ width: 20, height: 20 });
+    expect(frame).toMatchObject({ width: 40, height: 40 });
+    expect(glyph.x - frame.x).toBe(10);
+    expect(glyph.y - frame.y).toBe(10);
+    await expect(icon.locator("..")).toHaveCSS("border-top-width", "1px");
+    await expect(icon.locator("..")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   });
 
   test("sends the dark box's button to the contact page", async ({ page }) => {
     await page.goto(PAGE);
+    // In main: the footer, dark too, lists the same page since 2026-12-21.
     const button = page
-      .locator("[data-ground=dark]")
+      .locator("main [data-ground=dark]")
       .getByRole("link", { name: "Book a site visit" });
-    await expect(button).toHaveAttribute("href", "/contact");
+    await expect(button).toHaveAttribute("href", "/visit");
     await expect(button).toBeVisible();
   });
 
@@ -221,7 +206,7 @@ test.describe(PAGE, () => {
     await page.goto(PAGE);
     await expectHydrated(page);
     const questions = page.locator("details[name=solution-faq]");
-    await expect(questions).toHaveCount(5);
+    await expect(questions).toHaveCount(10);
     await questions.nth(0).locator("summary").click();
     await expect(questions.nth(0)).toHaveAttribute("open", "");
     await questions.nth(1).locator("summary").click();
@@ -229,23 +214,14 @@ test.describe(PAGE, () => {
     await expect(questions.nth(0)).not.toHaveAttribute("open", "");
   });
 
-  test("offers the short enquiry form", async ({ page }) => {
-    await page.goto(PAGE);
-    const form = page.locator("section", {
-      has: page.getByRole("heading", { name: "Plan your cameras with us" }),
-    });
-    await expect(form.getByLabel("Name")).toBeVisible();
-    await expect(form.getByRole("button", { name: "Book a site visit" })).toBeVisible();
-  });
-
-  test("ends on three articles, the security one first", async ({ page }) => {
+  test("ends on three articles, the newest security one first", async ({ page }) => {
     await page.goto(PAGE);
     const related = page.locator("section", {
       has: page.getByRole("heading", { name: "Related articles" }),
     });
     const links = related.locator("h3 a");
     await expect(links).toHaveCount(3);
-    await expect(links.first()).toHaveAttribute("href", "/blog/one-home-five-vendors");
+    await expect(links.first()).toHaveAttribute("href", "/blog/garage-doors-and-gates");
   });
 
   test("is in search, and describes itself as a page of the site", async ({ page }) => {
@@ -305,10 +281,8 @@ test.describe("its layout, from lg", () => {
   });
 
   /**
-   * Every box in the grid, against the grid's own corner, and the pitch of a
-   * column and a row: a box and the 1px line after it. The columns are a
-   * fifth of a width that is not a whole number of pixels, so positions are
-   * compared to within a pixel and a half.
+   * Every box against the grid's corner, and the pitch of a column and a row (a box
+   * and the 1px line after it). Columns are a fifth of a fractional width: hence 1.5px.
    */
   async function grid(page: Page) {
     return page.evaluate(() => {
@@ -332,17 +306,8 @@ test.describe("its layout, from lg", () => {
   test("lays the nine features round the picture, five by three", async ({ page }) => {
     const { boxes, column, row } = await grid(page);
     expect(boxes).toHaveLength(11);
-    const cells = [
-      [0, 0],
-      [1, 0],
-      [2, 0],
-      [3, 0],
-      [4, 0],
-      [2, 1],
-      [3, 1],
-      [4, 1],
-      [2, 2],
-    ];
+    // Column and row of each feature: the first row whole, then round the picture.
+    const cells = [0, 1, 2, 3, 4, 7, 8, 9, 12].map((n) => [n % 5, Math.floor(n / 5)]);
     cells.forEach(([col, line], index) => {
       near(boxes[index]!.x, 1 + col! * column);
       near(boxes[index]!.y, 1 + line! * row);
@@ -366,10 +331,8 @@ test.describe("its layout, from lg", () => {
     near(slab.y, 1 + 2 * row);
     near(slab.w, 2 * column - 1);
     near(slab.h, row - 1);
-    await expect(page.locator(`${FEATURES} [data-ground=dark]`)).toHaveCSS(
-      "background-color",
-      "rgb(10, 8, 7)",
-    );
+    // Brown-900 since 2026-12-21.
+    await expect(slabOf(page)).toHaveCSS("background-color", "rgb(20, 17, 14)");
   });
 
   test("keeps each box about as tall as it is wide, as the design's are", async ({ page }) => {
@@ -384,19 +347,58 @@ test.describe("its layout, from lg", () => {
     expect(Math.round(words.y + words.height)).toBe(Math.round(box.y + box.height - 16));
   });
 
-  // Shivanshu, 2026-11-15: 4px under the design's 24 over 20, and its 40px h2.
-  test("sets a feature 20px over 16px, the dark box's line 20px", async ({ page }) => {
+  // A feature turns over under the pointer (Shivanshu, 2026-12-21): linen
+  // with the black's ink, the frame's line and the dot turning with it, and
+  // back as the pointer leaves.
+  test("turns a feature over under the pointer, and back as it leaves", async ({ page }) => {
+    const features = await page.locator(`${FEATURES} h3`).locator("../..").all();
+    expect(features).toHaveLength(9);
+    const look = (feature: (typeof features)[number]) =>
+      feature.evaluate((el) => ({
+        ground: getComputedStyle(el).backgroundColor,
+        ink: [...el.querySelectorAll("h3, p")].map((part) => getComputedStyle(part).color),
+        frame: getComputedStyle(el.querySelector("svg")!.parentElement!).borderTopColor,
+        dot: /%23F8F5F0/.test(getComputedStyle(el).cursor) ? "light" : "dark",
+      }));
+    const LINEN = "rgb(240, 233, 221)";
+    const BLACK = "rgb(10, 8, 7)";
+    for (const feature of features) {
+      await page.mouse.move(0, 0);
+      await expect.poll(async () => (await look(feature)).ground).toBe(BLACK);
+      const rest = await look(feature);
+      expect(rest.ink).toEqual([LINEN, LINEN]);
+      expect(rest.dot).toBe("light");
+      await feature.hover();
+      await expect.poll(async () => (await look(feature)).ground).toBe(LINEN);
+      const over = await look(feature);
+      expect(over.ink).toEqual([BLACK, BLACK]);
+      expect(over.dot).toBe("dark");
+      expect(over.frame).not.toBe(rest.frame);
+    }
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await look(features.at(-1)!)).ground).toBe(BLACK);
+  });
+
+  // The title 4px under the design's 24 (Shivanshu, 2026-11-15); its line 14px
+  // at 70%, 8px under it (Shivanshu, 2026-12-21). The h2 is a section title
+  // like any other since 2026-12-12.
+  test("sets a feature 20px over a 14px line at 70%, 8px below, the dark box's line 20px", async ({
+    page,
+  }) => {
     await expect(page.locator(`${FEATURES} h3`).first()).toHaveCSS("font-size", "20px");
-    await expect(page.locator(`${FEATURES} h3 + p`).first()).toHaveCSS("font-size", "16px");
-    await expect(page.locator(`${FEATURES} [data-ground=dark] p`)).toHaveCSS("font-size", "20px");
-    await expect(page.locator(`${FEATURES} h2`)).toHaveCSS("font-size", "36px");
+    const line = page.locator(`${FEATURES} h3 + p`).first();
+    await expect(line).toHaveCSS("font-size", "14px");
+    await expect(line).toHaveCSS("opacity", "0.7");
+    await expect(line).toHaveCSS("margin-top", "8px");
+    await expect(slabOf(page).locator("p")).toHaveCSS("font-size", "20px");
+    await expect(page.locator(`${FEATURES} h2`)).toHaveCSS("font-size", "40px");
   });
 
   // Shivanshu, 2026-11-15: the line top left, left aligned; the button bottom right.
   test("puts the dark box's line at its top left and the button at its bottom right", async ({
     page,
   }) => {
-    const slab = page.locator(`${FEATURES} [data-ground=dark]`);
+    const slab = slabOf(page);
     const box = (await slab.boundingBox())!;
     const line = (await slab.locator("p").boundingBox())!;
     const button = (await slab.getByRole("link", { name: "Book a site visit" }).boundingBox())!;
@@ -406,77 +408,13 @@ test.describe("its layout, from lg", () => {
     near(button.y + button.height, box.y + box.height - 24);
     await expect(slab.locator("p")).toHaveCSS("text-align", "start");
   });
-
-  // Shivanshu, 2026-11-16: the heading centred, the cards' words left aligned.
-  test("centres the process's heading and its line on the page", async ({ page }) => {
-    const section = (await page.locator(PROCESS).boundingBox())!;
-    const middle = section.x + section.width / 2;
-    for (const part of ["h2", "h2 + p"]) {
-      const box = (await page.locator(`${PROCESS} ${part}`).boundingBox())!;
-      near(box.x + box.width / 2, middle);
-      await expect(page.locator(`${PROCESS} ${part}`)).toHaveCSS("text-align", "center");
-    }
-  });
-
-  test("sets the three cards in one row, one height, every title level", async ({ page }) => {
-    const cards = await page.locator(`${PROCESS} li`).evaluateAll((items) =>
-      items.map((item) => {
-        const box = item.getBoundingClientRect();
-        const title = item.querySelector("h3")!.getBoundingClientRect();
-        return { y: box.y, height: box.height, title: title.top };
-      }),
-    );
-    expect(cards).toHaveLength(3);
-    expect(new Set(cards.map((card) => Math.round(card.y))).size).toBe(1);
-    expect(new Set(cards.map((card) => Math.round(card.height))).size).toBe(1);
-    expect(new Set(cards.map((card) => Math.round(card.title))).size).toBe(1);
-  });
-
-  // The words' row is as tall as the longest; that one reaches the foot.
-  test("sets the words in the card's lower part, the longest 16px off its foot", async ({
-    page,
-  }) => {
-    const cards = await page.locator(`${PROCESS} li`).evaluateAll((items) =>
-      items.map((item) => {
-        const box = item.getBoundingClientRect();
-        const drawing = item.querySelector("img")!.getBoundingClientRect();
-        const words = item.lastElementChild!.getBoundingClientRect();
-        return { foot: box.bottom, drawn: drawing.bottom, top: words.top, end: words.bottom };
-      }),
-    );
-    for (const card of cards) expect(card.top).toBeGreaterThanOrEqual(card.drawn + 31);
-    const lowest = Math.max(...cards.map((card) => card.end));
-    near(lowest, cards[0]!.foot - 16);
-  });
-
-  test("draws each drawing large and centred at the card's head", async ({ page }) => {
-    for (const card of await page.locator(`${PROCESS} li`).all()) {
-      const box = (await card.boundingBox())!;
-      const drawing = (await card.locator("img").boundingBox())!;
-      near(drawing.x + drawing.width / 2, box.x + box.width / 2);
-      near(drawing.y, box.y + 16);
-      expect(drawing.width).toBe(320);
-      near(drawing.height, (320 * 440) / 480);
-    }
-  });
-
-  test("sets the words left aligned, 16px in, 24px over 16px", async ({ page }) => {
-    for (const card of await page.locator(`${PROCESS} li`).all()) {
-      const box = (await card.boundingBox())!;
-      const title = (await card.locator("h3").boundingBox())!;
-      near(title.x, box.x + 16);
-      await expect(card.locator("h3")).toHaveCSS("text-align", "start");
-      await expect(card.locator("h3")).toHaveCSS("font-size", "24px");
-      await expect(card.locator("p")).toHaveCSS("font-size", "16px");
-    }
-  });
 });
 
 test.describe("the logo over the picture, from lg", () => {
   test.skip(({ isMobile }) => Boolean(isMobile), "the bar at rest is the desktop's");
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  const logo = (page: Page) => header(page).getByRole("link", { name: "Smarthaus — home" });
+  const logo = (page: Page) => header(page).getByRole("link", { name: "Smarthaus, home" });
   const LINEN = "rgb(240, 233, 221)"; // brown-100
   const ESPRESSO = "rgb(20, 17, 14)"; // brown-900, the ink on every other page
 
@@ -484,7 +422,9 @@ test.describe("the logo over the picture, from lg", () => {
     await withConsentDecided(page);
   });
 
-  test("is brown-100 on the picture, while the links and button keep the dark ink", async ({
+  // The links' light copy over the picture is measured in painted pixels, by
+  // nav-dark-ground.spec.ts; the links themselves keep the one ink.
+  test("is brown-100 on the picture, while the links themselves keep the dark ink", async ({
     page,
   }) => {
     await page.goto(PAGE);
@@ -497,18 +437,59 @@ test.describe("the logo over the picture, from lg", () => {
     await expectHydrated(page);
     await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
     await expect(header(page)).toHaveAttribute("data-stuck", "true");
-    // Both lockups: they cross-fade as the bar shrinks, so both are shown for
-    // a moment, and neither may be light on the glass.
-    const lockups = header(page).locator('a[aria-label="Smarthaus — home"]');
+    // The mark is the capsule's logo. The full lockup beside it belongs to the
+    // top of the page: it stays light as it fades, since the picture is still
+    // under it, and is gone once the bar is glass (checklist 71).
+    const lockups = header(page).locator('a[aria-label="Smarthaus, home"]');
     await expect(lockups).toHaveCount(2);
     await expect(lockups.first()).toHaveCSS("color", ESPRESSO);
-    await expect(lockups.last()).toHaveCSS("color", ESPRESSO);
+    await expect(lockups.first()).toBeVisible();
+    await expect(lockups.last()).toBeHidden();
   });
 
   test("stays dark on a page with no picture under it", async ({ page }) => {
     await page.goto("/about");
     await expect(logo(page)).toHaveCSS("color", ESPRESSO);
   });
+
+  // The shade across the picture's top (Solution.module.scss): without it the logo read
+  // about 2:1 on audio, garage and the wall controller (2026-11-15). Held to a graphic's
+  // 3:1 by choice, measured since axe cannot see through a picture. The bar is hidden by
+  // opacity: the lockups' visibility: visible beat a hidden parent, and the logo's own
+  // pixels were measured as ground (2026-12-04, 2.6:1 on a ground of 5.3:1).
+  for (const slug of Object.keys(SOLUTION_PAGES)) {
+    test(`stands 3:1 or better on its ground: ${slug}`, async ({ page }) => {
+      await page.goto(`/solutions/${slug}`);
+      const picture = page.locator("[data-solution-picture] img");
+      await expect
+        .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+        .toBeGreaterThan(0);
+      const box = (await logo(page).boundingBox())!;
+      await header(page).evaluate((el) => (el.style.opacity = "0"));
+      const png = await page.screenshot({ clip: box, scale: "device" });
+      const ground = await page.evaluate(async (b64) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        const linear = (v: number) => {
+          const c = v / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        };
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4)
+          sum +=
+            0.2126 * linear(data[i]!) +
+            0.7152 * linear(data[i + 1]!) +
+            0.0722 * linear(data[i + 2]!);
+        return sum / (data.length / 4);
+      }, png.toString("base64"));
+      // brown-100, (240, 233, 221), in linear light.
+      const ratio = (0.8202 + 0.05) / (ground + 0.05);
+      expect(ratio, `${slug} at ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    });
+  }
 });
 
 test.describe("its layout on a phone", () => {
@@ -534,27 +515,21 @@ test.describe("its layout on a phone", () => {
     expect(new Set(xs).size).toBe(1);
   });
 
-  test("stacks the process's cards in one column, each drawing inside its card", async ({
-    page,
-  }) => {
+  // The turn is for a pointer that hovers (Shivanshu, 2026-12-21): a tap
+  // leaves a feature on the black.
+  test("leaves a feature on the black under a tap", async ({ page }) => {
     await page.goto(PAGE);
-    const cards = await page.locator(`${PROCESS} li`).evaluateAll((items) =>
-      items.map((item) => {
-        const box = item.getBoundingClientRect();
-        const drawing = item.querySelector("img")!.getBoundingClientRect();
-        return {
-          x: Math.round(box.x),
-          top: box.top,
-          bottom: box.bottom,
-          inside: drawing.left >= box.left && drawing.right <= box.right,
-        };
-      }),
-    );
-    expect(new Set(cards.map((card) => card.x)).size).toBe(1);
-    cards.slice(1).forEach((card, index) => {
-      expect(card.top).toBeGreaterThan(cards[index]!.bottom);
-    });
-    expect(cards.every((card) => card.inside)).toBe(true);
+    const feature = page.locator(`${FEATURES} h3`).first().locator("../..");
+    await feature.scrollIntoViewIfNeeded();
+    await feature.tap();
+    await page.waitForTimeout(300);
+    await expect(feature).toHaveCSS("background-color", "rgb(10, 8, 7)");
+  });
+
+  // Shivanshu, 2026-12-21: more room between Works With and the features.
+  test("opens the features 32px under the band above, as a desktop does", async ({ page }) => {
+    await page.goto(PAGE);
+    await expect(page.locator(FEATURES)).toHaveCSS("padding-top", "32px");
   });
 });
 
@@ -589,13 +564,25 @@ test.describe("the opening, from the Solutions menu", () => {
       }
     });
 
-    test("warms the page's picture when the pointer reaches the link", async ({ page }) => {
-      await openMenuOn(page);
-      await expect(
-        page.locator(
-          'head link[rel=preload][as=image][imagesizes="(min-width: 64rem) 50vw, 100vw"]',
-        ),
-      ).toHaveCount(1);
+    test("warms the page's picture when the pointer reaches the link, and the page shows that very file", async ({
+      page,
+    }) => {
+      const asked: string[] = [];
+      page.on("request", (request) => {
+        if (request.resourceType() === "image") asked.push(request.url());
+      });
+      const link = await openMenuOn(page);
+      await page.waitForLoadState("networkidle");
+      const before = [...asked];
+      await link.click();
+      await expect(page).toHaveURL(PAGE);
+      const shown = await page
+        .locator("[data-solution-picture] img")
+        .first()
+        .evaluate((img) => (img as HTMLImageElement).currentSrc);
+      expect(before).toContain(shown);
+      // Not a preload link, which Chrome reports when nobody clicks.
+      await expect(page.locator('head link[rel=preload][imagesizes*="50vw"]')).toHaveCount(0);
     });
 
     test("grows the picture into the page in one view transition", async ({ page }) => {
@@ -674,7 +661,7 @@ test.describe("the opening, from the Solutions menu", () => {
       const link = await openMenuOn(page);
       await link.click();
       await expect.poll(async () => (await transitions(page))[0]?.finished).toBe(true);
-      await expect(header(page).getByRole("link", { name: "Smarthaus — home" })).toHaveCSS(
+      await expect(header(page).getByRole("link", { name: "Smarthaus, home" })).toHaveCSS(
         "color",
         "rgb(240, 233, 221)",
       );
@@ -729,9 +716,29 @@ test.describe("the opening, from the Solutions menu", () => {
 
     test("closes the menu behind any link it follows", async ({ page }) => {
       await page.getByRole("button", { name: "Open menu" }).click();
-      await header(page).getByRole("link", { name: "Pricing", exact: true }).tap();
-      await expect(page).toHaveURL("/pricing");
+      await header(page).getByRole("link", { name: "Packages", exact: true }).tap();
+      await expect(page).toHaveURL("/packages");
       await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
     });
   });
+});
+
+// Shivanshu, 2026-12-19: the questions section had no way on to the FAQ page,
+// then had one as a line of underlined text. It is the site's own button, after
+// the answers: from lg at the section's foot, on the title's side.
+test.describe("solution pages: the way on to every question", () => {
+  for (const [path, name, to] of [
+    [PAGE, "All questions", "/faq"],
+    ["/ar/solutions/cameras", "كل الأسئلة", "/ar/faq"],
+  ] as const) {
+    test(`${path} ends its questions on a button to ${to}`, async ({ page }) => {
+      await page.goto(path);
+      const faqs = page.locator('section[aria-labelledby="solution-faqs"]');
+      const button = faqs.getByRole("link", { name, exact: true });
+      await expect(button).toHaveAttribute("href", to);
+      await expectFaqButton(button, page);
+      await button.click();
+      await expect(page).toHaveURL(to);
+    });
+  }
 });

@@ -1,11 +1,17 @@
 import { test, expect } from "./fixtures";
+import { FONT_PRELOADS } from "../src/lib/fonts";
 
-/**
- * The security headers every route serves (Security System §8), on the pages
- * a visitor lands on and on the endpoints that are not pages at all.
- */
+// The security headers every route serves (Security System §8), pages and endpoints alike.
 
-const ROUTES = ["/", "/contact", "/privacy", "/this-page-does-not-exist", "/api/csp-report"];
+const ROUTES = [
+  "/",
+  "/contact",
+  "/privacy",
+  "/this-page-does-not-exist",
+  "/api/csp-report",
+  "/feed.xml",
+  "/ar/feed.xml",
+];
 
 const directives = (policy: string) =>
   Object.fromEntries(
@@ -37,44 +43,32 @@ for (const route of ROUTES) {
       expect(policy["report-to"]).toBe("csp-endpoint");
     });
 
-    test("observes the strict policy in report-only mode", async ({ request }) => {
-      const strict = (await request.get(route)).headers()["content-security-policy-report-only"];
-      expect(strict, "report-only policy present").toBeTruthy();
-      const policy = directives(strict!);
-      // 'self', the consent and splash boot scripts by their hashes, and the
-      // Draco decoder's wasm. No 'unsafe-inline': that is what makes this
-      // policy strict.
-      expect(policy["script-src"]).toMatch(
-        /^'self' 'sha256-[A-Za-z0-9+/]{43}=' 'sha256-[A-Za-z0-9+/]{43}=' 'wasm-unsafe-eval'$/,
-      );
-      expect(policy["style-src"]).toBe("'self'");
-      expect(policy["report-uri"]).toBe("/api/csp-report");
-      expect(policy["report-to"]).toBe("csp-endpoint");
+    test("asks for Trusted Types, reporting only, and nothing else report-only", async ({
+      request,
+    }) => {
+      const header = (await request.get(route)).headers()["content-security-policy-report-only"];
+      expect(directives(header!)).toEqual({
+        "require-trusted-types-for": "'script'",
+        "report-uri": "/api/csp-report",
+        "report-to": "csp-endpoint",
+      });
+    });
+
+    test("enforces 'unsafe-inline' with no hash or nonce, which would switch it off", async ({
+      request,
+    }) => {
+      const policy = directives((await request.get(route)).headers()["content-security-policy"]!);
+      expect(policy["script-src"]).toContain("'unsafe-inline'");
+      expect(policy["style-src"]).toBe("'self' 'unsafe-inline'");
+      expect(JSON.stringify(policy)).not.toMatch(/'sha256-|'nonce-/);
+    });
+
+    test("asks for no cross-origin isolation", async ({ request }) => {
+      const headers = (await request.get(route)).headers();
+      expect(headers["cross-origin-embedder-policy"]).toBeUndefined();
     });
   });
 }
-
-test("the report-only policy differs from the enforced one only by 'unsafe-inline' and the boot hashes", async ({
-  request,
-}) => {
-  const headers = (await request.get("/")).headers();
-  const enforced = directives(headers["content-security-policy"]!);
-  const strict = directives(headers["content-security-policy-report-only"]!);
-  const without = (value: string) => value.replace(" 'unsafe-inline'", "");
-  // The two boot scripts' hashes (consent, splash) stand in for
-  // 'unsafe-inline' in the strict script-src only; see next.config.ts.
-  const hash = /^'sha256-[A-Za-z0-9+/]{43}='$/;
-  const strictScript = strict["script-src"]!.split(" ");
-  const bootHashes = strictScript.filter((source) => hash.test(source));
-  expect(bootHashes, "the strict policy allows both boot scripts by hash").toHaveLength(2);
-  strict["script-src"] = strictScript.filter((source) => !hash.test(source)).join(" ");
-  expect(enforced["script-src"]).not.toMatch(/'sha256-/);
-  // upgrade-insecure-requests is absent from both under Playwright.
-  expect(Object.keys(strict).sort()).toEqual(Object.keys(enforced).sort());
-  for (const [name, value] of Object.entries(enforced)) {
-    expect(strict[name], name).toBe(without(value));
-  }
-});
 
 test.describe("/api/csp-report", () => {
   const legacy = {
@@ -117,9 +111,8 @@ test.describe("/api/csp-report", () => {
 
 test.describe("caching of public assets", () => {
   for (const path of [
-    "/hero/villa.glb",
-    "/hero/grid/r4_c4.webp",
-    "/draco/draco_decoder.wasm",
+    "/hero/glass/ground.webp",
+    "/hero/brands/lifesmart.svg",
     "/brand/smarthaus-mark.svg",
     "/icons/icon-192.png",
   ]) {
@@ -141,7 +134,58 @@ test.describe("caching of public assets", () => {
   });
 });
 
+// Each of a language's font files once, and no other font. React turns a
+// <link rel="preload"> a server component renders into a hint and then writes
+// the element too, so each was preloaded twice until 2026-12-22. The global 404
+// is drawn in English first.
+test.describe("the fonts a page preloads", () => {
+  for (const [route, files] of [
+    ["/", FONT_PRELOADS.en],
+    ["/ar", FONT_PRELOADS.ar],
+    ["/this-page-does-not-exist", FONT_PRELOADS.en],
+  ] as const) {
+    test(`${route} preloads its language's font files, each once`, async ({ request }) => {
+      const html = await (await request.get(route)).text();
+      const preloaded = [...html.matchAll(/<link\b[^>]*\bas="font"[^>]*>/g)].map(
+        ([tag]) => tag.match(/\bhref="([^"]+)"/)?.[1],
+      );
+      expect(preloaded).toEqual(files);
+      // First in <head>, ahead of every script.
+      expect(html.indexOf('as="font"')).toBeLessThan(html.indexOf("<script"));
+    });
+  }
+});
+
+test.describe("addresses that send you elsewhere", () => {
+  for (const [from, to] of [
+    ["/index", "/"],
+    ["/apple-touch-icon.png", "/apple-icon.png"],
+    ["/apple-touch-icon-precomposed.png", "/apple-icon.png"],
+  ]) {
+    test(`${from} redirects for good to ${to}`, async ({ request }) => {
+      const res = await request.get(from!, { maxRedirects: 0 });
+      expect(res.status()).toBe(308);
+      expect(new URL(res.headers()["location"]!, "http://x").pathname).toBe(to);
+    });
+  }
+
+  test("the icon it sends them to is there", async ({ request }) => {
+    const res = await request.get("/apple-touch-icon.png");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+  });
+});
+
 test.describe("files crawlers and researchers read", () => {
+  test("every page names its sitemap in its head", async ({ page }) => {
+    await page.goto("/about");
+    await expect(page.locator('head link[rel="sitemap"]')).toHaveAttribute("href", "/sitemap.xml");
+    await expect(page.locator('head link[rel="sitemap"]')).toHaveAttribute(
+      "type",
+      "application/xml",
+    );
+  });
+
   test("serves security.txt as plain text with a contact", async ({ request }) => {
     const res = await request.get("/.well-known/security.txt");
     expect(res.status()).toBe(200);
@@ -160,18 +204,25 @@ test.describe("files crawlers and researchers read", () => {
   });
 });
 
-// Safari posts each violation as one Reporting API report labelled
-// application/csp-report. The endpoint refused that shape with a 400 until
-// 2026-09-28, so every Safari report was lost. The strict report-only policy
-// reports inline styles on every page, so a page load is enough to prove it.
-test("every CSP report the browser sends is accepted", async ({ page }) => {
-  const refused: string[] = [];
-  page.on("response", (response) => {
-    if (!response.url().includes("/api/csp-report")) return;
-    if (response.status() !== 204)
-      refused.push(`${response.status()} ${response.request().headers()["content-type"]}`);
+// Safari posts each violation as a Reporting API report labelled application/csp-report, which
+// the endpoint refused until 2026-09-28. The test provokes one with a picture img-src refuses.
+test.describe("every CSP report the browser sends", () => {
+  test.use({ consoleAllow: [/evil\.example/] });
+
+  test("is accepted", async ({ page, browserName }) => {
+    const answered: number[] = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/api/csp-report")) answered.push(response.status());
+    });
+    await page.goto("/packages");
+    await page.evaluate(() => {
+      const picture = new Image();
+      picture.src = "https://evil.example/x.png";
+      document.body.append(picture);
+    });
+    await page.waitForTimeout(2_000);
+    // Chromium batches its reports past the wait; WebKit posts each at once.
+    if (browserName === "webkit") expect(answered.length).toBeGreaterThan(0);
+    expect(answered.filter((status) => status !== 204)).toEqual([]);
   });
-  await page.goto("/pricing");
-  await page.waitForTimeout(2_000);
-  expect(refused).toEqual([]);
 });

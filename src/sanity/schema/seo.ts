@@ -6,24 +6,33 @@ import { DESCRIPTION_RANGE, TITLE_RANGE, fullTitle } from "../../lib/metadata";
 import type { SchemaType } from "./primitives";
 
 type SeoValue = {
-  title?: { en?: string };
-  description?: { en?: string };
+  title?: { en?: string; ar?: string };
+  description?: { en?: string; ar?: string };
   absolute?: boolean;
   index?: boolean;
 };
 
-/** Why a page's metadata would be refused, or true. Indexable pages only. */
+/**
+ * Why a page's metadata would be refused, or true. Indexable pages only, and
+ * in both languages: /ar is in search as the English page is.
+ */
 export function seoRule(value: SeoValue | undefined): true | string {
   if (!value?.index) return true;
-  const title = fullTitle({ title: value.title?.en ?? "", absolute: value.absolute });
-  const description = value.description?.en ?? "";
   const [tMin, tMax] = TITLE_RANGE;
   const [dMin, dMax] = DESCRIPTION_RANGE;
-  if (title.length < tMin || title.length > tMax) {
-    return `The title as search shows it, "${title}", is ${title.length} characters. A page in search needs ${tMin}-${tMax}.`;
-  }
-  if (description.length < dMin || description.length > dMax) {
-    return `The description is ${description.length} characters. A page in search needs ${dMin}-${dMax}.`;
+  for (const [lang, which] of [
+    ["en", ""],
+    ["ar", "The Arabic: "],
+  ] as const) {
+    if (lang === "ar" && !value.title?.ar && !value.description?.ar) continue;
+    const title = fullTitle({ title: value.title?.[lang] ?? "", absolute: value.absolute });
+    const description = value.description?.[lang] ?? "";
+    if (title.length < tMin || title.length > tMax) {
+      return `${which}The title as search shows it, "${title}", is ${title.length} characters. A page in search needs ${tMin}-${tMax}.`;
+    }
+    if (description.length < dMin || description.length > dMax) {
+      return `${which}The description is ${description.length} characters. A page in search needs ${dMin}-${dMax}.`;
+    }
   }
   return true;
 }

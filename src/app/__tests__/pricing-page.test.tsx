@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-// The /pricing page's own composition. The tiers, the comparison and the FAQ
+// The /packages page's own composition. The tiers, the comparison and the FAQ
 // content have their own suites.
 import { screen, within } from "@testing-library/react";
-import PricingPage, { generateMetadata } from "../pricing/page";
+import PricingPage, { generateMetadata } from "../[lang]/packages/page";
 import { PRICING_PAGE } from "../../../sanity/seed/pricing-page";
+import { getDoc } from "../../sanity/fetch";
 import { renderServer } from "../../__tests__/helpers/server";
 
 // The page's metadata is built from its document in Sanity; the seed stands in.
@@ -14,7 +15,7 @@ beforeAll(async () => {
 
 const PRICING_FAQS = PRICING_PAGE.faqs;
 
-const faqs = () => screen.getByRole("region", { name: "Frequently Asked Questions" });
+const faqs = () => screen.getByRole("region", { name: "Frequently asked questions" });
 
 describe("the pricing page", () => {
   it("has one h1, and the cards and sections sit under it as h2", async () => {
@@ -25,9 +26,50 @@ describe("the pricing page", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(2);
   });
 
-  it("says the price is a starting point, fixed after a site survey", async () => {
+  // Shown from 2026-11-19 (Shivanshu) as starting prices, so each says so before its
+  // figure; only here since 2026-12-19, the homepage's cards show none (checklist 147).
+  it("prints each package's starting price on its card, as the deck does", async () => {
     await renderServer(<PricingPage />);
-    expect(screen.getByText(/The final price is fixed after a site survey/)).toBeInTheDocument();
+    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
+    // \s also matches the no-break space Intl puts after the currency code.
+    const prices = cards.map((card) =>
+      within(card).getByText("Starting from").parentElement?.textContent?.replace(/\s/g, " "),
+    );
+    expect(prices).toEqual([
+      "Starting from AED 16,000",
+      "Starting from AED 25,000",
+      "Starting from AED 42,000",
+      "Starting from AED 68,000",
+    ]);
+  });
+
+  // Shivanshu, 2026-12-19: each card had its own until then.
+  it("has one button for the four packages, after their row, and none on a card", async () => {
+    await renderServer(<PricingPage />);
+    const cards = screen.getAllByRole("listitem").filter((li) => li.dataset.tone);
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(within(card).queryByRole("link")).toBeNull();
+      expect(within(card).queryByRole("button")).toBeNull();
+    }
+    const after = cards[0]!.parentElement!.nextElementSibling as HTMLElement;
+    const button = within(after).getByRole("link");
+    expect(button).toHaveTextContent(PRICING_PAGE.tierCta);
+    expect(button).toHaveAttribute("href", "/visit");
+    // The row's, and the closing band's at the foot of the page.
+    expect(screen.getAllByRole("link", { name: "Book a site visit" })).toHaveLength(2);
+  });
+
+  it("says the price is a starting point, fixed after a site visit", async () => {
+    await renderServer(<PricingPage />);
+    expect(screen.getByText(/The final price is fixed after a site visit/)).toBeInTheDocument();
+  });
+
+  // Shivanshu, 2026-12-20: they are sold with a package, not only alone.
+  it("says what can be added to any package, on the line under the title", async () => {
+    await renderServer(<PricingPage />);
+    const line = screen.getByRole("heading", { level: 1 }).nextElementSibling;
+    expect(line).toHaveTextContent(/Audio, garage doors and gates can be added to any of them/);
   });
 
   it("lists the deck's package notes, numbered, under their own h2", async () => {
@@ -47,8 +89,7 @@ describe("the pricing page", () => {
     const details = faqs().querySelectorAll("details");
     expect(details).toHaveLength(PRICING_FAQS.length);
     for (const item of details) expect(item).toHaveAttribute("name", "pricing-faq");
-    // Closed by default: a native accordion, no client component. (The
-    // comparison's own sections above are open; they are not these.)
+    // Closed by default: a native accordion. The comparison's open sections are not these.
     expect(faqs().querySelectorAll("details[open]")).toHaveLength(0);
   });
 
@@ -80,9 +121,38 @@ describe("the pricing page", () => {
     if (!section) throw new Error("the closing prompt is not in a section");
     const links = within(section).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Book a site visit", "/contact"],
+      ["Book a site visit", "/visit"],
       ["Read the full FAQ", "/faq"],
     ]);
+  });
+
+  // "Second link" is optional in the Studio. Left empty, the old page drew an
+  // outline pill with no name: a link a screen reader announces as nothing.
+  it("closes on the site visit alone when the second link is left empty", async () => {
+    const seed = jest.requireActual("../../../sanity/seed") as {
+      seedDoc: (id: string, locale?: string) => object;
+    };
+    jest
+      .mocked(getDoc)
+      .mockImplementation(async (id: string, locale?: string) =>
+        id === "pricingPage"
+          ? { ...PRICING_PAGE, closing: { ...PRICING_PAGE.closing, secondary: undefined } }
+          : seed.seedDoc(id, locale),
+      );
+    try {
+      await renderServer(<PricingPage />);
+      const closing = screen.getByRole("heading", { level: 2, name: "Not sure which package?" });
+      const section = closing.closest("section");
+      if (!section) throw new Error("the closing prompt is not in a section");
+      const links = within(section).getAllByRole("link");
+      expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+        ["Book a site visit", "/visit"],
+      ]);
+    } finally {
+      jest
+        .mocked(getDoc)
+        .mockImplementation(async (id: string, locale?: string) => seed.seedDoc(id, locale));
+    }
   });
 
   // Out of search until the package deck confirmed every figure (2026-11-19).
@@ -92,7 +162,7 @@ describe("the pricing page", () => {
       .map((el) => el.textContent)
       .join("");
     expect(json).toContain('"WebPage"');
-    expect(json).toContain("https://smarthaus.ae/pricing");
+    expect(json).toContain("https://smarthaus.ae/packages");
     expect(json).not.toMatch(/"Offer"|"Product"|"price"|"priceCurrency"/);
   });
 

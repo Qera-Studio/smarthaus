@@ -1,380 +1,649 @@
-import { test, expect } from "./fixtures";
-import type { Locator } from "@playwright/test";
-import { expectAccessible } from "./checks";
+import { HOME_PAGE } from "../sanity/seed/home-page";
+import { ui } from "../src/content/ui";
+import { contrast, expectAccessible, expectHydrated, withConsentDecided } from "./checks";
+import { expect, test, type Page } from "./fixtures";
 
-/**
- * The hardware carousel on the homepage.
- *
- * What matters: one slide visible at a time, the tablist drives it from the
- * pointer and the keyboard, the timer can be stopped, and under
- * prefers-reduced-motion it never runs at all.
- */
+// The homepage's hardware: eight <details> rows, one open at a time, its picture beside the list
+// or under its words on a phone (Figma 5193:578; Shivanshu, 2026-12-20, in place of the
+// carousel), taking turns every 4s with a pause button (2026-12-21).
 
-// Panels are asserted by name, never by the bare role: for one frame after a
-// switch the outgoing slide can still count as visible (the reduced-motion
-// reset turns its `visibility` change into a 0.01ms transition), and a
-// strict-mode locator that resolves to two elements does not retry.
-const section = (page: import("@playwright/test").Page) =>
-  page.locator("section", { has: page.getByRole("heading", { name: "One stop, full house" }) });
+const ITEMS = HOME_PAGE.hardware.items;
 
-test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+// By its id, so the Arabic page finds it too.
+const section = (page: Page) => page.locator("section:has(#hardware)");
+const rows = (page: Page) => section(page).locator("details");
+const open = (page: Page) => section(page).locator("details[open]");
+const name = (page: Page, i: number) => rows(page).nth(i).locator("summary");
+const picture = (page: Page, i: number) => rows(page).nth(i).locator("img");
+
+/** In either language: found by its English name alone, /ar's turns ran on. */
+const pause = (page: Page) =>
+  section(page).getByRole("button", {
+    name: new RegExp(`^(${ui("en").hardware.pause}|${ui("ar").hardware.pause})$`),
+  });
+
+// The section's own animations done; the turns' line loops while they run, so it is at rest.
+const settled = (page: Page) =>
+  expect
+    .poll(() =>
+      section(page).evaluate(
+        (el) =>
+          el
+            .getAnimations({ subtree: true })
+            .filter(
+              (a) =>
+                a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity,
+            ).length,
+      ),
+    )
+    .toBe(0);
+
+// The turns paused unless a test is about them: a row opening by itself under a test is a race.
+async function visit(page: Page, path = "/", { turns = false } = {}) {
+  await withConsentDecided(page);
+  await page.goto(path);
+  await expectHydrated(page);
   await section(page).scrollIntoViewIfNeeded();
+  if (!turns && (await pause(page).count())) await pause(page).click();
+  await settled(page);
+}
+
+/** The open row's index, read in the page. */
+const openIndex = (page: Page) =>
+  rows(page).evaluateAll((all) => all.findIndex((row) => (row as HTMLDetailsElement).open));
+
+test("shows eight systems under their heading, the first one open", async ({ page }) => {
+  await visit(page);
+  await expect(
+    section(page).getByRole("heading", { level: 2, name: "One stop, full house" }),
+  ).toBeVisible();
+  await expect(section(page).getByRole("heading", { level: 3 })).toHaveText(
+    ITEMS.map((item) => item.title),
+  );
+  await expect(open(page)).toHaveCount(1);
+  await expect(rows(page).first()).toHaveAttribute("open", "");
+  await expect(page.getByText(ITEMS[0]!.description)).toBeVisible();
+  await expect(picture(page, 0)).toBeVisible();
+  for (let i = 1; i < ITEMS.length; i += 1) {
+    await expect(page.getByText(ITEMS[i]!.description)).toBeHidden();
+    await expect(picture(page, i)).toBeHidden();
+  }
 });
 
-test("shows one slide at a time and titles the section with an h2", async ({ page }) => {
-  const s = section(page);
-  await expect(s.getByRole("heading", { level: 2, name: "One stop, full house" })).toBeVisible();
-  await expect(s.getByRole("tab")).toHaveCount(8);
-  await expect(s.getByRole("tabpanel")).toHaveCount(1);
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
+test("a press opens a row and shuts the one before, and each links to its solution", async ({
+  page,
+}) => {
+  await visit(page);
+  for (const i of [3, 7, 1]) {
+    await name(page, i).click();
+    await expect(open(page)).toHaveCount(1);
+    await expect(rows(page).nth(i)).toHaveAttribute("open", "");
+    await expect(page.getByText(ITEMS[i]!.description)).toBeVisible();
+    // The last picture stays under the new one through the fold, then goes.
+    await settled(page);
+    await expect(section(page).getByRole("img")).toHaveAccessibleName(ITEMS[i]!.image.alt);
+    await expect(section(page).getByRole("link")).toHaveAttribute("href", ITEMS[i]!.href!);
+  }
+  await section(page).getByRole("link", { name: ITEMS[1]!.cta }).click();
+  await expect(page).toHaveURL(new RegExp(`${ITEMS[1]!.href}$`));
 });
 
-test("a tab click switches the slide", async ({ page }) => {
-  const s = section(page);
-  await s.getByRole("tab", { name: "Lighting" }).click();
-  await expect(s.getByRole("tab", { name: "Lighting" })).toHaveAttribute("aria-selected", "true");
-  await expect(s.getByRole("tabpanel", { name: "Lighting" })).toBeVisible();
+test("a press on the open row leaves it open: there is always a picture", async ({ page }) => {
+  await visit(page);
+  await name(page, 0).click();
+  await expect(open(page)).toHaveCount(1);
+  await expect(picture(page, 0)).toBeVisible();
+  await name(page, 2).click();
+  await name(page, 2).click();
+  await expect(rows(page).nth(2)).toHaveAttribute("open", "");
+  await expect(picture(page, 2)).toBeVisible();
 });
 
-test("arrow keys, Home and End move the selection", async ({ page }) => {
-  const s = section(page);
-  await s.getByRole("tab", { name: "Smart lock" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(s.getByRole("tab", { name: "Wall controller" })).toBeFocused();
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible();
-  await page.keyboard.press("End");
-  await expect(s.getByRole("tabpanel", { name: "Cameras" })).toBeVisible();
-  await page.keyboard.press("Home");
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
-});
-
-test("the pause button stops the timer, and a second click restarts it", async ({ page }) => {
-  const s = section(page);
-  const pause = s.getByRole("button", { name: "Pause automatic advance" });
-  await pause.click();
-  await expect(pause).toHaveAttribute("aria-pressed", "true");
-  await page.waitForTimeout(6000);
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
-  // Focus is still on the button after the click. That must not hold it.
-  await pause.click();
-  await expect(pause).toHaveAttribute("aria-pressed", "false");
-  await expect(pause.locator("svg").nth(0)).toBeVisible();
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible({ timeout: 8000 });
-});
-
-test("the timer runs under a resting pointer and advances on its own", async ({ page }) => {
-  const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).hover();
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible({ timeout: 8000 });
-});
-
-test("focus inside the bar pauses it and shows the play glyph", async ({ page }) => {
-  const s = section(page);
-  const pause = s.getByRole("button", { name: "Pause automatic advance" });
-  // Keyboard focus, so :focus-visible is set; locator.focus() alone is not
-  // enough for Chromium to treat it as keyboard-originated.
+test("works from the keyboard: Tab from row to row, Enter or Space to open", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone has no Tab");
+  await visit(page);
+  await name(page, 0).focus();
+  // The open row's own link comes between its name and the next.
   await page.keyboard.press("Tab");
-  await s.getByRole("tab", { name: "Smart lock" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowLeft");
-  await expect(pause.locator("svg").nth(0)).toBeHidden();
-  await expect(pause.locator("svg").nth(1)).toBeVisible();
-  await page.waitForTimeout(6000);
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
+  await expect(section(page).getByRole("link", { name: ITEMS[0]!.cta })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(name(page, 1)).toBeFocused();
+  await expect(name(page, 1)).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(rows(page).nth(1)).toHaveAttribute("open", "");
+  // The focus stays on the row that was pressed.
+  await expect(name(page, 1)).toBeFocused();
+  await name(page, 4).focus();
+  await page.keyboard.press("Space");
+  await expect(rows(page).nth(4)).toHaveAttribute("open", "");
+  await expect(open(page)).toHaveCount(1);
+  // And neither key shuts the open one.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await expect(rows(page).nth(4)).toHaveAttribute("open", "");
 });
 
-test("passes axe", async ({ page }) => {
-  await expectAccessible(page, { include: "section:has(#hardware)" });
-});
-
-// --- Arrows, swipe and the push -------------------------------------------
-
-/** The four groups in the bar, in DOM order: previous, the tab pill, pause, next. */
-function groups(page: import("@playwright/test").Page) {
-  return section(page).evaluate((el) => {
-    const bar = el.querySelector('[role="tablist"]')!.parentElement!.parentElement!;
-    return Array.from(bar.children).map((c) => {
-      const r = c.getBoundingClientRect();
-      const cs = getComputedStyle(c);
+// Shivanshu, 2026-12-21, after a day of nothing moving by itself.
+test.describe("the turns", () => {
+  test("open the next row every 4 seconds, in order, a line filling along it", async ({ page }) => {
+    await visit(page, "/", { turns: true });
+    const at: number[] = [];
+    for (const i of [1, 2]) {
+      await expect(rows(page).nth(i)).toHaveAttribute("open", "", { timeout: 8000 });
+      at.push(Date.now());
+    }
+    expect(at[1]! - at[0]!).toBeGreaterThan(3500);
+    expect(at[1]! - at[0]!).toBeLessThan(5000);
+    const line = await name(page, 2).evaluate((el) => {
+      const drawn = getComputedStyle(el, "::before");
+      const rule = el.parentElement!.getBoundingClientRect().top;
       return {
-        name:
-          c.getAttribute("aria-label") ??
-          c.querySelector('[role="tablist"]')?.getAttribute("aria-label") ??
-          null,
-        left: r.left,
-        right: r.right,
-        ground: cs.backgroundColor,
-        barGround: getComputedStyle(bar).backgroundColor,
+        over: Math.abs(el.getBoundingClientRect().top - 1 - rule) < 1,
+        height: drawn.blockSize,
+        state: drawn.animationPlayState,
       };
     });
-  });
-}
-
-test("the bar reads previous, tabs, pause, next, left to right", async ({ page }) => {
-  const order = await groups(page);
-  expect(order.map((o) => o.name)).toEqual([
-    "Previous component",
-    "Components",
-    "Pause automatic advance",
-    "Next component",
-  ]);
-  const lefts = order.map((o) => o.left);
-  expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
-});
-
-// Four separate pills with clear canvas between them, so the controls do not
-// read as three more icons in the strip (2026-10-04: a gap inside one shared
-// glass bar read as no gap at all).
-test("floats each control group as its own pill, with canvas between", async ({ page }) => {
-  const order = await groups(page);
-  const gaps = order.slice(1).map((g, i) => Math.round(g.left - order[i]!.right));
-  expect(gaps).toHaveLength(3);
-  for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8);
-  expect(new Set(gaps).size).toBe(1);
-  // Each pill has a ground; the row behind them has none, so the gap is page.
-  for (const g of order) expect(g.ground).not.toBe("rgba(0, 0, 0, 0)");
-  expect(order[0]!.barGround).toBe("rgba(0, 0, 0, 0)");
-});
-
-// Square pills for the three plain buttons (2026-10-04: the pause button was
-// as wide as a tab and read as one), and a ground that steps one shade along
-// the ramp on hover, now the only hover feedback with the drawn cursor gone.
-test("draws the arrows and pause as squares that darken on hover", async ({ page, isMobile }) => {
-  const s = section(page);
-  const controls = [
-    s.getByRole("button", { name: "Previous component" }),
-    s.getByRole("button", { name: "Pause automatic advance" }),
-    s.getByRole("button", { name: "Next component" }),
-  ];
-  for (const control of controls) {
-    const box = (await control.boundingBox())!;
-    expect(Math.round(box.width)).toBe(Math.round(box.height));
-  }
-  test.skip(isMobile, "hover is a mouse concern");
-  const ground = () => controls[1]!.evaluate((el) => getComputedStyle(el).backgroundColor);
-  const resting = await ground();
-  await controls[1]!.hover();
-  await expect.poll(ground).not.toBe(resting);
-  await expect.poll(ground).toBe("rgba(196, 163, 125, 0.5)");
-});
-
-test("the arrows step through the slides and wrap at both ends", async ({ page }) => {
-  const s = section(page);
-  const next = s.getByRole("button", { name: "Next component" });
-  const prev = s.getByRole("button", { name: "Previous component" });
-  await next.click();
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible();
-  await expect(s.getByRole("tab", { name: "Wall controller" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await prev.click();
-  await prev.click();
-  await expect(s.getByRole("tabpanel", { name: "Cameras" })).toBeVisible();
-  await next.click();
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
-});
-
-/**
- * Both slides' offsets from the stage, taken once the push is under way.
- *
- * A fixed 270ms sleep after the click was the flaky part: on a loaded CI
- * runner the leaving slide was still at 0 when sampled (2026-09-28, twice on
- * iPhone 17), because the click's frame had not landed yet. The push takes
- * 800ms, so this polls until both slides have left their start and returns
- * that sample, which is mid-flight by construction.
- */
-async function midFlight(s: Locator) {
-  type Offset = { dx: number; dy: number; h: number };
-  const sample = () =>
-    s.evaluate((el) =>
-      ["active", "leaving"].map((state) => {
-        const slide = el.querySelector(`[data-state="${state}"]`);
-        if (!slide) return null;
-        const stage = slide.parentElement!.getBoundingClientRect();
-        const r = slide.getBoundingClientRect();
-        return { dx: r.left - stage.left, dy: r.top - stage.top, h: stage.height };
-      }),
-    );
-  let last: (Offset | null)[] = [];
-  await expect
-    .poll(
-      async () => {
-        last = await sample();
-        const [incoming, outgoing] = last;
-        return Boolean(incoming && outgoing && incoming.dy !== 0 && outgoing.dy !== 0);
-      },
-      { timeout: 700, intervals: [20] },
-    )
-    .toBe(true);
-  return last as [Offset, Offset];
-}
-
-test("a switch moves both slides vertically, in opposite halves of the stage", async ({ page }) => {
-  const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
-  await s.getByRole("button", { name: "Next component" }).click();
-  const [incoming, outgoing] = await midFlight(s);
-  // Next: the incoming slide rises from below, the outgoing one leaves upward.
-  expect(incoming!.dy).toBeGreaterThan(0);
-  expect(outgoing!.dy).toBeLessThan(0);
-  // Together, as one strip: the gap between them is one stage height. Within
-  // 2px, not 0.5: WebKit snaps each transformed layer on its own and was
-  // measured 1.2px apart mid-flight on iPhone 17. A real desync (a different
-  // curve, or one slide starting a frame late) is tens of pixels here.
-  expect(Math.abs(incoming!.dy - outgoing!.dy - incoming!.h)).toBeLessThan(2);
-  // Vertical only, whatever the arrow's direction.
-  expect(incoming!.dx).toBe(0);
-  expect(outgoing!.dx).toBe(0);
-  // And it lands.
-  await expect(s.locator('[data-state="leaving"]')).toHaveCount(0);
-});
-
-test("previous runs the push the other way", async ({ page }) => {
-  const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
-  await s.getByRole("button", { name: "Previous component" }).click();
-  const [incoming, outgoing] = await midFlight(s);
-  expect(incoming.dy).toBeLessThan(0);
-  expect(outgoing.dy).toBeGreaterThan(0);
-});
-
-test("a sideways swipe on a phone steps the carousel", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "swipe is a touch gesture");
-  const s = section(page);
-  const stage = s.locator('[role="tabpanel"]').first().locator("..");
-  const swipe = async (dx: number) => {
-    const box = (await stage.boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    const common = { pointerId: 7, pointerType: "touch", isPrimary: true, bubbles: true };
-    await stage.dispatchEvent("pointerdown", { ...common, clientX: x, clientY: y });
-    await stage.dispatchEvent("pointerup", { ...common, clientX: x + dx, clientY: y + 4 });
-  };
-  await swipe(-120);
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible();
-  await swipe(120);
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
-  // A short drag is a tap, not a swipe.
-  await swipe(-12);
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
-});
-
-test("a sideways trackpad swipe steps the slide and keeps the page", async ({ page, isMobile }) => {
-  test.skip(isMobile, "a trackpad gesture is a desktop input");
-  const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
-  const box = (await s.locator('[role="tabpanel"]').first().locator("..").boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  const before = await page.evaluate(() => window.scrollY);
-  await page.mouse.wheel(120, 0);
-  await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible();
-  // Cancelled, so neither a navigation nor a page scroll came of it.
-  expect(new URL(page.url()).pathname).toBe("/");
-  expect(await page.evaluate(() => window.scrollY)).toBe(before);
-});
-
-test("the stage leaves vertical scrolling to the page", async ({ page }) => {
-  const touchAction = await section(page)
-    .locator('[role="tabpanel"]')
-    .first()
-    .locator("..")
-    .evaluate((el) => getComputedStyle(el).touchAction);
-  expect(touchAction).toBe("pan-y");
-});
-
-test("keeps the selected tab inside the strip's view on a phone", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "the strip only scrolls when the bar is narrower than the tabs");
-  const s = section(page);
-  await s.getByRole("button", { name: "Pause automatic advance" }).click();
-  await s.getByRole("tab", { name: "Cameras" }).evaluate((el) => el.scrollIntoView());
-  await s.getByRole("tab", { name: "Cameras" }).click();
-  await section(page).scrollIntoViewIfNeeded();
-  await s.getByRole("button", { name: "Next component" }).click();
-  // Wrapped to the first tab: the strip must come back to show it.
-  await expect
-    .poll(() =>
-      s.evaluate((el) => {
-        const strip = el.querySelector('[role="tablist"]')!.getBoundingClientRect();
-        const tab = el.querySelector('[role="tab"][aria-selected="true"]')!.getBoundingClientRect();
-        return tab.left >= strip.left - 1 && tab.right <= strip.right + 1;
-      }),
-    )
-    .toBe(true);
-});
-
-test.describe("reduced motion", () => {
-  test.use({ reducedMotion: "reduce" });
-
-  test("never autoplays, and the tabs still switch", async ({ page }) => {
-    const s = section(page);
-    await expect(s.getByRole("button", { name: "Pause automatic advance" })).toHaveCount(0);
-    await page.waitForTimeout(6000);
-    await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
-    await s.getByRole("tab", { name: "Curtains" }).click();
-    await expect(s.getByRole("tabpanel", { name: "Curtains" })).toBeVisible();
+    expect(line).toEqual({ over: true, height: "2px", state: "running" });
   });
 
-  test("the arrows still work, and the slides swap without travelling", async ({ page }) => {
-    const s = section(page);
-    await s.getByRole("button", { name: "Next component" }).click();
-    await expect(s.getByRole("tabpanel", { name: "Wall controller" })).toBeVisible();
-    await expect(s.locator('[data-state="leaving"]')).toHaveCount(0);
+  test("hold while paused, and run on when the button is pressed again", async ({ page }) => {
+    await visit(page, "/", { turns: true });
+    await pause(page).click();
+    await expect(pause(page)).toHaveAttribute("aria-pressed", "true");
+    const held = await openIndex(page);
+    await page.waitForTimeout(5000);
+    expect(await openIndex(page)).toBe(held);
+    await pause(page).click();
+    await expect(pause(page)).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => openIndex(page), { timeout: 8000 }).toBe(held + 1);
   });
-});
 
-test.describe("each slide's CTA", () => {
-  test("sits under the description, at the foot of the copy, and opens solutions", async ({
+  test("hold while the rows are off screen", async ({ page }) => {
+    await visit(page, "/", { turns: true });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const held = await openIndex(page);
+    await page.waitForTimeout(5000);
+    expect(await openIndex(page)).toBe(held);
+  });
+
+  test("hold under keyboard focus in the list, so a reader tabbing through is not raced", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a phone has no Tab");
+    await visit(page, "/", { turns: true });
+    await pause(page).focus();
+    await page.keyboard.press("Tab");
+    await expect(name(page, 0)).toBeFocused();
+    const held = await openIndex(page);
+    await page.waitForTimeout(5000);
+    expect(await openIndex(page)).toBe(held);
+  });
+
+  // The row shut under the finger, its button gone by the release, so the
+  // press opened nothing: 9 of 12 held 180 to 260ms across a turn (2026-12-21).
+  test("hold while the list is pressed, so a turn never takes the button from under it", async ({
     page,
   }) => {
-    const s = section(page);
-    await s.getByRole("button", { name: "Pause automatic advance" }).click();
-    const slide = s.getByRole("tabpanel", { name: "Smart lock" });
-    const body = slide.getByText(/^No keys to cut or lose/);
-    const cta = slide.getByRole("link", { name: "View smart locks" });
-    await expect(cta).toBeVisible();
-    // Both read in one frame: the first slide is still sliding up as the page
-    // opens, and two separate reads caught it in two places, putting the CTA
-    // 0.67px into the description (Desktop Chrome on CI, 2026-11-02).
-    const { bodyBottom, ctaTop } = await body.evaluate(
-      (text, link) => ({
-        bodyBottom: text.getBoundingClientRect().bottom,
-        ctaTop: link!.getBoundingClientRect().top,
-      }),
-      await cta.elementHandle(),
+    await visit(page, "/", { turns: true });
+    const held = await openIndex(page);
+    await section(page).getByRole("link").hover();
+    await page.mouse.down();
+    await page.waitForTimeout(5000);
+    expect(await openIndex(page)).toBe(held);
+    await page.mouse.up();
+    await expect(page).toHaveURL(new RegExp(`${ITEMS[held]!.href}$`), { timeout: 15_000 });
+  });
+
+  test("run on from where they stood once a press lets go, with no fresh 4 seconds", async ({
+    page,
+  }) => {
+    await visit(page, "/", { turns: true });
+    const held = await openIndex(page);
+    // A second from the end, whatever the page took to get here.
+    const line = (to?: number) =>
+      page.evaluate((to) => {
+        const turn = document
+          .getAnimations()
+          .find((a) => (a as CSSAnimation).animationName?.includes("hardware-turn"))!;
+        if (to !== undefined) turn.currentTime = to;
+        return turn.currentTime as number;
+      }, to);
+    await page.getByText(ITEMS[held]!.description).hover();
+    await page.mouse.down();
+    await line(3000);
+    await page.waitForTimeout(1500);
+    expect(await line()).toBeCloseTo(3000, 0);
+    await page.mouse.up();
+    const from = Date.now();
+    await expect.poll(() => openIndex(page), { intervals: [50] }).toBe(held + 1);
+    expect(Date.now() - from).toBeGreaterThan(700);
+    expect(Date.now() - from).toBeLessThan(3000);
+  });
+
+  test("end for good at a press on a row, and the pause button goes with them", async ({
+    page,
+  }) => {
+    await visit(page, "/", { turns: true });
+    await name(page, 3).click();
+    await expect(pause(page)).toHaveCount(0);
+    await page.waitForTimeout(5000);
+    await expect(rows(page).nth(3)).toHaveAttribute("open", "");
+    await expect(open(page)).toHaveCount(1);
+  });
+
+  // A shift with no input counts against CLS (ours is under 0.05): every row opens to one height.
+  for (const path of ["/", "/ar"]) {
+    test(`${path}: a row opening by itself moves nothing outside the section, frame by frame`, async ({
+      page,
+      isMobile,
+    }) => {
+      const widths = isMobile ? [0, 320] : [768, 1024, 1440];
+      // Each of the eight changes watched to its end, at every width.
+      test.setTimeout(widths.length * 30_000);
+      for (const width of widths) {
+        if (width) await page.setViewportSize({ width, height: 900 });
+        await visit(page, path);
+        const tops = await section(page).evaluate(async (el) => {
+          const under = el.nextElementSibling!;
+          const all = [...el.querySelectorAll("details")];
+          const seen: number[] = [];
+          const read = () => seen.push(under.getBoundingClientRect().top + window.scrollY);
+          for (const row of [...all.slice(1), all[0]!]) {
+            read();
+            row.open = true;
+            const end = performance.now() + 1700;
+            while (performance.now() < end) {
+              await new Promise(requestAnimationFrame);
+              read();
+            }
+          }
+          return seen;
+        });
+        expect(tops.length, `${width}px`).toBeGreaterThan(8 * 4);
+        expect(Math.max(...tops) - Math.min(...tops), `${width}px`).toBeLessThan(1);
+      }
+    });
+  }
+});
+
+// One clock and one curve (Shivanshu, 2026-12-21; it stood still 0.2s first). Every part is read
+// each frame, so a delay, a second curve or a duration of its own shows. Within one frame, as
+// WebKit on a slow machine reads transitions and animations a few milliseconds apart.
+test("a change moves every part together: 90% of the way at 0.3s, done at 1.5s", async ({
+  page,
+}) => {
+  await visit(page);
+  // From a row further down, as every turn but the last: a press below the open
+  // row on a phone shuts it at once instead, to keep the pressed row in place.
+  await name(page, 3).click();
+  await settled(page);
+  const { before, seen, began } = await rows(page)
+    .nth(1)
+    .evaluate(async (row) => {
+      const last = row.parentElement!.querySelector("details[open]")!;
+      const words = (el: Element) => el.querySelector("summary")!.nextElementSibling!;
+      const size = (el: Element) => parseFloat(getComputedStyle(el.querySelector("h3")!).fontSize);
+      /** How far a picture stands from its frame, in its own heights. */
+      const off = (el: Element) => {
+        const picture = el.querySelector("img")!;
+        const { top, height } = picture.getBoundingClientRect();
+        return (top - picture.parentElement!.getBoundingClientRect().top) / height;
+      };
+      const read = () => ({
+        at: document.timeline.currentTime as number,
+        going: +getComputedStyle(words(last)).opacity,
+        stays: off(last),
+        parts: {
+          opens: row.getBoundingClientRect().height,
+          shuts: last.getBoundingClientRect().height,
+          grows: size(row),
+          shrinks: size(last),
+          slides: off(row),
+          words: +getComputedStyle(words(row)).opacity,
+        },
+      });
+      const before = read();
+      row.querySelector("summary")!.click();
+      const seen = [];
+      do {
+        await new Promise(requestAnimationFrame);
+        seen.push(read());
+      } while (seen.at(-1)!.at - seen[0]!.at < 1800);
+      const change = row
+        .getAnimations({ subtree: true })
+        .find((a) => (a as CSSAnimation).animationName?.includes("hardware-in"))!;
+      return { before, seen, began: change.startTime as number };
+    });
+  const end = seen.at(-1)!.parts;
+  const start = { ...before.parts, slides: -1, words: 0 };
+  const parts = Object.keys(end) as (keyof typeof end)[];
+  // On the change's own clock: a slow machine's first frame comes well into it.
+  const frames = [
+    { ms: 0, done: parts.map(() => 0) },
+    ...seen.map(({ at, parts: now }) => ({
+      ms: at - began,
+      done: parts.map((part) => (now[part] - start[part]) / (end[part] - start[part])),
+    })),
+  ];
+  for (const [i, { ms, done }] of frames.entries()) {
+    const last = frames[i - 1] ?? frames[0]!;
+    expect(Math.min(...done), `${ms}ms: ${done}`).toBeGreaterThan(Math.max(...last.done) - 0.01);
+  }
+  // By hand between the two frames round a moment, since none falls on it.
+  const at = (moment: number) => {
+    const next = frames.findIndex(({ ms }) => ms >= moment);
+    const [a, b] = [frames[next - 1]!, frames[next]!];
+    return a.done[0]! + ((moment - a.ms) / (b.ms - a.ms)) * (b.done[0]! - a.done[0]!);
+  };
+  expect(at(300)).toBeGreaterThan(0.86);
+  expect(at(300)).toBeLessThan(0.93);
+  // Moving from the first frame, and never a cut: a rush, then a settling.
+  expect(at(50)).toBeGreaterThan(0.08);
+  expect(at(50)).toBeLessThan(0.25);
+  expect(at(600)).toBeGreaterThan(0.95);
+  expect(at(600)).toBeLessThan(0.995);
+  expect(at(1560)).toBeCloseTo(1, 2);
+  // The old words fade, not cut, never come back up, and are gone early; the
+  // last picture stays.
+  expect(seen.some((f) => f.going > 0.02 && f.going < 0.98)).toBe(true);
+  for (const [i, f] of seen.entries()) {
+    expect(f.going).toBeLessThanOrEqual((seen[i - 1]?.going ?? 1) + 0.01);
+    if (f.at - began > 260) expect(f.going).toBeLessThan(0.02);
+    expect(Math.abs(f.stays)).toBeLessThan(0.005);
+  }
+});
+
+test("loads every picture as the section nears, before its row is opened", async ({ page }) => {
+  await visit(page);
+  for (let i = 0; i < ITEMS.length; i += 1) {
+    await expect
+      .poll(() => picture(page, i).evaluate((img: HTMLImageElement) => img.naturalWidth), {
+        message: ITEMS[i]!.title,
+      })
+      .toBeGreaterThan(0);
+  }
+  await expect(open(page)).toHaveCount(1);
+});
+
+test("but none of them on a page still at its top", async ({ page }) => {
+  await withConsentDecided(page);
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const file = ITEMS.map((item) => item.image.src).find((src) =>
+      request.url().includes(encodeURIComponent(src)),
     );
-    expect(ctaTop).toBeGreaterThan(bodyBottom);
-    await cta.click();
-    await expect(page).toHaveURL(/\/solutions$/);
+    if (file) asked.push(file);
+  });
+  await page.goto("/");
+  await expectHydrated(page);
+  await page.waitForLoadState("networkidle");
+  expect(asked).toEqual([]);
+});
+
+test("a shut row's name reads at 4.5:1 or better, and at full ink under a mouse", async ({
+  page,
+  isMobile,
+}) => {
+  await visit(page);
+  const read = () =>
+    rows(page)
+      .nth(1)
+      .locator("h3")
+      .evaluate((h3) => {
+        const numbers = (color: string) => color.match(/[\d.]+/g)!.map(Number);
+        const ground = numbers(getComputedStyle(document.documentElement).backgroundColor);
+        const alpha = Number(getComputedStyle(h3).opacity);
+        const ink = numbers(getComputedStyle(h3).color).slice(0, 3);
+        return { alpha, ground, ink: ink.map((c, i) => c * alpha + ground[i]! * (1 - alpha)) };
+      });
+  const { ink, ground } = await read();
+  expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  if (isMobile) return;
+  await name(page, 1).hover();
+  await expect.poll(async () => (await read()).alpha).toBe(1);
+});
+
+for (const path of ["/", "/ar"]) {
+  test(`${path}: passes axe with the first row open and with another`, async ({ page }) => {
+    await visit(page, path);
+    await expectAccessible(page, { include: "section:has(#hardware)" });
+    await name(page, 5).click();
+    await settled(page);
+    await expectAccessible(page, { include: "section:has(#hardware)" });
+  });
+}
+
+test.describe("from lg, beside the list", () => {
+  test.skip(({ isMobile }) => isMobile, "a phone's picture is in its row");
+
+  const box = (page: Page) =>
+    rows(page)
+      .first()
+      .locator("..")
+      .evaluate((list) => {
+        const { height, width } = list.getBoundingClientRect();
+        return { height, width };
+      });
+
+  for (const path of ["/", "/ar"]) {
+    for (const width of [1024, 1280, 1440]) {
+      test(`${path} at ${width}px: the list and the picture keep their size for every row`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await visit(page, path);
+        const first = await box(page);
+        const place = await picture(page, 0).boundingBox();
+        for (let i = 1; i < ITEMS.length; i += 1) {
+          await name(page, i).click();
+          await settled(page);
+          const title = ITEMS[i]!.title;
+          expect(Math.abs((await box(page)).height - first.height), title).toBeLessThan(1);
+          const here = (await picture(page, i).boundingBox())!;
+          expect(here.width, title).toBeCloseTo(place!.width, 0);
+          expect(here.height, title).toBeCloseTo(place!.height, 0);
+          expect(here.x, title).toBeCloseTo(place!.x, 0);
+        }
+      });
+    }
+  }
+
+  // Both rows fold on one clock, so the section under the list never stirs.
+  test("the list keeps its height through the fold, frame by frame", async ({ page }) => {
+    await visit(page);
+    const heights = await rows(page)
+      .nth(5)
+      .evaluate(async (row) => {
+        const list = row.parentElement!;
+        const seen = [list.getBoundingClientRect().height];
+        row.querySelector("summary")!.click();
+        const end = performance.now() + 1700;
+        while (performance.now() < end) {
+          await new Promise(requestAnimationFrame);
+          seen.push(list.getBoundingClientRect().height);
+        }
+        return seen;
+      });
+    expect(heights.length).toBeGreaterThan(3);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1.5);
   });
 
-  test("only the showing slide's CTA can be reached", async ({ page }) => {
-    const s = section(page);
-    await expect(s.getByRole("link", { name: /^View / })).toHaveCount(1);
+  test("the picture stands level with the list, top to foot, 64px from it", async ({ page }) => {
+    await visit(page);
+    const list = (await rows(page).first().locator("..").boundingBox())!;
+    const row = (await rows(page).first().boundingBox())!;
+    const shown = (await picture(page, 0).boundingBox())!;
+    expect(shown.y).toBeCloseTo(list.y, 0);
+    expect(shown.height).toBeCloseTo(list.height, 0);
+    expect(shown.x - (row.x + row.width)).toBeCloseTo(64, 0);
+    expect(shown.x + shown.width).toBeCloseTo(list.x + list.width, 0);
+    // And the list with the heading, not stepped in from it.
+    const heading = (await section(page).locator("h2").boundingBox())!;
+    expect((await rows(page).nth(1).locator("h3").boundingBox())!.x).toBeCloseTo(heading.x, 0);
+  });
+
+  // Up when its row is further down the list, down when further up. The last shows wherever the
+  // new one has not reached, and goes once covered.
+  for (const [to, way] of [
+    [4, "up"],
+    [1, "down"],
+  ] as const) {
+    test(`slides the new picture ${way} over the last, which stays still, when row ${to + 1} opens`, async ({
+      page,
+    }) => {
+      await visit(page);
+      if (way === "down") {
+        await name(page, 3).click();
+        await settled(page);
+      }
+      await expect
+        .poll(() => picture(page, to).evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+      const frames = await rows(page)
+        .nth(to)
+        .evaluate(async (row, up) => {
+          const last = row.parentElement!.querySelector("details[open]")!;
+          const from = last.querySelector("img")!;
+          const into = row.querySelector("img")!;
+          /** The topmost picture at a height, at the frame's middle. */
+          const on = (x: number, y: number) =>
+            document.elementsFromPoint(x, y).find((el) => el.tagName === "IMG");
+          row.querySelector("summary")!.click();
+          const seen = [];
+          const end = performance.now() + 1700;
+          while (performance.now() < end) {
+            await new Promise(requestAnimationFrame);
+            const frame = into.parentElement!.getBoundingClientRect();
+            const box = into.getBoundingClientRect();
+            const x = frame.left + frame.width / 2;
+            const edge = up ? box.top : box.bottom;
+            const sign = up ? 1 : -1;
+            const inside = edge + 2 * sign;
+            const outside = edge - 2 * sign;
+            // Only on screen: nothing is hit outside it.
+            const within = (y: number) =>
+              y > Math.max(frame.top, 0) + 1 && y < Math.min(frame.bottom, innerHeight) - 1;
+            seen.push({
+              frame: frame.top,
+              from: from.getBoundingClientRect().top,
+              into: box.top,
+              shown: getComputedStyle(from).visibility === "visible",
+              covered: within(inside) ? on(x, inside) === into : null,
+              uncovered: within(outside) ? on(x, outside) === from : null,
+            });
+          }
+          return seen;
+        }, way === "up");
+      const moving = frames.filter((f) => Math.abs(f.into - f.frame) > 1);
+      expect(moving.length).toBeGreaterThan(2);
+      for (const f of moving) {
+        expect(Math.abs(f.from - f.frame)).toBeLessThan(1);
+        expect(f.shown).toBe(true);
+        if (way === "up") expect(f.into).toBeGreaterThan(f.frame);
+        else expect(f.into).toBeLessThan(f.frame);
+        expect(f.covered ?? true).toBe(true);
+        expect(f.uncovered ?? true).toBe(true);
+      }
+      expect(moving.some((f) => f.covered !== null && f.uncovered !== null)).toBe(true);
+      const at = frames.at(-1)!;
+      expect(at.into).toBeCloseTo(at.frame, 0);
+      expect(at.shown).toBe(false);
+    });
+  }
+});
+
+test.describe("on a phone, inside the row", () => {
+  test.skip(({ isMobile }) => !isMobile, "from lg the picture stands beside the list");
+
+  test("the picture is under the open row's words, the column wide", async ({ page }) => {
+    await visit(page);
+    await name(page, 2).click();
+    await settled(page);
+    const row = (await rows(page).nth(2).boundingBox())!;
+    const next = (await rows(page).nth(3).boundingBox())!;
+    const link = (await section(page).getByRole("link").boundingBox())!;
+    const shown = (await picture(page, 2).boundingBox())!;
+    expect(shown.y).toBeGreaterThanOrEqual(link.y + link.height + 16);
+    expect(shown.width).toBeCloseTo(row.width, 0);
+    expect(shown.width / shown.height).toBeCloseTo(693 / 565, 1);
+    // And clear of the next row's line.
+    expect(shown.y + shown.height).toBeLessThanOrEqual(next.y - 24);
+  });
+
+  // The row above folds by a whole picture, which took the pressed one off screen. Read as the
+  // press lands: Playwright's own scroll out from under the consent banner is not the row's.
+  test("a pressed row stays under the finger, however much folds above it", async ({ page }) => {
+    await visit(page);
+    for (const [pressed, at] of [
+      [1, 200],
+      [5, 120],
+      [2, 500],
+      [7, 160],
+    ] as const) {
+      await name(page, pressed).evaluate((summary, top) => {
+        window.scrollBy({ top: summary.getBoundingClientRect().top - top, behavior: "instant" });
+      }, at);
+      const pressedAt = name(page, pressed).evaluate(
+        (summary) =>
+          new Promise<number>((resolve) => {
+            const read = () => resolve(summary.getBoundingClientRect().top);
+            window.addEventListener("click", read, { capture: true, once: true });
+          }),
+      );
+      await name(page, pressed).tap();
+      const before = await pressedAt;
+      await expect(rows(page).nth(pressed)).toHaveAttribute("open", "");
+      await settled(page);
+      const after = (await name(page, pressed).boundingBox())!.y;
+      expect(Math.abs(after - before), ITEMS[pressed]!.title).toBeLessThan(1.5);
+    }
   });
 });
 
-test("the timer runs 3s a slide", async ({ page }) => {
-  const s = section(page);
-  const interval = await s.evaluate((el) =>
-    getComputedStyle(el).getPropertyValue("--hardware-interval").trim(),
-  );
-  expect(interval).toBe("3s");
+test.describe("under reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("one row gives way to the next at once", async ({ page }) => {
+    await visit(page);
+    const at = await rows(page)
+      .nth(3)
+      .evaluate(async (row) => {
+        row.querySelector("summary")!.click();
+        for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
+        const shown = row.querySelector("img")!.parentElement!;
+        return {
+          shown: Number(getComputedStyle(shown).opacity),
+          open: row.parentElement!.querySelectorAll("details[open]").length,
+        };
+      });
+    expect(at).toEqual({ shown: 1, open: 1 });
+    await expect(picture(page, 0)).toBeHidden();
+  });
+
+  test("the rows never take turns, and there is no pause button", async ({ page }) => {
+    await visit(page, "/", { turns: true });
+    await expect(section(page).getByRole("button")).toHaveCount(0);
+    await page.waitForTimeout(5000);
+    await expect(rows(page).first()).toHaveAttribute("open", "");
+  });
 });
 
-test("keyboard focus on a slide's CTA holds the slide still", async ({ page }) => {
-  // The 3s timer used to move the slide on under the focused link.
-  const s = section(page);
-  const cta = s.getByRole("link", { name: "View smart locks" });
-  await s.getByRole("tab", { name: "Smart lock" }).focus();
-  // Keyboard focus on the CTA without a Tab walk, which WebKit would take past
-  // links: a key press, then focus, is :focus-visible in every engine.
-  await page.keyboard.press("Shift");
-  await cta.focus();
-  expect(await cta.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
-  await expect(cta).toBeFocused();
-  await page.waitForTimeout(4_000);
-  await expect(cta).toBeFocused();
-  await expect(s.getByRole("tabpanel", { name: "Smart lock" })).toBeVisible();
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the first row is open and the others open by themselves, one at a time", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.getByText(ITEMS[0]!.description)).toBeVisible();
+    await name(page, 2).click();
+    await expect(page.getByText(ITEMS[2]!.description)).toBeVisible();
+    await expect(page.getByText(ITEMS[0]!.description)).toBeHidden();
+    await expect(open(page)).toHaveCount(1);
+    await expect(section(page).getByRole("link")).toHaveAttribute("href", ITEMS[2]!.href!);
+  });
 });

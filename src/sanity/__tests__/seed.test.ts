@@ -4,6 +4,7 @@
 import { existsSync } from "node:fs";
 import { SEED, seedDoc } from "../../../sanity/seed";
 import { convert, toDocument } from "../../../sanity/seed/to-documents";
+import { arabicCopy, arabicFile, arabicValue, flatCopy } from "../../../sanity/seed/ar";
 import { localize } from "../localize";
 import { COLLECTIONS, FIXED_DOCUMENTS, SINGLETONS, schemaTypes } from "../schema";
 import { claimProblem } from "../claims";
@@ -65,6 +66,15 @@ describe("the seed", () => {
   );
 
   it.each(SEED.map((entry) => [entry.id, entry] as const))(
+    "%s carries its Arabic into the schema and reads back in either language",
+    (_id, entry) => {
+      const doc = imported(toDocument(entry, arabicCopy(entry, arabicFile(entry.id))));
+      expect(withoutFiles(localize(doc, "en"))).toEqual(withoutFiles(entry.value));
+      expect(withoutFiles(localize(doc, "ar"))).toEqual(withoutFiles(seedDoc(entry.id, "ar")));
+    },
+  );
+
+  it.each(SEED.map((entry) => [entry.id, entry] as const))(
     "%s uploads only pictures that exist in public/",
     (_id, entry) => {
       for (const asset of sanityAssets(toDocument(entry))) {
@@ -101,27 +111,87 @@ describe("the seed", () => {
     for (const { id } of SEED) expect(id).not.toContain(".");
   });
 
-  it("serves a document by id, as getDoc would", () => {
+  it("serves a document by id, as getDoc would, in either language", () => {
     expect(seedDoc("siteSettings")).toBe(SEED[0]!.value);
+    expect(seedDoc("siteSettings", "en")).toBe(SEED[0]!.value);
+    expect(seedDoc("siteSettings", "ar")).not.toEqual(SEED[0]!.value);
+    expect(seedDoc("siteSettings", "ar")).toBe(seedDoc("siteSettings", "ar"));
     expect(() => seedDoc("nope")).toThrow('no document "nope"');
   });
 
-  it("passes the claims audit in every line of copy it publishes", () => {
+  it("passes the claims audit in every line of copy it publishes, in both languages", () => {
     const copy: string[] = [];
     const walk = (value: Json) => {
       if (Array.isArray(value)) value.forEach(walk);
       else if (value && typeof value === "object") {
-        if (
-          (value._type === "localeString" || value._type === "localeText") &&
-          typeof value.en === "string"
-        ) {
-          copy.push(value.en);
+        if (value._type === "localeString" || value._type === "localeText") {
+          for (const text of [value.en, value.ar]) if (typeof text === "string") copy.push(text);
         } else Object.values(value).forEach(walk);
       }
     };
-    for (const entry of SEED) walk(toDocument(entry));
-    expect(copy.length).toBeGreaterThan(100);
+    for (const entry of SEED) walk(toDocument(entry, arabicCopy(entry, arabicFile(entry.id))));
+    expect(copy.filter((text) => /[\u0600-\u06FF]/.test(text)).length).toBeGreaterThan(100);
     expect(copy.map((text) => [text, claimProblem(text)]).filter(([, p]) => p)).toEqual([]);
+  });
+});
+
+describe("the seed's Arabic (sanity/seed/ar/)", () => {
+  const all = SEED.flatMap((entry) => Object.entries(arabicFile(entry.id)));
+
+  it("has a file for every document, holding exactly the strings its English has", () => {
+    for (const entry of SEED) {
+      expect(Object.keys(arabicFile(entry.id)).sort()).toEqual(Object.keys(flatCopy(entry)).sort());
+    }
+    expect(all.length).toBeGreaterThan(1000);
+  });
+
+  it("writes its digits as 0 to 9, never Arabic-Indic (decided 2026-12-04)", () => {
+    expect(all.filter(([, text]) => /[\u0660-\u0669\u06F0-\u06F9]/.test(text))).toEqual([]);
+  });
+
+  it("is Arabic, but for names, licence numbers and figures, which keep their own script", () => {
+    const latinOnly = new Set(
+      all.map(([, text]) => text).filter((text) => !/[\u0600-\u06FF]/.test(text)),
+    );
+    expect([...latinOnly].sort()).toEqual(
+      [
+        ...[".", "1", "2", "3", "4", "5", "6", "7", "13", "20"],
+        ...["897839", "1505109", "Maple Technologies Security Systems LLC"],
+        ...["Smarthaus", "Starter", "Aura", "Elevate", "Luxe", "Standard Care", "Premium Care"],
+        ...["Fibaro Home Center 3"],
+        ...["Sanity", "Cloudflare, Inc.", "Resend", "Cloudflare Turnstile", "Google Workspace"],
+        ...["Google (Analytics 4)", "Microsoft (Clarity)"],
+        ...["Meta (WhatsApp Business Platform)", "Upstash", "Anthropic (Claude)"],
+      ].sort(),
+    );
+  });
+
+  // The site left Vercel for Cloudflare in 2.1.0 (privacy policy 1.2.0). A key
+  // missed in the move would still name the old host on /ar/privacy.
+  it("names Vercel in the privacy policy's history alone", () => {
+    const named = Object.entries(arabicFile("legal-privacy"))
+      .filter(([key, text]) => text.includes("Vercel") && !key.startsWith("changelog["))
+      .map(([key]) => key);
+    expect(named).toEqual([]);
+  });
+
+  it("refuses a file that lacks a string or has one the English does not", () => {
+    const entry = SEED.find((e) => e.id === "comingSoon-solutions")!;
+    const file = arabicFile(entry.id);
+    const [first] = Object.keys(file);
+    const { [first!]: _gone, ...short } = file;
+    void _gone;
+    expect(() => arabicValue(entry, short)).toThrow(`lacks ${first}`);
+    expect(() => arabicValue(entry, { ...file, "nowhere.at.all": "x" })).toThrow("has no copy at");
+    expect(() => arabicCopy(entry, { ...file, "nowhere.at.all": "x" })).toThrow(
+      "Arabic for no copy",
+    );
+    expect(() => arabicValue(entry, { ...file, [first!]: " " })).toThrow("is empty");
+  });
+
+  it("is refused by the converter when a piece of copy has none", () => {
+    const entry = SEED.find((e) => e.id === "comingSoon-solutions")!;
+    expect(() => toDocument(entry, {})).toThrow("no Arabic for this copy");
   });
 });
 
@@ -181,7 +251,8 @@ describe("the converter, strict both ways", () => {
       value.pageLinks,
       "at",
     ) as { _key: string; _type: string }[];
-    // Six since the articles page joined the footer (2026-11-14).
+    // Six: the articles page joined the footer (2026-11-14), the coming-soon
+    // Solutions left it (2026-12-12), and the visit page joined (2026-12-21).
     expect(links.map((l) => l._key)).toEqual(["k0", "k1", "k2", "k3", "k4", "k5"]);
     expect(links[0]!._type).toBe("link");
   });

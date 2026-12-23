@@ -2,6 +2,8 @@
 // document is fixed, because a route is code; an article's route is its slug.
 import type { Rule } from "sanity";
 import { MAX_READ_MINUTES, readMinutes, WORDS_PER_MINUTE } from "../../lib/reading-time";
+import type { Locale } from "../../lib/locale";
+import { arabicRule } from "../arabic";
 import { claimProblem } from "../claims";
 import {
   optional,
@@ -13,6 +15,7 @@ import {
   txt,
   type SchemaField,
   type SchemaType,
+  url,
 } from "./primitives";
 
 /**
@@ -55,19 +58,26 @@ export function articleClaimsRule(value: unknown): true | string {
   return true;
 }
 
-/** An article longer than MAX_READ_MINUTES cannot be published. */
-export function readTimeRule(value: unknown): true | string {
-  const minutes = readMinutes(value);
+/** An article longer than MAX_READ_MINUTES, in either language, cannot be published. */
+export function readTimeRule(value: unknown, locale: Locale = "en"): true | string {
+  const minutes = readMinutes(value, locale);
+  const words = MAX_READ_MINUTES * WORDS_PER_MINUTE[locale];
   return (
     minutes <= MAX_READ_MINUTES ||
-    `This reads in about ${minutes} minutes. Keep an article to ${MAX_READ_MINUTES} minutes or less, about ${MAX_READ_MINUTES * WORDS_PER_MINUTE} words.`
+    `This reads in about ${minutes} minutes. Keep an article to ${MAX_READ_MINUTES} minutes or less, about ${words} words${locale === "ar" ? " of Arabic" : ""}.`
   );
 }
 
+/** An article's "Updated on", when set, is on or after its publication date. */
+export function updatedRule(updated: unknown, published: string | undefined): true | string {
+  if (typeof updated !== "string" || !published || updated >= published) return true;
+  return "An article cannot be updated before it was published.";
+}
+
 /** Every check on an article's text, the claims audit first. */
-export function articleTextRule(value: unknown): true | string {
+export function articleTextRule(value: unknown, locale: Locale = "en"): true | string {
   const claims = articleClaimsRule(value);
-  return claims === true ? readTimeRule(value) : claims;
+  return claims === true ? readTimeRule(value, locale) : claims;
 }
 
 // An article's text. Layout stays code: these are the only shapes the page
@@ -96,7 +106,7 @@ const articleBlock = {
         name: "link",
         title: "Link",
         type: "object",
-        fields: [plain("href", "Goes to")],
+        fields: [url("href", "Goes to")],
       },
     ],
   },
@@ -124,13 +134,18 @@ export const localeArticle: SchemaType = {
       title: "English",
       type: "array",
       of: articleNodes,
-      validation: (rule: Rule) => rule.required().custom(articleTextRule),
+      validation: (rule: Rule) => rule.required().custom((value) => articleTextRule(value)),
     },
     {
       name: "ar",
-      title: "Arabic (V2, leave empty for now)",
+      title: "Arabic",
       type: "array",
       of: articleNodes,
+      validation: (rule: Rule) =>
+        rule.custom(async (value, context) => {
+          const arabic = await arabicRule(value, context);
+          return arabic === true && value ? articleTextRule(value, "ar") : arabic;
+        }),
     },
   ],
 };
@@ -153,6 +168,17 @@ export const post: SchemaType = {
       validation: (rule) => rule.required(),
     },
     {
+      name: "updated",
+      title: "Updated on",
+      type: "date",
+      description:
+        "Only when the text has changed in substance. Shown on the article, and given to search as its last change; left empty, the publication date is.",
+      validation: (rule) =>
+        rule.custom((value, context) =>
+          updatedRule(value, (context?.document as { date?: string } | undefined)?.date),
+        ),
+    },
+    {
       name: "tags",
       title: "Tags (the first shows on the article's card)",
       type: "array",
@@ -162,6 +188,7 @@ export const post: SchemaType = {
     },
     txt("excerpt", "One or two lines, shown under the title on the articles page"),
     pic("image", "Main picture"),
+    optional(str("imageCaption", "Caption, under the main picture")),
     { name: "body", title: "Text", type: "localeArticle", validation: (rule) => rule.required() },
     seoField,
   ],

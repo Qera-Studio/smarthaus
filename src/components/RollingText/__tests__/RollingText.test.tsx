@@ -1,12 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { RollingText } from "../RollingText";
 
-/**
- * One span per character and nothing else per character. It was four spans
- * and an inline style each, about 1,500 elements across the nav and footer on
- * every page (2026-09-28). The incoming copy is now a text-shadow, so it is
- * not in the DOM at all.
- */
+// One span per character: it was four spans and an inline style each, about 1,500 elements
+// across the nav and footer on every page (2026-09-28).
 describe("RollingText", () => {
   it("announces the word once, from the real text beside the animation", () => {
     render(
@@ -95,5 +91,38 @@ describe("RollingText", () => {
   it("rolls by letter unless told otherwise", () => {
     const { container } = render(<RollingText>Nav</RollingText>);
     expect(container.querySelector('[aria-hidden="true"]')!.children).toHaveLength(3);
+  });
+});
+
+describe("RollingText in Arabic", () => {
+  // A letter alone in a span takes its isolated form: "الحلول" would roll in
+  // as ا ل ح ل و ل, unjoined. Arabic rolls as one piece.
+  const animated = (text: string) =>
+    render(<RollingText>{text}</RollingText>).container.querySelector('[aria-hidden="true"]')!;
+
+  it.each(["الحلول", "سياسة الخصوصية", "ملفات تعريف الارتباط"])(
+    "rolls %s whole, shaped",
+    (text) => {
+      const roll = animated(text);
+      expect(roll.children).toHaveLength(1);
+      expect(roll.children[0]!.textContent).toBe(text);
+    },
+  );
+
+  it("rolls a label that mixes the brand's name into Arabic whole too", () => {
+    expect(animated("تواصل مع Smarthaus").children).toHaveLength(1);
+  });
+
+  it("keeps the real text for a screen reader, once", () => {
+    render(
+      <a href="/ar/solutions">
+        <RollingText>الحلول</RollingText>
+      </a>,
+    );
+    expect(screen.getByRole("link")).toHaveAccessibleName("الحلول");
+  });
+
+  it("still rolls Latin text by letter", () => {
+    expect(animated("Pricing").children).toHaveLength(7);
   });
 });

@@ -6,6 +6,10 @@ import { expectAccessible } from "./checks";
  * throws under Playwright and is a 404 everywhere else.
  */
 
+// The page throws on purpose, and React logs the error its boundary caught,
+// under its production code for a Server Component's error.
+test.use({ consoleAllow: [/^Error: Minified React error #441;/] });
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/e2e-error");
 });
@@ -29,6 +33,18 @@ test("shows a reference for the server log and nothing of the error itself", asy
   expect(text).not.toMatch(/\bat \S+ \(/);
 });
 
+// Row 205: the Arabic page said "Reference:" in English (WCAG 3.1.2).
+test("names the reference in Arabic on an Arabic page, its digest whole and left to right", async ({
+  page,
+}) => {
+  await page.goto("/ar/e2e-error");
+  const line = page.getByText(/^المرجع: \S+$/);
+  await expect(line).toBeVisible();
+  await expect(line.locator("bdi")).toHaveAttribute("dir", "ltr");
+  await expect(line.locator("bdi")).toHaveText(/^\w+$/);
+  expect(await page.locator("main").textContent()).not.toContain("Reference");
+});
+
 test("offers the phone, WhatsApp and email", async ({ page }) => {
   // Within the error screen: the footer carries the same channels.
   const screen = page.getByRole("region", { name: "Something went wrong on our side" });
@@ -36,10 +52,9 @@ test("offers the phone, WhatsApp and email", async ({ page }) => {
     "href",
     "tel:+971543755150",
   );
-  await expect(screen.getByRole("link", { name: "WhatsApp", exact: true })).toHaveAttribute(
-    "href",
-    /^https:\/\/wa\.me\//,
-  );
+  await expect(
+    screen.getByRole("link", { name: "WhatsApp (opens in a new tab)", exact: true }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\//);
   await expect(screen.getByRole("link", { name: "hello@smarthaus.ae" })).toBeVisible();
 });
 

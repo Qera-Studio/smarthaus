@@ -1,0 +1,754 @@
+// The interface's own words in both languages, the code's rather than Sanity's
+// (docs/project-guide.md, "What stays in code"). The Arabic table is typed by the
+// English, so every key is in both; the Arabic awaits a native speaker's review.
+// A Server Component reads it with ui(await requestLocale()), a client one with usePage().
+import type { Locale } from "../lib/locale";
+import type { Automation, Emirate, PropertyType, Stage, VisitTime } from "../lib/visit-fields";
+
+/** Days as schema.org names them, which is how the Studio stores them. */
+type Days = {
+  Monday: string;
+  Tuesday: string;
+  Wednesday: string;
+  Thursday: string;
+  Friday: string;
+  Saturday: string;
+  Sunday: string;
+};
+
+const en = {
+  // How dates are written; Arabic in Western digits (Shivanshu, 2026-12-04).
+  intl: "en-GB",
+  skipLink: "Skip to main content",
+  home: "Home",
+  logoHome: "Smarthaus, home",
+  backHome: "Back to home",
+  back: "Back",
+  backToTop: "Back to top",
+  comingSoon: "Coming soon",
+  // Under a page's own few questions, to the FAQ page (contact, about).
+  allQuestions: "All questions",
+  // Beside the visit button in a solution page's dark box.
+  seePackages: "See the packages",
+  loading: "Loading",
+  newTab: " (opens in a new tab)",
+  whatsapp: "WhatsApp",
+  messageWhatsApp: "Message us on WhatsApp",
+  pageMessage: (url: string) => `Hi, I have a question about ${url}`,
+  errorMessage: "Hi, a page on your site showed an error.",
+  // The toggle: the other language, named in itself.
+  otherLanguage: { name: "العربية", locale: "ar" as Locale },
+
+  // The error and 404 pages.
+  errorTitle: "Something went wrong on our side",
+  errorBody: "This page could not be shown. Try again, or reach us directly and we will help.",
+  tryAgain: "Try again",
+  reference: "Reference",
+  notFoundTitle: "Page not found",
+  notFoundBody: "There is no page at this address.",
+
+  // The nav, the bars and the footer.
+  nav: { primary: "Primary", openMenu: "Open menu", closeMenu: "Close menu" },
+  navLinks: {
+    "/solutions": "Solutions",
+    "/packages": "Packages",
+    "/about": "About",
+    "/contact": "Contact",
+  } as Record<string, string>,
+  contactLink: "Contact",
+  bookVisit: "Book a site visit",
+  // Under a package card's first lines (PricingTiers).
+  moreIncludes: (count: number) => `and ${count} more in the comparison`,
+  contactBar: "Contact Smarthaus",
+  previousContact: "Previous contact",
+  nextContact: "Next contact",
+  // What /contact's share card shows: the foot of the page's picture alone.
+  contactCard: "Sand-coloured villas and date palms along a quiet street, in golden light",
+  footer: "Footer",
+  legal: "Legal",
+  emailAddress: "Email address",
+
+  // The homepage.
+  pauseImages: "Pause the images",
+  brands: "Brands we work with",
+  protocols: "Standards we install",
+  hardware: { pause: "Pause automatic advance" },
+  // The solution pages' two pictures (TurningPictures).
+  pictures: { stop: "Stop the pictures changing", start: "Let the pictures change" },
+  // The homepage's two looping drawings (Bento/LoopingDrawing).
+  villa: { stop: "Stop the villa moving", start: "Let the villa move" },
+  rings: { stop: "Stop the rings moving", start: "Let the rings move" },
+  feature: "Feature",
+  included: "Included",
+  notIncluded: "Not included",
+
+  // The hero's email field and the enquiry form.
+  heroLead: {
+    label: "Email",
+    placeholder: "Enter email",
+    done: "Thank you. We will reply by email within 6 hours to arrange your site visit.",
+    more: "Tell us more about your home",
+    rateLimited: "That is a lot of tries in a short time. Please wait a few minutes and try again.",
+    failed: "That did not send. Please try again in a moment.",
+  },
+  form: {
+    // After the label of a field that can be left empty.
+    optional: "(optional)",
+    checkOne: "Check this before sending:",
+    checkMany: "Check these before sending:",
+    rateLimited:
+      "Several enquiries have come from here in the last few minutes, so this one was not sent. Try again in a few minutes.",
+    failed: "That didn’t send.",
+    pickUp: "and we’ll pick it up there.",
+    thanks: (name: string | undefined) => (name ? `Thanks, ${name}.` : "Thanks."),
+    callBack: (phone: string | undefined) =>
+      phone
+        ? `We’ll call or message you on ${phone} within 6 hours.`
+        : "We’ll reply within 6 hours.",
+    ratherNotWait:
+      "If you’d rather not wait, message us directly. In the meantime, here is what we install.",
+    seeInstall: "See what we install",
+    leaveEmpty: "Leave this empty",
+    // The interest field's first option, until one is picked (checklist 86).
+    chooseOne: "Choose one",
+  },
+  formErrors: {
+    nameMissing: "Add your name so we know who we're calling.",
+    nameLong: (max: number) => `Keep the name to ${max} characters or fewer.`,
+    phoneMissing: "Add a phone number so we can call you back.",
+    phoneInvalid: "Please enter a valid UAE mobile number.",
+    emailMissing: "Add your email so we can reply.",
+    emailInvalid: "Check the email address.",
+    interestMissing: "Choose what you are looking for so the right person calls you back.",
+    communityLong: (max: number) => `Keep the community to ${max} characters or fewer.`,
+    messageLong: (max: string) =>
+      `Keep the message to ${max} characters or fewer. We can cover the rest on the call.`,
+    // The site-visit form's own.
+    visitNameMissing: "Add your name so we know who we are visiting.",
+    reachMissing: "Please enter a phone number or email.",
+    communityMissing: "Please enter the community or area.",
+    unitMissing: "Please enter the home number.",
+    streetMissing: "Please enter the street or building.",
+    dateMissing: "Pick a day for the visit.",
+    dateInvalid: "That day can no longer be picked. Choose another.",
+    choiceInvalid: "Pick one of the options.",
+    tooLong: (max: number) => `Keep this to ${max} characters or fewer.`,
+  },
+  // The enquiry form's choices, by their stored value (INTERESTS).
+  interests: {
+    "Smart home for my villa": "Smart home for my villa",
+    "Cameras and security": "Cameras and security",
+    Both: "Both",
+    "I'm a designer or project manager": "I'm a designer or project manager",
+    "Something else": "Something else",
+  } as Record<string, string>,
+
+  // The site-visit form (/visit): its controls, and its choices by their
+  // stored value (src/lib/visit-fields.ts).
+  visit: {
+    // The visit as a service, for a search engine.
+    service: "Smart home site visit",
+    soFar: "Your details so far",
+    details: (count: number) => `Your details (${count})`,
+    step: (n: number, of: number) => `Step ${n} of ${of}`,
+    editing: (n: number) => `Editing, then back to step ${n}`,
+    // Under the first step's heading: a form that moves on by itself has to say
+    // so before it does (WCAG 3.2.2).
+    opensNext: "Fill in each step and the next one opens.",
+    next: "Next",
+    save: "Save",
+    // Read after the word on the button, so each one names what it acts on.
+    edit: "Edit",
+    clear: "Clear",
+    // Over the phone and the email, neither of which is optional by itself.
+    reachHint: "Phone or email: one is enough.",
+    // Between the parts of an address, as one is written.
+    comma: ", ",
+    suggested: "Suggested areas",
+    emirates: {
+      "Abu Dhabi": "Abu Dhabi",
+      Dubai: "Dubai",
+      Sharjah: "Sharjah",
+      Ajman: "Ajman",
+      "Umm Al Quwain": "Umm Al Quwain",
+      "Ras Al Khaimah": "Ras Al Khaimah",
+      Fujairah: "Fujairah",
+    } as Record<Emirate, string>,
+    propertyTypes: {
+      Villa: "Villa",
+      Townhouse: "Townhouse",
+      Apartment: "Apartment",
+      Penthouse: "Penthouse",
+    } as Record<PropertyType, string>,
+    stages: {
+      // Short enough to stand beside three others on a phone.
+      "Under construction": "Being built",
+      Renovation: "Renovation",
+      Ready: "Ready",
+      "Existing property": "Existing property",
+    } as Record<Stage, string>,
+    stageUnset: "Not chosen yet",
+    stageHint: "Drag the dot to where your property is today.",
+    automations: {
+      Wired: "Wired",
+      Wireless: "Wireless",
+      "Not sure yet": "Not sure yet",
+    } as Record<Automation, string>,
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    // After a day's full date, for a screen reader.
+    todayMark: ", today",
+    // How the calendar's columns are headed: "Mon", or Arabic's one letter.
+    weekday: "short" as "short" | "narrow",
+    times: {
+      Morning: { label: "Morning", hours: "9am\u00a0to\u00a012pm", said: "in the morning" },
+      Afternoon: { label: "Afternoon", hours: "12pm\u00a0to\u00a03pm", said: "in the afternoon" },
+      Evening: { label: "Evening", hours: "3pm\u00a0to\u00a06pm", said: "in the evening" },
+      "Any time": { label: "Any time", hours: "9am\u00a0to\u00a06pm", said: "at any time" },
+    } as Record<VisitTime, { label: string; hours: string; said: string }>,
+    // The confirmation. A day asked for, never a visit booked.
+    doneTitle: (name: string) =>
+      name ? `Your site visit is pencilled in, ${name}.` : "Your site visit is pencilled in.",
+    doneBody: (day: string, time: string, hours: string, next: string) =>
+      `You asked for ${day}, ${time} (${hours}). ${next} Nothing is fixed until we have agreed it with you.`,
+    // The sentence in the middle of it: a call, or an email without a number.
+    doneByCall: (phone: string) =>
+      `We’ll call or message you on ${phone} within 6 hours to confirm it.`,
+    doneByEmail: (email: string) => `We’ll email you at ${email} within 6 hours to confirm it.`,
+    doneChange: "Need to change something? Just tell us when we get in touch.",
+  },
+
+  // Solution pages.
+  worksWith: {
+    tab: (node: string, centre: string) => `${node}, works with ${centre}`,
+    pause: "Pause the animation",
+    when: "When",
+    then: "Then",
+    explore: (name: string) => `Explore ${name}`,
+    // A pairing read whole, for a screen reader; trigger and action arrive lower-cased.
+    said: (other: string, title: string, trigger: string, action: string, body: string) =>
+      `${other}: ${title}. When ${trigger}, then ${action}. ${body}`,
+  },
+
+  // The blog.
+  blog: {
+    searchLabel: "Search articles by title or tag",
+    searchPlaceholder: "Search articles",
+    search: "Search",
+    filterLabel: "Filter by tag",
+    allTags: "All tags",
+    noMatch: "No articles match that. Try another word, or another tag.",
+    clear: "Clear the search",
+    related: "Related articles",
+    minRead: (minutes: number) => `${minutes} min read`,
+    by: "by:",
+    tagsLabel: "tags:",
+    dateLabel: "date:",
+    updatedLabel: "updated:",
+    read: "read:",
+    minutes: (minutes: number) => `${minutes} min`,
+    found: (count: number) => `${count} ${count === 1 ? "article" : "articles"} found`,
+  },
+  // The blog's tags, by their stored value (BLOG_TAGS).
+  tags: {
+    Planning: "Planning",
+    Installation: "Installation",
+    Security: "Security",
+    Networking: "Networking",
+    Design: "Design",
+    "Everyday use": "Everyday use",
+  } as Record<string, string>,
+
+  // The legal pages.
+  lastUpdated: "Last updated",
+  version: "Version",
+  onThisPage: "On this page",
+  scrollableTable: "Scrollable table",
+  scrollableNamed: (caption: string) => `${caption} (scrollable)`,
+  legalSections: (title: string) => `${title} sections`,
+
+  // Opening hours: "Monday to Saturday, 9am to 6pm".
+  days: {
+    Monday: "Monday",
+    Tuesday: "Tuesday",
+    Wednesday: "Wednesday",
+    Thursday: "Thursday",
+    Friday: "Friday",
+    Saturday: "Saturday",
+    Sunday: "Sunday",
+  } as Days,
+  dayRange: (from: string, to: string) => `${from} to ${to}`,
+  listSeparator: ", ",
+  hours: (days: string, opens: string, closes: string) => `${days}, ${opens} to ${closes}`,
+  clock: (hour: number, minutes: string, morning: boolean) =>
+    `${hour}${minutes}${morning ? "am" : "pm"}`,
+  and: " and ",
+
+  // The chat box. It promises a person, so none of these lines speaks as the
+  // staff member. The visitor is "User" (Shivanshu, 2026-12-12).
+  chat: {
+    region: "Talk to our team",
+    online: (alias: string) => `${alias} is online`,
+    person: "A real person, not a bot",
+    awayNow: (alias: string) => `${alias} is away`,
+    leave: "Leave a question",
+    unread: "New reply",
+    closeChat: "Close the chat",
+    title: (alias: string) => `You’re talking to ${alias}`,
+    // Opening times are Dubai's, and say so; message times are the reader's own.
+    status: (until: string) => `Here until ${until}, Dubai time`,
+    statusAway: (back: string) => `Away · back at ${back}, Dubai time`,
+    away: "Away",
+    hello: (alias: string) => `Hi, I’m ${alias}.`,
+    who: "I answer new enquiries for Smarthaus.",
+    ask: "Ask about pricing, timelines or what we can automate in your villa. No name, number or email needed.",
+    hereToday: (until: string) => `Here until ${until} today, Dubai time.`,
+    backAt: (back: string) => `Back at ${back}, Dubai time.`,
+    when: (time: string, inDays: number, day: string) =>
+      inDays === 0 ? time : inDays === 1 ? `${time} tomorrow` : `${time} on ${day}`,
+    awayTitle: (alias: string, back: string) => `${alias} is back at ${back}`,
+    awaySub: (alias: string) => `Dubai time. Leave your question and ${alias} will answer it.`,
+    popular: "Popular questions",
+    starters: [
+      "What does a smart villa cost?",
+      "Book a site visit",
+      "What can you automate?",
+      "I’m an interior designer",
+    ],
+    followUps: ["Book a site visit", "Get a rough estimate"],
+    messages: "Messages",
+    you: "You",
+    today: "Today",
+    yesterday: "Yesterday",
+    field: "Your message",
+    placeholder: "Ask about your villa…",
+    placeholderAway: "Leave another question…",
+    send: "Send",
+    sending: "Sending…",
+    sentAt: (time: string) => `Sent · ${time}`,
+    seenBy: (alias: string, time: string) => `Seen by ${alias} · ${time}`,
+    // Under a staff reply Claude put into Arabic, on the site, WhatsApp and email.
+    translated: "Machine-translated from English",
+    notSent: "Not sent · Tap to retry",
+    newMessage: "New message",
+    failed: "That didn’t send. Try again, or carry on in WhatsApp.",
+    rate: "That’s a lot of messages in a short time. Wait a minute, then try again.",
+    full: "This chat is full. Carry on in WhatsApp and we’ll pick it up there.",
+    private: "Private. No sign-up.",
+    preferWhatsApp: "Prefer WhatsApp? Continue there",
+    keep: (alias: string) => `${alias}’s replies only show on this page.`,
+    move: "Move to WhatsApp",
+    moved: "Continued on WhatsApp",
+    waText: (alias: string, ref: string) =>
+      `Hi ${alias}, continuing from the Smarthaus website chat (ref ${ref}).`,
+    // Site pages a reply can link to, shown as a card under it.
+    links: {
+      "/packages": "Packages and what’s included",
+      "/solutions": "Solutions",
+      "/designers": "For interior designers",
+      "/developers": "For developers",
+      "/faq": "Questions and answers",
+      "/visit": "Book a site visit",
+      "/contact": "Contact us",
+      "/about": "About Smarthaus",
+    } as Record<string, string>,
+    capture: {
+      title: "Want the reply after you close this page?",
+      sub: "Optional. Used only to answer this question.",
+      privacy: "Privacy policy",
+      legend: "Send the reply by",
+      whatsapp: "WhatsApp",
+      email: "Email",
+      labelWhatsapp: "WhatsApp number",
+      labelEmail: "Email",
+      placeholderWhatsapp: "+971 5X XXX XXXX",
+      placeholderEmail: "you@example.com",
+      submit: "Send me the reply",
+      decline: "No thanks, I’ll check back here",
+      invalidWhatsapp: "Enter a UAE mobile number, like 054 375 5150.",
+      invalidEmail: "Enter an email address, like you@example.com.",
+      failed: "That didn’t go through. Try again, or use the WhatsApp link.",
+      rate: "Several tries in a short time. Try again later, or use the WhatsApp link.",
+      doneWhatsapp: (alias: string) =>
+        `Thanks. We’ve messaged you on WhatsApp. Reply there and ${alias} will answer.`,
+      doneEmail: (alias: string) => `Thanks. ${alias} will reply by email.`,
+      declined: (alias: string) =>
+        `${alias}’s reply will show here when you come back to the site.`,
+    },
+    // A staff reply, to a visitor who asked for it by email.
+    email: {
+      subject: (alias: string) => `${alias} from Smarthaus answered your question`,
+      body: (alias: string, text: string) =>
+        `${alias} from Smarthaus replied to your question on smarthaus.ae:\n\n${text}\n\nReply to this email to carry on.\n\nDidn’t ask this on smarthaus.ae? Someone may have typed your address by mistake, so you can ignore this email.`,
+    },
+  },
+};
+
+export type Ui = typeof en;
+
+const ar: Ui = {
+  intl: "ar-AE-u-nu-latn",
+  skipLink: "تخطَّ إلى المحتوى الرئيسي",
+  home: "الرئيسية",
+  logoHome: "Smarthaus، الصفحة الرئيسية",
+  backHome: "العودة إلى الرئيسية",
+  back: "رجوع",
+  backToTop: "العودة إلى الأعلى",
+  comingSoon: "قريبًا",
+  allQuestions: "كل الأسئلة",
+  seePackages: "اطّلع على الباقات",
+  loading: "جارٍ التحميل",
+  newTab: " (تُفتح في علامة تبويب جديدة)",
+  whatsapp: "واتساب",
+  messageWhatsApp: "راسلنا على واتساب",
+  pageMessage: (url: string) => `مرحبًا، لديّ سؤال عن ${url}`,
+  errorMessage: "مرحبًا، ظهر خطأ في إحدى صفحات موقعكم.",
+  otherLanguage: { name: "English", locale: "en" },
+
+  errorTitle: "حدث خطأ من جهتنا",
+  errorBody: "تعذّر عرض هذه الصفحة. حاول مرة أخرى، أو تواصل معنا مباشرة وسنساعدك.",
+  tryAgain: "حاول مرة أخرى",
+  reference: "المرجع",
+  notFoundTitle: "الصفحة غير موجودة",
+  notFoundBody: "لا توجد صفحة على هذا العنوان.",
+
+  nav: { primary: "القائمة الرئيسية", openMenu: "افتح القائمة", closeMenu: "أغلق القائمة" },
+  navLinks: {
+    "/solutions": "الحلول",
+    "/packages": "الباقات",
+    "/about": "من نحن",
+    "/contact": "تواصل معنا",
+  },
+  contactLink: "تواصل معنا",
+  bookVisit: "احجز زيارة معاينة",
+  moreIncludes: (count: number) => `و${count} غيرها في جدول المقارنة`,
+  contactBar: "تواصل مع Smarthaus",
+  previousContact: "وسيلة التواصل السابقة",
+  nextContact: "وسيلة التواصل التالية",
+  contactCard: "فلل بلون الرمل وأشجار نخيل على امتداد شارع هادئ، في ضوء ذهبي",
+  footer: "تذييل الصفحة",
+  legal: "الشؤون القانونية",
+  emailAddress: "البريد الإلكتروني",
+
+  pauseImages: "أوقف الصور",
+  brands: "العلامات التجارية التي نعمل معها",
+  protocols: "المعايير التي نركّبها",
+  hardware: { pause: "أوقف التقدّم التلقائي" },
+  pictures: { stop: "أوقف تبدّل الصور", start: "دع الصور تتبدّل" },
+  villa: { stop: "أوقف حركة الفيلا", start: "دع الفيلا تتحرّك" },
+  rings: { stop: "أوقف حركة الحلقات", start: "دع الحلقات تتحرّك" },
+  feature: "الميزة",
+  included: "مشمول",
+  notIncluded: "غير مشمول",
+
+  heroLead: {
+    label: "البريد الإلكتروني",
+    placeholder: "بريدك الإلكتروني",
+    done: "شكرًا لك. سنردّ عليك بالبريد الإلكتروني خلال 6 ساعات لترتيب زيارة المعاينة.",
+    more: "أخبرنا المزيد عن منزلك",
+    rateLimited: "وصلتنا محاولات كثيرة في وقت قصير. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.",
+    failed: "لم يُرسَل الطلب. يُرجى المحاولة مرة أخرى بعد قليل.",
+  },
+  form: {
+    optional: "(اختياري)",
+    checkOne: "راجع هذا قبل الإرسال:",
+    checkMany: "راجع هذه قبل الإرسال:",
+    rateLimited:
+      "وصلتنا عدة طلبات من هنا خلال الدقائق الماضية، لذلك لم يُرسَل هذا الطلب. حاول مرة أخرى بعد بضع دقائق.",
+    failed: "لم يُرسَل الطلب.",
+    pickUp: "وسنتابعه من هناك.",
+    // Isolated, since a name or number in Latin script would turn the line.
+    thanks: (name: string | undefined) => (name ? `شكرًا لك يا \u2068${name}\u2069.` : "شكرًا لك."),
+    callBack: (phone: string | undefined) =>
+      phone
+        ? `سنتصل بك أو نراسلك على الرقم \u2068${phone}\u2069 خلال 6 ساعات.`
+        : "سنردّ عليك خلال 6 ساعات.",
+    ratherNotWait: "إن كنت تفضّل ألّا تنتظر، راسلنا مباشرة. وإلى ذلك الحين، هذا ما نركّبه.",
+    seeInstall: "تعرّف على ما نركّبه",
+    leaveEmpty: "اترك هذا الحقل فارغًا",
+    chooseOne: "اختر واحدًا",
+  },
+  formErrors: {
+    nameMissing: "أضف اسمك لنعرف بمن نتصل.",
+    nameLong: (max: number) => `اجعل الاسم ${max} حرفًا أو أقل.`,
+    phoneMissing: "أضف رقم هاتف لنعاود الاتصال بك.",
+    phoneInvalid: "يُرجى إدخال رقم جوال إماراتي صحيح.",
+    emailMissing: "أضف بريدك الإلكتروني لنردّ عليك.",
+    emailInvalid: "تحقّق من عنوان البريد الإلكتروني.",
+    interestMissing: "اختر ما تبحث عنه ليتصل بك الشخص المناسب.",
+    communityLong: (max: number) => `اجعل اسم المنطقة ${max} حرفًا أو أقل.`,
+    messageLong: (max: string) =>
+      `اجعل الرسالة ${max} حرف أو أقل. ويمكننا استكمال الباقي خلال المكالمة.`,
+    visitNameMissing: "أضف اسمك لنعرف من سنزور.",
+    reachMissing: "يُرجى إدخال رقم هاتف أو بريد إلكتروني.",
+    communityMissing: "يُرجى إدخال المجمّع السكني أو المنطقة.",
+    unitMissing: "يُرجى إدخال رقم الوحدة السكنية.",
+    streetMissing: "يُرجى إدخال الشارع أو المبنى.",
+    dateMissing: "اختر يومًا للزيارة.",
+    dateInvalid: "لم يعد اختيار هذا اليوم ممكنًا. اختر يومًا آخر.",
+    choiceInvalid: "اختر أحد الخيارات.",
+    tooLong: (max: number) => `اجعل النص ${max} حرفًا أو أقل.`,
+  },
+  interests: {
+    "Smart home for my villa": "منزل ذكي لفيلتي",
+    "Cameras and security": "الكاميرات والأمن",
+    Both: "كلاهما",
+    "I'm a designer or project manager": "أنا مصمم أو مدير مشروع",
+    "Something else": "شيء آخر",
+  },
+
+  visit: {
+    service: "زيارة معاينة لأتمتة المنزل",
+    soFar: "بياناتك حتى الآن",
+    details: (count: number) => `بياناتك (${count})`,
+    step: (n: number, of: number) => `الخطوة ${n} من ${of}`,
+    editing: (n: number) => `تعديل، ثم العودة إلى الخطوة ${n}`,
+    opensNext: "أكمل كل خطوة لتُفتح الخطوة التالية.",
+    next: "التالي",
+    save: "حفظ",
+    edit: "تعديل",
+    clear: "مسح",
+    reachHint: "الهاتف أو البريد الإلكتروني: يكفي أحدهما.",
+    comma: "، ",
+    suggested: "مناطق مقترحة",
+    emirates: {
+      "Abu Dhabi": "أبوظبي",
+      Dubai: "دبي",
+      Sharjah: "الشارقة",
+      Ajman: "عجمان",
+      "Umm Al Quwain": "أم القيوين",
+      "Ras Al Khaimah": "رأس الخيمة",
+      Fujairah: "الفجيرة",
+    },
+    propertyTypes: {
+      Villa: "فيلا",
+      Townhouse: "تاون هاوس",
+      Apartment: "شقة",
+      Penthouse: "بنتهاوس",
+    },
+    stages: {
+      "Under construction": "قيد الإنشاء",
+      Renovation: "قيد التجديد",
+      Ready: "جاهز",
+      "Existing property": "عقار قائم",
+    },
+    stageUnset: "لم يُحدَّد بعد",
+    stageHint: "اسحب النقطة إلى المرحلة التي وصل إليها عقارك اليوم.",
+    automations: {
+      Wired: "سلكي",
+      Wireless: "لاسلكي",
+      "Not sure yet": "لست متأكدًا بعد",
+    },
+    previousMonth: "الشهر السابق",
+    nextMonth: "الشهر التالي",
+    todayMark: "، اليوم",
+    weekday: "narrow",
+    times: {
+      Morning: {
+        label: "صباحًا",
+        hours: "من\u00a09\u00a0صباحًا إلى\u00a012\u00a0ظهرًا",
+        said: "صباحًا",
+      },
+      Afternoon: {
+        label: "بعد الظهر",
+        hours: "من\u00a012\u00a0ظهرًا إلى\u00a03\u00a0عصرًا",
+        said: "بعد الظهر",
+      },
+      Evening: {
+        label: "مساءً",
+        hours: "من\u00a03\u00a0عصرًا إلى\u00a06\u00a0مساءً",
+        said: "مساءً",
+      },
+      "Any time": {
+        label: "أي وقت",
+        hours: "من\u00a09\u00a0صباحًا إلى\u00a06\u00a0مساءً",
+        said: "في أي وقت",
+      },
+    },
+    doneTitle: (name: string) =>
+      name
+        ? `شكرًا لك يا \u2068${name}\u2069، سجّلنا طلب زيارتك مبدئيًا.`
+        : "سجّلنا طلب زيارتك مبدئيًا.",
+    doneBody: (day: string, time: string, hours: string, next: string) =>
+      `طلبت زيارة يوم ${day}، ${time} (${hours}). ${next} ولا يُحدَّد شيء قبل أن نتفق عليه معك.`,
+    doneByCall: (phone: string) =>
+      `وسنتصل بك أو نراسلك على الرقم \u2068${phone}\u2069 خلال 6 ساعات لتأكيد الزيارة.`,
+    doneByEmail: (email: string) =>
+      `وسنراسلك على البريد الإلكتروني \u2068${email}\u2069 خلال 6 ساعات لتأكيد الزيارة.`,
+    doneChange: "هل تريد تغيير شيء؟ أخبرنا عندما نتواصل معك.",
+  },
+
+  worksWith: {
+    tab: (node: string, centre: string) => `${node}، يعمل مع ${centre}`,
+    pause: "أوقف الحركة",
+    when: "عندما",
+    then: "عندها",
+    explore: (name: string) => `استكشف ${name}`,
+    said: (other: string, title: string, trigger: string, action: string, body: string) =>
+      `${other}: ${title}. عندما ${trigger}، عندها ${action}. ${body}`,
+  },
+
+  blog: {
+    searchLabel: "ابحث في المقالات بالعنوان أو الوسم",
+    searchPlaceholder: "ابحث في المقالات",
+    search: "بحث",
+    filterLabel: "صفِّ حسب الوسم",
+    allTags: "كل الوسوم",
+    noMatch: "لا توجد مقالات مطابقة. جرّب كلمة أخرى أو وسمًا آخر.",
+    clear: "امسح البحث",
+    related: "مقالات ذات صلة",
+    // Two takes the dual (in the genitive after في); three to ten the plural.
+    minRead: (minutes: number) =>
+      minutes === 2
+        ? "قراءة في دقيقتين"
+        : `قراءة في ${minutes} ${minutes > 2 && minutes < 11 ? "دقائق" : "دقيقة"}`,
+    by: "بقلم:",
+    tagsLabel: "الوسوم:",
+    dateLabel: "التاريخ:",
+    updatedLabel: "آخر تحديث:",
+    read: "مدة القراءة:",
+    minutes: (minutes: number) =>
+      minutes === 2 ? "دقيقتان" : `${minutes} ${minutes > 2 && minutes < 11 ? "دقائق" : "دقيقة"}`,
+    found: (count: number) =>
+      count === 0
+        ? "لا توجد مقالات"
+        : count === 1
+          ? "عُثر على مقال واحد"
+          : count === 2
+            ? "عُثر على مقالين"
+            : `عُثر على ${count} ${count <= 10 ? "مقالات" : "مقالًا"}`,
+  },
+  tags: {
+    Planning: "التخطيط",
+    Installation: "التركيب",
+    Security: "الأمن",
+    Networking: "الشبكات",
+    Design: "التصميم",
+    "Everyday use": "الاستخدام اليومي",
+  },
+
+  lastUpdated: "آخر تحديث",
+  version: "الإصدار",
+  onThisPage: "في هذه الصفحة",
+  scrollableTable: "جدول قابل للتمرير",
+  scrollableNamed: (caption: string) => `${caption} (قابل للتمرير)`,
+  legalSections: (title: string) => `أقسام ${title}`,
+
+  days: {
+    Monday: "الاثنين",
+    Tuesday: "الثلاثاء",
+    Wednesday: "الأربعاء",
+    Thursday: "الخميس",
+    Friday: "الجمعة",
+    Saturday: "السبت",
+    Sunday: "الأحد",
+  },
+  dayRange: (from: string, to: string) => `من ${from} إلى ${to}`,
+  listSeparator: "، ",
+  hours: (days: string, opens: string, closes: string) => `${days}، من ${opens} إلى ${closes}`,
+  clock: (hour: number, minutes: string, morning: boolean) =>
+    `${hour}${minutes} ${morning ? "صباحًا" : "مساءً"}`,
+  and: " و",
+
+  // Worded so that nothing agrees with the alias's gender, which the code
+  // cannot know: "a message from Sara", not "Sara will message you".
+  chat: {
+    region: "تحدث مع فريقنا",
+    online: (alias: string) => `${alias} هنا الآن`,
+    person: "شخص حقيقي، لا روبوت",
+    awayNow: (alias: string) => `${alias} خارج الدوام الآن`,
+    leave: "اترك سؤالك",
+    unread: "رد جديد",
+    closeChat: "إغلاق المحادثة",
+    title: (alias: string) => `أنت تتحدث مع ${alias}`,
+    status: (until: string) => `هنا حتى ${until}، بتوقيت دبي`,
+    statusAway: (back: string) => `خارج الدوام · العودة ${back}، بتوقيت دبي`,
+    away: "خارج الدوام",
+    hello: (alias: string) => `مرحبًا، معك ${alias}.`,
+    who: "أرد على الاستفسارات الجديدة لدى Smarthaus.",
+    ask: "اسأل عن الأسعار أو المدة أو ما يمكن أتمتته في فيلتك. لا حاجة لذكر اسم أو رقم أو بريد إلكتروني.",
+    hereToday: (until: string) => `هنا حتى ${until} اليوم، بتوقيت دبي.`,
+    backAt: (back: string) => `العودة ${back}، بتوقيت دبي.`,
+    when: (time: string, inDays: number, day: string) =>
+      inDays === 0
+        ? `الساعة ${time}`
+        : inDays === 1
+          ? `غدًا الساعة ${time}`
+          : `يوم ${day} الساعة ${time}`,
+    awayTitle: (alias: string, back: string) => `يمكنك التحدث مع ${alias} ${back}`,
+    awaySub: (alias: string) => `بتوقيت دبي. اترك سؤالك وسيصلك الرد من ${alias}.`,
+    popular: "أسئلة شائعة",
+    starters: [
+      "كم تكلفة الفيلا الذكية؟",
+      "احجز زيارة معاينة",
+      "ما الذي يمكنكم أتمتته؟",
+      "أنا مصمم داخلي",
+    ],
+    followUps: ["احجز زيارة معاينة", "احصل على تقدير تقريبي"],
+    messages: "الرسائل",
+    you: "أنت",
+    today: "اليوم",
+    yesterday: "أمس",
+    field: "رسالتك",
+    placeholder: "اسأل عن فيلتك…",
+    placeholderAway: "اترك سؤالًا آخر…",
+    send: "إرسال",
+    sending: "جارٍ الإرسال…",
+    sentAt: (time: string) => `أُرسلت · ${time}`,
+    seenBy: (alias: string, time: string) => `شوهدت من ${alias} · ${time}`,
+    translated: "مترجمة آليًا من الإنجليزية",
+    notSent: "لم تُرسل · اضغط لإعادة المحاولة",
+    newMessage: "رسالة جديدة",
+    failed: "لم تُرسل الرسالة. حاول مرة أخرى، أو تابع عبر واتساب.",
+    rate: "رسائل كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.",
+    full: "امتلأت هذه المحادثة. تابع عبر واتساب وسنكمل معك هناك.",
+    private: "خاص. بلا تسجيل.",
+    preferWhatsApp: "تفضّل واتساب؟ تابع هناك",
+    keep: (alias: string) => `الردود من ${alias} تظهر في هذه الصفحة فقط.`,
+    move: "انتقل إلى واتساب",
+    moved: "تابعت المحادثة على واتساب",
+    waText: (alias: string, ref: string) =>
+      `مرحبًا ${alias}، أتابع محادثة موقع Smarthaus (المرجع ${ref}).`,
+    links: {
+      "/packages": "الباقات وما تشمله",
+      "/solutions": "الحلول",
+      "/designers": "للمصممين الداخليين",
+      "/developers": "للمطورين العقاريين",
+      "/faq": "الأسئلة الشائعة",
+      "/visit": "احجز زيارة معاينة",
+      "/contact": "تواصل معنا",
+      "/about": "عن Smarthaus",
+    } as Record<string, string>,
+    capture: {
+      title: "هل تريد الرد بعد إغلاق هذه الصفحة؟",
+      sub: "اختياري. يُستخدم فقط للرد على هذا السؤال.",
+      privacy: "سياسة الخصوصية",
+      legend: "أرسل الرد عبر",
+      whatsapp: "واتساب",
+      email: "البريد الإلكتروني",
+      labelWhatsapp: "رقم واتساب",
+      labelEmail: "البريد الإلكتروني",
+      placeholderWhatsapp: "+971 5X XXX XXXX",
+      placeholderEmail: "you@example.com",
+      submit: "أرسل لي الرد",
+      decline: "لا شكرًا، سأعود إلى هنا",
+      invalidWhatsapp: "أدخل رقم هاتف محمول إماراتيًا، مثل 054 375 5150.",
+      invalidEmail: "أدخل عنوان بريد إلكتروني كاملًا.",
+      failed: "لم يتم ذلك. حاول مرة أخرى، أو استخدم رابط واتساب.",
+      rate: "محاولات كثيرة في وقت قصير. حاول لاحقًا، أو استخدم رابط واتساب.",
+      doneWhatsapp: (alias: string) =>
+        `شكرًا. أرسلنا إليك رسالة على واتساب. رُدّ عليها وسيصلك الجواب من ${alias} هناك.`,
+      doneEmail: (alias: string) => `شكرًا. سيصلك الرد من ${alias} عبر البريد الإلكتروني.`,
+      declined: (alias: string) => `سيظهر الرد من ${alias} هنا عندما تعود إلى الموقع.`,
+    },
+    email: {
+      subject: (alias: string) => `ردّ ${alias} من Smarthaus على سؤالك`,
+      body: (alias: string, text: string) =>
+        `ردّ ${alias} من Smarthaus على سؤالك في smarthaus.ae:\n\n${text}\n\nرُدّ على هذه الرسالة للمتابعة.\n\nلم تسأل هذا في smarthaus.ae؟ ربما كتب أحدهم عنوانك عن طريق الخطأ، فيمكنك تجاهل هذه الرسالة.`,
+    },
+  },
+};
+
+const TABLE: Readonly<Record<Locale, Ui>> = { en, ar };
+
+export const ui = (locale: Locale): Ui => TABLE[locale];

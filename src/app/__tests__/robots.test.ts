@@ -10,8 +10,8 @@ afterEach(() => {
 
 const withEnv = (value: string | undefined) => {
   process.env = { ...env };
-  if (value === undefined) delete process.env.VERCEL_ENV;
-  else process.env.VERCEL_ENV = value;
+  if (value === undefined) delete process.env.DEPLOY_ENV;
+  else process.env.DEPLOY_ENV = value;
   return robots();
 };
 
@@ -50,6 +50,12 @@ describe("robots", () => {
     }
   });
 
+  it("ignores Vercel's VERCEL_ENV, left from before the move to Cloudflare", () => {
+    process.env = { ...env, VERCEL_ENV: "preview" };
+    delete process.env.DEPLOY_ENV;
+    expect(robots()).toEqual(withEnv("production"));
+  });
+
   it.each(["preview", "development"])("shuts every crawler out of a %s deployment", (value) => {
     expect(withEnv(value)).toEqual({ rules: { userAgent: "*", disallow: "/" } });
   });
@@ -58,7 +64,7 @@ describe("robots", () => {
     expect(withEnv("preview")).not.toHaveProperty("sitemap");
   });
 
-  it("serves the production rules to local and CI builds, which set no VERCEL_ENV", () => {
+  it("serves the production rules to local and CI builds, which set no DEPLOY_ENV", () => {
     expect(withEnv(undefined)).toEqual(withEnv("production"));
   });
 });

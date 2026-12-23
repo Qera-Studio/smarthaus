@@ -1,11 +1,20 @@
-// One page per solution in the nav's Solutions menu, at /solutions/<id>
-// (Shivanshu, 2026-11-15). Fixed documents, like every page: a solution gets
-// a page when its id is added to FIXED_DOCUMENTS.solutionPage in ./index.ts.
-// Its picture is its menu item's, in the site settings, so the menu's picture
-// and the page's are one file and the opening can grow one into the other.
+// One page per solution in the Solutions menu, at /solutions/<id>. A solution
+// gets a page when its id is added to FIXED_DOCUMENTS.solutionPage in ./index.ts.
+// Its picture is its menu item's, so the opening can grow one into the other.
 import { BLOG_TAGS } from "./blog";
 import { faqList } from "./faq";
-import { list, maxChars, obj, pic, plain, seoField, singleton, str, txt } from "./primitives";
+import {
+  list,
+  maxChars,
+  obj,
+  optional,
+  pic,
+  plain,
+  seoField,
+  singleton,
+  str,
+  txt,
+} from "./primitives";
 
 /**
  * The icons a feature can wear: Lucide's (lucide-react), by name. Adding one
@@ -58,18 +67,7 @@ export const SOLUTION_ICONS = [
 /** The grid has nine boxes for features, round its picture and its button. */
 export const FEATURE_COUNT = 9;
 
-/**
- * The process under the features: visit, install, maintain, one card each
- * over its drawing (Shivanshu, 2026-11-16). The drawings are code's, in
- * public/solutions/process/, matched to the steps by their order.
- */
-export const PROCESS_STEP_COUNT = 3;
-
-/**
- * The solutions a "Works with" pair can name (Shivanshu, 2026-11-16): every
- * solution with a page, and nothing else (the tests hold it to
- * FIXED_DOCUMENTS).
- */
+/** The solutions a "Works with" pair can name: every one with a page (tests hold it to FIXED_DOCUMENTS). */
 export const SOLUTION_IDS = [
   "cameras",
   "smart-lock",
@@ -105,12 +103,10 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
   seoField,
   str("title", "Heading"),
   str("lede", "The line under it"),
-  // Under the hero (Shivanshu, 2026-11-16): this solution at the left, wired to
-  // the solutions it is paired with in a column beside it.
+  // Under the hero: this solution at the left, wired to its pairs in a column.
   obj("worksWith", "Works with", [
     str("heading", "Heading"),
     txt("subtext", "The line under it"),
-    str("line", "This solution in one line, shown when it is picked"),
     list(
       "pairs",
       `Pairs (1 to ${MAX_PAIRS}), each delivered on a client's job`,
@@ -151,23 +147,15 @@ export const solutionPage = singleton("solutionPage", "Solution page", [
       ),
       { validation: (rule) => rule.required().length(FEATURE_COUNT) },
     ),
-    pic("image", "Picture, beside the features (decoration)"),
+    pic("image", "Picture, beside the features"),
+    // Shown in turn with the first (Shivanshu, 2026-12-21).
+    optional(pic("secondImage", "Second picture, shown in turn with the first (optional)")),
     str("ctaText", "Dark box: the line above its button"),
-    str("ctaLabel", "Dark box: its button, to the contact page"),
-  ]),
-  obj("process", "Process", [
-    str("heading", "Heading"),
-    txt("subtext", "The line under it"),
-    list(
-      "steps",
-      `Steps (exactly ${PROCESS_STEP_COUNT}: visit, install, maintain, each over its drawing)`,
-      obj("step", "Step", [str("title", "Title"), txt("text", "One or two sentences")]),
-      { validation: (rule) => rule.required().length(PROCESS_STEP_COUNT) },
-    ),
+    str("ctaLabel", "Dark box: its button, to the visit page"),
   ]),
   str("faqHeading", "Questions heading"),
   faqList("faqs", "Questions"),
-  obj("enquiry", "Enquiry form", [str("title", "Heading"), txt("standfirst", "The line under it")]),
+  obj("enquiry", "Contact card", [str("title", "Heading"), txt("standfirst", "The line under it")]),
   str("articlesHeading", "Articles heading"),
   plain("articlesTag", "Articles: those with this tag first", {
     options: { list: [...BLOG_TAGS] },

@@ -3,20 +3,19 @@
  */
 import { MAX_READ_MINUTES, readMinutes, WORDS_PER_MINUTE } from "../reading-time";
 
-/**
- * How long an article takes to read. The card and the article page both show
- * it, and the Studio refuses an article over MAX_READ_MINUTES, so the count
- * has to be right at the edges: a minute starts at its first word, never
- * rounds down, and a picture is not text.
- */
+// The Studio refuses an article over MAX_READ_MINUTES, so the count must be right at the edges.
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
 const span = (text: unknown) => ({ _type: "span", text });
 const block = (...texts: unknown[]) => ({ _type: "block", children: texts.map(span) });
 
 describe("the rate", () => {
-  it("is 238 words a minute, the average for silent reading of non-fiction", () => {
-    expect(WORDS_PER_MINUTE).toBe(238);
+  it("is 238 words a minute in English, the average for silent reading of non-fiction", () => {
+    expect(WORDS_PER_MINUTE.en).toBe(238);
+  });
+
+  it("is 138 in Arabic, IReST's figure for the same texts", () => {
+    expect(WORDS_PER_MINUTE.ar).toBe(138);
   });
 
   it("caps an article at five minutes", () => {

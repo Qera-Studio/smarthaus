@@ -1,4 +1,4 @@
-import { test, expect, devices } from "./fixtures";
+import { test, expect, devices, type Page } from "./fixtures";
 import { expectAccessible } from "./checks";
 import { MAX_STEPS, STEP_MS } from "../src/components/ParticleText/physics";
 
@@ -35,17 +35,9 @@ test.describe("404", () => {
     await page.goto(MISSING);
     const cta = page.getByRole("link", { name: "Back to home" });
 
-    // Assert the href, not a click-through.
-    //
-    // `href="/"` IS the contract here: it is what a no-JS visitor follows and
-    // what the browser does natively, independent of the client router. A
-    // click-through assertion was tried and abandoned — it passed on Desktop
-    // Chrome and Pixel 7 but hung on iPhone 14 *only under the Playwright
-    // runner*, while the same click navigated correctly on every device profile
-    // when driven directly (verified four ways, including stock iPhone 14,
-    // hasTouch:false and isMobile:false). That made it a harness artifact
-    // rather than a defect, and a test that fails for harness reasons is worse
-    // than one that checks the real guarantee.
+    // The href, not a click-through: `href="/"` is what a no-JS visitor follows. A
+    // click-through hung on iPhone 14 only under the Playwright runner, a harness
+    // artifact (verified four ways), not a defect.
     await expect(cta).toHaveAttribute("href", "/");
     await expect(cta).toBeVisible();
     await expect(cta).toBeEnabled();
@@ -54,13 +46,11 @@ test.describe("404", () => {
   test("the heading stays in the accessibility tree while the canvas draws", async ({ page }) => {
     await page.goto(MISSING);
 
-    // On a hover-capable desktop the canvas mounts and the text fades to
-    // opacity 0 — but it must remain announceable, because the canvas is
-    // aria-hidden and would otherwise leave the page with no heading at all.
-    // display:none or visibility:hidden here would pass a screenshot test and
-    // fail a screen reader, which is why this asserts the accessible name.
+    // The text fades to opacity 0 under the aria-hidden canvas but must stay
+    // announceable: display:none or visibility:hidden would fail a screen reader.
     const canvas = page.locator("canvas");
-    if ((await canvas.count()) === 0) test.skip();
+    // Drawn on every device unless motion is reduced (ParticleText.tsx).
+    await expect(canvas).toHaveCount(1);
 
     await expect(page.locator("h1")).toHaveCSS("opacity", "0");
     // toBeVisible() is false at opacity 0, so assert the a11y tree directly.
@@ -68,24 +58,39 @@ test.describe("404", () => {
   });
 });
 
+// An unsized canvas is 300 by 150, and this one lifts the reset's max-inline-size to
+// bleed past its stage: until measured it hung 300px wide and a 320px page scrolled
+// sideways (CI's reflow test, 1 load in 20, before 2026-12-12).
+test("the particle canvas takes no room until the component sizes it", async ({ page }) => {
+  await page.goto(MISSING);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveCount(1);
+  const unsized = await canvas.evaluate((live) => {
+    const fresh = document.createElement("canvas");
+    fresh.className = live.className;
+    live.parentElement!.append(fresh);
+    const { width, height } = fresh.getBoundingClientRect();
+    fresh.remove();
+    return { width, height };
+  });
+  expect(unsized).toEqual({ width: 0, height: 0 });
+});
+
 test.describe("404 particle physics", () => {
-  // These drive the field with `page.mouse` and measure a hovering cursor, so
-  // they are desktop-only in the real sense: a mouse that stays where it was
-  // put. Skipped on the touch projects rather than relying on the canvas being
-  // absent there — it used to be, because the component required a fine
-  // pointer, and the `count() === 0` guards in each test silently skipped the
-  // mobile runs. Touch now mounts the canvas (see "404 particle physics on
-  // touch" below), so that accidental skip is gone and the exclusion-zone
-  // measurement started failing on iPhone 14 at a viewport it was never tuned
-  // for. The intent was always "desktop"; this states it.
+  // A hovering mouse that stays where it was put: desktop only, skipped by name since
+  // touch mounts the canvas too and the exclusion zone was never tuned for a phone.
   test.use({ viewport: { width: 1440, height: 900 } });
+  // Chromium says a canvas made for reading would be faster; only the tests read it.
+  test.use({
+    consoleAllow: [/Multiple readback operations using getImageData are faster with/],
+  });
 
   test.beforeEach(({ isMobile }) => {
     if (isMobile) test.skip();
   });
 
   /** Opaque pixels currently painted on the canvas. */
-  const painted = (page: import("@playwright/test").Page) =>
+  const painted = (page: Page) =>
     page.evaluate(() => {
       const c = document.querySelector("canvas") as HTMLCanvasElement | null;
       if (!c) return -1;
@@ -98,17 +103,10 @@ test.describe("404 particle physics", () => {
   test("the field keeps drifting when nothing is touching it", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(2000);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
-    // Cursor never enters. The field must still be moving: every particle
-    // wanders slowly around its origin so the "404" reads as alive rather than
-    // printed.
-    //
-    // This assertion is deliberately the INVERSE of what it used to be. An
-    // earlier REST_EPSILON clamp pinned every particle to its origin, and the
-    // test asserted a painted-pixel spread under 20 — which passed at exactly
-    // 0, and was precisely the "completely static" problem. Drift now moves
-    // this number by hundreds.
+    // Cursor never enters, and the field must still drift. Once the INVERSE: a
+    // REST_EPSILON clamp pinned every particle and a spread under 20 passed at 0.
     const samples: number[] = [];
     for (let i = 0; i < 5; i++) {
       await page.waitForTimeout(450);
@@ -117,8 +115,7 @@ test.describe("404 particle physics", () => {
     const spread = Math.max(...samples) - Math.min(...samples);
     expect(spread).toBeGreaterThan(20);
 
-    // But the drift must stay a breath, not a shuffle: the glyphs have to stay
-    // legible, so the painted area cannot swing wildly.
+    // But a breath, not a shuffle: the glyphs stay legible.
     const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
     expect(spread).toBeLessThan(mean * 0.1);
   });
@@ -126,7 +123,7 @@ test.describe("404 particle physics", () => {
   test("momentum decays after the cursor stops", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(2000);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
     /** Vertical spread of painted pixels — grows as particles leave the glyph. */
     const spread = () =>
@@ -156,19 +153,17 @@ test.describe("404 particle physics", () => {
     await page.waitForTimeout(2500);
     const recovered = await spread();
 
-    // The bloom must collapse back toward the glyph rather than leaving
-    // particles stranded where the cursor left them.
+    // The bloom collapses back toward the glyph, nothing stranded where the cursor left.
     expect(recovered).toBeLessThanOrEqual(justAfter);
   });
 
   test("no particle enters the exclusion zone around the cursor", async ({ page }) => {
     await page.goto(MISSING);
     await page.waitForTimeout(1200);
-    if ((await page.locator("canvas").count()) === 0) test.skip();
+    await expect(page.locator("canvas")).toHaveCount(1);
 
-    // Park inside a solid stroke, NOT the hollow middle of the "0" — parking in
-    // a counter measures the distance to the stroke edge rather than to a
-    // cavity, which made earlier readings look random (2.4px to 33px).
+    // Inside a solid stroke, not the hollow of the "0", which measured the stroke's
+    // edge, not the cavity: readings looked random (2.4px to 33px).
     const CX = 536;
     const CY = 453;
     await page.mouse.move(CX, CY, { steps: 12 });
@@ -185,9 +180,7 @@ test.describe("404 particle physics", () => {
         let best = Infinity;
         for (let y = 0; y < c.height; y++) {
           for (let x = 0; x < c.width; x++) {
-            // Threshold at half alpha: the outermost pixels of an anti-aliased
-            // disc are a faint feather, not the particle's body, and counting
-            // them understates the gap by most of a pixel.
+            // Half alpha: an anti-aliased disc's feather would understate the gap.
             if (d[(y * c.width + x) * 4 + 3]! >= 128) {
               const dd = Math.hypot(x - lx, y - ly);
               if (dd < best) best = dd;
@@ -199,15 +192,9 @@ test.describe("404 particle physics", () => {
       [CX, CY],
     );
 
-    // The bubble is CLEAR_RADIUS (the 8px cursor dot + a 4px margin) plus each
-    // particle's own drawn radius, enforced as a position clamp after
-    // integration — so it holds even on a fast pass that would otherwise tunnel
-    // a particle through the cursor.
-    //
-    // The lower bound is the point of the test: an earlier 4px bubble measured
-    // a perfect 4.01px while particles still visibly buried the cursor, because
-    // the bubble was smaller than the dot's own 8px radius. Anything at or below
-    // the dot radius is a regression, however consistent it looks.
+    // CLEAR_RADIUS (the 8px dot + 4px) plus each particle's radius, clamped after
+    // integration. The lower bound is the point: a 4px bubble once measured 4.01px
+    // while particles buried the 8px dot. At or below the dot is a regression.
     expect(nearestCssPx).toBeGreaterThan(9);
     // And the cavity must stay proportionate to the cursor, not a wide soft
     // dent: before STATIC_PUSH was zeroed this measured up to 33px.
@@ -215,13 +202,15 @@ test.describe("404 particle physics", () => {
   });
 });
 
-// Runs on the touch device profiles the config already declares (iPhone 17 and
-// Galaxy S24) rather than pinning one here: `devices[...]` carries
-// `defaultBrowserType`, which Playwright refuses inside a describe group, and
-// gating on `isMobile` covers both engines instead of just WebKit.
+// On the config's touch projects, by isMobile: `devices[...]` carries
+// `defaultBrowserType`, which Playwright refuses inside a describe.
 test.describe("404 particle physics on touch", () => {
+  // These read the canvas back too, and Chromium says the same of it.
+  test.use({
+    consoleAllow: [/Multiple readback operations using getImageData are faster with/],
+  });
   /** Centre of mass of the painted pixels — moves when the field deforms. */
-  const centroid = (page: import("@playwright/test").Page) =>
+  const centroid = (page: Page) =>
     page.evaluate(() => {
       const c = document.querySelector("canvas") as HTMLCanvasElement;
       const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
@@ -243,49 +232,38 @@ test.describe("404 particle physics on touch", () => {
     Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
   /**
-   * The STAGE box — where the glyphs actually are.
-   *
-   * Not the canvas box. The canvas is deliberately larger than the stage and
-   * hangs outside it, so that it never clips a particle mid-flight; its own
-   * vertical centre therefore sits well below the type. Dragging across the
-   * canvas centre passed under the lockup and barely disturbed it (the shift
-   * measured 10px against the 66px a drag through the glyphs produces), which
-   * is a measurement artifact of the bleed rather than a physics change.
+   * The stage's box, where the glyphs are, not the canvas's: that bleeds past it, and a
+   * drag across its centre passed under the type (10px against the 66px of a real one).
    */
-  const stageBox = async (page: import("@playwright/test").Page) => {
-    const box = await page.locator("canvas").evaluate((c) => {
+  const stageBox = (page: Page) =>
+    page.locator("canvas").evaluate((c) => {
       const r = (c.parentElement as HTMLElement).getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     });
-    return box;
-  };
+
+  /** A finger lifted: nothing is hovering, so nothing keeps pushing. */
+  const lift = (page: Page) =>
+    page.evaluate(() =>
+      window.dispatchEvent(
+        new PointerEvent("pointerup", {
+          pointerType: "touch",
+          isPrimary: true,
+          bubbles: true,
+          pointerId: 1,
+        }),
+      ),
+    );
 
   /**
-   * Drag a synthetic finger across the given box, and return the field's
-   * centroid the frame after the finger stops.
-   *
-   * PointerEvents are dispatched directly rather than driven through
-   * `page.touchscreen`, because the component listens on `window` for a
-   * *stream* of pointermove with `pointerType: "touch"`, and the touchscreen
-   * API emits a tap rather than a sustained drag with intermediate moves.
+   * A finger dragged across the box as PointerEvents on window (page.touchscreen only
+   * taps), returning the centroid the frame after it stops. A move at most every 28ms
+   * on the physics' own clock, each frame capped at MAX_STEPS steps as the physics is,
+   * so on a slow page the finger slows with the field. Round trips, frame counts and
+   * the wall clock all outran or crawled on CI (9 to 22px against ~66px, 2026-11-09 and
+   * 2026-11-21). Read in the same evaluate: the trip back gave the field time to relax.
    */
-  // One drag, run inside the page: a move at most every 28ms, as a finger
-  // reports, crossing the stage in 392ms of the physics' own clock. Each frame
-  // adds its time capped at MAX_STEPS steps, exactly what the physics will
-  // simulate (fixedSteps drops the rest, by design), so on a page that keeps up
-  // this is the wall clock, and on one that cannot the finger slows with the
-  // field instead of outrunning it. Three earlier versions tied the finger to
-  // the wrong clock: fifteen page.evaluate round trips (11 and 21px on CI
-  // against ~66px locally); one move per 28ms of frames, a finger that crawled
-  // on the CI iPhone from 2026-11-09 (9 to 15px); then the wall clock, which on
-  // frames over 67ms swept faster than the physics ran (10.8 and 21.8px on CI's
-  // iPhone, 2026-11-21). Measured locally on iPhone 17 with 100ms of work added
-  // to every frame: 10 to 13px on the wall clock, 50 to 52px on this one; with
-  // none, 84 to 92px either way. The field is read in the same evaluate,
-  // because on a slow runner the trip back to read it gave the field time to
-  // relax. The assertions did not change.
   const drag = (
-    page: import("@playwright/test").Page,
+    page: Page,
     box: { x: number; y: number; width: number; height: number },
     opts: { down: boolean },
   ) =>
@@ -360,28 +338,14 @@ test.describe("404 particle physics on touch", () => {
 
     const dragged = await drag(page, box, { down: true });
 
-    // The swipe is the energy source, exactly as a mouse sweep is: the field
-    // must actually move, not merely idle-drift. Measured ~66px.
+    // The swipe is the energy source: the field moves, not merely drifts (~66px).
     expect(shift(atRest, dragged)).toBeGreaterThan(25);
 
-    // Lift, then let friction and the spring carry it home. A lifted finger is
-    // not hovering anywhere, so nothing keeps pushing.
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new PointerEvent("pointerup", {
-          pointerType: "touch",
-          isPrimary: true,
-          bubbles: true,
-          pointerId: 1,
-        }),
-      ),
-    );
+    await lift(page);
     await page.waitForTimeout(1800);
     const settled = await centroid(page);
 
-    // Back to within the idle drift's own amplitude — no permanent dent left
-    // where the finger was, which is the failure mode of treating a touch's
-    // last position as a hover.
+    // Within the idle drift: no dent where a touch's last position was taken as a hover.
     expect(shift(atRest, settled)).toBeLessThan(15);
   });
 
@@ -391,29 +355,13 @@ test.describe("404 particle physics on touch", () => {
     await page.locator("canvas").waitFor({ state: "attached" });
     await page.waitForTimeout(1200);
 
-    // This is the bug the canvas bleed exists to fix. Particles thrown past the
-    // old canvas boundary were clipped by the bitmap, and the resulting straight
-    // cut made the canvas rectangle visible on the page — reported from a phone,
-    // where one fast flick throws the whole field at once.
-    //
-    // Ink touching the outermost row or column of the bitmap IS that clipping:
-    // a particle drawn at the edge has had its disc cut off by the canvas. The
-    // bleed is MAX_OFFSET plus slack, which is the hard cap on how far a
-    // particle may stray, so a correct build cannot reach these pixels however
-    // hard it is flicked.
+    // The bug the bleed fixes: a flicked field was clipped by the bitmap and showed
+    // the canvas's rectangle (seen on a phone). Ink on the bitmap's outermost row or
+    // column is that clip; the bleed is MAX_OFFSET plus slack, so none can reach it.
     const box = await stageBox(page);
     for (let pass = 0; pass < 3; pass++) {
       await drag(page, { ...box, y: box.y + box.height * (0.2 * pass) }, { down: true });
-      await page.evaluate(() =>
-        window.dispatchEvent(
-          new PointerEvent("pointerup", {
-            pointerType: "touch",
-            isPrimary: true,
-            bubbles: true,
-            pointerId: 1,
-          }),
-        ),
-      );
+      await lift(page);
     }
 
     const edge = await page.evaluate(() => {
@@ -448,9 +396,7 @@ test.describe("404 particle physics on touch", () => {
     const box = await stageBox(page);
     const before = await centroid(page);
 
-    // The same move stream, without the pointerdown. On touch this is what a
-    // browser emits around scrolls and cancelled gestures, and it must be
-    // ignored — otherwise the glyphs dent as the user scrolls past them.
+    // Moves without a pointerdown, as around scrolls: ignored, or the glyphs dent.
     const after = await drag(page, box, { down: false });
 
     expect(shift(before, after)).toBeLessThan(15);
@@ -459,9 +405,7 @@ test.describe("404 particle physics on touch", () => {
 
 test.describe("404 motion gates", () => {
   test("no canvas and fully visible text under reduced motion", async ({ browser }) => {
-    // The reset's reduced-motion block only zeroes CSS durations — a rAF loop
-    // ignores it entirely, so the component must gate the preference in JS.
-    // This is the test that catches a canvas effect quietly overriding it.
+    // The reset zeroes CSS durations only; a rAF loop must gate the preference in JS.
     const page = await browser.newPage({ reducedMotion: "reduce" });
     await page.goto(MISSING);
     await page.waitForTimeout(400);
@@ -472,28 +416,22 @@ test.describe("404 motion gates", () => {
   });
 
   test("the canvas mounts on a touch device", async ({ browser }) => {
-    // This assertion is the INVERSE of what it used to be. The component
-    // previously required `(hover: hover) and (pointer: fine)` and shipped the
-    // static fallback to every phone, on the reasoning that there is no cursor
-    // to orbit. But a finger drag reports the same pointermove stream a mouse
-    // does, so the field is drivable on touch — it just has to be driven only
-    // while a finger is down, which is what the drag gating below covers.
+    // Once the INVERSE, behind a fine pointer: but a finger drag drives the field
+    // as a mouse does, only while it is down (covered above).
     const context = await browser.newContext({ ...devices["iPhone 17"] });
     const page = await context.newPage();
     await page.goto(MISSING);
     await page.locator("canvas").waitFor({ state: "attached" });
 
     await expect(page.locator("canvas")).toHaveCount(1);
-    // The real text stays in the accessibility tree, faded behind the canvas —
-    // same contract as desktop.
+    // The real text stays in the accessibility tree, as on a desktop.
     await expect(page.locator("h1")).toHaveCSS("opacity", "0");
     await expect(page.getByRole("heading", { level: 1, name: "404" })).toBeAttached();
     await context.close();
   });
 
   test("reduced motion still wins on touch", async ({ browser }) => {
-    // Relaxing the pointer gate must not have relaxed the motion gate with it:
-    // reduced-motion is a hard floor, and a rAF loop ignores the CSS reset.
+    // Relaxing the pointer gate must not relax the motion gate: a hard floor.
     const context = await browser.newContext({
       ...devices["iPhone 17"],
       reducedMotion: "reduce",
@@ -517,5 +455,77 @@ test.describe("404 motion gates", () => {
     // The CTA is the only way out of a 404 for a no-JS visitor.
     await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
     await context.close();
+  });
+});
+
+test.describe("404 for an address no page answers, in both languages", () => {
+  // One page for both (src/app/global-not-found.tsx): built once, before any
+  // layout, so nothing tells it which language was asked for. Read here with
+  // JavaScript off, because a notFound() thrown under [lang] left an empty
+  // error shell (2026-12-04), and an experimental Next flag now prevents it.
+  for (const path of [
+    MISSING,
+    "/ar/this-page-does-not-exist",
+    "/solutions/a/b",
+    // An unknown solution is one too since 2.1.0: its route takes no slug it
+    // was not built with (dynamicParams), so nothing under [lang] throws.
+    "/solutions/no-such-solution",
+    "/ar/solutions/no-such-solution",
+  ]) {
+    test(`${path} answers 404 with the whole page in its HTML`, async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      const page = await context.newPage();
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.locator("h1")).toHaveText("404");
+      await expect(page.locator('[data-not-found="body"]')).toHaveText([
+        "There is no page at this address.",
+        "لا توجد صفحة على هذا العنوان.",
+      ]);
+      await expect(page.locator('[data-not-found="ways"][lang="ar"]')).toHaveAttribute(
+        "dir",
+        "rtl",
+      );
+      // The way home and three more, in each language (Shivanshu, 2026-12-20).
+      const ways = await page.locator('[data-not-found="ways"]').evaluateAll((both) =>
+        both.map((one) =>
+          [...one.querySelectorAll("a")].map((a) => [
+            // A button's words are in it twice, for the roll.
+            (a.querySelector(".visually-hidden") ?? a).textContent,
+            a.getAttribute("href"),
+          ]),
+        ),
+      );
+      expect(ways).toEqual([
+        [
+          ["Back to home", "/"],
+          ["Packages", "/packages"],
+          ["Solutions", "/#hardware"],
+          ["Contact", "/contact"],
+        ],
+        [
+          ["العودة إلى الرئيسية", "/ar"],
+          ["الباقات", "/ar/packages"],
+          ["الحلول", "/ar#hardware"],
+          ["تواصل معنا", "/ar/contact"],
+        ],
+      ]);
+      await context.close();
+    });
+  }
+
+  test("sets its Arabic line in the Arabic face", async ({ page }) => {
+    await page.goto("/ar/this-page-does-not-exist");
+    await expect(page.locator('[data-not-found="ways"][lang="ar"] p')).toHaveCSS(
+      "font-family",
+      /Readex/,
+    );
+  });
+
+  test("passes axe accessibility checks on an Arabic address", async ({ page }) => {
+    await page.goto("/ar/this-page-does-not-exist");
+    await expectAccessible(page);
   });
 });

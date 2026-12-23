@@ -1,5 +1,11 @@
 import { FAQ_PAGE } from "../../../../sanity/seed/faq-page";
+import { CONTACT_PAGE } from "../../../../sanity/seed/contact-page";
+import CONTACT_ARABIC from "../../../../sanity/seed/ar/contactPage.json";
+import ARABIC from "../../../../sanity/seed/ar/faqPage.json";
 import { plainAnswer } from "../../../components/Faq/FaqAccordion";
+import { FAQ_DATA_BUDGET, faqDataSize } from "../../../lib/faq-data";
+import { seedDoc } from "../../../../sanity/seed";
+import type { FaqCategory } from "../../types";
 
 const FAQ_CATEGORIES = FAQ_PAGE.categories;
 
@@ -20,6 +26,36 @@ describe("FAQ content", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("says on both pages that the work is anywhere in the UAE, with no condition on it", () => {
+    // Shivanshu's final answer, 2026-12-21. The licence has a question of its
+    // own, so neither answer speaks of it.
+    const category = FAQ_CATEGORIES.findIndex((c) =>
+      c.entries.some((entry) => entry.id === "where-you-work"),
+    );
+    const entry = FAQ_CATEGORIES[category]!.entries.findIndex((e) => e.id === "where-you-work");
+    const contact = CONTACT_PAGE.faqs.findIndex(
+      (faq) => faq.question === "Do you work outside Dubai?",
+    );
+    const english = [
+      ...FAQ_CATEGORIES[category]!.entries[entry]!.answer,
+      CONTACT_PAGE.faqs[contact]!.answer,
+    ];
+    expect(english).toEqual([
+      "Anywhere in the UAE.",
+      "Yes. We install anywhere in the UAE. Tell us where the home is when you get in touch.",
+    ]);
+    const arabic = [
+      (ARABIC as Record<string, string>)[`categories[${category}].entries[${entry}].answer[0]`],
+      (CONTACT_ARABIC as Record<string, string>)[`faqs[${contact}].answer`],
+    ];
+    expect(arabic).toEqual([
+      "في أي مكان في الإمارات.",
+      "نعم. نركّب أنظمتنا في أي مكان في الإمارات. أخبرنا بموقع منزلك عند تواصلك معنا.",
+    ]);
+    for (const answer of [...english, ...arabic])
+      expect(answer).not.toMatch(/SIRA|licen[cs]e|ترخيص/i);
+  });
+
   it("gives every entry a question and at least one answer paragraph", () => {
     for (const entry of allEntries) {
       expect(entry.question.trim()).not.toBe("");
@@ -36,15 +72,76 @@ describe("FAQ content", () => {
     expect(priced[0]!.answer.join(" ").match(/AED [\d,]+/g)).toEqual(["AED 16,000", "AED 68,000"]);
   });
 
+  // /pricing comes before every other page (Shivanshu, 2026-12-12): care is a
+  // separate annual package chosen after the installation, so no answer may
+  // say a year of it comes with the package.
+  it("says what /pricing says about care: chosen after the installation, never included", () => {
+    const care = allEntries.find((entry) => entry.id === "care-plan-optional")!;
+    expect(care.answer.join(" ")).toMatch(
+      /^No\. Care is a separate annual package, chosen after the installation rather than bundled into it\./,
+    );
+    const includesCare = allEntries.filter((entry) =>
+      /(first|one) year of (Standard|Premium) Care|Care is included/i.test(entry.answer.join(" ")),
+    );
+    expect(includesCare).toEqual([]);
+  });
+
+  // Shivanshu, 2026-12-13: no warranty from Smarthaus, only what each maker
+  // gives. Before, the answer promised 12 months on hardware.
+  it("gives each maker's warranty and none of Smarthaus's own", () => {
+    const warranty = allEntries.find((entry) => entry.id === "warranty")!;
+    expect(warranty.question).toBe("What's the warranty?");
+    expect(warranty.answer).toEqual([
+      "Each product carries its manufacturer's warranty. Smarthaus doesn't add a warranty of its own.",
+    ]);
+  });
+
+  it("gives no warranty length, and speaks of a warranty in that one answer only", () => {
+    const said = allEntries.filter((entry) =>
+      /warrant/i.test(`${entry.question} ${entry.answer.join(" ")}`),
+    );
+    expect(said.map((entry) => entry.id)).toEqual(["warranty"]);
+    expect(said[0]!.answer.join(" ")).not.toMatch(/\d/);
+  });
+
+  it("says the same in Arabic, with no warranty length in either kind of digit", () => {
+    // Found by id, not position, so a reorder cannot point it at another answer.
+    const c = FAQ_CATEGORIES.findIndex((cat) => cat.entries.some((e) => e.id === "warranty"));
+    const e = FAQ_CATEGORIES[c]!.entries.findIndex((entry) => entry.id === "warranty");
+    const answer = (ARABIC as Record<string, unknown>)[`categories[${c}].entries[${e}].answer[0]`];
+    expect(answer).toBe("يأتي كل منتج بضمان الشركة المصنّعة له. ولا تضيف Smarthaus ضمانًا خاصًا بها.");
+    expect(answer).not.toMatch(/[\d٠-٩]/);
+  });
+
   it("holds no pending note: every answer was confirmed on 2026-11-19", () => {
     expect(allEntries.filter((entry) => entry.pending).map((entry) => entry.id)).toEqual([]);
     expect(FAQ_PAGE.seo.index).toBe(true);
   });
 
-  it("states the confirmed founding year and the free visit", () => {
+  it("states the confirmed founding year", () => {
     const text = allEntries.flatMap((entry) => entry.answer).join(" ");
     expect(text).toContain("operating since 2019");
-    expect(text).not.toMatch(/paid visit|visit is paid|credited in full/);
+  });
+
+  it("ticks four core questions for /faq's FAQPage, within its budget in both languages", () => {
+    // Chosen 2026-12-04: what a reader asks an answer engine first, and the
+    // facts the claims audit confirms (where, the licence, the deck's range, no
+    // lock-in). The fixed price came out on 2026-12-22 (row 237): its Arabic
+    // took /ar/faq over 4 KB, and the cost answer says the price is fixed.
+    const ticked = allEntries.filter((entry) => entry.structured);
+    expect(ticked.map((entry) => entry.id).sort()).toEqual([
+      "brand-lock-in",
+      "licensed",
+      "system-cost",
+      "where-you-work",
+    ]);
+    expect(ticked.find((e) => e.id === "system-cost")!.answer.join(" ")).toContain("fixed");
+    for (const locale of ["en", "ar"] as const) {
+      const { categories } = seedDoc("faqPage", locale) as { categories: FaqCategory[] };
+      const inLocale = categories.flatMap((c) => c.entries).filter((e) => e.structured);
+      expect(inLocale).toHaveLength(4);
+      expect(faqDataSize(inLocale)).toBeLessThanOrEqual(FAQ_DATA_BUDGET[locale]);
+    }
   });
 
   it("strips placeholder braces from the schema text", () => {
@@ -66,10 +163,8 @@ describe("FAQ content", () => {
   });
 
   it("uses no em dashes in questions, answers or pending notes", () => {
-    // The site-wide copy rule, asserted here as well as in e2e/faq.spec.ts so
-    // it fails in the unit run rather than only after a build. The content is
-    // the likeliest place for one to arrive, because it is pasted in from
-    // elsewhere.
+    // Also in e2e/faq.spec.ts, so it fails in the unit run, not after a build:
+    // pasted-in content is where one most likely arrives.
     for (const entry of allEntries) {
       const copy = [entry.question, ...entry.answer, entry.pending ?? ""].join(" ");
       expect(copy).not.toContain("—");

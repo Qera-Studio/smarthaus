@@ -1,0 +1,28 @@
+// The production Worker (2.1.0 runs on Cloudflare; docs/runbooks/deploy-and-rollback.md).
+// No secrets here: they are set with `wrangler secret put`, and the build's
+// own settings come from the deploy workflow (.github/workflows/deploy.yml).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "smarthaus",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // The tag cache calls the Worker itself to revalidate.
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "smarthaus" }],
+  // Rendered pages and fetches: no visitor data.
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "smarthaus-cache" }],
+  // When each cache tag was last expired: no visitor data. Created once before
+  // the first deploy (runbook), whose cache step then makes its table.
+  "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "smarthaus-tags" }],
+  // Enquiry sends, the ceiling every isolate shares (src/lib/rate-limit.ts,
+  // sharedLimitAllows). Counted per Cloudflare location; the period is 10 or 60.
+  "ratelimits": [
+    { "name": "FORM_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+  ],
+  // next/image's resizing.
+  "images": { "binding": "IMAGES" },
+  // Read at run time by the start-up check, IndexNow and the chat.
+  "vars": { "DEPLOY_ENV": "production" },
+  "observability": { "enabled": true },
+}

@@ -1,4 +1,5 @@
-import { cardLine, PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
+import { CARD_FIRST, cardLine, PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
+import ARABIC from "../../../../sanity/seed/ar/pricingPage.json";
 
 const { comparison: COMPARISON, faqs: PRICING_FAQS, tiers: PRICING_TIERS } = PRICING_PAGE;
 
@@ -10,8 +11,7 @@ const { comparison: COMPARISON, faqs: PRICING_FAQS, tiers: PRICING_TIERS } = PRI
  * The comparison is read POSITIONALLY: `values[2]` is the Elevate column
  * because Elevate is the third package. A row with three values renders a
  * missing cell and a row with five renders one into a column that does not
- * exist, and neither is a type error. Same shape of risk as the process rail's
- * image slots. These are the invariants that fail quietly.
+ * exist, and neither is a type error. These are the invariants that fail quietly.
  */
 
 /** Every visible string in the module, for the copy guards. */
@@ -35,7 +35,8 @@ function allCopy(): string[] {
 /** The deck's device counts by row id: Starter, Aura, Elevate, Luxe. */
 const DECK: Record<string, [number, number, number, number]> = {
   "lighting-keypads": [3, 6, 13, 20],
-  "colour-lighting": [0, 2, 4, 3],
+  // The deck has these two the wrong way round (Shivanshu, 2026-12-21).
+  "colour-lighting": [0, 2, 3, 4],
   "ac-thermostats": [2, 3, 4, 6],
   curtains: [2, 3, 5, 7],
   "roller-shutters": [0, 0, 0, 2],
@@ -86,14 +87,35 @@ describe("pricing tiers", () => {
     expect(PRICING_PAGE.priceLabel).toBe("Starting from");
   });
 
+  // A card shows its first six lines (2026-12-12), so lighting, climate,
+  // curtains, the lock and the cameras lead; the rest keep the table's order.
   it("lists on each card exactly the devices the table gives it, then installation", () => {
+    const ordered = [
+      ...CARD_FIRST.map((id) => rows().find((r) => r.id === id)!),
+      ...rows().filter((r) => !CARD_FIRST.includes(r.id)),
+    ];
     PRICING_TIERS.forEach((tier, i) => {
-      const expected = rows()
+      const expected = ordered
         .filter((r) => r.id !== "installation" && r.values[i]!.included)
         .map((r) => r.values[i]!.note);
       const counts = tier.includes.slice(0, -1).map((line) => line.match(/^(\d+) /)?.[1] ?? "1");
       expect({ tier: tier.id, counts }).toEqual({ tier: tier.id, counts: expected });
       expect(tier.includes.at(-1)).toBe("Installation and configuration");
+    });
+  });
+
+  it("keeps the Arabic card lines on their English lines, by count", () => {
+    const arabic = ARABIC as Record<string, string>;
+    PRICING_TIERS.forEach((tier, t) => {
+      tier.includes.forEach((line, j) => {
+        const count = (text: string) => text.match(/^(\d+) /)?.[1] ?? null;
+        expect([tier.id, j, count(arabic[`tiers[${t}].includes[${j}]`]!)]).toEqual([
+          tier.id,
+          j,
+          count(line),
+        ]);
+      });
+      expect(arabic[`tiers[${t}].includes[${tier.includes.length}]`]).toBeUndefined();
     });
   });
 
@@ -104,6 +126,11 @@ describe("pricing tiers", () => {
 
   it("sends every package to a site visit, the deck's own call to action", () => {
     expect(PRICING_PAGE.tierCta).toBe("Book a site visit");
+  });
+
+  // The cards lost their buttons on 2026-12-19, and the field with them.
+  it("carries no button style on a package", () => {
+    for (const tier of PRICING_TIERS) expect(tier).not.toHaveProperty("ctaVariant");
   });
 });
 
@@ -132,12 +159,9 @@ describe("the device table", () => {
   });
 
   it("ticks installation and configuration in every package", () => {
-    expect(row("installation").values).toEqual([
-      { included: true },
-      { included: true },
-      { included: true },
-      { included: true },
-    ]);
+    expect(row("installation").values).toEqual(
+      Array.from({ length: 4 }, () => ({ included: true })),
+    );
   });
 
   it("names the makers the deck names, confirmed on 2026-11-19", () => {
@@ -170,7 +194,7 @@ describe("the device table", () => {
 describe("package notes", () => {
   it("carries the deck's seven notes, in its order", () => {
     expect(PRICING_PAGE.notes).toHaveLength(7);
-    expect(PRICING_PAGE.notes[1]).toMatch(/site survey/);
+    expect(PRICING_PAGE.notes[1]).toMatch(/site visit/);
     expect(PRICING_PAGE.notes.at(-1)).toMatch(/quoted separately/);
   });
 });
@@ -193,12 +217,6 @@ describe("pricing faqs", () => {
     for (const faq of PRICING_FAQS) {
       expect(faq.answer.join(" ")).not.toMatch(/AED|\d,\d{3}/);
     }
-  });
-
-  it("says the visit is free, and never that it is paid", () => {
-    const text = PRICING_FAQS.flatMap((faq) => faq.answer).join(" ");
-    expect(text).toContain("you owe nothing");
-    expect(text).not.toMatch(/paid visit|credited in full/);
   });
 });
 

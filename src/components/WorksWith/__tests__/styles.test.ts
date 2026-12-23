@@ -4,13 +4,8 @@ import { join } from "node:path";
 
 import { SOLUTION_IDS } from "../../../sanity/schema/solution";
 
-/**
- * The diagram's stylesheet, on the compiled CSS (Shivanshu, 2026-11-16). The
- * geometry lives here, not in script: every wire is placed from four sizes,
- * so what is held is those sizes, where each wire starts, turns and ends,
- * what moves and how long, the colours a reader must be able to see, and the
- * project's own rules. e2e/works-with.spec.ts measures it drawn.
- */
+// The diagram's geometry is CSS, every wire placed from four sizes (Shivanshu, 2026-11-16).
+// e2e/works-with.spec.ts measures it drawn.
 
 const SOURCE = join(__dirname, "../WorksWith.module.scss");
 const compiled = compile(SOURCE).css;
@@ -24,19 +19,24 @@ function rule(selector: string, within = flat) {
   return found.map((match) => match[1]).join(" ");
 }
 
+/** The block that starts at this index, to its matching brace. */
+function blockAt(start: number) {
+  let depth = 0;
+  let end = flat.indexOf("{", start);
+  for (; end < flat.length; end += 1) {
+    if (flat[end] === "{") depth += 1;
+    if (flat[end] === "}") depth -= 1;
+    if (depth === 0) break;
+  }
+  return flat.slice(start, end + 1);
+}
+
 /** Every @media block with this query, joined. */
 function media(query: string) {
   const blocks: string[] = [];
   for (let start = flat.indexOf(`@media ${query}`); start !== -1;) {
-    let depth = 0;
-    let end = flat.indexOf("{", start);
-    for (; end < flat.length; end += 1) {
-      if (flat[end] === "{") depth += 1;
-      if (flat[end] === "}") depth -= 1;
-      if (depth === 0) break;
-    }
-    blocks.push(flat.slice(start, end + 1));
-    start = flat.indexOf(`@media ${query}`, end);
+    blocks.push(blockAt(start));
+    start = flat.indexOf(`@media ${query}`, start + blocks.at(-1)!.length - 1);
   }
   if (!blocks.length) throw new Error(`no @media ${query}`);
   return blocks.join(" ");
@@ -46,14 +46,7 @@ function media(query: string) {
 function keyframes(name: string) {
   const start = flat.indexOf(`@keyframes ${name} {`);
   if (start === -1) throw new Error(`no @keyframes ${name}`);
-  let depth = 0;
-  let end = flat.indexOf("{", start);
-  for (; end < flat.length; end += 1) {
-    if (flat[end] === "{") depth += 1;
-    if (flat[end] === "}") depth -= 1;
-    if (depth === 0) break;
-  }
-  return flat.slice(start, end + 1);
+  return blockAt(start);
 }
 
 const MD = "(min-width: 768px)";
@@ -68,13 +61,16 @@ describe("WorksWith.module.scss", () => {
   // Shivanshu, 2026-11-16: the middle at the left, the pairs in a column, the
   // wires square with one turn at most, all of it symmetrical.
   describe("the diagram's geometry", () => {
-    it("sizes the middle 96px, a tab 56px tall and the gap 24px on a phone; 128, 64 and 48 from md", () => {
+    // Shivanshu, 2026-12-21: the middle at half its size, 64px from 128.
+    it("sizes the middle 48px, a tab 56px tall and the gap 24px on a phone; 64, 64 and 48 from md", () => {
       const phone = rule(".diagram");
-      expect(phone).toContain("--works-centre: 96px");
+      expect(phone).toContain("--works-centre: 48px");
+      expect(phone).toContain("--works-centre-icon: 24px");
       expect(phone).toContain("--works-tab: 56px");
       expect(phone).toContain("--works-gap: 24px");
       const wide = rule(".diagram", media(MD));
-      expect(wide).toContain("--works-centre: 128px");
+      expect(wide).toContain("--works-centre: 64px");
+      expect(wide).toContain("--works-centre-icon: 32px");
       expect(wide).toContain("--works-tab: 64px");
       expect(wide).toContain("--works-gap: 48px");
     });
@@ -96,8 +92,9 @@ describe("WorksWith.module.scss", () => {
       expect(diagram).toContain("max-inline-size: 36rem");
     });
 
-    it("runs left to right whatever the page's direction: it is a figure", () => {
-      expect(rule(".diagram")).toContain("direction: ltr");
+    it("follows the page's direction, mirrored in Arabic (2.1.0), from logical insets alone", () => {
+      expect(rule(".diagram")).not.toContain("direction:");
+      expect(compiled).not.toMatch(/[{;\s](left|right):/);
     });
 
     it("gives the column three rows whatever the count, so the middle always faces its middle", () => {
@@ -180,12 +177,21 @@ describe("WorksWith.module.scss", () => {
       expect(rule(".subtext")).toContain("color: var(--works-soft)");
     });
 
+    // Shivanshu, 2026-12-21: around 600px, inside the header's 40rem.
+    it("runs the line under the heading about 600px wide", () => {
+      expect(rule(".subtext")).toContain("max-inline-size: 37.5rem");
+      expect(rule(".header")).toContain("max-inline-size: 40rem");
+    });
+
     it("has no label above the heading any more", () => {
       expect(flat).not.toContain(".eyebrow");
     });
 
-    it("stands clear of the hero, and pads its own ground", () => {
+    // Shivanshu, 2026-12-21: from lg the picture reaches the hero's foot, and
+    // a light strip showed between it and the band.
+    it("stands clear of the hero's words, meets its picture from lg, and pads its own ground", () => {
       expect(rule(".section")).toContain("margin-block-start: 64px");
+      expect(rule(".section", media(LG))).toContain("margin-block-start: -1px");
       expect(rule(".section")).toContain("padding-block: 64px");
       expect(rule(".section", media(MD))).toContain("padding-block: 96px");
     });
@@ -213,10 +219,11 @@ describe("WorksWith.module.scss", () => {
     it("then runs it across to the tab, brightest at its head", () => {
       const run = rule(".run");
       expect(run).toContain("transform: scaleX(0)");
-      expect(run).toContain("transform-origin: 0 50%");
+      // From the middle's side: the left, or the right in Arabic.
+      expect(run).toContain("transform-origin: calc(50% - 50% * var(--inline-sign)) 50%");
       expect(run).toContain("animation-name: works-run");
       expect(run).toContain(
-        "linear-gradient(to right, var(--works-glow) 60%, var(--works-glow-hot))",
+        "linear-gradient(calc(90deg * var(--inline-sign)), var(--works-glow) 60%, var(--works-glow-hot))",
       );
       expect(keyframes("works-run")).toContain("from, 20% { transform: scaleX(0); }");
     });
@@ -277,6 +284,13 @@ describe("WorksWith.module.scss", () => {
       expect(centre).toContain("block-size: var(--works-centre)");
     });
 
+    it("keeps the middle's name for a screen reader only, since the square is too small for it", () => {
+      const name = rule(".centreName");
+      expect(name).toContain("position: absolute");
+      expect(name).toContain("clip: rect(0, 0, 0, 0)");
+      expect(name).toContain("inline-size: 1px");
+    });
+
     // Shivanshu, 2026-11-16: "it looks very AI".
     it("puts no ring, glow or shadow on any of them, picked or not", () => {
       expect(flat).not.toMatch(/box-shadow/);
@@ -299,8 +313,9 @@ describe("WorksWith.module.scss", () => {
       expect(rule(".centre:focus-visible, .tab:focus-visible")).toContain("outline-offset: 4px");
     });
 
-    it("brightens one under a mouse, and only where there is one", () => {
-      expect(rule(".centre:hover, .tab:hover", media("(hover: hover)"))).toContain(
+    // The middle is a label since 2026-12-19: only a tab answers a mouse.
+    it("brightens a tab under a mouse, and only where there is one", () => {
+      expect(rule(".tab:hover", media("(hover: hover)"))).toContain(
         "background-color: var(--works-lit-hover)",
       );
       expect(rule(".section")).toContain("--works-lit-hover: var(--brown-50)");
@@ -309,9 +324,7 @@ describe("WorksWith.module.scss", () => {
     it("keeps every state visible under forced colours", () => {
       const forced = media(FORCED);
       expect(forced).toMatch(/background-color: CanvasText/);
-      expect(rule(".centre[aria-pressed=true], .tab[aria-pressed=true]", forced)).toContain(
-        "border-color: Highlight",
-      );
+      expect(rule(".tab[aria-pressed=true]", forced)).toContain("border-color: Highlight");
       expect(rule(".wire[data-lit]", forced)).toContain("border-color: Highlight");
       expect(rule(".rise, .run", forced)).toContain("display: none");
     });
@@ -352,6 +365,16 @@ describe("WorksWith.module.scss", () => {
       expect(rule(".panel", media(MD))).toContain("padding: 32px");
     });
 
+    // Shivanshu, 2026-12-21: no border, 70% until a pointer or focus reaches it.
+    it("draws no line, and the glyph at 70% until a pointer or focus brings it to full", () => {
+      const pause = rule(".pause");
+      expect(pause).toContain("border-color: transparent");
+      expect(pause).toContain("border-width: 1px");
+      expect(pause).toContain("opacity: 0.7");
+      expect(pause).toContain("transition-property: opacity");
+      expect(rule(".pause:hover, .pause:focus-visible")).toContain("opacity: 1");
+    });
+
     it("moves the panel on every 4.5s, held until it is told to run", () => {
       const timer = rule(".timer");
       expect(timer).toContain("animation-name: works-timer");
@@ -360,38 +383,10 @@ describe("WorksWith.module.scss", () => {
     });
   });
 
-  describe("the entrance", () => {
-    const motion = () => media("(prefers-reduced-motion: no-preference)");
-
-    it("hides only what waits, and only where motion is welcome", () => {
-      expect(
-        rule(
-          ".stage[data-entrance=waiting] .centre, .stage[data-entrance=waiting] .wires, .stage[data-entrance=waiting] .place",
-          motion(),
-        ),
-      ).toContain("opacity: 0");
-    });
-
-    it("draws the middle, then the wires, then the tabs top to bottom", () => {
-      expect(rule(".stage[data-entrance=in] .centre", motion())).toContain(
-        "animation-name: works-enter",
-      );
-      expect(rule(".stage[data-entrance=in] .wires", motion())).toContain("animation-delay: 300ms");
-      expect(rule(".stage[data-entrance=in] .place", motion())).toContain(
-        "animation-delay: calc(600ms + var(--works-i) * 80ms)",
-      );
-      for (let k = 1; k <= 3; k += 1) {
-        expect(rule(`.place:nth-child(${k})`)).toBe(` --works-i: ${k - 1}; `);
-      }
-    });
-
-    it("lets go of every property once played", () => {
-      for (const target of [".centre", ".wires", ".place"]) {
-        expect(rule(`.stage[data-entrance=in] ${target}`, motion())).toContain(
-          "animation-fill-mode: backwards",
-        );
-      }
-    });
+  // The one-time draw-in stayed out when the cycle came back (2026-12-19).
+  it("draws nothing in: no entrance state and no rule waiting on one", () => {
+    expect(compiled).not.toMatch(/data-entrance/);
+    expect(compiled).not.toMatch(/works-enter|works-show/);
   });
 
   describe("the panel", () => {

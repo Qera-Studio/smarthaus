@@ -1,0 +1,414 @@
+@use "../../styles/variables" as *;
+@use "../../styles/mixins" as *;
+
+// Visit, install, maintain: three cards over their drawings, on the homepage.
+
+// How much larger a title stands while its line is hidden: 20px drawn 32.
+$title-rest: 1.6;
+
+// A moving part of a drawing (see "The drawings' motion"): the loop, and the
+// run of $runs while its card is on screen. $step staggers parts by order.
+@mixin part($name, $period, $runs, $step: 0s) {
+  animation-name:
+    #{$name}-loop,
+    none;
+  animation-duration: $period;
+  animation-iteration-count: infinite, $runs;
+  animation-delay: calc(var(--order, 0) * #{$step});
+
+  [data-motion="in"] & {
+    animation-name:
+      #{$name}-loop,
+      $name;
+  }
+}
+
+// The loop and the run share their keyframes, under two names, so adding
+// the run never takes over the loop (CSS matches repeated names by place).
+@mixin twice($name) {
+  @keyframes #{$name} {
+    @content;
+  }
+
+  @keyframes #{$name}-loop {
+    @content;
+  }
+}
+
+@layer components {
+  // Padded and led in as every homepage section (Care's and the hardware's
+  // values).
+
+  .section {
+    // A quarter pixel in the design; one pixel at half strength reads the same
+    // and does not vanish on a 1x screen.
+    --cards-rule: color-mix(in srgb, var(--brown-950) 50%, transparent);
+
+    padding-block: $space-24;
+  }
+
+  .lead {
+    max-inline-size: 80ch;
+    margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
+  }
+
+  .heading {
+    @include heading(section);
+    color: var(--color-text-primary);
+    text-wrap: balance;
+  }
+
+  .subtext {
+    @include section-lede;
+    text-wrap: pretty;
+  }
+
+  // The reset strips markers only from ol[role="list"], a role lint calls
+  // redundant (jsx-a11y/no-redundant-roles), so they are stripped here.
+  .steps {
+    display: grid;
+    gap: $space-4;
+    list-style: none;
+
+    @include bp-md {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  // Focusable, so a keyboard shows its line too (under a pointer, below).
+  .step {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: $space-8;
+    padding: $space-4;
+    @include border(var(--cards-rule));
+    background-color: var(--color-bg-canvas);
+    @include focus-ring;
+
+    // Two shared rows, the drawings' and the words', so every title starts
+    // level. The gap above is the rows' gap here.
+    @include bp-md {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
+  }
+
+  // The drawings are 480 by 440; 20rem is about three quarters of a card at
+  // 1440. Inline SVG (drawings.json), so parts can move. content-visibility
+  // spares the first paint some 300 elements; the aspect ratio keeps the box,
+  // so nothing moves when it is drawn.
+  .drawing {
+    inline-size: min(100%, 20rem);
+    aspect-ratio: 480 / 440;
+    margin-inline: auto;
+    content-visibility: auto;
+
+    svg {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+    }
+  }
+
+  .stepTitle {
+    @include heading(card);
+  }
+
+  .stepText {
+    margin-block-start: $space-2;
+    font-size: var(--font-size-base);
+    line-height: $line-height-normal;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+
+  // --- Under a pointer ---------------------------------------------------------
+  // At rest the title stands at the foot, $title-rest times its size; under a
+  // pointer or focus it glides home and its line fades in a letter at a time.
+  // The layout is the card with its line shown and never changes: transforms
+  // move the title, so nothing shifts. .stepRise is as tall as title and line,
+  // so down by all of itself, with the title up by all of its own, puts the
+  // title's foot on the card's at any line count. ::before keeps the title's
+  // place, unseen. On a touch screen and under reduced motion both just stand.
+
+  .stepWords {
+    position: relative;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .stepTitle::before {
+      content: attr(data-title);
+      display: block;
+      max-inline-size: calc(100% / #{$title-rest});
+      visibility: hidden;
+    }
+
+    .stepRise {
+      position: absolute;
+      inset: 0;
+      translate: 0 100%;
+      pointer-events: none;
+
+      > span {
+        display: block;
+        max-inline-size: calc(100% / #{$title-rest});
+        transform-origin: calc(50% - 50% * var(--inline-sign)) 100%;
+        translate: 0 -100%;
+        scale: #{$title-rest};
+      }
+    }
+
+    // One clock, so one straight glide. Back a moment after the pointer
+    // leaves, once the line has gone from under it.
+    .stepRise,
+    .stepRise > span {
+      @include transition((translate, scale), var(--duration-slower));
+      transition-delay: var(--duration-instant);
+    }
+
+    .step:is(:hover, :focus-visible) .stepRise,
+    .step:is(:hover, :focus-visible) .stepRise > span {
+      translate: 0 0;
+      scale: 1;
+      transition-delay: 0s;
+    }
+
+    // A letter's turn is its place in the line, its ones and its tens, up to
+    // two hundred. Arabic's letters join, so there a word is one turn.
+    .stepLetters {
+      --turn: 5ms;
+
+      &:lang(ar) {
+        --turn: 35ms;
+      }
+
+      > span {
+        opacity: 0;
+        transition-property: opacity;
+        transition-duration: var(--duration-fast);
+      }
+
+      @for $one from 1 through 9 {
+        > :nth-child(10n + #{$one}) {
+          --ones: #{$one};
+        }
+      }
+
+      @for $ten from 1 through 20 {
+        > :nth-child(n + #{$ten * 10}) {
+          --tens: #{$ten};
+        }
+      }
+    }
+
+    // Once the title is nearly home, so a letter never shows through it.
+    .step:is(:hover, :focus-visible) .stepLetters > span {
+      opacity: 1;
+      transition-duration: var(--duration-normal);
+      transition-delay: calc(
+        var(--duration-normal) + (var(--tens, 0) * 10 + var(--ones, 0)) * var(--turn)
+      );
+    }
+  }
+
+  // --- The drawings' motion ---------------------------------------------------
+  // Each card plays its run once on screen (ProcessMotion sets data-motion),
+  // all of it inside five seconds with every delay and ease, which
+  // e2e/process-cards.spec.ts holds, so no pause button (WCAG 2.2.2). A pointer
+  // loops the parts and leaving holds them. Not under reduced motion, nor
+  // without JavaScript. Every keyframe set starts and ends at the drawing as
+  // drawn, so nothing jumps.
+
+  @media (prefers-reduced-motion: no-preference) {
+    .drawing [data-part] {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation-timing-function: var(--ease-in-out);
+      animation-play-state: paused, running;
+    }
+
+    @for $i from 1 through 11 {
+      .drawing [data-order="#{$i}"] {
+        --order: #{$i};
+      }
+    }
+
+    .drawing [data-part="scan"] {
+      @include part(process-scan, 2.2s, 2);
+    }
+
+    .drawing [data-part="plan"] {
+      @include part(process-float, 2.2s, 2);
+    }
+
+    .drawing [data-part="floors"] {
+      @include part(process-lower, 2.2s, 2);
+    }
+
+    .drawing [data-part="badge"] {
+      @include part(process-badge, 2.2s, 2);
+    }
+
+    .drawing [data-part="ping"] {
+      @include part(process-ping, 1.6s, 2, 0.3s);
+
+      animation-timing-function: var(--ease-out);
+    }
+
+    .drawing [data-part="beacon"] {
+      @include part(process-beacon, 1.1s, 4);
+    }
+
+    .drawing [data-part="blink"] {
+      @include part(process-blink, 1.2s, 3, 0.2s);
+    }
+
+    .drawing [data-part="current"] {
+      @include part(process-current, 1.2s, 3, 0.35s);
+    }
+
+    .drawing [data-part="chase"] {
+      @include part(process-chase, 2.4s, 1, 0.2s);
+
+      animation-timing-function: linear;
+    }
+
+    .drawing [data-part="tick"] {
+      @include part(process-tick, 2.2s, 2);
+    }
+
+    // The dashed lines run by one length of their dash and gap a step, so
+    // each step ends where it began.
+    .drawing
+      :is([data-part="march"], [data-part="measure"], [data-part="drop"], [data-part="guide"]) {
+      @include part(process-dash, 0.55s, 8);
+
+      animation-timing-function: linear;
+    }
+
+    .drawing [data-part="march"] {
+      --process-dash: 8.5px;
+    }
+
+    .drawing [data-part="measure"] {
+      --process-dash: 4.5px;
+    }
+
+    .drawing [data-part="drop"] {
+      --process-dash: 6px;
+    }
+
+    .drawing [data-part="guide"] {
+      --process-dash: 5px;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .step:hover [data-part] {
+      animation-play-state: running;
+    }
+  }
+
+  @include twice(process-scan) {
+    50% {
+      translate: 0 -20px;
+    }
+  }
+
+  @include twice(process-float) {
+    50% {
+      translate: 0 -8px;
+    }
+  }
+
+  @include twice(process-lower) {
+    50% {
+      translate: 0 12px;
+    }
+  }
+
+  @include twice(process-badge) {
+    50% {
+      translate: 0 -8px;
+      rotate: -4deg;
+    }
+  }
+
+  @include twice(process-ping) {
+    0% {
+      opacity: 0;
+      scale: 1;
+    }
+
+    12% {
+      opacity: 0.9;
+    }
+
+    100% {
+      opacity: 0;
+      scale: 2.6;
+    }
+  }
+
+  @include twice(process-beacon) {
+    50% {
+      scale: 1.8;
+    }
+  }
+
+  @include twice(process-blink) {
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  @include twice(process-current) {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 0.16;
+    }
+
+    10%,
+    90% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -1;
+    }
+  }
+
+  @include twice(process-chase) {
+    0%,
+    100% {
+      opacity: 0;
+    }
+
+    8% {
+      opacity: 1;
+    }
+
+    30% {
+      opacity: 0;
+    }
+  }
+
+  @include twice(process-tick) {
+    20% {
+      stroke-dashoffset: 1;
+    }
+
+    55% {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @include twice(process-dash) {
+    to {
+      stroke-dashoffset: var(--process-dash);
+    }
+  }
+}

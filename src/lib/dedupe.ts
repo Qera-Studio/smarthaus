@@ -1,22 +1,15 @@
 import { createHash } from "node:crypto";
 
 /**
- * One send per identical enquiry within a window.
+ * One send per identical enquiry within a window, so a lead never lands twice:
+ * a refresh re-posting the no-JS confirmation, a resend after a timeout
+ * (actions.ts, SEND_TIMEOUT_MS), two tabs. Keyed on the whole enquiry, so a
+ * corrected message is a new lead. A duplicate during a send waits and shares
+ * its outcome, never told "sent" of a send that failed; a failed send forgets
+ * its key, so a retry goes through.
  *
- * What it stops: the same lead arriving twice in the inbox. A refresh on the
- * no-JavaScript confirmation re-posts the form; a visitor whose first send
- * answered after the timeout is told it failed and sends again (actions.ts,
- * SEND_TIMEOUT_MS); two tabs. The client guard in ContactForm only covers a
- * double click in one page.
- *
- * Keyed on the whole enquiry, not on who sent it: a corrected message is a new
- * lead and is delivered. A duplicate that arrives while the first send is in
- * flight waits for it and shares its outcome, so it can never be told "sent"
- * about a send that then failed. A failed send forgets its key, so retrying
- * after a failure is never swallowed.
- *
- * ponytail: in memory, per server instance, like the rate limiter. Two
- * instances can each deliver one copy. Move to a shared store with the limiter.
+ * In memory, per server instance. Across instances Resend holds the line: each
+ * send carries a key for its enquiry and window (sendKey in actions.ts).
  */
 export type DedupeOptions = {
   windowMs: number;
@@ -97,4 +90,5 @@ export function enquiryKey(fields: Record<string, unknown>): string {
 }
 
 /** Two minutes: longer than any retry after a timeout, shorter than a real second enquiry. */
-export const enquiryDedupe = createDeduper({ windowMs: 2 * 60_000 });
+export const ENQUIRY_WINDOW_MS = 2 * 60_000;
+export const enquiryDedupe = createDeduper({ windowMs: ENQUIRY_WINDOW_MS });

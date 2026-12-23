@@ -1,11 +1,11 @@
 import { test, expect, addressFor } from "./fixtures";
-import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
+import { bannerHere, expectAccessible, expectHydrated, withConsentDecided } from "./checks";
 import { uniqueName } from "./mail";
 import type { Page } from "@playwright/test";
 
-/** Hydrated, then the banner answered, so it neither covers a tap nor joins the scan. */
+/** The banner come in and answered, so it neither covers a tap nor joins the scan. */
 async function hydratedWithoutBanner(page: Page) {
-  await expectHydrated(page);
+  await bannerHere(page);
   const region = page.getByRole("region", { name: "Cookie preferences" });
   await region.getByRole("button", { name: "Decline", exact: true }).click();
   await expect(region).toHaveCount(0);
@@ -34,7 +34,7 @@ test("the phone menu, open", async ({ page, isMobile }) => {
 
 test("the consent preferences panel, open", async ({ page }) => {
   await page.goto("/");
-  await expectHydrated(page);
+  await bannerHere(page);
   const region = page.getByRole("region", { name: "Cookie preferences" });
   await region.getByRole("button", { name: "Choose what to share", exact: true }).click();
   await expect(page.getByRole("switch", { name: "Analytics" })).toBeVisible();
@@ -48,8 +48,8 @@ test("the contact confirmation", async ({ page }) => {
   const name = uniqueName("Axe confirm");
   await main.getByLabel("Name").fill(name);
   await main.getByLabel("Phone").fill("0543755150");
-  await main.getByLabel(/I would like Smarthaus to contact me/).check();
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await main.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
+  await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);
   await expectAccessible(page);
 });
@@ -61,15 +61,15 @@ test("a form refused by the send limit", async ({ page }) => {
       `a11y-refused:${info.project.name}:${info.retry}:${info.repeatEachIndex}`,
     ),
   });
-  const form = page.locator('section[aria-labelledby="home-enquiry"]');
+  const form = page.locator("main");
   const marker = uniqueName("Axe limit");
-  // Banner left undecided, so its arrival proves each visit hydrated, and
   // Enter in the phone field submits without a tap the banner could take.
   for (let i = 1; i <= 6; i += 1) {
-    await page.goto("/");
+    await page.goto("/contact");
     await expectHydrated(page);
     await form.getByLabel("Name").fill(`${marker} ${i}`);
     await form.getByLabel("Phone").fill("0543755150");
+    await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
     await form.getByLabel("Phone").press("Enter");
     if (i < 6) await expect(page.getByRole("status")).toBeVisible();
   }
@@ -91,7 +91,7 @@ test("an FAQ answer, open", async ({ page }) => {
 
 test("a pricing comparison row, open", async ({ page }) => {
   await withConsentDecided(page);
-  await page.goto("/pricing");
+  await page.goto("/packages");
   await expectHydrated(page);
   const row = page.locator("[data-pricing-comparison] details details").first();
   await row.locator("summary").click();

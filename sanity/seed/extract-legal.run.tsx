@@ -1,13 +1,9 @@
 /**
- * One-off: turns the hand-written legal pages (privacy, terms, accessibility,
- * as they were at commit 8a38290) into Portable Text seed files, so the
- * wording moves to Sanity exactly as published. Run once, under Jest because
- * the pages are TSX with SCSS imports:
+ * One-off: turned the hand-written legal pages (at commit 8a38290) into
+ * Portable Text seed files, wording unchanged. Run under Jest, since the pages
+ * are TSX with SCSS imports, after restoring them from git:
  *
  *   pnpm jest --rootDir . --testRegex 'sanity/seed/extract-legal\.run\.tsx$'
- *
- * Kept for the record of how sanity/seed/legal/*.json were made. The pages it
- * reads no longer exist after the migration; restore them from git to re-run.
  */
 import { writeFileSync } from "node:fs";
 import path from "node:path";
@@ -333,7 +329,7 @@ const MIGRATED = "Moved into Sanity from the repository. Wording unchanged.";
 it("writes the legal seed", () => {
   const out = path.join(__dirname, "legal");
   /* eslint-disable @typescript-eslint/no-require-imports */
-  const privacy = extract(require("../../src/app/privacy/page") as PageModule, {
+  const privacy = extract(require("../../src/app/[lang]/privacy/page") as PageModule, {
     changelog: [
       {
         version: "0.5.0-draft",
@@ -367,10 +363,10 @@ it("writes the legal seed", () => {
       },
     ],
   });
-  const terms = extract(require("../../src/app/terms/page") as PageModule, {
+  const terms = extract(require("../../src/app/[lang]/terms/page") as PageModule, {
     changelog: [{ version: "0.1.0-draft", date: "2026-09-13", note: `First draft. ${MIGRATED}` }],
   });
-  const accessibility = extract(require("../../src/app/accessibility/page") as PageModule, {
+  const accessibility = extract(require("../../src/app/[lang]/accessibility/page") as PageModule, {
     updated: "2026-09-27",
     dateLabel: "27 September 2026",
     changelog: [{ version: "2026-09-27", date: "2026-09-27", note: `Assessed. ${MIGRATED}` }],

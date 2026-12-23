@@ -2,16 +2,15 @@ import { z } from "zod";
 import { createLimiter } from "./rate-limit";
 
 /**
- * CSP violation reports, from both formats browsers send:
+ * CSP violation reports, in both formats browsers send:
  *
- * - `application/reports+json`, the Reporting API (Chromium), via `report-to`:
- *   an array of reports, each `{ type: "csp-violation", body: {...} }`.
- * - `application/csp-report`, the older `report-uri` format (Firefox, Safari):
- *   one object, `{ "csp-report": {...} }`.
+ * - `application/reports+json` (Reporting API, Chromium, `report-to`): an array
+ *   of `{ type: "csp-violation", body: {...} }`.
+ * - `application/csp-report` (`report-uri`, Firefox, Safari): one
+ *   `{ "csp-report": {...} }`.
  *
- * Each is reduced to four fields. URLs keep their origin and path only: a
- * query string or fragment can carry personal data, and the log does not need
- * it to say which page broke and what was blocked.
+ * Each is reduced to four fields. URLs keep origin and path only: a query
+ * string or fragment can carry personal data.
  */
 
 export type Violation = {
@@ -67,9 +66,8 @@ export function trimUrl(value: string | undefined): string {
 }
 
 /**
- * The violations in a request body, or null when it is not a CSP report at
- * all. A Reporting API batch can mix report types; only csp-violation entries
- * are kept.
+ * The violations in a request body, or null when it is not a CSP report. Only
+ * csp-violation entries of a mixed Reporting API batch are kept.
  */
 export function parseReport(contentType: string, body: unknown): Violation[] | null {
   const type = contentType.split(";")[0]!.trim().toLowerCase();
@@ -89,8 +87,7 @@ export function parseReport(contentType: string, body: unknown): Violation[] | n
   }
   if (type === "application/csp-report") {
     // Safari sends one Reporting API report under this legacy content type:
-    // {"type":"csp-violation","body":{...}}, not {"csp-report":{...}}. Every
-    // Safari report was refused with a 400 until 2026-09-28.
+    // {"type":"csp-violation","body":{...}}, not {"csp-report":{...}}.
     const modern = apiReport.safeParse(body);
     if (modern.success) return fromApi([modern.data]);
     const parsed = legacy.safeParse(body);
@@ -109,10 +106,8 @@ export function parseReport(contentType: string, body: unknown): Violation[] | n
 }
 
 /**
- * Each distinct violation is logged once per hour per server instance. The
- * report-only policy is stricter than what Next.js emits, so it reports the
- * same inline bootstrap script on every page view; logging each one would
- * bury a real violation under thousands of known ones.
+ * Each distinct violation is logged once an hour per server instance, so a new
+ * one is not buried under thousands of the same from shared code.
  */
 export function createDeduper({ windowMs = 60 * 60_000, now = Date.now, maxKeys = 1000 } = {}) {
   const seen = new Map<string, number>();
@@ -129,14 +124,9 @@ export function createDeduper({ windowMs = 60 * 60_000, now = Date.now, maxKeys 
 }
 
 /**
- * Reports per client a minute: generous for a real browser, a wall for a
- * flood. Safari posts one report per violation, and the strict report-only
- * policy reports every inline style, so one page load sends 33 to 35, and
- * the homepage 68 (iPhone 17 WebKit, measured 2026-11-02; Chromium batches
- * and sends none in that time). The limit of 30 it had before refused part
- * of a single ordinary page view. 240 is about four pages a minute, the
- * homepage among them: still a hard 4 a second per client, on an endpoint
- * capped at 16KB a report that logs each distinct violation once an hour.
+ * Reports per client a minute: generous for a browser, a wall for a flood.
+ * Safari posts one report per violation, up to 68 for one homepage load once;
+ * 240 is about four pages a minute, still a hard 4 a second per client.
  */
 export const REPORTS_PER_MINUTE = 240;
 export const reportLimiter = createLimiter({ capacity: REPORTS_PER_MINUTE, windowMs: 60_000 });

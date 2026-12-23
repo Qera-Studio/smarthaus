@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# made by `pnpm build` from node_modules (scripts/third-party-notices.mjs)
+/public/third-party-notices.txt
+
 # vercel
 .vercel
 
@@ -53,19 +56,31 @@ next-env.d.ts
 /.lighthouseci/
 
 # Blender source frames from the retired hero grid: 1.9MB PNGs, 82MB the set.
-# Only the poster's resting frame survives, as public/hero/grid/r4_c4.webp;
-# the script that built the grid was deleted on 2026-09-27.
+# The grid's last frame went with the villa in 2.1.0 (tag archive/dormant-heroes),
+# and its script on 2026-09-27; this keeps a local copy of the frames out of git.
 /public/hero/hero_grid/*.png
 
 # Jest coverage output. The committed floor is coverage-baseline.json.
 /coverage/
 
-# macOS Finder duplicates ("name 2.ts"). They are never code: a copy of a test
-# runs twice, a copy of a type shadows the original. Archive, never commit.
+# macOS Finder duplicates ("name 2.ts", "name 14.tsx", a folder "name 2").
+# They are never code: a copy of a test runs twice, a copy of a type shadows
+# the original. Archive, never commit. Up to 999, which Finder never reaches.
 * [2-9].*
+* [1-9][0-9].*
+* [1-9][0-9][0-9].*
+* [2-9]/
+* [1-9][0-9]/
+* [1-9][0-9][0-9]/
 
 # e2e mail sink: emails the test server wrote instead of sending
 .e2e-mail/
 
 # The seed export (sanity/seed/export.run.ts). Generated, and it names local paths.
 /sanity/seed/out/
+
+# The Cloudflare build (opennextjs-cloudflare) and wrangler's local state and
+# secrets. Generated or private.
+/.open-next/
+/.wrangler/
+/.dev.vars

@@ -4,13 +4,9 @@ import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../sanity/seed/solutions";
 
 /**
- * "Works with", under every solution page's hero (Shivanshu, 2026-11-16),
- * drawn. The geometry is CSS, so where things land can only be checked in a
- * real engine: the middle square at the left edge, only the pairs as tabs in
- * a column beside it, each wire square-cornered with one turn at most, the
- * whole symmetrical about the middle, the link at each card's bottom left,
- * nothing wider than a 360px screen. Then what a keyboard and the pause
- * button do, and what reduced motion leaves out.
+ * "Works with", under every solution page's hero (Shivanshu, 2026-11-16). Its geometry
+ * is CSS, so where things land is checked in a real engine; then the keyboard, the
+ * pause button and reduced motion.
  */
 
 const SECTION = 'section[aria-labelledby="works-with"]';
@@ -21,46 +17,15 @@ const BRONZE = "rgb(176, 128, 79)"; // brown-400, the lit wire
 const WALNUT = "rgb(82, 60, 42)"; // brown-700, the track
 const LINEN = "rgb(240, 233, 221)"; // brown-100
 
-/**
- * Bring the diagram on screen and let its entrance end. A diagram below the
- * screen on load (a narrow phone) fades in once it arrives, and axe read the
- * middle half-faded as low contrast: 3 runs in 10 on Galaxy S24, on the
- * committed code as well (found 2026-11-20). One already in view on load has
- * no entrance, and nothing to wait for.
- */
-async function drawnIn(page: Page) {
-  const stage = section(page).locator("[data-entrance]");
-  if ((await stage.count()) === 0) return;
-  await stage.scrollIntoViewIfNeeded();
-  await expect(stage).toHaveAttribute("data-entrance", "in");
-  await expect
-    .poll(() =>
-      stage.evaluate(
-        (el) =>
-          el
-            .getAnimations({ subtree: true })
-            .filter((a) => /works-(enter|show)/.test((a as CSSAnimation).animationName ?? ""))
-            .filter((a) => a.playState !== "finished").length,
-      ),
-    )
-    .toBe(0);
-}
-
 /** The middle, the tabs, the wires and the column, as drawn. */
 async function drawing(page: Page) {
   return section(page).evaluate((el) => {
     const box = (n: Element) => {
-      const r = n.getBoundingClientRect();
-      return {
-        left: r.left,
-        right: r.right,
-        top: r.top,
-        bottom: r.bottom,
-        w: r.width,
-        h: r.height,
-      };
+      const { left, right, top, bottom, width: w, height: h } = n.getBoundingClientRect();
+      return { left, right, top, bottom, w, h };
     };
-    const centre = el.querySelector("[data-node]")!;
+    // The middle is a label: the first icon's box.
+    const centre = el.querySelector("[data-icon]")!.parentElement!;
     const tabs = [...el.querySelectorAll("li [data-node]")];
     const wires = [...el.querySelectorAll("[aria-hidden='true'] > [data-slot]")].map((w) => {
       const style = getComputedStyle(w);
@@ -104,18 +69,42 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
         const next = [...document.querySelectorAll("main section")];
         return {
           after: next[next.indexOf(hero) + 1] === own,
-          below: own.getBoundingClientRect().top >= hero.getBoundingClientRect().bottom,
+          gap: Math.round(own.getBoundingClientRect().top - hero.getBoundingClientRect().bottom),
           first: own.querySelector("h2")!.previousElementSibling === null,
         };
       }, SECTION);
-      expect(order).toEqual({ after: true, below: true, first: true });
+      // From lg the band meets the hero's picture, a pixel of it under the
+      // picture's last row; below lg it stands 64px under the hero's words.
+      const gap = browser.viewportSize()!.width >= 1024 ? -1 : 64;
+      expect(order).toEqual({ after: true, gap, first: true });
       await expect(section(browser).locator("h2")).toHaveText(page.worksWith.heading);
+    });
+
+    // Shivanshu, 2026-12-21: no light strip between the picture and the band.
+    // A pixel of the band lies under the picture. 1645 is the width he saw it at.
+    test("starts where the hero ends, on its picture from lg and 64px under its words below", async ({
+      page: browser,
+      isMobile,
+    }) => {
+      const ends = isMobile ? "[data-solution-copy]" : "[data-solution-picture]";
+      for (const width of isMobile ? [0] : [1024, 1440, 1645]) {
+        if (width) await browser.setViewportSize({ width, height: 900 });
+        const gap = await browser.evaluate(
+          ([band, end]) =>
+            document.querySelector(band!)!.getBoundingClientRect().top -
+            document.querySelector(end!)!.getBoundingClientRect().bottom,
+          [SECTION, ends],
+        );
+        expect(gap, `at ${width || "a phone's"} px`).toBeCloseTo(isMobile ? 64 : -1, 1);
+      }
     });
 
     test("draws its own solution as a square at the left edge, and only its pairs as tabs", async ({
       page: browser,
     }) => {
-      await expect(section(browser).locator("[data-node]").first()).toHaveText(label(slug));
+      await expect(section(browser).locator("[data-icon]").first().locator("..")).toHaveText(
+        label(slug),
+      );
       await expect(section(browser).locator("li [data-node]")).toHaveText(
         pairs.map((p) => label(p.with)),
       );
@@ -263,7 +252,10 @@ for (const [slug, page] of Object.entries(SOLUTION_PAGES)) {
 }
 
 test.describe("works with: the keyboard", () => {
-  test("Tab reaches the middle, the arrows walk down the tabs, Enter picks", async ({ page }) => {
+  // The middle is a label since 2026-12-19, so Tab lands on the first tab.
+  test("Tab reaches the first tab, the arrows walk down the tabs, Enter picks", async ({
+    page,
+  }) => {
     await page.goto("/solutions/cameras");
     await expectHydrated(page);
     await section(page)
@@ -273,17 +265,21 @@ test.describe("works with: the keyboard", () => {
         h2.focus();
       });
     await page.keyboard.press("Tab");
-    await expect(section(page).getByRole("button", { name: "Cameras", exact: true })).toBeFocused();
-    await page.keyboard.press("ArrowDown");
     const first = section(page).getByRole("button", { name: "Smart lock, works with Cameras" });
     await expect(first).toBeFocused();
+    await expect(section(page).getByRole("button", { name: "Cameras", exact: true })).toHaveCount(
+      0,
+    );
+    await page.keyboard.press("ArrowDown");
+    const second = section(page).getByRole("button", { name: "Garage, works with Cameras" });
+    await expect(second).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowUp");
-    await expect(first).toBeFocused();
+    await expect(second).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(second).toHaveAttribute("aria-pressed", "true");
     await expect(section(page).locator("[data-shown] h3")).toHaveText(
-      SOLUTION_PAGES.cameras!.worksWith.pairs[0]!.title,
+      SOLUTION_PAGES.cameras!.worksWith.pairs[1]!.title,
     );
   });
 });
@@ -320,6 +316,59 @@ test.describe("works with: motion", () => {
     await expect.poll(() => bars(page)).toEqual(on("running"));
     await section(page).getByRole("button", { name: "Pause the animation" }).click();
     await expect.poll(() => bars(page)).toEqual(on("paused"));
+  });
+
+  // Shivanshu, 2026-12-21: the middle at half its size, 64px from 128.
+  test("halves the middle, 48px below md and 64 from it, its icon centred and its name read, not shown", async ({
+    page,
+  }) => {
+    await page.goto("/solutions/cameras");
+    const centre = section(page).locator("[data-icon]").first().locator("..");
+    const box = (await centre.boundingBox())!;
+    const wide = page.viewportSize()!.width >= 768;
+    expect([box.width, box.height]).toEqual(wide ? [64, 64] : [48, 48]);
+    const icon = (await centre.locator("[data-icon]").boundingBox())!;
+    expect(icon.width).toBe(wide ? 32 : 24);
+    expect(Math.abs(icon.x + icon.width / 2 - (box.x + box.width / 2))).toBeLessThan(0.5);
+    expect(Math.abs(icon.y + icon.height / 2 - (box.y + box.height / 2))).toBeLessThan(0.5);
+    const name = centre.locator("span").last();
+    await expect(name).toHaveText(label("cameras"));
+    expect((await name.boundingBox())!.width).toBeLessThanOrEqual(1);
+  });
+
+  // Shivanshu, 2026-12-21: about 600px.
+  test("runs the line under the heading about 600px wide", async ({ page }) => {
+    await page.goto("/solutions/cameras");
+    const line = section(page).locator("h2 + p");
+    await expect(line).toHaveCSS("max-width", "600px");
+    expect((await line.boundingBox())!.width).toBeLessThanOrEqual(600);
+  });
+
+  // Shivanshu, 2026-12-21: no border, 2px smaller, 70% until a pointer is on it.
+  test("draws the pause button with no line, its glyph 18px at 70%, full under a pointer or focus", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/solutions/cameras");
+    await expectHydrated(page);
+    const pause = section(page).getByRole("button", { name: "Pause the animation" });
+    await pause.scrollIntoViewIfNeeded();
+    await expect(pause).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+    await expect(pause).toHaveCSS("opacity", "0.7");
+    expect(await pause.boundingBox()).toMatchObject({ width: 40, height: 40 });
+    expect(await pause.locator("svg:visible").boundingBox()).toMatchObject({
+      width: 18,
+      height: 18,
+    });
+    if (!isMobile) {
+      await pause.hover();
+      await expect(pause).toHaveCSS("opacity", "1");
+      await page.mouse.move(0, 0);
+      await expect(pause).toHaveCSS("opacity", "0.7");
+    }
+    await pause.focus();
+    await expect(pause).toHaveCSS("opacity", "1");
+    await expect(pause).toHaveCSS("outline-style", "solid");
   });
 
   test("moves the bar down the column with the card, straight across the middle wire", async ({
@@ -390,7 +439,7 @@ test.describe("works with: motion", () => {
 });
 
 // Shivanshu, 2026-11-16: the section dark, every box lit as the middle is,
-// square, with no ring, glow or dot, and a card of its own for the middle.
+// square, with no ring, glow or dot. No card for the middle (2026-12-19).
 test.describe("works with: the dark section", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/solutions/cameras");
@@ -427,18 +476,20 @@ test.describe("works with: the dark section", () => {
     await section(page).locator("h2").click();
     await page.mouse.move(0, 0);
     const looks = await section(page).evaluate((el) =>
-      [...el.querySelectorAll("[data-node]")].map((n) => {
-        const style = getComputedStyle(n);
-        return {
-          ground: style.backgroundColor,
-          ink: style.color,
-          shadow: style.boxShadow,
-          border: style.borderTopWidth,
-          before: getComputedStyle(n, "::before").content,
-          after: getComputedStyle(n, "::after").content,
-          children: [...n.children].map((c) => getComputedStyle(c).boxShadow),
-        };
-      }),
+      [el.querySelector("[data-icon]")!.parentElement!, ...el.querySelectorAll("[data-node]")].map(
+        (n) => {
+          const style = getComputedStyle(n);
+          return {
+            ground: style.backgroundColor,
+            ink: style.color,
+            shadow: style.boxShadow,
+            border: style.borderTopWidth,
+            before: getComputedStyle(n, "::before").content,
+            after: getComputedStyle(n, "::after").content,
+            children: [...n.children].map((c) => getComputedStyle(c).boxShadow),
+          };
+        },
+      ),
     );
     expect(looks).toHaveLength(4);
     for (const look of looks) {
@@ -454,19 +505,10 @@ test.describe("works with: the dark section", () => {
     }
   });
 
-  test("gives the middle a card of its own, not the section's heading again", async ({ page }) => {
+  test("gives the page's own solution no card, and opens on the first pair", async ({ page }) => {
     await expectHydrated(page);
-    await section(page).getByRole("button", { name: "Cameras", exact: true }).click();
-    const card = section(page).locator("[data-shown]");
-    const own = SOLUTION_PAGES.cameras!.worksWith;
-    await expect(card.locator("h3")).toHaveText(own.line);
-    await expect(card).toContainText(
-      "Works with Smart lock, Garage and Lighting, in the same app.",
-    );
-    await expect(card).not.toContainText(own.heading);
-    await expect(card).not.toContainText(own.subtext);
-    // No wire is the middle's own.
-    await expect(section(page).locator("[data-lit]")).toHaveCount(0);
+    await expect(section(page).locator('[data-panel="cameras"]')).toHaveCount(0);
+    await expect(section(page).locator("[data-shown]")).toHaveAttribute("data-panel", "smart-lock");
   });
 });
 
@@ -495,17 +537,21 @@ test.describe("works with: what a reader can see", () => {
     for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(3);
   });
 
-  test("passes axe with a pair, the pause, and the middle picked", async ({ page }) => {
+  test("passes axe cycling, paused, and with a pair picked", async ({ page }) => {
     await page.goto("/solutions/cameras");
     await expectHydrated(page);
-    await drawnIn(page);
+    await section(page).scrollIntoViewIfNeeded();
     const include = { include: SECTION };
-    await expectAccessible(page, include);
+    // The cycle is one finite animation after another, so waiting for it to
+    // end passed only when the scan beat it to the start (2026-12-19). It runs
+    // before the scan and still after it, so the scan read it running.
+    const running = section(page).locator("[data-running]");
+    await expect(running).toBeAttached();
+    await expectAccessible(page, { ...include, cycle: "works-" });
+    await expect(running).toBeAttached();
     await section(page).getByRole("button", { name: "Pause the animation" }).click();
     await expectAccessible(page, include);
     await section(page).getByRole("button", { name: "Garage, works with Cameras" }).click();
-    await expectAccessible(page, include);
-    await section(page).getByRole("button", { name: "Cameras", exact: true }).click();
     await expectAccessible(page, include);
   });
 

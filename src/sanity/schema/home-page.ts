@@ -1,12 +1,9 @@
 // The homepage, one tab per section. The section order is the page's (code);
 // what each section says, and its pictures and items, are here.
-import type { ProcessLayout } from "../types";
 import {
   list,
   maxWords,
   obj,
-  optional,
-  paragraphs,
   pic,
   plain,
   seoField,
@@ -14,51 +11,18 @@ import {
   str,
   txt,
   type SchemaField,
+  url,
 } from "./primitives";
 
 /** The stylesheet's word counts (HomeHero.module.scss, $hero-*-words). */
 export const HERO_TITLE_WORDS = 6;
 export const HERO_LEDE_WORDS = 24;
 
-/** How many pictures each Process grid has room for. */
-export const IMAGES_PER_LAYOUT: Readonly<Record<ProcessLayout, number>> = {
-  intro: 0,
-  portraitLead: 2,
-  wideRight: 1,
-  bannerSplit: 2,
-  stacked: 1,
-  offsetPair: 2,
-};
-
-const LAYOUT_TITLES: Readonly<Record<ProcessLayout, string>> = {
-  intro: "Intro: text only",
-  portraitLead: "Portrait, then text over a picture (2 pictures)",
-  wideRight: "Text, then one wide picture (1 picture)",
-  bannerSplit: "Banner, then text and a picture (2 pictures)",
-  stacked: "Text over a full-width picture (1 picture)",
-  offsetPair: "Wide picture and text, then an offset picture (2 pictures)",
-};
-
-/** The Process sheet's picture count must fit its grid. */
-export function processRule(
-  value: { layout?: ProcessLayout; images?: unknown[] } | undefined,
-): true | string {
-  if (!value?.layout) return true;
-  const want = IMAGES_PER_LAYOUT[value.layout];
-  const have = value.images?.length ?? 0;
-  return have === want || `This layout has room for ${want} picture(s); it has ${have}.`;
-}
-
-export const HARDWARE_ICONS = [
-  "ac.svg",
-  "cctv.svg",
-  "curtains.svg",
-  "garageDoor.svg",
-  "lighting.svg",
-  "smartLock.svg",
-  "smartScreen.svg",
-  "tv.svg",
-] as const;
+/**
+ * The three process cards. Their drawings are code's, in
+ * src/components/ProcessCards/drawings.json, matched to the steps by order.
+ */
+export const PROCESS_CARD_COUNT = 3;
 
 const group = (name: string, field: SchemaField): SchemaField => ({ ...field, group: name });
 
@@ -84,7 +48,6 @@ export const homePage = singleton(
           type: "localeString",
         }),
         str("stripLabel", "Name of the picture strip, for screen readers"),
-        plain("cardsHref", "Where every card goes"),
         list(
           "cards",
           "Picture strip",
@@ -96,33 +59,10 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("line", "Line"),
               str("cta", "Link text"),
+              url("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",
-          ),
-        ),
-      ]),
-    ),
-    group(
-      "partners",
-      obj("partners", "Partners", [
-        str("heading", "Heading, for screen readers"),
-        str("visit", 'Before the name on each link ("Visit")'),
-        list(
-          "items",
-          "Partners",
-          obj(
-            "partner",
-            "Partner",
-            [
-              plain("id", "Id"),
-              plain("name", "Name"),
-              str("title", "Title"),
-              txt("body", "What they make, and what we do with it"),
-              plain("href", "Their website"),
-              pic("logo", "Logo"),
-            ],
-            "name",
           ),
         ),
       ]),
@@ -132,7 +72,6 @@ export const homePage = singleton(
       obj("hardware", "What goes in the house", [
         str("heading", "Heading"),
         txt("lead", "Lead"),
-        plain("href", "Where every button goes"),
         list(
           "items",
           "Components",
@@ -144,7 +83,7 @@ export const homePage = singleton(
               str("title", "Title"),
               txt("description", "Description"),
               str("cta", "Button"),
-              plain("icon", "Icon", { options: { list: [...HARDWARE_ICONS] } }),
+              url("href", "Goes to (its solution's page)"),
               pic("image", "Picture"),
             ],
             "title",
@@ -154,8 +93,9 @@ export const homePage = singleton(
     ),
     group(
       "stats",
-      obj("stats", "By the numbers", [
+      obj("stats", "Figures", [
         str("heading", "Heading"),
+        txt("statement", "The line beside the heading, filled in as it scrolls"),
         list(
           "items",
           "Figures (each confirmed against our records)",
@@ -170,38 +110,48 @@ export const homePage = singleton(
     ),
     group(
       "connectivity",
-      obj("connectivity", "Standards we connect", [
+      obj("connectivity", "Standards we connect", [str("heading", "Heading"), txt("lead", "Lead")]),
+    ),
+    // Visit, install, maintain, above the hardware.
+    group(
+      "processCards",
+      obj("processCards", "Process cards", [
         str("heading", "Heading"),
-        txt("lead", "Lead"),
-        str("cta", "Site visit button"),
+        txt("subtext", "The line under it"),
+        list(
+          "steps",
+          `Steps (exactly ${PROCESS_CARD_COUNT}: visit, install, maintain, each over its drawing)`,
+          obj("step", "Step", [str("title", "Title"), txt("text", "One or two sentences")]),
+          { validation: (rule) => rule.required().length(PROCESS_CARD_COUNT) },
+        ),
       ]),
     ),
+    // Six cards under the hardware; their layout, grounds and drawings are code's
+    // (src/components/Bento/).
     group(
-      "process",
-      obj("process", "Process", [
+      "bento",
+      obj("bento", "Six cards", [
         str("heading", "Heading"),
-        str("stepLabel", 'Before each step number ("Step")'),
-        list("pages", "Sheets", {
-          ...obj(
-            "sheet",
-            "Sheet",
-            [
-              plain("id", "Id"),
-              optional(plain("step", "Step number, e.g. 01")),
-              str("title", "Title"),
-              paragraphs("body", "Paragraphs"),
-              str("duration", "Duration, as shown"),
-              plain("layout", "Layout", {
-                options: {
-                  list: Object.entries(LAYOUT_TITLES).map(([value, title]) => ({ value, title })),
-                },
-              }),
-              optional(list("images", "Pictures", { name: "figure", type: "figure" })),
-            ],
-            "title",
-          ),
-          validation: (rule) => rule.custom((value) => processRule(value as never)),
-        }),
+        txt("lead", "Lead"),
+        obj("privacy", "Privacy, beside the villa", [str("title", "Title"), txt("text", "Text")]),
+        obj("team", "One team", [
+          plain("figure", "Figure"),
+          str("word", "Word beside the figure"),
+          str("title", "Title, read to a screen reader in place of the two"),
+          txt("text", "Text"),
+        ]),
+        obj("response", "Response time", [
+          plain("figure", "Figure"),
+          str("title", "Title, read to a screen reader in place of the figure"),
+          txt("text", "Text"),
+        ]),
+        obj("licence", "SIRA licence", [str("title", "Title"), txt("text", "Text")]),
+        obj("lockIn", "No lock-in, over the lock", [str("title", "Title")]),
+        obj("demo", "Demo", [
+          str("cta", "Link to the site visit page"),
+          str("title", "Title"),
+          txt("text", "Text"),
+        ]),
       ]),
     ),
     group(
@@ -228,7 +178,7 @@ export const homePage = singleton(
     ),
     group(
       "pricing",
-      obj("pricing", "Pricing teaser", [
+      obj("pricing", "Packages teaser", [
         str("heading", "Heading"),
         txt("standfirst", "Standfirst"),
         str("compareCta", "Compare button"),
@@ -236,19 +186,25 @@ export const homePage = singleton(
     ),
     group(
       "enquiry",
-      obj("enquiry", "Enquiry form", [str("title", "Heading"), txt("standfirst", "Standfirst")]),
+      obj("enquiry", "Contact card, on the About page too", [
+        str("title", "Heading"),
+        txt("standfirst", "Line under it"),
+      ]),
     ),
+    // The three newest articles under the contact card, by date, never by hand.
+    group("articles", str("articlesHeading", "Articles heading")),
   ],
   [
     { name: "hero", title: "Hero", default: true },
-    { name: "partners", title: "Partners" },
     { name: "hardware", title: "Hardware" },
     { name: "stats", title: "Figures" },
     { name: "connectivity", title: "Connectivity" },
-    { name: "process", title: "Process" },
+    { name: "processCards", title: "Process cards" },
+    { name: "bento", title: "Six cards" },
     { name: "care", title: "Maintenance" },
-    { name: "pricing", title: "Pricing" },
-    { name: "enquiry", title: "Enquiry" },
+    { name: "pricing", title: "Packages" },
+    { name: "enquiry", title: "Contact card" },
+    { name: "articles", title: "Articles" },
     { name: "seo", title: "Search" },
   ],
 );

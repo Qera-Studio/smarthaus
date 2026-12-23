@@ -1,1 +1,1 @@
-export { ParticleText } from "./ParticleText";
+export { ParticleText } from "./LazyParticleText";

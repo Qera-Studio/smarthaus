@@ -1,14 +1,18 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { seedDoc } from "../../../../sanity/seed";
+import { arabicFile } from "../../../../sanity/seed/ar";
 import { POSTS } from "../../../../sanity/seed/blog";
+import { HOME_PAGE } from "../../../../sanity/seed/home-page";
+import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import { SOLUTION_PAGES } from "../../../../sanity/seed/solutions";
 import { pixelSize } from "../../../__tests__/helpers/pixel-size";
 import { DESCRIPTION_RANGE, fullTitle, TITLE_RANGE } from "../../../lib/metadata";
 import { claimProblem } from "../../claims";
 import { BLOG_TAGS } from "../../schema/blog";
-import { FEATURE_COUNT, PROCESS_STEP_COUNT, SOLUTION_ICONS } from "../../schema/solution";
+import { FEATURE_COUNT, SOLUTION_ICONS } from "../../schema/solution";
 import type { SolutionPage } from "../../types";
 
 /**
@@ -28,16 +32,12 @@ function copy(page: SolutionPage): string[] {
     page.lede,
     page.worksWith.heading,
     page.worksWith.subtext,
-    page.worksWith.line,
     ...page.worksWith.pairs.flatMap((pair) => [pair.title, pair.trigger, pair.action, pair.body]),
     page.features.heading,
     page.features.standfirst,
     ...page.features.items.flatMap((item) => [item.title, item.text]),
     page.features.ctaText,
     page.features.ctaLabel,
-    page.process.heading,
-    page.process.subtext,
-    ...page.process.steps.flatMap((step) => [step.title, step.text]),
     page.faqHeading,
     ...page.faqs.flatMap((entry) => [entry.question, ...entry.answer]),
     page.enquiry.title,
@@ -47,6 +47,20 @@ function copy(page: SolutionPage): string[] {
     page.seo.description,
   ];
 }
+
+/**
+ * The pages whose system the package deck has, and the deck's device for each
+ * (pricing-page.ts). The deck has no audio, garage door or wall panel.
+ */
+const DECK: Record<string, string> = {
+  cameras: "cctv",
+  lighting: "lighting-keypads",
+  ac: "ac-thermostats",
+  "smart-lock": "smart-lock",
+  curtains: "curtains",
+};
+/** The deck's four starting prices, in its order. */
+const DECK_PRICES = PRICING_PAGE.tiers.map((tier) => `AED ${tier.price.toLocaleString("en-US")}`);
 
 /** The pages that are security work, the only ones the SIRA licence speaks for. */
 const SECURITY = ["cameras", "smart-lock"];
@@ -82,10 +96,18 @@ describe("the seeded solution pages", () => {
       }
     });
 
-    it("names no price: the site discloses none for now", () => {
+    it("names a price only from the package deck, and only where the deck has the system", () => {
+      // Prices are the deck's since 2026-11-19; on a solution page since
+      // 2026-12-12 (approach A), all four, and nowhere the deck is silent.
+      const named =
+        copy(page)
+          .join(" ")
+          .match(/AED [\d,]+/g) ?? [];
+      expect(named).toEqual(id in DECK ? DECK_PRICES : []);
       for (const line of copy(page)) {
-        expect(line).not.toMatch(/\bAED\b|\bdirhams?\b|\d[\d,]*\s*(?:AED|dhs?)\b/i);
-        expect(line).not.toMatch(/\b(?:price|cost)s?\s+(?:from|starting)\b/i);
+        const rest = line.replace(/AED [\d,]+/g, "");
+        expect(rest).not.toMatch(/\bAED\b|\bdirhams?\b|\d[\d,]*\s*(?:AED|dhs?)\b/i);
+        expect(rest).not.toMatch(/\b(?:price|cost)s?\s+(?:from|starting)\b/i);
       }
     });
 
@@ -136,6 +158,29 @@ describe("the seeded solution pages", () => {
       );
     });
 
+    it("has a second picture beside the first, its own file at its own size", () => {
+      const { image, secondImage } = page.features;
+      expect(secondImage?.src).toBe(`/solutions/${id}/features-2.jpg`);
+      const file = join(PUBLIC, secondImage!.src);
+      expect(pixelSize(file)).toEqual({ width: secondImage!.width, height: secondImage!.height });
+      expect(readFileSync(file).equals(readFileSync(join(PUBLIC, image.src)))).toBe(false);
+      // One box draws them both, so one shape: the swap never moves the page.
+      expect(secondImage!.width / secondImage!.height).toBe(image.width / image.height);
+      expect(secondImage!.stock).toBeFalsy();
+    });
+
+    it("describes the second in both languages, in words of its own", () => {
+      for (const locale of ["en", "ar"]) {
+        const { features } = seedDoc(`solution-${id}`, locale) as SolutionPage;
+        const [first, second] = [features.image.alt, features.secondImage!.alt];
+        expect(second.split(" ").length).toBeGreaterThanOrEqual(6);
+        expect(second).not.toBe(first);
+        expect(/[\u0600-\u06FF]/.test(second)).toBe(locale === "ar");
+        expect(MAKERS.test(second)).toBe(false);
+        expect(claimProblem(second)).toBeNull();
+      }
+    });
+
     it("wears each icon once", () => {
       const icons = page.features.items.map((item) => item.icon);
       expect(new Set(icons).size).toBe(icons.length);
@@ -171,6 +216,21 @@ describe("the seeded solution pages", () => {
       }
     });
 
+    it("names Dubai in every line about installing under the SIRA licence, in both languages", () => {
+      // The search description and the feature, worded alike (row 194).
+      const named = (value: unknown): string[] =>
+        typeof value === "string"
+          ? value.includes("SIRA")
+            ? [value]
+            : []
+          : Object.values(value ?? {}).flatMap(named);
+      const english = named(page).filter((line) => line !== "SIRA licensed");
+      const arabic = named(arabicFile(`solution-${id}`)).filter((line) => line !== "بترخيص SIRA");
+      expect([english.length, arabic.length]).toEqual(SECURITY.includes(id) ? [2, 2] : [0, 0]);
+      for (const line of english) expect(line).toMatch(/ in Dubai under /);
+      for (const line of arabic) expect(line).toMatch(/ في دبي بموجب /);
+    });
+
     it("asks for a site visit about this solution, by name", () => {
       expect(page.features.ctaText).toMatch(
         /^Every home is different\. We (?:plan|choose) the .+ with you at a site visit\.$/,
@@ -178,14 +238,12 @@ describe("the seeded solution pages", () => {
       expect(page.enquiry.title).toMatch(/^Plan your .+ with us$/);
     });
 
-    it("leaves that picture as decoration", () => {
-      expect(page.features.image.alt).toBe("");
+    it("describes that picture: none on the site is decoration", () => {
+      expect(page.features.image.alt.split(" ").length).toBeGreaterThanOrEqual(6);
     });
 
-    it("marks it temporary stock until its replacement is uploaded", () => {
-      // Licensed stock, standing in (AGENTS.md, photography). This fails once
-      // the mark is cleared, so replacing it is a deliberate act.
-      expect(page.features.image.stock).toBe(true);
+    it("is the client's approved picture, not temporary stock", () => {
+      expect(page.features.image.stock).toBeFalsy();
     });
 
     it("sends its dark box to a site visit", () => {
@@ -209,9 +267,13 @@ describe("the seeded solution pages", () => {
   describe("the seven drafted after cameras", () => {
     const LATER = PAGES.filter(([id]) => id !== "cameras");
 
-    it.each(LATER)("%s ends its questions on how it is priced", (_id, page) => {
-      expect(page.faqs.at(-1)!.id).toBe("how-is-it-priced");
-    });
+    it.each(LATER)(
+      "%s asks how it is priced fifth, as it did before the deeper questions",
+      (id, page) => {
+        // The Arabic is keyed by position: faqs[0] to [3] are unchanged.
+        expect(page.faqs[4]!.id).toBe(id in DECK ? "what-it-costs" : "how-is-it-priced");
+      },
+    );
 
     it.each(LATER.filter(([id]) => !SECURITY.includes(id)))(
       "%s ends its features on the one team, the confirmed promise, word for word",
@@ -239,61 +301,80 @@ describe("the seeded solution pages", () => {
     });
   });
 
-  // Shivanshu, 2026-11-16: visit, install, maintain, under the features.
-  describe("the process", () => {
-    it.each(PAGES)(`%s has exactly ${PROCESS_STEP_COUNT} steps, one per drawing`, (_id, page) => {
-      expect(page.process.steps).toHaveLength(PROCESS_STEP_COUNT);
+  // Shivanshu, 2026-12-12, approach A: more questions, each answered only from
+  // facts already on the site, so none of them waits on him.
+  describe("the deeper questions", () => {
+    const answer = (id: string, faq: string) =>
+      SOLUTION_PAGES[id]!.faqs.find((entry) => entry.id === faq)!.answer.join(" ");
+
+    it.each(PAGES)(
+      "%s ends on what it works with, starting small, and who looks after it",
+      (_id, page) => {
+        expect(page.faqs.slice(-3).map((entry) => entry.id)).toEqual([
+          "works-with",
+          "start-small",
+          "after-installation",
+        ]);
+      },
+    );
+
+    it.each(PAGES)(
+      "%s says what it costs from the deck where the deck has it, and only there",
+      (id, page) => {
+        const ids = page.faqs.map((entry) => entry.id);
+        expect(ids.includes("what-it-costs")).toBe(id in DECK);
+        expect(ids.includes("how-is-it-priced")).toBe(!(id in DECK));
+      },
+    );
+
+    it("gives the deck's own counts and every starting price", () => {
+      expect(answer("lighting", "what-it-costs")).toContain(
+        "3 lighting keypads in Starter, 6 in Aura, 13 in Elevate and 20 in Luxe.",
+      );
+      expect(answer("cameras", "what-it-costs")).toContain(
+        "1 CCTV camera in Starter, 1 in Aura, 1 in Elevate and 4 in Luxe.",
+      );
+      expect(answer("smart-lock", "what-it-costs")).toContain(
+        "all four of our packages: one in each.",
+      );
+      // Starter has no colour controller, so it is left out rather than given a 0.
+      expect(answer("lighting", "colour")).toContain(
+        "three of our four packages: 2 colour lighting controllers in Aura, 3 in Elevate and 4 in Luxe.",
+      );
+      expect(answer("curtains", "what-it-costs")).toContain(
+        "AED 16,000 for Starter, AED 25,000 for Aura, AED 42,000 for Elevate and AED 68,000 for Luxe, each price covering the whole package.",
+      );
     });
 
-    it("is the same on every page: one process, whatever is installed", () => {
-      const first = PAGES[0]![1].process;
-      for (const [, page] of PAGES) expect(page.process).toEqual(first);
+    it.each(PAGES)("%s's works-with answer ends on the one app, confirmed 2026-11-16", (id) => {
+      expect(answer(id, "works-with")).toMatch(/^Yes\b.* One app runs all of it\.$/);
     });
 
-    const { process } = SOLUTION_PAGES.cameras!;
-
-    it("goes visit, install, maintain, the order its drawings are in", () => {
-      expect(process.steps.map((step) => step.title)).toEqual([
-        "Site visit",
-        "Installation",
-        "Maintenance",
-      ]);
+    it("names the care packages exactly as the homepage offers them", () => {
+      const care = answer("cameras", "after-installation");
+      for (const { name } of HOME_PAGE.care.packages) expect(care).toContain(name);
+      expect(care).toContain("next business day");
+      expect(care).toContain("within 6 hours, seven days a week");
     });
 
-    it("names each step once, short enough for one line on a card", () => {
-      const titles = process.steps.map((step) => step.title);
-      expect(new Set(titles).size).toBe(titles.length);
-      for (const title of titles) expect(title.length).toBeLessThanOrEqual(16);
-    });
-
-    it("keeps each step to two or three lines on a card at 1440", () => {
-      for (const { text } of process.steps) expect(text.length).toBeLessThanOrEqual(120);
-    });
-
-    it("keeps the line under its heading to two lines, centred", () => {
-      expect(process.subtext.length).toBeLessThanOrEqual(120);
-    });
-
-    it("describes the visit only as confirmed: a technician and a technical lead, about 90 minutes, a fixed and itemised price", () => {
-      const visit = process.steps[0]!.text;
-      expect(visit).toContain("technician and a technical lead");
-      expect(visit).toContain("about 90 minutes");
-      expect(visit).toContain("fixed and itemised");
-    });
-
-    it("promises at handover only the record the About page confirms", () => {
-      expect(process.steps[1]!.text).toMatch(/record of what went in, where it sits/);
-    });
-
-    it("promises after it only maintenance, updates and one number to call", () => {
-      expect(process.steps[2]!.text).toMatch(/^Maintenance, updates and one number to call/);
-    });
-
-    it("says nothing about response times, warranties or guarantees, none of them confirmed", () => {
-      const lines = [process.heading, process.subtext, ...process.steps.map((s) => s.text)];
-      for (const line of lines) {
-        expect(line).not.toMatch(/\b(?:hours?|days?|guarantee|warrant(?:y|ies)|24\/7)\b/i);
+    it("asks the same shared questions the same way on every page", () => {
+      for (const faq of ["start-small", "after-installation"]) {
+        const asked = new Set(
+          PAGES.map(([, page]) => JSON.stringify(page.faqs.find((e) => e.id === faq))),
+        );
+        expect(asked.size).toBe(1);
       }
+    });
+
+    it("leaves the first four questions where the Arabic expects them", () => {
+      // Arabic is keyed faqs[n]; a question moved under it would be mistranslated.
+      expect(SOLUTION_PAGES.lighting!.faqs.slice(0, 4).map((entry) => entry.id)).toEqual([
+        "switches",
+        "rewiring",
+        "internet",
+        "scenes",
+      ]);
+      expect(SOLUTION_PAGES.cameras!.faqs[4]!.id).toBe("how-many");
     });
   });
 
@@ -305,7 +386,7 @@ describe("the seeded solution pages", () => {
       expect(cameras.lede).toBe("See home from anywhere, without false alerts");
     });
 
-    it("says footage stays in the house, a confirmed promise (AGENTS.md)", () => {
+    it("says footage stays in the house, a confirmed promise (docs/project-guide.md)", () => {
       expect(cameras.features.items[0]).toMatchObject({ title: "Recorded at home" });
       expect(cameras.faqs[0]!.answer.join(" ")).toContain("stays on equipment in your home");
     });

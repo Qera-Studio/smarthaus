@@ -45,6 +45,25 @@ function renderShell(standalone = false) {
   );
 }
 
+/** The analytics switch turned off on the preferences page, and saved. */
+function withdrawInPanel() {
+  store(true);
+  renderShell(true);
+  const analytics = screen
+    .getAllByRole("switch")
+    .find((element) => !(element as HTMLInputElement).disabled)!;
+  fireEvent.click(analytics);
+  fireEvent.click(screen.getByRole("button", { name: CONSENT_COPY.prefs.save }));
+}
+const refocus = () =>
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+const BANNER = [
+  ["Accept", CONSENT_COPY.banner.accept, ACCEPTED],
+  ["Decline", CONSENT_COPY.banner.decline, DECLINED],
+] as const;
+
 const lastState = () => {
   const { ask, analytics } = apply.mock.lastCall![0];
   return { ask, analytics };
@@ -73,16 +92,10 @@ describe("what the shell tells Google Analytics", () => {
     expect(applyGa.mock.lastCall![0]).toMatchObject(NO_CHOICE);
   });
 
-  it("reports the banner's Accept at once", () => {
+  it.each(BANNER)("reports the banner's %s at once", (_label, name, state) => {
     renderShell();
-    fireEvent.click(screen.getByRole("button", { name: CONSENT_COPY.banner.accept }));
-    expect(applyGa.mock.lastCall![0]).toMatchObject(ACCEPTED);
-  });
-
-  it("reports the banner's Decline at once", () => {
-    renderShell();
-    fireEvent.click(screen.getByRole("button", { name: CONSENT_COPY.banner.decline }));
-    expect(applyGa.mock.lastCall![0]).toMatchObject(DECLINED);
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(applyGa.mock.lastCall![0]).toMatchObject(state);
   });
 
   it("reports a stored accept on a return visit", () => {
@@ -107,13 +120,7 @@ describe("Google Analytics and the choices that must stop it", () => {
   });
 
   it("reports a withdrawal saved in the panel", () => {
-    store(true);
-    renderShell(true);
-    const analytics = screen
-      .getAllByRole("switch")
-      .find((element) => !(element as HTMLInputElement).disabled)!;
-    fireEvent.click(analytics);
-    fireEvent.click(screen.getByRole("button", { name: CONSENT_COPY.prefs.save }));
+    withdrawInPanel();
     expect(applyGa.mock.lastCall![0]).toMatchObject(DECLINED);
   });
 
@@ -121,9 +128,7 @@ describe("Google Analytics and the choices that must stop it", () => {
     store(true);
     renderShell();
     store(false);
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
-    });
+    refocus();
     expect(applyGa.mock.lastCall![0]).toMatchObject(DECLINED);
   });
 });
@@ -134,16 +139,13 @@ describe("what the shell tells Clarity", () => {
     expect(lastState()).toEqual(NO_CHOICE);
   });
 
-  it("reports a stored accept on a return visit", () => {
-    store(true);
+  it.each([
+    ["accept", true, ACCEPTED],
+    ["decline", false, DECLINED],
+  ])("reports a stored %s on a return visit", (_choice, analytics, state) => {
+    store(analytics);
     renderShell();
-    expect(lastState()).toEqual(ACCEPTED);
-  });
-
-  it("reports a stored decline on a return visit", () => {
-    store(false);
-    renderShell();
-    expect(lastState()).toEqual(DECLINED);
+    expect(lastState()).toEqual(state);
   });
 
   it("reports a decline, never no choice, when the browser sends an opt-out signal", () => {
@@ -153,35 +155,21 @@ describe("what the shell tells Clarity", () => {
     expect(lastState()).toEqual(DECLINED);
   });
 
-  it("reports the banner's Accept at once", () => {
+  it.each(BANNER)("reports the banner's %s at once", (_label, name, state) => {
     renderShell();
-    fireEvent.click(screen.getByRole("button", { name: CONSENT_COPY.banner.accept }));
-    expect(lastState()).toEqual(ACCEPTED);
-  });
-
-  it("reports the banner's Decline at once", () => {
-    renderShell();
-    fireEvent.click(screen.getByRole("button", { name: CONSENT_COPY.banner.decline }));
-    expect(lastState()).toEqual(DECLINED);
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(lastState()).toEqual(state);
   });
 
   it("reports a withdrawal saved in the panel", () => {
-    store(true);
-    renderShell(true);
-    const analytics = screen
-      .getAllByRole("switch")
-      .find((element) => !(element as HTMLInputElement).disabled)!;
-    fireEvent.click(analytics);
-    fireEvent.click(screen.getByRole("button", { name: CONSENT_COPY.prefs.save }));
+    withdrawInPanel();
     expect(lastState()).toEqual(DECLINED);
   });
 
   it("follows a choice made in another tab when this one regains focus", () => {
     renderShell();
     store(false);
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
-    });
+    refocus();
     expect(lastState()).toEqual(DECLINED);
   });
 });

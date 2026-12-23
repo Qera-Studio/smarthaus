@@ -1,20 +1,13 @@
-import Home from "../page";
+import Home from "../[lang]/page";
 import { renderServer } from "../../__tests__/helpers/server";
+import { HOME_PAGE } from "../../../sanity/seed/home-page";
+import { getPosts } from "../../sanity/content";
 
-/**
- * The homepage is an ordered list of sections, and the order is the argument:
- * what the house is made of, how it gets installed,
- * what it costs, then the enquiry. Each
- * section has its own suite; this one only holds the sequence.
- *
- * Every section is stubbed to a marker. The real ones pull in three.js, scroll
- * timelines and observers that jsdom cannot run, and none of that is what is
- * under test here.
- */
+// The homepage's order is the argument: what the house is made of, how it gets installed, what
+// it costs, then how to reach us. Each section has its own suite and is a marker here.
 
-// A function declaration, not a const: jest.mock is hoisted above every other
-// statement, and only a hoisted declaration is initialised by the time the
-// factories run. The `mock` prefix is what jest allows a factory to reference.
+// A function declaration, not a const: jest.mock is hoisted, and only a hoisted declaration is
+// initialised by the time the factories run. A factory may reference only a `mock` name.
 function mockSection(name: string) {
   function Section() {
     return <div data-section={name} />;
@@ -23,32 +16,29 @@ function mockSection(name: string) {
 }
 
 jest.mock("../../components/HomeHero", () => ({ HomeHero: mockSection("hero") }));
-jest.mock("../../components/FluidHero", () => ({ FluidHero: mockSection("fluid") }));
-jest.mock("../../components/Maple", () => ({ Maple: mockSection("maple") }));
-jest.mock("../../components/Partners", () => ({ Partners: mockSection("partners") }));
 jest.mock("../../components/Stats", () => ({ Stats: mockSection("stats") }));
 jest.mock("../../components/Connectivity", () => ({
   Connectivity: mockSection("connectivity"),
 }));
 jest.mock("../../components/Hardware", () => ({ Hardware: mockSection("hardware") }));
-// Process holds the section before it (the hardware) under its first sheet,
-// so it is handed that section rather than following it (2026-11-14). The
-// stand-in draws what it is handed, then its own marker, and remembers it.
-const mockHeld: unknown[] = [];
-jest.mock("../../components/Process", () => ({
-  Process: function Process({ held }: { held?: unknown }) {
-    mockHeld.push(held);
-    return (
-      <>
-        {held as never}
-        <div data-section="process" />
-      </>
-    );
-  },
-}));
+jest.mock("../../components/Bento", () => ({ Bento: mockSection("bento") }));
+jest.mock("../../components/ProcessCards", () => ({ ProcessCards: mockSection("process-cards") }));
+// Not on this page since 2026-12-20 (Shivanshu): it is /visit's. Stubbed so
+// that bringing it back shows in the order below.
+jest.mock("../../components/Process", () => ({ Process: mockSection("process") }));
 jest.mock("../../components/Pricing", () => ({ Pricing: mockSection("pricing") }));
 jest.mock("../../components/Care", () => ({ Care: mockSection("care") }));
-jest.mock("../../components/HomeEnquiry", () => ({ HomeEnquiry: mockSection("enquiry") }));
+// In place of the short enquiry form (Shivanshu, 2026-12-21).
+jest.mock("../../components/ContactCard", () => ({ ContactCard: mockSection("contact-card") }));
+// The stand-in remembers what it is handed: the heading and the articles.
+const mockArticles: { heading: string; posts: { slug: string }[] }[] = [];
+jest.mock("../../components/Blog", () => ({
+  RELATED: 3,
+  RelatedArticles: function RelatedArticles(props: { heading: string; posts: { slug: string }[] }) {
+    mockArticles.push(props);
+    return <div data-section="articles" />;
+  },
+}));
 
 const order = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("[data-section]")).map((el) =>
@@ -71,76 +61,77 @@ describe("Home page", () => {
       "stats",
       // The standards under the figures (Shivanshu, 2026-11-16).
       "connectivity",
+      // The three process cards above the hardware (Shivanshu, 2026-12-20).
+      "process-cards",
       "hardware",
-      "process",
+      // The six cards under the hardware (Shivanshu, 2026-12-21).
+      "bento",
       "care",
       "pricing",
-      "enquiry",
+      "contact-card",
+      "articles",
     ]);
   });
 
-  it("leaves the fluid hero off the page", async () => {
-    // Unmounted 2026-10-28 when HomeHero replaced it. The component is kept in
-    // src/components/FluidHero; this fails if it comes back by accident.
-    const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("fluid");
-  });
-
-  it("leaves the Maple banner off the page", async () => {
-    // Unmounted 2026-10-02 at Shivanshu's request. The component is kept in
-    // src/components/Maple so it can come back; this fails if it does by
-    // accident rather than by decision.
-    const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("maple");
-  });
-
   it("puts the care packages directly above the pricing", async () => {
-    // Back on 2026-11-04, at Shivanshu's call, without prices. Off the page
-    // from 2026-10-02.
+    // Back on 2026-11-04, at Shivanshu's call, without prices.
     const { container } = await renderServer(<Home />);
     const sections = order(container);
     expect(sections.indexOf("pricing")).toBe(sections.indexOf("care") + 1);
-    expect(sections.indexOf("care")).toBe(sections.indexOf("process") + 1);
+    expect(sections.indexOf("care")).toBe(sections.indexOf("bento") + 1);
   });
 
   it("leaves the partner cards off the page", async () => {
-    // Unmounted 2026-11-14 at Shivanshu's call: TIS and Fibaro are in the
-    // hero's rail of makers' marks now. The component and its content are kept
-    // in src/components/Partners; this fails if it comes back by accident.
+    // Unmounted 2026-11-14 at Shivanshu's call: TIS and Fibaro are in the hero's rail of marks.
+    // Every planned section is a marker here, so cards brought back would be something else.
     const { container } = await renderServer(<Home />);
-    expect(order(container)).not.toContain("partners");
+    const unplanned = [...container.children].filter(
+      (el) => !el.hasAttribute("data-section") && el.getAttribute("type") !== "application/ld+json",
+    );
+    expect(unplanned).toEqual([]);
+    expect(container).not.toHaveTextContent(/partner/i);
   });
 
-  it("puts the figures directly after the hero, then the standards, then the hardware", async () => {
-    // 2026-11-14, at Shivanshu's call: "By the numbers" above the hardware
-    // carousel. From 2026-11-04 the hardware came first. 2026-11-16: the
-    // standards section goes between the figures and the hardware.
+  it("puts the figures directly after the hero, then the standards, then the process cards", async () => {
+    // Shivanshu: "The work so far" above the hardware (2026-11-14), the standards
+    // between them (2026-11-16).
     const { container } = await renderServer(<Home />);
     const sections = order(container);
     expect(sections.indexOf("stats")).toBe(sections.indexOf("hero") + 1);
     expect(sections.indexOf("connectivity")).toBe(sections.indexOf("stats") + 1);
-    expect(sections.indexOf("hardware")).toBe(sections.indexOf("connectivity") + 1);
+    expect(sections.indexOf("process-cards")).toBe(sections.indexOf("connectivity") + 1);
+    expect(sections.indexOf("hardware")).toBe(sections.indexOf("process-cards") + 1);
   });
 
-  it("hands the hardware to the Process stack, which holds it under its first sheet", async () => {
-    // 2026-11-14: the hardware holds still while the first sheet rises over
-    // it, so the two share one box (Process.tsx, held).
-    mockHeld.length = 0;
+  it("puts the six cards directly after the hardware", async () => {
     const { container } = await renderServer(<Home />);
-    expect(mockHeld).toHaveLength(1);
     const sections = order(container);
-    expect(sections.indexOf("process")).toBe(sections.indexOf("hardware") + 1);
+    expect(sections.indexOf("bento")).toBe(sections.indexOf("hardware") + 1);
   });
 
-  it("keeps the enquiry last, directly above the footer", async () => {
+  it("keeps the articles last, directly above the footer, under the contact card", async () => {
+    // Shivanshu, 2026-11-20: the articles last, as on a solution page.
     const { container } = await renderServer(<Home />);
-    expect(order(container).at(-1)).toBe("enquiry");
+    expect(order(container).slice(-2)).toEqual(["contact-card", "articles"]);
+  });
+
+  it("hands the articles the three newest, under the homepage's own heading", async () => {
+    mockArticles.length = 0;
+    await renderServer(<Home />);
+    const posts = (await getPosts()).slice(0, 3);
+    expect(posts.map((post) => post.slug)).toEqual([
+      "garage-doors-and-gates",
+      "home-automation-cost-dubai",
+      "room-control-systems",
+    ]);
+    expect(mockArticles).toEqual([
+      { heading: HOME_PAGE.articlesHeading, posts, standalone: true, locale: "en" },
+    ]);
   });
 
   it("adds no wrapper of its own around the sections", async () => {
-    // The layout's <main> is the parent every section styles against
-    // (Process's overlay pulls up over its previous sibling), so a wrapper
-    // here would break that without failing anything else.
+    // The layout's <main> is the parent every section styles against, so a
+    // wrapper here would break that without failing anything else.
     const { container } = await renderServer(<Home />);
     const markers = container.querySelectorAll("[data-section]");
     markers.forEach((el) => expect(el.parentElement).toBe(container));

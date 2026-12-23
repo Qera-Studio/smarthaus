@@ -1,17 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 import { MAIL_SINK } from "./e2e/mail-sink";
 
-// Port 3000 is a shared default — another project's dev server squatting on it
-// would silently be tested instead of this one. Use a project-specific port and
-// never adopt a foreign server that happens to be listening.
+// Not 3000: another project's server there would be tested instead of this one.
 const PORT = Number(process.env["PLAYWRIGHT_PORT"] ?? 3210);
 
-// 127.0.0.1, not localhost. WebKit — which is what the iPhone project runs —
-// upgrades http://localhost to https and then fails the handshake, so every
-// script and stylesheet aborts with a TLS error and the page never hydrates.
-// Server Components still render, so page-level assertions pass and the gap is
-// invisible: any test of client behaviour silently checks a dead page. The
-// loopback IP is not subject to that upgrade.
+// 127.0.0.1, not localhost: WebKit upgrades http://localhost to https, the page
+// never hydrates, and every client test silently checks a dead page.
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 const CI = Boolean(process.env["CI"]);
@@ -20,29 +14,39 @@ const CI = Boolean(process.env["CI"]);
 // projects skip them; the extra projects run nothing else.
 const EXTRA_TAGS = /@forced-colors|@zoom|@delivery/;
 
-// The mail sink: every form test's email is written here instead of sent (see
-// src/app/contact/actions.ts). E2E_REAL_MAIL=1 turns it off for the one job that
-// proves real delivery through Resend, the delivery project below.
+// Every form test's email goes to the sink instead of Resend
+// (src/app/[lang]/contact/actions.ts), except with E2E_REAL_MAIL=1, for the
+// delivery project below.
 const REAL_MAIL = process.env.E2E_REAL_MAIL === "1";
 const SINK_ENV = REAL_MAIL ? "" : `E2E_MAIL_SINK=${MAIL_SINK} `;
 
+// Fake chat settings: e2e/chat.spec.ts fakes the box's server in the browser,
+// so nothing reaches Meta, and without KV the store is in memory.
+const CHAT_ENV = [
+  "WHATSAPP_TOKEN=e2e",
+  "WHATSAPP_PHONE_NUMBER_ID=e2e",
+  "WHATSAPP_APP_SECRET=e2e",
+  "WHATSAPP_VERIFY_TOKEN=e2e",
+  "CHAT_STAFF_NUMBER=971500000001",
+  "CHAT_ALIAS=Sara",
+  "CHAT_ALIAS_AR=سارة",
+].join(" ");
+
+// Production keeps the chat off (docs/runbooks/chat-box.md): E2E_CHAT=off
+// builds the same for the chat-off projects below.
+const CHAT_OFF = process.env.E2E_CHAT === "off";
+
 export default defineConfig({
   testDir: "./e2e",
-  // " 2." is macOS Finder's duplicate suffix; a copied spec would run twice.
-  testIgnore: /.* 2\./,
+  // macOS Finder's duplicates ("home.spec 2.ts", "e2e 2/"), which would run twice.
+  testIgnore: / \d+[./]/,
   fullyParallel: true,
   forbidOnly: CI,
-  // Retries tell a reproducible failure from an intermittent one. Neither is
-  // green: see failOnFlakyTests below.
+  // Retries only show whether a failure reproduces: a flaky pass is a failure.
   retries: CI ? 2 : 0,
-  // A test that fails and then passes on retry is flaky, and flaky is a
-  // failure (AGENTS.md "When a test fails"). Retries still run, so the report
-  // shows whether a failure reproduces; the build goes red either way.
   failOnFlakyTests: CI,
-  // Measured both ways. Locally, at the default count WebKit (then the iPhone 14 profile) timed
-  // out 61 tests under load and passed all of them at three. In CI the runner
-  // is smaller: at three, one consent test took 37.5s of a 30s budget with
-  // every step completing, and passed alone in 9.5s. Two there.
+  // At the default count WebKit timed out under load locally; CI's smaller
+  // runner timed out at three.
   workers: CI ? 2 : 3,
   reporter: CI
     ? [
@@ -55,11 +59,8 @@ export default defineConfig({
   expect: { timeout: 7_000 },
   use: {
     baseURL: BASE_URL,
-    // The first failed attempt, not the retry: a flake passes on retry, so a
-    // retry's trace never shows what went wrong (2026-11-21, four CI flakes).
-    // Without the screencast, which loads CI's WebKit runner (no GPU): the 404's
-    // touch test failed there once traces were on, at 9 frames a second
-    // (2026-11-21). Actions, page snapshots, console and network still record.
+    // The first failed attempt, since a flake's retry passes. No screencast: it
+    // loaded CI's GPU-less WebKit runner until the 404's touch test failed.
     trace: { mode: "retain-on-first-failure", screenshots: false },
     screenshot: "only-on-failure",
   },
@@ -69,12 +70,9 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
       grepInvert: EXTRA_TAGS,
     },
-    // The current base iPhone (402 CSS px, WebKit) and the narrow Android
-    // width (360 CSS px, Chromium) that Samsung's Galaxy S line ships. The name
-    // sets only screen, density, user agent and touch; the engine is always
-    // Playwright's current build. Renaming a project renames its CI check, and
-    // the required checks in the "protect latest and main" ruleset must change
-    // in the same sitting (AGENTS.md "Branch protection").
+    // The base iPhone (402 CSS px, WebKit) and the narrow Android width (360 CSS
+    // px, Chromium). Renaming a project renames its required CI check: change
+    // the "protect latest and main" ruleset in the same sitting.
     {
       name: "iPhone 17",
       use: { ...devices["iPhone 17"] },
@@ -92,10 +90,8 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], forcedColors: "active" },
       grep: /@forced-colors/,
     },
-    // One real email through Resend per run, proving delivery end to end. The
-    // project exists only with E2E_REAL_MAIL=1, as the CI delivery job sets it
-    // with the Resend secrets: in a plain run the server is in sink mode, where
-    // this test would rightly fail. Every other project skips @delivery.
+    // One real email through Resend per run, only with E2E_REAL_MAIL=1 (the CI
+    // delivery job): in sink mode this test would rightly fail.
     ...(REAL_MAIL
       ? [
           {
@@ -104,6 +100,14 @@ export default defineConfig({
             grep: /@delivery/,
           },
         ]
+      : []),
+    // The footer under the banner with the WhatsApp square, on a chat-off build only.
+    ...(CHAT_OFF
+      ? ["Desktop Chrome", "Galaxy S24"].map((device) => ({
+          name: `chat-off ${device}`,
+          use: { ...devices[device] },
+          testMatch: /footer-banner\.spec\.ts/,
+        }))
       : []),
     // 200% browser zoom on a 1440px laptop: a 720 CSS px layout viewport at
     // twice the pixel density. Architecture spec §8.3.
@@ -118,13 +122,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // PLAYWRIGHT drops HSTS and upgrade-insecure-requests for this server only
-    // — see next.config.ts. Both are correct in production and unchanged there;
-    // on plain-HTTP loopback they make WebKit abort every asset, leaving a page
-    // that renders but never hydrates.
-    // NEXT_PUBLIC_SANITY_DATASET=ci: the suite pins wording, so it reads the
-    // seeded ci dataset, never production, which editors change.
-    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=production && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
+    // PLAYWRIGHT drops HSTS and upgrade-insecure-requests (next.config.ts).
+    // The ci dataset, since the suite pins wording that editors change in production.
+    command: `rm -rf ${MAIL_SINK} && export NEXT_PUBLIC_SANITY_DATASET=ci ${CHAT_OFF ? "" : CHAT_ENV} && PLAYWRIGHT=1 pnpm build && PLAYWRIGHT=1 ${SINK_ENV}pnpm start --port ${PORT}`,
     port: PORT,
     reuseExistingServer: false,
     // A cold `next build` takes well over Playwright's 60s default.

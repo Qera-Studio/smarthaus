@@ -8,11 +8,7 @@ import {
   solutionPictureProps,
 } from "../solution-picture";
 
-/**
- * The one description of a solution's picture that the page draws and the
- * menu warms. If the two asked for different files, the warm-up would load a
- * picture the opening never uses, and the page's would load in view.
- */
+// The page draws and the menu warms one description: two would warm a file the opening never uses.
 
 const PICTURE = SITE_SETTINGS.solutionsMenu.items[0]!.image;
 
@@ -33,8 +29,9 @@ describe("a solution's picture", () => {
     });
   });
 
-  it("is decoration: the page's h1 says what it shows", () => {
-    expect(solutionPictureProps(PICTURE).alt).toBe("");
+  it("carries the menu picture's own alt", () => {
+    expect(PICTURE.alt).toMatch(/\w{3}/);
+    expect(solutionPictureProps(PICTURE).alt).toBe(PICTURE.alt);
   });
 
   it("asks for the page's sizes", () => {

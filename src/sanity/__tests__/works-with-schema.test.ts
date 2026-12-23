@@ -68,15 +68,14 @@ describe("the solutions a pair can name", () => {
 describe("the Works with group", () => {
   // Shivanshu, 2026-11-16: no label above the heading, and only the pairs
   // drawn, so no line for the solutions that are not.
-  it("holds, in order, the heading, the line under it, this solution's own line, and the pairs", () => {
+  // And no line for this page's own (2026-12-19): the middle is a label.
+  it("holds, in order, the heading, the line under it, and the pairs", () => {
     expect(worksWith.type).toBe("object");
-    expect(worksWith.fields!.map((f) => f.name)).toEqual(["heading", "subtext", "line", "pairs"]);
+    expect(worksWith.fields!.map((f) => f.name)).toEqual(["heading", "subtext", "pairs"]);
   });
 
   it("is copy for an editor, in both languages, every field of it", () => {
-    for (const name of ["heading", "line"]) {
-      expect(field(worksWith, name).type).toBe("localeString");
-    }
+    expect(field(worksWith, "heading").type).toBe("localeString");
     expect(field(worksWith, "subtext").type).toBe("localeText");
   });
 
@@ -192,8 +191,8 @@ describe("the seeded pairs", () => {
       expect(new Set(titles).size).toBe(titles.length);
     });
 
-    it("carries no label above the heading and no line for unpaired solutions: nothing shows them", () => {
-      expect(Object.keys(section).sort()).toEqual(["heading", "line", "pairs", "subtext"]);
+    it("carries no label above the heading and no line for a solution on its own: nothing shows them", () => {
+      expect(Object.keys(section).sort()).toEqual(["heading", "pairs", "subtext"]);
     });
   });
 });

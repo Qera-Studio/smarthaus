@@ -1,18 +1,15 @@
 import { test, expect } from "./fixtures";
 
-/**
- * The site's content comes from Sanity (the ci dataset, here), and a visitor
- * must never know it: no request from the browser to any Sanity host, every
- * picture through our own image optimiser, the publish webhook closed to
- * anyone without the secret, and the draft preview's looser policy only for a
- * request that carries the draft cookie.
- */
+// Content comes from Sanity (the ci dataset here), and a visitor must never know it: no browser
+// request to a Sanity host, the webhook closed without the secret, and the draft preview's looser
+// policy only with the draft cookie.
 
 const PAGES = [
   "/",
   "/about",
   "/contact",
-  "/pricing",
+  "/visit",
+  "/packages",
   "/faq",
   "/privacy",
   "/terms",
@@ -122,8 +119,6 @@ test.describe("the draft preview", () => {
       "'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com",
     );
     expect(policy["script-src"]).not.toMatch(/https?:/);
-    const strict = directives(response.headers()["content-security-policy-report-only"]!);
-    expect(strict["frame-ancestors"]).toBe("'self'");
   });
 });
 
@@ -137,6 +132,9 @@ test.describe("llms.txt", () => {
     const text = await response.text();
     expect(text.startsWith("# Smarthaus\n")).toBe(true);
     expect(text).toContain("](https://smarthaus.ae/about)");
-    expect(text).not.toContain("](https://smarthaus.ae/privacy)");
+    // The privacy policy is in search since 1.0.0 (2026-12-12); a coming-soon
+    // page is not.
+    expect(text).toContain("](https://smarthaus.ae/privacy)");
+    expect(text).not.toContain("](https://smarthaus.ae/designers)");
   });
 });

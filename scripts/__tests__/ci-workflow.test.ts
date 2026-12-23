@@ -37,6 +37,12 @@ const job = (id: string) => {
   if (!block) throw new Error(`job ${id} missing from ci.yml`);
   return block;
 };
+/** Every job but `owner` leaves `secret` out, each job checked on its own. */
+function onlyIn(owner: string, secret: string) {
+  for (const [id, block] of JOBS) {
+    if (id !== owner) expect({ id, hasKey: block.includes(secret) }).toEqual({ id, hasKey: false });
+  }
+}
 
 // The required checks, as GitHub will display them. AGENTS.md lists the same.
 const REQUIRED_CHECKS = [
@@ -65,7 +71,7 @@ describe("triggers", () => {
 });
 
 describe("the required checks exist under the names branch protection uses", () => {
-  it("has exactly the five required jobs, plus the delivery job", () => {
+  it("has exactly the five required jobs, plus delivery and workers", () => {
     expect([...JOBS.keys()].sort()).toEqual([
       "delivery",
       "e2e",
@@ -73,6 +79,7 @@ describe("the required checks exist under the names branch protection uses", () 
       "lighthouse",
       "static",
       "unit",
+      "workers",
     ]);
   });
 
@@ -127,6 +134,25 @@ describe("static", () => {
     const s = job("static");
     expect(s.indexOf("pnpm build")).toBeLessThan(s.indexOf("assert-layer-order"));
   });
+
+  it("keeps a CycloneDX bill of materials of what it installed, before anything can fail", () => {
+    const s = job("static");
+    const sbom = s.indexOf("pnpm sbom --sbom-format cyclonedx");
+    expect(sbom).toBeGreaterThan(s.indexOf("pnpm install --frozen-lockfile"));
+    expect(sbom).toBeLessThan(s.indexOf("pnpm audit"));
+    // The installed tree, not --lockfile-only, which has no licences.
+    expect(s).not.toContain("--lockfile-only");
+    const upload = s.slice(s.indexOf("upload-artifact", sbom));
+    expect(upload).toMatch(/name: sbom\n\s+path: \$\{\{ runner\.temp \}\}\/sbom\.cdx\.json/);
+  });
+
+  it("holds both budgets to the build, the JS one raw", () => {
+    const s = job("static");
+    for (const cmd of ["node scripts/css-budget.mjs", "node scripts/js-budget.mjs"]) {
+      expect(s).toContain(cmd);
+      expect(s.indexOf("pnpm build")).toBeLessThan(s.indexOf(cmd));
+    }
+  });
 });
 
 describe("unit", () => {
@@ -178,6 +204,45 @@ describe("e2e", () => {
     expect(job("e2e-extra")).toContain("--project forced-colors --project zoom-200");
   });
 
+  // Production keeps the chat off, so the footer's checks also run on the
+  // WhatsApp square that holds the chat's corner then (2.1.0 item 23).
+  describe("with the chat off", () => {
+    const step = () => {
+      const extra = job("e2e-extra");
+      return extra.slice(extra.indexOf("- name: The footer with the chat off"));
+    };
+
+    it("runs both chat-off projects in e2e-extra, on a build without the chat", () => {
+      expect(step()).toContain(
+        'playwright test --project "chat-off Desktop Chrome" --project "chat-off Galaxy S24"',
+      );
+      expect(step()).toMatch(/env:\n\s+E2E_CHAT: "off"/);
+    });
+
+    it("runs them after the extra projects, whose chat tests need the chat on", () => {
+      const extra = job("e2e-extra");
+      expect(extra.indexOf("--project forced-colors")).toBeLessThan(
+        extra.indexOf("The footer with the chat off"),
+      );
+    });
+
+    it("builds without the chat's settings only when asked", () => {
+      expect(playwright).toContain('const CHAT_OFF = process.env.E2E_CHAT === "off";');
+      expect(playwright).toContain('${CHAT_OFF ? "" : CHAT_ENV}');
+    });
+
+    it("has the chat-off projects only on a chat-off build, running the footer's checks alone", () => {
+      expect(playwright).toMatch(
+        /\.\.\.\(CHAT_OFF\s*\?\s*\["Desktop Chrome", "Galaxy S24"\]\.map\(\(device\) => \(\{\s*name: `chat-off \$\{device\}`/,
+      );
+      expect(playwright).toContain("testMatch: /footer-banner\\.spec\\.ts/,");
+    });
+
+    it("installs only Chromium, which both chat-off devices run", () => {
+      expect(job("e2e-extra")).toContain("playwright install --with-deps chromium");
+    });
+  });
+
   it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])(
     "does not hand the device jobs the %s secret: their emails go to the sink",
     (name) => {
@@ -212,7 +277,6 @@ describe("lighthouse", () => {
   });
 
   it("runs the calibrated script, so every runner emulates the same phone", () => {
-    const pkg = JSON.parse(readFileSync(path.join(__dirname, "../../package.json"), "utf8"));
     expect(pkg.scripts["test:lhci"]).toBe("node scripts/lighthouse-calibrated.mjs");
   });
 
@@ -308,9 +372,20 @@ describe("dependency monitoring", () => {
 });
 
 describe("the delivery job", () => {
-  it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])("passes the %s secret", (name) => {
-    expect(job("delivery")).toContain(`${name}: \${{ secrets.${name} }}`);
-  });
+  it.each(["RESEND_API_KEY", "LEAD_EMAIL", "LEAD_FROM_EMAIL"])(
+    "gives the %s secret to the step that sends and to no other",
+    (name) => {
+      // Split at each step's dash, so the job's own env (before the first) is left out.
+      const holding = job("delivery")
+        .split(/^ {6}- /m)
+        .slice(1)
+        .filter((step) => step.includes(`secrets.${name}`));
+      expect(holding).toHaveLength(1);
+      expect(holding[0]).toMatch(/^name: One real email through Resend\n/);
+      expect(holding[0]).toContain(`\n        env:\n`);
+      expect(holding[0]).toContain(`\n          ${name}: \${{ secrets.${name} }}\n`);
+    },
+  );
 
   it("turns the mail sink off, so its one email is sent for real", () => {
     expect(job("delivery")).toContain('E2E_REAL_MAIL: "1"');
@@ -330,10 +405,75 @@ describe("the delivery job", () => {
   });
 
   it("is the only job holding the Resend key", () => {
-    for (const [id, block] of JOBS) {
-      if (id !== "delivery")
-        expect({ id, hasKey: block.includes("RESEND_API_KEY") }).toEqual({ id, hasKey: false });
+    onlyIn("delivery", "RESEND_API_KEY");
+  });
+});
+
+describe("the workers job (2.1.0 runs on Cloudflare)", () => {
+  it("builds the Worker the way the deploy does", () => {
+    expect(job("workers")).toContain("run: pnpm cf:build");
+  });
+
+  it("runs the deploy's env guard on that build", () => {
+    expect(job("workers")).toContain("run: node scripts/worker-env-guard.mjs");
+  });
+
+  it("serves the build as a local preview, never as production", () => {
+    expect(job("workers")).toContain("pnpm cf:preview --port 8787");
+    expect(job("workers")).not.toMatch(/cf:deploy|wrangler deploy|CLOUDFLARE_API_TOKEN/);
+  });
+
+  it("checks pages, the redirect, a 404 and the webhook", () => {
+    for (const line of ["check / 200", "check /pricing 308", "check /nothing-here 404"]) {
+      expect(job("workers")).toContain(line);
     }
+    expect(job("workers")).toContain("-X POST http://localhost:8787/api/revalidate");
+  });
+
+  // Checklist 84: headers() in next.config.ts reaches only the pages there.
+  it("checks the pages' security headers, the CSP among them, on / and /ar", () => {
+    expect(job("workers")).toContain("for page in / /ar; do");
+    for (const name of [
+      "strict-transport-security",
+      "x-content-type-options",
+      "x-frame-options",
+      "cross-origin-opener-policy",
+      "cross-origin-resource-policy",
+      "content-security-policy",
+      "content-security-policy-report-only",
+    ]) {
+      expect(job("workers")).toMatch(new RegExp(`for name in [^\\n]*\\b${name}( |;)`));
+    }
+  });
+
+  it("checks the files public/_headers covers: a chunk and a hero picture", () => {
+    expect(job("workers")).toContain('want "$chunk" cache-control immutable');
+    expect(job("workers")).toContain('want "$chunk" x-content-type-options nosniff');
+    expect(job("workers")).toContain("want /hero/glass/ground.webp cache-control max-age=86400");
+    expect(job("workers")).toContain(
+      "want /hero/glass/ground.webp strict-transport-security max-age=63072000",
+    );
+  });
+
+  it("checks /_next/image's headers, and refuses a Sanity picture with a query string", () => {
+    expect(job("workers")).toContain(
+      'want "/_next/image?url=%2Fcontact-dubai-skyline.jpg&w=640&q=75" x-content-type-options nosniff',
+    );
+    expect(job("workers")).toContain('check "/_next/image?url=$sanity&w=640&q=75" 200');
+    expect(job("workers")).toContain('check "/_next/image?url=$sanity%3Fw%3D11&w=640&q=75" 400');
+  });
+
+  it("marks a missing header as a failure without stopping the run", () => {
+    expect(job("workers")).toMatch(/want\(\) \{[\s\S]*?fail=1[\s\S]*?\n {10}\}/);
+  });
+
+  it("fails after reporting every check, not at the first", () => {
+    expect(job("workers")).toContain("exit $fail");
+  });
+
+  it("is named workers and is not a required check until the cutover", () => {
+    expect(job("workers")).toContain("name: workers\n");
+    expect(REQUIRED_CHECKS).not.toContain("workers");
   });
 });
 
@@ -344,14 +484,7 @@ describe("the qera-system checkout", () => {
   });
 
   it("gives the deploy key to the unit job alone", () => {
-    for (const [id, block] of JOBS) {
-      if (id !== "unit") {
-        expect({ id, hasKey: block.includes("QERA_SYSTEM_DEPLOY_KEY") }).toEqual({
-          id,
-          hasKey: false,
-        });
-      }
-    }
+    onlyIn("unit", "QERA_SYSTEM_DEPLOY_KEY");
   });
 });
 
@@ -390,12 +523,17 @@ describe("supply chain (Security System §12)", () => {
     expect(workspace).toMatch(/^minimumReleaseAge: 4320$/m);
   });
 
-  it("keeps the install-script allowlist to the three reviewed entries", () => {
+  // esbuild and workerd came with wrangler (2026-12-14): both ship their
+  // binaries as platform packages, and the Worker builds and runs without
+  // their scripts.
+  it("keeps the install-script allowlist to the five reviewed entries", () => {
     const entries = workspace.match(/^ {2}'?[@\w/.-]+'?: (true|false)$/gm) ?? [];
     expect(entries.map((e) => e.trim())).toEqual([
       "'@parcel/watcher': true",
+      "esbuild: false",
       "sharp: false",
       "unrs-resolver: false",
+      "workerd: false",
     ]);
   });
 
@@ -412,5 +550,31 @@ describe("supply chain (Security System §12)", () => {
         });
       }
     }
+  });
+});
+
+describe("the nightly backup", () => {
+  const backup = read(".github/workflows/backup.yml");
+
+  it("runs every night and on demand", () => {
+    expect(backup).toMatch(/schedule:\n\s+- cron: "30 23 \* \* \*"/);
+    expect(backup).toContain("workflow_dispatch:");
+  });
+
+  it("exports production without a token, refuses a draft, and keeps the files 30 days", () => {
+    expect(backup).toContain("api.sanity.io/v2025-02-19/data/export/production");
+    expect(backup).not.toMatch(/secrets\./);
+    expect(backup).toMatch(/grep -q '"_id":"drafts\\\.'.*exit 1/);
+    expect(backup).toContain("retention-days: 30");
+  });
+
+  it("reads the repository and nothing else", () => {
+    expect(backup).toMatch(/^permissions:\n {2}contents: read\n/m);
+  });
+
+  it("has a script for the full backup taken by hand before a production write", () => {
+    const script = read("scripts/backup-sanity.sh");
+    expect(script).toContain("sanity dataset export production");
+    expect(statSync(path.join(ROOT, "scripts/backup-sanity.sh")).mode & 0o111).not.toBe(0);
   });
 });

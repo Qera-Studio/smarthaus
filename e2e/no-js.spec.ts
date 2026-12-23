@@ -1,9 +1,9 @@
 import { test, expect } from "./fixtures";
-import { line, sentMail, uniqueName } from "./mail";
+import { line, sentMail, uniqueAddress, uniqueName } from "./mail";
 
 /**
  * With JavaScript off, or before it has loaded on a slow phone, the site still
- * works: the enquiry form posts and answers, and links navigate. This is the
+ * works: the forms post and answer, and links navigate. This is the
  * path a tap takes when it lands before hydration, which CI's WebKit runner
  * showed can happen. Progressive enhancement, asserted rather than assumed.
  */
@@ -11,7 +11,7 @@ test.use({ javaScriptEnabled: false });
 
 test("an empty contact form posts and comes back naming both required fields", async ({ page }) => {
   await page.goto("/contact");
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await page.waitForLoadState("load");
   await expect(page.locator("#name-error")).toHaveText(
     "Add your name so we know who we're calling.",
@@ -29,22 +29,26 @@ test("a valid contact form posts, confirms, and the lead email is written", asyn
   const form = page.locator("main");
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Phone").fill("0543755150");
-  await form.getByLabel(/I would like Smarthaus to contact me/).check();
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
+  await page.getByRole("button", { name: "Send your message" }).click();
   await page.waitForLoadState("load");
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);
-  expect(line(await sentMail(name), "Contact about this enquiry")).toBe("yes, ticked");
+  expect(line(await sentMail(name), "Phone")).toBe("+971543755150");
 });
 
-test("the homepage short form posts and confirms", async ({ page }) => {
-  const name = uniqueName("NoJS short");
+// The homepage's one form, and a second one posting without JavaScript. The
+// site-visit form's own is in visit.spec.ts.
+test("the homepage's email field posts and confirms, and the lead email is written", async ({
+  page,
+}) => {
+  const address = uniqueAddress("NoJS hero");
   await page.goto("/");
-  const form = page.locator('section[aria-labelledby="home-enquiry"]');
-  await form.getByLabel("Name").fill(name);
-  await form.getByLabel("Phone").fill("0543755150");
-  await form.getByRole("button", { name: "Book a site visit" }).click();
+  const hero = page.locator("section[data-hero]");
+  await hero.getByRole("textbox", { name: "Email" }).fill(address);
+  await hero.getByRole("button", { name: "Book a site visit" }).click();
   await page.waitForLoadState("load");
-  await expect(page.getByRole("status")).toContainText(name.split(" ")[0]!);
+  await expect(hero.getByRole("status")).toContainText("We will reply by email");
+  expect(line(await sentMail(address), "Email")).toBe(address);
 });
 
 test("a footer link navigates as a plain link", async ({ page }) => {

@@ -1,25 +1,14 @@
 /**
- * The hero's reeded glass, as GLSL ES 3.00.
- *
- * The numbers were fitted to the Figma frame (node 4886:1856, exported as
- * "Rectangle 96", 1440x1024) on 2026-11-14: its reeds are 59.25px wide with an
- * edge on the centre line, and each shows a slice of the picture behind it
- * MAGNIFY times its own width, bent a little at its edges (CURVE). The
- * frame's progressive blur is not here: it depends only on the row, so it is
- * baked into the texture (public/hero/glass/ground.webp).
- *
- * The glow is added behind the glass, so the reeds break it as they break
- * the picture, though they bend it less (GLOW_BEND).
+ * The hero's reeded glass, as GLSL ES 3.00, fitted to Figma node 4886:1856.
+ * The frame's progressive blur is baked into public/hero/glass/ground.webp.
  */
 
 /** Reeds across the design frame: 1440 / 59.25. */
 export const REEDS_ACROSS = 24.3;
 
 /**
- * The brightest the glass may get, as relative luminance. The hero's text is
- * --color-text-inverse (brown-100), which needs 4.5:1 over it:
- * (0.818 + 0.05) / 4.5 - 0.05. glass-shader.test.ts checks it against the
- * token.
+ * The glass's brightest relative luminance, so --color-text-inverse holds
+ * 4.5:1 over it: (0.818 + 0.05) / 4.5 - 0.05. Tested against the token.
  */
 export const LUMINANCE_CAP = 0.14;
 

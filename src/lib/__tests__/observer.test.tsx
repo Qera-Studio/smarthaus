@@ -1,81 +1,15 @@
-// Stale IntersectionObserver entries, found by the nav-shrink e2e test in CI.
-//
-// A callback can receive several queued entries for one target at once, oldest
-// first. Six components read only the first, so when two arrived together they
-// applied the stale state and dropped the current one, with no later crossing
-// to correct it. The back-to-top button's dark-ground observer had the
-// many-target form of the same mistake.
-//
-// Every component test below delivers the batch that broke it and asserts the
-// NEWEST state wins. Each fails against the code before the fix.
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// Stale IntersectionObserver entries, found by the nav-shrink e2e test in CI: a callback can get
+// several entries for one target, oldest first, and components that read only the first applied
+// the stale state. Each test delivers the batch that broke it and asserts the NEWEST state wins.
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { BANNER_DELAY_MS } from "@/lib/consent";
 import { latestEntry } from "@/lib/observer";
 import { NavShell } from "@/components/Nav/NavShell";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
-import { HardwareStage } from "@/components/Hardware/HardwareStage";
-import { VillaCanvas } from "@/components/Hero/VillaCanvas";
 import { ConsentShell } from "@/components/Consent/ConsentShell";
-import { HOME_PAGE } from "../../../sanity/seed/home-page";
 import { CONSENT_COPY } from "../../../sanity/seed/consent-copy";
 
-const HARDWARE_ITEMS = HOME_PAGE.hardware.items;
-
 jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
-
-// --- The Hero's dynamic imports, faked just far enough to reach the observer.
-jest.mock("three", () => ({
-  PerspectiveCamera: class {
-    aspect = 1;
-    fov = 32;
-    updateProjectionMatrix() {}
-  },
-  Scene: class {
-    add() {}
-  },
-  Vector3: class {
-    constructor(
-      public x = 0,
-      public y = 0,
-      public z = 0,
-    ) {}
-  },
-  WebGLRenderer: class {
-    domElement = document.createElement("canvas");
-    setPixelRatio() {}
-    setSize() {}
-    render() {}
-    dispose() {}
-  },
-}));
-jest.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
-  GLTFLoader: class {
-    setDRACOLoader() {}
-    loadAsync() {
-      return Promise.resolve({ scene: { traverse() {} } });
-    }
-  },
-}));
-jest.mock("three/examples/jsm/loaders/DRACOLoader.js", () => ({
-  DRACOLoader: class {
-    setDecoderPath() {}
-    dispose() {}
-  },
-}));
-jest.mock("../../components/Hero/villa", () => ({ addLighting() {}, configureRenderer() {} }));
-jest.mock("../../components/Hero/automations", () => ({ bindAnimation: () => null }));
-jest.mock("../../components/Hero/tour", () => ({
-  ShotResolver: class {
-    pivot = {};
-  },
-  ShellFader: class {
-    dispose() {}
-  },
-  Flight: class {},
-  applyState() {},
-  restState: () => ({ position: { distanceTo: () => 10 }, target: { x: 0, y: 0, z: 0 } }),
-}));
-
-// --- A controllable IntersectionObserver ------------------------------------
 
 class FakeObserver {
   static all: FakeObserver[] = [];
@@ -169,8 +103,6 @@ afterEach(() => {
 const SEEN = { isIntersecting: true };
 const GONE = { isIntersecting: false };
 
-// --- The helper -------------------------------------------------------------
-
 describe("latestEntry", () => {
   const el = document.createElement("div");
 
@@ -189,8 +121,6 @@ describe("latestEntry", () => {
   });
 });
 
-// --- Nav --------------------------------------------------------------------
-
 describe("NavShell", () => {
   function renderNav() {
     const footer = document.createElement("footer");
@@ -203,6 +133,7 @@ describe("NavShell", () => {
         links={<ul />}
         cta={<a href="/contact">Book</a>}
         footer={<span>foot</span>}
+        inverse={null}
       />,
     );
     const header = document.querySelector("header")!;
@@ -246,8 +177,6 @@ describe("NavShell", () => {
   });
 });
 
-// --- Back to top ------------------------------------------------------------
-
 describe("ScrollToTop", () => {
   function renderButton(darkSections = 0) {
     const sections = Array.from({ length: darkSections }, () => {
@@ -276,78 +205,6 @@ describe("ScrollToTop", () => {
   });
 });
 
-// --- Hardware carousel ------------------------------------------------------
-
-describe("HardwareStage", () => {
-  function renderStage() {
-    const { container } = render(<HardwareStage href="/solutions" items={HARDWARE_ITEMS} />);
-    const root = container.firstElementChild!;
-    const bar = () => container.querySelector("[data-running]")!;
-    return { root, bar };
-  }
-
-  it("runs autoplay when the carousel comes into view in a batch with its earlier absence", () => {
-    const { root, bar } = renderStage();
-    deliver(root, GONE, SEEN);
-    expect(bar()).toHaveAttribute("data-running", "true");
-  });
-
-  it("stops autoplay when the carousel leaves in a batch with its earlier presence", () => {
-    const { root, bar } = renderStage();
-    deliver(root, SEEN);
-    deliver(root, SEEN, GONE);
-    expect(bar()).toHaveAttribute("data-running", "false");
-  });
-});
-
-// --- Hero villa canvas ------------------------------------------------------
-
-describe("VillaCanvas", () => {
-  let add: jest.SpyInstance;
-  let remove: jest.SpyInstance;
-  let raf: jest.SpyInstance;
-
-  beforeEach(() => {
-    stubMatchMedia((q) => q === "(hover: hover) and (pointer: fine)");
-    add = jest.spyOn(window, "addEventListener");
-    remove = jest.spyOn(window, "removeEventListener");
-    raf = jest.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
-  });
-
-  afterEach(() => {
-    add.mockRestore();
-    remove.mockRestore();
-    raf.mockRestore();
-  });
-
-  const listensForPointer = (spy: jest.SpyInstance) =>
-    spy.mock.calls.some(([type]) => type === "pointermove");
-
-  async function mountReady() {
-    const { container } = render(<VillaCanvas poster={<span data-poster />} />);
-    const host = container.firstElementChild!;
-    await waitFor(() => expect(host).toHaveAttribute("data-ready"));
-    return host;
-  }
-
-  it("starts following the pointer when the hero enters in a batch with its earlier absence", async () => {
-    const host = await mountReady();
-    deliver(host, GONE, SEEN);
-    expect(listensForPointer(add)).toBe(true);
-  });
-
-  it("stops following the pointer when the hero leaves in a batch with its earlier presence", async () => {
-    const host = await mountReady();
-    deliver(host, SEEN);
-    add.mockClear();
-    deliver(host, SEEN, GONE);
-    expect(listensForPointer(remove)).toBe(true);
-    expect(listensForPointer(add)).toBe(false);
-  });
-});
-
-// --- Consent Escape listener --------------------------------------------------
-
 describe("ConsentShell Escape", () => {
   function renderBanner() {
     render(
@@ -363,10 +220,14 @@ describe("ConsentShell Escape", () => {
     );
   }
 
-  it("dismisses the banner on Escape and stores nothing", async () => {
+  it("dismisses the banner on Escape and stores nothing", () => {
+    jest.useFakeTimers();
     renderBanner();
-    const region = await screen.findByRole("region", { name: "Cookie preferences" });
+    // Once it has arrived: ConsentShell.arrival.test.tsx holds the wait.
+    act(() => jest.advanceTimersByTime(BANNER_DELAY_MS));
+    const region = screen.getByRole("region", { name: "Cookie preferences" });
     fireEvent.keyDown(document, { key: "Escape" });
+    jest.useRealTimers();
     expect(region).not.toBeInTheDocument();
     expect(document.cookie).not.toContain("smarthaus_consent=");
   });

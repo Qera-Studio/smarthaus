@@ -1,15 +1,13 @@
 // Seed for the pricingPage document, from the package deck ("Smart Haus_Smart
-// Home Packages.pdf"), which Shivanshu made the source for every package,
-// device count and price on 2026-11-19: Starter, Aura, Elevate and Luxe,
-// sized by the home, with starting prices.
-//
-// Prices are shown from 2026-11-19 (Shivanshu). Until then the site disclosed
-// none (2026-11-04), and this file held the brief's placeholder tiers.
-//
-// From the same answers: every maker the deck names is confirmed, the switches
-// and thermostats come in both finishes in every package, the CCTV count is a
-// count of cameras, and both controllers in Elevate and Luxe are intended.
+// Home Packages.pdf"), the source for every package, device count and price
+// (Shivanshu, 2026-11-19). Also confirmed: every maker the deck names, the
+// switches and thermostats in both finishes in every package, the CCTV count
+// as a count of cameras, and both controllers in Elevate and Luxe.
 // Smoke and CO sensors are worded as alerts, not as fire protection.
+//
+// One count is not the deck's: it gives Elevate 4 colour lighting controllers
+// and Luxe 3, the wrong way round (Shivanshu, 2026-12-21), so Elevate has 3
+// and Luxe 4 here.
 import type { ComparisonSection, PricingPage, PricingTier } from "../../src/sanity/types";
 
 /** Starter, Aura, Elevate, Luxe: the deck's order, and the cells' order. */
@@ -49,7 +47,7 @@ const SYSTEMS: System[] = [
         description: "Smart RGBW modules that set the colour and brightness of lighting strips.",
         one: "colour lighting controller",
         many: "colour lighting controllers",
-        counts: [0, 2, 4, 3],
+        counts: [0, 2, 3, 4],
       },
     ],
   },
@@ -229,7 +227,6 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and one bedroom.",
     price: 16000,
     tone: "sand",
-    ctaVariant: "outline",
   },
   {
     index: 1,
@@ -239,7 +236,6 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and two bedrooms.",
     price: 25000,
     tone: "sand",
-    ctaVariant: "outline",
   },
   {
     index: 2,
@@ -249,7 +245,6 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and three bedrooms.",
     price: 42000,
     tone: "image",
-    ctaVariant: "solid",
   },
   {
     index: 3,
@@ -259,16 +254,55 @@ const PACKAGES: (Omit<PricingTier, "includes"> & { index: number })[] = [
     description: "One living room and four bedrooms.",
     price: 68000,
     tone: "dark",
-    ctaVariant: "inverse",
   },
 ];
 
 const DEVICES = SYSTEMS.flatMap((system) => system.devices);
 
+/** "a, b, c and d" */
+const and = (parts: string[]) => `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+
+/**
+ * For a solution page to say what comes in each package, from the deck:
+ * "3 lighting keypads in Starter, 6 in Aura, 13 in Elevate and 20 in Luxe",
+ * or "one in each" where every package has one (the lock).
+ */
+export function perPackage(deviceId: string): string {
+  const device = DEVICES.find((d) => d.id === deviceId);
+  if (!device) throw new Error(`perPackage: the deck has no device "${deviceId}"`);
+  const [first] = device.counts;
+  if (device.counts.every((n) => n === first)) {
+    return `${first === 1 ? "one" : cardLine(device, first)} in each`;
+  }
+  // A package without the device is left out: "2 colour lighting controllers in Aura, ...".
+  return and(
+    PACKAGES.filter(({ index }) => device.counts[index]! > 0).map(
+      ({ index, name }, i) =>
+        `${i === 0 ? cardLine(device, device.counts[index]!) : device.counts[index]} in ${name}`,
+    ),
+  );
+}
+
+/** "AED 16,000 for Starter, AED 25,000 for Aura, AED 42,000 for Elevate and AED 68,000 for Luxe" */
+export const STARTING_PRICES = and(
+  PACKAGES.map(({ name, price }) => `AED ${price.toLocaleString("en-US")} for ${name}`),
+);
+
+/**
+ * A card shows its first six lines (PricingTiers, Shivanshu, 2026-12-12), so
+ * these lead, as what a buyer looks for first; the rest follow in the table's
+ * order. The Arabic (ar/pricingPage.json) is keyed by line, in this order.
+ */
+export const CARD_FIRST = ["lighting-keypads", "ac-thermostats", "curtains", "smart-lock", "cctv"];
+const CARD_ORDER = [
+  ...CARD_FIRST.map((id) => DEVICES.find((d) => d.id === id)!),
+  ...DEVICES.filter((d) => !CARD_FIRST.includes(d.id)),
+];
+
 const TIERS: PricingTier[] = PACKAGES.map(({ index, ...tier }) => ({
   ...tier,
   includes: [
-    ...DEVICES.filter((d) => d.counts[index]! > 0).map((d) => cardLine(d, d.counts[index]!)),
+    ...CARD_ORDER.filter((d) => d.counts[index]! > 0).map((d) => cardLine(d, d.counts[index]!)),
     INSTALLATION.feature,
   ],
 }));
@@ -302,38 +336,53 @@ export const PRICING_PAGE: PricingPage = {
   },
   title: "Smart home packages",
   standfirst:
-    "Four packages, from one bedroom to four, each a clear starting point for a connected home. The final price is fixed after a site survey.",
+    "Four packages, from one bedroom to four, each a clear starting point for a connected home. Audio, garage doors and gates can be added to any of them. The final price is fixed after a site visit.",
   tierCta: "Book a site visit",
   includes: "includes:",
   priceLabel: "Starting from",
   tiers: TIERS,
+  // Shivanshu's own, generated for this page (2026-12-20). No maker and no
+  // model is named: the proposal settles which product a home gets.
+  pictures: [
+    {
+      src: "/packages/keypad.jpg",
+      width: 2047,
+      height: 2560,
+      alt: "A brushed bronze keypad with four buttons on a travertine wall, with a curved stone staircase beyond",
+    },
+    {
+      src: "/packages/smart-lock.jpg",
+      width: 2047,
+      height: 2560,
+      alt: "A dark bronze smart lock with a lever handle on a walnut front door, standing open onto a marble hall",
+    },
+    {
+      src: "/packages/thermostat.jpg",
+      width: 2047,
+      height: 2560,
+      alt: "A round bronze thermostat on a pale plaster wall, with a bedroom beyond",
+    },
+  ],
   compareHeading: "What each package includes",
   comparison: COMPARISON,
   notesHeading: "Package notes",
   // The deck's notes, in its order, in the site's words.
   notes: [
     "Each price is for the whole package as listed.",
-    "The final price follows a site survey, the scope we confirm with you and the approved proposal.",
+    "The final price follows a site visit, the scope we confirm with you and the approved proposal.",
     "Final product models, quantities, compatibility and stock are confirmed in the proposal.",
     "The number of cameras, the recorder, how long footage is kept and how it is recorded are set for each home.",
     "AC control depends on the AC units installed and a compatible control interface.",
     "Curtain prices and installation depend on the curtains' sizes, the tracks and the site.",
     "Civil works, electrical changes, authority approvals and anything not listed may be quoted separately.",
   ],
-  faqHeading: "Frequently Asked Questions",
+  faqHeading: "Frequently asked questions",
   faqs: [
     {
       id: "what-moves-the-price",
       question: "What decides the final price?",
       answer: [
-        "Each package price is a starting point. The final price follows the site survey and the scope we confirm with you: the sizes of the curtains and their tracks, the AC units already in the house, the cameras the home needs, and any civil or electrical work, which is quoted separately.",
-      ],
-    },
-    {
-      id: "site-visit",
-      question: "Is the site visit free?",
-      answer: [
-        "Yes. A technician and a technical lead spend about 90 minutes in your home, and you get a fixed, itemised proposal within 48 hours. If you decide not to go ahead, you owe nothing.",
+        "Each package price is a starting point. The final price follows the site visit and the scope we confirm with you: the sizes of the curtains and their tracks, the AC units already in the house, the cameras the home needs, and any civil or electrical work, which is quoted separately.",
       ],
     },
     {

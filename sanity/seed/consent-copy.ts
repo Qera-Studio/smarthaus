@@ -1,5 +1,4 @@
-// Seed for the consentCopy document, verbatim from src/content/consent.ts on
-// 2026-11-11, which took it from the consent content deck
+// Seed for the consentCopy document, from the consent content deck
 // (src/content/legal/consent-content-deck.md). The deck is the brief: the
 // Clarity paragraph stays its own paragraph, "Back" is the only line not from
 // it, and the two re-ask lines are the only two permitted. Counsel has not
@@ -8,7 +7,7 @@ import type { ConsentCopy } from "../../src/sanity/types";
 
 export const CONSENT_COPY: ConsentCopy = {
   seo: {
-    title: "Cookie Preferences",
+    title: "Cookie preferences",
     description:
       "Turn analytics cookies on or off, and see exactly what each category does. Analytics is off until you turn it on.",
     index: false,
@@ -30,7 +29,7 @@ export const CONSENT_COPY: ConsentCopy = {
     essential: {
       label: "Essential",
       state: "Always on",
-      body: "Remembering your cookie choice. The site cannot work without it, so there is no choice to offer: we would rather say that than present a switch that does nothing.",
+      body: "Remembering your cookie choice. The site cannot work without it, so there is no choice to offer: we would rather say that than present a switch that does nothing. A second cookie, cf_clearance, is set by Cloudflare, which hosts the site, only during a security check while the site is under attack: it stores the proof that you passed the check, and lasts 30 minutes.",
     },
     analytics: {
       label: "Analytics",
@@ -42,7 +41,7 @@ export const CONSENT_COPY: ConsentCopy = {
     save: "Save preferences",
     back: "Back",
     withdraw:
-      "Changed your mind? Open cookie preferences from the footer of any page. Turning analytics off stops it immediately.",
+      "Changed your mind? Open Cookies in the footer of any page. Turning analytics off stops it immediately.",
   },
   state: {
     on: "Analytics is on. Change this in cookie preferences.",
@@ -52,15 +51,9 @@ export const CONSENT_COPY: ConsentCopy = {
   },
   form: {
     required: {
-      label: "I would like Smarthaus to contact me about this enquiry.",
-      marker: "(required)",
       helperLead: "We use your details to answer your enquiry and nothing else. Read how we handle",
       helperLinkText: "them in our Privacy Policy",
       helperHref: "/privacy",
-    },
-    marketing: {
-      label:
-        "Occasionally send me new projects and ideas. No more than a few times a year, and you can stop at any time.",
     },
   },
 };

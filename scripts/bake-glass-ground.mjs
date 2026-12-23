@@ -7,8 +7,7 @@
 // the top and more at the foot, and that depends only on the row, so it is
 // baked here and the shader (src/components/HomeHero/glass-shader.ts) samples
 // it once. BLUR_TOP and BLUR_FOOT are the blur's sigma as a share of the
-// picture's height, fitted to the exported frame on 2026-11-14 (7.9px and
-// 40.9px of 1024).
+// picture's height, fitted to the exported frame (7.9px and 40.9px of 1024).
 import { chromium } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 

@@ -2,8 +2,7 @@
 @use "../../styles/mixins" as *;
 
 @layer components {
-  // Sits at the very top of the page, out of flow, purely as an observer
-  // target. Zero height so it never affects layout.
+  // An observer target at the top of the page, out of flow so it moves nothing.
   .sentinel {
     position: absolute;
     inset-block-start: 0;
@@ -15,48 +14,57 @@
   .button {
     position: fixed;
     inset-inline-end: $space-6;
-    // Above the fixed bottom nav below lg: its height, the gap it floats by,
-    // and the home indicator. Same reservation main uses in globals.scss, and
-    // the same composition the consent card uses for its own clearance.
+    // Above the bottom nav below lg: its height, its float gap and the home
+    // indicator, as main reserves in globals.scss. And above the cookie banner
+    // by its measured height (globals.scss), since its words wrap differently on
+    // every screen. Moved, not hidden: a way to the top that waits for an
+    // answer is a small cookie wall.
     inset-block-end: calc(
-      var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom)
+      var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
+        var(--consent-lift, 0px)
     );
     z-index: var(--z-sticky);
 
-    // A square around the arrow. Fixed, so the footer can reserve exactly
-    // this much (see Footer.module.scss).
+    // Fixed, so the footer can reserve exactly this much (Footer.module.scss).
     display: grid;
     place-items: center;
     inline-size: var(--scroll-top-block-size);
     block-size: var(--scroll-top-block-size);
-    padding: 0;
 
-    // Square, no shadow, no border — the brand's architectural edges. Matches
-    // every other control on the site; see the commit that took the radius off
-    // all of them.
+    // Square, no shadow, no border, as every control on the site.
     border: 0;
     border-radius: 0;
-    // brown-600 everywhere, rather than a colour that swaps with the ground
-    // behind it. Bone on it is 6:1 (text); against the light canvas it is
-    // 5.5:1 and against brown-950 3.0:1, so it holds WCAG 1.4.11's 3:1 as a
-    // control on both grounds the site has.
+    // brown-600 on every ground: bone on it is 6:1, and it is 5.5:1 on the
+    // canvas and 3.0:1 on brown-950, so it holds WCAG 1.4.11's 3:1 on both.
     background-color: #{$brown-600};
     color: #{$brown-50};
 
-    // Hidden by default, faded and nudged down. `visibility` rather than
-    // `display` so the transition has something to run on; the JS `inert`
+    // Forced colours take the fill: an edge in its place.
+    @media (forced-colors: active) {
+      border: 1px solid;
+    }
+
+    // `visibility`, not `display`, so the transition can run; the JS `inert`
     // keeps it out of the tab order either way.
     visibility: hidden;
     opacity: 0;
     translate: 0 $space-2;
-    transition-property: opacity, translate, visibility;
-    transition-duration: var(--duration-normal);
-    transition-timing-function: var(--ease-out);
+    @include transition((opacity, translate, visibility), var(--duration-normal));
 
     &[data-visible] {
       visibility: visible;
       opacity: 1;
       translate: 0 0;
+    }
+
+    // 32px drawn, 44px to a finger (Accessibility System §9). Fixed is
+    // already a containing block for the ::before.
+    @media (pointer: coarse) {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc((var(--scroll-top-block-size) - var(--size-touch-target)) / 2);
+      }
     }
 
     @include bp-lg {
@@ -65,48 +73,10 @@
     }
   }
 
-  // Stand clear of the cookie banner while it is up.
-  //
-  // Below lg the banner spans the full width between the nav insets and is
-  // anchored to the same inset-block-end calc as this button, so the two land
-  // on the same line: measured on a Pixel 7, both ended at 747 and the banner's
-  // "Choose what to share" sat directly over the button. The banner is
-  // --z-overlay (300) against this button's --z-sticky (200), so the banner won
-  // and the button could not be clicked at all — e2e/scroll-to-top.spec.ts
-  // failed on both phone projects with the banner's button named as the
-  // intercepting element.
-  //
-  // Moved rather than hidden. Both controls are useful and neither is modal:
-  // the visitor may want to get back to the top whether or not they have dealt
-  // with cookies yet, and hiding this one would make returning to the top
-  // impossible until they answered — which is a small cookie wall.
-  //
-  // `:has()` on the banner's own region, so this needs no shared state and no
-  // JS coupling. The selector matches only while the banner is actually
-  // mounted, so the button returns to its normal position the moment a choice
-  // is made. Not applied at lg and above: there the banner is 560px on the
-  // start edge and this button is on the end edge, so they never meet.
+  // The site-visit form's Next would end under it.
   @include bp-max($bp-lg) {
-    :global(body):has([aria-label="Cookie preferences"]) .button {
-      // Sits on top of the banner's own measured height plus one float inset.
-      //
-      // --consent-block-size is measured and published onto <html> by
-      // ConsentShell.tsx, NOT guessed here. The banner's height is content-driven
-      // — the body wraps to a different number of lines per viewport, the
-      // action row wraps below md, and the re-ask line adds a paragraph when
-      // present — so any literal reserved here is a number that is right on the
-      // device it was measured on and silently wrong elsewhere. anchor() is the
-      // correct tool for this and WebKit does not ship it.
-      //
-      // The fallback covers the one frame between the banner mounting and the
-      // observer reporting. 22rem is above every height measured across the
-      // three device projects (313px / 19.6rem was the tallest), so that frame
-      // errs toward too much clearance rather than an overlap — and it is only
-      // ever a fallback, not the value in steady state.
-      inset-block-end: calc(
-        var(--nav-bar-block-size) + var(--nav-float-inset) * 2 + env(safe-area-inset-bottom) +
-          var(--consent-block-size, 22rem) + var(--nav-float-inset)
-      );
+    :global(body):has([data-keep-clear]) .button {
+      display: none;
     }
   }
 }

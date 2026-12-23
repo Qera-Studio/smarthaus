@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 // Blocking check, run after `next build`. Architecture spec §3.3.
 //
-// A cascade layer's precedence is fixed by where its name FIRST appears across
-// every stylesheet the browser has seen. Next splits CSS per route, and a route
-// that calls notFound() ships no <link> tags at all: React inserts the page's
-// own chunk first. If that chunk opens with `@layer components {`, components
-// outranks reset on that one route. It shipped once (the 404 on a 32-inch
-// monitor). So every chunk must carry the full order statement on its own.
-//
-// The expected order is read from src/styles/_variables.scss, the one place it
-// is written. Nothing here restates it.
+// A cascade layer's precedence is fixed by where its name first appears across
+// every stylesheet the browser has seen, and a route that calls notFound()
+// ships no <link> tags: React inserts its own chunk first. If that chunk opens
+// with `@layer components {`, components outranks reset there (it shipped once,
+// on the 404). So every chunk must carry the full order on its own, as
+// src/styles/_variables.scss writes it.
 //
 // Usage: node scripts/assert-layer-order.mjs [--root <dir>] [--css-dir <dir>]
 
@@ -18,7 +15,9 @@ import path from "node:path";
 
 export function expectedOrder(scss) {
   // The statement form only (`@layer a, b;`), never a block (`@layer a {`).
-  const match = scss.match(/^@layer\s+([^;{]+);/m);
+  // One space, then the names: each is trimmed, and `\s+` before a class that
+  // also takes spaces backtracked over every split of a run of them.
+  const match = scss.match(/^@layer\s([^;{]+);/m);
   if (!match) throw new Error("No @layer order statement found in _variables.scss.");
   return match[1].split(",").map((name) => name.trim());
 }
@@ -28,7 +27,7 @@ export function expectedOrder(scss) {
 export function firstAppearance(css) {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const seen = [];
-  for (const m of clean.matchAll(/@layer\s+([^;{]+)[;{]/g)) {
+  for (const m of clean.matchAll(/@layer\s([^;{]+)[;{]/g)) {
     for (const raw of m[1].split(",")) {
       const name = raw.trim();
       if (name && !seen.includes(name)) seen.push(name);
@@ -37,13 +36,9 @@ export function firstAppearance(css) {
   return seen;
 }
 
-// A chunk passes when it declares no layers at all (plain CSS, e.g. a font
-// face), or when its first-appearance order begins with the full expected list.
-// A chunk that names none of our layers cannot reorder them, so it passes, as
-// a chunk with no layers at all does. The one in the build is the Studio's
-// Sanity UI stylesheet (`@layer sui`), loaded only on /studio (2026-11-19). A
-// chunk that names any of ours is held to the full order, foreign layers
-// before ours included.
+// A chunk passes when it names none of our layers (plain CSS, or the Studio's
+// `@layer sui`), or when its first-appearance order begins with the full
+// expected list, foreign layers before ours included.
 export function checkChunk(css, expected) {
   const seen = firstAppearance(css);
   if (!seen.some((name) => expected.includes(name))) return null;

@@ -1,4 +1,4 @@
-// /contact, and the enquiry form's labels, which the homepage form shares.
+// /contact, and its enquiry form's labels.
 // The form's error and confirmation messages stay in code beside the
 // validation that produces them, and so do the interest options: they are a
 // closed set the server action checks, and reading them from Sanity would put
@@ -33,7 +33,6 @@ export const contactPage = singleton("contactPage", "Contact page", [
     field("name", "Name field"),
     field("email", "Email field"),
     field("phone", "Phone field"),
-    field("community", "Community field"),
     obj("interest", "Interest field", [str("label", "Label")]),
     field("message", "Message field"),
     str("submit", "Send button"),

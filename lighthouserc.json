@@ -3,8 +3,12 @@
     "collect": {
       "url": [
         "http://localhost:3210/",
-        "http://localhost:3210/pricing",
-        "http://localhost:3210/contact"
+        "http://localhost:3210/ar",
+        "http://localhost:3210/packages",
+        "http://localhost:3210/contact",
+        "http://localhost:3210/visit",
+        "http://localhost:3210/solutions/cameras",
+        "http://localhost:3210/blog/one-home-five-vendors"
       ],
       "startServerCommand": "pnpm start --port 3210",
       "startServerReadyPattern": "Ready in",
@@ -66,7 +70,7 @@
           }
         },
         {
-          "matchingUrlPattern": "^http://localhost:3210/(contact|pricing)?$",
+          "matchingUrlPattern": "^http://localhost:3210/(ar|contact|visit|packages|solutions/cameras|blog/one-home-five-vendors)?$",
           "assertions": {
             "categories:seo": [
               "error",

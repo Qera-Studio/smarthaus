@@ -1,15 +1,16 @@
-import { Words } from "../Words";
+import Image from "next/image";
+
 import { getHomePage } from "../../sanity/content";
+import { Button } from "../Button";
+import { Words } from "../Words";
 import styles from "./Hardware.module.scss";
-import { HardwareStage } from "./HardwareStage";
+import { HardwareRows } from "./HardwareRows";
 
 /**
- * The hardware section, between the Hero and the Process rail: what a
- * Smarthaus installation is made of, one component per slide.
- *
- * The heading and lead are static and server-rendered. The carousel below is
- * the one client island (HardwareStage), which still ships every slide's copy
- * in the HTML: only which one is visible is decided on the client.
+ * The eight systems as native `<details>` rows, one open at a time, the first
+ * open in the HTML, so it works without JavaScript (Figma 5193:578; Shivanshu,
+ * 2026-12-20). Each row holds its picture; from lg the stylesheet lays it
+ * beside the list. HardwareRows adds the turns and their pause.
  */
 export async function Hardware() {
   const { hardware } = await getHomePage();
@@ -24,7 +25,35 @@ export async function Hardware() {
         </p>
       </div>
 
-      <HardwareStage items={hardware.items} href={hardware.href} />
+      <HardwareRows>
+        {hardware.items.map((item, i) => (
+          <details key={item.id} name="hardware" className={styles.row} open={i === 0}>
+            <summary className={styles.name}>
+              <h3 className={styles.title}>{item.title}</h3>
+            </summary>
+            <div className={styles.copy}>
+              <p className={styles.body}>{item.description}</p>
+              {item.href && (
+                <Button href={item.href} size="sm">
+                  {item.cta}
+                </Button>
+              )}
+            </div>
+            <div className={styles.frame}>
+              <Image
+                src={item.image.src}
+                alt={item.image.alt}
+                width={item.image.width}
+                height={item.image.height}
+                sizes="(min-width: 1440px) 706px, (min-width: 1024px) 55vw, 100vw"
+                className={styles.image}
+                // Never eager: React would preload it in the head.
+                loading="lazy"
+              />
+            </div>
+          </details>
+        ))}
+      </HardwareRows>
     </section>
   );
 }

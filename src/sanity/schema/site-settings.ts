@@ -1,12 +1,9 @@
-// Everything every page shares: how to reach us, who we are, the footer and
-// the contact strip above the nav. One document, so the footer, the contact
-// page, the legal pages and the structured data cannot disagree.
-//
-// The primary nav's links and its button label are NOT here: the scrolled
-// capsule is measured by hand around their exact widths (Nav.module.scss,
-// --nav-links-row and --nav-cta-width), so renaming one would break the nav.
+// Everything every page shares, in one document so the footer, the contact
+// page, the legal pages and the structured data cannot disagree. The primary
+// nav's links and button are NOT here: the scrolled capsule is measured by hand
+// around them (src/lib/nav-links.ts).
 import { WEEKDAYS } from "../../lib/hours";
-import { link, list, obj, optional, pic, plain, singleton, str, txt } from "./primitives";
+import { link, list, obj, optional, pic, plain, singleton, str, txt, url } from "./primitives";
 
 const digitsOnly = (value: unknown) =>
   typeof value !== "string" ||
@@ -31,7 +28,15 @@ export function socialRule(
   return true;
 }
 
-export const SOCIAL_PLATFORMS = ["whatsapp", "instagram", "facebook", "x", "linkedin"] as const;
+export const SOCIAL_PLATFORMS = [
+  "whatsapp",
+  "instagram",
+  "facebook",
+  "x",
+  "linkedin",
+  "tiktok",
+  "snapchat",
+] as const;
 
 export const siteSettings = singleton("siteSettings", "Site settings", [
   obj("contact", "How to reach us", [
@@ -55,7 +60,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
         description: "One line per row, as the contact page shows it.",
       },
     ),
-    plain("mapsUrl", "Map link"),
+    url("mapsUrl", "Map link"),
     str("locality", "City, as the footer shows it"),
     obj("hours", "Opening hours (the footer and search results)", [
       {
@@ -79,8 +84,6 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
   obj("identity", "Legal identity", [
     plain("legalName", "Legal entity"),
     plain("tradingAs", "Trading as"),
-    plain("tradeLicence", "Trade licence number"),
-    plain("siraLicence", "SIRA licence number"),
     plain("licensingAuthority", "Licensing authority"),
   ]),
   obj("announcement", "Contact strip above the nav", [
@@ -91,7 +94,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
   obj("footer", "Footer", [
     str("tagline", "Tagline"),
     str("parent", "Parent company line"),
-    plain("parentHref", "Parent company site"),
+    url("parentHref", "Parent company site"),
     str("newsletterTitle", "Newsletter heading"),
     str("newsletterSubtitle", "Newsletter line"),
     str("newsletterPlaceholder", "Newsletter field placeholder"),
@@ -100,20 +103,16 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     str("contactTitle", "Contact heading"),
     str("pagesTitle", "Pages heading"),
     str("installTitle", "What we install heading"),
+    str("askTitle", "Ask your AI: heading"),
+    str("askQuestion", "Ask your AI: the question", {
+      description:
+        "Typed into the assistant the visitor picks. Keep the address, smarthaus.ae, in it, so the assistant reads the site rather than answering from memory.",
+    }),
     str("copyright", "Copyright line"),
     str("credit", "Credit"),
-    plain("creditHref", "Credit link"),
+    url("creditHref", "Credit link"),
   ]),
   list("pageLinks", "Footer: pages", link),
-  list(
-    "installLinks",
-    "Footer: what we install",
-    obj("installLink", "Service", [
-      str("label", "Label"),
-      plain("href", "Goes to"),
-      plain("section", "Section id on /solutions"),
-    ]),
-  ),
   list("legalLinks", "Footer: legal", link),
   list(
     "socials",
@@ -123,7 +122,7 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
       str("label", "Accessible name", {
         description: 'What a screen reader says, e.g. "Smarthaus on Instagram".',
       }),
-      plain("href", "Profile link", {
+      url("href", "Profile link", {
         description: "Ignored for WhatsApp, which always uses the number above.",
       }),
       optional({ name: "pending", title: "Profile not live yet", type: "boolean" }),
@@ -140,20 +139,13 @@ export const siteSettings = singleton("siteSettings", "Site settings", [
     },
   ),
   obj("solutionsMenu", "Nav: Solutions menu", [
-    plain("href", "Where every item goes"),
     list(
       "items",
       "Solutions",
       obj(
         "solution",
         "Solution",
-        [
-          plain("id", "Id"),
-          str("label", "Label"),
-          pic("image", "Picture (decoration: the label says it)", {
-            validation: undefined,
-          }),
-        ],
+        [plain("id", "Id"), str("label", "Label"), pic("image", "Picture")],
         "label",
       ),
     ),

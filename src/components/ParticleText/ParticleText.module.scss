@@ -3,9 +3,8 @@
 
 @layer components {
   .stage {
-    // L2 component tokens.
-    // Height drives the glyph size (see ParticleText.tsx `build`), so this is
-    // the one value to change to scale the whole effect.
+    // Height drives the glyph size (`build` in ParticleText.tsx): the one value
+    // that scales the whole effect.
     --particle-stage-block-size: clamp(180px, 34vw, 420px);
 
     position: relative;
@@ -13,109 +12,74 @@
     place-items: center;
     inline-size: 100%;
     block-size: var(--particle-stage-block-size);
-    // Deliberately NOT clipped. The canvas hangs --particle-canvas-bleed
-    // outside this box on every side (see .canvas) and must be allowed to
-    // paint there — clipping here is what the bleed exists to avoid.
-    //
-    // `overflow: clip` with `overflow-clip-margin: <bleed>` looks like the
-    // exact tool for this and was tried first. It is not usable: WebKit
-    // supports `overflow: clip` but NOT `overflow-clip-margin` (measured:
-    // CSS.supports reports false on iOS, true in Chromium). The margin would
-    // be dropped and the clip would still apply, so the stage would clip flush
-    // at its own edge — putting the rectangle back, and more visibly than
-    // before, on the one platform this bug was reported from.
-    //
-    // Page-level horizontal overflow is avoided instead by clamping the INLINE
-    // bleed to the stage's own side gutter in `build`, so the widened canvas
-    // never reaches past the viewport and there is nothing to clip. The block
-    // axis bleeds freely — vertical overflow from an absolutely-positioned box
-    // costs nothing here.
-    // Makes cqw units inside resolve against this box, which is what lets the
-    // static fallback size itself to fit its longest line (see .fallback).
+    // Deliberately not clipped: the canvas bleeds past this box (see .canvas).
+    // Not `overflow: clip` with `overflow-clip-margin`: WebKit supports the
+    // clip but not the margin, so iOS would clip flush at the edge. Instead
+    // `build` clamps the inline bleed to the stage's side gutter, so nothing
+    // passes the viewport; the block axis bleeds freely.
+    // For the fallback's cqw (see .fallback).
     container-type: inline-size;
-    // The colour the canvas samples for its particles, read via
-    // getComputedStyle — so the field follows the token rather than a hex
-    // duplicated in JS.
+    // The particles' colour, read by getComputedStyle, so JS follows the token.
     color: var(--color-text-primary);
   }
 
   .canvas {
-    // The canvas is deliberately LARGER than the stage, hanging outside it on
-    // every side by --particle-canvas-bleed.
+    // Larger than the stage by --particle-canvas-bleed on every side: a
+    // particle thrown past the bitmap's edge was cut straight, showing the
+    // rectangle (worst on a phone, where a flick throws the whole field).
     //
-    // A particle thrown past the stage edge used to be clipped by the bitmap
-    // boundary, and the resulting straight cut made the canvas rectangle
-    // visible on the page — most obviously on a phone, where one fast flick
-    // throws the entire field at once. The extra surface means there is always
-    // bitmap wherever a particle can reach, so there is no edge to see.
-    //
-    // The value is SET BY THE COMPONENT on .stage (see BLEED in
-    // ParticleText.tsx, which derives it from MAX_OFFSET, the cap on how far a
-    // particle may travel). It is not duplicated here: the bleed and the travel
-    // cap are the same measurement, and a literal in this file would silently
-    // start clipping again the first time the cage is retuned.
-    //
-    // Note there is deliberately no local fallback declaration on THIS rule. A
-    // custom property set on the element itself beats one inherited from the
-    // parent, so `--particle-canvas-bleed: 0px` here silently shadowed the
-    // component's value and both insets resolved to zero — the canvas sat
-    // flush with the stage and clipped exactly as before. The var() fallback
-    // below covers the pre-mount frame instead.
+    // The component sets the bleed (BLEED in ParticleText.tsx, from MAX_OFFSET,
+    // the travel cap); a literal here would clip again once the cap is retuned.
+    // No fallback declaration on this rule: set on the element, it shadowed
+    // the component's value and zeroed both insets. The var() fallbacks cover
+    // the frame before mount.
     position: absolute;
-    // Negative insets, so the larger canvas stays CENTRED on the stage and
-    // grows outward in both directions instead of pushing the lockup off
-    // centre. The stage keeps its own size, so no layout moves and this cannot
-    // cause a shift — which matters, since this is the largest element on the
-    // page and the project's CLS budget is 0.05.
-    //
-    // Logical insets rather than top/left, for the RTL work V1 is preparing
-    // for.
-    // The inline value is clamped to the stage's side gutter by the component
-    // (see `build`), so it is published separately rather than reusing the
-    // block value — they are genuinely different numbers whenever the stage is
-    // close to the viewport width.
+    // Negative logical insets keep it centred while the stage keeps its size,
+    // so nothing shifts: the page's largest element, under a 0.05 CLS budget.
+    // `build` clamps the inline bleed to the side gutter, so it is its own value.
     inset-block-start: calc(-1 * var(--particle-canvas-bleed, 0px));
     inset-inline-start: calc(-1 * var(--particle-canvas-bleed-inline, 0px));
-    // Sized in JS to match the device pixel ratio; those inline styles are the
-    // CSS-px box (stage + 2 * bleed in each axis), so no width or height is
-    // declared here — a percentage would fight the JS value.
-    //
-    // The reset's `max-inline-size: 100%` has to be lifted, though. It caps
-    // this element at the stage's width, which silently clamped the horizontal
-    // bleed away while the unconstrained block axis grew as intended: measured
-    // 294x372 on a 294x180 stage, so the left and right edges still clipped
-    // and only the top and bottom were fixed. This is the deliberate exception
-    // to that reset — the canvas is MEANT to be wider than its container.
+    // JS sizes it by inline styles (stage + 2 * bleed), which win. Until then
+    // it takes no room: an unsized canvas is 300 by 150 and, uncapped, hung
+    // past a 320px viewport (CI's reflow test, 1 load in 20).
+    inline-size: 0;
+    block-size: 0;
+    // The deliberate exception to the reset's `max-inline-size: 100%`, which
+    // clamped the inline bleed away (294x372 on a 294x180 stage).
     max-inline-size: none;
-    //
-    // The canvas is decorative and sits over the fallback text. Without this it
-    // would swallow the cursor — and since the page's custom cursor dot is the
-    // thing the particles react to, the dot must stay visible over it.
+    // Decorative, over the text: it must not swallow the cursor, whose custom
+    // dot the particles react to.
     pointer-events: none;
   }
 
-  // The static lockup. Always rendered: it is the accessible name, the
-  // crawlable text, and the whole experience under reduced motion and with no
-  // JS. The canvas is layered on top of it, never instead of it.
+  // The static lockup, always rendered: the accessible name, the crawlable
+  // text, and the whole effect under reduced motion and with no JS.
+  // Sizing inputs from the stage's data-ch and data-lines (ParticleText.tsx),
+  // for the lengths its callers pass and no more: both 404s pass "404", whose
+  // numbers the fallbacks below also are. A caller with another text adds its
+  // own here; the test holds both lists to the callers.
+  $caller-chs: 3;
+  $caller-lines: 1;
+
+  @each $ch in $caller-chs {
+    .stage[data-ch="#{$ch}"] {
+      --particle-fallback-ch: #{$ch};
+    }
+  }
+
+  @each $lines in $caller-lines {
+    .stage[data-lines="#{$lines}"] {
+      --particle-fallback-lines: #{$lines};
+    }
+  }
+
   .fallback {
-    // Scaled by the LONGEST LINE, not a fixed vw ramp. One ramp tuned for the
-    // three glyphs of "404" made "Coming soon" overflow on a phone and collide
-    // with the copy beneath it, and the fallback is the ONLY thing a touch
-    // visitor ever sees — so this is the sizing that matters most.
-    //
-    // --particle-fallback-ch is the longest line's character count, set by the
-    // component. It still matters on a phone even though the canvas now runs
-    // there: this is what a reduced-motion or no-JS visitor sees at that width.
-    // Two budgets, whichever is smaller:
-    //   - width:  fit that many characters across the container
-    //   - height: fit every line inside the stage box, which is a fixed height
-    //             and would otherwise be overflowed by the type
-    // 0.62em is Manrope's approximate cap-width at weight 800; it only has to
-    // be close, since the min() keeps whichever budget actually binds.
-    // cqw, not %: a percentage font-size resolves against the PARENT'S font
-    // size, not the container's width, so it cannot express "fit N characters
-    // across". cqw is 1% of the query container's inline size, and .stage
-    // declares `container-type: inline-size` for exactly this.
+    // By the longest line, not a vw ramp: one tuned for "404" made "Coming
+    // soon" overflow on a phone, and a reduced-motion or no-JS visitor sees
+    // only this. The smaller of two: that many characters across (0.62em is
+    // about Manrope's cap width at 800; the min() forgives it), or every line
+    // inside the fixed-height stage. cqw, not %: a percentage font-size is of
+    // the parent's font size, not the container's width.
     font-size: min(
       calc(95cqw / var(--particle-fallback-ch, 3) / 0.62),
       calc(var(--particle-stage-block-size) / var(--particle-fallback-lines, 1) * 0.84)
@@ -124,29 +88,20 @@
     line-height: $line-height-tight;
     letter-spacing: -0.04em;
     color: var(--color-text-primary);
-    // Never break inside a word: "Comin / g" is worse than a smaller lockup,
-    // and the font-size above is what keeps it fitting instead.
+    // Never break inside a word: "Comin / g" is worse than a smaller lockup.
     overflow-wrap: normal;
     word-break: keep-all;
     white-space: nowrap;
 
-    // Once the canvas is drawing the same glyphs, the text becomes invisible but
-    // must stay in the accessibility tree — the canvas is aria-hidden, so this
-    // span is the page's only announcement of "404".
-    //
-    // `opacity: 0`, not `visibility: hidden` or `display: none`: both of those
-    // remove the element from the accessibility tree as well as from view,
-    // which would leave the heading silent for screen readers. Opacity keeps
-    // the box (so the stage never reflows when the canvas takes over — this is
-    // the largest element on the page and a shift here is a CLS regression) and
-    // keeps it announceable.
+    // Hidden once the canvas draws the glyphs, but the aria-hidden canvas
+    // leaves this the only "404" announced. Opacity, not visibility or display,
+    // which drop it from the accessibility tree; it also keeps the box (CLS).
     &[data-hidden] {
       opacity: 0;
     }
   }
 
-  // One stacked line of the fallback lockup. Block so the lines break where the
-  // canvas breaks, with the same tight leading as the sampled version.
+  // Block, so the lines break where the canvas breaks, at its leading.
   .fallbackLine {
     display: block;
     line-height: 0.92;

@@ -1,18 +1,14 @@
 import Image from "next/image";
-import Link from "next/link";
+import { LocaleLink as Link } from "../LocaleLink";
 import type { ReactNode } from "react";
 
 import type { ArticleBlock, ArticleNode, PtSpan } from "../../sanity/types";
 import styles from "./Blog.module.scss";
 
 /**
- * Renders an article's text: paragraphs, two levels of heading, lists, a
- * quote, a box, bold, italic, links, and pictures between them. Server only.
- *
- * Written here rather than through @portabletext/react, as LegalBody is and
- * for its reasons: a small fixed set of types, and Jest cannot load that
- * package. A type or a style it does not know throws, so a schema change
- * cannot silently drop a paragraph from a published article.
+ * Renders an article's Portable Text on the server, as LegalBody does and for
+ * its reasons. An unknown type or style throws, so a schema change cannot drop
+ * a paragraph.
  */
 
 function renderSpan(span: PtSpan, block: ArticleBlock): ReactNode {
@@ -53,8 +49,7 @@ function renderBlock(block: ArticleBlock): ReactNode {
       return <h3 key={block._key}>{children(block)}</h3>;
     case "blockquote":
       return <blockquote key={block._key}>{children(block)}</blockquote>;
-    // A note set apart from the text around it. An aside is a landmark only
-    // when it is named, and this one is not: it is part of the article.
+    // An unnamed aside, so not a landmark: it is part of the article.
     case "callout":
       return (
         <p key={block._key} className={styles.box}>

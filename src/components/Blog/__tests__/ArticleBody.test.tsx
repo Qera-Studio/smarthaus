@@ -28,6 +28,9 @@ const block = (text: string, extra: Partial<ArticleBlock> = {}): ArticleBlock =>
 });
 const item = (text: string, listItem: "bullet" | "number" = "bullet") =>
   block(text, { listItem, level: 1 });
+/** A paragraph that is one span, marked to link to `href`. */
+const linked = (href: string, text: string, marks = ["l1"]) =>
+  block("", { markDefs: [{ _type: "link", _key: "l1", href }], children: [span(text, marks)] });
 const picture = (caption?: string): ArticleNode => ({
   _type: "articleImage",
   _key: `i${(key += 1)}`,
@@ -185,25 +188,23 @@ describe("ArticleBody, marks and links", () => {
     expect(root.querySelector("strong > em")).toHaveTextContent("both");
   });
 
+  it("treats a span with no marks as plain text", () => {
+    const { marks: _marks, ...plain } = span("Nothing marked.");
+    void _marks;
+    const root = body([block("", { children: [plain] })]);
+    expect(root.querySelector("p")).toHaveTextContent("Nothing marked.");
+    expect(root.querySelector("p strong, p em, p a")).toBeNull();
+  });
+
   it("opens a link to this site in place", () => {
-    body([
-      block("", {
-        markDefs: [{ _type: "link", _key: "l1", href: "/contact" }],
-        children: [span("Book a visit", ["l1"])],
-      }),
-    ]);
+    body([linked("/contact", "Book a visit")]);
     const link = screen.getByRole("link", { name: "Book a visit" });
     expect(link).toHaveAttribute("href", "/contact");
     expect(link).not.toHaveAttribute("target");
   });
 
   it("opens a link elsewhere in a new tab, without handing over the opener", () => {
-    body([
-      block("", {
-        markDefs: [{ _type: "link", _key: "l1", href: "https://www.sira.gov.ae" }],
-        children: [span("SIRA", ["l1"])],
-      }),
-    ]);
+    body([linked("https://www.sira.gov.ae", "SIRA")]);
     const link = screen.getByRole("link", { name: "SIRA" });
     expect(link).toHaveAttribute("href", "https://www.sira.gov.ae");
     expect(link).toHaveAttribute("target", "_blank");
@@ -211,24 +212,16 @@ describe("ArticleBody, marks and links", () => {
   });
 
   it("renders a bold link as a link around bold text", () => {
-    const root = body([
-      block("", {
-        markDefs: [{ _type: "link", _key: "l1", href: "/pricing" }],
-        children: [span("Pricing", ["l1", "strong"])],
-      }),
-    ]);
+    const root = body([linked("/pricing", "Pricing", ["l1", "strong"])]);
     expect(root.querySelector("a > strong")).toHaveTextContent("Pricing");
   });
 
   it("renders links inside a list item and a quote too", () => {
-    const linked = {
-      markDefs: [{ _type: "link" as const, _key: "l1", href: "/about" }],
-      children: [span("About us", ["l1"])],
-    };
+    const { markDefs, children } = linked("/about", "About us");
     body([
       item("", "bullet"),
-      { ...item("x"), ...linked },
-      block("", { style: "blockquote", ...linked }),
+      { ...item("x"), markDefs, children },
+      block("", { style: "blockquote", markDefs, children }),
     ]);
     expect(screen.getAllByRole("link", { name: "About us" })).toHaveLength(2);
   });

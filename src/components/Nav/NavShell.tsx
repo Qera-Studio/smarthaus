@@ -1,22 +1,24 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { usePage } from "../../lib/use-page";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./Nav.module.scss";
 import { latestEntry } from "@/lib/observer";
+import { trackGround, watchGround } from "./ground";
 import { trackNavWidths } from "./measure";
 
-/**
- * How much of the viewport the footer must cover before the nav hides. The
- * footer carries the same links, so the bar has nothing to offer at that point.
- */
+/** Share of the viewport the footer covers before the nav hides: it has the same links. */
 const FOOTER_HIDE_RATIO = 0.7;
 
-/**
- * How long the Solutions menu waits before closing once the pointer leaves
- * it, so crossing the bar between the link and the panel does not shut it.
- */
+/** Close delay once the pointer leaves the Solutions menu, so crossing to the panel keeps it. */
 export const MENU_CLOSE_DELAY_MS = 150;
+
+/**
+ * How long the bar and its menu stay one sheet of one colour after the menu
+ * closes: --nav-collapse-hold plus --nav-collapse-duration in Nav.module.scss.
+ */
+export const SHEET_CLOSE_MS = 1100;
 
 type NavShellProps = {
   /** Mark-only lockup, shown below lg where there is no room for the wordmark. */
@@ -30,66 +32,70 @@ type NavShellProps = {
   cta: ReactNode;
   /** Wordmark + parent-company line, pinned under the links when open. */
   footer: ReactNode;
+  /** The bar's row once more, drawing only: the light copy shown over dark ground. */
+  inverse: ReactNode;
 };
 
 /**
- * The nav's only client component — it exists purely to hold two booleans.
- *
- * Everything visible is passed in as already-rendered server nodes, so Link,
- * Logo and RollingText never enter the client bundle. They arrive as named
- * slots rather than one `children` because the three breakpoint bands lay the
- * same pieces out differently, and a single opaque node could not be
- * repositioned.
- *
- * State reaches CSS as data attributes on <header>; all the choreography lives
- * in Nav.module.scss.
+ * The nav's client shell. Everything visible arrives as server-rendered slots,
+ * so Link, Logo and RollingText stay out of the client bundle; state reaches
+ * Nav.module.scss as data attributes on <header>.
  */
-export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }: NavShellProps) {
+export function NavShell({
+  brandMark,
+  brandFull,
+  links,
+  solutions,
+  cta,
+  footer,
+  inverse,
+}: NavShellProps) {
   const [open, setOpen] = useState(false);
-  // The Solutions menu from lg: the panel under the bar. "focus" when the
-  // keyboard opened it, which the stylesheet shows at once: the next Tab
-  // lands in the panel, and must not land on an item still fading in.
+  // The Solutions panel from lg. "focus" shows at once, so the next Tab never
+  // lands on an item still fading in.
   const [menu, setMenu] = useState<false | "hover" | "focus">(false);
   // Below lg: the open menu shows the eight solutions in place of the links.
   const [sub, setSub] = useState(false);
-  // The phone's copy of the solutions is mounted on the first tap that shows
-  // it, and kept: no visitor pays its elements and pictures until then.
+  // The phone's solutions mount on first use, so nobody pays for them before.
   const [subUsed, setSubUsed] = useState(false);
   const [stuck, setStuck] = useState(false);
-  // A new page closes the phone menu. Following one of its links left it open
-  // over the page it opened (found 2026-11-15). Set while rendering, React's
-  // way to follow a value, rather than in an effect a frame later.
+  // A new page closes the phone menu. Set while rendering, not an effect later.
   const pathname = usePathname();
+  const { t } = usePage();
   const [menuPath, setMenuPath] = useState(pathname);
   if (pathname !== menuPath) {
     setMenuPath(pathname);
     setOpen(false);
   }
-  // True once the footer covers FOOTER_HIDE_RATIO of the viewport.
   const [atFooter, setAtFooter] = useState(false);
-  // From lg up the links are always on show in the bar, so the panel is never
-  // a disclosure and must never be inert. Below lg it starts closed.
-  const [isDesktop, setIsDesktop] = useState(false);
+  // From lg the panel is the links and never inert. Null until measured: a
+  // server-rendered inert panel left desktop links unreachable without JS.
+  const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
+  // Keyboard focus is in the bar: the light copy must not lie over its ring.
+  const [keyed, setKeyed] = useState(false);
+  // The bar and a menu open or still folding, or the bar under keyboard focus,
+  // take one colour between them (ground.ts, watchGround).
+  const [whole, setWhole] = useState(false);
+  // The light copy can follow the scroll: not on touch, where an iPhone scrolls
+  // ahead of the page's drawing and the copy came off the bar (Shivanshu,
+  // 2026-12-21), nor without scroll timelines (Firefox). Null until measured.
+  const [follows, setFollows] = useState<boolean | null>(null);
+  const [ground, setGround] = useState<"dark" | "light">();
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  // Bounds the "outside" of an outside-tap. The whole <header>, not just the
-  // panel: the bar is part of the open nav, and a tap on the hamburger must
-  // reach its own onClick rather than being closed out from under it.
+  // An outside tap is outside the whole header, so the toggle gets its own click.
   const headerRef = useRef<HTMLElement>(null);
   const linksRef = useRef<HTMLElement>(null);
   const ctaRef = useRef<HTMLSpanElement>(null);
+  const planeRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
-  // Set by a click that moves between the links and the solutions, so focus
-  // follows it once the side it lands on is no longer inert.
+  // Focus follows a move between links and solutions once its side is not inert.
   const focusAfterSub = useRef(false);
-  // Set while Escape hands focus back to the Solutions link, so that focus
-  // does not open the menu it has just closed.
+  // So Escape's focus back to Solutions does not reopen the menu.
   const returningFocus = useRef(false);
 
-  // Desktop capsule trigger. A sentinel plus IntersectionObserver rather than a
-  // scroll listener, which AGENTS.md rules out — this fires twice per crossing
-  // instead of on every frame of every scroll.
+  // The capsule's trigger: a sentinel, since scroll listeners are ruled out.
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
@@ -100,20 +106,9 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     return () => io.disconnect();
   }, []);
 
-  // Hide the nav once the footer covers most of the screen. The footer carries
-  // its own navigation, so a floating bar over it is redundant — and on mobile
-  // it physically covers the links underneath it.
-  //
-  // The trigger is how much of the VIEWPORT the footer fills, not how much of
-  // the footer is visible. intersectionRatio is the latter and is useless
-  // here: the footer is min-block-size 100svh at lg and taller than the
-  // viewport on mobile, so its ratio never approaches 0.7. The observer's root
-  // is shrunk instead, turning "covers 70% of the screen" into a plain
-  // intersection — see the options below. No scroll listener, which AGENTS.md
-  // rules out, and no measuring of our own.
-  //
-  // The footer is a sibling of this component's tree, so it is found by
-  // selector rather than a ref. The effect runs after paint, so it is mounted.
+  // Hide the nav once the footer covers most of the screen (it has the same
+  // links, and on a phone the bar covers them). The footer is outside this
+  // tree, so it is found by selector.
   useEffect(() => {
     const el = document.querySelector("footer");
     if (!el) return;
@@ -121,9 +116,6 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
       (entries) => {
         const entry = latestEntry(entries);
         if (!entry) return;
-        // Intersecting the shortened root means the footer's top has passed
-        // the trigger line — i.e. it now covers at least FOOTER_HIDE_RATIO of
-        // the real viewport.
         const hide = entry.isIntersecting;
         setAtFooter(hide);
         // A menu left open would be stranded off-screen with the bar.
@@ -132,20 +124,10 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
           setMenu(false);
         }
       },
-      // rootMargin, not thresholds.
-      //
-      // Thresholds are fractions of the TARGET, and the footer is far taller
-      // than the viewport — 3211px against 664px on a phone — so its ratio
-      // tops out near 0.2 and crosses almost none of them. WebKit fired twice
-      // across the whole scroll and never again while coverage climbed from
-      // 0.2 to 0.99, leaving the bar visible over a footer that filled the
-      // screen. Chromium happened to fire often enough to hide the bug.
-      //
-      // Shrinking the root from the bottom by (1 - ratio) of the viewport
-      // makes the intersection itself the event: the footer enters this
-      // shortened root exactly when its top passes FOOTER_HIDE_RATIO of the
-      // real viewport. That is a boolean crossing, so a 0 threshold is enough
-      // and it does not depend on the target's size at all.
+      // A shrunk root, not thresholds: thresholds are fractions of the footer,
+      // which is far taller than the screen, and WebKit stopped firing at 0.2,
+      // leaving the bar over a full-screen footer. Entering the shrunk root is
+      // the footer's top passing FOOTER_HIDE_RATIO of the viewport.
       {
         rootMargin: `0px 0px -${Math.round(FOOTER_HIDE_RATIO * 100)}% 0px`,
         threshold: 0,
@@ -155,14 +137,17 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     return () => io.disconnect();
   }, []);
 
-  // Tracks the lg breakpoint so `inert` can be skipped on desktop, where the
-  // links are permanently visible. $bp-lg in _variables.scss — keep in step.
-  // Closes the menu on the way up so a panel opened on mobile does not persist
-  // into the desktop layout after a resize or rotate.
+  // The lg breakpoint, $bp-lg in _variables.scss: keep in step. Crossing it
+  // closes whichever menu belongs to the other side.
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
     const sync = () => {
       setIsDesktop(mq.matches);
+      setFollows(
+        mq.matches &&
+          window.matchMedia("(pointer: fine)").matches &&
+          CSS.supports("animation-timeline: scroll()"),
+      );
       if (mq.matches) setOpen(false);
       else setMenu(false);
     };
@@ -171,8 +156,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // Escape closes and hands focus back to the toggle, so keyboard users are not
-  // left focused on a panel that has gone.
+  // Escape closes and returns focus to the toggle, not a panel that has gone.
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -184,15 +168,8 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  // A tap anywhere outside the nav closes it, which is what every other
-  // disclosure on a phone does — requiring a second, accurate tap on the
-  // hamburger is the thing that feels broken.
-  //
-  // `pointerdown` rather than `click`: it fires before focus moves and before
-  // any link underneath activates, so the panel is already closing as the
-  // finger lands. Focus is NOT returned to the toggle here — unlike Escape,
-  // the user is pointing at something else, and stealing focus back would
-  // scroll the page to the bar.
+  // A tap outside closes it, on pointerdown, before anything under it activates.
+  // Focus is not returned to the toggle: that would scroll the page to the bar.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -200,17 +177,14 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
       if (headerRef.current?.contains(event.target)) return;
       setOpen(false);
     };
-    // Capture phase, so this still runs if something inside the page stops
-    // propagation on its own pointer handlers.
+    // Capture, so a handler that stops propagation cannot block it.
     document.addEventListener("pointerdown", onPointerDown, { capture: true });
     return () => document.removeEventListener("pointerdown", onPointerDown, { capture: true });
   }, [open]);
 
-  // The Solutions menu, from lg. It opens while the pointer or focus is
-  // anywhere in the Solutions item, which holds both the link and the panel,
-  // and closes a moment after the pointer leaves or at once when focus does.
-  // Listeners on the item rather than :hover in the stylesheet: a closing
-  // delay, Escape and a touch screen's first tap all need a say.
+  // The Solutions menu from lg: open while pointer or focus is in the item,
+  // closing a moment after the pointer leaves, at once when focus does. Not
+  // :hover, since the delay, Escape and a touch's first tap all need a say.
   useEffect(() => {
     const zone = headerRef.current?.querySelector<HTMLElement>("[data-menu-zone]");
     if (!zone || !isDesktop) return;
@@ -251,8 +225,8 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     };
   }, [isDesktop]);
 
-  // Escape closes the Solutions menu and hands focus back to its link; a tap
-  // outside it closes it too, as it does the phone menu.
+  // Escape closes the Solutions menu and hands focus back to its button; a
+  // tap outside it closes it too, as it does the phone menu.
   useEffect(() => {
     if (!menu) return;
     const zone = headerRef.current?.querySelector<HTMLElement>("[data-menu-zone]");
@@ -261,7 +235,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
       setMenu(false);
       // Focus events are synchronous, so the flag covers exactly this one.
       returningFocus.current = true;
-      zone?.querySelector<HTMLElement>(":scope > a")?.focus();
+      zone?.querySelector<HTMLElement>(":scope > button")?.focus();
       returningFocus.current = false;
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -276,59 +250,57 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     };
   }, [menu]);
 
-  // The panel is out of the tab order and the accessibility tree while it is
-  // shut. It is server markup inside the links, so it is reached by selector;
-  // the Solutions link says whether its menu is open, on either side of lg.
+  // A shut panel is out of the tab order and the accessibility tree.
   useEffect(() => {
     const zone = headerRef.current?.querySelector<HTMLElement>("[data-menu-zone]");
     zone?.querySelector("[data-menu-panel]")?.toggleAttribute("inert", !menu);
     zone
-      ?.querySelector(":scope > a")
+      ?.querySelector(":scope > button")
       ?.setAttribute("aria-expanded", String(isDesktop ? Boolean(menu) : sub));
   }, [menu, sub, isDesktop]);
 
   // Focus follows a move between the links and the solutions on a phone: to
-  // Back on the way in, to the Solutions link on the way out.
+  // Back on the way in, to the Solutions button on the way out.
   useEffect(() => {
     if (!focusAfterSub.current) return;
     focusAfterSub.current = false;
-    if (sub) backRef.current?.focus();
-    else headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > a")?.focus();
+    const target = sub
+      ? backRef.current
+      : headerRef.current?.querySelector<HTMLElement>("[data-menu-zone] > button");
+    // preventScroll: its row has no height yet, and scrolling cut Back in half.
+    target?.focus({ preventScroll: true });
+    if (sub && target) target.parentElement!.scrollTop = 0;
   }, [sub]);
 
-  // The Solutions link itself. On a phone it opens the solutions in place of
-  // the links rather than leaving the page; from lg on a screen with no hover,
-  // the first tap opens the panel and the second follows the link. Without
-  // JavaScript it is a plain link either way. A link in the panel closes it.
-  // One listener on the header for every link click, Enter included.
+  // The Solutions button goes nowhere (Shivanshu, 2026-11-30): on a phone it
+  // shows the solutions; from lg it only opens the panel, so a second tap
+  // leaves it open. A click with detail 0 is the keyboard's.
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
     const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest("a");
-      if (!link) return;
-      if (link.closest("[data-menu-panel]")) {
+      const target = event.target as Element;
+      // A link to the open page changes no path, so close the menu here.
+      const link = target.closest("a");
+      if (link && link.pathname === location.pathname && !link.hash) setOpen(false);
+      if (target.closest("[data-menu-panel] a")) {
         setMenu(false);
         return;
       }
-      if (!link.parentElement?.hasAttribute("data-menu-zone")) return;
+      if (!target.closest("[data-menu-zone] > button")) return;
       if (!isDesktop) {
-        event.preventDefault();
         focusAfterSub.current = true;
         setSubUsed(true);
         setSub(true);
-      } else if (!menu && window.matchMedia("(hover: none)").matches) {
-        event.preventDefault();
-        setMenu("hover");
+      } else if (!menu) {
+        setMenu(event.detail === 0 ? "focus" : "hover");
       }
     };
     header.addEventListener("click", onClick);
     return () => header.removeEventListener("click", onClick);
   }, [isDesktop, menu]);
 
-  // The Solutions panel's open height, for the capsule's glass to reach down
-  // over it as one sheet once the two are joined (Nav.module.scss). Its
-  // content's height, which does not move while the panel opens.
+  // The panel's content height, for the capsule's glass to reach over it.
   useEffect(() => {
     const header = headerRef.current;
     const body = header?.querySelector("[data-menu-panel] > * > *");
@@ -341,6 +313,27 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
     observer.observe(body);
     return () => observer.disconnect();
   }, []);
+
+  // The light copy, cut to the page's dark boxes (ground.ts), per page.
+  useEffect(() => trackGround(headerRef.current!, planeRef.current!), [pathname]);
+
+  // One sheet at once, and for as long as its menu takes to fold.
+  const sheet = open || Boolean(menu) || keyed;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWhole(sheet), sheet ? 0 : SHEET_CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [sheet]);
+
+  // A whole bar keeps its colour while it looks again, or it flashes.
+  const sheeted = follows === false || whole;
+  useEffect(() => {
+    if (!sheeted) return;
+    const stop = watchGround(headerRef.current!, setGround);
+    return () => {
+      stop();
+      if (follows) setGround(undefined);
+    };
+  }, [sheeted, follows, menu, stuck, pathname]);
 
   // The capsule's geometry uses the widths this platform renders: measure.ts.
   useEffect(() => trackNavWidths(headerRef.current!, linksRef.current!, ctaRef.current!), []);
@@ -360,50 +353,40 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
         data-at-footer={atFooter || undefined}
         data-menu={menu || undefined}
         data-sub={sub || undefined}
-        // A faded-out bar is still focusable and still in the accessibility
-        // tree, so Tab would stop on controls nobody can see. `visibility:
-        // hidden` in the CSS handles that too, but only after the fade — this
-        // flips with the state, and covers the reduced-motion path where there
-        // is no transition to wait for.
+        // Also the light focus ring and cursor (globals.scss).
+        data-ground={sheeted ? ground : undefined}
+        onFocus={(event) => setKeyed(event.target.matches(":focus-visible"))}
+        onBlur={() => setKeyed(false)}
+        // A faded bar is still focusable; `visibility` waits for the fade, this does not.
         inert={atFooter || undefined}
       >
-        {/*
-          Source order is focus order: brand, then the links, then the toggle
-          and the CTA, which is the order they read left to right on desktop.
-          The brand used to sit after the panel, so Tab ran through the centre
-          links, jumped back to the logo, then on to the CTA (WCAG 2.4.3,
-          e2e/keyboard.spec.ts). Neither band's layout depends on this order:
-          both place every piece by grid row and column (Nav.module.scss).
-        */}
+        {/* Source order is focus order (WCAG 2.4.3); layout is by grid placement. */}
+        {/* The capsule's frame in two halves, so the shrink moves nothing in layout. */}
+        <span
+          className={`${styles.frame} ${styles.frameStart}`}
+          data-nav-frame="start"
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.frame} ${styles.frameEnd}`}
+          data-nav-frame="end"
+          aria-hidden="true"
+        />
         <span className={styles.brandMark}>{brandMark}</span>
         <span className={styles.brandFull}>{brandFull}</span>
 
-        {/*
-          Below lg the panel is placed in the row ABOVE the bar, and the box
-          is pinned by its bottom edge, so opening it grows the capsule upward
-          while the bar stays welded to the bottom.
-
-          `inert` when closed, not just visually clipped: overflow alone would
-          leave the links tabbable and in the accessibility tree, giving
-          keyboard and screen-reader users phantom stops on a hidden menu.
-          React needs `undefined` rather than `false` to drop the attribute.
-        */}
+        {/* Inert when closed: clipping alone leaves its links tabbable. */}
         <div
           id={panelId}
           className={styles.panel}
-          inert={(!isDesktop && !open) || undefined}
-          // A menu closed on the solutions opens next time on the links. Once
-          // it has finished closing, so the swap back is never seen.
+          inert={(isDesktop === false && !open) || undefined}
+          // Back to the links once closed, so the swap is never seen.
           onTransitionEnd={(event) => {
             if (!open && event.target === event.currentTarget) setSub(false);
           }}
         >
           <div className={styles.panelInner}>
-            {/*
-              Below lg the solutions sit above the links and each has its own
-              0fr/1fr row: one shrinks as the other grows, so the menu changes
-              height as smoothly as it opens. From lg this is not rendered.
-            */}
+            {/* Below lg: solutions and links each have a 0fr/1fr row, so height eases. */}
             <div className={styles.sub} inert={!sub || undefined}>
               <div className={styles.subInner}>
                 <button
@@ -418,7 +401,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M15 6l-6 6 6 6" />
                   </svg>
-                  Back
+                  {t.back}
                 </button>
                 {subUsed && solutions}
               </div>
@@ -427,7 +410,7 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
               <nav
                 ref={linksRef}
                 className={styles.panelLinks}
-                aria-label="Primary"
+                aria-label={t.nav.primary}
                 inert={(!isDesktop && sub) || undefined}
               >
                 {links}
@@ -444,10 +427,10 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
             className={styles.toggle}
             aria-expanded={open}
             aria-controls={panelId}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             onClick={() => setOpen((isOpen) => !isOpen)}
           >
-            {/* Three lines that rotate into an X — see Nav.module.scss. */}
+            {/* Three lines that rotate into an X. */}
             <svg className={styles.burger} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <line className={styles.burgerTop} x1="4" y1="8" x2="20" y2="8" />
               <line className={styles.burgerMid} x1="4" y1="12" x2="20" y2="12" />
@@ -458,6 +441,11 @@ export function NavShell({ brandMark, brandFull, links, solutions, cta, footer }
           <span ref={ctaRef} className={styles.ctaSlot}>
             {cta}
           </span>
+        </div>
+
+        {/* From lg, the bar again in light ink, cut to the page's dark boxes. Drawing only. */}
+        <div ref={planeRef} className={styles.plane} data-nav-inverse aria-hidden="true" inert>
+          <div className={styles.inverse}>{inverse}</div>
         </div>
       </header>
     </>

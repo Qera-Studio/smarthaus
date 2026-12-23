@@ -2,29 +2,17 @@ import { test, expect } from "./fixtures";
 import { expectAccessible, expectNoEmDash } from "./checks";
 
 /**
- * Every route that links from the nav or footer but has no page yet.
- *
- * Keep in step with `src/lib/nav-links.ts`: a link pointing at a route with
- * neither a real page nor a placeholder is a 404 a visitor reaches from the
- * site's own navigation, which is the failure this list exists to prevent.
+ * The routes not built yet (Shivanshu, 2026-12-12: maybe in a few months).
+ * Nothing on the site links to them, and they keep plain type where the
+ * particle text was; an old or typed address still answers, noindex, with a
+ * way home.
  */
-const PLACEHOLDER_ROUTES = [
-  "/solutions",
-  // /about is a real page now. Its own suite is e2e/about.spec.ts.
-  // /designers and /developers still resolve but are linked from nowhere
-  // since 2026-09-28 (src/lib/nav-links.ts). Kept here so they stay 200 and
-  // noindex until they are either built or removed.
-  "/designers",
-  "/developers",
-  // /contact is a real page now. Its own suite is e2e/contact.spec.ts.
-  // /cookie-preferences is a real page now. Its own suite is e2e/consent.spec.ts.
-] as const;
+const PLACEHOLDER_ROUTES = ["/solutions", "/designers", "/developers"] as const;
 
 for (const route of PLACEHOLDER_ROUTES) {
   test.describe(route, () => {
     test("responds 200, not 404", async ({ page }) => {
-      // The whole point of the placeholder: these are linked from the nav and
-      // footer, so they must resolve rather than dead-end.
+      // An old link or bookmark (2.0.0's nav had Solutions) still lands.
       const response = await page.goto(route);
       expect(response?.status()).toBe(200);
     });
@@ -33,8 +21,6 @@ for (const route of PLACEHOLDER_ROUTES) {
       await page.goto(route);
       const h1 = page.locator("h1");
       await expect(h1).toHaveCount(1);
-      // The canvas is aria-hidden, so the accessible name has to come from the
-      // text underneath it — and it must read as one phrase, not two fragments.
       await expect(page.getByRole("heading", { level: 1, name: "Coming soon" })).toBeAttached();
     });
 
@@ -66,14 +52,17 @@ for (const route of PLACEHOLDER_ROUTES) {
       await expectNoEmDash(page.locator("main"));
     });
 
-    test("the lockup fits the viewport and clears the copy", async ({ page }) => {
+    test("sets its heading in plain type, with no particle canvas", async ({ page }) => {
       await page.goto(route);
-      await page.waitForTimeout(900);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("canvas")).toHaveCount(0);
+    });
 
-      // "Coming soon" is 10 characters against the 404's 3. An earlier build
-      // sized the static fallback from a fixed vw ramp tuned for "404", which
-      // overflowed the viewport on a phone, broke mid-word into "Comin / g",
-      // and painted the lockup straight over the blurb. This asserts all three.
+    test("the heading fits the viewport and clears the copy", async ({ page }) => {
+      await page.goto(route);
+
+      // The particle lockup once overflowed a phone, broke mid-word into
+      // "Comin / g" and painted over the blurb. Plain type must not either.
       const metrics = await page.evaluate(() => {
         const h1 = document.querySelector("h1")!;
         const blurb = document.querySelector("main p")!;
@@ -109,5 +98,20 @@ test("every nav and footer link resolves", async ({ page }) => {
   for (const href of unique) {
     const response = await page.request.get(href);
     expect(response.status(), `${href} should not dead-end`).toBeLessThan(400);
+  }
+});
+
+test("no page links to a coming-soon page", async ({ page }) => {
+  // Shivanshu, 2026-12-12: out of every menu. The homepage carries the nav,
+  // the strip, the hardware and the footer; a solution page the menu's twin.
+  for (const path of ["/", "/solutions/lighting", "/ar"]) {
+    await page.goto(path);
+    const hrefs = await page
+      .locator("a[href]")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href")!.split(/[?#]/)[0]));
+    for (const route of PLACEHOLDER_ROUTES) {
+      expect(hrefs, path).not.toContain(route);
+      expect(hrefs, path).not.toContain(`/ar${route}`);
+    }
   }
 });

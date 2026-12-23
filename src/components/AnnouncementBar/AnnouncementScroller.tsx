@@ -1,29 +1,33 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { isRtl } from "@/lib/locale";
+import { usePage } from "@/lib/use-page";
 
 import styles from "./AnnouncementBar.module.scss";
 
 /**
- * The bar's arrows. Swiping is the browser's own: below md the list is a
- * scroll-snap row one item wide, so a finger moves it with no script. The
- * arrows step it by one item and wrap at both ends. From md up every item is
- * on screen and the stylesheet hides them.
+ * The bar's arrows, stepping its one-item scroll-snap row and wrapping at both
+ * ends; swiping is native. Hidden from md, where every item shows.
  */
 export function AnnouncementScroller({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { t } = usePage();
 
   function step(direction: 1 | -1) {
     const el = ref.current;
     if (!el) return;
     const width = el.clientWidth;
     const last = el.scrollWidth - width;
-    let next = el.scrollLeft + direction * width;
+    // Distance from the start: in Arabic the row starts at the right and
+    // scrollLeft runs from 0 down to -last.
+    const sign = isRtl(el) ? -1 : 1;
+    let next = el.scrollLeft * sign + direction * width;
     // Half an item of slack: scrollLeft lands on fractions at some zooms.
     if (next > last + width / 2) next = 0;
     else if (next < -width / 2) next = last;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: next, behavior: reduce ? "auto" : "smooth" });
+    el.scrollTo({ left: next * sign, behavior: reduce ? "auto" : "smooth" });
   }
 
   return (
@@ -31,7 +35,7 @@ export function AnnouncementScroller({ children }: { children: ReactNode }) {
       <button
         type="button"
         className={styles.arrow}
-        aria-label="Previous contact"
+        aria-label={t.previousContact}
         onClick={() => step(-1)}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -44,7 +48,7 @@ export function AnnouncementScroller({ children }: { children: ReactNode }) {
       <button
         type="button"
         className={styles.arrow}
-        aria-label="Next contact"
+        aria-label={t.nextContact}
         onClick={() => step(1)}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">

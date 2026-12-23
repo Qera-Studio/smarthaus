@@ -3,37 +3,19 @@
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 
 /**
- * Opens a value while a mouse rests on it, on top of the native click.
+ * Opens a value while a mouse rests on it, on top of the native click. The rows
+ * are `<details name="values">`, so the browser keeps one open; a hover-opened
+ * row closes when the mouse leaves (Shivanshu, 2026-10-07).
  *
- * The rows are `<details name="values">`, so the browser already keeps one
- * open at a time: setting `open` here closes the last one. A row the hover
- * opened closes again when the mouse leaves it (Shivanshu, 2026-10-07, which
- * replaced the earlier "stays open" rule); the height transition in
- * Faq.module.scss keeps the rows below from jumping as it does.
+ * The click that lands on a hover-opened row is swallowed, which pins it open;
+ * otherwise the native toggle would shut it.
  *
- * A mouse reaches a row before it clicks it, so the hover has always opened
- * the row by the time the click lands, and the click's native toggle would
- * shut it again. That first click is swallowed instead, and it pins the row:
- * a row opened on purpose stays open when the mouse moves on. The next click
- * closes it as usual.
+ * Opening a row slides the list under a still mouse, and Chrome fires boundary
+ * events for the shift. So the row remembers the mouse's last page position
+ * over it, and a boundary event at that spot is ignored. Page, not screen,
+ * coordinates: a scroll can bring the next row to the same screen point.
  *
- * Only a mouse that moved. Opening a row closes the one above it, which
- * folds and slides the list up under a mouse at rest, and Chrome then fires
- * pointerout and pointerover for the shift with the pointer where it was.
- * Taken as a movement, that shut the row the visitor was resting on
- * (e2e/about.spec.ts, flaky on CI 2026-11-02). So a hover-opened row
- * remembers where on the page the mouse was when it opened, and a boundary
- * event at that same spot is the list moving, not the mouse, and is ignored.
- * Any real move comes with new coordinates. On the page, not the screen: a
- * hover that scrolls the list first can bring the next row to the very
- * screen point the last one opened at. Not judged against pointermove: CI's
- * Chrome fires it before the boundary events and a local one after, so the
- * last move already held a real hover's coordinates there.
- *
- * Mouse only, judged per event rather than by media query, so a touchscreen
- * laptop still hovers with its trackpad and never with a finger. Touch, pen
- * and keyboard keep plain `<details>`, and without JavaScript so does
- * everyone.
+ * Mouse only, per event: touch, pen, keyboard and no-JS keep plain <details>.
  */
 export function ValuesHover({ className, children }: { className?: string; children: ReactNode }) {
   const hoverOpened = useRef<HTMLDetailsElement | null>(null);
@@ -58,12 +40,16 @@ export function ValuesHover({ className, children }: { className?: string; child
     openedAt.current = onPage(event);
   }
 
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && hoverOpened.current?.contains(event.target as Node))
+      openedAt.current = onPage(event);
+  }
+
   function onPointerOut(event: PointerEvent<HTMLDivElement>) {
     const row = hoverOpened.current;
     if (event.pointerType !== "mouse" || !row || stillPointer(event)) return;
     // pointerout also fires moving between children of the same row.
     if (row.contains(event.relatedTarget as Node | null)) return;
-    if (!row.contains(event.target as Node)) return;
     row.open = false;
     hoverOpened.current = null;
     openedAt.current = null;
@@ -83,6 +69,7 @@ export function ValuesHover({ className, children }: { className?: string; child
     <div
       className={className}
       onPointerOver={onPointerOver}
+      onPointerMove={onPointerMove}
       onPointerOut={onPointerOut}
       onClick={onClick}
     >

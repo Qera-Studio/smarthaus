@@ -1,24 +1,13 @@
+@use "sass:math";
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// How far each photograph travels, as a share of its own layer.
-//
-// The hero's layer is 125% of its frame, its 25% spare all above, since it
-// only ever moves down. It sinks a quarter of the frame (20% of 125%) over
-// the first 60% of a screen of scrolling (30% on a phone, whose hero is
-// half the height), so it starts with the first pixel
-// and is plain to see, and its top meets the frame's top as it stops.
-//
-// The mission photograph's layer is 130%, 15% spare each way, and drifts 10%
-// of that (13% of the frame) each way across its whole pass.
-//
-// The first version moved the hero 8% across its whole pass while it was
-// already on screen at load: about 35px over a screen of scrolling, which
-// read as no effect at all (Shivanshu, 2026-10-07). The second timed it on
-// the layer's own exit, and the layer, nearly a screen tall on a desktop,
-// only began to exit 400px down.
-$hero-spare: 25%;
-$hero-travel: 20%;
+// The opening picture's spare height for the parallax: 128% of 16 by 7 is
+// 16 by 9, the picture's own shape, so from md it is no larger for it.
+$opening-spare: 28%;
+
+// The mission layer is 130%, 15% spare each way, and drifts 10% of itself
+// (13% of the frame) each way across its pass.
 $mission-spare: 15%;
 $mission-travel: 10%;
 
@@ -31,87 +20,70 @@ $mission-travel: 10%;
     }
   }
 
-  // --- Hero -------------------------------------------------------------------
+  // --- Opening ----------------------------------------------------------------
 
-  // Inside the page gutter, as drawn: the mockup's proportion from lg, taller
-  // on a phone so the towers are not a sliver.
-  .hero {
+  .openingTitle {
+    @include heading(page);
+  }
+
+  .openingLead {
+    max-inline-size: 60ch;
+    margin-block-start: $space-5;
+    font-size: var(--type-body-lg);
+    line-height: $line-height-relaxed;
+    color: var(--color-text-secondary);
+  }
+
+  // The frame sets the height, never the file, so nothing moves as it loads.
+  // Clip, not hidden, which is a scroll container that view() would watch.
+  .openingFrame {
     position: relative;
-    display: grid;
-    justify-items: center;
-    aspect-ratio: 3 / 2;
+    aspect-ratio: 4 / 5;
+    max-block-size: 70svh;
+    margin-block-start: $space-12;
     overflow: clip;
 
-    @include bp-lg {
-      aspect-ratio: 1376 / 510;
+    @include bp-md {
+      aspect-ratio: 16 / 7;
     }
   }
 
-  .heroLayer {
-    position: absolute;
-    inset-block: (-$hero-spare) 0;
-    inset-inline: 0;
-
-    // A brown-900 shade over the photograph's top, under the title (resolved
-    // the accepted risk of 2026-10-07 on 2026-11-19; the title had measured
-    // 2.68:1 on a desktop and about 1.6:1 on a phone). On the moving layer, so
-    // it travels with the picture as part of it: the title sits between 20%
-    // and 52% of the layer at rest and between 0% and 32% at the end of the
-    // parallax, inside the dark part either way. e2e/about.spec.ts measures 3:1.
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: linear-gradient(
-        to bottom,
-        rgba($brown-900, 0.55) 0%,
-        rgba($brown-900, 0.45) 52%,
-        rgba($brown-900, 0) 85%
-      );
-    }
+  // Keeps the people and the tower at the picture's right, in both languages.
+  .openingImage {
+    object-fit: cover;
+    object-position: 85% 0;
   }
 
-  // Scroll-driven, so no script: each picture moves more slowly than the
-  // page. The hero is always at the top of the page, so it runs on the page's
-  // own scroll from the first pixel; the mission photograph across its own
-  // pass through the screen. Where the timeline is not supported (Firefox, Safari before 26), or
-  // motion is reduced, both simply sit still.
+  // Scroll-driven, no script. Without the timeline (Firefox, Safari before
+  // 26), or under reduced motion, both pictures sit still.
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-      .heroLayer,
-      .mediaLayer {
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-      }
-
-      .heroLayer {
-        animation-name: about-hero-parallax;
-        animation-timeline: scroll(root);
-        animation-range: 0 60svh;
-
-        // A phone's hero is half a desktop's height, so the same quarter of
-        // it is half the distance: it travels over half the scroll to move
-        // at the same rate.
-        @include bp-max($bp-lg) {
-          animation-range: 0 30svh;
-        }
-      }
-
+      .openingImage,
       .mediaLayer {
         animation-name: about-mission-parallax;
-        animation-timeline: view();
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        // The screen's own edges: the default is the scroll padding, which
+        // moves with the nav (globals.scss).
+        animation-timeline: view(block 0px);
         animation-range: cover;
+      }
+
+      // A minimum, since next/image writes the height itself.
+      .openingImage {
+        min-block-size: 100% + $opening-spare;
+        animation-name: about-opening-parallax;
       }
     }
   }
 
-  @keyframes about-hero-parallax {
+  @keyframes about-opening-parallax {
     from {
-      translate: 0 0;
+      translate: 0 math.div($opening-spare, 100% + $opening-spare) * -100%;
     }
 
     to {
-      translate: 0 $hero-travel;
+      translate: 0 0;
     }
   }
 
@@ -125,46 +97,28 @@ $mission-travel: 10%;
     }
   }
 
-  // brown-50 over the shade on .heroLayer::after.
-  .heroTitle {
-    position: relative;
-    align-self: start;
-    padding-block-start: clamp(#{$space-6}, 4vw, #{$space-12});
-    font-size: var(--type-h1);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
-    color: $brown-50;
-  }
-
   .cover {
     object-fit: cover;
   }
 
   // --- Approach ---------------------------------------------------------------
 
-  // Six cards, three across from lg, two from md, one on a phone: the copy
-  // is a paragraph per card and two columns of it at 360px is a column of
-  // three words a line.
+  // One column on a phone: two at 360px gave three words a line.
   .approach {
     margin-block-start: $space-24;
   }
 
   .approachTitle {
     margin-block-end: $space-6;
-    font-size: var(--type-h2);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+    @include heading(section);
   }
 
-  // 1fr rows: the tallest card in a row sets the height of the row.
+  // The tallest card sets every row's height; from lg none is lower than the
+  // feature cards.
   .approachGrid {
     display: grid;
     grid-auto-rows: 1fr;
     gap: $space-3;
-    margin: 0;
-    padding: 0;
     list-style: none;
 
     @include bp-md {
@@ -173,71 +127,84 @@ $mission-travel: 10%;
 
     @include bp-lg {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(16.25rem, 1fr);
     }
   }
 
-  // The homepage figures' ground (Stats.module.scss), with the mockup's thin
-  // border. Icon at the head, words at the foot. Text is brown-900 on this,
-  // 13.4:1.
+  // Built like the solution pages' feature cards.
   .approachCard {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: $space-8;
-    min-block-size: clamp(#{$space-32 * 1.5}, 18vw, #{$space-32 * 2});
-    padding: $space-5;
+    padding: $space-4;
     background-color: rgba($brown-200, 0.5);
-    border-style: solid;
-    border-width: 1px;
-    border-color: var(--color-border);
+    @include border;
   }
 
   .approachIcon {
-    display: block;
-    inline-size: $space-8;
-    block-size: $space-8;
-    object-fit: contain;
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: $space-10;
+    block-size: $space-10;
+    border-width: 1px;
+    border-style: solid;
+    border-color: color-mix(in srgb, currentcolor 20%, transparent);
   }
 
   .approachStep {
-    font-size: var(--type-h4);
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
+    @include heading(card);
   }
 
-  // 4px under body size and at 70% (Shivanshu, 2026-10-07), so the titles
-  // lead. No token sits at 12px; written against the base size so it still
-  // scales with the visitor's own setting. brown-900 at 70% on the card's
-  // tint is 5.97:1, over AA for text this size.
+  // 80%: 8:1 or better on the tint.
   .approachBody {
     margin-block-start: $space-2;
-    font-size: calc(#{$font-size-base} - 4px);
-    line-height: $line-height-normal;
-    color: rgba($brown-900, 0.7);
+    font-size: var(--font-size-sm);
+    line-height: $line-height-snug;
+    letter-spacing: calc(-0.02em * var(--tracking));
     text-wrap: pretty;
+    opacity: 0.8;
   }
 
-  // --- Mission ----------------------------------------------------------------
+  // --- Mission and Vision ------------------------------------------------------
 
-  // Edge to edge: the photograph under a brown-900 veil, 60% of a screen
-  // tall, then Mission and Vision on brown-900 at their own height. The band
-  // used to be held at 40% of a screen, which left a dark gap under the copy
-  // on a large screen (Shivanshu, 2026-10-07); now its padding is the only
-  // space.
+  // The two statements on the veiled photograph, at its foot. The top padding
+  // keeps some picture clear above them; on a phone they run past a screen.
+  // brown-900 stands in until the picture is there.
   .dark {
+    position: relative;
     display: grid;
-    grid-template-rows: 60svh auto auto;
+    align-content: end;
+    gap: $space-8;
+    min-block-size: 100svh;
     margin-block-start: $space-24;
-    // Past body's gutter, as the Process sheets do; the copy gives it back.
-    margin-inline: calc(-1 * var(--page-gutter));
+    // Past body's gutter up to the cap; the copy gives the gutter back.
+    margin-inline: calc((100% - min(100% + 2 * var(--page-gutter), var(--content-max))) / 2);
+    padding-block: 40svh $space-12;
+    padding-inline: var(--page-gutter);
     background-color: $brown-900;
     color: $brown-100;
+    // Its own stack, so the picture goes under the copy and no further.
+    isolation: isolate;
+
+    // Forced colours would recolour the copy but not the picture under it.
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+
+  .statement + .statement {
+    padding-block-start: $space-8;
+    border-block-start-style: solid;
+    border-block-start-width: 1px;
+    border-block-start-color: rgba($brown-100, 0.3);
   }
 
   .missionMedia {
-    position: relative;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     overflow: clip;
 
     // Above the moving layer by source order, so the veil never travels.
@@ -255,26 +222,9 @@ $mission-travel: 10%;
     inset-inline: 0;
   }
 
-  .darkSection {
-    padding-block: $space-12;
-    padding-inline: var(--page-gutter);
-  }
-
-  // Vision, under Mission: a rule between them inside the gutters, as the
-  // light sections are ruled, one step up the ramp so it reads on brown-900.
-  .darkRuled {
-    padding-block-start: 0;
-
-    > * {
-      padding-block-start: $space-12;
-      border-block-start: 1px solid $brown-800;
-    }
-  }
-
   // --- The section pattern ----------------------------------------------------
 
-  // Values and the FAQ: a rule across the top with 96px above it, as the
-  // homepage's figures and enquiry have. Two in a row share one gap.
+  // Values and the FAQ, spaced as the homepage's figures and enquiry.
   .ruled {
     margin-block-start: $space-24;
     padding-block: $space-3 $space-24;
@@ -285,14 +235,8 @@ $mission-travel: 10%;
     @include bp-lg {
       padding-block-start: $space-4;
     }
-
-    & + & {
-      margin-block-start: 0;
-    }
   }
 
-  // The title on the left half, the content on the right, from lg; stacked
-  // below it.
   .pattern {
     display: grid;
     gap: $space-6;
@@ -303,31 +247,35 @@ $mission-travel: 10%;
     }
   }
 
-  .title {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
-    color: inherit;
+  // One role for all; the column beside a long title is the layout's question
+  // (docs/updates/2.1.0.md, 6).
+  .title,
+  .titleSmall {
+    @include heading(section);
   }
 
-  // The FAQ's title, at the size the enquiry above it and the contact page's
-  // sections use: a long title at h2 size dwarfed the form beside it.
-  .titleSmall {
-    font-size: var(--type-h3);
-    font-weight: $font-weight-regular;
-    line-height: $line-height-snug;
-    letter-spacing: -0.01em;
+  // The way on to every question: from lg at the foot, on the title's side.
+  .patternFoot {
+    @include bp-lg {
+      grid-column: 1;
+      align-self: end;
+    }
   }
 
   .content {
     min-inline-size: 0;
+
+    // Beside the title and the button both.
+    @include bp-lg {
+      &:has(+ .patternFoot) {
+        grid-row: span 2;
+      }
+    }
   }
 
   .lead {
     font-size: var(--type-h4);
     line-height: $line-height-snug;
-    text-wrap: pretty;
   }
 
   .body {
@@ -336,24 +284,18 @@ $mission-travel: 10%;
     font-size: var(--type-body);
     line-height: $line-height-relaxed;
     color: var(--color-text-secondary);
-    text-wrap: pretty;
   }
 
-  // On the dark ground: brown-100 at 70%, 8.0:1 on brown-900.
+  // 4.7:1 even where the picture under the veil is pure white.
   .dark .body {
-    color: rgba($brown-100, 0.7);
+    color: rgba($brown-100, 0.85);
   }
 
   // --- Values -----------------------------------------------------------------
 
-  // The FAQ's rows (Faq.module.scss), for the values and the page's own
-  // FAQ, with each answer at body size rather than the legal pages' small
-  // print.
+  // The FAQ's rows (Faq.module.scss), for the values and the page's own FAQ.
   .rows {
-    --legal-body-size: var(--type-body);
-
-    // The section's rule already sits just above the first row, so that
-    // row's own top rule read as a double line (Shivanshu, 2026-10-07).
+    // The section's rule sits just above, so this one read as a double line.
     > :first-child {
       border-block-start-width: 0;
     }

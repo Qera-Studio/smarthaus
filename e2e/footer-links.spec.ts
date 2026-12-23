@@ -1,10 +1,8 @@
 import { test, expect, type Page } from "./fixtures";
+import { SITE_SETTINGS } from "../sanity/seed/site-settings";
 
-/**
- * What every footer link promises, on every device: where it goes, how it
- * opens, and what it tells a screen reader. The geometry lives in
- * footer.spec.ts, which runs on the desktop project only.
- */
+// Where every footer link goes, how it opens and what it tells a screen reader; footer.spec.ts has
+// the geometry.
 
 const footer = (page: Page) => page.locator("footer");
 
@@ -43,35 +41,52 @@ test("the email link opens a message to the published address", async ({ page })
 test.describe("social links", () => {
   const socials = (page: Page) => footer(page).locator("ul a[aria-label^='Smarthaus on']");
 
-  test("there are five, each with an accessible name and a hidden icon", async ({ page }) => {
-    await expect(socials(page)).toHaveCount(5);
-    // WhatsApp is the official logo as an image with an empty alt; the rest
-    // are hidden paths. Either way the link's label is its name.
+  test("there are six, each with an accessible name and a hidden icon", async ({ page }) => {
+    await expect(socials(page)).toHaveCount(6);
+    // WhatsApp is the official logo as an image, named as its link is; the
+    // rest are hidden paths. Either way the link's label is its name.
     for (const link of await socials(page).all()) {
       const img = link.locator("img");
-      if (await img.count()) await expect(img).toHaveAttribute("alt", "");
+      // The link's label says the new tab as well; the picture only what it is.
+      if (await img.count())
+        await expect(img).toHaveAttribute(
+          "alt",
+          (await link.getAttribute("aria-label"))!.replace(" (opens in a new tab)", ""),
+        );
       else await expect(link.locator("svg")).toHaveAttribute("aria-hidden", "true");
     }
   });
 
   test("WhatsApp is the real channel and says so plainly", async ({ page }) => {
-    const whatsapp = footer(page).getByRole("link", { name: "Smarthaus on WhatsApp", exact: true });
-    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
-    // The full-colour logo actually loaded, not a broken image box.
-    await expect
-      .poll(() => whatsapp.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
-      .toBeGreaterThan(0);
+    const whatsapp = footer(page).getByRole("link", {
+      name: "Smarthaus on WhatsApp (opens in a new tab)",
+      exact: true,
+    });
+    // The message starts with the page it was sent from: here the homepage.
+    await expect(whatsapp).toHaveAttribute(
+      "href",
+      /^https:\/\/wa\.me\/\d+\?text=Hi%2C%20I%20have%20a%20question%20about%20https%3A%2F%2Fsmarthaus\.ae$/,
+    );
+    await expect(whatsapp).toHaveAttribute("target", "_blank");
+    // Its one-colour glyph, drawn in the chip's ink like every other mark
+    // (2026-12-13), and painted: a box the size of the chip's icon.
+    const glyph = whatsapp.locator("svg");
+    await expect(glyph).toHaveCSS("fill", "rgb(240, 233, 221)");
+    expect((await glyph.boundingBox())!.width).toBeGreaterThan(0);
   });
 
   // Live since 2026-11-20 (Shivanshu).
   for (const [platform, href] of [
-    ["Instagram", "https://www.instagram.com/smarthaus.dxb/"],
+    ["Instagram", "https://www.instagram.com/smarthaus_dxb/"],
     ["Facebook", "https://www.facebook.com/profile.php?id=61596663210810"],
     ["LinkedIn", "https://www.linkedin.com/company/smarthaus-smart-home-automation"],
+    // Live with their marks since 2026-12-12 (Shivanshu).
+    ["TikTok", "https://www.tiktok.com/@smarthaus.home.aut"],
+    ["Snapchat", "https://www.snapchat.com/add/smarthaus.ae"],
   ]) {
     test(`${platform} goes to the Smarthaus profile, named as the profile`, async ({ page }) => {
       const link = footer(page).getByRole("link", {
-        name: `Smarthaus on ${platform}`,
+        name: `Smarthaus on ${platform} (opens in a new tab)`,
         exact: true,
       });
       await expect(link).toHaveAttribute("href", href!);
@@ -81,20 +96,6 @@ test.describe("social links", () => {
   test("shows the opening hours with the contact details", async ({ page }) => {
     await expect(footer(page).getByText("Monday to Saturday, 9am to 6pm")).toBeVisible();
   });
-
-  for (const platform of ["X"]) {
-    test(`${platform} tells a screen reader the profile is coming soon`, async ({ page }) => {
-      // Until the real profile exists the link lands on the platform's home
-      // page, so its accessible name must not promise the Smarthaus profile.
-      const link = footer(page).getByRole("link", {
-        name: `Smarthaus on ${platform} (profile coming soon)`,
-        exact: true,
-      });
-      await expect(link).toHaveCount(1);
-      const href = new URL((await link.getAttribute("href"))!);
-      expect(href.pathname).toBe("/");
-    });
-  }
 });
 
 test.describe("the newsletter field", () => {
@@ -114,18 +115,16 @@ test.describe("the newsletter field", () => {
   });
 });
 
-/**
- * Reported 2026-09-26 as a known failure: the install links pointed at seven
- * fragments of /solutions, a coming-soon page with none of those ids. Since
- * 2026-09-27 they point at /solutions itself until the page has its sections
- * (src/lib/nav-links.ts). Any fragment a footer link does carry must exist.
- */
-test("the install links land on /solutions, which answers", async ({ page }) => {
+// To the coming-soon /solutions until 2026-12-12; now each solution's own page.
+test("the install links land on the solution pages, which answer", async ({ page }) => {
   const install = footer(page).getByRole("list", { name: "What we install" }).getByRole("link");
-  await expect(install).toHaveCount(7);
-  for (const link of await install.all()) await expect(link).toHaveAttribute("href", "/solutions");
-  const response = await page.request.get("/solutions");
-  expect(response.status()).toBe(200);
+  const items = SITE_SETTINGS.solutionsMenu.items;
+  await expect(install).toHaveCount(items.length);
+  for (const [i, link] of (await install.all()).entries()) {
+    const href = `/solutions/${items[i]!.id}`;
+    await expect(link).toHaveAttribute("href", href);
+    expect((await page.request.get(href)).status()).toBe(200);
+  }
 });
 
 test("every in-page fragment a footer link points to exists on its page", async ({ page }) => {
@@ -145,4 +144,24 @@ test("every in-page fragment a footer link points to exists on its page", async 
     if ((await page.locator(`[id="${id}"]`).count()) === 0) missing.push(href);
   }
   expect(missing).toEqual([]);
+});
+
+test("on a touch screen each Ask your AI square takes a finger 44px wide, though drawn at 32", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the wider tap area is for a coarse pointer only");
+  const links = footer(page).locator("a[data-ai-ask]");
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    await link.scrollIntoViewIfNeeded();
+    const box = (await link.boundingBox())!;
+    expect(Math.round(box.width)).toBe(32);
+    // 5px below the drawn square, inside the 44px area: still this link.
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.dataset.aiAsk ?? null,
+      { x: box.x + box.width / 2, y: box.y + box.height + 5 },
+    );
+    expect(hit).toBe(await link.getAttribute("data-ai-ask"));
+  }
 });

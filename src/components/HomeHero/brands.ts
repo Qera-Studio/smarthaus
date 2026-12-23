@@ -1,13 +1,12 @@
+import { ui } from "../../content/ui";
+
 /**
- * The makers in the hero's logo rail, in the order they run: TIS and Fibaro
- * only, the two formal partners (Shivanshu, 2026-11-30, which took the other
- * eight out). A maker is added only once asked: AGENTS.md, claims audit. The
- * rail shows the marks and says nothing more about either.
+ * The makers in the hero's rail, in order (Shivanshu, 2026-12-14). A maker is
+ * added only once asked (docs/project-guide.md, claims audit); the rail shows
+ * the marks and says nothing more about them.
  *
- * In code, not Sanity: a logo is a file in public/hero/brands/, so an editor
- * could only ever pick from this list. Sizes are in CSS pixels: each mark's
- * own height less 2px (Shivanshu, 2026-11-14), so no logo is scaled up to
- * match a wider one.
+ * In code, not Sanity: a logo is a file in public/hero/brands/. Sizes are in
+ * CSS px, each mark's own height less 6px, so none is scaled up.
  */
 export interface Brand {
   name: string;
@@ -18,20 +17,22 @@ export interface Brand {
 }
 
 export const BRANDS: readonly Brand[] = [
-  // ponytail: the two PNGs are 1152px wide (15KB and 44KB) for a 70px mark;
-  // swap for SVGs when the makers' vector files are to hand.
-  { name: "TIS", logo: "tis.png", width: 67, height: 26 },
-  { name: "Fibaro", logo: "fibaro.png", width: 70, height: 22 },
+  // Fibaro's shades are a cut-out, so its holes stay open in the rail's one white.
+  { name: "TIS", logo: "tis.svg", width: 60, height: 22 },
+  { name: "Fibaro", logo: "fibaro.svg", width: 72, height: 18 },
+  { name: "LifeSmart", logo: "lifesmart.svg", width: 92, height: 18 },
+  { name: "Aqara", logo: "aqara.svg", width: 59, height: 17 },
 ];
 
-/** What a screen reader calls the rail. */
-export const BRANDS_LABEL = "Brands we work with";
+/** What a screen reader calls the rail, in English; the page reads its own language's (ui.brands). */
+export const BRANDS_LABEL = ui("en").brands;
 
 /**
- * How many times the list is laid end to end. The rail moves by one run and
- * shows what the others cover, so all but one run must be wider than any
- * screen: one is about 300px, so ten, the fewest that cover 2,560px. The
- * copies are bare images, for the page's element budget (e2e/dom-budget.spec.ts).
- * HomeHero.module.scss moves the track by one run, a tenth: change both together.
+ * The runs the drift needs: all but one must outspan any screen (a run is about
+ * 600px, so six cover 2,560px). The copies are bare images, for the element
+ * budget. HomeHero.module.scss moves the track by a sixth: change both together.
  */
-export const BRAND_RUNS = 10;
+export const DRIFT_RUNS = 6;
+
+/** How many times the list is laid end to end. 1 stands the marks still, centred. */
+export const BRAND_RUNS = DRIFT_RUNS;

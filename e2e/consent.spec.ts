@@ -1,24 +1,20 @@
 import { test, expect, type Page } from "./fixtures";
-import { expectAccessible, expectNoEmDash, expectNoHorizontalOverflow } from "./checks";
+import {
+  bannerHere as waitForBanner,
+  expectAccessible,
+  expectHydrated,
+  expectNoEmDash,
+  expectNoHorizontalOverflow,
+} from "./checks";
 
 /**
- * Cookie consent: the banner, the preferences panel, and /cookie-preferences.
- *
- * Most of what is asserted here is a legal obligation rather than a visual
- * preference, which is why several tests measure computed styles instead of
- * taking a screenshot. The rules, from consent-content-deck.md and Legal
- * System §6:
- *
- *   - the two DECISIONS carry IDENTICAL visual weight. A ghosted or shrunken
- *     Decline is interface interference, a named dark pattern, and a [Base]
- *     non-negotiable. This is measured, not eyeballed. "Choose what to share"
- *     is deliberately quieter and has its own test: it answers nothing and
- *     stores nothing, so it is navigation rather than a third choice;
- *   - it is not a modal: no scrim, no focus trap, the page stays scrollable;
- *   - opening preferences must be escapable WITHOUT deciding, in both
- *     directions and with a pointer as well as a key;
- *   - a decline is honoured with no re-prompt. Nagging is prohibited;
- *   - dismissing (Escape) is NOT a decision and stores nothing;
+ * Cookie consent: the banner, the preferences panel and /cookie-preferences. Mostly legal
+ * obligations (consent-content-deck.md, Legal System §6), so computed styles are measured:
+ *   - the two decisions carry identical visual weight: a ghosted or shrunken Decline is a named
+ *     dark pattern and a [Base] non-negotiable. "Choose what to share" answers nothing, so it
+ *     may be quieter;
+ *   - not a modal; preferences escapable WITHOUT deciding, by pointer and by key;
+ *   - a decline is never re-prompted; Escape is not a decision and stores nothing;
  *   - withdrawal is as easy as consent, via a footer link on every page.
  */
 
@@ -27,45 +23,44 @@ const CONSENT_COOKIE = "smarthaus_consent";
 /** The banner and the panel share one labelled region. */
 const region = (page: Page) => page.getByRole("region", { name: "Cookie preferences" });
 
-/**
- * A banner button, scoped to the banner's own action row.
- *
- * Scoped to the action row rather than the whole region, which is what makes
- * `toHaveCount(0)` mean "the banner stage is gone" rather than "no such button
- * exists anywhere on the page". The stage-switch tests rest on that
- * distinction.
- */
+// Scoped to the action row, so `toHaveCount(0)` means "the banner stage is gone", not "no such
+// button anywhere": the stage-switch tests rest on that.
 const bannerButton = (page: Page, name: string) =>
   region(page).locator('[class*="actions"]').getByRole("button", { name, exact: true });
+
+/** Accept, Decline and "Choose what to share", in that order, as they are drawn. */
+const choices = async (page: Page) => {
+  await waitForBanner(page);
+  return page.locator('[data-consent-banner] [class*="actions"] button').evaluateAll((all) =>
+    all.map((button) => {
+      const { top, bottom, width, height } = button.getBoundingClientRect();
+      const words = document.createRange();
+      words.selectNodeContents(button);
+      return {
+        ...Object.fromEntries(
+          Object.entries({ top, bottom, width, height }).map(([k, v]) => [k, Math.round(v)]),
+        ),
+        lines: new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size,
+        // What is left of the button beside its words.
+        spare: width - words.getBoundingClientRect().width,
+      } as Record<"top" | "bottom" | "width" | "height" | "lines" | "spare", number>;
+    }),
+  );
+};
+
+async function showBanner(page: Page, path = "/") {
+  await page.goto(path);
+  await waitForBanner(page);
+}
 
 const readCookie = async (page: Page) => {
   const cookies = await page.context().cookies();
   return cookies.find((c) => c.name === CONSENT_COOKIE) ?? null;
 };
 
-/**
- * Wait for the banner to resolve.
- *
- * The first client render is deliberately "undecided" so the server HTML and
- * the first paint agree, and the cookie is read in an effect — so the banner
- * appears a tick after load rather than in the initial markup.
- */
-/**
- * The banner is on screen AND React owns it. Since the banner paints from the
- * server HTML (src/lib/consent-boot.ts), being visible no longer means the
- * page has hydrated, and a key or tap before hydration reaches nothing: on
- * CI's Galaxy S24 an Escape pressed on the visible, not-yet-live banner was
- * lost (2026-09-28). data-consent-ready is set by the shell's mount effect.
- */
-const waitForBanner = async (page: Page) => {
-  await expect(region(page)).toBeVisible();
-  await expect(page.locator("html[data-consent-ready]")).toBeAttached();
-};
-
 test.describe("the consent banner", () => {
   test("appears on a first visit, with all six elements and nothing else", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
     const banner = region(page);
     await expect(banner.getByRole("heading", { name: "Cookies" })).toBeVisible();
@@ -75,34 +70,17 @@ test.describe("the consent banner", () => {
     await expect(bannerButton(page, "Choose what to share")).toBeVisible();
     await expect(banner.getByRole("link", { name: "How we use cookies" })).toBeVisible();
 
-    // No dismiss control. A ✕ would have to behave exactly like Decline, at
-    // which point it is a second, vaguer decline — two controls doing one job
-    // with one of them ambiguous is trick wording.
-    //
-    // This assertion now does double duty. There IS a ✕ in development, added
-    // because the dev gate forces the banner open on every reload and it would
-    // otherwise cover a corner of every page for the whole session. It is
-    // wrapped in `process.env.NODE_ENV === "development"`, which the bundler
-    // inlines, so the branch is dropped from a production build.
-    //
-    // This suite runs against a production build (PLAYWRIGHT=1), so this is
-    // what proves that stripping actually happens rather than being assumed.
-    // If the gate ever leaks — a runtime flag, a cookie, an env var read at
-    // request time — this test fails, which is the point.
+    // No dismiss control: a ✕ would be a second, vaguer decline, which is trick wording. Development
+    // has one (the dev gate reopens the banner on every reload) behind NODE_ENV, which the bundler
+    // inlines; this suite runs a production build, so it proves that branch is stripped.
     await expect(banner.getByRole("button", { name: /close|dismiss|✕|×/i })).toHaveCount(0);
   });
 
   test("Accept and Decline carry identical visual weight", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // THE hardest constraint in the brief, and the one most likely to be
-    // broken by a later "let us make Accept stand out" tweak. Measured rather
-    // than trusted: they share a single CSS class precisely so this holds.
-    //
-    // The two DECISIONS only. "Choose what to share" is deliberately quieter
-    // and is covered by its own test below — it answers nothing and stores
-    // nothing, so equal weight does not apply to it.
+    // The hardest constraint, and the likeliest broken by a "make Accept stand out" tweak. The two
+    // decisions only: "Choose what to share" answers nothing and has its own test below.
     const metrics = await page.evaluate(() => {
       const labels = ["Accept analytics", "Decline"];
       return labels.map((label) => {
@@ -114,11 +92,8 @@ test.describe("the consent banner", () => {
         return {
           label,
           height: Math.round(r.height),
-          // Width is now asserted too. The buttons are `flex: 1 1 0`, so they
-          // divide the row equally rather than being sized by their labels —
-          // without that, "Accept analytics" is more than twice the length of
-          // "Decline" and would take twice the target area. That is the same
-          // dark pattern arriving through the layout instead of the colour.
+          // `flex: 1 1 0` shares the row: sized by its words, Accept would take twice the target,
+          // the same dark pattern through the layout.
           width: Math.round(r.width),
           fontSize: c.fontSize,
           fontWeight: c.fontWeight,
@@ -149,13 +124,10 @@ test.describe("the consent banner", () => {
   });
 
   test("both decisions are filled, and neither is an outline", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // Guards the specific regression of one decision becoming a ghost button.
-    // The equal-weight test above would still pass if BOTH were outlines, and
-    // an outlined pair against a filled "Choose what to share" would promote
-    // the longer path over refusing.
+    // The equal-weight test passes with BOTH outlined, and an outlined pair beside a filled
+    // "Choose what to share" would promote the longer path over refusing.
     for (const label of ["Accept analytics", "Decline"]) {
       const filled = await bannerButton(page, label).evaluate((el) => {
         const c = getComputedStyle(el);
@@ -172,12 +144,9 @@ test.describe("the consent banner", () => {
   test("Choose what to share is quieter than the decisions but still reachable", async ({
     page,
   }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // It is allowed to be quieter — it is not an answer to the question. What
-    // it may NOT do is drop below the touch target or the contrast floor,
-    // because "de-emphasised" must not become "hard to find or hard to hit".
+    // Quieter, as it answers nothing, but "de-emphasised" must not become "hard to find or hit".
     const customise = await bannerButton(page, "Choose what to share").evaluate((el) => {
       const c = getComputedStyle(el);
       return {
@@ -192,21 +161,16 @@ test.describe("the consent banner", () => {
 
     // WCAG 2.2 · 2.5.8.
     expect(customise.height).toBeGreaterThanOrEqual(44);
-    // Same type size as the decisions, and not faded out. The difference is
-    // fill and ink, never scale or opacity — shrinking it would be the
-    // interface interference this is trying to avoid.
+    // The difference is fill and ink, never scale or opacity: that would be interface interference.
     expect(customise.fontSize).toBe(accept.fontSize);
     expect(customise.opacity).toBe("1");
   });
 
   test("sits on the start edge of the viewport", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // Left on an LTR page. Asserted against the viewport's own midpoint rather
-    // than a pixel value, because the card's width differs per device project.
-    // `inset-inline-start` rather than `left`, so this flips with dir="rtl"
-    // when Arabic ships — the assertion is deliberately about the START edge.
+    // Against the viewport's midpoint, as the card's width differs per project; the START edge,
+    // since it is `inset-inline-start`.
     const placement = await region(page).evaluate((el) => {
       const r = el.getBoundingClientRect();
       return { start: r.left, end: r.right, viewport: window.innerWidth };
@@ -214,13 +178,67 @@ test.describe("the consent banner", () => {
     expect(placement.start).toBeLessThan(placement.viewport / 2);
   });
 
-  test("is not a modal: the page stays reachable behind it", async ({ page }) => {
-    await page.goto("/terms");
-    await waitForBanner(page);
+  // A 560px card, not a bar across the foot (Shivanshu, 2026-12-14, undoing
+  // the bar of 2026-12-12): the heading, the sentence and the link stacked.
+  test("from lg, is a 560px card with its link under the sentence", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the card's width is the desktop's layout");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await showBanner(page);
+    const box = (await region(page).boundingBox())!;
+    expect(Math.round(box.x)).toBe(24);
+    expect(Math.round(box.width)).toBe(560);
+    const heading = (await region(page).getByRole("heading").boundingBox())!;
+    const link = (await region(page).getByRole("link").first().boundingBox())!;
+    expect(link.y).toBeGreaterThan(heading.y + heading.height);
+    expect(Math.round(link.x)).toBe(Math.round(heading.x));
+  });
 
-    // No scrim. A dimmed page would mean content withheld pending a choice,
-    // which is a cookie wall, and consent is not freely given if the site is
-    // held hostage.
+  test("from md, puts its three choices on one row, the decisions the same width", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the row of three");
+    await page.goto("/");
+    for (const width of [768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const [accept, decline, choose] = await choices(page);
+      expect([decline!.top, choose!.top], `${width}`).toEqual([accept!.top, accept!.top]);
+      expect(decline!.width, `${width}`).toBe(accept!.width);
+    }
+  });
+
+  // Shivanshu, 2026-12-21, from his phone: "Accept analytics" on one line with
+  // Decline beside it, and the way to choose under the two.
+  for (const path of ["/", "/ar"])
+    test(`on a phone, puts the two decisions on the first row, each on one line: ${path}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "the phone's rows");
+      await page.goto(path);
+      for (const width of [320, 360, 390, 402, 440]) {
+        await page.setViewportSize({ width, height: 844 });
+        const [accept, decline, choose] = await choices(page);
+        const at = `${width}px`;
+        expect(decline!.top, at).toBe(accept!.top);
+        // Neither answer is the larger, whatever its words' length.
+        expect([decline!.width, decline!.height], at).toEqual([accept!.width, accept!.height]);
+        // The third fills the row under them, at a finger's size.
+        expect(choose!.top, at).toBe(accept!.bottom);
+        expect(choose!.width, at).toBe(accept!.width + decline!.width + 8);
+        for (const button of [accept!, decline!, choose!]) {
+          expect(button.lines, at).toBe(1);
+          expect(button.spare, at).toBeGreaterThanOrEqual(0);
+          expect(button.height, at).toBeGreaterThanOrEqual(44);
+        }
+        await expectNoHorizontalOverflow(page);
+      }
+    });
+
+  test("is not a modal: the page stays reachable behind it", async ({ page }) => {
+    await showBanner(page, "/terms");
+
+    // No scrim: a dimmed page withholds content pending a choice, a cookie wall.
     const scrims = await page.evaluate(() => {
       return [...document.querySelectorAll("div, section")].filter((el) => {
         const c = getComputedStyle(el);
@@ -244,22 +262,11 @@ test.describe("the consent banner", () => {
   });
 
   test("comes last in the document, after the page content", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // The banner is the final element in <body> so a keyboard visitor reaches
-    // the page before it, rather than having a consent notice stand between
-    // them and the content. That is worth having even though it is not a focus
-    // trap.
-    //
-    // Asserted as DOCUMENT ORDER rather than by pressing Tab, which is what an
-    // earlier version did and got wrong. Safari does not include links in the
-    // Tab sequence by default: on the iPhone project, Tab from a fresh load
-    // focuses nothing at all when the banner is absent (activeElement stays on
-    // <body>), so "the first Tab lands on the skip link" was never true there
-    // and the assertion was measuring a Chromium-only behaviour. Document
-    // order is the thing actually being guaranteed, and it holds in every
-    // engine.
+    // Last in <body>, so a keyboard visitor reaches the page first. As DOCUMENT ORDER, not Tab:
+    // Safari leaves links out of the Tab sequence, so an earlier Tab-based check measured only
+    // Chromium.
     const isLast = await page.evaluate(() => {
       const banner = document.querySelector('[aria-label="Cookie preferences"]');
       const main = document.querySelector("main");
@@ -274,13 +281,10 @@ test.describe("the consent banner", () => {
   });
 
   test("every control in it is reachable by keyboard", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // The floor that matters regardless of how a given engine orders Tab: each
-    // of the three decisions can be taken without a pointer. They are real
-    // <button>s, so this is the platform's behaviour rather than ours — which
-    // is exactly why the brief rules out styled <div>s.
+    // Whatever an engine's Tab order, each choice can be taken without a pointer: real <button>s,
+    // which is why the brief rules out styled <div>s.
     for (const label of ["Accept analytics", "Decline", "Choose what to share"]) {
       const button = bannerButton(page, label);
       await button.focus();
@@ -291,8 +295,7 @@ test.describe("the consent banner", () => {
 
 test.describe("the choice", () => {
   test("Accept stores consent and dismisses the banner", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
     await bannerButton(page, "Accept analytics").click();
 
     await expect(region(page)).toBeHidden();
@@ -311,8 +314,7 @@ test.describe("the choice", () => {
   });
 
   test("Decline stores a refusal and never re-prompts", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
     await bannerButton(page, "Decline").click();
     await expect(region(page)).toBeHidden();
 
@@ -320,9 +322,8 @@ test.describe("the choice", () => {
     expect(record.analytics).toBe(false);
     expect(record.basis).toBe("explicit");
 
-    // Nagging is prohibited: no re-prompt on the next page, and none on a
-    // later visit inside the 12-month window. This is the assertion that
-    // catches a well-meaning "ask again just once" change.
+    // Nagging is prohibited: no re-prompt on the next page or a later visit in the 12 months,
+    // which catches a well-meaning "ask again just once".
     await page.goto("/terms");
     await page.waitForTimeout(600);
     await expect(region(page)).toHaveCount(0);
@@ -333,8 +334,7 @@ test.describe("the choice", () => {
   });
 
   test("the cookie is a 12-month, first-party, SameSite=Lax record", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
     await bannerButton(page, "Decline").click();
     await expect(region(page)).toBeHidden();
 
@@ -349,76 +349,85 @@ test.describe("the choice", () => {
     expect(days).toBeLessThan(370);
   });
 
-  test("an Escape pressed the instant the banner appears is not lost", async ({ page }) => {
-    // The banner used to attach its Escape listener in a passive effect, which
-    // runs after paint. On a slow device a visitor could press Escape while the
-    // banner was already on screen and not yet listening (CI's iPhone project
-    // did, intermittently). This makes that timing exact instead of lucky: a
-    // MutationObserver fires in the microtask right after React inserts the
-    // region, before any paint, and presses Escape there. A listener attached
-    // in the same commit (a layout effect) receives it; a passive one never
-    // does, so the old code fails this every time.
+  test("an Escape pressed the instant the banner shows is not lost", async ({ page }) => {
+    // A passive effect, after paint, once listened for Escape, so a quick press was lost (CI's
+    // iPhone, intermittently). A MutationObserver presses it in the microtask after the banner's
+    // wait comes off, before any paint: a layout effect hears it, a passive one never does.
+    // Before that moment Escape does nothing (consent-arrival.spec.ts).
     await page.addInitScript(() => {
-      const watch = new MutationObserver(() => {
-        if (!document.querySelector('[aria-label="Cookie preferences"]')) return;
+      new MutationObserver((records, watch) => {
+        const shown = records.some(
+          ({ target }) =>
+            target instanceof Element &&
+            target.matches("[data-consent-banner]:not([data-waiting])"),
+        );
+        if (!shown) return;
         watch.disconnect();
         (window as unknown as { __bannerSeen?: boolean }).__bannerSeen = true;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      });
-      document.addEventListener("DOMContentLoaded", () =>
-        watch.observe(document.body, { childList: true, subtree: true }),
-      );
+      }).observe(document, { subtree: true, attributeFilter: ["data-waiting"] });
     });
     await page.goto("/");
-    // The poll is the hydration witness: the flag is set only once React has
-    // inserted the region. It did appear, so "hidden" below means dismissed,
-    // not never shown. Not networkidle: one slow image elsewhere on the page
-    // held that open on CI and timed this out without testing anything.
+    // It did show, so "gone" below means dismissed. Not networkidle: one slow image held that open
+    // on CI and timed this out without testing anything.
     await expect
-      .poll(() =>
-        page.evaluate(() => (window as unknown as { __bannerSeen?: boolean }).__bannerSeen),
+      .poll(
+        () => page.evaluate(() => (window as unknown as { __bannerSeen?: boolean }).__bannerSeen),
+        { timeout: 15_000 },
       )
       .toBe(true);
-    await expect(region(page)).toBeHidden();
+    await expect(region(page)).toHaveCount(0);
     expect(await readCookie(page)).toBeNull();
   });
 
   test("Escape dismisses without storing anything", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
     await page.keyboard.press("Escape");
     await expect(region(page)).toBeHidden();
 
-    // Dismissal is NOT consent and not a decline: nothing is recorded, so the
-    // banner returns next time rather than a silent "no" being kept on file.
-    // This is the assertion that matters, and it is exact.
+    // Dismissal is not a decline: nothing is recorded, so no silent "no" is kept on file.
     expect(await readCookie(page)).toBeNull();
 
-    // And it does come back. Waited for explicitly rather than on the default
-    // timeout: the banner resolves in an effect after hydration, so on a
-    // fresh navigation under parallel load the first poll can land before the
-    // cookie has been read. That made this flake on the iPhone project while
-    // passing in isolation — a slow assertion, not a wrong one. The explicit
-    // wait is the whole settle; networkidle also waited on unrelated images.
-    await page.goto("/");
-    await expect(region(page)).toBeVisible({ timeout: 15_000 });
+    // And it does come back, after the same wait as the first time.
+    await showBanner(page);
   });
+
+  // The open phone menu hides the banner, so an Escape there is the menu's.
+  // Both orders: whichever came first is the one that hears the key first.
+  for (const first of ["banner", "menu"] as const)
+    test(`Escape in the phone menu leaves the banner, the ${first} having come first`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "the phone menu is below lg");
+      await page.goto("/contact");
+      await expectHydrated(page);
+      if (first === "banner") await waitForBanner(page);
+      await page.getByRole("button", { name: "Open menu" }).click();
+      const banner = page.locator("[data-consent-banner]");
+      await expect(page.locator("[data-consent-banner]:not([inert])")).toHaveCount(1, {
+        timeout: 15_000,
+      });
+      await expect(banner).toBeHidden();
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+      await expect(banner).toBeVisible();
+      expect(await readCookie(page)).toBeNull();
+    });
 });
 
 test.describe("the preferences panel", () => {
   test("replaces the banner rather than expanding beneath it", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
     const customise = bannerButton(page, "Choose what to share");
     await expect(customise).toHaveAttribute("aria-expanded", "false");
     await customise.click();
 
-    // The panel is a second STAGE, not a drawer. The banner's heading, body and
-    // both decision buttons are gone from the DOM entirely — not merely hidden,
-    // which is what the old animated expansion did and why it needed `inert` to
-    // keep the collapsed panel out of the tab order.
+    // A second STAGE, not a drawer: the banner's heading and decisions leave the DOM, not merely
+    // hidden as the old expansion was, which needed `inert` to keep it out of the tab order.
     await expect(region(page).getByRole("heading", { name: "Cookies", exact: true })).toHaveCount(
       0,
     );
@@ -434,12 +443,9 @@ test.describe("the preferences panel", () => {
   });
 
   test("the panel overlaps the banner's own footprint", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // Both stages are anchored to the same two edges, so the panel unfolds from
-    // where the banner was instead of the card jumping to a different corner.
-    // Measured on the anchored edges, which must not move.
+    // Both stages share their anchored edges, so the card never jumps to another corner.
     const before = await region(page).evaluate((el) => {
       const r = el.getBoundingClientRect();
       return { start: Math.round(r.left), bottom: Math.round(r.bottom) };
@@ -459,12 +465,10 @@ test.describe("the preferences panel", () => {
   });
 
   test("Back returns to the banner without storing a choice", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
-    // The banner's own toggle is unmounted while the panel is open, so without
-    // this control a pointer user who opened preferences to read them could
-    // only leave by deciding. That is a cookie wall in miniature.
+    // The banner's toggle is unmounted while the panel is open: without Back, a pointer user could
+    // leave only by deciding, a cookie wall in miniature.
     await bannerButton(page, "Choose what to share").click();
     await expect(page.getByRole("switch", { name: "Analytics" })).toBeVisible();
 
@@ -479,13 +483,10 @@ test.describe("the preferences panel", () => {
   test("focus follows the stage change", async ({ page, browserName }) => {
     // WebKit's Tab sequence omits links but `focus()` and programmatic focus
     // work the same everywhere, so this holds in every engine.
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
 
     await bannerButton(page, "Choose what to share").click();
-    // The control that had focus was just unmounted. Without the handoff, focus
-    // falls back to <body> and a keyboard visitor is silently returned to the
-    // top of the document with the panel they asked for somewhere below.
+    // The focused control was just unmounted: without the handoff, focus falls back to <body>.
     const landedInPanel = await page.evaluate(() => {
       const active = document.activeElement;
       if (!active || active === document.body) return false;
@@ -499,43 +500,34 @@ test.describe("the preferences panel", () => {
   });
 
   test("keeps the Clarity disclosure above the fold on open", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
     await bannerButton(page, "Choose what to share").click();
     await expect(page.getByRole("switch", { name: "Analytics" })).toBeVisible();
 
-    // The brief's hardest CONTENT constraint, and the reason Analytics comes
-    // before Essential and the panel has no Accept shortcut.
-    //
-    // The panel's copy scrolls on a phone, so "is in the DOM" and even "is
-    // visible" are both too weak: an element inside a scroll container counts
-    // as visible while sitting below the fold. This asserts the masking promise
-    // is within the scrolled viewport WITHOUT scrolling — that is what "not
-    // buried" has to mean for a disclosure nobody knows to look for.
+    // The hardest CONTENT constraint, why Analytics comes first and there is no Accept here. The
+    // copy scrolls on a phone, where "visible" includes below the fold: the masking promise must
+    // start inside the rows' box WITHOUT scrolling.
     const visible = await page.evaluate(() => {
       const region = document.querySelector('[aria-label="Cookie preferences"]')!;
       const rows = region.querySelector('[class*="rows"]')!;
       const disclosure = region.querySelector('[class*="disclosure"]')!;
       const rr = rows.getBoundingClientRect();
       const dr = disclosure.getBoundingClientRect();
-      // The first line at minimum: enough of the paragraph is on screen to be
-      // read and to signal there is more, rather than starting below the fold.
+      // Its first line at least, enough to read and to signal there is more.
       return dr.top >= rr.top - 1 && dr.top < rr.bottom - 16;
     });
     expect(visible, "the Clarity disclosure starts below the scroll fold").toBe(true);
   });
 
   test("the panel offers Save and a way back, and no Accept shortcut", async ({ page }) => {
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
     await bannerButton(page, "Choose what to share").click();
 
     const panel = region(page);
     await expect(panel.getByRole("button", { name: "Save preferences" })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Back", exact: true })).toBeVisible();
-    // Removed deliberately: with the switch on, Save does the same thing, and
-    // the third button's height pushed the Clarity disclosure below the fold.
-    // Accept now appears once, on the banner, as one of two equal answers.
+    // Removed: Save with the switch on does the same, and a third button pushed the Clarity
+    // disclosure below the fold. Accept is once, on the banner, one of two equal answers.
     await expect(panel.getByRole("button", { name: "Accept analytics" })).toHaveCount(0);
   });
 
@@ -544,8 +536,7 @@ test.describe("the preferences panel", () => {
 
     const essential = page.getByRole("switch", { name: "Essential" });
     await expect(essential).toBeChecked();
-    // Disabled, not a switch that looks operable and silently refuses — which
-    // is a dark pattern in control form.
+    // Disabled: a switch that looks operable and silently refuses is a dark pattern.
     await expect(essential).toBeDisabled();
     await expect(page.getByText("Always on")).toBeVisible();
   });
@@ -579,9 +570,8 @@ test.describe("the preferences panel", () => {
   test("a switch turned on before the page's JavaScript arrives stays on, and saves", async ({
     page,
   }) => {
-    // Found by the keyboard test above failing on CI's slow WebKit runner: the
-    // switch is server-rendered here, the browser flipped it, and React set it
-    // back to off when it arrived. Made deterministic by holding the scripts.
+    // Found on CI's slow WebKit: the browser flipped the server-rendered switch, and React set it
+    // back to off when it arrived. Holding the scripts makes it deterministic.
     await page.route("**/_next/static/chunks/**", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2_000));
       await route.continue();
@@ -605,9 +595,7 @@ test.describe("the preferences panel", () => {
   test("keeps the Clarity session-recording disclosure visible and separate", async ({ page }) => {
     await page.goto("/cookie-preferences");
 
-    // The brief singles this paragraph out: it is the one a careful reader
-    // would object to if they found it undisclosed, and the instinct is to
-    // merge it into the paragraph above. It must be its own visible block.
+    // The paragraph a careful reader would object to finding undisclosed: its own visible block.
     const disclosure = page.getByText(
       "Clarity records how a page is used, including clicks and scrolling.",
     );
@@ -639,18 +627,14 @@ test.describe("/cookie-preferences", () => {
     page,
     browserName,
   }) => {
-    // Withdrawal must be as easy as consent (Legal §6), and the banner is gone
-    // once a choice exists — so this link is the only way back in. If it
-    // disappears, the panel's own withdrawal copy becomes false.
-    await page.goto("/terms");
-    await waitForBanner(page);
+    // Withdrawal as easy as consent (Legal §6): once a choice exists, this link is the only way back.
+    await showBanner(page, "/terms");
     await bannerButton(page, "Decline").click();
     await expect(region(page)).toHaveCount(0);
 
-    const link = page.locator("footer").getByRole("link", { name: /cookie preferences/i });
+    const link = page.locator("footer").getByRole("link", { name: "Cookies", exact: true });
     await expect(link).toBeVisible();
-    // Still a real link to the page: that is the no-JS path and the target of
-    // a modified click. See the no-JS test below.
+    // A real link: the no-JS path and a modified click's target (the no-JS test below).
     await expect(link).toHaveAttribute("href", "/cookie-preferences");
 
     // A plain click opens the panel here rather than leaving the page.
@@ -660,8 +644,7 @@ test.describe("/cookie-preferences", () => {
     await expect(region(page).getByRole("button", { name: "Save preferences" })).toBeVisible();
     await expect(region(page).getByRole("button", { name: "Back" })).toBeVisible();
 
-    // Escape closes it without deciding anything, and hands focus back to the
-    // link that opened it — there is no banner to return to.
+    // Escape closes it without deciding, focus back on the link: there is no banner to return to.
     await page.keyboard.press("Escape");
     await expect(region(page)).toHaveCount(0);
     // Same WebKit caveat as "focus follows the stage change": Safari does not
@@ -670,15 +653,11 @@ test.describe("/cookie-preferences", () => {
   });
 
   test("without JavaScript the footer link is a plain link to the page", async ({ browser }) => {
-    // The panel-in-place behaviour is an enhancement; the route is the
-    // guarantee. A visitor with scripts off must still reach the controls.
+    // The panel in place is an enhancement; the route is the guarantee.
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/terms");
-    await page
-      .locator("footer")
-      .getByRole("link", { name: /cookie preferences/i })
-      .click();
+    await page.locator("footer").getByRole("link", { name: "Cookies", exact: true }).click();
     await expect(page).toHaveURL(/\/cookie-preferences$/);
     await expect(page.getByRole("heading", { level: 1, name: "Cookie preferences" })).toBeVisible();
     await context.close();
@@ -686,17 +665,14 @@ test.describe("/cookie-preferences", () => {
 
   test("stays noindex while the copy is counsel-pending", async ({ page }) => {
     await page.goto("/cookie-preferences");
-    // Same reasoning as /privacy and /terms: the consent copy is reviewed
-    // alongside the privacy policy as one review, and indexing it first would
-    // publish copy a lawyer has not seen.
+    // As /privacy and /terms: reviewed with the privacy policy, so indexing it first would publish
+    // copy a lawyer has not seen.
     await expect(page.locator('head meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 
   test("no em dashes in the visible copy", async ({ page }) => {
     await page.goto("/cookie-preferences");
-    // The house rule every other page suite asserts. textContent, not
-    // innerText: the panel's copy must be checked even where a container is
-    // clipped.
+    // textContent, not innerText: the copy is checked even where a container is clipped.
     await expectNoEmDash(page.locator("main"));
   });
 
@@ -708,11 +684,8 @@ test.describe("/cookie-preferences", () => {
 
 test.describe("what the banner must not do", () => {
   test("loads no analytics script while the ids are unset, accepted or not", async ({ page }) => {
-    // The ids are the switches, and this build has none: consent-content-deck.md
-    // §13 lists the items that must clear before they are set. If a script appears
-    // here, something other than an id can start one, ahead of a DPIA screen,
-    // a cross-border transfer basis and counsel review. What each choice does
-    // once they are set is in src/lib/__tests__/clarity.test.ts and ga4.test.ts.
+    // The ids are the switches, and this build has none: a script here means something else can
+    // start one. What each choice does once they are set: src/lib/__tests__/clarity.test.ts, ga4.
     const thirdParty: string[] = [];
     page.on("request", (request) => {
       const url = request.url();
@@ -721,8 +694,7 @@ test.describe("what the banner must not do", () => {
       }
     });
 
-    await page.goto("/");
-    await waitForBanner(page);
+    await showBanner(page);
     await bannerButton(page, "Accept analytics").click();
     await expect(region(page)).toBeHidden();
     await page.goto("/terms");
@@ -734,10 +706,8 @@ test.describe("what the banner must not do", () => {
   test("the privacy policy no longer claims there is no banner", async ({ page }) => {
     await page.goto("/privacy");
     const copy = (await page.locator("main").textContent()) ?? "";
-    // The policy used to state in bold that "there is no cookie consent
-    // banner. This is a deliberate design decision, not an omission." Shipping
-    // the banner while that stood would be a misrepresentation, and the deck is
-    // explicit that an inaccurate policy is worse than none.
+    // It once said so in bold: with the banner shipped, a misrepresentation, and the deck holds an
+    // inaccurate policy worse than none.
     expect(copy).not.toContain("there is no cookie consent banner");
     // And the anchor the banner links to has to exist.
     await expect(page.locator("#cookies")).toHaveCount(1);

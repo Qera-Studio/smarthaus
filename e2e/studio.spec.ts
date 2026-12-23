@@ -1,14 +1,9 @@
 import { test, expect } from "./fixtures";
 
 /**
- * The Sanity Studio at /studio (src/app/studio/[[...tool]]/page.tsx). Editors
- * only, so this checks what keeps it apart from the site: its own CSP, no
- * site chrome, no third-party script, and no way into a search index.
- *
- * Nothing here waits on Sanity's API. The Studio talks to it from the browser,
- * and a test that needs it up would fail on Sanity's outages, not on ours.
+ * The Sanity Studio at /studio: its own CSP, no site chrome, no third-party script and
+ * no way into search. Nothing waits on Sanity's API, so its outages fail nothing here.
  */
-
 const directives = (policy: string) =>
   Object.fromEntries(
     policy
@@ -21,11 +16,8 @@ const directives = (policy: string) =>
       }),
   );
 
-const policyAt = async (
-  request: import("@playwright/test").APIRequestContext,
-  route: string,
-  header = "content-security-policy",
-) => directives((await request.get(route)).headers()[header]!);
+const policyAt = async (request: import("@playwright/test").APIRequestContext, route: string) =>
+  directives((await request.get(route)).headers()["content-security-policy"]!);
 
 test.describe("the Studio's CSP", () => {
   for (const route of ["/studio", "/studio/structure"]) {
@@ -39,11 +31,9 @@ test.describe("the Studio's CSP", () => {
     });
 
     test(`${route} may fetch from sanity-cdn.com but run nothing from it`, async ({ request }) => {
-      for (const header of ["content-security-policy", "content-security-policy-report-only"]) {
-        const policy = await policyAt(request, route, header);
-        const naming = Object.keys(policy).filter((name) => policy[name]!.includes("sanity-cdn"));
-        expect(naming).toEqual(["connect-src"]);
-      }
+      const policy = await policyAt(request, route);
+      const naming = Object.keys(policy).filter((name) => policy[name]!.includes("sanity-cdn"));
+      expect(naming).toEqual(["connect-src"]);
     });
 
     test(`${route} shows Sanity's images, sign-in avatars and upload previews`, async ({
@@ -65,13 +55,11 @@ test.describe("the Studio's CSP", () => {
       expect(policy["script-src"]).not.toMatch(/https?:/);
     });
 
-    test(`${route} widens the report-only twin the same way`, async ({ request }) => {
-      const strict = await policyAt(request, route, "content-security-policy-report-only");
-      expect(strict["connect-src"]).toBe(
-        "'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com",
-      );
-      expect(strict["font-src"]).toBe("'self' https://design-system-static.sanity.io");
-      expect(strict["script-src"]).not.toContain("'unsafe-inline'");
+    test(`${route} is not held to Trusted Types, since the Studio is Sanity's code`, async ({
+      request,
+    }) => {
+      const response = await request.get(route);
+      expect(response.headers()["content-security-policy-report-only"]).toBeUndefined();
     });
   }
 
@@ -93,6 +81,8 @@ test.describe("the Studio's CSP", () => {
 });
 
 test.describe("the Studio page", () => {
+  // Sanity's font host refuses this origin's preflight for Inter; Sanity's to change.
+  test.use({ consoleAllow: [/design-system-static\.sanity\.io\/\S+\.woff2/] });
   test("stands alone: only main is drawn, no nav, footer, bar or banner", async ({ page }) => {
     await page.goto("/studio");
     await expect(page.locator("[data-studio]")).toBeAttached();

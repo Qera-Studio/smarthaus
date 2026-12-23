@@ -1,11 +1,11 @@
-import { articleGraph, pageGraph, SITE_URL } from "../schema";
+import { jsonLdBytes } from "../JsonLd";
+import { articleGraph, pageGraph, siteGraph, SITE_URL } from "../schema";
+import { postInput } from "../../Blog/post-metadata";
+import { seedDoc, seedDocs } from "../../../../sanity/seed";
+import { PRICING_PAGE } from "../../../../sanity/seed/pricing-page";
+import type { BlogPage, Post, SiteSettings } from "../../../sanity/types";
 
-/**
- * An article's structured data (SEO System §9, §18-19: an answer engine reads
- * BlogPosting as the cleanest statement of who wrote what and when). Every
- * value is one the page prints, and an article that is not in search gets
- * none, as pages do.
- */
+// SEO System §9, §18-19: every value is one the page prints, and a noindex article gets none.
 
 type Node = Record<string, unknown>;
 
@@ -17,7 +17,7 @@ const input = {
   index: true,
 };
 const post = {
-  title: "One Home, Five Vendors: The Hidden Cost of a Piecemeal Smart Home",
+  title: "One home, five vendors: the hidden cost of a piecemeal smart home",
   author: "Sunil Pareek",
   date: "2026-11-05",
   image: { src: "https://cdn.sanity.io/images/p/d/abc-1000x562.png" },
@@ -60,9 +60,32 @@ describe("articleGraph", () => {
 
   it("says who wrote it and when it was published", () => {
     expect(byType("BlogPosting")).toMatchObject({
-      author: { "@type": "Person", name: "Sunil Pareek" },
+      author: { "@type": "Person", name: "Sunil Pareek", jobTitle: "Managing Director" },
       datePublished: "2026-11-05",
       inLanguage: "en",
+    });
+  });
+
+  it("says the author works for the business the layout describes, by id", () => {
+    expect(byType("BlogPosting").author).toEqual({
+      "@type": "Person",
+      name: "Sunil Pareek",
+      jobTitle: "Managing Director",
+      worksFor: { "@id": `${SITE_URL}/#organization` },
+    });
+  });
+
+  it("gives the author his title, Managing Director (Shivanshu, 2026-12-19)", () => {
+    expect(byType("BlogPosting").author).toHaveProperty("jobTitle", "Managing Director");
+  });
+
+  it("gives another byline no title, never Sunil Pareek's", () => {
+    const other = articleGraph(input, { ...post, author: "Nadia Haddad" }, blog);
+    const article = (other["@graph"] as Node[]).find((n) => n["@type"] === "BlogPosting")!;
+    expect(article.author).toEqual({
+      "@type": "Person",
+      name: "Nadia Haddad",
+      worksFor: { "@id": `${SITE_URL}/#organization` },
     });
   });
 
@@ -92,17 +115,33 @@ describe("articleGraph", () => {
     expect(items[1]).toMatchObject({ name: "Journal" });
   });
 
-  it("states no date of change until Sanity has one", () => {
-    expect(byType("WebPage")).not.toHaveProperty("dateModified");
-    expect(byType("BlogPosting")).not.toHaveProperty("dateModified");
+  it("states the publication date as the last change until an editor marks one", () => {
+    expect(byType("WebPage")).toMatchObject({ dateModified: post.date });
+    expect(byType("BlogPosting")).toMatchObject({ dateModified: post.date });
   });
 
-  it("states the date of change on the page and the article once it is known", () => {
-    const updatedAt = "2026-11-13T08:00:00Z";
-    const edited = articleGraph(input, { ...post, updatedAt }, blog)["@graph"] as Node[];
-    expect(edited[0]).toMatchObject({ dateModified: updatedAt });
-    expect(edited[1]).toMatchObject({ dateModified: updatedAt, datePublished: "2026-11-05" });
+  it("states the editor's updated date on the page and the article, never Sanity's edit time", () => {
+    const changed = { ...post, updated: "2026-11-13", updatedAt: "2026-12-22T08:00:00Z" };
+    const edited = articleGraph(input, changed, blog)["@graph"] as Node[];
+    expect(edited[0]).toMatchObject({ dateModified: "2026-11-13" });
+    expect(edited[1]).toMatchObject({ dateModified: "2026-11-13", datePublished: "2026-11-05" });
   });
+
+  // An Arabic article is the heaviest page after /ar/faq: 3,914 bytes for the garage one (row 237).
+  it.each(["en", "ar"] as const)(
+    "keeps every article's JSON-LD under SEO System §9's 4 KB in bytes, the business's included, in %s",
+    (locale) => {
+      const settings = seedDoc("siteSettings", locale) as SiteSettings;
+      const site = jsonLdBytes(siteGraph(settings, PRICING_PAGE.tiers, locale));
+      const articles = (seedDoc("blogPage", locale) as BlogPage).heading;
+      const posts = (seedDocs("post", locale) as Post[]).filter((p) => p.seo.index);
+      expect(posts.length).toBeGreaterThanOrEqual(6);
+      for (const p of posts) {
+        const own = articleGraph(postInput(p, locale), p, { path: "/blog", name: articles });
+        expect([p.slug, site + jsonLdBytes(own) < 4096]).toEqual([p.slug, true]);
+      }
+    },
+  );
 
   it("makes no claim the page does not: no rating, price, or word count", () => {
     const flat = JSON.stringify(graph);

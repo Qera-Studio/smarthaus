@@ -1,69 +1,83 @@
 import type { NextConfig } from "next";
-import bundleAnalyzer from "@next/bundle-analyzer";
-import { CONSENT_BOOT_HASH } from "./src/lib/consent-boot";
-import { SPLASH_BOOT_HASH } from "./src/lib/splash-boot";
-
-const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env["ANALYZE"] === "true",
-});
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
+  // The 404 for an address no page answers (src/app/global-not-found.tsx):
+  // under the [lang] root layout, a notFound() thrown on request leaves an
+  // empty shell, blank without JavaScript. e2e/not-found.spec.ts holds it.
+  experimental: { globalNotFound: true },
+
   images: {
-    // WebP only. With AVIF first, `next start` on CI's Linux intermittently
-    // hung encoding one photo's AVIF (hero/process/1.2.jpg at 640px) and never
-    // answered it for the rest of the run: probed 2026-09-27 with the
-    // browser's own Accept header, the server did not answer in 30s, while
-    // other runs of the same commit were clean. Not reproducible on macOS.
-    // Decided by Shivanshu: WebP until the cause is found. Production images
-    // go through Vercel's optimizer, but this config decides the formats there
-    // too. e2e/infra.spec.ts asserts it, so bringing AVIF back is deliberate.
+    // WebP only (Shivanshu, 2026-09-27): an AVIF encode on CI's Linux hung and
+    // never answered for the rest of the run. This decides Cloudflare's Images
+    // binding too; e2e/infra.spec.ts holds it.
     formats: ["image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
-    // Pictures from Sanity, fetched by the optimiser on the server and served
-    // from our own domain. The visitor's browser never asks Sanity for them,
-    // so the marketing CSP stays closed and the privacy policy's "Sanity sees
-    // nothing about you" stays true. Only this project's images.
+    // Sanity's pictures, fetched on the server and served from our domain, so
+    // the marketing CSP stays closed and the privacy policy's "Sanity sees
+    // nothing about you" stays true. Only the build's dataset, and no query
+    // string: each new one is a billed Cloudflare Images transformation.
     remotePatterns: [
       {
         protocol: "https",
         hostname: "cdn.sanity.io",
-        pathname: `/images/${process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "nqc5m5ls"}/**`,
+        pathname: `/images/${process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? "nqc5m5ls"}/${process.env.NEXT_PUBLIC_SANITY_DATASET ?? "production"}/**`,
+        search: "",
       },
     ],
   },
 
+  // /index served the homepage with a 200, and /apple-touch-icon.png, which
+  // some clients ask for unprompted, the 242KB 404 page.
+  async redirects() {
+    return [
+      { source: "/index", destination: "/", permanent: true },
+      // English has no prefix: /en exists only inside the app (the rewrite below).
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
+      { source: "/apple-touch-icon.png", destination: "/apple-icon.png", permanent: true },
+      // Pricing became Packages (Shivanshu, 2026-12-12).
+      { source: "/pricing", destination: "/packages", permanent: true },
+      { source: "/ar/pricing", destination: "/ar/packages", permanent: true },
+      {
+        source: "/apple-touch-icon-precomposed.png",
+        destination: "/apple-icon.png",
+        permanent: true,
+      },
+    ];
+  },
+
+  // English answers at the root, rewritten to /en inside src/app/[lang]. After
+  // the files, so public/, robots.txt and the sitemap are served as they are,
+  // and before the dynamic routes, so /about is never read as a language.
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [
+        { source: "/", destination: "/en" },
+        {
+          source: "/:path((?!ar(?:/|$)|en(?:/|$)|api/|studio(?:/|$)|_next/).+)",
+          destination: "/en/:path",
+        },
+      ],
+      fallback: [],
+    };
+  },
+
   async headers() {
-    // The e2e suite serves plain HTTP on loopback. HSTS and
-    // upgrade-insecure-requests both make WebKit refuse those assets, so they
-    // are omitted for that run only — see the CSP note below. Never set this
-    // variable outside the Playwright webServer command.
+    // The e2e server is plain HTTP on loopback, where HSTS and
+    // upgrade-insecure-requests make WebKit refuse every asset. Never set
+    // PLAYWRIGHT outside the Playwright webServer command.
     const isE2E = Boolean(process.env["PLAYWRIGHT"]);
 
-    // Content-Security-Policy: defence-in-depth against XSS, data injection, and framing.
-    // 'unsafe-inline' is needed for Next.js style injection in dev/prod.
-    // Wildcards only for Clarity and Google Analytics, below. 'unsafe-eval' is dev-server only (see script-src below).
-    //
-    // script-src 'unsafe-inline': Next.js emits inline <script> tags for the
-    // bootstrap payload and streaming chunks. A nonce-based CSP would require
-    // per-request header generation, which forces dynamic rendering and defeats
-    // this site's static-generation performance strategy. Accepted as a risk
-    // (docs/launch-gate/accepted-risks.md), with the report-only twin below
-    // measuring what removing it would break.
-    // Revisit if the site ever adds authentication or renders user-generated content.
-    //
-    // One builder for both policies so they cannot drift: `strict` drops
-    // 'unsafe-inline' from script-src and style-src, and allows our two boot
-    // scripts (src/lib/consent-boot.ts, src/lib/splash-boot.ts) by their
-    // hashes instead.
-    //
-    // The hash is in the STRICT policy only, and must stay out of the enforced
-    // one: a policy that lists a hash makes browsers ignore its
-    // 'unsafe-inline', which would block every inline script Next emits.
+    // script-src 'unsafe-inline': Next emits inline scripts, and a nonce would
+    // force dynamic rendering. Accepted as a permanent risk
+    // (docs/launch-gate/accepted-risks.md, Shivanshu, 2026-12-12); revisit if
+    // the site adds authentication or user-generated content. Never add a hash
+    // or nonce: browsers then ignore 'unsafe-inline' and block Next's scripts.
     // Microsoft Clarity (consent-content-deck.md §8): open only once its id is
-    // set, so the policy stays closed until it can run. Its ingest hosts vary,
-    // so connect-src needs the wildcard; c.bing.com is its cookie sync.
+    // set. Its ingest hosts vary, hence the wildcard; c.bing.com is its cookie sync.
     const clarity = process.env.NEXT_PUBLIC_CLARITY_ID
       ? {
           script: " https://www.clarity.ms https://scripts.clarity.ms",
@@ -81,14 +95,10 @@ const nextConfig: NextConfig = {
         }
       : { script: "", img: "", connect: "" };
 
-    // The Studio at /studio talks to Sanity's API over https and wss (project
-    // hosts and api.sanity.io itself), shows images from its CDN, avatars from
-    // the sign-in providers, and blob: previews of uploads. That route only:
-    // the marketing pages stay closed. Clarity and GA4 are left out there, so
-    // no session recording ever sees an editor's work. sanity-cdn.com is the
-    // Studio asking, on load and every 15 minutes, which version of Sanity is
-    // current (JSON only, so connect-src and not script-src); blocked, it
-    // logged "Failed to fetch version for package" on every visit.
+    // The Studio's origins: Sanity's API over https and wss, its CDN, the
+    // sign-in providers' avatars, blob: upload previews, and sanity-cdn.com's
+    // version check (JSON, so connect-src only). /studio only, and without
+    // Clarity and GA4, so no session recording sees an editor's work.
     const sanity = {
       img: " blob: https://cdn.sanity.io https://lh3.googleusercontent.com https://avatars.githubusercontent.com",
       connect: " https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com",
@@ -98,43 +108,15 @@ const nextConfig: NextConfig = {
     // `studio` is the Studio's own policy (Sanity's origins in, analytics out).
     // `preview` is a page the Studio frames for an editor's draft preview: the
     // same, and framable by our own origin only.
-    const csp = (strict: boolean, studio = false, preview = false) =>
+    const csp = (studio = false, preview = false) =>
       [
         "default-src 'self'",
-        // React's dev-only debugging (callstack reconstruction) requires
-        // 'unsafe-eval'. Dev server only — never emitted in production.
-        // 'wasm-unsafe-eval' is for the hero's Draco decoder
-        // (public/draco/draco_decoder.wasm), which decompresses the
-        // villa model's geometry. The villa glTF declares
-        // KHR_draco_mesh_compression in `extensionsRequired`, so the
-        // model cannot be read at all without it.
-        //
-        // NARROWER than it sounds, and not a step toward 'unsafe-eval':
-        // it permits WebAssembly compilation ONLY, and still forbids
-        // JavaScript string evaluation. The wasm is served from our own
-        // origin under default-src 'self' — no CDN, no third-party
-        // origin — so the only module that can be compiled is one we
-        // ship.
-        //
-        // Reviewed against Security System §8 (headers): the directive
-        // widens script execution, which is why it is stated here with
-        // its reason rather than added quietly, and why the decoder is
-        // self-hosted rather than pulled from a public CDN.
-        //
-        // React's dev-only debugging (callstack reconstruction) needs
-        // full 'unsafe-eval'. Dev server only — never in production.
-        `script-src 'self'${studio ? "" : clarity.script + ga4.script}${strict ? ` ${CONSENT_BOOT_HASH} ${SPLASH_BOOT_HASH}` : " 'unsafe-inline'"} 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-        // DRACOLoader builds its decoder worker from a Blob, so the
-        // worker's URL is blob: rather than a file on our origin.
-        // Without this directive workers fall back to script-src, which
-        // has no blob: source, and every decode fails.
-        //
-        // Scoped to workers alone: it does NOT allow blob: as a script
-        // or frame source. The blob is assembled in our own code from
-        // the decoder we ship, not from anything a user or third party
-        // can influence.
-        "worker-src 'self' blob:",
-        `style-src 'self'${strict ? "" : " 'unsafe-inline'"}`,
+        // 'unsafe-eval' for React's dev-only callstacks; never in production.
+        // No 'wasm-unsafe-eval' or worker-src: the villa hero's Draco decoder
+        // needed both, and needs them back if it returns (docs/project-guide.md,
+        // three.js).
+        `script-src 'self'${studio ? "" : clarity.script + ga4.script} 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+        "style-src 'self' 'unsafe-inline'",
         `img-src 'self' data:${studio ? sanity.img : clarity.img + ga4.img}`,
         `font-src 'self'${studio ? sanity.font : ""}`,
         `connect-src 'self'${studio ? sanity.connect : clarity.connect + ga4.connect}`,
@@ -143,36 +125,37 @@ const nextConfig: NextConfig = {
         preview ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        // Omitted when PLAYWRIGHT is set, and only then. That server is plain
-        // HTTP on loopback, and WebKit honours this directive there:
-        // every script and stylesheet is upgraded to https, the handshake
-        // fails, and the page never hydrates. Server Components still
-        // render, so page-level assertions pass and the gap is silent —
-        // any test of client behaviour checks a dead page.
-        //
-        // Chromium exempts loopback, which is why this only ever showed
-        // up on the iPhone project. Production is unaffected: PLAYWRIGHT
-        // is set by the e2e run, nothing else.
-        // Meaningless in a report-only policy, which only observes.
-        ...(isE2E || strict ? [] : ["upgrade-insecure-requests"]),
-        // Both reporting mechanisms: report-to is the Reporting API
-        // (Chromium, via the Reporting-Endpoints header above); report-uri
-        // is what Firefox and Safari still send to. Same endpoint.
+        // Not under PLAYWRIGHT: WebKit upgrades loopback's scripts to https,
+        // the page never hydrates, and every client test checks a dead page
+        // while server-rendered assertions still pass. Chromium exempts loopback.
+        ...(isE2E ? [] : ["upgrade-insecure-requests"]),
+        // report-to for Chromium (the Reporting-Endpoints header), report-uri
+        // for Firefox and Safari. Same endpoint.
         "report-uri /api/csp-report",
         "report-to csp-endpoint",
       ].join("; ");
 
-    // The public/ assets: the hero model and poster, the Draco decoder, the
-    // logos and icons. A day, then a week of serving the cached copy while
-    // it revalidates in the background (Performance System §8).
-    //
-    // Not `immutable`, which §8 reserves for fingerprinted files: these keep
-    // their names when they change, so a year-long immutable cache would serve
-    // a replaced villa.glb to returning visitors for a year. Next's own hashed
-    // files under /_next/static are already immutable and cannot be changed.
+    // Report-only, beside the enforced policy above. Enforce it (move the
+    // directive into csp()) once a release reads no reports on live with
+    // analytics accepted, Clarity's and Google's tags included.
+    const TRUSTED_TYPES = [
+      "require-trusted-types-for 'script'",
+      "report-uri /api/csp-report",
+      "report-to csp-endpoint",
+    ].join("; ");
+
+    // public/ assets: a day, then a week stale-while-revalidate (Performance
+    // System §8). Not `immutable`, which §8 reserves for fingerprinted files:
+    // these keep their names when they change.
     const publicAssetCache = {
       key: "Cache-Control",
       value: "public, max-age=86400, stale-while-revalidate=604800",
+    };
+    // The faces in public/fonts/ are fingerprinted: each name carries its
+    // content's hash (src/styles/__tests__/fonts.test.ts).
+    const fingerprintedCache = {
+      key: "Cache-Control",
+      value: "public, max-age=31536000, immutable",
     };
 
     return [
@@ -205,9 +188,11 @@ const nextConfig: NextConfig = {
             value: "strict-origin-when-cross-origin",
           },
 
-          // Restricts which browser features (camera, mic, geolocation, etc.) this site can access.
-          // Omits deprecated/removed directives (interest-cohort, browsing-topics, ambient-light-sensor).
-          // Keeps fullscreen=(self) for embedded video players.
+          // Restricts which browser features this site can access. Omits
+          // deprecated directives (interest-cohort, browsing-topics,
+          // ambient-light-sensor). No bluetooth: Chrome on Linux logs it as
+          // unrecognized on every page, failing CI's console gate, and its
+          // default is 'self', which frames no other origin.
           {
             key: "Permissions-Policy",
             value: [
@@ -222,7 +207,6 @@ const nextConfig: NextConfig = {
               "usb=()",
               "hid=()",
               "serial=()",
-              "bluetooth=()",
               "midi=()",
               "screen-wake-lock=()",
               "xr-spatial-tracking=()",
@@ -245,26 +229,17 @@ const nextConfig: NextConfig = {
             value: "same-origin",
           },
 
-          // Isolates the browsing context from cross-origin windows (Security
-          // System §8). same-origin, not same-origin-allow-popups: the site
-          // opens no popup that needs a handle back to it. Its external links
-          // (WhatsApp, socials) open new tabs with rel="noopener", which needs
-          // no opener either.
+          // Isolates the browsing context (Security System §8). No popup needs
+          // a handle back; external links open with rel="noopener".
           {
             key: "Cross-Origin-Opener-Policy",
             value: "same-origin",
           },
 
-          // Controls cross-origin resource loading; "credentialless" is less restrictive
-          // than "require-corp" while still enabling SharedArrayBuffer if needed.
-          {
-            key: "Cross-Origin-Embedder-Policy",
-            value: "credentialless",
-          },
+          // No Cross-Origin-Embedder-Policy (Shivanshu, 2026-12-12): nothing
+          // needs isolation. WebKit's note about it is allowed in e2e/console.ts.
 
-          // Where browsers send CSP violation reports (report-to csp-endpoint).
-          // A relative URL resolves against the page, so previews report to
-          // themselves. src/app/api/csp-report/route.ts receives them.
+          // For report-to csp-endpoint; src/app/api/csp-report/route.ts receives them.
           {
             key: "Reporting-Endpoints",
             value: 'csp-endpoint="/api/csp-report"',
@@ -272,48 +247,42 @@ const nextConfig: NextConfig = {
 
           {
             key: "Content-Security-Policy",
-            value: csp(false),
-          },
-
-          // Security System §8: report-only CSP on every build. The target
-          // policy without 'unsafe-inline', observed rather than enforced, so
-          // the reports say exactly what enforcing it would break.
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value: csp(true),
+            value: csp(),
           },
         ],
       },
-      // After the site-wide rule, so these two keys replace its (the last
-      // match wins). `:path*` matches /studio itself too.
+      // Trusted Types, reported and not yet enforced (accepted-risks.md): a
+      // plain string at a script sink goes through the default policy
+      // (src/lib/trusted-types.ts), and e2e fails on what it reports. Not the
+      // Studio, which is Sanity's code.
+      {
+        source: "/:path((?!studio).*)",
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: TRUSTED_TYPES }],
+      },
+      // After the site-wide rule, so this key replaces its (the last match
+      // wins). `:path*` matches /studio itself too.
       {
         source: "/studio/:path*",
-        headers: [
-          { key: "Content-Security-Policy", value: csp(false, true) },
-          { key: "Content-Security-Policy-Report-Only", value: csp(true, true) },
-        ],
+        headers: [{ key: "Content-Security-Policy", value: csp(true) }],
       },
-      // Draft preview, and only that: the Studio's Presentation tool frames the
-      // page beside the form, so it may be framed by our own origin, and runs
-      // under the Studio's policy, so no analytics records an editor's drafts.
-      // Draft mode is a cookie only the enable route sets, after Sanity has
-      // checked the editor's secret; a visitor never carries it. Setting it by
-      // hand gains nothing but this policy on your own browser.
+      // Draft preview: the Studio's Presentation tool frames the page, under the
+      // Studio's policy, so no analytics records drafts. Only the enable route
+      // sets the cookie, after Sanity checks the secret; forged, it gains
+      // nothing but this policy in one's own browser.
       {
         source: "/:path*",
         has: [{ type: "cookie", key: "__prerender_bypass" }],
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: csp(false, true, true) },
-          { key: "Content-Security-Policy-Report-Only", value: csp(true, true, true) },
+          { key: "Content-Security-Policy", value: csp(true, true) },
         ],
       },
+      { source: "/fonts/:path*", headers: [fingerprintedCache] },
       { source: "/hero/:path*", headers: [publicAssetCache] },
-      { source: "/draco/:path*", headers: [publicAssetCache] },
       { source: "/brand/:path*", headers: [publicAssetCache] },
       { source: "/icons/:path*", headers: [publicAssetCache] },
     ];
   },
 };
 
-export default withBundleAnalyzer(nextConfig);
+export default nextConfig;

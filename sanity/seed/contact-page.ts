@@ -1,43 +1,42 @@
-// Seed for the contactPage document, verbatim from src/app/contact/page.tsx
-// and ContactForm.tsx on 2026-11-11.
+// Seed for the contactPage document.
 //
-// Every answer is confirmed (2026-11-19): the visit is free and the founding
-// year is 2019, as /faq says, so /contact emits its questions as FAQPage
-// structured data.
+// Every answer is confirmed (2026-11-19), the founding year, 2019, among them,
+// as /faq says, so /contact emits its questions as FAQPage structured data.
 import type { ContactPage } from "../../src/sanity/types";
 
 export const CONTACT_PAGE: ContactPage = {
   seo: {
-    title: "Book a site visit in Dubai | Smarthaus",
+    title: "Contact our smart home team in Dubai | Smarthaus",
     absolute: true,
     description:
-      "Book a site visit with Smarthaus. Tell us about your home and we will call you back during business hours. Dubai, U.A.E.",
+      "Call, WhatsApp or email our team in Dubai, or send us your question and we will reply within 6 hours. Our office is in Al Barsha First.",
     index: true,
   },
-  title: "Book a site visit",
-  standfirst: "Tell us a little about your home and we’ll call you back during business hours.",
-  formHeading: "Book a visit",
-  channelsHeading: "Get In Touch",
+  title: "Contact our team in Dubai",
+  standfirst:
+    "Ask us anything about your home, or about a system you already have. Call, message or write to us, or send your question here and we’ll reply within 6 hours.",
+  formHeading: "Your details",
+  channelsHeading: "Get in touch",
   channels: {
     phone: "Phone",
     email: "Email",
-    whatsapp: "Whatsapp",
+    whatsapp: "WhatsApp",
     whatsappMessage: "Hi, I would like to talk about smart home automation.",
   },
   locationHeading: "Location",
   locationPhoto: {
-    src: "/contact-location.jpg",
-    width: 3024,
-    height: 4032,
-    alt: "Downtown Dubai at dusk, looking along Sheikh Zayed Road towards the Burj Khalifa",
+    // An AI image of Shivanshu's own (2026-12-19), in place of the stock one.
+    src: "/contact-dubai-skyline.jpg",
+    width: 1920,
+    height: 2560,
+    alt: "The Burj Khalifa and the towers of Downtown Dubai in golden light, seen over sand-coloured villas and date palms",
   },
   directions: "Get directions",
-  faqHeading: "Frequently Asked Questions",
+  faqHeading: "Frequently asked questions",
   faqs: [
     {
       question: "Is the visit an obligation?",
-      answer:
-        "No. The site visit is free. If you decide not to go ahead, you keep the report and owe us nothing.",
+      answer: "No. If you decide not to go ahead, you keep the report.",
     },
     {
       question: "What happens during the visit?",
@@ -57,19 +56,18 @@ export const CONTACT_PAGE: ContactPage = {
     {
       question: "Do you work outside Dubai?",
       answer:
-        "We work across Dubai. If you are in Abu Dhabi or Sharjah, tell us anyway and we will be straight with you about whether we can look after you properly.",
+        "Yes. We install anywhere in the UAE. Tell us where the home is when you get in touch.",
     },
   ],
   form: {
     name: { label: "Name", placeholder: "enter full name" },
     email: { label: "Email", placeholder: "enter email" },
     phone: { label: "Phone (UAE mobile)", placeholder: "enter phone number" },
-    community: { label: "Community", placeholder: "eg. Dubai Hills" },
-    interest: { label: "What are you looking?" },
+    interest: { label: "What are you looking for?" },
     message: { label: "Message", placeholder: "enter message" },
-    submit: "Book a site visit",
+    submit: "Send your message",
     sending: "Sending",
     failedMessage: "Hi, I tried the enquiry form on your site and it did not send.",
-    sentMessage: "Hi, I just booked a site visit through your website.",
+    sentMessage: "Hi, I just sent you my details through your website.",
   },
 };

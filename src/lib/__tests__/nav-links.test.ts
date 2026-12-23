@@ -1,69 +1,62 @@
 /**
  * @jest-environment node
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { SITE_SETTINGS } from "../../../sanity/seed/site-settings";
+import { ui } from "../../content/ui";
 import { NAV_LINKS } from "../nav-links";
 
 // The footer's lists are content now (siteSettings in Sanity). These hold the
 // seed, which is what the ci dataset and the first publication carry.
-const {
-  installLinks: INSTALL_LINKS,
-  legalLinks: LEGAL_LINKS,
-  pageLinks: PAGE_LINKS,
-} = SITE_SETTINGS;
+const { legalLinks: LEGAL_LINKS, pageLinks: PAGE_LINKS } = SITE_SETTINGS;
 
-const solutionsPage = readFileSync(join(__dirname, "../../app/solutions/page.tsx"), "utf8");
-const solutionsIsPlaceholder = solutionsPage.includes("<ComingSoon");
+// Shivanshu, 2026-12-12: the coming-soon pages are out of every menu, and the
+// Sitemap link (raw XML) is out of the footer.
+describe("the footer's lists", () => {
+  it("send no one to a coming-soon page", () => {
+    for (const link of [...PAGE_LINKS, ...LEGAL_LINKS]) {
+      expect(["/solutions", "/designers", "/developers"]).not.toContain(link.href);
+    }
+  });
 
-describe("the footer's install links", () => {
-  it("lists the seven delivered service lines", () => {
-    expect(INSTALL_LINKS.map((link) => link.label)).toEqual([
-      "Smart home automation",
-      "CCTV and cameras",
-      "Video Intercom",
-      "Smart locks and access",
-      "Multiroom audio",
-      "Cabling and networks",
-      "Care plans",
+  // Shivanshu, 2026-12-21: "Contact" always goes to /contact and "Book a site
+  // visit" always to /visit, the one straight under the other.
+  it("send Contact to /contact and, straight under it, the visit to /visit", () => {
+    const at = PAGE_LINKS.findIndex((link) => link.label === "Contact");
+    expect(PAGE_LINKS.slice(at, at + 2)).toEqual([
+      { href: "/contact", label: "Contact" },
+      { href: "/visit", label: "Book a site visit" },
     ]);
   });
 
-  it("names a distinct, slug-shaped section for each", () => {
-    const sections = INSTALL_LINKS.map((link) => link.section);
-    expect(new Set(sections).size).toBe(sections.length);
-    for (const section of sections) expect(section).toMatch(/^[a-z]+(-[a-z]+)*$/);
+  it("link only to pages, not to the sitemap's XML", () => {
+    for (const link of LEGAL_LINKS) expect(link.href).not.toMatch(/\.[a-z]+$/);
   });
+});
 
-  it("points at no fragment while /solutions is a placeholder with no sections", () => {
-    // The dead-fragment state this replaced: seven links to ids that did not
-    // exist. If this fails because the page shipped, the next test says what
-    // to do.
-    if (!solutionsIsPlaceholder) return;
-    for (const link of INSTALL_LINKS) expect(link.href).toBe("/solutions");
-  });
-
-  it("points at its section once /solutions is a real page", () => {
-    // Fails the day <ComingSoon /> leaves src/app/solutions/page.tsx while the
-    // links still land on the top of the page: restore the fragments, as
-    // `/solutions#${section}`, in the Studio and the seed, when the sections ship.
-    if (solutionsIsPlaceholder) return;
-    for (const link of INSTALL_LINKS) expect(link.href).toBe(`/solutions#${link.section}`);
-  });
-
-  it("knows which state /solutions is in, so one of the two above always runs", () => {
-    expect(solutionsPage).toMatch(/export default async function SolutionsPage/);
-    expect(typeof solutionsIsPlaceholder).toBe("boolean");
+describe("the primary nav", () => {
+  // Contact last, a link like the others; the button beside it is the visit's.
+  it("is Solutions, Packages, About and Contact, each named in both languages", () => {
+    expect(NAV_LINKS.map((link) => link.href)).toEqual([
+      "/solutions",
+      "/packages",
+      "/about",
+      "/contact",
+    ]);
+    for (const { href, label } of NAV_LINKS) {
+      expect(ui("en").navLinks[href]).toBe(label);
+      expect(ui("ar").navLinks[href]).toMatch(/^[\u0600-\u06ff ]+$/);
+    }
   });
 });
 
 describe("every link list", () => {
-  const lists = { NAV_LINKS, PAGE_LINKS, LEGAL_LINKS, INSTALL_LINKS };
+  const lists = { NAV_LINKS, PAGE_LINKS, LEGAL_LINKS };
 
-  it.each(Object.entries(lists))("%s has unique labels, which the footer keys on", (_, links) => {
-    const labels = links.map((link) => link.label);
-    expect(new Set(labels).size).toBe(labels.length);
+  it.each(Object.entries(lists))("%s has unique labels and hrefs", (_, links) => {
+    for (const key of ["label", "href"] as const) {
+      const values = links.map((link) => link[key]);
+      expect(new Set(values).size).toBe(values.length);
+    }
   });
 
   it.each(Object.entries(lists))("%s holds only site-relative hrefs", (_, links) => {

@@ -1,13 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 
 import { POSTS } from "../../../../sanity/seed/blog";
+import { formatDate } from "../../../lib/date";
 import { readMinutes } from "../../../lib/reading-time";
 import { ArticleCard, summary, type PostSummary } from "../ArticleCard";
 
 /**
- * One article as a card. A card is one link named by the article's title: the
- * picture and the arrow are decoration, and a screen reader that hears "link,
- * image, link, arrow" for each of twelve cards has been failed.
+ * One article as a card. A card is one link named by the article's title, so
+ * a screen reader hears one link per card, never "link, image, link, arrow".
+ * The picture says what it shows, outside the link; the arrow is hidden.
  */
 
 const POST = POSTS.find((p) => p.slug === "one-home-five-vendors")!;
@@ -19,7 +20,7 @@ const card = (props: Partial<Parameters<typeof ArticleCard>[0]> = {}) =>
 describe("summary", () => {
   it("keeps what a card shows and leaves the article's text behind", () => {
     expect(Object.keys(summary(POST)).sort()).toEqual(
-      ["date", "excerpt", "image", "minutes", "slug", "tags", "title"].sort(),
+      ["date", "dateText", "excerpt", "image", "minutes", "slug", "tags", "title"].sort(),
     );
     expect(summary(POST)).not.toHaveProperty("body");
     expect(summary(POST)).not.toHaveProperty("seo");
@@ -35,7 +36,20 @@ describe("summary", () => {
       excerpt: POST.excerpt,
       image: POST.image,
       minutes: 3,
+      dateText: "5 November 2026",
     });
+  });
+
+  // Safari writes "5 نوفمبر، 2026", Node and Chrome "5 نوفمبر 2026": a date
+  // written in the browser would differ from the server's and break hydration.
+  it("writes the date on the server, in the page's language, so the browser never does", () => {
+    expect(summary(POST, "ar").dateText).toBe(formatDate(POST.date, "ar"));
+    expect(summary(POST, "ar").dateText).toMatch(/^5 \S+ 2026$/);
+    const written = summary(POST);
+    const spy = jest.spyOn(Date.prototype, "toLocaleDateString");
+    render(<ArticleCard post={written} level="h3" />);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it("takes its minutes from the article's own text", () => {
@@ -73,10 +87,10 @@ describe("ArticleCard", () => {
     expect(within(heading).getByRole("link")).toBeInTheDocument();
   });
 
-  it("treats its picture as decoration beside the title", () => {
-    const img = card().querySelector("img")!;
-    expect(img).toHaveAttribute("alt", "");
-    expect(screen.queryByRole("img")).toBeNull();
+  it("describes its picture with the article's own alt, outside the link", () => {
+    expect(post.image.alt).toMatch(/\w{3}/);
+    const img = within(card()).getByRole("img", { name: post.image.alt });
+    expect(img.closest("a")).toBeNull();
   });
 
   it("reserves the picture's space", () => {
@@ -91,30 +105,59 @@ describe("ArticleCard", () => {
     expect(root).not.toHaveTextContent(POST.tags[1]!);
   });
 
+  // Sanity keeps a stored tag the list no longer offers.
+  it("shows a tag the interface has no word for by its stored name", () => {
+    const meta = card({ post: { ...post, tags: ["Lighting"] } }).querySelector(".cardMeta")!;
+    expect(meta.firstElementChild).toHaveTextContent(/^Lighting$/);
+  });
+
+  // A draft in the Studio's preview can have every tag taken off.
+  it("shows no tag for an article filed under none, and still its date", () => {
+    const meta = card({ post: { ...post, tags: [] } }).querySelector(".cardMeta")!;
+    expect(meta.firstElementChild).toBeEmptyDOMElement();
+    expect(meta.querySelector("time")).toHaveTextContent("5 November 2026");
+  });
+
   it("prints the date for people and states it for machines", () => {
     const time = card().querySelector("time")!;
     expect(time).toHaveAttribute("datetime", "2026-11-05");
     expect(time).toHaveTextContent("5 November 2026");
   });
 
-  it("hides the dot and the arrow from a screen reader", () => {
+  it("hides the arrow from a screen reader", () => {
     const hidden = card().querySelectorAll('[aria-hidden="true"]');
-    expect(Array.from(hidden, (el) => el.className).sort()).toEqual(["dot", "open"]);
-    for (const el of hidden) expect(el).toBeEmptyDOMElement();
+    expect(Array.from(hidden, (el) => el.className)).toEqual(["open"]);
+    expect(hidden[0]).toBeEmptyDOMElement();
+  });
+
+  // Drawn on the space between two words, so a line that breaks there takes
+  // the dot with it, and a reader hears the words apart (2026-12-21).
+  it("sets each dot on a space, so the three read as separate words", () => {
+    const meta = card().querySelector(".cardMeta")!;
+    for (const dot of meta.querySelectorAll(".dot")) expect(dot.textContent).toBe(" ");
+    expect(meta.textContent).toBe(`${POST.tags[0]} 5 November 2026 3 min read`);
+  });
+
+  // A stored tag with no Arabic word is English in an Arabic line, and beside
+  // the date's digits it would draw them to its own side.
+  it("keeps the tag's own direction to itself", () => {
+    expect(card().querySelector(".cardMeta")!.firstElementChild!.tagName).toBe("BDI");
   });
 
   it("says how long it takes to read, after the date and before the arrow", () => {
     const meta = card().querySelector(".cardMeta")!;
     expect(Array.from(meta.children, (el) => el.className || el.tagName)).toEqual([
-      "SPAN",
+      "BDI",
       "dot",
       "TIME",
-      "cardRead",
+      "dot",
+      "SPAN",
       "open",
     ]);
     const said = Array.from(meta.children)
       .filter((el) => el.getAttribute("aria-hidden") !== "true")
-      .map((el) => el.textContent);
+      .map((el) => el.textContent!.trim())
+      .filter(Boolean);
     expect(said).toEqual([POST.tags[0], "5 November 2026", "3 min read"]);
   });
 

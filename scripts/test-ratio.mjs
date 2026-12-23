@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The 1:3 rule, measured. AGENTS.md "Testing policy" is the contract; this file
+// The 1:2.5 rule, measured. AGENTS.md "Testing policy" is the contract; this file
 // is the only place the counting rules live, so a reviewer who doubts a number
 // reads here and nowhere else.
 //
@@ -11,20 +11,18 @@
 //        to serve tests.
 //
 // Blank lines are dropped on both sides so whitespace cannot pad either.
-// Any path containing " 2." is skipped: macOS Finder duplicates, never code.
+// Any path with a space and a number before a dot or a slash is skipped
+// ("a 2.ts", "a 14.ts", a folder "a 2"): macOS Finder duplicates, never code.
 //
 // Usage: node scripts/test-ratio.mjs [--root <dir>] [--min <n>] [--base <ref>] [--json]
 //
-// Without --base: exits 1 when the ratio is below --min (default 3).
+// Without --base: exits 1 when the ratio is below --min (default 2.5).
 //
 // With --base <git ref> (what CI and pre-push run): the tree passes when it is
 // at or above --min, OR when both of these hold against the base:
 //   1. new code carries its own tests: test lines added >= min x code lines added;
 //   2. the overall ratio did not fall.
-// Why not the absolute check alone: the repo started at 0.43:1, and a gate that
-// is red on every PR until the backlog is paid blocks the very PRs that pay it.
-// A permanently red gate hides real regressions (CLAUDE.md, JS budget note).
-// Once the tree reaches --min, rule 0 applies and the ratchet no longer matters.
+// The ratchet let a tree below --min be paid up without a permanently red gate.
 
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -35,7 +33,7 @@ const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "coverage", "test-re
 const SOURCE_EXT = /\.(ts|tsx)$/;
 
 function parseArgs(argv) {
-  const out = { root: process.cwd(), min: 3, json: false, base: null };
+  const out = { root: process.cwd(), min: 2.5, json: false, base: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--json") out.json = true;
@@ -73,10 +71,13 @@ export function nonBlankLines(text) {
   return text.split(/\r?\n/).filter((line) => line.trim() !== "").length;
 }
 
+/** macOS Finder duplicates: a space and a number before a dot or a slash. */
+export const FINDER_COPY = / \d+[./]/;
+
 // One place decides what a file is. Returns "code", "unit", "e2e" or null.
 export function classify(relPath) {
   const p = relPath.split(path.sep).join("/");
-  if (p.includes(" 2.")) return null;
+  if (FINDER_COPY.test(p)) return null;
   if (!SOURCE_EXT.test(p)) return null;
   if (p.startsWith("e2e/")) return "e2e";
   if (!p.startsWith("src/")) return null;

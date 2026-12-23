@@ -1,23 +1,23 @@
-// Seed for the faqPage document, from src/content/faq.ts on 2026-11-11.
+// Seed for the faqPage document.
 //
 // Every answer is confirmed (Shivanshu, 2026-11-19): the founding year, 2019,
 // is Maple Technologies' (the same team, ownership and operations as
-// Smarthaus); the visit is free; what the price includes is the package
-// deck's; the payment split and the three designer commitments were approved
-// as written. So no pending note is left, and /faq is in search (its FAQPage
-// waits for a set of questions within 4 KB, 2.1.0). The packages' warranty and whether the first year of Standard
-// Care is included are for 2.1.0 (docs/updates/2.1.0.md); the answers that
-// state them are unchanged.
+// Smarthaus); what the price includes is the package deck's; the payment split
+// and the three designer commitments were approved as written. So no pending
+// note is left. Care is /pricing's: a separate annual package chosen after the
+// installation, never a first year included (Shivanshu, 2026-12-12: /pricing
+// comes before every other page). No answer says what a site visit
+// costs (Shivanshu, 2026-12-21; visit-cost.test.ts).
 import type { FaqPage } from "../../src/sanity/types";
 
 export const FAQ_PAGE: FaqPage = {
   seo: {
-    title: "Frequently Asked Questions",
+    title: "Smart home questions: cost, visits and care",
     description:
-      "What a Smarthaus system costs, how the site assessment works, what happens at handover, and who we are, answered plainly.",
+      "What a Smarthaus system costs, how the site visit works, what happens at handover, and who we are, each answered plainly.",
     index: true,
   },
-  title: "Frequently Asked Questions",
+  title: "Frequently asked questions",
   standfirst: "Everything below is what people actually ask us before they commit.",
   intro: {
     before: "If your question isn’t here,",
@@ -53,6 +53,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "licensed",
+          structured: true,
           question: "Are you licensed?",
           answer: [
             "Yes. Maple Technologies holds an active SIRA licence, which is required in Dubai for security installation, and our technicians carry SIRA cards.",
@@ -60,8 +61,9 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "where-you-work",
+          structured: true,
           question: "Where do you work?",
-          answer: ["Across Dubai."],
+          answer: ["Anywhere in the UAE."],
         },
         {
           id: "team-size",
@@ -80,20 +82,13 @@ export const FAQ_PAGE: FaqPage = {
           id: "how-it-begins",
           question: "How does it begin?",
           answer: [
-            "With a site assessment. A technician and a technical lead spend about 90 minutes in your home, check what you already have, and send a fixed, itemised proposal within 48 hours.",
-          ],
-        },
-        {
-          id: "free-visit",
-          question: "Is the visit free?",
-          answer: [
-            "Yes. You get a real technical survey of your home rather than a salesperson's guess, and it costs you nothing, whether or not you go ahead.",
+            "With a site visit. A technician and a technical lead spend about 90 minutes in your home, check what you already have, and send a fixed, itemised proposal within 48 hours.",
           ],
         },
         {
           id: "commitment",
           question: "Am I committing to anything?",
-          answer: ["No. If you decide not to proceed, you keep the report and owe nothing."],
+          answer: ["No. If you decide not to proceed, you keep the report."],
         },
         {
           id: "visit-lead-time",
@@ -121,6 +116,7 @@ export const FAQ_PAGE: FaqPage = {
       entries: [
         {
           id: "system-cost",
+          structured: true,
           question: "What does a system cost?",
           answer: [
             "Our packages start from AED 16,000 for one living room and one bedroom, and from AED 68,000 for four bedrooms. After a site visit you get a fixed, itemised price for your home.",
@@ -134,6 +130,8 @@ export const FAQ_PAGE: FaqPage = {
           ],
         },
         {
+          // Not in the FAQPage data since row 237: its Arabic took /ar/faq
+          // over 4 KB, and the cost answer above says the price is fixed.
           id: "fixed-price",
           question: "Is the price fixed?",
           answer: [
@@ -170,6 +168,7 @@ export const FAQ_PAGE: FaqPage = {
         },
         {
           id: "brand-lock-in",
+          structured: true,
           question: "Will I be locked into one brand?",
           answer: [
             "No. We plan systems so devices can be added or replaced later without starting again.",
@@ -219,7 +218,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "reuse-existing",
           question: "Can you use what I already have?",
           answer: [
-            "Usually. At the assessment we check your cameras, intercom and network and keep whatever is sound.",
+            "Usually. At the site visit we check your cameras, intercom and network and keep whatever is sound.",
           ],
         },
         {
@@ -233,7 +232,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "another-companys-system",
           question: "What if another company installed my system?",
           answer: [
-            "We take over other companies' systems regularly. The honest answer is that it depends on what was installed and how well it was documented. The assessment is where we find out.",
+            "We take over other companies' systems regularly. The honest answer is that it depends on what was installed and how well it was documented. The site visit is where we find out.",
           ],
         },
         {
@@ -289,14 +288,14 @@ export const FAQ_PAGE: FaqPage = {
           id: "warranty",
           question: "What's the warranty?",
           answer: [
-            "12 months on hardware. Manufacturer warranties on some equipment run longer and we pass those through.",
+            "Each product carries its manufacturer's warranty. Smarthaus doesn't add a warranty of its own.",
           ],
         },
         {
           id: "care-plan-optional",
           question: "Do I have to take a care plan?",
           answer: [
-            "Your first year of Standard Care is included. After that it's your choice, though systems that go unmaintained are the ones that generate the call-outs.",
+            "No. Care is a separate annual package, chosen after the installation rather than bundled into it. It's your choice, though systems that go unmaintained are the ones that generate the call-outs.",
           ],
         },
         {
@@ -368,6 +367,6 @@ export const FAQ_PAGE: FaqPage = {
   closing: {
     heading: "Still have doubts?",
     body: "Every home is different, and the questions above will not cover yours. Tell us what you are planning and we will answer it properly.",
-    cta: "Contact Us",
+    cta: "Contact us",
   },
 };

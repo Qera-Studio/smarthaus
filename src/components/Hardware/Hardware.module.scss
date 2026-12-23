@@ -1,358 +1,136 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// The slide switch. 800ms (twice $duration-slow) over the old 600ms, on a
-// quart ease-in-out: it gathers speed, travels, and settles, where the old
-// ease-out started at full speed and read as a snap. Sharper than the
-// $ease-in-out token, which is a sine and too soft to feel deliberate over a
-// full slide's height. Local until a second component wants the same curve.
-$slide-duration: $duration-slow * 2;
-$slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
+// The picture's share of the column from lg, the frame's 693 of 1408.
+$picture: 49%;
+
+// The longest row's words and button: at the narrowest list that stands beside
+// a picture, and below lg at 320px.
+$open-row: 13rem;
+$open-row-narrow: 17rem;
+
+// How long each row stays open while they take turns, from each change's start.
+$turn: 4s;
+
+// One change on one clock: rows, names, picture and new words are 90% of the
+// way at 0.3s and take the last 10% over 1.2s; the old words fade as it
+// starts. The curve's steepest frame covers 7% of the way, so a start this
+// quick still reads as movement.
+$fade: 0.2s;
+$change: 1.5s;
+$settle: cubic-bezier(0.22, 1.1, 0, 0.98);
 
 @layer components {
   .hardware {
-    // How long each slide shows before the next. 3s (Shivanshu, 2026-10-28:
-    // 2s faster than the 5s it was). The pause button and the focus pause
-    // are what make that pace safe for a slow reader (WCAG 2.2.2).
-    --hardware-interval: 3s;
     padding-block: $space-24;
   }
 
   // --- Lead-in (Care's, same values) -----------------------------------------
 
   .lead {
-    margin-inline: auto;
     max-inline-size: 80ch;
-    text-align: center;
     margin-block-end: clamp(#{$space-12}, 8vw, #{$space-20});
   }
 
   .leadHeading {
-    font-size: var(--type-h2);
-    font-weight: $font-weight-bold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
+    @include heading(section);
     color: var(--color-text-primary);
     text-wrap: balance;
   }
 
   .leadBody {
-    max-inline-size: 62ch;
-    margin-inline: auto;
-    margin-block-start: $space-4;
-    font-size: var(--type-body-lg);
-    line-height: $line-height-snug;
-    color: var(--color-text-secondary);
+    @include section-lede;
     text-wrap: pretty;
   }
 
-  // --- Icon bar -------------------------------------------------------------
+  // --- The rows -------------------------------------------------------------
 
-  .stageRoot {
-    display: grid;
-    gap: clamp(#{$space-10}, 6vw, #{$space-20});
-  }
-
-  // The row of controls: no ground of its own. Each of the four groups,
-  // previous arrow, tabs, pause, next arrow, is its own glass pill with clear
-  // canvas between them (2026-10-04: a gap inside one bar read as no gap).
-  .bar {
-    display: flex;
-    align-items: center;
-    justify-self: center;
-    max-inline-size: 100%;
-    // Lets the grid shrink the row below its content on a phone, so the tab
-    // pill gives up the width and its strip scrolls. The shared bar got this
-    // from its `overflow: hidden`, which the pills cannot have: it would clip
-    // their shadows.
-    min-inline-size: 0;
-    // Tighter on a phone, where every pixel of gap comes out of the tab strip.
-    gap: $space-2;
-
-    @include bp-md {
-      gap: $space-4;
-    }
-  }
-
-  // Shrinks on a phone so the strip inside it scrolls, and clips the strip.
-  // Glass needs a containing block for its grain; `relative` also positions
-  // the timer line along the pill's foot.
-  .tabPill {
+  // From lg the list keeps to the start and leaves the rest of the column to
+  // the open row's picture (Figma 5193:578).
+  .rows {
     position: relative;
-    flex-shrink: 1;
-    min-inline-size: 0;
-    overflow: hidden;
-    @include glass(0);
-  }
-
-  .tabs {
-    display: flex;
-    min-inline-size: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .tab,
-  .pause,
-  .arrow {
-    display: grid;
-    place-items: center;
-    // 48px tall, the client's number. Wider than tall so eight tabs still
-    // read as a row rather than a strip of squares.
-    inline-size: $space-16;
-    block-size: $space-12;
-    flex-shrink: 0;
-    background: none;
-    border: 0;
-    color: var(--color-text-primary);
-    // Inactive tabs fade rather than recolour: the icons are filled in the
-    // file, so opacity is the one knob that works on an <img>.
-    opacity: 0.45;
-    transition-property: opacity;
-    transition-duration: var(--duration-fast);
-    @include focus-ring($offset: -4px);
-
-    &:hover,
-    &[aria-selected="true"],
-    &[aria-pressed="true"] {
-      opacity: 1;
-    }
-  }
-
-  // The arrows and pause are pills of their own. Declared after the shared
-  // rule above, whose `background: none` and `border: 0` would otherwise
-  // strip the glass. They stay at full strength: the 0.45 fade is for an
-  // unselected tab, and on a pill it faded the glass with the glyph.
-  .pause,
-  .arrow {
-    position: relative;
-    @include glass(0);
-    opacity: 1;
-    transition-property: background-color;
-
-    svg {
-      opacity: 0.45;
-      transition-property: opacity;
-      transition-duration: var(--duration-fast);
-    }
-
-    &:hover svg,
-    &[aria-pressed="true"] svg {
-      opacity: 1;
-    }
-
-    // The hover is the ground stepping one shade along the ramp, the same
-    // brown-300 tint the glass is made of at a heavier alpha. A colour
-    // change rather than a cursor change (2026-10-04, at Shivanshu's call).
-    &:hover {
-      background-color: rgb(var(--glass-tint) / 0.5);
-    }
-  }
-
-  // A tab sits inside the tab pill's glass, so its hover is the same tint
-  // laid over it rather than a pill of its own. Not on the selected tab,
-  // which is already at full strength.
-  .tab {
-    transition-property: opacity, background-color;
-
-    &:hover:not([aria-selected="true"]) {
-      background-color: rgb(var(--glass-tint) / 0.25);
-    }
-  }
-
-  // Square rather than the tabs' 64 by 48: on a phone the two arrows come out
-  // of the tab strip's width, and the strip is the thing that scrolls.
-  // The pause button too: as its own pill it read as a stray wide tab.
-  .arrow,
-  .pause {
-    inline-size: $space-12;
-  }
-
-  // The glyph names the state the carousel is actually in, not only the
-  // button's own toggle. Focus-within pauses it in .progress below, and
-  // without this the pause glyph sat there while nothing advanced and gave
-  // the reader no reason why. Same two conditions as the timer.
-  .glyphPlay,
-  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .glyphPause,
-  .pause[aria-pressed="true"] .glyphPause {
-    display: none;
-  }
-
-  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .glyphPlay,
-  .pause[aria-pressed="true"] .glyphPlay {
-    display: block;
-  }
-
-  // The timer. Bronze is decorative here (2.9:1 on canvas), which is fine:
-  // the pause button and the selected tab carry the state.
-  .progress {
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline-start: 0;
-    block-size: 2px;
-    inline-size: 100%;
-    background-color: var(--color-accent);
-    transform-origin: left center;
-    animation-name: hardware-progress;
-    animation-duration: var(--hardware-interval);
-    animation-timing-function: linear;
-    animation-fill-mode: forwards;
-    animation-play-state: paused;
-
-    &[data-running="true"] {
-      animation-play-state: running;
-    }
-  }
-
-  // Keyboard focus on a tab pauses without a render, so a reader arrowing
-  // through the tabs is not raced by the timer.
-  //
-  // And keyboard focus on a slide's CTA (2026-10-28): without it the 3s timer
-  // moved the slide on, and the focused link with it, off the stage
-  // (e2e/focus-visible.spec.ts caught it on a phone).
-  //
-  // :focus-visible inside .tabs and .stage, not :focus-within on the section. A click
-  // leaves focus on the button it hit, and the wider rule kept the carousel
-  // held after that click until the reader clicked somewhere else: the pause
-  // button's second press looked as if it did nothing. A mouse click does
-  // not set :focus-visible, so this fires only for the keyboard, and only
-  // for the tabs and slides, so the pause button is never in its own way.
-  //
-  // No hover pause: it was here and was removed at the client's request.
-  .stageRoot:has(.tabs :focus-visible, .stage :focus-visible) .progress {
-    animation-play-state: paused;
-  }
-
-  // And once the Process stack's first sheet has snapped over the section
-  // (2026-11-19). Held there, the section is still inside the viewport, so
-  // its own observer never pauses it, and the slides kept advancing under the
-  // sheets. SheetSnap sets data-snap; without it (reduced motion, a short
-  // screen, no JavaScript) nothing covers the section and nothing pauses.
-  [data-process-stack]:has([data-snap="in"]) .progress {
-    animation-play-state: paused;
-  }
-
-  // --- Slides ---------------------------------------------------------------
-
-  // Every slide in one cell: the stage is as tall as the tallest slide, and
-  // slides stack with no absolute positioning. Clip hides the travel.
-  // pan-y: the page keeps vertical scrolling and pinch is off, and a
-  // sideways gesture is left to HardwareStage's pointer handlers as a swipe.
-  .stage {
-    display: grid;
-    overflow: hidden;
-    touch-action: pan-y;
-  }
-
-  .slide {
-    grid-area: 1 / 1;
-    display: grid;
-    gap: $space-8;
-    // Hidden, not display:none: the copy stays in the HTML for crawlers, and
-    // visibility also drops it from the tab order and the a11y tree.
-    visibility: hidden;
-    background-color: var(--color-bg-canvas);
 
     @include bp-lg {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: $space-12;
-    }
-
-    // Both slides travel, on one duration and one curve, so they move as a
-    // single strip: the switch reads as the stack sliding up or down, not as
-    // one card dropped over another. `both` holds the outgoing slide off
-    // stage until HardwareStage releases it.
-    &[data-state="leaving"],
-    &[data-state="active"] {
-      visibility: visible;
-      animation-duration: $slide-duration;
-      animation-timing-function: $slide-ease;
-      animation-fill-mode: both;
-    }
-
-    &[data-state="leaving"] {
-      z-index: 1;
-    }
-
-    &[data-state="active"] {
-      z-index: 2;
+      padding-inline-end: calc($picture + #{$space-16});
     }
   }
 
-  // The direction picks the keyframes, and changing the name is what restarts
-  // the animation when a slide becomes active again. Next: the incoming slide
-  // rises from below while the outgoing one leaves through the top. Previous
-  // is the mirror.
-  .stageRoot[data-direction="next"] {
-    .slide[data-state="active"] {
-      animation-name: hardware-from-below;
+  .row {
+    border-block-start: 1px solid;
+    border-block-start-color: var(--color-border);
+  }
+
+  // The whole row is the target.
+  .name {
+    position: relative;
+    padding-block: $space-2 $space-8;
+    list-style: none;
+    @include focus-ring($offset: -2px);
+
+    &::-webkit-details-marker {
+      display: none;
     }
 
-    .slide[data-state="leaving"] {
-      animation-name: hardware-to-above;
+    // 12px, not the frame's 8: the open name is a 44px target at least.
+    .row[open] & {
+      padding-block-end: $space-3;
     }
   }
 
-  .stageRoot[data-direction="prev"] {
-    .slide[data-state="active"] {
-      animation-name: hardware-from-above;
+  // A shut row's name at 65%, darker than the frame's 40%, which read 2.7:1.
+  // An open one grows to a group heading at full ink on the row's clock.
+  .title {
+    @include heading(minor);
+    color: var(--color-text-primary);
+    opacity: 0.65;
+
+    .row[open] &,
+    .name:hover & {
+      opacity: 1;
     }
 
-    .slide[data-state="leaving"] {
-      animation-name: hardware-to-below;
+    .row[open] & {
+      @include heading(group);
     }
   }
 
-  // Image first on small screens, so the picture is what a reader lands on.
+  // Every row the longest one's height, so nothing under the section moves as
+  // rows take turns (e2e/hardware.spec.ts). Below lg, the longest at 320px.
   .copy {
     display: flex;
     flex-direction: column;
-    order: 2;
-    min-inline-size: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-6;
+    min-block-size: $open-row-narrow;
+    padding-block-end: $space-6;
 
     @include bp-lg {
-      order: 0;
+      min-block-size: $open-row;
     }
   }
 
-  .icon {
-    inline-size: $space-10;
-    block-size: $space-10;
-    margin-block-end: $space-8;
-  }
-
-  // Title and body pinned to the foot of the column.
-  .title {
-    margin-block-start: auto;
-    font-size: var(--type-h2);
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-tight;
-    letter-spacing: -0.02em;
-    color: var(--brown-950);
-    text-wrap: balance;
-  }
-
   .body {
-    max-inline-size: 48ch;
-    margin-block-start: $space-4;
-    font-size: var(--type-body-lg);
+    max-inline-size: 62ch;
+    font-size: var(--type-body);
     line-height: $line-height-snug;
-    color: var(--brown-950);
-    // 70% of brown-950 on brown-100, well clear of 4.5:1.
-    opacity: 0.7;
+    color: var(--color-text-primary);
     text-wrap: pretty;
   }
 
-  // The slide's CTA, under the description and pinned to the foot with the
-  // title and body (the title's auto margin carries all three down).
-  .cta {
-    margin-block-start: $space-8;
-  }
-
   .frame {
-    aspect-ratio: 4 / 3;
-    min-inline-size: 0;
-    overflow: hidden;
+    aspect-ratio: 693 / 565;
+    margin-block-end: $space-8;
+    overflow: clip;
+
+    @include bp-lg {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      inline-size: $picture;
+      aspect-ratio: auto;
+      margin: 0;
+    }
   }
 
   .image {
@@ -361,53 +139,163 @@ $slide-ease: cubic-bezier(0.76, 0, 0.24, 1);
     object-fit: cover;
   }
 
-  @keyframes hardware-progress {
+  // One row folds as the next unfolds on one clock and curve, so the heights
+  // always sum the same. Hidden by visibility, not content-visibility: WebKit
+  // drops a shutting row's content at once, height and all. flow-root keeps
+  // the picture's margin inside the fold, or 32px jumped back at the end.
+  // Reduced motion swaps at once (below: _reset.scss does not reach
+  // ::details-content), as does a row HardwareRows marks data-snap.
+  .name,
+  .title {
+    transition-property: padding, font-size, opacity;
+  }
+
+  .row {
+    interpolate-size: allow-keywords;
+
+    &::details-content {
+      display: flow-root;
+      block-size: 0;
+      // Not across: the button's focus ring stands outside its box.
+      overflow-y: clip;
+      content-visibility: visible;
+      visibility: hidden;
+      transition-property: block-size, visibility;
+    }
+
+    &[open]::details-content {
+      block-size: auto;
+      visibility: visible;
+    }
+
+    &[data-snap] :is(.name, .title),
+    &[data-snap]::details-content {
+      transition-property: none;
+    }
+  }
+
+  // From lg the open row's picture covers the last, which stays still.
+  .row[open] .frame {
+    z-index: 1;
+  }
+
+  // The new picture slides up when its row is below the last, down when
+  // above. Never under reduced motion, nor on load.
+  @media (prefers-reduced-motion: no-preference) {
+    .name,
+    .title,
+    .row::details-content {
+      transition-duration: $change;
+      transition-timing-function: $settle;
+    }
+
+    // Held, not a transition: after an animation held on the same words
+    // Chromium cuts one (39 of 40), and WebKit ends some a frame at full.
+    .row:not([open]) .copy {
+      opacity: 0;
+      animation-name: hardware-fade;
+      animation-duration: $fade;
+      animation-timing-function: var(--ease-in-out);
+      animation-fill-mode: both;
+    }
+
+    :where([data-from]) .row[open] :is(.copy, .image) {
+      animation-name: hardware-in;
+      animation-duration: $change;
+      animation-timing-function: $settle;
+      // Without it WebKit draws some changes' last frame back where the slide
+      // began (31 of 120).
+      animation-fill-mode: both;
+    }
+
+    :where([data-from]) .row[open] .image {
+      animation-name: hardware-slide;
+    }
+
+    .rows[data-from="above"] {
+      --slide: -100%;
+    }
+  }
+
+  // --- The turns ------------------------------------------------------------
+
+  // In the gap under the lead, so its coming with the script moves nothing.
+  // The glyph at 60% is 4.8:1 on the canvas (3:1 needed). Forced colours draw
+  // its transparent edge.
+  .pause {
+    position: absolute;
+    inset-block-end: calc(100% + #{$space-1});
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    inline-size: $space-8;
+    block-size: $space-8;
+    color: var(--color-text-primary);
+    background: none;
+    border: 1px solid transparent;
+    @include focus-ring($offset: 0);
+
+    @media (pointer: coarse) {
+      inline-size: var(--size-touch-target);
+      block-size: var(--size-touch-target);
+    }
+
+    svg {
+      inline-size: $space-5;
+      block-size: $space-5;
+      opacity: 0.6;
+    }
+
+    &:hover svg,
+    &[aria-pressed="true"] svg {
+      opacity: 1;
+    }
+  }
+
+  // The timer, over the open row's rule; each turn opens the next row
+  // (HardwareRows). It holds off screen, paused, and under keyboard focus in
+  // the list, so a reader tabbing through is not raced.
+  :where([data-timer]) .row[open] .name::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline: 0;
+    block-size: 2px;
+    background-color: var(--color-text-primary);
+    transform-origin: calc(50% - 50% * var(--inline-sign)) center;
+    animation-name: hardware-turn;
+    animation-duration: $turn;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-play-state: paused;
+  }
+
+  :where([data-timer="running"]:not(:has(:focus-visible))) .row[open] .name::before {
+    animation-play-state: running;
+  }
+
+  @keyframes hardware-turn {
     from {
       scale: 0 1;
     }
-    to {
-      scale: 1 1;
-    }
   }
 
-  @keyframes hardware-from-below {
+  @keyframes hardware-slide {
     from {
-      translate: 0 100%;
-    }
-    to {
-      translate: 0 0;
+      translate: 0 var(--slide, 100%);
     }
   }
 
-  @keyframes hardware-from-above {
+  @keyframes hardware-fade {
     from {
-      translate: 0 -100%;
-    }
-    to {
-      translate: 0 0;
+      opacity: 1;
     }
   }
 
-  @keyframes hardware-to-above {
+  @keyframes hardware-in {
     from {
-      translate: 0 0;
-    }
-    to {
-      translate: 0 -100%;
+      opacity: 0;
+      translate: 0 $space-4;
     }
   }
-
-  @keyframes hardware-to-below {
-    from {
-      translate: 0 0;
-    }
-    to {
-      translate: 0 100%;
-    }
-  }
-
-  // No reduced-motion block here on purpose. _reset.scss collapses the slide
-  // animation to 0.01ms, which is a swap, and it still fires animationend,
-  // which is what releases the outgoing slide. `animation-name: none` would
-  // leave it painted underneath forever. The timer is withheld in JS.
 }

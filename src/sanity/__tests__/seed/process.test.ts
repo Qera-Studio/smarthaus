@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { HOME_PAGE } from "../../../../sanity/seed/home-page";
-import { IMAGES_PER_LAYOUT } from "../../schema/home-page";
+import { VISIT_PAGE } from "../../../../sanity/seed/visit-page";
+import { IMAGES_PER_LAYOUT } from "../../schema/visit-page";
 import { SLOT_SIZES } from "../../../components/Process/ProcessPage";
 
-const PROCESS_PAGES = HOME_PAGE.process.pages;
+import ARABIC_HOME from "../../../../sanity/seed/ar/visitPage.json";
+
+const PROCESS_PAGES = VISIT_PAGE.process.pages;
 
 /**
  * The process rail's content is data, and the component reads its images
@@ -50,7 +52,7 @@ describe("process content", () => {
 
   it("resolves every image path to a real file", () => {
     for (const page of PROCESS_PAGES) {
-      for (const image of page.images) {
+      for (const image of page.images ?? []) {
         const path = join(process.cwd(), "public", image.src);
         expect(existsSync(path)).toBe(true);
       }
@@ -59,7 +61,7 @@ describe("process content", () => {
 
   it("gives every image alt text, intrinsic dimensions and a sizes hint", () => {
     for (const page of PROCESS_PAGES) {
-      for (const image of page.images) {
+      for (const image of page.images ?? []) {
         // These photographs carry the meaning of each step, so none of them is
         // decorative and an empty alt would be wrong.
         expect(image.alt.trim()).not.toBe("");
@@ -75,8 +77,18 @@ describe("process content", () => {
     // Without `sizes` the browser picks the largest candidate at every
     // viewport. It belongs to the slot, so ProcessPage holds it per layout.
     for (const page of PROCESS_PAGES) {
-      expect(SLOT_SIZES[page.layout]).toHaveLength(page.images.length);
+      expect(SLOT_SIZES[page.layout]).toHaveLength(page.images?.length ?? 0);
       for (const sizes of SLOT_SIZES[page.layout]) expect(sizes.trim()).not.toBe("");
+    }
+  });
+
+  it("writes each duration plainly, not in the square brackets that read as placeholders", () => {
+    const arabic = Object.entries(ARABIC_HOME)
+      .filter(([key]) => key.endsWith(".duration"))
+      .map(([, value]) => value);
+    expect(arabic).toHaveLength(PROCESS_PAGES.length);
+    for (const duration of [...PROCESS_PAGES.map((page) => page.duration), ...arabic]) {
+      expect(duration).not.toMatch(/[[\]]/);
     }
   });
 
@@ -87,23 +99,17 @@ describe("process content", () => {
       page.title,
       page.duration,
       ...page.body,
-      ...page.images.map((image) => image.alt),
+      ...(page.images ?? []).map((image) => image.alt),
     ]);
     for (const text of copy) {
       expect(text).not.toContain("—");
     }
   });
 
-  /**
-   * Every photograph on disk today is placeholder stock that does not meet
-   * AGENTS.md's photography constraint. This test is the reminder, and it is
-   * written to FAIL once they are replaced: clearing the last "Temporary stock image"
-   * should make someone come here and delete this test deliberately, rather
-   * than the markers rotting in place after the real images land.
-   */
-  it("still marks every image as pending replacement", () => {
-    const images = PROCESS_PAGES.flatMap((page) => page.images);
-    const pending = images.filter((image) => image.stock);
-    expect(pending).toHaveLength(images.length);
+  // The client's approved pictures replaced the stock (Shivanshu,
+  // 2026-12-13), so none is marked temporary any more.
+  it("marks no picture as temporary stock", () => {
+    const images = PROCESS_PAGES.flatMap((page) => page.images ?? []);
+    expect(images.filter((image) => image.stock)).toEqual([]);
   });
 });

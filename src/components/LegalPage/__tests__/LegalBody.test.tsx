@@ -3,11 +3,9 @@ import { SEED, seedDoc } from "../../../../sanity/seed";
 import { SITE_SETTINGS } from "../../../../sanity/seed/site-settings";
 import type { PtBlock, PtNode } from "../../../sanity/types";
 import { LegalBody, withPlaceholders } from "../LegalBody";
+import { NEW_TAB } from "../../../lib/contact";
 
-/**
- * The legal pages' Portable Text, rendered. What the renderer must never do is
- * drop or alter wording: a type it does not know throws instead.
- */
+// The renderer must never drop or alter wording: a type it does not know throws instead.
 const { contact } = SITE_SETTINGS;
 let key = 0;
 const k = () => `k${key++}`;
@@ -100,7 +98,7 @@ describe("LegalBody", () => {
     ]);
     expect(screen.getByRole("link", { name: "contact page" })).toHaveAttribute("href", "/contact");
     expect(screen.getByRole("link", { name: "contact page" })).not.toHaveAttribute("target");
-    const out = screen.getByRole("link", { name: "the regulator" });
+    const out = screen.getByRole("link", { name: "the regulator" + NEW_TAB });
     expect(out).toHaveAttribute("target", "_blank");
     expect(out).toHaveAttribute("rel", "noopener noreferrer");
   });
@@ -164,7 +162,7 @@ describe("LegalBody", () => {
       "href",
       `tel:${contact.phoneE164}`,
     );
-    const whatsapp = screen.getByRole("link", { name: "message us" });
+    const whatsapp = screen.getByRole("link", { name: "message us" + NEW_TAB });
     expect(whatsapp).toHaveAttribute("href", `https://wa.me/${contact.whatsapp}?text=Hi`);
     expect(whatsapp).toHaveAttribute("target", "_blank");
     expect(document.body).toHaveTextContent(contact.addressLines.join(" "));
@@ -172,7 +170,7 @@ describe("LegalBody", () => {
 
   it("names a WhatsApp link by the number when it has no text of its own", () => {
     draw([block([{ _type: "contactValue", _key: k(), field: "whatsapp" }])]);
-    expect(screen.getByRole("link", { name: contact.phoneDisplay })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: contact.phoneDisplay + NEW_TAB })).toHaveAttribute(
       "href",
       `https://wa.me/${contact.whatsapp}`,
     );
@@ -187,12 +185,7 @@ describe("LegalBody", () => {
   });
 
   it("prints nothing for the date when the document has none", () => {
-    const root = render(
-      <LegalBody
-        blocks={[block([span("On "), { _type: "updatedDate", _key: k() }])]}
-        contact={contact}
-      />,
-    ).container;
+    const root = draw([block([span("On "), { _type: "updatedDate", _key: k() }])]);
     expect(root.textContent).toBe("On ");
   });
 

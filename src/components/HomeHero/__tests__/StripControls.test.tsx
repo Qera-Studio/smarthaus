@@ -2,30 +2,26 @@ import { StrictMode } from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import { DRIFT_RETURN_MS, GLIDE_END, GLIDE_TAU_MS, planGlide } from "../glide";
 import {
   DRAG_MIN_PX,
-  DRIFT_RETURN,
-  GLIDE_DECAY,
-  GLIDE_STEP_MS,
+  FLING_WINDOW_MS,
+  HOVER_EASE_MS,
+  HOVER_RATE,
+  LABEL_EASE_MS,
   REVEAL_GUTTER_PX,
-  SCROLL_SPEED,
   StripControls,
 } from "../StripControls";
 
-/**
- * The strip's pause button, and the hand on the strip: a mouse or finger
- * drag and a sideways trackpad swipe move it. jsdom runs no CSS animation and
- * lays nothing out, so the track carries a stand-in animation (duration and
- * currentTime) and a width, and the strip a scrollLeft.
- */
+// jsdom runs no CSS animation and lays nothing out, so the track carries a stand-in
+// animation (duration and currentTime) and a width, and the strip a scrollLeft.
 
 const DURATION = 64_000;
 // The track holds two copies; one copy is 1600px, so one pixel is 40ms.
 const TRACK_WIDTH = 3200;
 const MS_PER_PX = DURATION / (TRACK_WIDTH / 2);
 
-// jsdom has no PointerEvent; without one fireEvent drops clientX and
-// pointerId. Same shim as HardwareStage.test.tsx.
+// jsdom has no PointerEvent; without one fireEvent drops clientX and pointerId.
 class FakePointerEvent extends MouseEvent {
   pointerId: number;
   pointerType: string;
@@ -36,25 +32,25 @@ class FakePointerEvent extends MouseEvent {
   }
 }
 
-// Nor IntersectionObserver: the stand-in hands the test its callback, so a
-// test says when the strip is on screen.
-let onScreen: (visible: boolean) => void = () => {};
-let observersDisconnected = 0;
-class FakeIntersectionObserver {
-  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-    onScreen = (visible) => act(() => callback([{ isIntersecting: visible }]));
-  }
-  observe() {}
-  disconnect() {
-    observersDisconnected += 1;
-  }
-}
+// Nor Element.animate or document.timeline: a fling's glide is recorded as
+// a run whose keyframes and options a test reads, and which it finishes.
+const TIMELINE_NOW = 5_000;
+type FakeRun = {
+  keyframes: Keyframe[];
+  options: KeyframeAnimationOptions;
+  startTime: CSSNumberish | null;
+  currentTime: number;
+  cancel: jest.Mock;
+  onfinish: (() => void) | null;
+  /** The drift it glides over, for a test to read where it ends. */
+  drift: { currentTime: number };
+};
 
 beforeAll(() => {
   Object.defineProperty(window, "PointerEvent", { configurable: true, value: FakePointerEvent });
-  Object.defineProperty(window, "IntersectionObserver", {
+  Object.defineProperty(document, "timeline", {
     configurable: true,
-    value: FakeIntersectionObserver,
+    value: { currentTime: TIMELINE_NOW },
   });
 });
 
@@ -83,19 +79,48 @@ function setup({ animated = true, at = 0 }: { animated?: boolean; at?: number } 
   const animation = {
     currentTime: at,
     playState: "running",
-    updatePlaybackRate: jest.fn(),
+    playbackRate: 1,
+    updatePlaybackRate: jest.fn((rate: number) => {
+      animation.playbackRate = rate;
+    }),
     effect: { getComputedTiming: () => ({ duration: DURATION }) },
   };
   track.getAnimations = () => (animated ? [animation as unknown as Animation] : []);
+  const runs: FakeRun[] = [];
+  track.animate = ((keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+    const run: FakeRun = {
+      keyframes,
+      options,
+      startTime: null,
+      currentTime: 0,
+      cancel: jest.fn(),
+      onfinish: null,
+      drift: animation,
+    };
+    runs.push(run);
+    return run as unknown as Animation;
+  }) as unknown as typeof track.animate;
   track.getBoundingClientRect = () => ({ width: TRACK_WIDTH }) as DOMRect;
   strip.setPointerCapture = jest.fn();
   return {
     ...utils,
     strip,
     animation,
+    runs,
     link: screen.getByRole("link", { name: "View cameras" }),
     pause: screen.getByRole("button", { name: "Pause the images" }),
   };
+}
+
+/** A strip with no track inside it yet, so nothing to animate. */
+function bare() {
+  render(
+    <section data-hero>
+      <StripControls />
+      <div data-hero-strip data-testid="bare" />
+    </section>,
+  );
+  return screen.getByTestId("bare");
 }
 
 /** A press at x, dragged to each of the later xs, then released. */
@@ -238,6 +263,24 @@ describe("StripControls", () => {
       fireEvent.pointerMove(strip, { pointerId: 2, clientX: 300 });
       expect(animation.currentTime).toBe(10_000);
     });
+
+    it("keeps dragging when a second pointer lifts", () => {
+      const { strip, animation } = setup({ at: 10_000 });
+      fireEvent.pointerDown(strip, { pointerId: 1, button: 0, clientX: 500 });
+      fireEvent.pointerMove(strip, { pointerId: 1, clientX: 450 });
+      fireEvent.pointerUp(strip, { pointerId: 2, clientX: 300 });
+      expect(strip).toHaveAttribute("data-dragging");
+      fireEvent.pointerMove(strip, { pointerId: 1, clientX: 400 });
+      expect(animation.currentTime).toBeCloseTo(10_000 + 100 * MS_PER_PX);
+      fireEvent.pointerUp(strip, { pointerId: 1, clientX: 400 });
+    });
+
+    it("counts from the pass's start on a drift that has no time yet", () => {
+      const { strip, animation } = setup();
+      Object.assign(animation, { currentTime: null });
+      drag(strip, [500, 450]);
+      expect(animation.currentTime).toBeCloseTo(50 * MS_PER_PX);
+    });
   });
 
   describe("a card's link", () => {
@@ -306,42 +349,43 @@ describe("StripControls", () => {
       );
       expect(strip.scrollLeft).toBe(250);
     });
+
+    it("as does a drag on a strip with no track yet", () => {
+      const strip = bare();
+      strip.scrollLeft = 200;
+      drag(strip, [500, 440]);
+      expect(strip.scrollLeft).toBe(260);
+    });
   });
 
   describe("keyboard focus on a card off screen", () => {
-    // A 360px screen, and a card wherever each test puts it.
-    function place(strip: HTMLElement, left: number, width = 200) {
+    // A 360px screen, and the card focused wherever each test puts it. The reveal
+    // happens in the focus event, synchronously, before the browser would scroll.
+    function focusAt(strip: HTMLElement, left: number, width = 200) {
       strip.getBoundingClientRect = () => ({ left: 0, right: 360, width: 360 }) as DOMRect;
       const card = strip.querySelector("li")!;
       card.getBoundingClientRect = () => ({ left, right: left + width, width }) as DOMRect;
-      return card;
+      card.querySelector("a")!.focus();
     }
 
-    // Synchronous: the reveal happens in the focus event, before the browser
-    // would scroll anything.
-    const focusCard = (link: HTMLElement) => link.focus();
-
     it("brings a card past the right edge fully in, a gutter from the edge", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 300);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, 300);
       // Its right edge was 500; it goes to 360 - gutter, so 156px left.
       const moved = 500 - (360 - REVEAL_GUTTER_PX);
       expect(animation.currentTime).toBeCloseTo(10_000 + moved * MS_PER_PX);
     });
 
     it("brings a card past the left edge fully in", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, -120);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, -120);
       const moved = REVEAL_GUTTER_PX - -120;
       expect(animation.currentTime).toBeCloseTo(10_000 - moved * MS_PER_PX);
     });
 
     it("lines a card wider than the gap up by its start edge", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 40, 348);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, 40, 348);
       const moved = REVEAL_GUTTER_PX - 40;
       expect(animation.currentTime).toBeCloseTo(10_000 - moved * MS_PER_PX);
     });
@@ -350,42 +394,36 @@ describe("StripControls", () => {
       // Found 2026-10-28: near the start of a pass, a small nudge right
       // wrapped to the end, where the first copy (the focusable one) sits a
       // whole copy's width off screen.
-      const { strip, animation, link } = setup({ at: 5 * MS_PER_PX });
-      place(strip, -10);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 5 * MS_PER_PX });
+      focusAt(strip, -10);
       expect(animation.currentTime).toBe(0);
     });
 
     it("nor past its end", () => {
-      const { strip, animation, link } = setup({ at: DURATION - 5 * MS_PER_PX });
-      place(strip, 300);
-      focusCard(link);
+      const { strip, animation } = setup({ at: DURATION - 5 * MS_PER_PX });
+      focusAt(strip, 300);
       expect(animation.currentTime).toBe(DURATION - 1);
     });
 
-    // An animation's currentTime runs on past one pass after a minute on the
-    // page, and a glide back sets it four passes on. Clamped to the first
-    // pass, a reveal threw the strip to that pass's end and the focused card
-    // a whole copy's width off screen (CI, 2026-11-21, focus-visible.spec.ts).
+    // An animation's currentTime runs on past one pass after a minute on the page. Clamped to
+    // the first pass, a reveal threw the focused card a whole copy's width off screen (CI,
+    // 2026-11-21, focus-visible.spec.ts).
     it("stays in the pass the strip is in, a minute on the page", () => {
-      const { strip, animation, link } = setup({ at: DURATION + 10_000 });
-      place(strip, -120);
-      focusCard(link);
+      const { strip, animation } = setup({ at: DURATION + 10_000 });
+      focusAt(strip, -120);
       const moved = REVEAL_GUTTER_PX - -120;
       expect(animation.currentTime).toBeCloseTo(DURATION + 10_000 - moved * MS_PER_PX);
     });
 
-    it("stops at the start of that pass, four passes on after a glide back", () => {
-      const { strip, animation, link } = setup({ at: 4 * DURATION + 5 * MS_PER_PX });
-      place(strip, -10);
-      focusCard(link);
+    it("stops at the start of that pass, four passes on", () => {
+      const { strip, animation } = setup({ at: 4 * DURATION + 5 * MS_PER_PX });
+      focusAt(strip, -10);
       expect(animation.currentTime).toBe(4 * DURATION);
     });
 
     it("and short of its end", () => {
-      const { strip, animation, link } = setup({ at: 2 * DURATION - 5 * MS_PER_PX });
-      place(strip, 300);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 2 * DURATION - 5 * MS_PER_PX });
+      focusAt(strip, 300);
       expect(animation.currentTime).toBe(2 * DURATION - 1);
     });
 
@@ -396,17 +434,15 @@ describe("StripControls", () => {
     });
 
     it("leaves a card that is already in view where it is", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 60);
-      focusCard(link);
+      const { strip, animation } = setup({ at: 10_000 });
+      focusAt(strip, 60);
       expect(animation.currentTime).toBe(10_000);
     });
 
     it("hands the browser's scroll to the animation and puts the scroll back to 0", () => {
-      const { strip, animation, link } = setup({ at: 10_000 });
-      place(strip, 60);
+      const { strip, animation } = setup({ at: 10_000 });
       strip.scrollLeft = 300;
-      focusCard(link);
+      focusAt(strip, 60);
       expect(strip.scrollLeft).toBe(0);
       expect(animation.currentTime).toBeCloseTo(10_000 + 300 * MS_PER_PX);
     });
@@ -420,89 +456,628 @@ describe("StripControls", () => {
     });
 
     it("leaves a reduced-motion strip to the browser, which scrolls it properly", () => {
-      const { strip, link } = setup({ animated: false });
-      place(strip, 300);
+      const { strip } = setup({ animated: false });
       strip.scrollLeft = 300;
-      focusCard(link);
+      focusAt(strip, 300);
       expect(strip.scrollLeft).toBe(300);
     });
   });
 
-  describe("the card under the pointer", () => {
-    // jsdom has no layout, so no hit test: the pointer's x picks the card.
-    function cards() {
-      const { strip, unmount } = setup();
-      const list = strip.querySelector("ul")!;
-      list.append(document.createElement("li"));
-      const [a, b] = Array.from(list.children) as [Element, Element];
-      let under: Element | null = a;
-      document.elementFromPoint = jest.fn((x: number) => (x < 0 ? null : under));
-      const moveUnder = (card: Element | null) => (under = card);
-      return { strip, unmount, a, b, moveUnder };
+  // Shivanshu, 2026-12-13: a crawl under the pointer, in place of the stop.
+  describe("the pace under a pointer", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    /** The strip with the pointer over its one card, or over what `under` says. */
+    function hovering(under?: (strip: HTMLElement) => Element) {
+      const view = setup();
+      const card = view.strip.querySelector("li")!;
+      document.elementFromPoint = () => under?.(view.strip) ?? card;
+      return view;
     }
+    const rates = (animation: { updatePlaybackRate: jest.Mock }) =>
+      animation.updatePlaybackRate.mock.calls.map(([rate]) => rate as number);
 
-    it("tells the stylesheet hover is tracked here", () => {
-      const { strip } = setup();
-      expect(strip).toHaveAttribute("data-hand");
-    });
-
-    it("marks the card the mouse is over, and only that one", () => {
-      const { strip, a, b, moveUnder } = cards();
+    it("eases the drift down to HOVER_RATE, through its own rate, rather than braking", () => {
+      const { strip, animation } = hovering();
       fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      expect(a).toHaveAttribute("data-hover");
-      moveUnder(b);
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 20, clientY: 10 });
-      expect(b).toHaveAttribute("data-hover");
-      expect(a).not.toHaveAttribute("data-hover");
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS));
+      const [first] = rates(animation);
+      expect(first).toBeLessThan(1);
+      expect(first).toBeGreaterThan(HOVER_RATE);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(HOVER_RATE);
+      // Falling all the way, never below.
+      const seen = rates(animation);
+      expect(seen).toEqual([...seen].sort((a, b) => b - a));
+      expect(Math.min(...seen)).toBe(HOVER_RATE);
     });
 
-    it("moves the mark when a swipe carries a new card under a still pointer", () => {
-      const { strip, a, b, moveUnder } = cards();
+    it("slows it over the gap between the cards as well, not only over a card", () => {
+      const { strip, animation } = hovering((el) => el);
       fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      moveUnder(b);
-      fireEvent.wheel(strip, { deltaX: 120, deltaY: 0, clientX: 10, clientY: 10 });
-      expect(b).toHaveAttribute("data-hover");
-      expect(a).not.toHaveAttribute("data-hover");
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(HOVER_RATE);
     });
 
-    it("moves it when a drag ends with another card under the hand", () => {
-      const { strip, a, b, moveUnder } = cards();
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 300, clientY: 10 });
-      expect(a).toHaveAttribute("data-hover");
-      moveUnder(b);
-      drag(strip, [300, 200, 100], { pointerType: "mouse" });
-      expect(b).toHaveAttribute("data-hover");
-      expect(a).not.toHaveAttribute("data-hover");
+    it("eases it back to its own pace once the pointer leaves", () => {
+      const { strip, animation } = hovering();
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      fireEvent.pointerLeave(strip);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS));
+      expect(animation.playbackRate).toBeGreaterThan(HOVER_RATE);
+      expect(animation.playbackRate).toBeLessThan(1);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(1);
     });
 
-    it("clears it when the pointer leaves the strip", () => {
-      const { strip, a } = cards();
+    it("runs no frames once the pointer has gone and the pace is back", () => {
+      const { strip } = hovering();
       fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
       fireEvent.pointerLeave(strip);
-      expect(a).not.toHaveAttribute("data-hover");
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 10));
+      expect(jest.getTimerCount()).toBe(0);
     });
 
-    it("marks nothing for a finger, which has no hover", () => {
-      const { strip, a } = cards();
+    it("leaves it alone for a finger, which has no hover", () => {
+      const { strip, animation } = hovering();
       fireEvent.pointerMove(strip, { pointerType: "touch", clientX: 10, clientY: 10 });
-      expect(a).not.toHaveAttribute("data-hover");
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(1);
     });
 
-    it("marks nothing outside the strip", () => {
-      const { strip, a, moveUnder } = cards();
-      moveUnder(document.body);
+    it("leaves it alone where what is under the pointer is not the strip's", () => {
+      const { strip, animation } = hovering(() => document.body);
       fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
-      expect(a).not.toHaveAttribute("data-hover");
-      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: -1, clientY: 10 });
-      expect(a).not.toHaveAttribute("data-hover");
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      expect(animation.playbackRate).toBe(1);
     });
 
-    it("takes its marks away when it unmounts", () => {
-      const { strip, a, unmount } = cards();
+    it("stops its frames when the hero goes", () => {
+      const { strip, unmount } = hovering();
       fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
       unmount();
-      expect(a).not.toHaveAttribute("data-hover");
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("runs on a strip with no track yet, and winds down once the pointer goes", () => {
+      const strip = bare();
+      document.elementFromPoint = () => strip;
+      fireEvent.pointerMove(strip, { pointerType: "mouse", clientX: 10, clientY: 10 });
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 6));
+      fireEvent.pointerLeave(strip);
+      act(() => jest.advanceTimersByTime(HOVER_EASE_MS * 10));
+      expect(jest.getTimerCount()).toBe(0);
+    });
+  });
+
+  // Shivanshu, 2026-12-21: one label for the whole strip, in place of a tag to
+  // each card, which closed at one card's edge and opened again on the next.
+  describe("the one label in the pointer's place", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => {
+      jest.useRealTimers();
+      document.documentElement.removeAttribute("dir");
+    });
+
+    const SCREEN = { clientWidth: 1440, clientHeight: 900 };
+    const GAP = 8;
+    const HEIGHT = 30;
+    const CARDS = [
+      { words: "View curtains", width: 120 },
+      { words: "View cameras", width: 112 },
+      { words: "View air conditioning", width: 170 },
+    ];
+    // Half the narrowest label's width, whatever it says.
+    const LEAD = 56;
+    /** Where the label is with the pointer here: its start, and its top. */
+    const placed = (x: number, y = 200) => `${x - LEAD}px ${y - HEIGHT / 2}px`;
+
+    // Three cards, 400 by 300, GAP apart, the first at (100, 50), in a strip as wide as the
+    // screen. The hit test is by those places, so `carry` moves them as the drift would.
+    function labelled({
+      cards: own = CARDS,
+      ...options
+    }: Parameters<typeof setup>[0] & { cards?: typeof CARDS } = {}) {
+      for (const [side, value] of Object.entries(SCREEN))
+        Object.defineProperty(document.documentElement, side, { configurable: true, value });
+      const view = setup(options);
+      const list = view.strip.querySelector("ul")!;
+      let left = 100;
+      const measured = jest.fn();
+      const cards = own.map(({ words, width }, index) => {
+        const card = document.createElement("li");
+        card.innerHTML = `<a href="#${index}"><span data-tag>${words}</span></a>`;
+        const box = () => ({ left: left + index * (400 + GAP), top: 50, width: 400, height: 300 });
+        card.getBoundingClientRect = () => ({ ...box(), right: box().left + 400 }) as DOMRect;
+        card.querySelector("span")!.getBoundingClientRect = () => {
+          measured(words);
+          return { width, height: HEIGHT } as DOMRect;
+        };
+        return card;
+      });
+      list.replaceChildren(...cards);
+      document.elementFromPoint = (x, y) => {
+        if (y < 50 || y > 350) return document.body;
+        const card = cards.find((li) => {
+          const box = li.getBoundingClientRect();
+          return x >= box.left && x < box.right;
+        });
+        return card?.querySelector("a") ?? card ?? list;
+      };
+      const label = document.querySelector<HTMLElement>("[data-strip-label]")!;
+      const [kept, flip] = Array.from(label.children) as [HTMLElement, HTMLElement];
+      return {
+        ...view,
+        cards,
+        label,
+        kept,
+        measured,
+        /** The two slots after the words that stay, the one now said marked. */
+        slots: () =>
+          Array.from(flip.children, (el) => [el.textContent, el.hasAttribute("data-now")]),
+        said: () => `${kept.textContent}${flip.querySelector("[data-now]")!.textContent}`,
+        open: () => label.hasAttribute("data-on"),
+        at: () => label.style.translate,
+        width: () => parseFloat(label.style.inlineSize),
+        carry: (dx: number) => (left += dx),
+        hover: (x: number, y = 200, pointerType = "mouse") =>
+          fireEvent.pointerMove(view.strip, { pointerType, clientX: x, clientY: y }),
+        run: (ms: number) => act(() => jest.advanceTimersByTime(ms)),
+      };
+    }
+
+    it("tells the stylesheet a label is here, so the cards' own tags stay down", () => {
+      expect(labelled().strip).toHaveAttribute("data-hand");
+    });
+
+    it("is shut and empty until a mouse comes, and hidden from a screen reader", () => {
+      const { label, open } = labelled();
+      expect(open()).toBe(false);
+      expect(label).toHaveTextContent("");
+      expect(label).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("opens on the pointer, with the words of the card under it, at their width", () => {
+      const { hover, open, said, at, width } = labelled();
+      hover(300);
+      expect(open()).toBe(true);
+      expect(said()).toBe("View curtains");
+      expect(at()).toBe(placed(300));
+      expect(width()).toBe(120);
+    });
+
+    it("stays on the pointer to the card's very edges, not a step inside them", () => {
+      const { hover, at } = labelled();
+      for (const [x, y] of [
+        [100, 200],
+        [499, 200],
+        [300, 50],
+        [300, 350],
+      ] as const) {
+        hover(x, y);
+        expect(at()).toBe(placed(x, y));
+      }
+    });
+
+    it("never shuts between two cards: edge, gap, edge, a pixel at a time", () => {
+      const { hover, run, open, said, at } = labelled();
+      const heard: string[] = [];
+      for (let x = 480; x <= 530; x += 1) {
+        hover(x);
+        expect(open()).toBe(true);
+        expect(at()).toBe(placed(x));
+        run(16);
+        expect(open()).toBe(true);
+        if (heard.at(-1) !== said()) heard.push(said());
+      }
+      expect(heard).toEqual(["View curtains", "View cameras"]);
+    });
+
+    it("keeps the last card's words over a gap", () => {
+      const { hover, said } = labelled();
+      hover(499);
+      hover(504);
+      expect(said()).toBe("View curtains");
+      hover(912);
+      expect(said()).toBe("View curtains");
+    });
+
+    it("entered by a gap, says the card's after it", () => {
+      const { hover, open, said } = labelled();
+      hover(504);
+      expect(open()).toBe(true);
+      expect(said()).toBe("View cameras");
+    });
+
+    it("stays shut on a strip whose cards have not come", () => {
+      const { strip, open, hover } = labelled();
+      strip.querySelector("ul")!.replaceChildren();
+      hover(504);
+      expect(open()).toBe(false);
+    });
+
+    it("takes the next card's words as the drift carries it under a still pointer", () => {
+      const { hover, run, carry, open, said, at } = labelled();
+      hover(490);
+      expect(said()).toBe("View curtains");
+      carry(-14);
+      run(16);
+      // The gap is under it now.
+      expect([open(), said()]).toEqual([true, "View curtains"]);
+      carry(-14);
+      run(16);
+      expect([open(), said()]).toEqual([true, "View cameras"]);
+      expect(at()).toBe(placed(490));
+    });
+
+    it("takes the words of the card a swipe brings under a still pointer", () => {
+      const { strip, hover, carry, said, at } = labelled();
+      hover(300);
+      carry(-408);
+      fireEvent.wheel(strip, { deltaX: 408, deltaY: 0, clientX: 300, clientY: 200 });
+      expect(said()).toBe("View cameras");
+      expect(at()).toBe(placed(300));
+    });
+
+    // A wheel's place comes in whole pixels: taken from it, the label twitched
+    // by the pointer's fraction at every swipe (found 2026-12-21).
+    it("does not move for a swipe, whose place is rounded", () => {
+      const { strip, hover, at } = labelled();
+      hover(300.75, 200.5);
+      const before = at();
+      expect(before).toBe(placed(300.75, 200.5));
+      fireEvent.wheel(strip, { deltaX: 20, deltaY: 0, clientX: 300, clientY: 200 });
+      expect(at()).toBe(before);
+    });
+
+    it("opens on a swipe that comes before the mouse has moved at all", () => {
+      const { strip, open, at } = labelled();
+      fireEvent.wheel(strip, { deltaX: 20, deltaY: 0, clientX: 300, clientY: 200 });
+      expect(open()).toBe(true);
+      expect(at()).toBe(placed(300));
+    });
+
+    it("follows the hand that drags the strip, and says the card it lets go on", () => {
+      const { strip, said, at } = labelled();
+      drag(strip, [300, 400, 600], { pointerType: "mouse", clientY: 200 });
+      expect(said()).toBe("View cameras");
+      expect(at()).toBe(placed(600));
+    });
+
+    it("stays with a hand that drags off the strip, and shuts once it lets go there", () => {
+      const { strip, run, open, said, at } = labelled();
+      const to = (type: "pointerDown" | "pointerMove" | "pointerUp", x: number, y: number) =>
+        fireEvent[type](strip, {
+          pointerId: 1,
+          pointerType: "mouse",
+          button: 0,
+          clientX: x,
+          clientY: y,
+        });
+      to("pointerDown", 300, 200);
+      to("pointerMove", 320, 200);
+      to("pointerMove", 340, 20);
+      expect([open(), said(), at()]).toEqual([true, "View curtains", placed(340, 20)]);
+      to("pointerUp", 340, 20);
+      run(16);
+      expect(open()).toBe(false);
+    });
+
+    describe("the words that stay and the name that rolls over", () => {
+      it("keeps the shared word's own text, untouched through every change", () => {
+        const { hover, run, kept } = labelled();
+        hover(300);
+        const view = kept.firstChild;
+        expect(view!.nodeValue).toBe("View ");
+        for (const x of [700, 1100, 700, 300, 1100]) {
+          hover(x);
+          run(48);
+          expect(kept.firstChild).toBe(view);
+        }
+        expect(kept).not.toHaveAttribute("style");
+      });
+
+      it("puts the new name in the slot the last but one left, so one goes as one comes", () => {
+        const { hover, slots } = labelled();
+        hover(300);
+        // Nothing to roll over as it opens.
+        expect(slots()).toEqual([
+          ["curtains", true],
+          ["", false],
+        ]);
+        hover(700);
+        expect(slots()).toEqual([
+          ["curtains", false],
+          ["cameras", true],
+        ]);
+        hover(1100);
+        expect(slots()).toEqual([
+          ["air conditioning", true],
+          ["cameras", false],
+        ]);
+      });
+
+      const pair = (...words: [string, string]) =>
+        words.map((it, index) => ({ words: it, width: 120 + index }));
+
+      it("keeps as many whole words as the two share", () => {
+        const { hover, kept, slots } = labelled({
+          cards: pair("View garage doors", "View garage lights"),
+        });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("View garage ");
+        expect(slots()).toEqual([
+          ["doors", false],
+          ["lights", true],
+        ]);
+      });
+
+      it("and only whole ones: the start of a word does not stay", () => {
+        const { hover, kept, slots } = labelled({ cards: pair("View cameras", "View carports") });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("View ");
+        expect(slots()).toEqual([
+          ["cameras", false],
+          ["carports", true],
+        ]);
+      });
+
+      it("rolls two labels that share nothing over whole", () => {
+        const { hover, kept, slots, said } = labelled({
+          cards: pair("View curtains", "See audio"),
+        });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("");
+        expect(slots()).toEqual([
+          ["View curtains", false],
+          ["See audio", true],
+        ]);
+        // And back: nothing shared this way either.
+        hover(300);
+        expect(said()).toBe("View curtains");
+        expect(kept.textContent).toBe("");
+      });
+
+      it("takes a label that is the start of the last, and the other way about", () => {
+        const { hover, kept, slots } = labelled({ cards: pair("View audio", "View") });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("View ");
+        expect(slots()).toEqual([
+          ["audio", false],
+          ["", true],
+        ]);
+        hover(300);
+        expect(slots()).toEqual([
+          ["audio", true],
+          ["", false],
+        ]);
+      });
+
+      it("rolls nothing over between two cards that say the same", () => {
+        const { hover, label } = labelled({ cards: pair("View audio", "View audio") });
+        hover(300);
+        const before = label.innerHTML;
+        hover(700);
+        expect(label.innerHTML).toBe(before);
+      });
+
+      it("rolls nothing over as it opens again on another card", () => {
+        const { strip, hover, slots, said } = labelled();
+        hover(300);
+        fireEvent.pointerLeave(strip);
+        hover(1100);
+        expect(said()).toBe("View air conditioning");
+        expect(slots()[0]).toEqual(["air conditioning", true]);
+      });
+
+      it("does the same in Arabic, by whole words too", () => {
+        const { hover, kept, slots } = labelled({
+          cards: pair("عرض الإضاءة", "عرض الأقفال الذكية"),
+        });
+        hover(300);
+        hover(700);
+        expect(kept.textContent).toBe("عرض ");
+        expect(slots()).toEqual([
+          ["الإضاءة", false],
+          ["الأقفال الذكية", true],
+        ]);
+      });
+    });
+
+    it("says nothing new while the pointer moves about one card", () => {
+      const { hover, run, label, measured } = labelled();
+      hover(300);
+      const first = label.innerHTML;
+      const reads = measured.mock.calls.length;
+      for (const x of [310, 320, 330]) {
+        hover(x);
+        run(16);
+      }
+      expect(label.innerHTML).toBe(first);
+      expect(measured).toHaveBeenCalledTimes(reads);
+    });
+
+    it("eases its width to the new words with its start standing still", () => {
+      const { hover, run, width, at } = labelled();
+      hover(700);
+      run(16);
+      expect(width()).toBe(112);
+      hover(1100);
+      expect(width()).toBe(112);
+      const seen: number[] = [];
+      for (let frame = 0; frame < 60; frame += 1) {
+        run(16);
+        seen.push(width());
+        expect(at()).toBe(placed(1100));
+      }
+      expect(seen[0]).toBeGreaterThan(112);
+      expect(seen[0]).toBeLessThan(140);
+      expect(seen).toEqual([...seen].sort((a, b) => a - b));
+      expect(seen.at(-1)).toBe(170);
+      // Most of the way in a few of its time constants.
+      expect(seen[Math.ceil((LABEL_EASE_MS * 3) / 16)]).toBeGreaterThan(164);
+    });
+
+    it("eases down to shorter words as it does up to longer ones", () => {
+      const { hover, run, width } = labelled();
+      hover(1100);
+      hover(700);
+      run(32);
+      expect(width()).toBeLessThan(170);
+      expect(width()).toBeGreaterThan(112);
+      run(LABEL_EASE_MS * 8);
+      expect(width()).toBe(112);
+    });
+
+    it("starts half the narrowest label before the pointer, so the pointer is in every one", () => {
+      const { hover, run, at, width } = labelled();
+      for (const x of [300, 700, 1100]) {
+        hover(x);
+        run(LABEL_EASE_MS * 8);
+        const start = parseFloat(at());
+        expect(x - start).toBe(LEAD);
+        expect(start + width()).toBeGreaterThan(x);
+      }
+    });
+
+    it("measures the words as they change, never in a frame between", () => {
+      const { hover, run, measured } = labelled();
+      hover(300);
+      measured.mockClear();
+      hover(700);
+      run(1000);
+      expect(measured.mock.calls).toEqual([["View cameras"]]);
+    });
+
+    it("opens again at its words' own width, with nothing to ease from", () => {
+      const { strip, hover, width } = labelled();
+      hover(1100);
+      fireEvent.pointerLeave(strip);
+      hover(700);
+      expect(width()).toBe(112);
+    });
+
+    it("under reduced motion, where no strip drifts, takes the width at once", () => {
+      const { hover, run, width, said, at } = labelled({ animated: false });
+      hover(700);
+      run(16);
+      hover(1100);
+      run(16);
+      expect(said()).toBe("View air conditioning");
+      expect(width()).toBe(170);
+      expect(at()).toBe(placed(1100));
+    });
+
+    it("is held whole on the screen at the screen's own edges, and there alone", () => {
+      const { hover, carry, run, at } = labelled();
+      carry(-100);
+      hover(3);
+      expect(at()).toBe("0px 185px");
+      hover(LEAD);
+      expect(at()).toBe("0px 185px");
+      hover(LEAD + 1);
+      expect(at()).toBe("1px 185px");
+      carry(300);
+      hover(1438);
+      // By the width it has got to, so it is whole on the way to 170 as well.
+      expect(at()).toBe(`${SCREEN.clientWidth - 120}px 185px`);
+      run(LABEL_EASE_MS * 8);
+      expect(at()).toBe(`${SCREEN.clientWidth - 170}px 185px`);
+    });
+
+    it("and at the screen's foot and head, where the strip runs on past it", () => {
+      const { hover, at } = labelled();
+      Object.defineProperty(document.documentElement, "clientHeight", {
+        configurable: true,
+        value: 210,
+      });
+      hover(300, 205);
+      expect(at()).toBe(`${300 - LEAD}px 180px`);
+      document.elementFromPoint = () => document.querySelector("li");
+      hover(300, 4);
+      expect(at()).toBe(`${300 - LEAD}px 0px`);
+    });
+
+    // The start is on the right there: the label hangs from the screen's
+    // right edge and is moved back from it, so it grows to the left.
+    describe("right to left", () => {
+      beforeEach(() => document.documentElement.setAttribute("dir", "rtl"));
+
+      it("starts the same lead before the pointer, counted from the right", () => {
+        const { hover, run, at, width } = labelled();
+        const from = (x: number) => `${-(SCREEN.clientWidth - x - LEAD)}px 185px`;
+        hover(700);
+        expect(at()).toBe(from(700));
+        hover(1100);
+        run(48);
+        expect(at()).toBe(from(1100));
+        expect(width()).toBeGreaterThan(112);
+        run(LABEL_EASE_MS * 8);
+        expect(at()).toBe(from(1100));
+      });
+
+      it("is held whole at both edges", () => {
+        const { hover, carry, run, at } = labelled();
+        carry(-100);
+        hover(2);
+        run(LABEL_EASE_MS * 8);
+        expect(at()).toBe(`${-(SCREEN.clientWidth - 120)}px 185px`);
+        carry(300);
+        hover(1438);
+        expect(parseFloat(at())).toBeCloseTo(0);
+      });
+    });
+
+    it("shuts as the pointer leaves the strip, where the pointer had it and still saying it", () => {
+      const { strip, hover, run, open, said, at } = labelled();
+      hover(300);
+      fireEvent.pointerLeave(strip);
+      expect(open()).toBe(false);
+      run(HOVER_EASE_MS * 10);
+      expect(at()).toBe(placed(300));
+      expect(said()).toBe("View curtains");
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("shuts under what covers the strip, as the nav and the cookie banner do", () => {
+      const { hover, run, open } = labelled();
+      hover(300);
+      document.elementFromPoint = () => document.body;
+      run(16);
+      expect(open()).toBe(false);
+    });
+
+    it("does nothing for a finger, which has each card's own tag", () => {
+      const { hover, open, at } = labelled();
+      hover(300, 200, "touch");
+      expect(open()).toBe(false);
+      expect(at()).toBe("");
+    });
+
+    it("shuts over a card with no link, which leads nowhere, and opens again after it", () => {
+      const { cards, hover, open, said } = labelled();
+      cards[1]!.replaceChildren();
+      hover(300);
+      hover(700);
+      expect(open()).toBe(false);
+      hover(1100);
+      expect(open()).toBe(true);
+      expect(said()).toBe("View air conditioning");
+    });
+
+    it("goes with the hero, frames and all", () => {
+      const { strip, hover, unmount } = labelled();
+      hover(300);
+      unmount();
+      expect(document.querySelector("[data-strip-label]")).toBeNull();
       expect(strip).not.toHaveAttribute("data-hand");
+      expect(jest.getTimerCount()).toBe(0);
     });
   });
 
@@ -525,272 +1100,8 @@ describe("StripControls", () => {
     expect(() => fireEvent.click(screen.getByRole("button"))).not.toThrow();
   });
 
-  describe("the page's scroll", () => {
-    /** Scrolls the page to y and tells the listeners. */
-    const scrollTo = (y: number) => {
-      Object.defineProperty(window, "scrollY", { configurable: true, value: y });
-      fireEvent.scroll(window);
-    };
-    /** The speed a scroll of dy adds at once, on top of the drift's 1. */
-    const extra = (dy: number) =>
-      (dy * MS_PER_PX * SCROLL_SPEED * (1 - GLIDE_DECAY)) / GLIDE_STEP_MS;
-    const lastRate = (animation: { updatePlaybackRate: jest.Mock }) =>
-      animation.updatePlaybackRate.mock.calls.at(-1)?.[0] as number;
-    /** Every speed set from here until the glide ends. */
-    const runOut = (animation: { updatePlaybackRate: jest.Mock }) => {
-      animation.updatePlaybackRate.mockClear();
-      act(() => {
-        jest.advanceTimersByTime(GLIDE_STEP_MS * 400);
-      });
-      return animation.updatePlaybackRate.mock.calls.map((call) => call[0] as number);
-    };
-
-    beforeEach(() => {
-      jest.useFakeTimers();
-      scrollTo(0);
-    });
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    test("never jumps: it changes the drift's speed, and not where it is", () => {
-      const { animation } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      expect(animation.currentTime).toBe(10_000);
-      expect(lastRate(animation)).toBeCloseTo(1 + extra(100));
-    });
-
-    test("a scroll up runs it backwards, at the scroll's speed alone", () => {
-      const { animation } = setup({ at: 200_000 });
-      scrollTo(5000);
-      onScreen(true);
-      scrollTo(4000);
-      expect(lastRate(animation)).toBeCloseTo(extra(-1000));
-      expect(lastRate(animation)).toBeLessThan(0);
-    });
-
-    test("no bounce: after a scroll up it comes to rest, then the drift eases back", () => {
-      const { strip, animation } = setup({ at: 200_000 });
-      scrollTo(1000);
-      onScreen(true);
-      scrollTo(800);
-      const rates = runOut(animation);
-      // Only ever rising, with no step up larger than the gentle return once
-      // the scroll's part has run out: it never snaps back to full drift.
-      for (let i = 1; i < rates.length; i += 1) {
-        expect(rates[i]!).toBeGreaterThanOrEqual(rates[i - 1]!);
-        if (rates[i - 1]! >= 0)
-          expect(rates[i]! - rates[i - 1]!).toBeLessThanOrEqual(DRIFT_RETURN + 1e-9);
-      }
-      expect(rates.at(-1)).toBe(1);
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("the speed eases away, step by step, and hands back to the drift", () => {
-      const { strip, animation } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      const rates = runOut(animation);
-      for (let i = 1; i < rates.length; i += 1) {
-        expect(rates[i]!).toBeLessThanOrEqual(rates[i - 1]!);
-      }
-      expect(rates.at(-1)).toBe(1);
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("has a short tail, so nothing glides on long after the scroll stops", () => {
-      const { strip, animation } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(400);
-      act(() => {
-        jest.advanceTimersByTime(1_000);
-      });
-      expect(strip).not.toHaveAttribute("data-gliding");
-      expect(lastRate(animation)).toBe(1);
-    });
-
-    test("over the whole glide it runs SCROLL_SPEED pixels for every pixel scrolled", () => {
-      const { animation } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(300);
-      const first = lastRate(animation);
-      const rates = [first, ...runOut(animation)];
-      const ms = rates.slice(0, -1).reduce((sum, rate) => sum + (rate - 1) * GLIDE_STEP_MS, 0);
-      // Within what GLIDE_END cuts off the tail.
-      expect(Math.abs(ms / MS_PER_PX - 300 * SCROLL_SPEED)).toBeLessThan(5);
-    });
-
-    test("is 15% under the 2.5 of the cut before", () => {
-      expect(SCROLL_SPEED).toBeCloseTo(2.5 * 0.85);
-    });
-
-    test("stops with the page: nine tenths of a scroll is spent within a quarter second", () => {
-      const steps = Math.floor(250 / GLIDE_STEP_MS);
-      expect(GLIDE_DECAY ** steps).toBeLessThan(0.1);
-    });
-
-    test("after a hard scroll up it is going forward again within a second", () => {
-      const { animation } = setup({ at: 200_000 });
-      scrollTo(3000);
-      onScreen(true);
-      scrollTo(0);
-      animation.updatePlaybackRate.mockClear();
-      act(() => {
-        jest.advanceTimersByTime(1_000);
-      });
-      expect(lastRate(animation)).toBeGreaterThan(0);
-    });
-
-    test("another scroll while it glides adds to the speed already there", () => {
-      const { animation } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      const once = lastRate(animation);
-      scrollTo(200);
-      expect(lastRate(animation)).toBeGreaterThan(once);
-    });
-
-    test("going backwards never reaches zero, where an animation would end", () => {
-      const { animation } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(5000);
-      runOut(animation);
-      Object.defineProperty(window, "scrollY", { configurable: true, value: 5000 });
-      animation.currentTime = 1000;
-      scrollTo(0);
-      // Whole passes on: the same picture.
-      expect(animation.currentTime).toBe(1000 + DURATION * 4);
-    });
-
-    test("forwards, it leaves the clock alone however near the start", () => {
-      const { animation } = setup({ at: 5 });
-      onScreen(true);
-      scrollTo(100);
-      expect(animation.currentTime).toBe(5);
-    });
-
-    test("does nothing until any of the strip is on screen, and nothing once it has left", () => {
-      const { animation } = setup({ at: 1000 });
-      scrollTo(100);
-      expect(animation.updatePlaybackRate).not.toHaveBeenCalled();
-      onScreen(true);
-      onScreen(false);
-      scrollTo(300);
-      expect(animation.updatePlaybackRate).not.toHaveBeenCalled();
-    });
-
-    test("counts from where the page was when the strip came on screen", () => {
-      const { animation } = setup({ at: 1000 });
-      scrollTo(900);
-      onScreen(true);
-      scrollTo(910);
-      expect(lastRate(animation)).toBeCloseTo(1 + extra(10));
-    });
-
-    test("runs a strip that hover or the pause button holds, with no drift to add to", () => {
-      const { strip, animation } = setup({ at: 1000 });
-      animation.playState = "paused";
-      onScreen(true);
-      scrollTo(50);
-      expect(strip).toHaveAttribute("data-gliding");
-      expect(lastRate(animation)).toBeCloseTo(extra(50));
-    });
-
-    test("the pause button pressed mid-glide stops it", () => {
-      const { strip, animation, pause } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      fireEvent.click(pause);
-      act(() => {
-        jest.advanceTimersByTime(GLIDE_STEP_MS);
-      });
-      expect(strip).not.toHaveAttribute("data-gliding");
-      expect(lastRate(animation)).toBe(1);
-    });
-
-    test("leaves the strip alone while keyboard focus is in it", () => {
-      const { animation, link } = setup({ at: 1000 });
-      link.focus();
-      animation.updatePlaybackRate.mockClear();
-      onScreen(true);
-      scrollTo(100);
-      expect(animation.updatePlaybackRate).not.toHaveBeenCalled();
-    });
-
-    test("a card taking focus ends a glide at once", () => {
-      const { strip, animation, link } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      act(() => link.focus());
-      expect(strip).not.toHaveAttribute("data-gliding");
-      expect(lastRate(animation)).toBe(1);
-    });
-
-    test("a press ends a glide at once, and a drag is not disturbed by the scroll", () => {
-      const { strip, animation } = setup({ at: 10_000 });
-      onScreen(true);
-      scrollTo(100);
-      fireEvent.pointerDown(strip, { button: 0, clientX: 500, pointerId: 1 });
-      expect(strip).not.toHaveAttribute("data-gliding");
-      expect(lastRate(animation)).toBe(1);
-      fireEvent.pointerMove(window, { clientX: 400, pointerId: 1 });
-      animation.updatePlaybackRate.mockClear();
-      scrollTo(300);
-      expect(animation.updatePlaybackRate).not.toHaveBeenCalled();
-      fireEvent.pointerUp(window, { pointerId: 1 });
-    });
-
-    test("leaves the strip alone under reduced motion, where it does not drift", () => {
-      const { strip } = setup({ animated: false });
-      strip.scrollLeft = 50;
-      onScreen(true);
-      scrollTo(100);
-      expect(strip.scrollLeft).toBe(50);
-      expect(strip).not.toHaveAttribute("data-gliding");
-    });
-
-    test("does nothing on a strip that has no track yet", () => {
-      render(
-        <section data-hero>
-          <StripControls />
-          <div data-hero-strip />
-        </section>,
-      );
-      onScreen(true);
-      expect(() => scrollTo(100)).not.toThrow();
-    });
-
-    test("ends if the animation goes away mid-glide", () => {
-      const { strip, animation } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      screen.getByTestId("track").getAnimations = () => [];
-      animation.updatePlaybackRate.mockClear();
-      act(() => {
-        jest.advanceTimersByTime(GLIDE_STEP_MS);
-      });
-      expect(strip).not.toHaveAttribute("data-gliding");
-      expect(animation.updatePlaybackRate).not.toHaveBeenCalled();
-    });
-
-    test("stops listening, observing and gliding on unmount", () => {
-      const { animation, unmount } = setup({ at: 1000 });
-      onScreen(true);
-      scrollTo(100);
-      const before = observersDisconnected;
-      unmount();
-      expect(observersDisconnected).toBe(before + 1);
-      animation.updatePlaybackRate.mockClear();
-      scrollTo(300);
-      act(() => {
-        jest.advanceTimersByTime(GLIDE_STEP_MS * 5);
-      });
-      expect(animation.updatePlaybackRate).not.toHaveBeenCalled();
-    });
-  });
-
   describe("the opening", () => {
+    beforeEach(() => document.documentElement.setAttribute("data-intro", ""));
     afterEach(() => document.documentElement.removeAttribute("data-intro"));
 
     /** An animationend on `target`, named as CSS Modules hashes it. */
@@ -801,7 +1112,6 @@ describe("StripControls", () => {
     };
 
     test("leaves data-intro on <html> while the opening plays", () => {
-      document.documentElement.setAttribute("data-intro", "");
       setup();
       expect(document.documentElement.hasAttribute("data-intro")).toBe(true);
     });
@@ -809,14 +1119,29 @@ describe("StripControls", () => {
     const row = () => screen.getByRole("button", { name: "Pause the images" }).parentElement!;
 
     test("takes it off once the pause row has faded in, the opening's last step", () => {
-      document.documentElement.setAttribute("data-intro", "");
       setup();
       ended(row(), "hero-in");
       expect(document.documentElement.hasAttribute("data-intro")).toBe(false);
     });
 
+    // On a slow phone the script can come after the opening is over: its end is
+    // never heard, and the nav, held at its own end, would never hide.
+    test("takes it off at once if that row had already faded in before the script ran", () => {
+      // The track answers for itself, so this is the row's.
+      const animations = jest.spyOn(Element.prototype, "getAnimations");
+      const played = (playState: AnimationPlayState) =>
+        animations.mockReturnValue([{ playState } as Animation]);
+      played("running");
+      const { unmount } = setup();
+      expect(document.documentElement.hasAttribute("data-intro")).toBe(true);
+      unmount();
+      played("finished");
+      setup();
+      expect(document.documentElement.hasAttribute("data-intro")).toBe(false);
+      animations.mockRestore();
+    });
+
     test("not when the strip lands, which is sooner, or when anything else ends", () => {
-      document.documentElement.setAttribute("data-intro", "");
       const { strip, link } = setup();
       ended(strip, "hero-arrive");
       ended(strip, "hero-in");
@@ -826,7 +1151,6 @@ describe("StripControls", () => {
     });
 
     test("survives development's mount, unmount and mount again", () => {
-      document.documentElement.setAttribute("data-intro", "");
       render(
         <StrictMode>
           <section data-hero>
@@ -839,7 +1163,6 @@ describe("StripControls", () => {
     });
 
     test("stops listening on unmount", () => {
-      document.documentElement.setAttribute("data-intro", "");
       const { unmount } = setup();
       const button = row();
       unmount();
@@ -848,4 +1171,250 @@ describe("StripControls", () => {
       expect(document.documentElement.hasAttribute("data-intro")).toBe(true);
     });
   });
+});
+
+describe("StripControls: a drag let go carries on (Shivanshu, 2026-12-16)", () => {
+  /** A pointer event at a given moment, which fireEvent cannot set. */
+  const at = (type: string, t: number, clientX: number) => {
+    const event = new FakePointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX });
+    Object.defineProperty(event, "timeStamp", { value: t });
+    return event;
+  };
+  /** A press at the first [x, t], moved through the rest, let go at `up`. */
+  const flick = (target: Element, moves: [number, number][], up: [number, number], end = "up") => {
+    const [[x0, t0] = [0, 0], ...rest] = moves;
+    fireEvent(target, at("pointerdown", t0, x0));
+    for (const [x, t] of rest) fireEvent(target, at("pointermove", t, x));
+    fireEvent(target, at(end === "up" ? "pointerup" : "pointercancel", up[1], up[0]));
+  };
+  const wrap = (place: number) => ((place % DURATION) + DURATION) % DURATION;
+  const finish = (run: FakeRun) => {
+    run.currentTime = Number(run.options.duration);
+    act(() => run.onfinish?.());
+    return Number(run.drift.currentTime);
+  };
+  const TAIL = GLIDE_END * GLIDE_TAU_MS + 1;
+  // 500 to 400 in 100ms; the last FLING_WINDOW_MS before the release, from
+  // 450 at 50ms, is a pixel a ms to the left.
+  const LEFT: [number, number][] = [
+    [500, 0],
+    [490, 10],
+    [450, 50],
+    [400, 90],
+  ];
+
+  it("runs on at the hand's speed and eases off: GLIDE_TAU_MS of it in all", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    expect(animation.currentTime).toBeCloseTo(10_000 + 100 * MS_PER_PX);
+    expect(runs).toHaveLength(1);
+    expect(strip).toHaveAttribute("data-gliding");
+    expect(runs[0]!.startTime).toBe(TIMELINE_NOW);
+    const run = runs[0]!;
+    const expected = wrap(14_000 + Number(run.options.duration) + GLIDE_TAU_MS * MS_PER_PX);
+    expect(Math.abs(finish(run) - expected)).toBeLessThan(TAIL);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("measures only the last FLING_WINDOW_MS of the hand", () => {
+    expect(FLING_WINDOW_MS).toBe(80);
+    const { strip, runs } = setup({ at: 10_000 });
+    // Fast early, slow late: the slow end is what carries on.
+    flick(
+      strip,
+      [
+        [800, 0],
+        [500, 20],
+        [480, 100],
+        [470, 140],
+      ],
+      [460, 180],
+    );
+    const plan = planGlide({
+      at: wrap(10_000 + 330 * MS_PER_PX),
+      base: 1,
+      extra: (20 / 80) * MS_PER_PX,
+      drift: 1,
+    });
+    expect(runs[0]!.options.duration).toBeCloseTo(plan.ms, 6);
+  });
+
+  it("a flick right runs it back, the drift standing aside and coming back", () => {
+    const { strip, runs } = setup({ at: 200_000 });
+    flick(
+      strip,
+      [
+        [400, 0],
+        [450, 50],
+        [500, 90],
+      ],
+      [500, 100],
+    );
+    const start = 200_000 - 100 * MS_PER_PX;
+    const expected = wrap(start - GLIDE_TAU_MS * MS_PER_PX + DRIFT_RETURN_MS / 2);
+    expect(Math.abs(finish(runs[0]!) - expected)).toBeLessThan(TAIL);
+  });
+
+  it("leaves the strip where it is when the hand stopped before it let go", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 90 + FLING_WINDOW_MS + 1]);
+    expect(runs).toHaveLength(0);
+    expect(animation.currentTime).toBeCloseTo(14_000);
+  });
+
+  it("nor when it lets go in the same moment as its last move", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    flick(
+      strip,
+      [
+        [500, 0],
+        [400, 90],
+      ],
+      [400, 90],
+    );
+    expect(runs).toHaveLength(0);
+  });
+
+  it("nor when the browser takes the gesture", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100], "cancel");
+    expect(runs).toHaveLength(0);
+  });
+
+  it("nor for a plain press, which was never a drag", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    flick(strip, [[500, 0]], [500, 40]);
+    expect(runs).toHaveLength(0);
+  });
+
+  it("a flick that ends on a card's link still does not open it", () => {
+    const { strip, link, runs } = setup({ at: 10_000 });
+    flick(link, LEFT, [400, 100]);
+    expect(runs).toHaveLength(1);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(strip).toHaveAttribute("data-gliding");
+  });
+
+  it("a press catches it where it has got to", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    const run = runs[0]!;
+    run.currentTime = 30;
+    fireEvent(strip, at("pointerdown", 200, 300));
+    expect(run.cancel).toHaveBeenCalled();
+    const there = planGlide({ at: 14_000, base: 1, extra: MS_PER_PX, drift: 1 }).state(30).at;
+    expect(animation.currentTime).toBeCloseTo(wrap(there), 6);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("does nothing under reduced motion, where the strip is a plain scroller", () => {
+    const { strip, runs } = setup({ animated: false });
+    strip.scrollLeft = 200;
+    flick(strip, LEFT, [400, 100]);
+    expect(strip.scrollLeft).toBe(300);
+    expect(runs).toHaveLength(0);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("waits while the opening's entrance runs, which a glide would replace", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    screen.getByTestId("track").getAnimations = () =>
+      [animation, { playState: "running" }] as unknown as Animation[];
+    flick(strip, LEFT, [400, 100]);
+    expect(runs).toHaveLength(0);
+  });
+
+  it("under a mouse, carries on from the drift's crawl, the part hover left it", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    animation.playbackRate = HOVER_RATE;
+    flick(strip, LEFT, [400, 100]);
+    const plan = planGlide({ at: 14_000, base: HOVER_RATE, extra: MS_PER_PX, drift: HOVER_RATE });
+    expect(runs[0]!.options.duration).toBeCloseTo(plan.ms, 6);
+    expect(finish(runs[0]!)).toBeCloseTo(wrap(plan.state(plan.ms).at), 6);
+  });
+
+  it("runs a strip the pause button holds by the hand's part alone, and leaves it held", () => {
+    const { strip, animation, runs } = setup({ at: 10_000 });
+    animation.playState = "paused";
+    flick(strip, LEFT, [400, 100]);
+    expect(strip).toHaveAttribute("data-gliding");
+    const expected = 14_000 + GLIDE_TAU_MS * MS_PER_PX;
+    expect(Math.abs(finish(runs[0]!) - expected)).toBeLessThan(TAIL);
+    expect(animation.playState).toBe("paused");
+  });
+
+  it("the pause button pressed mid-glide stops it where it is", () => {
+    const { strip, animation, pause, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    const run = runs[0]!;
+    run.currentTime = 30;
+    fireEvent.click(pause);
+    expect(run.cancel).toHaveBeenCalled();
+    const there = planGlide({ at: 14_000, base: 1, extra: MS_PER_PX, drift: 1 }).state(30).at;
+    expect(animation.currentTime).toBeCloseTo(wrap(there), 6);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("stopped before it has a time, leaves the strip where the hand let it go", () => {
+    const { strip, animation, pause, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    Object.assign(runs[0]!, { currentTime: null });
+    fireEvent.click(pause);
+    expect(animation.currentTime).toBeCloseTo(14_000, 6);
+  });
+
+  it.each([
+    ["a card taking focus", (link: HTMLElement) => act(() => link.focus())],
+    [
+      "a sideways trackpad swipe",
+      (link: HTMLElement) => fireEvent.wheel(link, { deltaX: 40, deltaY: 0 }),
+    ],
+  ])("%s ends it at once", (_, end) => {
+    const { strip, link, runs } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    end(link);
+    expect(runs[0]!.cancel).toHaveBeenCalled();
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("leaves the drift be for a hand too slow to glide", () => {
+    const { strip, runs } = setup({ at: 10_000 });
+    // 0.3px in the last 80ms: under GLIDE_END of the drift's own speed.
+    flick(
+      strip,
+      [
+        [500, 0],
+        [490, 10],
+        [489.7, 85],
+      ],
+      [489.7, 90],
+    );
+    expect(runs).toHaveLength(0);
+    expect(strip).not.toHaveAttribute("data-gliding");
+  });
+
+  it("does nothing on a strip that has no track yet", () => {
+    const strip = bare();
+    expect(() => flick(strip, LEFT, [400, 100])).not.toThrow();
+  });
+
+  it("goes with the hero", () => {
+    const { strip, runs, unmount } = setup({ at: 10_000 });
+    flick(strip, LEFT, [400, 100]);
+    unmount();
+    expect(runs[0]!.cancel).toHaveBeenCalled();
+  });
+});
+
+// Shivanshu, 2026-12-21: from lg the page's scroll glided the strip until then.
+// e2e/home-hero.spec.ts holds it in a browser.
+it("StripControls: the page's scroll leaves the strip alone", () => {
+  const { strip, animation, runs } = setup({ at: 10_000 });
+  Object.defineProperty(window, "scrollY", { configurable: true, value: 600 });
+  fireEvent.scroll(window);
+  expect(runs).toHaveLength(0);
+  expect(animation.currentTime).toBe(10_000);
+  expect(strip).not.toHaveAttribute("data-gliding");
 });

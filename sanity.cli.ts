@@ -1,6 +1,5 @@
-// For the Sanity CLI (dataset import, CORS, tokens), run from the repo root
-// with Node 22.12 or later. Same project as the site. A plain object: the
-// CLI's loader could not resolve defineCliConfig here ("Class extends value
+// For the Sanity CLI (dataset import, CORS, tokens). A plain object: the CLI's
+// loader could not resolve defineCliConfig here ("Class extends value
 // undefined"), and defineCliConfig only returns its argument.
 const config = {
   api: {

@@ -7,9 +7,9 @@ const HARDWARE_ITEMS = HOME_PAGE.hardware.items;
 const HERO_CAROUSEL_ITEMS = HOME_PAGE.hero.cards;
 
 /**
- * Same invariants as process.test.ts: the carousel reads this array blind, so
- * a missing file is a broken image box rather than a build error, and a
- * duplicate id is two tabs pointing at one panel.
+ * Same invariants as process.test.ts: the list reads this array blind, so a
+ * missing file is a broken image box rather than a build error, and a
+ * duplicate id is two rows under one key.
  */
 describe("hardware content", () => {
   it("has eight items with unique ids", () => {
@@ -35,8 +35,8 @@ describe("hardware content", () => {
 
   it("opens on the house and ends on the cameras", () => {
     // Cameras moved to the end on 2026-10-02 at Shivanshu's request: the
-    // carousel leads with living in the house, not watching it. The first
-    // slide is also what a visitor sees before touching anything.
+    // section leads with living in the house, not watching it. The first row
+    // is the open one, so it is what a visitor sees before touching anything.
     expect(HARDWARE_ITEMS[0]!.id).toBe("smart-lock");
     expect(HARDWARE_ITEMS.at(-1)!.id).toBe("cameras");
   });
@@ -49,10 +49,9 @@ describe("hardware content", () => {
     }
   });
 
-  it("resolves every image and icon to a file in public/", () => {
+  it("resolves every image to a file in public/", () => {
     for (const item of HARDWARE_ITEMS) {
       expect(existsSync(join("public", item.image.src))).toBe(true);
-      expect(existsSync(join("public/hero/hardware/icons", item.icon))).toBe(true);
     }
   });
 

@@ -26,19 +26,19 @@ test("states the phone format in its label, and no hint line until a value is wr
 });
 
 test("an empty submission summarises every problem once, as the only alert", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   const summary = form(page).getByRole("alert");
   await expect(summary).toHaveCount(1);
   await expect(summary).toContainText("Check these before sending:");
   await expect(summary.getByRole("link")).toHaveText([
     "Add your name so we know who we're calling.",
     "Add a phone number so we can call you back.",
-    "Please confirm you would like us to contact you about your enquiry.",
+    "Choose what you are looking for so the right person calls you back.",
   ]);
 });
 
 test("each summary link takes the visitor to its field", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await form(page)
     .getByRole("alert")
     .getByRole("link", { name: /Add a phone number/ })
@@ -47,14 +47,14 @@ test("each summary link takes the visitor to its field", async ({ page }) => {
 });
 
 test("focus lands on the first field in error, which reads its message", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   const name = form(page).getByLabel("Name");
   await expect(name).toBeFocused();
   await expect(name).toHaveAccessibleDescription("Add your name so we know who we're calling.");
 });
 
 test("passes axe with the summary and the field errors showing", async ({ page }) => {
-  await page.getByRole("button", { name: "Book a site visit" }).click();
+  await page.getByRole("button", { name: "Send your message" }).click();
   await expect(form(page).getByRole("alert")).toBeVisible();
   await expectAccessible(page);
 });
@@ -65,9 +65,7 @@ test("while sending, the button stays focusable and busy, and a second press sen
   const name = uniqueName("Double");
   await form(page).getByLabel("Name").fill(name);
   await form(page).getByLabel("Phone").fill("0543755150");
-  await form(page)
-    .getByLabel(/I would like Smarthaus to contact me/)
-    .check();
+  await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
 
   // Hold the server action's reply, so "sending" lasts long enough to press again.
   let release: () => void = () => {};
@@ -79,7 +77,7 @@ test("while sending, the button stays focusable and busy, and a second press sen
     await route.continue();
   });
 
-  const submit = page.getByRole("button", { name: "Book a site visit" });
+  const submit = page.getByRole("button", { name: "Send your message" });
   await submit.click();
   const sending = page.getByRole("button", { name: "Sending" });
   await expect(sending).toHaveAttribute("aria-busy", "true");
@@ -137,29 +135,5 @@ test.describe("the form's look, at the client's call (2026-10-06)", () => {
       ),
     );
     expect(Math.round(email!.left - name!.right)).toBe(64);
-  });
-
-  test("draws the tick boxes at 18px, and the whole label still ticks them", async ({ page }) => {
-    const box = form(page).getByRole("checkbox", { name: /I would like Smarthaus/ });
-    const size = await box.evaluate((el) => el.getBoundingClientRect());
-    expect([size.width, size.height]).toEqual([18, 18]);
-    await form(page).getByText("I would like Smarthaus to contact me").click();
-    await expect(box).toBeChecked();
-  });
-
-  test("lines the consent helper up with its label, not with the box", async ({ page }) => {
-    const [label, helper] = await Promise.all(
-      [
-        form(page).getByText("I would like Smarthaus to contact me"),
-        form(page).getByText("We use your details to answer your enquiry"),
-      ].map((locator) =>
-        locator.evaluate((el) => {
-          const range = document.createRange();
-          range.selectNodeContents(el);
-          return range.getClientRects()[0]!.left;
-        }),
-      ),
-    );
-    expect(Math.round(helper! - label!)).toBe(0);
   });
 });

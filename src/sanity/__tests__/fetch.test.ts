@@ -108,15 +108,16 @@ describe("getDoc, in an editor's draft preview", () => {
 });
 
 describe("shouldMark", () => {
-  it("marks the English text of a field", () => {
+  it("marks the English and the Arabic text of a field, each the page shows", () => {
     expect(shouldMark(["hero", "title", "en"])).toBe(true);
+    expect(shouldMark(["hero", "title", "ar"])).toBe(true);
     expect(shouldMark(["faqs", 0, "answer", 1, "en"])).toBe(true);
   });
 
   it.each([
     [["process", "pages", 0, "layout"]],
-    [["partners", "items", 0, "href"]],
-    [["hero", "title", "ar"]],
+    [["hardware", "href"]],
+    [["seo", "title", "ar"]],
     [["seo", "title", "en"]],
   ])("leaves %j clean, because the code compares it", (path) => {
     expect(shouldMark(path)).toBe(false);

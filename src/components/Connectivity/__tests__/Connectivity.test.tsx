@@ -5,19 +5,13 @@ import { renderServer } from "../../../__tests__/helpers/server";
 import { Connectivity } from "../Connectivity";
 import { PROTOCOLS, PROTOCOLS_LABEL } from "../protocols";
 
-/**
- * The standards section under the figures (Figma 4914:839, 2026-11-16). What
- * fails silently: the copy not reaching the page, a mark dropped or renamed
- * for a screen reader, and the button going anywhere but the contact page.
- * The ground is the stylesheet's (styles.test.ts).
- */
+// Figma 4914:839, 2026-11-16. The ground is the stylesheet's (styles.test.ts).
 
 const COPY = HOME_PAGE.connectivity;
 const section = () => screen.getByRole("region", { name: COPY.heading });
 
 beforeAll(() => {
-  // ScrollReveal is not mounted here; nothing reads these, but Words and the
-  // reveal attributes must render without them.
+  // ScrollReveal is not mounted: Words and the reveal attributes must render without it.
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: () => ({ matches: false }),
@@ -25,8 +19,11 @@ beforeAll(() => {
 });
 
 describe("Connectivity", () => {
-  it("is a region named by its h2, on a dark ground", async () => {
+  beforeEach(async () => {
     await renderServer(<Connectivity />);
+  });
+
+  it("is a region named by its h2, on a dark ground", async () => {
     expect(section().tagName).toBe("SECTION");
     expect(section()).toHaveAttribute("data-ground", "dark");
     const heading = within(section()).getByRole("heading", { level: 2 });
@@ -35,21 +32,16 @@ describe("Connectivity", () => {
   });
 
   it("reads the copy from the homepage document", async () => {
-    await renderServer(<Connectivity />);
     expect(within(section()).getByText(COPY.lead).tagName).toBe("P");
   });
 
-  it("sends the button to the contact page", async () => {
-    await renderServer(<Connectivity />);
-    const button = within(section()).getByRole("link", { name: COPY.cta });
-    expect(button).toHaveAttribute("href", "/contact");
-    // The light button over the dark ground, as the solution pages' box has it.
-    expect(button).toHaveAttribute("data-variant", "inverse");
-    expect(button).toHaveAttribute("data-size", "sm");
+  // The homepage had eight site-visit buttons (2026-12-12): not this one.
+  it("carries no button or link", async () => {
+    expect(within(section()).queryByRole("link")).toBeNull();
+    expect(within(section()).queryByRole("button")).toBeNull();
   });
 
   it("reveals the heading word by word and the rest with it, as the homepage's do", async () => {
-    await renderServer(<Connectivity />);
     const heading = within(section()).getByRole("heading", { level: 2 });
     expect(heading).toHaveAttribute("data-reveal-words");
     expect(heading.querySelectorAll("span")).toHaveLength(COPY.heading.split(" ").length);
@@ -60,7 +52,6 @@ describe("Connectivity", () => {
     const marks = () => within(section()).getByRole("list", { name: PROTOCOLS_LABEL });
 
     it("are one named list, in the drawn order", async () => {
-      await renderServer(<Connectivity />);
       expect(
         within(marks())
           .getAllByRole("img")
@@ -69,7 +60,6 @@ describe("Connectivity", () => {
     });
 
     it("are each file at its own size, loaded as it comes near", async () => {
-      await renderServer(<Connectivity />);
       within(marks())
         .getAllByRole("img")
         .forEach((img, i) => {
@@ -82,7 +72,6 @@ describe("Connectivity", () => {
     });
 
     it("are not hidden from a screen reader", async () => {
-      await renderServer(<Connectivity />);
       expect(marks().closest("[aria-hidden]")).toBeNull();
     });
   });

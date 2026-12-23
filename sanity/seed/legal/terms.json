@@ -1,14 +1,14 @@
 {
   "seo": {
     "title": "Terms and Conditions",
-    "description": "The terms governing your use of the Smarthaus website, including what is and is not a binding offer.",
-    "index": false
+    "description": "The terms for using the Smarthaus website: what is and is not a binding offer, the limits of our liability, and the law that applies.",
+    "index": true
   },
   "title": "Terms and Conditions",
   "standfirst": "These terms govern your use of this website. They are not the agreement for installing a system in your home. That is a separate written contract.",
-  "status": "draft",
-  "version": "0.1.0-draft",
-  "updatedLabel": "Draft, not yet effective",
+  "status": "effective",
+  "version": "1.1.0",
+  "updatedLabel": "Effective",
   "intro": [
     {
       "_type": "block",
@@ -89,9 +89,9 @@
             },
             {
               "_type": "defRow",
-              "_key": "kb",
-              "label": "SIRA licence number",
-              "value": "SSP202210037219"
+              "_key": "cr1",
+              "label": "Commercial Register Number",
+              "value": "1505109"
             },
             {
               "_type": "defRow",
@@ -538,7 +538,7 @@
             {
               "_type": "span",
               "_key": "k1w",
-              "text": "We aim to respond to every genuine enquiry. We cannot guarantee a response time, and we may decline an enquiry, for example where a project is outside the areas we serve, outside our technical scope, or outside our current capacity. We are not obliged to give a reason, though we usually will.",
+              "text": "We aim to respond to every genuine enquiry. We may decline an enquiry, for example where a project is outside the areas we serve, outside our technical scope, or outside our current capacity. We are not obliged to give a reason, though we usually will.",
               "marks": []
             }
           ]
@@ -1008,8 +1008,8 @@
             {
               "_type": "span",
               "_key": "k3n",
-              "text": "figure and currency: counsel to advise",
-              "marks": ["placeholder"]
+              "text": "AED 1,000",
+              "marks": []
             },
             {
               "_type": "span",
@@ -1253,8 +1253,8 @@
             {
               "_type": "span",
               "_key": "k4k",
-              "text": "forum: counsel to confirm",
-              "marks": ["placeholder"]
+              "text": "the Emirate of Dubai",
+              "marks": []
             },
             {
               "_type": "span",
@@ -1314,9 +1314,25 @@
   ],
   "changelog": [
     {
+      "version": "1.1.0",
+      "date": "2026-12-23",
+      "note": "The section on enquiries no longer says we cannot guarantee a response time. The company details now give our Commercial Register Number. Nothing else changed."
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-12-20",
+      "note": "The company details no longer give our SIRA licence number. Nothing else changed."
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-12",
+      "note": "In effect. Where liability for using this website cannot be excluded, it is limited to AED 1,000, and the courts of the Emirate of Dubai hear any dispute."
+    },
+    {
       "version": "0.1.0-draft",
       "date": "2026-09-13",
       "note": "First draft. Moved into Sanity from the repository. Wording unchanged."
     }
-  ]
+  ],
+  "updated": "2026-12-23"
 }

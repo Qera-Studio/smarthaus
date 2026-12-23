@@ -2,15 +2,10 @@
  * @jest-environment node
  */
 
-/**
- * The docs cannot drift from the repo or from qera-system unnoticed.
- *
- * Found when this was written (2026-09-27): three scripts documented that did
- * not exist, an import table whose examples were not files, AGENTS.md citing
- * an Engineering System "Part A/C/E" that has no parts, images at Performance
- * §3 (fonts) and spacing at Design §7 (motion). Each check below is one of
- * those classes.
- */
+// The docs cannot drift from the repo or from qera-system unnoticed. Each check is a class of
+// drift found on 2026-09-27: documented scripts that did not exist, an import table whose
+// examples were not files, an Engineering System "Part A/C/E" that has no parts, and
+// sections cited by the wrong number.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -148,7 +143,7 @@ describe("numbers the project docs state", () => {
   it("do not restate values the owned-facts register owns", () => {
     // Point, never restate (CLAUDE.md). Each is a register row.
     const restated = [/30\s*[–-]\s*40\s*%/, /<\s*40\s*KB/i, /LCP\s*[≤<]/, /INP\s*[≤<]\s*\d/];
-    for (const doc of ["CLAUDE.md", "AGENTS.md"]) {
+    for (const doc of ["CLAUDE.md", "AGENTS.md", "docs/project-guide.md"]) {
       for (const value of restated)
         expect({ doc, match: read(doc).match(value)?.[0] }).toEqual({ doc, match: undefined });
     }
@@ -162,6 +157,17 @@ describe("numbers the project docs state", () => {
   it("state the TBT budget that lighthouserc.json enforces", () => {
     const ms = lhciAssertion("total-blocking-time")[1].maxNumericValue;
     expect(read("CLAUDE.md")).toContain(`TBT < ${ms}ms`);
+  });
+
+  it("enforce the register's CSS budget in the build's own check", async () => {
+    // scripts/css-budget.mjs carries the figure, since the static job that
+    // runs it has no submodule; this job does, so it holds the two together.
+    const row = read("qera-system/charter/owned-facts-register.md")
+      .split("\n")
+      .find((line) => line.startsWith("| **CSS budget**"))!;
+    const [, kb] = row.match(/\*\*<\s*(\d+)KB gzipped\*\* site-wide/)!;
+    const { BUDGET_GZIP_BYTES } = await import("../../scripts/css-budget.mjs");
+    expect(BUDGET_GZIP_BYTES).toBe(Number(kb) * 1024);
   });
 
   it("state the Playwright worker counts the config sets", () => {
@@ -184,4 +190,16 @@ describe("the branch flow the docs describe", () => {
       expect(text).not.toContain("feature/*");
     },
   );
+});
+
+// A tick on 2026-12-21 wrote the done list over with its one new row, and 134
+// finished rows went to latest missing. A number is never reused or dropped.
+describe("the master checklist", () => {
+  it("keeps every row, each in one file only, open or done", () => {
+    const numbers = (path: string) =>
+      [...read(path).matchAll(/^\| *(\d+) *\|/gm)].map(([, n]) => Number(n));
+    const all = [...numbers("docs/checklist.md"), ...numbers("docs/checklist-done.md")];
+    expect(all.length).toBeGreaterThan(200);
+    expect(all.sort((a, b) => a - b)).toEqual(all.map((_, i) => i + 1));
+  });
 });

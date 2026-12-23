@@ -1,24 +1,26 @@
+import { ui } from "../src/content/ui";
 import { expectAccessible, expectHydrated, withConsentDecided } from "./checks";
-import { expect, test, type Page } from "./fixtures";
+import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * The Solutions menu (Figma 4678:50257, built 2026-10-28).
- *
- * From lg it is a panel under the bar, exactly the scrolled capsule's width
- * and place, so a menu open while the bar shrinks never changes size: under
- * the tall bar it floats 8px below with its own frame, and once the bar has
- * shrunk the two join into one box. Below lg a tap on Solutions slides the
- * links out and the eight solutions in, with Back to return; a swipe on the
- * picture moves through them.
+ * The Solutions menu (Figma 4678:50257, built 2026-10-28). From lg a panel the
+ * scrolled capsule's width and place, so it never changes size as the bar shrinks;
+ * below lg the solutions slide in for the links, with Back, and swipe on the picture.
  */
 
 const header = (page: Page) => page.locator("header");
 const zone = (page: Page) => header(page).locator("[data-menu-zone]");
-const trigger = (page: Page) => zone(page).locator("> a");
+const trigger = (page: Page) => zone(page).locator("> button");
 const panel = (page: Page) => zone(page).locator("[data-menu-panel]");
 const panelLinks = (page: Page) => panel(page).locator("ul a");
 const activeIndex = (links: ReturnType<typeof panelLinks>) =>
   links.evaluateAll((all) => all.findIndex((a) => a.hasAttribute("data-shown")));
+
+async function openHome(page: Page, path = "/") {
+  await withConsentDecided(page);
+  await page.goto(path);
+  await expectHydrated(page);
+}
 
 /** The panel fully open: its last item has finished arriving. */
 async function expectOpen(page: Page) {
@@ -36,14 +38,24 @@ async function box(page: Page, selector: string) {
     });
 }
 
+/**
+ * The bar as drawn from lg, its frame's start half to its end half: the header's box
+ * keeps its rest width as the capsule shrinks (Nav.module.scss, "The shrink, without layout").
+ */
+async function drawnBar(page: Page) {
+  return header(page).evaluate((el) => {
+    const start = el.querySelector('[data-nav-frame="start"]')!.getBoundingClientRect();
+    const end = el.querySelector('[data-nav-frame="end"]')!.getBoundingClientRect();
+    return { x: start.left, y: start.top, width: end.right - start.left, bottom: start.bottom };
+  });
+}
+
 test.describe("from lg", () => {
   test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test.beforeEach(async ({ page }) => {
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openHome(page);
   });
 
   /**
@@ -136,6 +148,32 @@ test.describe("from lg", () => {
     for (const frame of folding) expect(Math.abs(frame.glass - frame.panel)).toBeLessThan(1.5);
   });
 
+  // A button lays out as an inline block, which set "Solutions" a pixel
+  // above "Packages" and the rest (found 2026-12-04).
+  // Arabic's labels of two words wrapped to the row's own measured width and
+  // stood higher than the rest, into each other (found 2026-12-21).
+  for (const path of ["/", "/ar"]) {
+    test(`the four links sit level and apart, Solutions, a button, with them (${path})`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const boxes = await header(page)
+        .locator("nav > ul > li > :first-child > span")
+        .evaluateAll((spans) =>
+          spans
+            .map((span) => span.getBoundingClientRect())
+            .map(({ top, left, right, height }) => ({ top, left, right, height }))
+            .sort((a, b) => a.left - b.left),
+        );
+      expect(boxes).toHaveLength(4);
+      for (const [i, link] of boxes.entries()) {
+        expect(link.top).toBeCloseTo(boxes[0]!.top, 1);
+        expect(link.height).toBeCloseTo(boxes[0]!.height, 1);
+        if (i) expect(link.left - boxes[i - 1]!.right).toBeCloseTo(24, 0);
+      }
+    });
+  }
+
   test("hovering Solutions opens the eight solutions under the bar", async ({ page }) => {
     await expect(panel(page)).toBeHidden();
     await trigger(page).hover();
@@ -159,7 +197,7 @@ test.describe("from lg", () => {
     await trigger(page).hover();
     await expectOpen(page);
     const menu = await box(page, "[data-menu-panel]");
-    const bar = await box(page, "header");
+    const bar = await drawnBar(page);
     const capsule = await header(page).evaluate(
       (el) =>
         parseFloat(getComputedStyle(el).getPropertyValue("--nav-stuck-size")) ||
@@ -189,7 +227,7 @@ test.describe("from lg", () => {
     await expect(header(page)).toHaveAttribute("data-stuck", "true");
     await expect
       .poll(async () => {
-        const [menu, bar] = [await box(page, "[data-menu-panel]"), await box(page, "header")];
+        const [menu, bar] = [await box(page, "[data-menu-panel]"), await drawnBar(page)];
         return Math.round(menu.y - bar.bottom) + " " + Math.round(bar.width - menu.width);
       })
       .toBe("0 0");
@@ -197,12 +235,13 @@ test.describe("from lg", () => {
     expect(Math.abs(after.width - before.width)).toBeLessThan(1);
     expect(Math.abs(after.x - before.x)).toBeLessThan(1);
     await expect(header(page)).toHaveAttribute("data-menu", /^(hover|focus)$/);
-    // No frame between the two: both edges are transparent.
-    await expect(header(page)).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+    // No frame between the two, and no shadow across the seam: the bar's would show
+    // through the panel's glass as a band. The bar's frame is its two halves.
+    for (const half of await header(page).locator("[data-nav-frame]").all()) {
+      await expect(half).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+      await expect(half).toHaveCSS("box-shadow", "none");
+    }
     await expect(panel(page)).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
-    // And no shadow across the seam: the bar's own would show through the
-    // panel's glass as a band.
-    await expect(header(page)).toHaveCSS("box-shadow", "none");
     // One glass for both: the capsule's layer reaches down over the panel,
     // which has none of its own, and ends just inside the panel's frame.
     await expect(header(page)).toHaveCSS("backdrop-filter", "none");
@@ -228,7 +267,7 @@ test.describe("from lg", () => {
     await page.waitForTimeout(600);
     await trigger(page).hover();
     await expectOpen(page);
-    const [menu, bar] = [await box(page, "[data-menu-panel]"), await box(page, "header")];
+    const [menu, bar] = [await box(page, "[data-menu-panel]"), await drawnBar(page)];
     expect(Math.abs(menu.y - bar.bottom)).toBeLessThan(1);
     expect(Math.abs(menu.x - bar.x)).toBeLessThan(1);
     expect(Math.abs(menu.width - bar.width)).toBeLessThan(1);
@@ -256,13 +295,34 @@ test.describe("from lg", () => {
     const pictures = panel(page).locator("img");
     await expect(pictures.nth(4)).toHaveCSS("opacity", "1");
     await expect(pictures.nth(0)).toHaveCSS("opacity", "0");
-    await expect(panelLinks(page).nth(4)).toHaveCSS("background-color", "rgb(216, 199, 172)");
+    // Over the homepage's dark hero the menu is dark glass, and so is its mark.
+    await expect(panelLinks(page).nth(4)).toHaveCSS("background-color", "rgb(82, 60, 42)");
   });
 
   test("hovered, it opens on the hover's timing, not the keyboard's", async ({ page }) => {
     await trigger(page).hover();
     await expect(header(page)).toHaveAttribute("data-menu", "hover");
     await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "0");
+  });
+
+  // Shivanshu, 2026-11-30: Solutions opens its menu and goes nowhere.
+  test("a click on Solutions stays on the page, and a second leaves the menu open", async ({
+    page,
+  }) => {
+    await trigger(page).click();
+    await expectOpen(page);
+    await trigger(page).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expectOpen(page);
+  });
+
+  test("Enter on Solutions after Escape opens it again", async ({ page }) => {
+    await trigger(page).focus();
+    await page.keyboard.press("Escape");
+    await expect(header(page)).not.toHaveAttribute("data-menu");
+    await page.keyboard.press("Enter");
+    await expect(header(page)).toHaveAttribute("data-menu", "focus");
+    await expect(trigger(page)).toHaveAttribute("aria-expanded", "true");
   });
 
   test("leaving it closes it", async ({ page }) => {
@@ -306,7 +366,7 @@ test.describe("from lg", () => {
     await trigger(page).focus();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Pricing" }).first()).toBeFocused();
+    await expect(page.getByRole("link", { name: "Packages" }).first()).toBeFocused();
   });
 
   test("under reduced motion it opens at once", async ({ page }) => {
@@ -316,6 +376,44 @@ test.describe("from lg", () => {
     await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "1");
     const height = (await panel(page).boundingBox())!.height;
     expect(height).toBeGreaterThan(300);
+  });
+});
+
+test.describe("from lg on a touch screen", () => {
+  test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
+  test.use({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+
+  test("a tap opens it, and a second tap leaves it open on the same page", async ({ page }) => {
+    await openHome(page);
+    await trigger(page).tap();
+    await expectOpen(page);
+    await trigger(page).tap();
+    await expect(page).toHaveURL(/\/$/);
+    await expectOpen(page);
+  });
+});
+
+test.describe("from lg without JavaScript", () => {
+  test.skip(({ isMobile }) => Boolean(isMobile), "the panel is the desktop's");
+  test.use({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+
+  test("the panel opens by CSS under the pointer and under focus", async ({ page }) => {
+    await page.goto("/");
+    await expect(panel(page)).toBeHidden();
+    // The mouse moved by hand, not hover(): with JavaScript off an idle page
+    // paints no frames, and hover() waits on frames to judge the target still
+    // (about.spec.ts, "without JavaScript").
+    const button = (await trigger(page).boundingBox())!;
+    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).locator("li").last()).toHaveCSS("opacity", "1");
+    await page.mouse.move(100, 800);
+    await expect(panel(page)).toBeHidden();
+    await trigger(page).focus();
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(panelLinks(page).first()).toBeFocused();
+    await expect(page).toHaveURL(/\/$/);
   });
 });
 
@@ -339,9 +437,7 @@ test.describe("below lg", () => {
   }
 
   test.beforeEach(async ({ page }) => {
-    await withConsentDecided(page);
-    await page.goto("/");
-    await expectHydrated(page);
+    await openHome(page);
   });
 
   test("tapping Solutions shows the eight in place of the links, without leaving", async ({
@@ -385,6 +481,41 @@ test.describe("below lg", () => {
     expect(bar.y).toBeGreaterThanOrEqual(0);
   });
 
+  // The base iPhone's screen, and a small Android's. Until 2026-12-20 the list
+  // arrived 28px down, with the top half of Back cut off (row 180).
+  for (const [width, height] of [
+    [402, 681],
+    [360, 640],
+  ] as const) {
+    test(`on a ${width} by ${height} screen, the solutions arrive at their start, Back whole`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openSolutions(page);
+      const [scroll, client] = await sub(page).evaluate((el) => [el.scrollHeight, el.clientHeight]);
+      expect(scroll, "they all fit, so this proves nothing").toBeGreaterThan(client!);
+      expect(await sub(page).evaluate((el) => el.scrollTop)).toBe(0);
+      const [button, list] = [(await back(page).boundingBox())!, (await sub(page).boundingBox())!];
+      expect(button.y).toBeGreaterThanOrEqual(list.y);
+      await expect(back(page)).toBeFocused();
+    });
+  }
+
+  test("a list left at its foot opens next time at its start", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openSolutions(page);
+    // The hand goes to Close first: on CI's Linux WebKit a tap leaves the emulated
+    // mouse where it landed, and the scroll slid Smart lock under it (PR #105, 2026-12-21).
+    const close = page.getByRole("button", { name: "Close menu" });
+    await close.hover();
+    await sub(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await close.click();
+    await expect(header(page)).not.toHaveAttribute("data-sub");
+    await openSolutions(page);
+    expect(await sub(page).evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(back(page)).toBeInViewport({ ratio: 1 });
+  });
+
   test("Back slides the links back in and returns focus to Solutions", async ({ page }) => {
     await openSolutions(page);
     await back(page).click();
@@ -397,19 +528,15 @@ test.describe("below lg", () => {
     await openSolutions(page);
     const pic = (await picture(page).boundingBox())!;
     const y = pic.y + pic.height / 2;
+    const touch = (clientX: number) => ({
+      pointerType: "touch",
+      clientX,
+      clientY: y,
+      isPrimary: true,
+    });
     const swipe = async (from: number, to: number) => {
-      await picture(page).dispatchEvent("pointerdown", {
-        pointerType: "touch",
-        clientX: from,
-        clientY: y,
-        isPrimary: true,
-      });
-      await picture(page).dispatchEvent("pointerup", {
-        pointerType: "touch",
-        clientX: to,
-        clientY: y,
-        isPrimary: true,
-      });
+      await picture(page).dispatchEvent("pointerdown", touch(from));
+      await picture(page).dispatchEvent("pointerup", touch(to));
     };
     await swipe(pic.x + pic.width - 20, pic.x + 20);
     expect(await activeIndex(subLinks(page))).toBe(1);
@@ -444,21 +571,204 @@ test.describe("below lg", () => {
   });
 });
 
-test("@zoom at 200%, the solutions scroll inside the menu rather than run off screen", async ({
-  page,
-}) => {
-  await withConsentDecided(page);
-  await page.goto("/");
-  await expectHydrated(page);
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await trigger(page).click();
-  await expect(header(page)).toHaveAttribute("data-sub", "true");
-  const bar = (await header(page).boundingBox())!;
-  expect(bar.y).toBeGreaterThanOrEqual(0);
-  const back = page.getByRole("button", { name: "Back" });
-  const scroller = back.locator("..");
-  const [scroll, client] = await scroller.evaluate((el) => [el.scrollHeight, el.clientHeight]);
-  expect(scroll).toBeGreaterThan(client);
-  await scroller.getByRole("link", { name: "Curtains" }).focus();
-  await expect(scroller.getByRole("link", { name: "Curtains" })).toBeInViewport();
+test.describe("the solutions at 200% zoom @zoom", () => {
+  /** The solutions, once the menu has stopped growing: they fade in last. */
+  const openAt = async (page: Page, height: number) => {
+    await page.setViewportSize({ width: 720, height });
+    await openHome(page);
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await trigger(page).click();
+    await expect(header(page)).toHaveAttribute("data-sub", "true");
+    const scroller = page.getByRole("button", { name: "Back" }).locator("..");
+    await expect(scroller).toHaveCSS("opacity", "1");
+    const bar = (await header(page).boundingBox())!;
+    expect(bar.y).toBeGreaterThanOrEqual(0);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(height);
+    const [scroll, client] = await scroller.evaluate((el) => [el.scrollHeight, el.clientHeight]);
+    return { scroller, scroll: scroll!, client: client! };
+  };
+
+  // A 1440 by 900 laptop at 200% is a page 720 by 450. This ran at 900 tall
+  // until 2026-12-20, where the menu fits whole: it only ever saw the solutions
+  // overflow while the menu was still growing, and failed once it was read late.
+  test("they scroll inside the menu rather than run off screen", async ({ page }) => {
+    const { scroller, scroll, client } = await openAt(page, 450);
+    expect(scroll).toBeGreaterThan(client);
+    const last = scroller.getByRole("link", { name: "Curtains" });
+    await expect(last).not.toBeInViewport();
+    await last.focus();
+    // Whole, but for the half pixel a scroll may round off.
+    await expect(last).toBeInViewport({ ratio: 0.95 });
+  });
+
+  test("on a screen with room for them all, none is cut and nothing scrolls", async ({ page }) => {
+    const { scroller, scroll, client } = await openAt(page, 900);
+    expect(scroll).toBe(client);
+    for (const link of await scroller.locator("ul a").all()) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+    await expect(scroller.locator("ul a")).toHaveCount(8);
+  });
+});
+
+// A 1280 by 1024 screen at 400% zoom is a page 320 by 256 (WCAG 1.4.10). Until 2026-12-20
+// the menu kept 14rem of it: the solutions had 32px, the links' top off screen (row 179).
+test.describe("the menu at 400% zoom @zoom", () => {
+  test.use({ viewport: { width: 320, height: 256 }, hasTouch: true });
+
+  /** Whole on the screen, with nothing over it: a press on it is its own. */
+  const inReach = (link: Locator) =>
+    link.evaluate((el) => {
+      const { top, bottom, left, right } = el.getBoundingClientRect();
+      const clip = el.closest("[data-site-nav]")!.getBoundingClientRect();
+      const points = [
+        [(left + right) / 2, top + 1],
+        [(left + right) / 2, bottom - 1],
+        [left + 1, (top + bottom) / 2],
+        [right - 1, (top + bottom) / 2],
+      ];
+      return (
+        top >= Math.max(0, clip.top) &&
+        bottom <= innerHeight &&
+        points.every(([x, y]) => el.contains(document.elementFromPoint(x!, y!)))
+      );
+    });
+
+  /**
+   * A finger drawn up (down, if negative), at most 120px, by CDP's touch events:
+   * Input.synthesizeScrollGesture moved nothing on CI's Linux Chromium (PR #105,
+   * 2026-12-21). Timed events and a 100ms rest before the lift, so nothing is flung.
+   */
+  async function drag(page: Page, by: number) {
+    const cdp = await page.context().newCDPSession(page);
+    const start = Date.now() / 1000;
+    const from = 100 + by / 2;
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", step: number, ms: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: 160, y: from - (by * step) / 6 }],
+        timestamp: start + ms / 1000,
+      });
+    await finger("touchStart", 0, 0);
+    for (let step = 1; step <= 6; step += 1) await finger("touchMove", step, step * 16);
+    await finger("touchEnd", 6, 6 * 16 + 100);
+    await cdp.detach();
+  }
+
+  for (const lang of ["en", "ar"] as const) {
+    const t = ui(lang);
+    const back = (page: Page) => header(page).getByRole("button", { name: t.back });
+    const links = (page: Page) => back(page).locator("..").locator("ul a");
+
+    /** The menu on its links, at rest. */
+    async function openMenu(page: Page) {
+      await openHome(page, lang === "ar" ? "/ar" : "/");
+      await page.getByRole("button", { name: t.nav.openMenu }).tap();
+      await expect(header(page).locator("nav ul > li").last()).toHaveCSS("opacity", "1");
+    }
+
+    /** The solutions have arrived, at their start: Back whole, and in focus. */
+    async function expectArrived(page: Page) {
+      await expect(back(page).locator("..")).toHaveCSS("opacity", "1");
+      await expect(links(page)).toHaveCount(8);
+      await expect(back(page)).toBeFocused();
+      await expect.poll(() => inReach(back(page))).toBe(true);
+    }
+
+    test(`by touch: every link, every solution and Back can be read and pressed (${lang})`, async ({
+      page,
+    }) => {
+      await openMenu(page);
+      const top = header(page).locator("nav ul").first().locator("> li > :is(a, button)");
+      await expect(top).toHaveCount(4);
+      for (const link of await top.all()) {
+        await expect.poll(() => inReach(link), await link.innerText()).toBe(true);
+      }
+
+      await trigger(page).tap();
+      await expectArrived(page);
+      // Down the list by the finger alone, noting which can be pressed.
+      const reached = new Set<number>();
+      for (let pulls = 0; pulls < 8 && reached.size < 8; pulls += 1) {
+        for (const [i, link] of (await links(page).all()).entries()) {
+          if (await inReach(link)) reached.add(i);
+        }
+        if (pulls === 0) {
+          // Three at once, so the list can be read and not only scrolled, and
+          // part of the fourth, so it is seen to go on.
+          expect([...reached]).toEqual([0, 1, 2]);
+          const fourth = (await links(page).nth(3).boundingBox())!;
+          const shown = (await back(page).locator("..").boundingBox())!;
+          const peek = shown.y + shown.height - fourth.y;
+          expect(peek).toBeGreaterThan(fourth.height * 0.4);
+        }
+        await drag(page, 60);
+      }
+      expect([...reached].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+
+      for (let pulls = 0; pulls < 3; pulls += 1) await drag(page, -120);
+      await expect.poll(() => inReach(back(page))).toBe(true);
+      await back(page).tap();
+      await expect(header(page)).not.toHaveAttribute("data-sub");
+      await expect(header(page).locator("nav")).toHaveCSS("opacity", "1");
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+    });
+
+    test(`by keyboard: Tab brings each solution whole into view, and Back again (${lang})`, async ({
+      page,
+    }) => {
+      await openMenu(page);
+      await trigger(page).focus();
+      await page.keyboard.press("Enter");
+      await expectArrived(page);
+      for (const link of await links(page).all()) {
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+        await expect.poll(() => inReach(link), await link.innerText()).toBe(true);
+      }
+      for (let i = 0; i < 8; i += 1) await page.keyboard.press("Shift+Tab");
+      await expect(back(page)).toBeFocused();
+      await expect.poll(() => inReach(back(page))).toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(trigger(page)).toBeFocused();
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+    });
+
+    // A 1440 by 900 laptop at 400%, less the browser's own bars. Here the
+    // four links scroll as well, and the solutions must not inherit it.
+    test(`on a screen 190 tall, every link is in reach and the solutions arrive at their start (${lang})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 190 });
+      await openMenu(page);
+      const about = header(page).locator("nav ul > li > a").last();
+      await about.focus();
+      await expect.poll(() => inReach(about)).toBe(true);
+      await trigger(page).focus();
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+      await page.keyboard.press("Enter");
+      await expectArrived(page);
+      await links(page).last().focus();
+      await expect.poll(() => inReach(links(page).last())).toBe(true);
+      await back(page).focus();
+      await page.keyboard.press("Enter");
+      await expect(trigger(page)).toBeFocused();
+      await expect.poll(() => inReach(trigger(page))).toBe(true);
+    });
+
+    test(`nothing scrolls sideways in either view, and axe passes (${lang})`, async ({ page }) => {
+      await openMenu(page);
+      const sideways = () =>
+        header(page).evaluate((el) =>
+          [...el.querySelectorAll("*")]
+            .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY))
+            .map((e) => e.scrollWidth - e.clientWidth),
+        );
+      expect(Math.max(...(await sideways()))).toBe(0);
+      await trigger(page).tap();
+      await expectArrived(page);
+      expect(Math.max(...(await sideways()))).toBe(0);
+      await expectAccessible(page, { include: "[data-site-nav]" });
+    });
+  }
 });

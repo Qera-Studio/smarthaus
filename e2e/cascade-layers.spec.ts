@@ -5,7 +5,7 @@ import { test, expect } from "./fixtures";
  *
  * A layer's precedence is fixed by where its name FIRST appears across all
  * stylesheets, and Next does not always deliver the globals chunk first: a
- * route that calls notFound() (/loader-preview in production) ships an HTML
+ * route that calls notFound() (an unknown article, as here) ships an HTML
  * document with no stylesheet links, and React then inserts the page's own
  * chunk before the layout's. With the order statement only in globals.scss,
  * that page registered `components` before `reset` and the reset won every
@@ -22,7 +22,7 @@ const ORDER = ["reset", "base", "components", "blocks", "utilities"];
 // Engine-independent; one project is enough.
 test.skip(({ isMobile }) => Boolean(isMobile), "layer order is not device-specific");
 
-for (const path of ["/", "/this-page-does-not-exist", "/loader-preview"]) {
+for (const path of ["/", "/this-page-does-not-exist", "/blog/no-such-article"]) {
   test(`layers are ordered reset < base < components < blocks < utilities on ${path}`, async ({
     page,
   }) => {
@@ -57,10 +57,13 @@ for (const path of ["/", "/this-page-does-not-exist", "/loader-preview"]) {
     // brown-100 on the dark button, except from lg over the homepage's dark
     // hero, where the button is light and its ink brown-900 (2026-11-14):
     // there an inverted order would show the bar's light ink instead.
+    // The 404 for an unrouted address has no header (2.1.0: it is both
+    // languages, and a nav would be one), so its own solid button stands in.
     const overDarkHero = path === "/" && (page.viewportSize()?.width ?? 0) >= 1024;
-    await expect(page.locator('header a[href="/contact"]')).toHaveCSS(
-      "color",
-      overDarkHero ? "rgb(20, 17, 14)" : "rgb(240, 233, 221)",
-    );
+    const cta =
+      path === "/this-page-does-not-exist"
+        ? page.locator("[data-not-found='cta'] a").first()
+        : page.locator('header a[href="/visit"]');
+    await expect(cta).toHaveCSS("color", overDarkHero ? "rgb(20, 17, 14)" : "rgb(240, 233, 221)");
   });
 }

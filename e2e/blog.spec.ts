@@ -1,28 +1,36 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
   expectAccessible,
   expectHydrated,
   expectNoEmDash,
   expectNoHorizontalOverflow,
+  withConsentDecided,
 } from "./checks";
 
-/**
- * The blog (2026-11-14): the articles page, with its search and tag filter,
- * and one article with the three to read next. Read from the ci dataset,
- * which holds the same four articles as the seed.
- */
+// The blog (2026-11-14), read from the ci dataset, which holds the seed's articles.
 
 const ARTICLE = "/blog/one-home-five-vendors";
-const ARTICLE_TITLE = "One Home, Five Vendors: The Hidden Cost of a Piecemeal Smart Home";
-const NEWEST = "What Actually Happens on Installation Day";
-const ALL = [
-  NEWEST,
-  ARTICLE_TITLE,
-  "Why the Best Smart Homes Still Have Something on the Wall",
-  "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On",
-];
+const ARTICLE_TITLE = "One home, five vendors: the hidden cost of a piecemeal smart home";
+const VILLA = "Fitting a smart home into a villa you already live in";
+const COST = "What home automation costs in Dubai";
+const ROOM = "Room control systems: how a villa works one room at a time";
+const GARAGE = "Automatic garage doors and gates: what to check before you connect them";
+const INSTALLATION = "What actually happens on installation day";
+const WALL = "Why the best smart homes still have something on the wall";
+const WIFI = "Wi-Fi isn’t enough: the network your smart home really runs on";
+// The first four share a date, so they go by document id (src/sanity/fetch.ts).
+const ALL = [GARAGE, COST, ROOM, VILLA, INSTALLATION, ARTICLE_TITLE, WALL, WIFI];
 
-for (const route of ["/blog", ARTICLE, "/blog/installation-day"]) {
+// The cost and existing villa articles have links in their text; arabic.spec.ts
+// checks the cost article's Arabic twin.
+for (const route of [
+  "/blog",
+  ARTICLE,
+  "/blog/installation-day",
+  "/blog/home-automation-cost-dubai",
+  "/blog/smart-home-in-an-existing-villa",
+]) {
   test.describe(route, () => {
     test("responds 200 with exactly one h1", async ({ page }) => {
       const response = await page.goto(route);
@@ -55,7 +63,7 @@ test.describe("the articles page", () => {
     await page.goto("/blog");
     await expect(page.getByRole("heading", { level: 1, name: "Articles" })).toBeVisible();
     expect(await titles(page)).toEqual(ALL);
-    await expect(page.locator("article[data-featured]")).toContainText(NEWEST);
+    await expect(page.locator("article[data-featured]")).toContainText(GARAGE);
   });
 
   test("searches titles and tags as you type", async ({ page }) => {
@@ -63,7 +71,7 @@ test.describe("the articles page", () => {
     await expectHydrated(page);
     const search = page.getByRole("searchbox", { name: "Search articles by title or tag" });
     await search.fill("network");
-    await expect.poll(() => titles(page)).toEqual([ALL[3]]);
+    await expect.poll(() => titles(page)).toEqual([WIFI]);
     await expect(page.getByRole("status").filter({ hasText: "found" })).toHaveText(
       "1 article found",
     );
@@ -77,7 +85,7 @@ test.describe("the articles page", () => {
     await page.goto("/blog");
     await expectHydrated(page);
     await page.getByRole("combobox", { name: "Filter by tag" }).selectOption("Design");
-    await expect.poll(() => titles(page)).toEqual([ALL[2]]);
+    await expect.poll(() => titles(page)).toEqual([WALL]);
   });
 
   test("offers a way back when nothing matches", async ({ page }) => {
@@ -95,6 +103,81 @@ test.describe("the articles page", () => {
     await expect(page).toHaveURL(ARTICLE);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTICLE_TITLE);
   });
+
+  // Shivanshu, 2026-12-19: out through the corner it points at, another in from the opposite one,
+  // and nothing else on the card moves. In Arabic the other way.
+  for (const path of ["/blog", "/ar/blog"]) {
+    test(`swaps the arrow through its square under a pointer, and nothing else: ${path}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "hover is a mouse concern");
+      await withConsentDecided(page);
+      await page.goto(path);
+      const toEnd = path === "/blog" ? 1 : -1;
+      const card = page.locator("[data-blog-index] article").last();
+      await card.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      const look = () =>
+        card.evaluate((el) => ({
+          picture: getComputedStyle(el.querySelector("img")!).scale,
+          pictureTransform: getComputedStyle(el.querySelector("img")!).transform,
+          underline: [el, ...el.querySelectorAll("h2, h3, a, span")].map(
+            (part) => getComputedStyle(part).textDecorationLine,
+          ),
+        }));
+      const square = card.locator("p > span[aria-hidden]").last();
+      /** Where each arrow stands, in squares: 0 0 is home. */
+      const arrows = () =>
+        square.evaluate((el) =>
+          ["::before", "::after"].map((which) => {
+            const style = getComputedStyle(el, which);
+            const [x = "0", y = "0"] = style.translate === "none" ? [] : style.translate.split(" ");
+            return [parseFloat(x) / 100, parseFloat(y) / 100];
+          }),
+        );
+      const still = await look();
+      expect(await arrows()).toEqual([
+        [0, 0],
+        [-toEnd, 1],
+      ]);
+      await expect(square).toHaveCSS("overflow", "clip");
+      const at = (await square.boundingBox())!;
+
+      await page.evaluate(() => {
+        document.addEventListener("transitionrun", () => {
+          for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.pause();
+        });
+      });
+      await card.hover();
+      // Held, then stepped through: on the diagonal at every moment, the two a
+      // square apart, so the new one follows straight behind the old.
+      const steps = await square.evaluate((el) => {
+        const moves = el
+          .getAnimations({ subtree: true })
+          .filter((a): a is CSSTransition => a instanceof CSSTransition);
+        const place = (which: string) => {
+          const [x = "0", y = "0"] = getComputedStyle(el, which).translate.split(" ");
+          return [parseFloat(x) / 100, parseFloat(y || "0") / 100];
+        };
+        return [0, 50, 100, 150, 200, 300, 400, 1_000].map((time) => {
+          for (const move of moves) move.currentTime = time;
+          return [place("::before"), place("::after")];
+        });
+      });
+      for (const [out, into] of steps) {
+        expect(out![0]! * toEnd).toBeCloseTo(-out![1]!, 2);
+        expect(into![0]! * toEnd).toBeCloseTo(-into![1]!, 2);
+        expect(out![1]! - into![1]!).toBeCloseTo(-1, 2);
+      }
+      expect(steps.at(-1)).toEqual([
+        [toEnd, -1],
+        [0, 0],
+      ]);
+      expect(await look()).toEqual(still);
+      expect(await square.boundingBox()).toEqual(at);
+    });
+  }
 
   test("lists every article without JavaScript", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
@@ -121,6 +204,37 @@ test.describe("an article", () => {
     expect(await hero.getAttribute("src")).toMatch(/^\/_next\/image\?url=/);
   });
 
+  // Shivanshu, 2026-12-18, checklist row 125: the text ran 68ch, short of the
+  // picture above it. Every article, in both languages.
+  test("runs its text the width of its picture and title, in both languages", async ({ page }) => {
+    const slugs = [
+      "one-home-five-vendors",
+      "installation-day",
+      "something-on-the-wall",
+      "wifi-is-not-enough",
+      "room-control-systems",
+      "garage-doors-and-gates",
+      "home-automation-cost-dubai",
+      "smart-home-in-an-existing-villa",
+    ];
+    for (const lang of ["", "/ar"]) {
+      for (const slug of slugs) {
+        await page.goto(`${lang}/blog/${slug}`);
+        const edges = await page.locator("[data-blog-article] > article").evaluate((article) =>
+          [article.querySelector("h1")!, article.children[2]!, article.lastElementChild!].map(
+            (box) => {
+              const { left, right } = box.getBoundingClientRect();
+              return [Math.round(left), Math.round(right)];
+            },
+          ),
+        );
+        const [title, picture, text] = edges;
+        expect(text, `${lang}/blog/${slug}`).toEqual(picture);
+        expect(title, `${lang}/blog/${slug}`).toEqual(picture);
+      }
+    }
+  });
+
   test("goes back to the articles page", async ({ page }) => {
     await page.goto(ARTICLE);
     await page.getByRole("link", { name: "Back" }).click();
@@ -132,8 +246,8 @@ test.describe("an article", () => {
     const related = page.getByRole("region", { name: "Related articles" });
     await expect(related.getByRole("listitem")).toHaveCount(3);
     await expect(related.getByRole("link", { name: ARTICLE_TITLE })).toHaveCount(0);
-    await related.getByRole("link", { name: NEWEST }).click();
-    await expect(page).toHaveURL("/blog/installation-day");
+    await related.getByRole("link", { name: ROOM }).click();
+    await expect(page).toHaveURL("/blog/room-control-systems");
   });
 
   test("answers an address that is no article's with a 404", async ({ page }) => {
@@ -147,6 +261,15 @@ test.describe("what an article tells crawlers", () => {
     test.skip(info.project.name !== "Desktop Chrome", "the head is identical on every device");
   });
 
+  const graphTypes = (page: Page) =>
+    page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) =>
+        els.flatMap(
+          (el) => (JSON.parse(el.textContent ?? "{}")["@graph"] ?? []) as { "@type": string }[],
+        ),
+      );
+
   test("an article in search is shared as an article, with its own picture", async ({ page }) => {
     await page.goto(ARTICLE);
     const head = page.locator("head");
@@ -156,14 +279,7 @@ test.describe("what an article tells crawlers", () => {
       /^https:\/\/cdn\.sanity\.io\/images\/.+\?w=1200&h=630&fit=crop&auto=format$/,
     );
     await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
-    const graph = await page
-      .locator('script[type="application/ld+json"]')
-      .evaluateAll((els) =>
-        els.flatMap(
-          (el) => (JSON.parse(el.textContent ?? "{}")["@graph"] ?? []) as { "@type": string }[],
-        ),
-      );
-    expect(graph.map((n) => n["@type"])).toContain("BlogPosting");
+    expect((await graphTypes(page)).map((n) => n["@type"])).toContain("BlogPosting");
   });
 
   test("a reviewed draft is in search and described as an article", async ({ page }) => {
@@ -173,14 +289,7 @@ test.describe("what an article tells crawlers", () => {
       "content",
       /^index, follow/,
     );
-    const types = await page
-      .locator('script[type="application/ld+json"]')
-      .evaluateAll((els) =>
-        els.flatMap(
-          (el) => (JSON.parse(el.textContent ?? "{}")["@graph"] ?? []) as { "@type": string }[],
-        ),
-      );
-    expect(types.map((n) => n["@type"])).toContain("BlogPosting");
+    expect((await graphTypes(page)).map((n) => n["@type"])).toContain("BlogPosting");
   });
 
   test("the sitemap lists the articles page and every article", async ({ request }) => {
@@ -200,7 +309,7 @@ test.describe("the review's fixes", () => {
     // hidden at rest, at the same place.
     const logo = (await page
       .getByRole("banner")
-      .getByRole("link", { name: "Smarthaus — home" })
+      .getByRole("link", { name: "Smarthaus, home" })
       .boundingBox())!;
     const back = (await page.getByRole("link", { name: "Back" }).boundingBox())!;
     expect(Math.abs(back.x - logo.x)).toBeLessThanOrEqual(2);
@@ -278,12 +387,12 @@ test.describe("the review's fixes", () => {
     await expectHydrated(page);
     const search = page.getByRole("searchbox", { name: "Search articles by title or tag" });
     await search.fill("network");
-    await expect.poll(() => page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([ALL[3]]);
+    await expect.poll(() => page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([WIFI]);
     await page.getByRole("search").getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL("/blog");
     await expect(search).not.toBeFocused();
     await expect(search).toHaveValue("network");
-    expect(await page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([ALL[3]]);
+    expect(await page.locator("[data-blog-index] h2").allInnerTexts()).toEqual([WIFI]);
   });
 
   test("Enter in the search does not reload the page", async ({ page }) => {
@@ -339,18 +448,18 @@ test.describe("the review's fixes", () => {
   });
 });
 
-/**
- * How long each article takes to read (Shivanshu, 2026-11-15): on its card,
- * as a second line under the tag and the date with the arrow at its end, and
- * in the article's details. 238 words a minute, rounded up; the four
- * articles read in two or three minutes, and none may read longer than five.
- */
+// Shivanshu, 2026-11-15: on each card and in the article's details, 238 words a minute rounded
+// up, and none longer than five.
 test.describe("the reading time", () => {
   const MINUTES: Record<string, number> = {
-    [NEWEST]: 2,
+    [VILLA]: 4,
+    [COST]: 3,
+    [ROOM]: 3,
+    [GARAGE]: 3,
+    [INSTALLATION]: 2,
     [ARTICLE_TITLE]: 3,
-    "Why the Best Smart Homes Still Have Something on the Wall": 2,
-    "Wi-Fi Isn’t Enough: The Network Your Smart Home Really Runs On": 2,
+    [WALL]: 2,
+    [WIFI]: 2,
   };
 
   test("every card says it, in whole minutes, five at most", async ({ page }) => {
@@ -362,54 +471,142 @@ test.describe("the reading time", () => {
     }
   });
 
-  test("sits under the tag and the date, with the arrow at its end, inside the card", async ({
-    page,
-  }) => {
-    await page.goto("/blog");
-    const rows = await page.locator("[data-blog-index] article").evaluateAll((cards) =>
+  // Shivanshu, 2026-12-21: the three on one row where they fit, the arrow 8px clear at its end
+  // where it fits, else the line breaks before the reading time. Read off each card's own words,
+  // so no width is assumed.
+  const layout = (page: Page) =>
+    page.locator("[data-blog-index] article").evaluateAll((cards) =>
       cards.map((card) => {
         const box = (el: Element) => el.getBoundingClientRect();
-        const meta = card.lastElementChild!.lastElementChild!;
-        const [tag, , date, read, arrow] = Array.from(meta.children);
-        const c = box(card);
+        const text = card.lastElementChild!;
+        const meta = text.lastElementChild!;
+        const [tag, dot, date, dotRead, read, arrow] = Array.from(meta.children);
+        const c = box(text);
+        const middle = (el: Element) => box(el).top + box(el).height / 2;
+        const level = (a: Element, b: Element) => Math.abs(middle(a) - middle(b)) <= 1.5;
+        const rtl = getComputedStyle(card).direction === "rtl";
+        // What the three take side by side, and the arrow after the last line.
+        const three = [tag, dot, date, dot, read].reduce((sum, el) => sum + box(el!).width, 0);
+        const last = three <= c.width ? three : box(read!).width;
         return {
-          dateBesideTag: Math.abs(box(tag!).top - box(date!).top) <= 1,
-          readUnder: box(read!).top >= box(date!).bottom,
-          readAtStart: Math.abs(box(read!).left - box(tag!).left) <= 1,
-          arrowOnReadLine:
-            Math.abs(
-              box(arrow!).top + box(arrow!).height / 2 - (box(read!).top + box(read!).height / 2),
-            ) <= 1,
-          arrowAtEnd: Math.abs(box(arrow!).right - c.right) <= 1,
-          inside: Array.from(meta.children).every(
-            (el) => box(el).left >= c.left - 0.5 && box(el).right <= c.right + 0.5,
+          threeFit: three <= c.width,
+          arrowFits: last + 8 + box(arrow!).width <= c.width,
+          dateBesideTag: level(tag!, date!),
+          readBesideDate: level(date!, read!),
+          arrowBesideRead: level(read!, arrow!),
+          arrowUnder: box(arrow!).top >= box(read!).bottom - 2,
+          arrowAtEnd: Math.abs(rtl ? box(arrow!).left - c.left : box(arrow!).right - c.right) <= 1,
+          // A dot with the reading time on the next line would hang at the line's end.
+          dotDrawn: box(dotRead!).width > 0,
+          inside: [tag, date, read, arrow].every(
+            (el) => box(el!).left >= c.left - 0.5 && box(el!).right <= c.right + 0.5,
           ),
           oneLineEach: [tag, date, read].every((el) => box(el!).height <= 24),
         };
       }),
     );
-    expect(rows).toHaveLength(4);
-    for (const row of rows) {
-      expect(row).toEqual({
-        dateBesideTag: true,
-        readUnder: true,
-        readAtStart: true,
-        arrowOnReadLine: true,
-        arrowAtEnd: true,
-        inside: true,
-        oneLineEach: true,
-      });
-    }
+
+  const expected = ({ threeFit, arrowFits }: Awaited<ReturnType<typeof layout>>[number]) => ({
+    threeFit,
+    arrowFits,
+    dateBesideTag: true,
+    readBesideDate: threeFit,
+    dotDrawn: threeFit,
+    arrowBesideRead: arrowFits,
+    arrowUnder: !arrowFits,
+    arrowAtEnd: true,
+    inside: true,
+    oneLineEach: true,
   });
 
-  test("every card's foot is the same height, so a row of cards lines up", async ({ page }) => {
+  for (const path of ["/blog", "/ar/blog"]) {
+    test(`puts the tag, the date, the reading time and the arrow on one row, on ${path}`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const rows = await layout(page);
+      expect(rows).toHaveLength(ALL.length);
+      for (const row of rows) expect(row).toEqual(expected(row));
+      // Every article published today, on an iPhone: the widest takes 328px of
+      // the card's 354. On a 360px phone's 312 a few have the arrow under.
+      if (page.viewportSize()!.width === 402)
+        expect(rows.filter((row) => !row.threeFit || !row.arrowBesideRead)).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+    });
+
+    // The widest an editor can publish, down to the narrowest phone, where the
+    // line breaks before the reading time with no dot left at its end.
+    test(`holds the widest row an editor can publish inside its card, on ${path}`, async ({
+      page,
+      isMobile,
+    }) => {
+      const widest =
+        path === "/ar/blog"
+          ? ["الاستخدام اليومي", "24 أغسطس 2026", "قراءة في 4 دقائق"]
+          : ["Everyday use", "28 September 2026", "4 min read"];
+      await page.goto(path);
+      const PHONES = [320, 344, 360, 390, 402];
+      // 21px of card apart, less than the arrow's place, so each system meets the row with room
+      // for the words but not the arrow.
+      const DESKTOPS = [1024, 1088, 1152, 1216, 1280, 1344, 1408, 1440];
+      const seen = new Set<string>();
+      const every = async (what: string) => {
+        for (const width of isMobile ? PHONES : DESKTOPS) {
+          await page.setViewportSize({ width, height: 900 });
+          for (const row of await layout(page)) {
+            expect(row, `${what} at ${width}px`).toEqual(expected(row));
+            seen.add(`three ${row.threeFit}, arrow ${row.arrowFits}`);
+          }
+          await expectNoHorizontalOverflow(page);
+        }
+      };
+      await every("as published");
+      await page.locator("[data-blog-index] article").evaluateAll((cards, words) => {
+        for (const card of cards) {
+          const [tag, , date, , read] = Array.from(
+            card.lastElementChild!.lastElementChild!.children,
+          );
+          [tag, date, read].forEach((el, i) => (el!.textContent = words[i]!));
+        }
+      }, widest);
+      await every("the widest");
+      // All three shapes were met, so none passed for want of a card.
+      expect([...seen].sort()).toEqual([
+        "three false, arrow true",
+        "three true, arrow false",
+        "three true, arrow true",
+      ]);
+    });
+  }
+
+  // A row is the cards whose tops are within a pixel. Each card decides for itself whether its
+  // arrow fits (2026-12-21), so one may take a line more: the last lines, the arrows, stay level.
+  test("every card's arrow is level with its neighbours', so a row of cards lines up", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one card a row on a phone: no row to line up");
     await page.goto("/blog");
-    const heights = await page
-      .locator("[data-blog-index] article")
-      .evaluateAll((cards) =>
-        cards.map((card) => Math.round(card.lastElementChild!.lastElementChild!.clientHeight)),
+    for (const width of [768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const cards = await page.locator("[data-blog-index] article").evaluateAll((all) =>
+        all.map((card) => ({
+          top: card.getBoundingClientRect().top,
+          arrow: card.querySelector("p > [aria-hidden]")!.getBoundingClientRect().bottom,
+        })),
       );
-    expect(new Set(heights).size).toBe(1);
+      const rows: (typeof cards)[] = [];
+      for (const card of [...cards].sort((a, b) => a.top - b.top)) {
+        const row = rows.at(-1);
+        if (row && Math.abs(card.top - row[0]!.top) <= 1) row.push(card);
+        else rows.push([card]);
+      }
+      expect(rows.some((row) => row.length > 1)).toBe(true);
+      for (const row of rows) {
+        const arrows = row.map((card) => card.arrow);
+        expect(Math.max(...arrows) - Math.min(...arrows), `at ${width}px`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   test("the article's details end with it", async ({ page }) => {

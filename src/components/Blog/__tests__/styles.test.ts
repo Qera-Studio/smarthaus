@@ -1,13 +1,10 @@
 import { compile } from "sass";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * The blog stylesheet's contract, on the compiled CSS. jsdom applies no CSS
- * Modules, so the component tests cannot see any of this: the column an
- * article is read in, the rules between cards, the one link that covers a
- * card. Plus the project's SCSS rules: blocks layer, logical properties,
- * longhands, no !important, no ID selectors.
+ * The blog stylesheet's contract, on the compiled CSS: jsdom applies no CSS
+ * Modules. Plus the project's SCSS rules.
  */
 
 const compiled = compile(join(__dirname, "../Blog.module.scss")).css;
@@ -24,23 +21,17 @@ function rule(selector: string, within = css) {
 /** Every @media block's body whose query contains `query`, joined. */
 function media(query: string) {
   const out: string[] = [];
-  let from = 0;
-  for (;;) {
-    const start = css.indexOf("@media", from);
-    if (start === -1) break;
+  for (let start = css.indexOf("@media"); start !== -1;) {
     const open = css.indexOf("{", start);
     let depth = 0;
     let end = open;
-    for (let i = open; i < css.length; i += 1) {
-      if (css[i] === "{") depth += 1;
-      if (css[i] === "}") depth -= 1;
-      if (depth === 0) {
-        end = i;
-        break;
-      }
+    for (; end < css.length; end += 1) {
+      if (css[end] === "{") depth += 1;
+      if (css[end] === "}") depth -= 1;
+      if (depth === 0) break;
     }
     if (css.slice(start, open).includes(query)) out.push(css.slice(open + 1, end));
-    from = end + 1;
+    start = css.indexOf("@media", end + 1);
   }
   if (out.length === 0) throw new Error(`no @media ${query}`);
   return out.join("\n");
@@ -64,18 +55,20 @@ describe("Blog.module.scss", () => {
       expect(article).toMatch(/inline-size:\s*100%/);
     });
 
-    test("sets its title at the design's 36px on a desktop, smaller on a phone", () => {
-      expect(rule(".page,\n  .index")).toMatch(
-        /--blog-title-size:\s*clamp\(1\.5rem,\s*5vw,\s*2\.25rem\)/,
-      );
-      expect(rule(".title")).toMatch(/font-size:\s*var\(--blog-title-size\)/);
+    test("sets its title as the page heading, and a card's as a card's", () => {
+      expect(rule(".title")).toMatch(/font-size:\s*var\(--heading-page\)/);
+      expect(rule(".cardTitle")).toMatch(/font-size:\s*var\(--heading-card\)/);
     });
 
-    test("sets every line on the design's 1.4", () => {
+    test("sets the text on the design's 1.4; the headings keep their own leading", () => {
       expect(rule(".page,\n  .index")).toMatch(/--blog-leading:\s*1\.4/);
-      for (const selector of [".title", ".body", ".cardTitle"]) {
-        expect(rule(selector)).toMatch(/line-height:\s*var\(--blog-leading\)/);
-      }
+      expect(rule(".body")).toMatch(/line-height:\s*var\(--blog-leading\)/);
+    });
+
+    // Shivanshu, 2026-12-18 (row 125): a 68ch measure left the text short of the picture.
+    test("runs the text the column's whole width, as the title and the picture", () => {
+      expect(rule(".article")).toMatch(/max-inline-size:\s*var\(--blog-column\)/);
+      expect(rule(".body")).not.toMatch(/max-inline-size|inline-size|margin-inline/);
     });
 
     test("sets the text at 16px, which is also the least a phone will not zoom", () => {
@@ -149,7 +142,7 @@ describe("Blog.module.scss", () => {
     test("rings the whole card on keyboard focus, not the title's text", () => {
       expect(rule(".cardLink:focus-visible")).toMatch(/outline-style:\s*none/);
       expect(rule(".cardLink:focus-visible::after")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
@@ -163,33 +156,88 @@ describe("Blog.module.scss", () => {
       expect(rule(".cardMeta")).toMatch(/margin-block-start:\s*auto/);
     });
 
-    test("is two lines: tag and date 12px apart, the reading time under them", () => {
-      const meta = rule(".cardMeta");
-      expect(meta).toMatch(/display:\s*grid/);
-      expect(meta).toMatch(/grid-template-columns:\s*auto auto minmax\(0, 1fr\) auto/);
-      expect(meta).toMatch(/gap:\s*4px 12px/);
-      expect(rule(".cardMeta time")).toMatch(/grid-column:\s*3\/-1/);
-      expect(rule(".cardRead")).toMatch(/grid-column:\s*1\/4/);
+    // Shivanshu, 2026-12-21: the arrow at the row's end wherever it fits.
+    describe("its tag, date and reading time", () => {
+      test("are a line of text that may break only at a dot, which goes with the space", () => {
+        expect(rule(".cardMeta")).toMatch(/white-space:\s*nowrap/);
+        expect(rule(".cardMeta")).not.toMatch(/grid|flex/);
+        const dot = rule(".dot");
+        expect(dot).toMatch(/white-space:\s*normal/);
+        expect(dot).toMatch(/word-spacing:\s*16px/);
+        expect(dot).toMatch(/background-size:\s*2px 2px/);
+        expect(dot).not.toMatch(/background-color/);
+      });
+
+      // A float stands on the line it follows where it fits, else drops to the next.
+      test("have the arrow floated to their end, 8px clear, and held inside the card", () => {
+        const open = rule(".open");
+        expect(open).toMatch(/float:\s*inline-end/);
+        expect(open).toMatch(/margin-inline-start:\s*8px/);
+        expect(rule(".cardMeta")).toMatch(/display:\s*flow-root/);
+      });
+
+      test("stand on a line the arrow's own height, so the two are level", () => {
+        const [, line] = rule(".cardMeta").match(/line-height:\s*(\d+px)/)!;
+        expect(rule(".open")).toMatch(new RegExp(`block-size:\\s*${line}`));
+        expect(rule(".open")).toMatch(new RegExp(`inline-size:\\s*${line}`));
+      });
+
+      // Container-query widths, measured by hand per language, went wrong on Linux.
+      test("ask no width and no language", () => {
+        expect(css).not.toMatch(/@container|container-type|\[dir=/);
+      });
     });
 
-    test("puts the arrow at the end of the second line, at its own size", () => {
+    // Shivanshu, 2026-12-19: the picture no longer grows, the title no longer
+    // underlines, and the arrow no longer nudges its square.
+    test("leaves the picture, the title and the square still under a pointer", () => {
+      expect(css).not.toMatch(/\.card:hover \.card(?:Media|Link|Title)/);
+      expect(rule(".cardMedia img")).not.toMatch(/transition|scale/);
+      expect(css).not.toMatch(/\.card:hover \.open\s*\{/);
+      expect(rule(".open")).not.toMatch(/transition|translate/);
+    });
+
+    test("draws the arrow from its file, twice, on a dark square that clips them", () => {
       const open = rule(".open");
-      expect(open).toMatch(/grid-column:\s*4/);
-      expect(open).toMatch(/inline-size:\s*20px/);
-      expect(open).not.toMatch(/margin-inline-start/);
+      expect(open).toMatch(/background-color:\s*var\(--brown-950\)/);
+      expect(open).toMatch(/overflow:\s*clip/);
+      expect(open).toMatch(/position:\s*relative/);
+      const both = css.match(/\.open::before,\s*\.open::after\s*\{([^}]*)\}/)![1]!;
+      expect(both).toMatch(/background-image:\s*url\("\/blog\/arrow-open\.svg"\)/);
+      expect(both).toMatch(/inset:\s*0/);
+      // Up and to the left in Arabic.
+      expect(both).toMatch(/scale:\s*var\(--inline-sign\) 1/);
     });
 
-    test("draws the arrow from the design's file, turned to point up and right", () => {
-      const open = rule(".open");
-      expect(open).toMatch(/background-image:\s*url\("\/blog\/arrow-open\.svg"\)/);
-      expect(open).toMatch(/rotate:\s*90deg/);
-      expect(existsSync(join(process.cwd(), "public/blog/arrow-open.svg"))).toBe(true);
+    test("keeps the square out of the file, or the arrow could not leave it", () => {
+      const svg = readFileSync(join(process.cwd(), "public/blog/arrow-open.svg"), "utf8");
+      expect(svg).not.toMatch(/<rect/);
+      expect(svg.match(/<path/g)).toHaveLength(1);
     });
 
-    test("moves on hover by transform only, never by layout", () => {
-      expect(rule(".card:hover .cardMedia img")).toMatch(/scale:/);
-      expect(rule(".card:hover .open")).toMatch(/translate:/);
-      expect(rule(".cardMedia img")).toMatch(/transition-property:\s*scale/);
+    test("keeps the light arrow on its dark square under forced colours", () => {
+      expect(rule(".open")).toMatch(/forced-color-adjust:\s*none/);
+    });
+
+    test("sends one arrow out at the corner it points to and the other in from the corner behind", () => {
+      // Waiting a square down and back from the first, on its diagonal.
+      expect(css).toMatch(
+        /\.open::after\s*\{\s*translate:\s*calc\(-100% \* var\(--inline-sign\)\) 100%;\s*\}/,
+      );
+      expect(css).toMatch(
+        /\.card:hover \.open::before\s*\{\s*translate:\s*calc\(100% \* var\(--inline-sign\)\) -100%;\s*\}/,
+      );
+      expect(css).toMatch(/\.card:hover \.open::after\s*\{\s*translate:\s*0 0;\s*\}/);
+    });
+
+    test("moves them only as the pointer arrives, so the arrow never runs backwards", () => {
+      const arriving = css.match(
+        /\.card:hover \.open::before,\s*\.card:hover \.open::after\s*\{([^}]*)\}/,
+      )![1]!;
+      expect(arriving).toMatch(/transition-property:\s*translate/);
+      expect(arriving).toMatch(/transition-duration:\s*var\(--duration-slow\)/);
+      const resting = css.match(/(?<!hover )\.open::before,\s*\.open::after\s*\{([^}]*)\}/)![1]!;
+      expect(resting).not.toMatch(/transition/);
     });
 
     test("is wide, picture beside words, only from lg and only when featured", () => {
@@ -246,7 +294,7 @@ describe("Blog.module.scss", () => {
     test("are full-size touch targets at 16px, so a phone does not zoom in", () => {
       const field = rule(".search,\n  .select");
       expect(field).toMatch(/block-size:\s*var\(--size-touch-target\)/);
-      expect(field).toMatch(/font-size:\s*var\(--font-size-base\)/);
+      expect(field).toMatch(/font-size:\s*var\(--type-field\)/);
       const button = rule(".searchButton");
       expect(button).toMatch(/inline-size:\s*var\(--size-touch-target\)/);
       expect(button).toMatch(/block-size:\s*var\(--size-touch-target\)/);
@@ -269,10 +317,10 @@ describe("Blog.module.scss", () => {
     test("rings the whole search field, button and all, while the words have focus", () => {
       expect(rule(".search")).toMatch(/outline-style:\s*none/);
       const ring = rule(".searchField:has(.search:focus-visible)");
-      expect(ring).toMatch(/outline:\s*2px solid var\(--color-border-focus\)/);
+      expect(ring).toMatch(/outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/);
       expect(ring).toMatch(/outline-offset:\s*2px/);
       expect(rule(".searchButton:focus-visible")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
@@ -282,15 +330,14 @@ describe("Blog.module.scss", () => {
       expect(select).toMatch(/border-width:\s*1px/);
       expect(select).toMatch(/border-color:\s*var\(--color-border-input\)/);
       expect(rule(".select:focus-visible")).toMatch(
-        /outline:\s*2px solid var\(--color-border-focus\)/,
+        /outline:\s*2px solid;\s*outline-color:\s*var\(--color-border-focus\)/,
       );
     });
 
     test("draws the filter's arrow a padding in from its end, clear of the frame", () => {
       const select = own(".select");
       expect(select).toMatch(/appearance:\s*none/);
-      // The arrow's 12px in and its 16px take 28 of the 40: the words never
-      // run under it.
+      // The arrow's 12px in and its 16px take 28 of the 40.
       expect(select).toMatch(/padding-inline-end:\s*40px/);
       const arrow = rule(".selectField::after");
       expect(arrow).toMatch(/inset-inline-end:\s*12px/);

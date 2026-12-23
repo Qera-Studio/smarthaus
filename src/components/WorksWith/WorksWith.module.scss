@@ -9,7 +9,7 @@ $cycle: 4.5s;
 // runs across to its tab in the rest.
 $rise: 20%;
 
-// The hardware carousel's icons, one per solution (public/hero/hardware/icons).
+// Lucide's icons, one per solution (public/hero/hardware/icons).
 $glyphs: (
   "cameras": "cctv",
   "smart-lock": "smartLock",
@@ -23,17 +23,13 @@ $glyphs: (
 
 @layer components {
   // --- The section: a dark band, edge to edge ---------------------------------
-  //
-  // Dark (Shivanshu, 2026-11-16), and to the screen's edges, as the hero's
-  // picture is, giving the distance back as padding so its content stays in
-  // the page's column. data-ground="dark" on it brings the light focus ring
-  // and the light cursor dot (globals.scss).
+  // The distance to the screen's edges comes back as padding, so the content
+  // stays in the column. data-ground="dark" brings the light focus ring and
+  // cursor dot (globals.scss).
 
   .section {
-    // L2 component tokens, measured on brown-950: brown-100 is 17.6:1, the
-    // soft ink (brown-200) 11.6:1 and bronze 5.4:1 (text-legal on dark). The
-    // icons are brown-900 on brown-100, 15.6:1. The track (brown-700) is
-    // decoration only: the lit wire is what shows the pick.
+    // On brown-950: brown-100 17.6:1, brown-200 11.6:1, bronze 5.4:1. Icons,
+    // brown-900 on brown-100, 15.6:1. The track is decoration only.
     --works-ground: var(--brown-950);
     --works-lit: var(--brown-100);
     --works-lit-hover: var(--brown-50);
@@ -44,6 +40,7 @@ $glyphs: (
     --works-glow: var(--color-accent);
     --works-glow-hot: var(--brown-200);
 
+    // Under the hero's words, which it ends on below lg.
     margin-block-start: $space-16;
     margin-inline: calc(50% - 50vw);
     padding-block: $space-16;
@@ -54,11 +51,17 @@ $glyphs: (
     @include bp-md {
       padding-block: $space-24;
     }
+
+    // From lg the band starts at the picture's foot, tucked a pixel under it:
+    // at a zoomed browser's fractional sizes the picture's last row is half
+    // clear and showed the light ground.
+    @include bp-lg {
+      margin-block-start: -1px;
+    }
   }
 
   // --- The header: the heading and the line under it, no label above ---------
-  //
-  // Sized as the features section under it is (Solution.module.scss).
+  // Sized as the features section under it (Solution.module.scss).
 
   .header {
     display: flex;
@@ -73,15 +76,12 @@ $glyphs: (
   }
 
   .heading {
-    font-size: max(var(--font-size-xl), calc(var(--type-h2) - 0.25rem));
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
-    letter-spacing: -0.02em;
+    @include heading(section);
     text-wrap: balance;
   }
 
   .subtext {
-    max-inline-size: 46ch;
+    max-inline-size: 37.5rem;
     font-size: var(--font-size-base);
     line-height: $line-height-relaxed;
     color: var(--works-soft);
@@ -107,46 +107,38 @@ $glyphs: (
   }
 
   // --- The diagram ------------------------------------------------------------
-  //
-  // The middle at the left edge, centred on a column of three rows of tabs at
-  // the right, and the wires between them (Shivanshu, 2026-11-16). Every
-  // length below comes from four: the middle's side, a tab's height, the gap
-  // between tabs, and the column's width. A wire has one turn at most, and
-  // the bottom one is the top one turned over, so the drawing is symmetrical
-  // about the middle by construction. Left to right whatever the page's
-  // direction: it is a figure.
+  // Every length comes from four: the middle's side, a tab's height, the gap
+  // and the column's width. The bottom wire is the top one turned over, so it
+  // is symmetrical by construction. Insets are logical, so in Arabic only the
+  // bar's origin and gradients need --inline-sign.
 
   .diagram {
-    --works-centre: #{$space-24};
+    --works-centre: #{$space-12};
     --works-tab: #{$space-12 + $space-2};
     --works-gap: #{$space-6};
     --works-reach: #{$space-8};
-    // The tabs take what the middle and the shortest wire leave on a phone,
-    // and 18rem once there is room.
+    // What the middle and the shortest wire leave on a phone, 18rem at most.
     --works-tabs: min(18rem, 100% - var(--works-centre) - var(--works-reach));
     --works-icon: #{$space-6};
-    --works-centre-icon: #{$space-8};
+    --works-centre-icon: #{$space-6};
 
     position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     max-inline-size: 36rem;
-    direction: ltr;
 
     @include bp-md {
-      --works-centre: #{$space-32};
+      --works-centre: #{$space-16};
       --works-tab: #{$space-16};
       --works-gap: #{$space-12};
       --works-icon: #{$space-6 + $space-1};
-      --works-centre-icon: #{$space-10};
+      --works-centre-icon: #{$space-8};
     }
   }
 
   // --- The wires --------------------------------------------------------------
-  //
-  // 2px, so each is centred exactly on the middle's centre line and on its
-  // tab's. Each ends at the middle's edge and at its tab's.
+  // 2px, so each is centred exactly on the centre lines it joins.
 
   .wires {
     position: absolute;
@@ -163,9 +155,8 @@ $glyphs: (
     border-color: var(--works-track);
   }
 
-  // Up out of the middle's top edge, from its centre, and one turn across
-  // into the top tab's middle. The bottom wire is the same box, set from the
-  // foot and turned over.
+  // Up from the middle's top edge and one turn into the top tab. The bottom
+  // wire is the same box, set from the foot and turned over.
   .wire[data-slot="top"],
   .wire[data-slot="bottom"] {
     inset-block-start: calc(var(--works-tab) / 2 - 1px);
@@ -189,16 +180,14 @@ $glyphs: (
     border-block-start-width: 2px;
   }
 
-  // Picked and still (picked by hand, or under reduced motion): lit end to
-  // end. This is what shows the pick; the tabs themselves carry no ring.
+  // Picked and still (by hand, or under reduced motion): lit end to end. This
+  // shows the pick; the tabs carry no ring.
   .wire[data-lit] {
     border-color: var(--works-glow);
   }
 
-  // The progress bar, while the panel cycles: on the picked wire only, it
-  // rises out of the middle, turns, and runs across to the tab, brightest at
-  // its head, its glow growing all the way there (Shivanshu, 2026-11-16). It
-  // holds full until the panel moves on, which takes it away.
+  // The progress bar on the picked wire while the panel cycles, brightest at
+  // its head. It holds full until the panel moves on.
 
   .rise,
   .run {
@@ -225,9 +214,14 @@ $glyphs: (
     inset-block-start: -2px;
     inset-inline: 0;
     block-size: 2px;
-    background-image: linear-gradient(to right, var(--works-glow) 60%, var(--works-glow-hot));
+    // Towards the tab: rightwards, or leftwards in Arabic.
+    background-image: linear-gradient(
+      calc(90deg * var(--inline-sign)),
+      var(--works-glow) 60%,
+      var(--works-glow-hot)
+    );
     transform: scaleX(0);
-    transform-origin: 0 50%;
+    transform-origin: calc(50% - 50% * var(--inline-sign)) 50%;
     animation-name: works-run;
 
     &::after {
@@ -236,7 +230,7 @@ $glyphs: (
       inset-block: -3px;
       inset-inline: 0;
       background-image: linear-gradient(
-        to right,
+        calc(90deg * var(--inline-sign)),
         transparent 40%,
         var(--works-glow) 80%,
         var(--works-glow-hot)
@@ -257,9 +251,8 @@ $glyphs: (
   }
 
   // --- The middle and the tabs ------------------------------------------------
-  //
-  // Square, sharp and lit, all four the same (Shivanshu, 2026-11-16): linen
-  // with dark icons. No ring, no glow and no dot on any of them.
+  // All alike, linen with dark icons. Deliberately no ring, glow or dot on any,
+  // the owner's call.
 
   .icon {
     display: block;
@@ -307,13 +300,12 @@ $glyphs: (
   }
 
   @media (hover: hover) {
-    .centre:hover,
     .tab:hover {
       background-color: var(--works-lit-hover);
     }
   }
 
-  // This page's solution: a square, its name under its icon.
+  // This page's solution.
   .centre {
     display: flex;
     flex: none;
@@ -330,6 +322,12 @@ $glyphs: (
       inline-size: var(--works-centre-icon);
       block-size: var(--works-centre-icon);
     }
+  }
+
+  // Too small for its name, so the name is for screen readers; the page's
+  // title says it.
+  .centreName {
+    @include visually-hidden;
   }
 
   // Three rows whatever the count, so the middle is always centred on the
@@ -357,13 +355,6 @@ $glyphs: (
     grid-row: 3;
   }
 
-  @for $k from 1 through 3 {
-    .place:nth-child(#{$k}) {
-      --works-i: #{$k - 1};
-    }
-  }
-
-  // A sharp rectangle: its icon, then its name.
   .tab {
     display: flex;
     align-items: center;
@@ -374,10 +365,9 @@ $glyphs: (
     text-align: start;
   }
 
-  // Picked, under forced colours, where the wires' colours are the system's:
-  // the one state shown on the box itself.
+  // Under forced colours the system owns the wires' colours, so the pick is
+  // also shown on the box.
   @media (forced-colors: active) {
-    .centre[aria-pressed="true"],
     .tab[aria-pressed="true"] {
       border-color: Highlight;
     }
@@ -405,47 +395,10 @@ $glyphs: (
     }
   }
 
-  // --- The entrance: once, as the diagram comes on screen ---------------------
-  //
-  // The middle, then the wires, then the tabs top to bottom.
-
-  @media (prefers-reduced-motion: no-preference) {
-    .stage[data-entrance="waiting"] .centre,
-    .stage[data-entrance="waiting"] .wires,
-    .stage[data-entrance="waiting"] .place {
-      opacity: 0;
-    }
-
-    .stage[data-entrance="in"] .centre {
-      animation-name: works-enter;
-      animation-duration: 300ms;
-      animation-timing-function: var(--ease-out);
-      animation-fill-mode: backwards;
-    }
-
-    .stage[data-entrance="in"] .wires {
-      animation-name: works-show;
-      animation-duration: 400ms;
-      animation-timing-function: var(--ease-out);
-      animation-delay: 300ms;
-      animation-fill-mode: backwards;
-    }
-
-    .stage[data-entrance="in"] .place {
-      animation-name: works-enter;
-      animation-duration: 300ms;
-      animation-timing-function: var(--ease-out);
-      animation-delay: calc(600ms + var(--works-i) * 80ms);
-      animation-fill-mode: backwards;
-    }
-  }
-
   // --- The panel --------------------------------------------------------------
-  //
-  // Every panel stacked in one cell, so the box is as tall as the longest and
-  // never jumps; the one picked fades in over the last. Each fills the cell,
-  // so its link sits at the card's foot, on the left, whatever is above it
-  // (Shivanshu, 2026-11-16). The pause button holds the opposite corner.
+  // Every variant stacked in one cell, so the box is as tall as the longest
+  // and never jumps. Each fills the cell, so its link sits at the foot
+  // whatever is above it; the pause button holds the opposite corner.
 
   .panel {
     position: relative;
@@ -467,9 +420,7 @@ $glyphs: (
     grid-area: 1 / 1;
     align-items: flex-start;
     gap: $space-3;
-    transition-property: opacity, visibility;
-    transition-duration: 200ms;
-    transition-timing-function: var(--ease-out);
+    @include transition((opacity, visibility), 200ms);
 
     &:not([data-shown]) {
       opacity: 0;
@@ -488,14 +439,8 @@ $glyphs: (
   }
 
   .panelTitle {
-    font-size: var(--font-size-lg);
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
+    @include heading(group);
     text-wrap: balance;
-
-    @include bp-md {
-      font-size: var(--font-size-xl);
-    }
   }
 
   // When, then: one under the other. Side by side they wrapped in the
@@ -536,7 +481,6 @@ $glyphs: (
     color: var(--works-soft);
   }
 
-  // In the card's foot, opposite its link.
   .pause {
     position: absolute;
     inset-block-end: $space-6;
@@ -546,11 +490,20 @@ $glyphs: (
     inline-size: $space-10;
     block-size: $space-10;
     padding: 0;
+    // The glyph at 70% until hover or focus: 8.0:1 on the card. The border
+    // stays, transparent, so forced colours still draw the button.
     border-width: 1px;
     border-style: solid;
-    border-color: var(--works-soft);
+    border-color: transparent;
     background-color: transparent;
     color: var(--color-text-inverse);
+    opacity: 0.7;
+    @include transition(opacity, var(--duration-normal));
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
 
     @include bp-md {
       inset-block-end: $space-8;
@@ -580,7 +533,6 @@ $glyphs: (
   }
 }
 
-// Then across to the tab.
 @keyframes works-run {
   from,
   #{$rise} {
@@ -603,7 +555,6 @@ $glyphs: (
   }
 }
 
-// Its glow rises all the way to the tab.
 @keyframes works-glow {
   from {
     opacity: 0;
@@ -616,19 +567,6 @@ $glyphs: (
 
 @keyframes works-timer {
   to {
-    opacity: 0;
-  }
-}
-
-@keyframes works-enter {
-  from {
-    opacity: 0;
-    scale: 0.9;
-  }
-}
-
-@keyframes works-show {
-  from {
     opacity: 0;
   }
 }

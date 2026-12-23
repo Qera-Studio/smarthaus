@@ -1,10 +1,8 @@
 import { CARD_BLUR_OFF_CSS, expect, test, type Page } from "./fixtures";
 import type { Request } from "@playwright/test";
 
-// The e2e server is not the production server: next.config.ts drops two
-// headers when PLAYWRIGHT is set, because WebKit on plain-HTTP loopback aborts
-// every asset under them. These tests pin that difference to exactly those two,
-// so the test server cannot quietly drift into testing a different site.
+// next.config.ts drops two headers when PLAYWRIGHT is set (WebKit on plain-HTTP
+// loopback aborts every asset under them); these pin the difference to exactly those.
 
 test.describe("the e2e server", () => {
   test("serves HSTS with max-age=0, so WebKit does not upgrade loopback to https", async ({
@@ -51,17 +49,13 @@ test.describe("the e2e server", () => {
   });
 
   test("hydrates, which the loopback address exists to guarantee", async ({ page }) => {
-    // If WebKit upgraded to https, Server Components would still render and
-    // every client island would be dead. The consent shell marks
-    // data-consent-ready on <html> only once React has hydrated, so the mark
-    // is the hydration witness.
+    // Upgraded to https, the islands would be dead; data-consent-ready marks hydration.
     await page.goto("/");
     await expect(page.locator("html[data-consent-ready]")).toBeAttached();
   });
 
-  // Named for what it guards. On CI the image optimizer once stopped answering
-  // one cache key for the rest of the run, and the only symptom was three
-  // unrelated tests timing out on networkidle. A hung image now fails here.
+  // On CI the image optimizer once stopped answering one cache key for the rest of the
+  // run, seen only as three unrelated networkidle timeouts. A hung image fails here.
   test("every image the homepage requests is answered", async ({ page }) => {
     // Request objects, not URLs: the same image can be asked for twice.
     const pending = new Set<Request>();
@@ -82,12 +76,9 @@ test.describe("the e2e server", () => {
         () => [],
         () => [...pending].map((request) => request.url()),
       );
-    // What the visitor sees decides it. On CI's Linux Chromium the network
-    // layer sometimes never reports a lazy image's request as finished, while
-    // the server answers the same URL in milliseconds (probed: 200 in 13-65ms).
-    // If the <img> itself has loaded with real pixels, the picture reached the
-    // screen and only the event is missing: recorded on the report, not
-    // failed. An image that is stuck AND not loaded is the real failure.
+    // What the visitor sees decides it: CI's Linux Chromium sometimes never reports a
+    // lazy image's request finished (the server answers in 13-65ms). An <img> loaded
+    // with real pixels is recorded, not failed; stuck AND not loaded is the failure.
     const loaded = await page.evaluate(
       (urls) =>
         urls.filter((url) =>
@@ -103,14 +94,9 @@ test.describe("the e2e server", () => {
         description: `${url}: the image loaded and has pixels, but the browser never reported its request finished`,
       });
     }
-    // A request still open here is, on CI's Linux Chromium, a lazy image far
-    // below the fold that the browser started and then parked: measured
-    // 2026-09-26, the first Process image at y=1830 in a 720px viewport, 57x69
-    // inside the portal's 0.1 scale, no timing entry, no source chosen, while
-    // the server answered the URL in 14ms. What a visitor can notice is only
-    // whether it appears once they reach it, so scroll each one into view, as
-    // a visitor would, and require real pixels. An image that stays blank on
-    // screen is the failure; one that loads on arrival is recorded.
+    // Still open here is a lazy image far below the fold that CI's Linux Chromium
+    // started and parked (2026-09-26, served in 14ms). A visitor notices only whether
+    // it appears once reached: each is scrolled into view and must have real pixels.
     const stillOpen = stuck.filter((url) => !loaded.includes(url));
     const loadedOnArrival: string[] = [];
     for (const url of stillOpen) {
@@ -136,14 +122,9 @@ test.describe("the e2e server", () => {
       }
     }
     const unanswered = stillOpen.filter((url) => !loadedOnArrival.includes(url));
-    // When one hangs, ask the server for it directly, outside the browser, so
-    // the report says which side is holding it: an answer here means the
-    // browser never finished a response the server can give.
-    //
-    // And say what the page itself knows about it: the <img> that asked for it
-    // (matched by source file, since the browser may have switched to another
-    // srcset width), and whether a resource timing entry exists, which is the
-    // browser's own record of having received a response.
+    // When one hangs, the report says which side holds it: the server asked directly,
+    // and the page's own record, the <img> by source file (its srcset width may have
+    // changed) and whether a resource timing entry exists.
     const pageSide = await page.evaluate(
       (urls) =>
         urls.map((url) => {
@@ -161,11 +142,8 @@ test.describe("the e2e server", () => {
         }),
       unanswered,
     );
-    // Asked twice, because the optimizer keys its cache on the format it
-    // negotiates: with the browser's Accept the answer is AVIF, with */* it is
-    // the source JPEG, a different cache entry. On 2026-09-26 the */* probe got
-    // a JPEG in 81ms while the browser waited on the AVIF, which could not say
-    // whether the server or the browser was holding it. The AVIF probe can.
+    // Asked twice, as the optimizer keys its cache on the format negotiated: on
+    // 2026-09-26 */* got a JPEG in 81ms while the browser waited on another entry.
     const probe = async (url: string, accept: string) => {
       const started = Date.now();
       const verdict = await page.request.get(url, { timeout: 10_000, headers: { accept } }).then(
@@ -186,9 +164,7 @@ test.describe("the e2e server", () => {
   });
 });
 
-// Runs only in the forced-colors project (playwright.config.ts). A smoke check
-// that the mode is live and the page survives it; per-component checks land
-// with the forced-colors work (plan Phase 2 and Phase 6).
+// Runs only in the forced-colors project (playwright.config.ts): the mode is live.
 test.describe("forced colours @forced-colors", () => {
   test("the page sees forced colours and still renders its heading and primary action", async ({
     page,
@@ -204,7 +180,7 @@ test.describe("forced colours @forced-colors", () => {
 
 // Runs only in the zoom-200 project: a 1440px laptop at 200% zoom.
 test.describe("200% zoom @zoom", () => {
-  for (const route of ["/contact", "/privacy", "/terms", "/faq", "/pricing"]) {
+  for (const route of ["/contact", "/privacy", "/terms", "/faq", "/packages"]) {
     test(`${route} fits the width at 200% zoom`, async ({ page }) => {
       await page.goto(route);
       const overflow = await page.evaluate(
@@ -215,22 +191,12 @@ test.describe("200% zoom @zoom", () => {
   }
 });
 
-// The hero-canvas default lives in e2e/fixtures.ts. Both halves are pinned
-// here: off unless asked, and on when asked, so the switch cannot rot into
-// "always off". Since 2026-11-14 the homepage hero's canvas is the glass,
-// which Save-Data keeps from drawing; the fluid chunk and the villa's model
-// and decoder are watched because both are unmounted, not deleted, and a
-// stray import would fetch them again.
+// The hero-canvas default lives in e2e/fixtures.ts, pinned both ways so it cannot rot
+// into "always off". The canvas is the glass (2026-11-14), which Save-Data keeps off.
 test.describe("the hero's canvas in e2e", () => {
   test("is off by default: the page reports Save-Data and the glass draws nothing", async ({
     page,
   }) => {
-    const heavyRequests: string[] = [];
-    page.on("request", (request) => {
-      if (/\/hero\/villa\.glb|\/draco\/|FluidHero_fluid/.test(request.url())) {
-        heavyRequests.push(request.url());
-      }
-    });
     await page.goto("/");
     expect(
       await page.evaluate(
@@ -238,31 +204,20 @@ test.describe("the hero's canvas in e2e", () => {
           (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
       ),
     ).toBe(true);
-    // The gate runs in an effect at hydration and, when it passes, starts the
-    // import at once. So: hydrated, then a window far longer than that, and
-    // neither the simulation chunk nor the villa's files were ever asked for.
+    // The gate starts the import at hydration: hydrated, then far longer, never ready.
     await expect(page.locator("html[data-consent-ready]")).toBeAttached();
     await page.waitForTimeout(2_000);
-    expect(heavyRequests).toEqual([]);
     await expect(page.locator("[data-hero][data-ready]")).toHaveCount(0);
   });
 
   test.describe("when a spec opts in", () => {
-    test.use({ villa: true });
+    test.use({ heroCanvas: true });
 
-    // 2026-11-14: HomeHero's canvas is the glass. Opting in draws it where
-    // the browser has WebGL2, and still fetches neither unmounted hero.
-    test("draws the glass, and fetches none of the unmounted heroes' files", async ({ page }) => {
-      const heavyRequests: string[] = [];
-      page.on("request", (request) => {
-        if (/\/hero\/villa\.glb|\/draco\/|FluidHero_fluid/.test(request.url())) {
-          heavyRequests.push(request.url());
-        }
-      });
+    // Drawn where the browser has WebGL2.
+    test("draws the glass", async ({ page }) => {
       await page.goto("/");
       await expect(page.locator("html[data-consent-ready]")).toBeAttached();
       await page.waitForTimeout(2_000);
-      expect(heavyRequests).toEqual([]);
       await expect(page.locator("[data-hero] canvas")).toHaveCount(1);
       const webgl = await page.evaluate(
         () => document.createElement("canvas").getContext("webgl2") !== null,
@@ -322,6 +277,33 @@ test.describe("the homepage opening in e2e", () => {
     test("the boot script's attribute stays", async ({ page }) => {
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("data-intro", "");
+    });
+  });
+});
+
+// The page fade's default lives in e2e/fixtures.ts, pinned both ways.
+test.describe("the page fade in e2e", () => {
+  const go = async (page: Page) => {
+    await page.goto("/about");
+    await expect(page.locator("html[data-consent-ready]")).toBeAttached();
+    await page.locator('main a[href="/faq"]').first().click();
+    await expect(page).toHaveURL("/faq");
+  };
+
+  test("is off: the router's mark never survives to the new page", async ({ page }) => {
+    await go(page);
+    await expect(page.locator("html")).not.toHaveAttribute("data-page-fade");
+    for (const part of await page.locator("main > *").all()) {
+      expect(await part.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    }
+  });
+
+  test.describe("when a spec opts in", () => {
+    test.use({ pageFade: true });
+
+    test("the router's mark stays", async ({ page }) => {
+      await go(page);
+      await expect(page.locator("html")).toHaveAttribute("data-page-fade", "");
     });
   });
 });

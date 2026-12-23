@@ -1,22 +1,13 @@
-import Home from "../page";
+import Home from "../[lang]/page";
 import { renderMarkup } from "../../__tests__/helpers/server";
+import { BRAND_RUNS } from "../../components/HomeHero/brands";
 
-/**
- * The homepage rendered to the HTML the server sends. The hero swap of
- * 2026-10-28 is what this pins: HomeHero is mounted, the fluid hero and the
- * villa are not, the page still has exactly one h1, and the other sections are
- * where they were. Rendering the whole tree also runs every server component the
- * page composes, so a section that throws at render fails here, not in CI's
- * production build.
- */
+// The homepage as the server sends it, since the hero swap of 2026-10-28. Rendering the whole
+// tree runs every server component, so a section that throws fails here, not in CI's build.
 
-// The enquiry form imports the server action, which imports Resend, which
+// The hero's email field imports the server action, which imports Resend, which
 // wants a TextEncoder jsdom does not have. The action is not under test here.
-jest.mock("../contact/actions", () => ({
-  submitEnquiry: jest.fn(),
-  submitShortEnquiry: jest.fn(),
-  submitHeroLead: jest.fn(),
-}));
+jest.mock("../[lang]/contact/actions", () => ({ submitHeroLead: jest.fn() }));
 
 const html = () => renderMarkup(<Home />);
 
@@ -49,9 +40,6 @@ describe("the homepage", () => {
       ),
     ]);
     expect(markup).not.toContain("data-hero-quiet");
-    expect(markup).not.toContain("/hero/grid/");
-    expect(markup).not.toContain("villa.glb");
-    expect(markup).not.toContain("Explore the villa");
   });
 
   test("has exactly one h1, the hero's", async () => {
@@ -60,7 +48,7 @@ describe("the homepage", () => {
     expect(h1s).toHaveLength(1);
     // One span to a word, for the opening.
     const title = markup.match(/<h1[^>]*id="hero-title"[^>]*>(.*?)<\/h1>/)?.[1];
-    expect(title?.replace(/<[^>]+>/g, "")).toBe("Home at your fingertips");
+    expect(title?.replace(/<[^>]+>/g, "")).toBe("Smart home at your fingertips");
   });
 
   test("asks for an email in the hero, sent with the site visit button", async () => {
@@ -74,13 +62,18 @@ describe("the homepage", () => {
 
   test("still composes every other section in order", async () => {
     const markup = await html();
-    // data-process="", the section itself: the stack around it and the held
-    // hardware (data-process-stack) come first.
-    const order = ["data-hero", "data-stats", 'aria-labelledby="hardware', 'data-process=""'].map(
+    const order = ["data-hero", "data-stats", 'aria-labelledby="hardware', "data-pricing"].map(
       (hook) => markup.indexOf(hook),
     );
     expect(order.every((at) => at > -1)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  test("has the three process cards, and no Process sheets: those are /visit's", async () => {
+    // Shivanshu, 2026-12-20: "Move the process sheets to the visit page".
+    const markup = await html();
+    expect(markup).toContain('aria-labelledby="process-cards"');
+    expect(markup).not.toMatch(/data-process|our-process|hero%2Fprocess|hero\/process/);
   });
 
   test("the hero is a labelled section, once", async () => {
@@ -93,28 +86,26 @@ describe("the homepage", () => {
   });
 });
 
-describe("the makers' marks, where the partner cards were", () => {
-  // The partner cards were unmounted on 2026-11-14 at Shivanshu's call; TIS
-  // and Fibaro are in the hero's rail, alone since 2026-11-30.
-  test("leave the partner cards off the page", async () => {
-    const markup = await html();
-    expect(markup).not.toContain("data-partners");
-    expect(markup).not.toContain('aria-labelledby="partners"');
-  });
-
-  test("leave the Maple banner off the page", async () => {
-    expect(await html()).not.toContain("A brand by Maple Technologies");
-  });
-
-  test("name TIS and Fibaro in the hero's rail, once each for a screen reader", async () => {
+describe("the makers' marks", () => {
+  // In the hero's rail since the partner cards went (2026-11-14), alone since
+  // 2026-11-30.
+  test("name TIS, Fibaro, LifeSmart and Aqara in the hero's rail, once each for a screen reader", async () => {
     const markup = await html();
     for (const [name, file] of [
-      ["TIS", "tis.png"],
-      ["Fibaro", "fibaro.png"],
+      ["TIS", "tis.svg"],
+      ["Fibaro", "fibaro.svg"],
+      ["LifeSmart", "lifesmart.svg"],
+      ["Aqara", "aqara.svg"],
     ] as const) {
-      const named = markup.match(new RegExp(`<img[^>]*alt="${name}"[^>]*>`, "g")) ?? [];
-      expect(named).toHaveLength(1);
-      expect(named[0]).toContain(`src="/hero/brands/${file}"`);
+      // Every copy in the loop names its mark; only the first is outside
+      // aria-hidden, so a screen reader hears it once.
+      const page = document.createElement("div");
+      page.innerHTML = markup;
+      const named = Array.from(page.querySelectorAll(`img[alt="${name}"]`));
+      expect(named).toHaveLength(BRAND_RUNS);
+      const heard = named.filter((img) => !img.closest('[aria-hidden="true"]'));
+      expect(heard).toHaveLength(1);
+      expect(heard[0]).toHaveAttribute("src", `/hero/brands/${file}`);
     }
   });
 

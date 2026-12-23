@@ -1,0 +1,596 @@
+@use "../../../styles/variables" as *;
+@use "../../../styles/mixins" as *;
+
+// Every block is a title on the left and content on the right under a rule.
+// A class here, not a shared component, while it has one consumer.
+
+@layer blocks {
+  .page {
+    // Every value this page departs from the system on, in one place.
+    --contact-section-gap: #{$space-10};
+    --contact-rule: var(--color-border);
+    --contact-field-gap: #{$space-10};
+    --contact-card-bg: #{$brown-900};
+
+    padding-block: $space-12 $space-20;
+
+    @include bp-lg {
+      padding-block-start: $space-16;
+    }
+  }
+
+  // --- Header ---------------------------------------------------------------
+
+  .header {
+    margin-block-end: $space-16;
+  }
+
+  .title {
+    @include heading(page);
+    color: var(--color-text-primary);
+  }
+
+  .standfirst {
+    max-inline-size: 46ch;
+    margin-block-start: $space-4;
+    font-size: var(--type-body-lg);
+    line-height: $line-height-relaxed;
+    color: var(--color-text-secondary);
+  }
+
+  // --- The section pattern --------------------------------------------------
+
+  // The rule tops each section: the top padding holds a title to its divider,
+  // the bottom padding is the gap to the next rule, so only the bottom doubles.
+  // `* 2` rather than a literal: the spacing ramp stops at $space-32.
+  .section {
+    display: grid;
+    // Stretched to a taller heading column, the channel list spread its rows.
+    align-items: start;
+    gap: var(--contact-section-gap);
+    padding-block: $space-3 ($space-20 * 2);
+    border-block-start: 1px solid;
+    border-block-start-color: var(--contact-rule);
+
+    @include bp-lg {
+      // Equal: the content side is denser, so an uneven split reads as a mistake.
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: $space-12;
+      padding-block: $space-4 ($space-24 * 2);
+    }
+  }
+
+  .sectionTitle {
+    @include heading(section);
+    color: var(--color-text-primary);
+  }
+
+  .sectionBody {
+    min-inline-size: 0;
+  }
+
+  // The left column when it carries more than its heading: the hours.
+  .sectionHead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-6;
+    min-inline-size: 0;
+  }
+
+  .sectionNote {
+    max-inline-size: 40ch;
+    font-size: var(--type-body);
+    line-height: $line-height-normal;
+    color: var(--color-text-secondary);
+  }
+
+  // --- Form -----------------------------------------------------------------
+
+  .fields {
+    display: grid;
+    gap: var(--contact-field-gap);
+
+    @include bp-md {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      // 64px, on the client's call: at 32px the two columns read as one.
+      column-gap: $space-16;
+    }
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    min-inline-size: 0;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  // The site-visit form (/visit) reuses these fields and sets its own autofill
+  // ground, label ink and focus line through the --field-* fallbacks.
+  .label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--field-label-weight, #{$font-weight-semibold});
+    color: var(--field-label-ink, var(--color-text-primary));
+  }
+
+  .optional {
+    font-weight: $font-weight-regular;
+    color: var(--field-label-ink, var(--color-text-secondary));
+  }
+
+  // The underline and the focus ring live on the wrapper, not the input: the
+  // phone row is a prefix plus an input that must read as one control.
+  .control {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding-block-end: $space-2;
+    // Longhands: one missing token silently invalidates a `border` shorthand.
+    border-block-end-style: solid;
+    border-block-end-width: 1px;
+    border-block-end-color: var(--color-border-input);
+
+    @include transition(border-block-end-color);
+
+    // Shown by colour, which forced colours replace: the transparent ring is
+    // the one they draw.
+    &:focus-within {
+      border-block-end-color: var(--color-border-focus);
+      box-shadow: 0 1px 0 var(--field-focus-line, transparent);
+      outline: 2px solid transparent;
+    }
+
+    &[data-invalid="true"] {
+      border-block-end-color: var(--color-text-primary);
+    }
+  }
+
+  .prefix {
+    flex: 0 0 auto;
+    font-size: var(--type-field);
+    color: var(--color-text-secondary);
+  }
+
+  .input,
+  .message,
+  .select {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    background-color: transparent;
+    border: 0;
+    font-size: var(--type-field);
+    line-height: $line-height-normal;
+    min-block-size: var(--size-target-min);
+    color: var(--color-text-primary);
+
+    &::placeholder {
+      // brown-800 at 70%, the client's call: 5.21:1 on canvas, the lightest
+      // that clears 4.5:1 (50% was 2.94:1). Not the name, but read: 1.4.3.
+      color: rgba($brown-800, 0.7);
+    }
+
+    // Chromium's autofill blue beats background-color, so a long inset shadow
+    // in the ground covers it (transparent lets it through), and
+    // text-fill-color does the text. :autofill and :-webkit-autofill (older
+    // Chromium, Safari) are separate rules: one unknown name drops a list.
+    // Both match in every state, so neither needs :hover, :focus or :active.
+    &:autofill {
+      box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
+      -webkit-text-fill-color: var(--color-text-primary);
+      caret-color: var(--color-text-primary);
+    }
+
+    // The ring is on .control; two on nested boxes look like a fault.
+    &:focus-visible {
+      outline: 0;
+    }
+
+    // Not directly after :autofill: the minifier joins two neighbouring rules
+    // that say the same, and drops this name as it does.
+    &:-webkit-autofill {
+      box-shadow: inset 0 0 0 1000px var(--field-ground, var(--color-bg-canvas));
+      -webkit-text-fill-color: var(--color-text-primary);
+      caret-color: var(--color-text-primary);
+    }
+  }
+
+  .message {
+    min-block-size: 3lh;
+    field-sizing: content;
+    resize: vertical;
+  }
+
+  .select {
+    appearance: none;
+    // Room for the chevron painted below.
+    padding-inline-end: $space-5;
+    // A data URI inherits nothing, so the stroke colour is stated here.
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23523c2a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    // At the end edge, over padding-inline-end: the left in Arabic.
+    background-position: calc(50% + 50% * var(--inline-sign)) center;
+    background-size: 16px 16px;
+
+    // The open list, styled under base-select in Chrome 135+ and Edge; Safari
+    // and Firefox keep the OS popup, a correct fallback. A JS listbox would cost
+    // a client component and the keyboard and AT behaviour this gets free.
+    // ponytail: progressive enhancement only. Swap for a real listbox if the
+    // brand ever needs the popup to match on Safari.
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+
+    &::picker(select) {
+      margin-block-start: $space-2;
+      padding-block: $space-2;
+      @include border;
+      border-radius: var(--radius-sm);
+      background-color: var(--color-bg-surface);
+      // The popup paints above everything, including the sticky nav capsule.
+      box-shadow: var(--shadow-md);
+    }
+
+    // Chrome's own tick column under base-select is not this design's.
+    &::picker-icon {
+      display: none;
+    }
+
+    option {
+      padding-block: $space-2;
+      padding-inline: $space-4;
+      font-family: inherit;
+      font-size: var(--font-size-sm);
+      color: var(--color-text-primary);
+      background-color: transparent;
+
+      &::checkmark {
+        display: none;
+      }
+
+      &:hover,
+      &:focus {
+        background-color: var(--color-bg-muted);
+      }
+
+      &:checked {
+        font-weight: $font-weight-semibold;
+      }
+    }
+  }
+
+  .honeypot {
+    @include visually-hidden;
+  }
+
+  .fieldError,
+  .formError {
+    font-size: var(--type-body);
+    line-height: $line-height-normal;
+    // Not red: the palette has no error hue and CLAUDE.md rules red out. The
+    // message carries the meaning.
+    color: var(--color-text-primary);
+    font-weight: $font-weight-medium;
+  }
+
+  // The asterisk is drawn, never read; a browser without the second form
+  // reads it as "star".
+  .fieldError {
+    padding-block-start: $space-2;
+    font-size: $font-size-xs;
+
+    &::before {
+      content: "* ";
+      content: "* " / "";
+    }
+  }
+
+  .formError {
+    margin-block-end: $space-6;
+    max-inline-size: 52ch;
+  }
+
+  .errorList {
+    margin-block-start: $space-2;
+    padding-inline-start: $space-5;
+    list-style: disc;
+  }
+
+  .inlineLink {
+    color: inherit;
+    text-decoration-line: underline;
+    text-underline-offset: 3px;
+  }
+
+  // Each a 24px target (WCAG 2.5.8): inline, a link is the font's height,
+  // under 24px with Linux's metrics, and the next line's sits nearer than
+  // 24px (axe, on CI's Desktop Chrome, 2026-12-23).
+  .errorList .inlineLink {
+    display: inline-block;
+    min-block-size: var(--size-target-min);
+  }
+
+  // Places the Button: left-aligned, not stretched.
+  .submitRow {
+    align-self: flex-start;
+    margin-block-start: $space-8;
+  }
+
+  // --- Confirmation ---------------------------------------------------------
+
+  .confirmation {
+    max-inline-size: 52ch;
+  }
+
+  .confirmationLead {
+    font-size: var(--type-body-lg);
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-snug;
+    color: var(--color-text-primary);
+    text-wrap: pretty;
+  }
+
+  .confirmationBody {
+    margin-block-start: $space-3;
+    font-size: var(--type-body);
+    line-height: $line-height-normal;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+
+  .confirmationActions {
+    margin-block-start: $space-8;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-4;
+  }
+
+  .secondaryCta {
+    margin-block-start: $space-6;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-semibold;
+    color: var(--color-text-primary);
+    text-decoration-line: underline;
+    text-underline-offset: 4px;
+  }
+
+  // --- Get in touch ---------------------------------------------------------
+
+  .channels {
+    display: grid;
+    gap: $space-6;
+    list-style: none;
+
+    // Labels on the first row, values on the second; each channel subgrids
+    // onto both so they share a line. `auto` tracks, not thirds: a third of the
+    // 464px lg column is narrower than the email, which wrapped mid-domain.
+    @include bp-md {
+      grid-template-columns: repeat(3, auto);
+      grid-template-rows: auto auto;
+      justify-content: space-between;
+      column-gap: $space-6;
+      // The row gap is the gap between a label and its value.
+      row-gap: $space-3;
+    }
+  }
+
+  .channel {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    min-inline-size: 0;
+
+    @include bp-md {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      // Inherit the list's row gap; a gap of its own here would replace it.
+      row-gap: inherit;
+    }
+  }
+
+  // Inverted against the page's other label/value pairs on purpose: the value,
+  // a number to dial, is the content, so it takes the weight.
+  .channelLabel {
+    font-size: calc(var(--font-size-sm) + 2px);
+    font-weight: $font-weight-regular;
+    color: var(--color-text-secondary);
+  }
+
+  .channelValue {
+    // One token under md: at md the email and numbers outgrew their third of
+    // the row on some screens and wrapped.
+    font-size: var(--font-size-base);
+    font-weight: $font-weight-semibold;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+
+    // A transparent underline, coloured on hover and focus, so nothing reflows.
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+
+    @include transition(text-decoration-color);
+
+    &:hover,
+    &:focus-visible {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  // --- Location -------------------------------------------------------------
+
+  // The photo and the address card, equal in both dimensions. The ratio is on
+  // the row, not the image, so both cells get one box (on the image, the card
+  // would match only by coincidence), reserved before the image loads: no CLS.
+  .location {
+    display: grid;
+    gap: $space-4;
+
+    @include bp-md {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 1fr;
+      align-items: stretch;
+      // 3:4 per panel, across two panels plus the gap between them.
+      aspect-ratio: calc(3 / 4 * 2) / 1;
+    }
+  }
+
+  .locationImage {
+    position: relative;
+    // Stacked below md, so the image carries its own ratio; from md the row's.
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    max-inline-size: 100%;
+
+    @include bp-md {
+      aspect-ratio: auto;
+      block-size: 100%;
+    }
+  }
+
+  .locationPhoto {
+    object-fit: cover;
+  }
+
+  .locationCard {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: $space-12;
+    padding: $space-6;
+    background-color: var(--contact-card-bg);
+    color: var(--color-text-inverse);
+    // Matches .locationImage so neither panel can outgrow the other.
+    min-inline-size: 0;
+    block-size: 100%;
+    // Shows only under forced colours, where the ground is dropped.
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+
+  .address {
+    display: flex;
+    flex-direction: column;
+    font-style: normal;
+    font-size: var(--font-size-sm);
+    line-height: $line-height-relaxed;
+  }
+
+  .addressLine {
+    display: block;
+  }
+
+  .outlineCta {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding-block: $space-2;
+    padding-inline: $space-4;
+    @include border(var(--color-text-inverse));
+    border-radius: 0;
+    font-size: var(--font-size-sm);
+    font-weight: $font-weight-semibold;
+    color: var(--color-text-inverse);
+    text-decoration: none;
+
+    @include transition((background-color, color));
+
+    &:hover {
+      background-color: var(--color-text-inverse);
+      color: var(--contact-card-bg);
+    }
+
+    @include focus-ring(var(--color-text-inverse));
+  }
+
+  // --- FAQs -----------------------------------------------------------------
+
+  .faqs {
+    display: flex;
+    flex-direction: column;
+
+    // Beside the title and the button both.
+    @include bp-lg {
+      grid-row: span 2;
+    }
+  }
+
+  // From lg at the section's foot on the title's side (About's pattern).
+  .faqsFoot {
+    @include bp-lg {
+      grid-column: 1;
+      align-self: end;
+    }
+  }
+
+  // Bottom rule only: a top one under the section's divider reads as double.
+  .faq {
+    border-block-end: 1px solid;
+    border-block-end-color: var(--contact-rule);
+  }
+
+  .faqQuestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-4;
+    padding-block: $space-4;
+    font-size: var(--type-body-lg);
+    color: var(--color-text-primary);
+    list-style: none;
+
+    // Safari still paints the disclosure triangle without this.
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    @include focus-ring(var(--color-border-focus), -2px);
+  }
+
+  .faqChevron {
+    flex: 0 0 auto;
+    inline-size: 20px;
+    block-size: 20px;
+    color: var(--color-text-secondary);
+
+    @include transition(rotate);
+
+    [open] > .faqQuestion > & {
+      rotate: 180deg;
+    }
+  }
+
+  .faq {
+    @include smooth-details;
+  }
+
+  .faqAnswer {
+    max-inline-size: 62ch;
+    padding-block-end: $space-6;
+    font-size: var(--type-body);
+    line-height: $line-height-relaxed;
+    color: var(--color-text-secondary);
+  }
+
+  // --- What the details are for -----------------------------------------------
+
+  // Above every enquiry form's button: a notice, deliberately no tick box.
+  .notice {
+    max-inline-size: 60ch;
+    margin-block-start: $space-6;
+    font-size: var(--type-body);
+    line-height: $line-height-relaxed;
+    color: var(--color-text-secondary);
+
+    a {
+      text-decoration-line: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}

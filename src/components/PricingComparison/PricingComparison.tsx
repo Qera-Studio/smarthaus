@@ -1,53 +1,35 @@
 import { getPricingPage } from "../../sanity/content";
+import { ui } from "../../content/ui";
+import { requestLocale } from "../../lib/request-locale";
 import type { Cell as CellValue } from "../../sanity/types";
 import styles from "./PricingComparison.module.scss";
 
 /**
- * The device table: every section open, every row expandable to a one-line
- * description, four package columns. A cell is the package's count of that
- * device, a tick, or a rule for a device the package does not include.
+ * The device table: sections and rows are native <details>, four package
+ * columns, each cell a count, a tick or a rule.
  *
- * Not a <table>, deliberately. Both levels of collapse are native <details>,
- * the FAQ accordion's precedent, which means zero client JavaScript and a
- * reduced-motion path that is just a transition-duration. A <details> cannot
- * live inside <tr>, so a real table would need a client toggle island and
- * would put the description in a second row, where the tick cells could not
- * stay centred against the open text the way they do here.
- *
- * What a table gave for free was column association: a screen reader on a
- * count in the third column would know it belongs to Elevate. Without one,
- * every cell carries its package name in visually-hidden text, so the same
- * cell reads "Elevate: 13". The header row is visual only and hidden from
- * AT; the cells are the source of truth.
- *
- * Below md the row is wider than the viewport by design and the region
- * scrolls sideways with the feature column pinned; the page never does. The
- * region is focusable and named, which axe requires of any scroll stop.
- *
- * Content is the pricing document in Sanity, from the package deck. This
- * emits no structured data, and the unit suite asserts the absence.
+ * Not a <table>: <details> cannot live in a <tr>, and a table would need a
+ * client island. So each cell names its package in hidden text ("Elevate: 13")
+ * and the header row is hidden from AT. All four packages fit every screen
+ * (Shivanshu, 2026-12-20). No structured data; the unit suite asserts it.
  */
 export async function PricingComparison() {
-  const { tiers, comparison, compareHeading } = await getPricingPage();
+  const [{ tiers, comparison, compareHeading }, locale] = await Promise.all([
+    getPricingPage(),
+    requestLocale(),
+  ]);
+  const t = ui(locale);
   return (
-    // data-pricing-comparison is the stable hook for e2e: the module's class
-    // names are hashed at build time.
+    // A stable hook for e2e: module class names are hashed.
     <section className={styles.comparison} aria-labelledby="compare" data-pricing-comparison>
       <h2 className={styles.heading} id="compare">
         {compareHeading}
       </h2>
 
-      <div
-        className={styles.scroll}
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- required by axe scrollable-region-focusable; same as LegalTable
-        tabIndex={0}
-        role="group"
-        aria-label="Feature comparison (scrollable)"
-      >
-        {/* Visual only. Each cell names its own column for AT, so announcing
-            this row as well would read the four names twice. */}
+      <div className={styles.table}>
+        {/* Visual only: each cell names its own column for AT. */}
         <div className={styles.head} aria-hidden="true">
-          <div className={styles.headFeature}>Feature</div>
+          <div className={styles.headFeature}>{t.feature}</div>
           {tiers.map((tier) => (
             <div key={tier.id} className={styles.headTier}>
               {tier.name}
@@ -56,9 +38,7 @@ export async function PricingComparison() {
         </div>
 
         {comparison.map((section) => (
-          // Open by default: the page is the comparison, and a visitor should
-          // not have to click seven times to see it. Closing is for skipping
-          // a system they do not care about.
+          // Open by default: the page is the comparison.
           <details key={section.id} className={styles.section} open>
             <summary className={styles.sectionSummary}>
               <h3 className={styles.sectionTitle}>{section.title}</h3>
@@ -68,11 +48,7 @@ export async function PricingComparison() {
             <div className={styles.rows}>
               {section.rows.map((row) => (
                 <div key={row.id} className={styles.row}>
-                  {/* Column one. The wrapper is the sticky, stretched cell;
-                      the <details> inside it holds the name and, on open,
-                      the description. The cells beside it are centred by the
-                      row's grid, so they stay level with the name however
-                      tall the description is. */}
+                  {/* The name and, on open, the description. */}
                   <div className={styles.featureCell}>
                     <details className={styles.feature}>
                       <summary className={styles.featureSummary}>
@@ -84,7 +60,7 @@ export async function PricingComparison() {
                   </div>
 
                   {row.values.map((value, i) => (
-                    <Cell key={tiers[i]?.id ?? i} tier={tiers[i]?.name} value={value} />
+                    <Cell key={tiers[i]?.id ?? i} tier={tiers[i]?.name} value={value} t={t} />
                   ))}
                 </div>
               ))}
@@ -97,19 +73,20 @@ export async function PricingComparison() {
 }
 
 /**
- * One cell: the wrapper and one hidden label, nothing else. A tick or a rule
- * is drawn by the wrapper's own ::before (data-value), with the words beside
- * it in the label, so a screen reader hears "Starter: Included" and a
- * sighted reader sees a mark. The rule is not a dash character: the copy
- * guards forbid em dashes, and a lone "-" reads as a typo rather than "no".
- *
- * It was four elements a cell, a wrapper, the tier name, the mark and the
- * words, across roughly sixty rows of four tiers, on a page whose main
- * thread was over budget on a mid-range phone (CI Lighthouse, 2026-09-28).
+ * One cell, two elements, for main-thread time across some 240 cells: the mark
+ * is the wrapper's ::before (data-value), the words a hidden label.
  */
-function Cell({ tier, value }: { tier: string | undefined; value: CellValue }) {
+function Cell({
+  tier,
+  value,
+  t,
+}: {
+  tier: string | undefined;
+  value: CellValue;
+  t: Pick<ReturnType<typeof ui>, "included" | "notIncluded">;
+}) {
   const mark = value.note ? undefined : value.included ? "yes" : "no";
-  const words = value.note ? "" : value.included ? "Included" : "Not included";
+  const words = value.note ? "" : value.included ? t.included : t.notIncluded;
   return (
     <div className={styles.cell} data-value={mark}>
       <span className="visually-hidden">
@@ -120,13 +97,7 @@ function Cell({ tier, value }: { tier: string | undefined; value: CellValue }) {
   );
 }
 
-/**
- * The FAQ accordion's chevron. Points down; rotates on open.
- *
- * `string | undefined`, not `string`: a CSS Module's class lookup is typed as
- * possibly missing under noUncheckedIndexedAccess, and that is the honest type
- * for what is passed in.
- */
+/** The FAQ accordion's chevron. Points down; rotates on open. */
 function ChevronDown({ className }: { className: string | undefined }) {
   return (
     <svg

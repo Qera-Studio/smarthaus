@@ -1,0 +1,234 @@
+// The tokens as custom properties, emitted once, by globals.scss alone. Never
+// in _variables.scss, which every module `@use`s: each compiled stylesheet
+// carried its own 3KB copy. Sass values stay there; run-time values are here.
+@use "variables" as *;
+
+// 1 in English, -1 in Arabic. What CSS has no logical form for (a translate
+// along x, a transform-origin, a background-position, a chevron's mirror)
+// multiplies by it: one rule for both, with no :dir() variant's specificity.
+:root {
+  --inline-sign: 1;
+}
+
+:root[dir="rtl"] {
+  --inline-sign: -1;
+}
+
+// 1, and 0 where the text is Arabic, whose letters join: tracking pulls them
+// apart (WebKit spaces them; Chromium mostly declines). Every letter-spacing
+// multiplies by it but the digits', which Manrope draws in both languages.
+:root {
+  --tracking: 1;
+}
+
+[lang="ar"] {
+  --tracking: 0;
+}
+
+:root {
+  // L0 primitives: available, but not for direct component use
+  --brown-950: #{$brown-950};
+  --brown-900: #{$brown-900};
+  --brown-800: #{$brown-800};
+  --brown-700: #{$brown-700};
+  --brown-600: #{$brown-600};
+  --brown-500: #{$brown-500};
+  --brown-400: #{$brown-400};
+  --brown-300: #{$brown-300};
+  --brown-200: #{$brown-200};
+  --brown-100: #{$brown-100};
+  --brown-50: #{$brown-50};
+
+  // L1 semantics: what components use
+  // brown-50, the owner's call: brown-100 read too strong. The surface is one
+  // step darker.
+  --color-bg-canvas: #{$brown-50};
+  --color-bg-surface: #{$brown-100};
+  --color-bg-muted: #{$brown-200};
+  --color-bg-inverse: #{$brown-900};
+  // Where an inverse surface must read solid, not raised (primary CTA).
+  --color-bg-inverse-strong: #{$brown-950};
+
+  // Text (all pass AA 4.5:1 on their intended background)
+  --color-text-primary: #{$brown-900}; // 15.6:1 on canvas, 17.3:1 on surface
+  --color-text-secondary: #{$brown-700}; // 8.5:1 on canvas
+  --color-text-muted: #{$brown-600}; // 5.5:1 on canvas, the minimum for body text
+  --color-text-inverse: #{$brown-100}; // 15.6:1 on inverse
+
+  // Bronze is decorative on light, text-legal on dark only.
+  --color-accent: #{$brown-400}; // 2.9:1 on canvas (decorative only), 5.4:1 on dark (text-legal)
+  --color-accent-text: #{$brown-600}; // 5.5:1 on canvas, for accent that must be read
+
+  // Borders
+  --color-border: #{$brown-200};
+  // A form control's own edge, which is how a sighted visitor finds the field:
+  // WCAG 1.4.11 asks 3:1 of it. --color-border (brown-200) measured 1.37:1 on
+  // canvas; brown-500 is 3.9:1. src/styles/__tests__/contrast.test.ts holds it.
+  --color-border-input: #{$brown-500};
+  --color-border-focus: #{$brown-600}; // 5.5:1 on canvas, in place of bronze for focus rings
+}
+
+:root {
+  --space-1: #{$space-1};
+  --space-2: #{$space-2};
+  --space-3: #{$space-3};
+  --space-4: #{$space-4};
+  --space-6: #{$space-6};
+  --space-8: #{$space-8};
+  --space-10: #{$space-10};
+  --space-12: #{$space-12};
+  --space-16: #{$space-16};
+}
+
+:root {
+  --radius-sm: #{$radius-sm};
+  --radius-md: #{$radius-md};
+  --radius-full: #{$radius-full};
+}
+
+:root {
+  --shadow-sm: #{$shadow-sm};
+  --shadow-md: #{$shadow-md};
+  --shadow-lg: #{$shadow-lg};
+  --shadow-xl: #{$shadow-xl};
+}
+
+:root {
+  // Space-separated, not comma: the `/ <alpha>` form of rgb() is only valid
+  // with space-separated channels, and the comma form fails silently.
+  --glass-tint: 196 163 125; // brown-300
+  --glass-alpha: 0.25;
+  --glass-bg: rgb(var(--glass-tint) / var(--glass-alpha));
+  // Where backdrop-filter is unsupported: opaque, so solid, not a smear.
+  --glass-bg-opaque: #{$brown-300};
+  // At 24px the backdrop dissolved into a flat wash; below about 4px it is
+  // plain tint, not frosted glass.
+  --glass-blur: 8px;
+  --glass-saturate: 1.4;
+  // A dark hairline: the panel is lighter than a dark backdrop, so the edge
+  // that reads as "pane of glass" is a shadow, not a highlight.
+  --glass-border: rgb(20 17 14 / 0.1);
+  --glass-shadow: #{$shadow-lg};
+  // Grain: one tiled SVG turbulence, no image request; a high baseFrequency
+  // keeps it fine. Tuned by per-channel deviation on a 3x screenshot, relative
+  // to the panel's own level, since grain tracks local contrast. Lowered with
+  // the alpha: at 0.5 on the thinner pane it read as speckle over the content.
+  --glass-noise-opacity: 0.3;
+  // For dark ink over a photograph. Blended in sRGB, brown-900 reads 6.5:1 on
+  // it over black (src/styles/__tests__/contrast.test.ts); the brown glass
+  // needs 80% for 4.5:1 and reads as a tan block.
+  --glass-light: #{rgba($brown-100, 0.65)};
+  // For light ink over dark ground or a photograph, laid over the brown glass:
+  // brown-100 reads 5.2:1 on it over white and 12:1 over black.
+  --glass-dark: #{rgba($brown-800, 0.7)};
+  --glass-noise: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="140" height="140" filter="url(%23n)"/></svg>');
+  // The tint is light enough to need no inverse scale.
+  --glass-text: var(--color-text-primary); // 13.7:1 on canvas, 2.7:1 over black
+}
+
+:root {
+  --duration-instant: #{$duration-instant};
+  --duration-fast: #{$duration-fast};
+  --duration-normal: #{$duration-normal};
+  --duration-slow: #{$duration-slow};
+  --duration-slower: #{$duration-slower};
+
+  --ease-out: #{$ease-out};
+  --ease-in-out: #{$ease-in-out};
+  --ease-spring: #{$ease-spring};
+}
+
+:root {
+  --z-sticky: #{$z-sticky};
+  --z-overlay: #{$z-overlay};
+  --z-modal: #{$z-modal};
+  --z-toast: #{$z-toast};
+}
+
+:root {
+  --font-size-sm: #{$font-size-sm};
+  --font-size-base: #{$font-size-base};
+  --font-size-md: #{$font-size-md};
+  --font-size-lg: #{$font-size-lg};
+  --font-size-xl: #{$font-size-xl};
+}
+
+:root {
+  // The homepage hero's headline.
+  --type-display: clamp(#{$font-size-3xl}, 5vw + 1rem, #{$font-size-5xl});
+  --type-h1: clamp(#{$font-size-2xl}, 3.5vw + 0.5rem, #{$font-size-4xl});
+  --type-h2: clamp(#{$font-size-xl}, 2.5vw + 0.5rem, #{$font-size-3xl});
+  --type-h4: clamp(#{$font-size-base}, 1vw + 0.5rem, #{$font-size-xl});
+  // Subtitles and lead paragraphs.
+  --type-body-lg: clamp(#{$font-size-base}, 0.5vw + 0.75rem, #{$font-size-md});
+  --type-body: #{$font-size-base};
+  // Captions and metadata.
+  --type-small: #{$font-size-sm};
+  // Every field's text: 16px, never smaller, or a phone zooms into the field.
+  --type-field: #{$font-size-base};
+
+  // One weight and five sizes, leading and tracking in heading() (_mixins.scss).
+  // Every heading takes one; only the hero's title and the 404's particle text
+  // do not.
+  --heading-weight: #{$font-weight-medium};
+  // A page's own title, its h1: 32 to 48px.
+  --heading-page: var(--type-h1);
+  // A section's title: 24 to 40px.
+  --heading-section: var(--type-h2);
+  // A group inside a section, and the headings in long text: 20 to 24px.
+  --heading-group: clamp(#{$font-size-lg}, 0.75vw + 0.875rem, #{$font-size-xl});
+  // A card, a step, a feature or a package: 18 to 20px.
+  --heading-card: clamp(#{$font-size-md}, 0.5vw + 0.875rem, #{$font-size-lg});
+  // The heading under a group heading in long text, and a switch's label:
+  // 16 to 18px.
+  --heading-minor: clamp(#{$font-size-base}, 0.5vw + 0.75rem, #{$font-size-md});
+}
+
+:root {
+  // Content stops growing here and centres on wider screens.
+  --content-max: #{$content-max};
+  // The fixed bottom nav below lg, which `main` reserves; keep in step with
+  // the nav. Measured 58px: 8px padding + a 40px toggle + 2 * 1px glass border.
+  // Rounded up off the scale on purpose: erring low hides content behind it.
+  --nav-bar-block-size: 60px;
+  // The nav at the top from lg, tall bar or capsule: measured 51px, rounded up
+  // the same way. html's scroll-padding keeps focus clear of it (globals.scss).
+  --nav-capsule-block-size: 52px;
+  // Back to top: 32px drawn (40px read as a second call to action), 44px to a
+  // finger by its ::before. A token: the footer reserves its footprint while
+  // the consent banner lifts it over the footer's last row.
+  --scroll-top-block-size: 32px;
+  // The chat launcher: a 40px initial in 8px of padding. With back-to-top it
+  // sets the corner html's scroll-padding (globals.scss) and the footer's last
+  // links (Footer.module.scss) keep clear of.
+  --chat-launcher-block-size: 56px;
+  // 44x44 whatever a control looks like, the practice Accessibility System §9
+  // names over WCAG 2.5.8's 24px floor; an invisible ::before grows it.
+  --size-touch-target: 44px;
+  // WCAG 2.5.8's floor, for what the design keeps under the target above.
+  --size-target-min: 24px;
+  // Global, not nav-local: `main` reserves it too, and the two must not drift.
+  --nav-float-inset: #{$space-4};
+  // Inline gutter, applied below the cap only (see globals.scss).
+  --page-gutter: #{$page-gutter};
+  --content-gutter: #{$space-6};
+  // The contact bar (AnnouncementBar): 44px below md, where its arrows are
+  // full touch targets; 37px from md, a 14px line and 8px either side. The
+  // homepage hero subtracts it to end at the bottom of the screen.
+  --announce-block-size: 44px;
+  // From lg, the gap between the contact bar and the nav at the top; the
+  // scrolled capsule keeps its own 16px.
+  --nav-rest-inset: #{$space-1};
+  // Measured 51px and not rounded up: the hero sizes against it exactly.
+  --nav-top-block-size: 51px;
+
+  @media (min-width: 768px) {
+    --content-gutter: #{$space-12};
+    --announce-block-size: 37px;
+  }
+}
+
+// The tick-mark mixin's mask, here so it is sent once, not by every stylesheet.
+:root {
+  --tick-mark: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+}

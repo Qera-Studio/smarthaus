@@ -1,0 +1,27 @@
+@use "../../../styles/variables" as *;
+@use "../../../styles/mixins" as *;
+
+@layer blocks {
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: $space-8;
+    // The legal pages' rhythm: it sits beside Privacy and Terms in the footer.
+    padding-block: clamp(#{$space-16}, 12vw, #{$space-24}) $space-16;
+    padding-inline: var(--content-gutter);
+    // Narrower than the prose pages: a full measure leaves each switch an inch
+    // from the copy it belongs to.
+    max-inline-size: 720px;
+    margin-inline: auto;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+  }
+
+  .title {
+    @include heading(page);
+  }
+}

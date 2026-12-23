@@ -1,35 +1,30 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// The frame in Figma (4914:839): 1200 by 594, its content 88px in.
-$frame-inline: 75rem;
+// The frame in Figma (4914:839): 594px tall, its content 88px in.
 $frame-block: 37.125rem;
 $frame-padding: $space-20 + $space-2;
 // The line under the heading stops at 900px, as drawn.
 $lead-max: 56.25rem;
 
 @layer components {
-  // A 1200px block, centred in the page's column (Shivanshu, 2026-11-16), and
-  // edge to edge on a phone, where the column's gutters would leave a strip.
+  // A 1220px block, centred in the page's column, and edge to edge on a phone,
+  // where the column's gutters would leave a strip.
   .section {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: $space-16;
-    max-inline-size: $frame-inline;
+    gap: $space-24;
+    max-inline-size: $card-max;
     margin-inline: calc(-1 * var(--page-gutter));
-    // 64px above and below (Shivanshu, 2026-11-16: 32px, then doubled).
     margin-block: $space-16;
     padding-block: $space-16;
     padding-inline: var(--page-gutter);
-    // Figma's ground (bg.svg) drawn once as a picture, by
+    // Figma's ground (bg.svg) drawn once as a picture by
     // scripts/bake-connectivity-ground.mjs: as an SVG its blurs cost WebKit
-    // whole frames on a phone. It covers the block with its top kept and its
-    // middle centred. At the frame's shape (from lg) nothing is cropped;
-    // a phone's tall box crops the sides, and centred keeps the bright corner
-    // out from under the line. Under it, and in its place if it never loads,
-    // the frame's own ground, darker than the picture anywhere, so the copy
-    // holds its contrast either way.
+    // whole frames on a phone. Centred, so a phone's tall box keeps the bright
+    // corner out from under the line. The colour under it is darker than the
+    // picture anywhere, so the copy holds its contrast if it never loads.
     background-color: var(--brown-900);
     background-image: url("/landing/connectivity/ground.webp");
     background-position: center top;
@@ -37,6 +32,7 @@ $lead-max: 56.25rem;
     color: var(--color-text-inverse);
 
     @include bp-md {
+      gap: $space-16;
       margin-inline: auto;
       padding: $space-12;
     }
@@ -60,38 +56,32 @@ $lead-max: 56.25rem;
     gap: $space-3;
   }
 
-  // The solution features' heading size: the page's h2 less 4px, 36px at 1440.
   .heading {
-    font-size: max(var(--font-size-xl), calc(var(--type-h2) - 0.25rem));
-    font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
+    @include heading(section);
     color: var(--color-text-inverse);
-    text-wrap: balance;
   }
 
-  // 36px from the line to the button, as drawn: the 12px gap and this.
   .lead {
     max-inline-size: $lead-max;
-    margin-block-end: $space-6;
-    font-size: var(--font-size-lg);
+    // The owner asked for 70%: these are the least that hold 4.5:1 on the
+    // ground, on a phone and from sm up, where the words start nearer its light
+    // corner (e2e/connectivity.spec.ts).
+    font-size: var(--font-size-base);
     font-weight: $font-weight-medium;
-    line-height: $line-height-snug;
-    color: var(--brown-50);
+    line-height: 1.2;
+    color: rgba($brown-50, 0.77);
+
+    @include bp-sm {
+      color: rgba($brown-50, 0.9);
+    }
   }
 
-  // Two to a row on a phone, three from md, one row spread across from lg.
   .marks {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: $space-8 $space-6;
-    margin: 0;
-    padding: 0;
     list-style: none;
-
-    @include bp-md {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
 
     @include bp-lg {
       display: flex;
@@ -104,5 +94,19 @@ $lead-max: 56.25rem;
     display: block;
     max-inline-size: 100%;
     block-size: auto;
+
+    // On a phone every mark fits one box, so the long words run its width and
+    // the two badges its height, and they weigh the same to the eye.
+    @include bp-max($bp-md) {
+      inline-size: 100%;
+      max-block-size: $space-8;
+      aspect-ratio: 7 / 2;
+      object-fit: contain;
+
+      // CoSS, the heaviest of the six: at the box's width it shouts.
+      :first-child > & {
+        scale: 0.8;
+      }
+    }
   }
 }
