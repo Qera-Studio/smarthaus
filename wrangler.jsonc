@@ -5,6 +5,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "smarthaus",
   "main": "worker.js",
+  // smarthaus.ae is this Worker's, and the workers.dev addresses are off: the
+  // zone's rules do not cover them (runbook, "The first deploy", step 6).
+  "routes": [{ "pattern": "smarthaus.ae", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
