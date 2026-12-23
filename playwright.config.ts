@@ -12,7 +12,7 @@ const CI = Boolean(process.env["CI"]);
 
 // Specs for the two extra projects carry a tag in their title. The device
 // projects skip them; the extra projects run nothing else.
-const EXTRA_TAGS = /@forced-colors|@zoom|@delivery/;
+const EXTRA_TAGS = /@forced-colors|@zoom|@delivery|@live/;
 
 // Every form test's email goes to the sink instead of Resend
 // (src/app/[lang]/contact/actions.ts), except with E2E_REAL_MAIL=1, for the
@@ -36,7 +36,7 @@ const CHAT_ENV = [
 // builds the same for the chat-off projects below.
 const CHAT_OFF = process.env.E2E_CHAT === "off";
 
-export default defineConfig({
+const config = defineConfig({
   testDir: "./e2e",
   // macOS Finder's duplicates ("home.spec 2.ts", "e2e 2/"), which would run twice.
   testIgnore: / \d+[./]/,
@@ -131,3 +131,21 @@ export default defineConfig({
     timeout: 240_000,
   },
 });
+
+// The live site, read only (e2e/live.spec.ts, .github/workflows/production-check.yml).
+// With E2E_LIVE set to its address, the live projects are the only ones, so no
+// form test can reach it, and nothing is built or served here.
+const LIVE = process.env.E2E_LIVE;
+
+export default LIVE
+  ? defineConfig({
+      ...config,
+      use: { ...config.use, baseURL: LIVE },
+      projects: ["Desktop Chrome", "iPhone 17"].map((device) => ({
+        name: `live ${device}`,
+        use: { ...devices[device] },
+        grep: /@live/,
+      })),
+      webServer: undefined,
+    })
+  : config;

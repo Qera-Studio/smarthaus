@@ -6,20 +6,13 @@
 //
 // The tags load and run, but nothing they collect leaves the machine: their
 // collection calls are answered here with an empty 204, so no visit is
-// recorded. No form is ever filled in or sent.
+// recorded. No form is ever filled in, and any request that is not a read is
+// refused, and fails the run (e2e/live-site.ts).
 //
 // Usage (after every production deploy, docs/runbooks/deploy-and-rollback.md):
 //   node scripts/live-console.mjs [base URL, default https://smarthaus.ae]
 
-/** The calls that would record a visit. */
-export const COLLECT =
-  /google-analytics\.com\/g\/collect|analytics\.google\.com\/g\/collect|\.clarity\.ms\/collect|\/\/c\.bing\.com\//;
-
-/** Every page the sitemap lists, both languages, at `base`. */
-export function routesFrom(xml, base) {
-  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>|href="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
-  return [...new Set(urls.map((url) => new URL(new URL(url).pathname, base).href))];
-}
+import { routesFrom, verdict } from "../e2e/live-site.ts";
 
 async function main() {
   const base = process.argv[2] ?? "https://smarthaus.ae";
@@ -35,7 +28,15 @@ async function main() {
   ]) {
     const browser = await type.launch();
     const context = await browser.newContext(device);
-    await context.route(COLLECT, (route) => route.fulfill({ status: 204 }));
+    const refused = [];
+    await context.route("**/*", (route) => {
+      const request = route.request();
+      const way = verdict(request.method(), request.url());
+      if (way === "answer") return route.fulfill({ status: 204 });
+      if (way === "send") return route.continue();
+      if (way === "refuse") refused.push(`${request.method()} ${request.url()}`);
+      return route.abort();
+    });
 
     // Accept analytics once, as a visitor does, on the first page.
     const first = await context.newPage();
@@ -61,6 +62,8 @@ async function main() {
       failures += left.length;
       await page.close();
     }
+    for (const request of refused) console.log(`${name} FAIL would have sent ${request}`);
+    failures += refused.length;
     await browser.close();
   }
   console.log(failures ? `FAIL: ${failures} console lines` : "PASS: the console is clean");

@@ -308,7 +308,7 @@ For local work, point `NEXT_PUBLIC_SANITY_DATASET` at `ci` unless you mean to re
 
 ## ✅ CI and the checks
 
-Nothing merges into `latest` or `main` on trust. Every job below is a required status, enforced by a repository ruleset with an empty bypass list, and runs on every pull request into either branch.
+Nothing merges into `main` on trust. Every job below is a required status, enforced by a repository ruleset with an empty bypass list, and runs on every pull request into it.
 
 | Job                    | What it proves                                                                                                               |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -418,12 +418,12 @@ This repo answers to [`qera-system/`](qera-system/), nine documents with a fixed
 ## 🌿 Branches and runbooks
 
 ```text
- version/<x>  ──PR──▶  latest  ──PR──▶  main  ──▶  Cloudflare production
-                          ▲               ▲
-                  all CI checks    all CI checks
+ short-lived branch  ──PR──▶  main  ──▶  Cloudflare production
+                                ▲
+                         all CI checks
 ```
 
-`main` is production and `latest` is staging. Each release is built on a branch of its own, which reaches `latest` and then `main` by pull request and is deleted once the release is live. No other branches. Commits are imperative, lowercase, and explain **why**. A bad deploy rolls back in seconds with `wrangler rollback`.
+`main` is the one branch, and production. Every change is a short-lived branch from it, merged back by pull request once every check is green and deleted on merge. No other branches. Commits are imperative, lowercase, and explain **why**. A bad deploy rolls back in seconds with `wrangler rollback`.
 
 When something needs doing by hand, or has gone wrong:
 

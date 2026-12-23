@@ -1,6 +1,6 @@
 # Deploy and roll back
 
-Production is a Cloudflare Worker (2.1.0 onward; `wrangler.jsonc`, `open-next.config.ts`), built and deployed from `main` by `.github/workflows/deploy.yml`. `latest` is staging, and `main` is updated from it by pull request.
+Production is a Cloudflare Worker (2.1.0 onward; `wrangler.jsonc`, `open-next.config.ts`), built and deployed from `main` by `.github/workflows/deploy.yml`. Every change reaches `main` by pull request from a short-lived branch.
 
 **Never deploy from a laptop.** OpenNext copies every `.env` file into the Worker, `.env.local`'s secrets included. `pnpm cf:deploy` runs `scripts/worker-env-guard.mjs` first, which refuses such a build, and only CI, which holds no `.env` file, runs the deploy. `pnpm cf:preview` runs a build locally as `DEPLOY_ENV=local`, so nothing local reaches IndexNow.
 
@@ -96,14 +96,14 @@ Record it in `docs/launch-gate/catch-log.md`: the date, the source, what stopped
 
 ## Deploy
 
-1. Merge the work's pull request into `latest`. The ruleset requires every CI check green and the branch up to date, so there is nothing to run by hand. The `workers` job builds the Worker and checks it answers.
-2. Open a pull request from `latest` into `main`, wait for the same checks, and merge it. The deploy workflow builds the Worker from `main` and deploys it.
+1. Open the work's pull request from its branch into `main`. The ruleset requires every CI check green and the branch up to date, so there is nothing to run by hand. The `workers` job builds the Worker and checks it answers.
+2. Merge it once green; its branch is deleted on merge. The deploy workflow builds the Worker from `main` and deploys it.
 3. Run the Kill List (`qera-system/gates/launch-gate.md`) against the production URL, as `docs/launch-gate/kill-list.md` sets out for this site, and add the run to its record.
 4. Watch the logs for ten minutes: the Cloudflare dashboard, Workers & Pages, `smarthaus`, **Logs** (kept 7 days), or `pnpm exec wrangler tail` on a signed-in machine. Three lines matter:
    - `{"event":"config-invalid", ...}` at start-up means a setting is missing. It names the setting, never the value. Set it with `wrangler secret put` (a secret) or in the deploy workflow (a public build setting, which needs a new deploy).
    - `[contact] delivery failed` means a lead did not arrive. See `lead-delivery-failure.md`.
    - `[contact] delivery failed` with `rate-limit binding failed` means Cloudflare's shared limit errored and form sends are being refused to WhatsApp until it answers (`rate-limit.md`).
-5. Run `node scripts/live-console.mjs`. It opens every page in the sitemap on smarthaus.ae, in Chromium and WebKit, with analytics accepted, and fails on any console line, page error or failed load that `e2e/console.ts` does not allow. Clarity's and Google's tags run, but their collection calls are answered locally, so no visit is recorded, and no form is sent. A line it prints is a finding: fix it at its cause, or allow it in `e2e/console.ts` with its reason. Trusted Types reports show here too, which is how the report-only policy is read before it is enforced (`docs/launch-gate/accepted-risks.md`).
+5. Run `node scripts/live-console.mjs`. It opens every page in the sitemap on smarthaus.ae, in Chromium and WebKit, with analytics accepted, and fails on any console line, page error or failed load that `e2e/console.ts` does not allow. Clarity's and Google's tags run, but their collection calls are answered locally, so no visit is recorded, and any request that is not a read is refused and fails the run. The same pass, followed by every page's status, heading, alt text, width and axe (`e2e/live.spec.ts`), runs every six hours from `.github/workflows/production-check.yml`, since an editor's publish changes the site without a deploy; by hand, `E2E_LIVE=https://smarthaus.ae pnpm exec playwright test --project "live Desktop Chrome" --project "live iPhone 17"`. A line it prints is a finding: fix it at its cause, or allow it in `e2e/console.ts` with its reason. Trusted Types reports show here too, which is how the report-only policy is read before it is enforced (`docs/launch-gate/accepted-risks.md`).
 
 ## Hotfix
 
@@ -111,8 +111,7 @@ For a fault on production that cannot wait for the work in progress. Done once t
 
 1. Branch `hotfix/<what>` from `origin/main`, fix it, and open a pull request straight into `main`. The same required checks run.
 2. Merge it, and the deploy workflow deploys it. Then steps 3 to 5 of Deploy.
-3. Open a pull request from `main` into `latest` and merge it once green, so staging carries the fix.
-4. Delete the hotfix branch with `gh pr close --delete-branch` or the API: `git push --delete` runs the pre-push hook.
+3. Delete the hotfix branch with `gh pr close --delete-branch` or the API: `git push --delete` runs the pre-push hook.
 
 A required check that fails as a flake is put to Shivanshu before any re-run.
 
@@ -122,7 +121,7 @@ Rolling back is for when production is broken now. Fix forward when it can wait 
 
 1. The Cloudflare dashboard, Workers & Pages, `smarthaus`, **Deployments**. Find the last version that worked and choose **Rollback**, or run `pnpm exec wrangler rollback <version-id>` on a signed-in machine. It switches traffic to that version without a build, in seconds.
 2. Check the site, then the enquiry form: send one real enquiry and confirm it reaches the lead mailbox.
-3. Fix the fault on a branch and merge through `latest` and `main` as normal; that deploy replaces the rolled-back version.
+3. Fix the fault on a branch and merge it into `main` as normal; that deploy replaces the rolled-back version.
 
 Record what happened in `docs/launch-gate/catch-log.md`: the date, what broke, which version was restored, and what fixed it.
 

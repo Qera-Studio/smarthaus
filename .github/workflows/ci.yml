@@ -1,4 +1,4 @@
-# The gate. Every job here is a required status check on `latest` and `main`
+# The gate. Every job here is a required status check on `main`, the one branch
 # (AGENTS.md "Testing policy" lists the exact branch-protection settings). A red
 # job is reported with its output and fixed at the cause; it is never skipped,
 # retried into green, or worked around by weakening an assertion.
@@ -7,9 +7,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [latest, main]
+    branches: [main]
   push:
-    branches: [latest, main]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}

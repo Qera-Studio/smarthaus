@@ -206,31 +206,47 @@ test("the keyboard stops and starts them, with its ring round the pictures", asy
   await expect(frame(page)).toHaveCSS("outline-width", "2px");
 
   // Drawn, and not clipped: brown-300, just outside each side of the frame.
+  // Clear of the nav first: as the bar shrinks after the scroll, its capsule's
+  // shadow slides in over the ring's top side, darker the further it has come
+  // (one to four steps in 255, 2026-12-23). 140px down, it never reaches it.
+  // And the ring is 2px, so on a frame placed a fraction of a pixel off its edges
+  // blend with what is next to them, but one whole pixel of it is always the
+  // colour itself: each side looks across the ring for it.
   await toPictures(page);
+  await frame(page).evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 140));
   const box = (await frame(page).boundingBox())!;
   const shot = await page.screenshot({ scale: "css" });
+  const [x, y] = [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+  const [top, bottom] = [Math.round(box.y), Math.round(box.y + box.height)];
+  const [start, end] = [Math.round(box.x), Math.round(box.x + box.width)];
   const ring = await page.evaluate(
-    async ({ b64, points }) => {
+    async ({ b64, sides }) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
       const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d", {
         willReadFrequently: true,
       })!;
       context.drawImage(bitmap, 0, 0);
-      return points.map(([x, y]) => [...context.getImageData(x!, y!, 1, 1).data.slice(0, 3)]);
+      return sides.map((points) =>
+        points.map(([px, py]) => {
+          const [r, g, b] = context.getImageData(px!, py!, 1, 1).data;
+          return `rgb(${r}, ${g}, ${b})`;
+        }),
+      );
     },
     {
       b64: shot.toString("base64"),
-      points: [
-        [Math.round(box.x + box.width / 2), Math.round(box.y) - 1],
-        [Math.round(box.x + box.width / 2), Math.round(box.y + box.height)],
-        [Math.round(box.x) - 1, Math.round(box.y + box.height / 2)],
-        [Math.round(box.x + box.width), Math.round(box.y + box.height / 2)],
+      // Three pixels across each side, all outside the frame: the ring and the ground past it.
+      sides: [
+        [1, 2, 3].map((d) => [x, top - d]),
+        [0, 1, 2].map((d) => [x, bottom + d]),
+        [1, 2, 3].map((d) => [start - d, y]),
+        [0, 1, 2].map((d) => [end + d, y]),
       ],
     },
   );
   const colour = await frame(page).evaluate((el) => getComputedStyle(el).outlineColor);
-  for (const pixel of ring) expect(`rgb(${pixel.join(", ")})`).toBe(colour);
+  for (const side of ring) expect(side).toContain(colour);
 
   await page.keyboard.press("Space");
   await expect(button(page)).toHaveAccessibleName(START);

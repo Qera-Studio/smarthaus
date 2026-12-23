@@ -122,7 +122,7 @@ Cloudflare Workers through OpenNext. Production deploys from `main` by `.github/
 
 ## Git workflow
 
-- **Branches:** `main` is production and `latest` is staging, and each takes changes only by pull request (the ruleset below; Shivanshu, 2026-11-21). Each release is built on a branch of its own, which reaches `latest` and then `main` by pull request and is deleted once the release is live: 2.0.0 on `version/2.0.0`, and 2.1.0 on `version/2.1.0` (Shivanshu, 2026-12-04). No other branches. Dependabot opens no branches (`.github/dependabot.yml`)
+- **Branches:** `main` is the one branch, and production, and takes changes only by pull request (the ruleset below; Shivanshu, 2026-12-22, once 2.2.0 was live: staging and the release branches are gone). Every change is a short-lived branch from `main`, deleted on merge. No other branches. Dependabot opens no branches (`.github/dependabot.yml`)
 - **Commits:** imperative mood, lowercase, concise. The diff tells what; the message tells why
 - **No co-author attribution** on commits or PRs
 - **Pre-commit:** Husky runs `lint-staged` — ESLint fix + Prettier + typecheck on staged `.ts`/`.tsx` files
@@ -185,11 +185,11 @@ The tree is above 2.5:1, so the absolute check applies and the ratchet is a fall
 
 ### What runs where
 
-| Where                           | What                                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Pre-commit                      | ESLint, Prettier, whole-project `tsc` on staged files (`lint-staged`)                             |
-| Pre-push (`.husky/pre-push`)    | Typecheck, Jest with coverage, both gates against `origin/latest` (override with `PRE_PUSH_BASE`) |
-| CI (`.github/workflows/ci.yml`) | Everything, on every PR into `latest` or `main` and every push to them                            |
+| Where                           | What                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Pre-commit                      | ESLint, Prettier, whole-project `tsc` on staged files (`lint-staged`)                           |
+| Pre-push (`.husky/pre-push`)    | Typecheck, Jest with coverage, both gates against `origin/main` (override with `PRE_PUSH_BASE`) |
+| CI (`.github/workflows/ci.yml`) | Everything, on every PR into `main` and every push to it                                        |
 
 The CI jobs, which are the required status checks:
 
@@ -205,10 +205,11 @@ Not required, and visible on every PR: `delivery`, one real email through Resend
 
 ### Branch protection
 
-A repository ruleset, "protect latest and main" (Settings, then Rules, then Rulesets), set 2026-09-26. A ruleset rather than classic branch protection: one ruleset covers both branches, the bypass list is explicit, and each required check is pinned to the GitHub Actions app so nothing else can report it green.
+A repository ruleset, "protect main" (Settings, then Rules, then Rulesets), set 2026-09-26 and narrowed to `main` alone on 2026-12-23. A ruleset rather than classic branch protection: the bypass list is explicit, and each required check is pinned to the GitHub Actions app so nothing else can report it green.
 
 - Enforcement active, bypass list empty: nobody, the owner included, skips it.
-- Targets `latest` and `main`.
+- Targets `main`.
+- Merged branches are deleted (the repository's "Automatically delete head branches").
 - Deletions and force pushes blocked.
 - Pull request required, 0 approvals (a sole author cannot approve their own PR), conversation resolution required.
 - Every check listed above required, source GitHub Actions, and the branch must be up to date before merging.
