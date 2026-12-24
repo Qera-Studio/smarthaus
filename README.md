@@ -448,10 +448,11 @@ When something needs doing by hand, or has gone wrong:
 
 The footer shows the release that is live, the version in `package.json`: a release raises it in its own pull request.
 
-| Version         | Live       | What it brought                                                                                                                                                         |
-| --------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.0.0           | 2026-11-21 | The first release: every page's content in Sanity, the reeded-glass hero, eight solution pages, the blog, pricing and the consent banner                                |
-| 2.1.0 and 2.2.0 | 2026-12-23 | Cloudflare Workers, every page in Arabic, a design pass across the site, the site visit page, the chat box, and a sweep that took 19,000 lines out with no test dropped |
+| Version         | Live       | What it brought                                                                                                                                                                                                                                   |
+| --------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.0.0           | 2026-11-21 | The first release: every page's content in Sanity, the reeded-glass hero, eight solution pages, the blog, pricing and the consent banner                                                                                                          |
+| 2.1.0 and 2.2.0 | 2026-12-23 | Cloudflare Workers, every page in Arabic, a design pass across the site, the site visit page, the chat box, and a sweep that took 19,000 lines out with no test dropped                                                                           |
+| 2.2.1           | 2026-12-24 | The client's corrections (the founding year, the new number, the visit form's area, the lead inbox), phone fixes to the hero, forms and privacy tables, BroadLink in the hero's rail, the version in the footer, and the Studio out of the Worker |
 
 <br>
 
