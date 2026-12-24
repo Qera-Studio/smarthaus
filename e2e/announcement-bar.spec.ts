@@ -173,7 +173,7 @@ test.describe("without JavaScript", () => {
       await expect(bar(page).getByRole("link", { name })).toHaveCount(1);
     }
     expect(await bar(page).getByRole("link", { name: LINKS[0] }).getAttribute("href")).toBe(
-      "tel:+971543755150",
+      "tel:+971509197968",
     );
   });
 

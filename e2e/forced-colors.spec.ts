@@ -257,7 +257,7 @@ test.describe("forced colours @forced-colors", () => {
       // And every word and drawing in the card stands out from what is under it.
       for (const el of [picked, other, card.getByRole("heading", { level: 2 })])
         await expectReadable(el);
-      await card.getByRole("button", { name: "Palm Jumeirah" }).click();
+      await page.locator("#community").fill("Palm Jumeirah");
       await page.locator("#unit").fill("Villa 24");
       await page.locator("#street").fill("Golf Place");
       await card.getByRole("button", { name: "Next", exact: true }).click();

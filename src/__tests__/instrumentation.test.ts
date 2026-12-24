@@ -51,7 +51,7 @@ describe("register", () => {
     Object.assign(process.env, {
       DEPLOY_ENV: "production",
       RESEND_API_KEY: "re_AbC123_xyz7890",
-      LEAD_EMAIL: "contact@mapletech.ae",
+      LEAD_EMAIL: "hello@smarthaus.ae",
       LEAD_FROM_EMAIL: "leads@smarthaus.ae",
       NEXT_PUBLIC_SANITY_PROJECT_ID: "nqc5m5ls",
       NEXT_PUBLIC_SANITY_DATASET: "production",

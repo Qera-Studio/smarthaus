@@ -23,8 +23,8 @@ const AREA_SERVED = { "@type": "Country", name: "United Arab Emirates" };
 
 /** What the business is, in each language: the FAQ's and About's approved words (Content, row 237). */
 export const BUSINESS_DESCRIPTION: Record<Locale, string> = {
-  en: "Smarthaus is one team in Dubai, operating since 2019, that designs, installs and maintains home automation and security for homes anywhere in the UAE.",
-  ar: "Smarthaus فريق واحد في دبي يعمل منذ 2019، يصمّم أنظمة أتمتة المنزل والأمن ويركّبها ويتولى صيانتها للمنازل في أي مكان في الإمارات.",
+  en: "Smarthaus is one team in Dubai, operating since 2020, that designs, installs and maintains home automation and security for homes anywhere in the UAE.",
+  ar: "Smarthaus فريق واحد في دبي يعمل منذ 2020، يصمّم أنظمة أتمتة المنزل والأمن ويركّبها ويتولى صيانتها للمنازل في أي مكان في الإمارات.",
 };
 
 /** The languages the team answers in (Shivanshu, 2026-12-18), beyond the site's two. */

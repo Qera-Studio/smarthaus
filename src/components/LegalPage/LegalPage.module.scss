@@ -384,6 +384,37 @@
     // Focusable so the scroll region is keyboard-operable (LegalTable.tsx), so a
     // visible ring is mandatory; outside the table's own edge.
     @include focus-ring($offset: 3px);
+
+    // A shadow on each side with more of the table past it, gone once that end
+    // is reached: the ground's covers scroll with the table, over shadows that
+    // stay with the box (Shivanshu, 2026-12-23: nobody saw there was more).
+    // The start side, then the end, by the inline sign, so Arabic turns them.
+    @include bp-max($bp-md) {
+      --legal-start: calc(50% - 50% * var(--inline-sign));
+      --legal-end: calc(50% + 50% * var(--inline-sign));
+
+      background-image:
+        linear-gradient(calc(90deg * var(--inline-sign)), var(--color-bg-canvas) 40%, transparent),
+        linear-gradient(calc(-90deg * var(--inline-sign)), var(--color-bg-canvas) 40%, transparent),
+        radial-gradient(
+          farthest-side at var(--legal-start) 50%,
+          rgba($brown-900, 0.22),
+          transparent
+        ),
+        radial-gradient(farthest-side at var(--legal-end) 50%, rgba($brown-900, 0.22), transparent);
+      background-repeat: no-repeat;
+      background-position:
+        var(--legal-start) 50%,
+        var(--legal-end) 50%,
+        var(--legal-start) 50%,
+        var(--legal-end) 50%;
+      background-size:
+        $space-10 100%,
+        $space-10 100%,
+        $space-3 100%,
+        $space-3 100%;
+      background-attachment: local, local, scroll, scroll;
+    }
   }
 
   .table {
@@ -434,6 +465,26 @@
     tbody th {
       inline-size: 30%;
       white-space: normal;
+    }
+
+    // On a phone each column after the labels is most of the screen, so the
+    // next one shows at the edge, plainly cut, and its words are not crammed:
+    // the table scrolls anyway. Fixed, so the widths hold whatever is in them.
+    @include bp-max($bp-md) {
+      --legal-label: 40vw;
+      --legal-column: 70vw;
+
+      inline-size: calc(var(--legal-label) + 2 * var(--legal-column));
+      min-inline-size: 0;
+      table-layout: fixed;
+
+      &:has(thead th:nth-child(4)) {
+        inline-size: calc(var(--legal-label) + 3 * var(--legal-column));
+      }
+
+      thead th:first-child {
+        inline-size: var(--legal-label);
+      }
     }
   }
 

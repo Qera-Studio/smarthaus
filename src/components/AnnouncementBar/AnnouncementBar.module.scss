@@ -1,8 +1,8 @@
 @use "../../styles/variables" as *;
 @use "../../styles/mixins" as *;
 
-// All three items in one centred row, split by a rule.
-@mixin row {
+// All three items in one centred row, split by a rule with $room either side.
+@mixin row($room: $space-6) {
   // The items stay centred on the screen, with the toggle beside them.
   .bar {
     grid-template-columns: 1fr auto 1fr;
@@ -28,7 +28,7 @@
 
   .items {
     justify-content: center;
-    gap: $space-6;
+    gap: $room;
   }
 
   .item {
@@ -38,7 +38,7 @@
   .item + .item::before {
     // The alt text after the slash is empty: the rule is decoration.
     content: "|" / "";
-    margin-inline-end: $space-6;
+    margin-inline-end: $room;
   }
 }
 
@@ -122,8 +122,9 @@
     display: grid;
     place-items: center;
     // Narrower than a full touch target, for the line between the two: on a
-    // 360px phone the longest is 197px of the 209px they leave it.
-    inline-size: 2.25rem;
+    // 360px phone the longest is 197px of the 217px they leave it, and Linux
+    // draws the line about 5% wider (the new number, 2026-12-23).
+    inline-size: 2rem;
     block-size: var(--size-touch-target);
     border: 0;
     background: none;
@@ -142,16 +143,18 @@
     }
 
     .arrow {
-      inline-size: 2rem;
+      inline-size: 1.75rem;
     }
   }
 
   // The row from md in English, from lg in Arabic: Arabic's three lines run
   // about 825px with their rules, more than the row has beside the language
   // link until about 1000px, and at 768 they ran off the screen.
+  // Closer rules until lg: at 768 the English row and the language link
+  // filled the screen to the pixel on Linux (the new number, 2026-12-23).
   @include bp-md {
     :where(:root:not(:lang(ar))) {
-      @include row;
+      @include row($space-4);
     }
   }
 

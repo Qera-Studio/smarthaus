@@ -314,7 +314,7 @@ test("only the rating carries a mark, and every other line is its words alone", 
     "4.8 on Google reviews",
     "182+ Dubai projects",
     "SIRA Licence",
-    "by Maple Technologies",
+    "Smarthaus by Maple Technologies",
   ]);
 });
 
@@ -328,6 +328,30 @@ test("from md the four share one line, with a drawn rule between each", async ({
   );
   expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
   expect(boxes.map((box) => box.rule)).toEqual(["auto", "1px", "1px", "1px"]);
+});
+
+// Shivanshu, 2026-12-23: a phone's proofs had no rules between them. Two to a
+// line, a rule in each pair, and a pair never split over two lines.
+test("on a phone two share a line, with a drawn rule between them", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "from md the four share one line");
+  const boxes = await proofs(page).evaluateAll((all) =>
+    all.map((li) => {
+      const r = li.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, rule: getComputedStyle(li, "::before").width };
+    }),
+  );
+  expect(boxes.map((box) => box.rule)).toEqual(["auto", "1px", "auto", "1px"]);
+  const [a, b, c, d] = boxes as [
+    (typeof boxes)[0],
+    (typeof boxes)[0],
+    (typeof boxes)[0],
+    (typeof boxes)[0],
+  ];
+  // Each pair on its own line: the second starts below the first ends.
+  expect(c.top).toBeGreaterThanOrEqual(Math.max(a.bottom, b.bottom));
+  expect(d.top).toBeGreaterThanOrEqual(Math.max(a.bottom, b.bottom));
+  expect(b.top).toBeLessThan(a.bottom);
+  expect(d.top).toBeLessThan(c.bottom);
 });
 
 test("the proofs sit under the email field at every width, inside the screen", async ({ page }) => {
@@ -438,6 +462,27 @@ test.describe("the makers' marks", () => {
       await drift.ready;
       return Number(drift.currentTime);
     });
+
+  // Shivanshu, 2026-12-23: on a phone each mark 4px shorter, and 8px closer.
+  test("stand 80px apart, and on a phone 72px, each mark 4px under its own height", async ({
+    page,
+  }) => {
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    const marks = await rail(page)
+      .locator("ul:not([data-copy])")
+      .first()
+      .evaluate((list) => ({
+        gap: getComputedStyle(list).columnGap,
+        heights: [...list.querySelectorAll("img")].map((img) => [
+          Number(img.getAttribute("height")),
+          img.getBoundingClientRect().height,
+        ]),
+      }));
+    expect(marks.gap).toBe(phone ? "72px" : "80px");
+    expect(marks.heights.length).toBeGreaterThan(0);
+    for (const [height, drawn] of marks.heights)
+      expect(drawn).toBeCloseTo(phone ? height! - 4 : height!, 0);
+  });
 
   test("drift by one run in a loop, each maker heard once", async ({ page }) => {
     await expect(railTrack(page)).toHaveCSS("animation-name", /hero-marks$/);

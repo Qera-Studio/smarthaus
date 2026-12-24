@@ -204,15 +204,15 @@ describe("a stored link the site may not follow", () => {
         href: "/privacy#cookies",
         mapsUrl: "https://maps.app.goo.gl/x",
         creditHref: "mailto:hello@smarthaus.ae",
-        linkHref: "tel:+971543755150",
+        linkHref: "tel:+971509197968",
       }),
     ).toEqual({
       href: "/privacy#cookies",
       mapsUrl: "https://maps.app.goo.gl/x",
       creditHref: "mailto:hello@smarthaus.ae",
-      linkHref: "tel:+971543755150",
+      linkHref: "tel:+971509197968",
     });
-    const fine = blocks("https://wa.me/971543755150");
+    const fine = blocks("https://wa.me/971509197968");
     expect(localize({ _type: "localeBlocks", en: fine })).toBe(fine);
     expect(localize({ _type: "localeArticle", en: fine })).toEqual(fine);
   });

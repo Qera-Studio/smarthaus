@@ -6,9 +6,9 @@ import type { SiteSettings } from "../../src/sanity/types";
 
 export const SITE_SETTINGS: SiteSettings = {
   contact: {
-    phoneE164: "+971543755150",
-    phoneDisplay: "+971 54 375 5150",
-    whatsapp: "971543755150",
+    phoneE164: "+971509197968",
+    phoneDisplay: "+971 50 919 7968",
+    whatsapp: "971509197968",
     email: "hello@smarthaus.ae",
     addressLines: [
       "The Iridium, 2nd Floor, Office 225,",
@@ -66,7 +66,7 @@ export const SITE_SETTINGS: SiteSettings = {
     { href: "/cookie-preferences", label: "Cookies" },
   ],
   socials: [
-    { id: "whatsapp", label: "Smarthaus on WhatsApp", href: "https://wa.me/971543755150" },
+    { id: "whatsapp", label: "Smarthaus on WhatsApp", href: "https://wa.me/971509197968" },
     {
       id: "instagram",
       label: "Smarthaus on Instagram",

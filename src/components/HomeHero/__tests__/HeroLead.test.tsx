@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import { ui } from "../../../content/ui";
 import { HONEYPOT_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
 import { HeroLead } from "../HeroLead";
 
@@ -175,6 +176,55 @@ describe("HeroLead, once sent", () => {
     await send();
     await act(async () => finish(OK));
     expect(submitHeroLead).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Shivanshu, 2026-12-23: a mistyped address is said as the field is left.
+describe("HeroLead, as the field is left", () => {
+  const invalid = ui("en").formErrors.emailInvalid;
+  const leave = (value: string) => {
+    fireEvent.change(field(), { target: { value } });
+    fireEvent.blur(field());
+  };
+
+  it("says what is wrong with a mistyped address, and lets the visitor go", () => {
+    mount();
+    act(() => field().focus());
+    fireEvent.change(field(), { target: { value: "james@" } });
+    act(() => screen.getByRole("button", { name: CTA }).focus());
+    expect(screen.getByRole("alert")).toHaveTextContent(invalid);
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    expect(field()).toHaveAttribute("aria-describedby", "hero-email-problem");
+    expect(screen.getByRole("button", { name: CTA })).toHaveFocus();
+  });
+
+  it("says nothing of an empty field, and lets go of a mistake put right", () => {
+    mount();
+    leave("");
+    expect(screen.queryByRole("alert")).toBeNull();
+    leave("james@");
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    leave("james@example.com");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("gives way to the server's answer once it is sent", async () => {
+    answering({ status: "failed", values: { email: "james@example.com" } });
+    leave("james@");
+    await send("james@example.com");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That did not send. Please try again in a moment.",
+    );
+    expect(field()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("still puts the visitor back in the field when the server refuses it", async () => {
+    answering(INVALID);
+    leave("james@");
+    await send("james");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Check the email address.");
+    expect(field()).toHaveFocus();
   });
 });
 

@@ -48,7 +48,7 @@ beforeEach(() => {
   process.env = {
     ...env,
     RESEND_API_KEY: "re_test",
-    LEAD_EMAIL: "contact@mapletech.ae",
+    LEAD_EMAIL: "hello@smarthaus.ae",
     LEAD_FROM_EMAIL: "leads@smarthaus.ae",
   };
   send.mockResolvedValue({ data: { id: "sent" }, error: null });
@@ -70,7 +70,7 @@ describe("submitHeroLead", () => {
     const payload = send.mock.calls[0][0];
     expect(payload.subject).toBe("New enquiry — james@example.com");
     expect(payload.replyTo).toBe("james@example.com");
-    expect(payload.to).toBe("contact@mapletech.ae");
+    expect(payload.to).toBe("hello@smarthaus.ae");
   });
 
   it("says plainly what it was not given", async () => {

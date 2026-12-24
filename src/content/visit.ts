@@ -1,62 +1,7 @@
-// The site-visit form's own data: where a home is likely to be, and each
-// emirate's outline. Choices a visitor taps rather than words on the page, so
+// The site-visit form's own data: each emirate's outline and each kind of
+// home's drawing. Choices a visitor taps rather than words on the page, so
 // they are here with the form, not in Sanity.
-import type { Locale } from "../lib/locale";
 import type { Emirate, PropertyType } from "../lib/visit-fields";
-
-/** Communities offered under the area field, until one is typed or picked. */
-export const AREAS: Readonly<Record<Locale, Readonly<Record<Emirate, readonly string[]>>>> = {
-  en: {
-    "Abu Dhabi": [
-      "Saadiyat Island",
-      "Yas Island",
-      "Al Reem Island",
-      "Al Raha Beach",
-      "Khalifa City",
-    ],
-    Dubai: [
-      "Dubai Hills Estate",
-      "Arabian Ranches",
-      "Palm Jumeirah",
-      "Emirates Hills",
-      "Jumeirah Golf Estates",
-      "DAMAC Hills",
-      "Tilal Al Ghaf",
-      "Al Barari",
-      "Jumeirah Islands",
-      "The Springs",
-      "The Meadows",
-      "Al Furjan",
-    ],
-    Sharjah: ["Aljada", "Al Zahia", "Tilal City", "Sharjah Waterfront City"],
-    Ajman: ["Al Zorah", "Al Yasmeen", "Al Helio"],
-    "Umm Al Quwain": ["Al Salamah", "UAQ Marina"],
-    "Ras Al Khaimah": ["Al Hamra Village", "Mina Al Arab", "Al Marjan Island"],
-    Fujairah: ["Fujairah City", "Dibba", "Al Aqah"],
-  },
-  ar: {
-    "Abu Dhabi": ["جزيرة السعديات", "جزيرة ياس", "جزيرة الريم", "شاطئ الراحة", "مدينة خليفة"],
-    Dubai: [
-      "دبي هيلز استيت",
-      "المرابع العربية",
-      "نخلة جميرا",
-      "تلال الإمارات",
-      "جميرا جولف استيتس",
-      "داماك هيلز",
-      "تلال الغاف",
-      "البراري",
-      "جزر جميرا",
-      "الينابيع",
-      "ميدوز",
-      "الفرجان",
-    ],
-    Sharjah: ["الجادة", "الزاهية", "مدينة تلال", "مدينة الشارقة للواجهات المائية"],
-    Ajman: ["الزوراء", "الياسمين", "الحليو"],
-    "Umm Al Quwain": ["السلمة", "مارينا أم القيوين"],
-    "Ras Al Khaimah": ["قرية الحمراء", "ميناء العرب", "جزيرة المرجان"],
-    Fujairah: ["مدينة الفجيرة", "دبا", "العقة"],
-  },
-};
 
 /**
  * Each emirate's outline, for a 48 by 40 box. From Natural Earth, which is in

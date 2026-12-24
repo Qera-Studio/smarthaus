@@ -28,12 +28,12 @@ test("a valid contact form posts, confirms, and the lead email is written", asyn
   await page.goto("/contact");
   const form = page.locator("main");
   await form.getByLabel("Name").fill(name);
-  await form.getByLabel("Phone").fill("0543755150");
+  await form.getByLabel("Phone").fill("0509197968");
   await form.getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await page.getByRole("button", { name: "Send your message" }).click();
   await page.waitForLoadState("load");
   await expect(page.getByRole("status")).toContainText(`Thanks, ${name}`);
-  expect(line(await sentMail(name), "Phone")).toBe("+971543755150");
+  expect(line(await sentMail(name), "Phone")).toBe("+971509197968");
 });
 
 // The homepage's one form, and a second one posting without JavaScript. The

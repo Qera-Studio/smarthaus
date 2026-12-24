@@ -72,14 +72,14 @@ describe("llms.txt", () => {
   });
 
   it("makes no claim the claims audit forbids", () => {
-    // No invented heritage, no superlatives. 2019 is the one confirmed year
-    // (Shivanshu, 2026-11-19, docs/project-guide.md), stated in the FAQ's own words; any
+    // No invented heritage, no superlatives. 2020 is the one confirmed year
+    // (the client, 2026-12-23, docs/project-guide.md), stated in the FAQ's own words; any
     // other "since <year>" is still an invented claim.
-    const forbidden = /years of experience|since (?!2019\b)\d{4}|trusted by|leading|best/i;
+    const forbidden = /years of experience|since (?!2020\b)\d{4}|trusted by|leading|best/i;
     expect(text).not.toMatch(forbidden);
-    expect(text).toContain("operating since 2019.");
+    expect(text).toContain("operating since 2020.");
     expect("operating since 2010").toMatch(forbidden);
-    expect("since 20190").toMatch(forbidden);
+    expect("since 20200").toMatch(forbidden);
   });
 
   it("contains no em dashes", () => {
@@ -157,7 +157,7 @@ describe("llms.txt: the facts block (checklist 94)", () => {
 
   it("states the founding year in the FAQ's own sentence", () => {
     expect(facts()).toContain(
-      "\n- Smarthaus is the home division of Maple Technologies Security Systems LLC, a SIRA-licensed Dubai company operating since 2019.\n",
+      "\n- Smarthaus is the home division of Maple Technologies Security Systems LLC, a SIRA-licensed Dubai company operating since 2020.\n",
     );
   });
 
@@ -210,8 +210,8 @@ describe("faqSentence", () => {
   });
 
   it("takes the sentence asked for, its full stop kept", () => {
-    expect(faqSentence(faq(["No. It is Maple's, since 2019. Same team."]), "wanted", 1)).toBe(
-      "It is Maple's, since 2019.",
+    expect(faqSentence(faq(["No. It is Maple's, since 2020. Same team."]), "wanted", 1)).toBe(
+      "It is Maple's, since 2020.",
     );
   });
 

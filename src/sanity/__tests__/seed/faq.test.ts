@@ -120,7 +120,7 @@ describe("FAQ content", () => {
 
   it("states the confirmed founding year", () => {
     const text = allEntries.flatMap((entry) => entry.answer).join(" ");
-    expect(text).toContain("operating since 2019");
+    expect(text).toContain("operating since 2020");
   });
 
   it("ticks four core questions for /faq's FAQPage, within its budget in both languages", () => {

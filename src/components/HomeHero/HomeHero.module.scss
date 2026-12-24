@@ -18,6 +18,20 @@ $hero-reed-line: linear-gradient(
 );
 $hero-ground: url("/hero/glass/ground.webp");
 $hero-ground-end: calc(190vw * 9 / 16);
+// The makers' marks on a phone (Shivanshu, 2026-12-23): 8px closer than the
+// 80px elsewhere, and each 4px shorter than its own height, which brands.ts
+// gives its <img>. Every height there has its rule here (styles.test.ts).
+$brands-gap-phone: $space-20 - $space-2;
+$mark-heights: 17, 18, 22;
+
+// The rule between two proofs.
+@mixin proof-rule {
+  content: "";
+  flex-shrink: 0; // or a narrow phone squeezes it under 1px, and blurs it
+  inline-size: 1px;
+  block-size: 1em;
+  background-color: currentcolor;
+}
 
 @layer blocks {
   .hero {
@@ -164,7 +178,9 @@ $hero-ground-end: calc(190vw * 9 / 16);
   }
 
   // A drawn rule between the proofs, so a screen reader never says "vertical
-  // bar". None where they wrap, where it would hang at a line's end.
+  // bar", and never at a line's end: from md all four share one line, and on a
+  // phone they stand two to a line, a rule between each pair (Shivanshu,
+  // 2026-12-23).
   .proof {
     display: flex;
     flex: none;
@@ -185,6 +201,34 @@ $hero-ground-end: calc(190vw * 9 / 16);
       gap: $space-2;
     }
 
+    // Each pair centred on its line, the break a whole line of its own after
+    // the second. From no width at all, so a pair never splits over two lines,
+    // up to its words' own: on a screen too narrow for both, their words wrap.
+    @include bp-max($bp-md) {
+      row-gap: 0;
+      column-gap: $space-2;
+
+      &::after {
+        content: "";
+        flex-basis: 100%;
+        order: 1;
+        block-size: $space-1;
+      }
+
+      li {
+        flex: 1 1 0;
+        max-inline-size: max-content;
+      }
+
+      li:nth-child(n + 3) {
+        order: 2;
+      }
+
+      li:nth-child(even)::before {
+        @include proof-rule;
+      }
+    }
+
     @include bp-md {
       flex-wrap: nowrap;
 
@@ -194,10 +238,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
       }
 
       li + li::before {
-        content: "";
-        inline-size: 1px;
-        block-size: 1em;
-        background-color: currentcolor;
+        @include proof-rule;
       }
     }
   }
@@ -338,6 +379,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
   // Edge to edge, as the strip is. Still and centred, wrapping on a narrow
   // screen, unless brands.ts lays the list out more than once (the drift below).
   .brands {
+    --hero-brands-gap: #{$space-20};
+
     flex: none;
     inline-size: 100vw;
     margin-inline: calc(50% - 50vw);
@@ -345,6 +388,10 @@ $hero-ground-end: calc(190vw * 9 / 16);
     overflow: hidden;
     // Left to right in Arabic too, as the strip below.
     direction: ltr;
+
+    @include bp-max($bp-md) {
+      --hero-brands-gap: #{$brands-gap-phone};
+    }
   }
 
   .brandTrack {
@@ -357,7 +404,7 @@ $hero-ground-end: calc(190vw * 9 / 16);
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: $space-20;
+    column-gap: var(--hero-brands-gap);
     row-gap: $space-4;
     padding-inline: $space-4;
     list-style: none;
@@ -369,6 +416,16 @@ $hero-ground-end: calc(190vw * 9 / 16);
     max-inline-size: none;
     filter: brightness(0) invert(1);
     opacity: var(--hero-brands-ink);
+
+    @include bp-max($bp-md) {
+      inline-size: auto;
+
+      @each $height in $mark-heights {
+        &[height="#{$height}"] {
+          block-size: $height * 1px - $space-1;
+        }
+      }
+    }
 
     // Forced colours leave images alone, and a white mark on a light system
     // ground would vanish: there the file's own colours show.
@@ -498,7 +555,8 @@ $hero-ground-end: calc(190vw * 9 / 16);
 
       .brandList {
         flex-wrap: nowrap;
-        padding-inline: 0 $space-20;
+        padding-inline-start: 0;
+        padding-inline-end: var(--hero-brands-gap);
       }
     }
 

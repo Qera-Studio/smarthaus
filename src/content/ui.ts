@@ -164,7 +164,6 @@ const en = {
     reachHint: "Phone or email: one is enough.",
     // Between the parts of an address, as one is written.
     comma: ", ",
-    suggested: "Suggested areas",
     emirates: {
       "Abu Dhabi": "Abu Dhabi",
       Dubai: "Dubai",
@@ -365,7 +364,7 @@ const en = {
       placeholderEmail: "you@example.com",
       submit: "Send me the reply",
       decline: "No thanks, I’ll check back here",
-      invalidWhatsapp: "Enter a UAE mobile number, like 054 375 5150.",
+      invalidWhatsapp: "Enter a UAE mobile number, like 050 919 7968.",
       invalidEmail: "Enter an email address, like you@example.com.",
       failed: "That didn’t go through. Try again, or use the WhatsApp link.",
       rate: "Several tries in a short time. Try again later, or use the WhatsApp link.",
@@ -510,7 +509,6 @@ const ar: Ui = {
     clear: "مسح",
     reachHint: "الهاتف أو البريد الإلكتروني: يكفي أحدهما.",
     comma: "، ",
-    suggested: "مناطق مقترحة",
     emirates: {
       "Abu Dhabi": "أبوظبي",
       Dubai: "دبي",
@@ -732,7 +730,7 @@ const ar: Ui = {
       placeholderEmail: "you@example.com",
       submit: "أرسل لي الرد",
       decline: "لا شكرًا، سأعود إلى هنا",
-      invalidWhatsapp: "أدخل رقم هاتف محمول إماراتيًا، مثل 054 375 5150.",
+      invalidWhatsapp: "أدخل رقم هاتف محمول إماراتيًا، مثل 050 919 7968.",
       invalidEmail: "أدخل عنوان بريد إلكتروني كاملًا.",
       failed: "لم يتم ذلك. حاول مرة أخرى، أو استخدم رابط واتساب.",
       rate: "محاولات كثيرة في وقت قصير. حاول لاحقًا، أو استخدم رابط واتساب.",

@@ -15,7 +15,7 @@ const BANNED: readonly [RegExp, string][] = [
   ],
   [/\b(platinum|gold|premier) partner\b/i, "a partner tier that has not been confirmed"],
   [/\baward[- ]winning\b/i, "an award with no source"],
-  [/\byears of experience\b/i, "a track record in years; state the founding year, 2019, instead"],
+  [/\byears of experience\b/i, "a track record in years; state the founding year, 2020, instead"],
   [/\btrusted by\b/i, '"trusted by", a claim with no source'],
   [/\b(industry|market)[- ]leading\b/i, "a superlative"],
   [/\b(world|best)[- ]in[- ]class\b|\bworld[- ]class\b/i, "a superlative"],
@@ -49,7 +49,7 @@ const BANNED_AR: readonly [RegExp, string][] = (
     ["(?:ال)?حائز(?:ة)? على (?:جائزة|جوائز)", "an award with no source"],
     [
       "(?:سنوات|سنة|عام(?:ًا|ا)?|أعوام) (?:من )?(?:ال)?خبرة",
-      "a track record in years; state the founding year, 2019, instead",
+      "a track record in years; state the founding year, 2020, instead",
     ],
     ["موثوق(?: به| بها)? من قبل|(?:ي|ت)ثق بنا", '"trusted by", a claim with no source'],
     ["(?:رائد|رائدة|الرائد|الرائدة) في (?:ال)?(?:صناعة|سوق|مجال)", "a superlative"],

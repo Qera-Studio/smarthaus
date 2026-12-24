@@ -98,7 +98,7 @@ describe("the claims audit, in the Studio", () => {
     "نعتمد على أسلاك مخصّصة لكل غرفة.",
     "المعايير المعتمدة في المنزل",
     "أكثر من 180 مشروعًا في دبي",
-    "تعمل منذ عام 2019",
+    "تعمل منذ عام 2020",
     "الثورة الصناعية",
   ])("lets honest Arabic through: %p", (text) => {
     expect(claimProblem(text)).toBeNull();

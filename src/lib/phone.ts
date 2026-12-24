@@ -1,6 +1,6 @@
 /**
- * A UAE number as people write it (`+971 54 375 5150`, `0543755150`,
- * `971-54-375-5150`, `00971…`), canonicalised to E.164 so one number is one
+ * A UAE number as people write it (`+971 50 919 7968`, `0509197968`,
+ * `971-50-919-7968`, `00971…`), canonicalised to E.164 so one number is one
  * record in the email and the confirmation. Free of Zod, so the site-visit form
  * checks a number in the browser by the server's own rule.
  */

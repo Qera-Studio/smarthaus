@@ -52,7 +52,11 @@ export async function Bento() {
           </h3>
           <p className={styles.text}>{team.text}</p>
         </li>
-        <li className={`${styles.card} ${styles.narrow}`} data-ground="dark" data-reveal="">
+        <li
+          className={`${styles.card} ${styles.narrow} ${styles.response}`}
+          data-ground="dark"
+          data-reveal=""
+        >
           <h3>
             <span className="visually-hidden">{response.title}</span>
             <span className={styles.figures} aria-hidden="true">

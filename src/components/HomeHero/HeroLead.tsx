@@ -1,13 +1,14 @@
 "use client";
 
 import { LocaleLink as Link } from "../LocaleLink";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { submitHeroLead } from "../../app/[lang]/contact/actions";
 import { INITIAL_STATE } from "../../app/[lang]/contact/state";
 import { HONEYPOT_FIELD, LOCALE_FIELD, MAX_LENGTH } from "../../lib/contact-fields";
 import { trackLead } from "../../lib/lead-events";
 import { usePage } from "../../lib/use-page";
+import { badlyTyped } from "../../lib/visit-check";
 import { Button } from "../Button";
 import styles from "./HomeHero.module.scss";
 
@@ -22,13 +23,20 @@ export function HeroLead({ cta }: { cta: string }) {
   const input = useRef<HTMLInputElement>(null);
   const { locale, t } = usePage();
 
-  const error = state.status === "invalid" ? state.fieldErrors.email : undefined;
+  const refused = state.status === "invalid" ? state.fieldErrors.email : undefined;
   const failed = state.status === "failed";
+  // What the address was found to be as it was left (Shivanshu, 2026-12-23),
+  // until the next answer from the server.
+  const [typed, setTyped] = useState<{ after: typeof state; error?: string | undefined }>({
+    after: state,
+  });
+  const error = (typed.after === state ? typed.error : undefined) ?? refused;
 
-  // An answer that asks for a correction puts the visitor back in the field.
+  // An answer that asks for a correction puts the visitor back in the field;
+  // what is found as it is left never does, or the focus could not leave it.
   useEffect(() => {
-    if (error) input.current?.focus();
-  }, [error, state]);
+    if (refused) input.current?.focus();
+  }, [refused, state]);
 
   // A sent lead, for the analytics the visitor allows (lib/lead-events.ts).
   useEffect(() => {
@@ -79,6 +87,9 @@ export function HeroLead({ cta }: { cta: string }) {
           placeholder={t.heroLead.placeholder}
           maxLength={MAX_LENGTH.email}
           defaultValue={values?.email}
+          onBlur={({ target }) =>
+            setTyped({ after: state, error: badlyTyped("email", target.value, t.formErrors) })
+          }
           aria-invalid={error ? true : undefined}
           aria-describedby={problem ? "hero-email-problem" : undefined}
         />

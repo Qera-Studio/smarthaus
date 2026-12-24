@@ -1,7 +1,7 @@
 import { ui } from "../../content/ui";
 import { schemasFor } from "../contact-schema";
 import { LOCALES } from "../locale";
-import { checkVisit } from "../visit-check";
+import { badlyTyped, checkVisit } from "../visit-check";
 import {
   EMIRATES,
   PROPERTY_TYPES,
@@ -41,6 +41,29 @@ const served = (over: Partial<VisitValues>, locale: "en" | "ar" = "en") => {
   for (const { path, message } of result.error?.issues ?? []) errors[String(path[0])] ??= message;
   return errors;
 };
+
+// What every form says as a phone or email field is left (Shivanshu, 2026-12-23).
+describe("badlyTyped", () => {
+  it.each([
+    ["phone", "", undefined],
+    ["phone", "050 123 4567", undefined],
+    ["phone", "+971 50 123 4567", undefined],
+    ["phone", "0412", e.phoneInvalid],
+    ["phone", "04 123 4567", e.phoneInvalid],
+    ["email", "", undefined],
+    ["email", "  amal@example.com ", undefined],
+    ["email", "amal@", e.emailInvalid],
+    ["email", "amal@example", e.emailInvalid],
+    ["email", "amal@.com", e.emailInvalid],
+  ] as const)("finds %s %p wrong for %p", (name, value, error) => {
+    expect(badlyTyped(name, value, e)).toBe(error);
+  });
+
+  it("never says a field is missing: an empty one waits for Next or Send", () => {
+    expect(badlyTyped("phone", "   ", e)).toBeUndefined();
+    expect(badlyTyped("email", "   ", e)).toBeUndefined();
+  });
+});
 
 describe("checkVisit", () => {
   it("passes the answers that are required, and everything else left out", () => {

@@ -28,8 +28,8 @@ test("every external footer link opens a new tab without handing over the opener
 test("the phone link dials the E.164 number and shows the grouped one", async ({ page }) => {
   const tel = footer(page).locator('a[href^="tel:"]');
   await expect(tel).toHaveCount(1);
-  await expect(tel).toHaveAttribute("href", "tel:+971543755150");
-  await expect(tel).toContainText("+971 54 375 5150");
+  await expect(tel).toHaveAttribute("href", "tel:+971509197968");
+  await expect(tel).toContainText("+971 50 919 7968");
 });
 
 test("the email link opens a message to the published address", async ({ page }) => {

@@ -12,8 +12,8 @@ import Link from "next/link";
 
 const CONTACT = {
   EMAIL: "hello@smarthaus.ae",
-  PHONE_DISPLAY: "+971 54 375 5150",
-  PHONE_E164: "+971543755150",
+  PHONE_DISPLAY: "+971 50 919 7968",
+  PHONE_E164: "+971509197968",
   ADDRESS: "The Iridium, 2nd Floor, Office 225, Umm Suqeim St, Al Barsha First, Dubai",
 };
 
@@ -21,8 +21,8 @@ const CONTACT = {
 // old pages render, and the extractor turns each back into a contact token.
 jest.mock("../../src/lib/contact", () => ({
   EMAIL: "hello@smarthaus.ae",
-  PHONE_DISPLAY: "+971 54 375 5150",
-  PHONE_E164: "+971543755150",
+  PHONE_DISPLAY: "+971 50 919 7968",
+  PHONE_E164: "+971509197968",
   ADDRESS: "The Iridium, 2nd Floor, Office 225, Umm Suqeim St, Al Barsha First, Dubai",
   whatsappLink: (message?: string) => `wa:${message ?? ""}`,
 }));

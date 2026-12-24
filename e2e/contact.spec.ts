@@ -39,7 +39,7 @@ test("no em dashes in the copy, including the collapsed FAQ answers", async ({ p
 
 test("a valid submission confirms with the name and number given", async ({ page }) => {
   await form(page).getByLabel("Name").fill("Nadia");
-  await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("Phone").fill("0509197968");
   await form(page).getByLabel("Email").fill("nadia@example.com");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
 
@@ -52,9 +52,9 @@ test("a valid submission confirms with the name and number given", async ({ page
   await expect(status).toContainText("Thanks, Nadia");
   // A local 05… number typed in comes back as the canonical +971… form. The
   // copy promises a call on this number, so it has to be the number we stored.
-  await expect(status).toContainText("+971543755150");
+  await expect(status).toContainText("+971509197968");
   // Six hours is what Shivanshu confirmed for every enquiry (2026-12-21).
-  await expect(status).toContainText("We’ll call or message you on +971543755150 within 6 hours.");
+  await expect(status).toContainText("We’ll call or message you on +971509197968 within 6 hours.");
 
   // The form is replaced, not merely hidden.
   await expect(form(page).getByLabel("Name")).toHaveCount(0);
@@ -120,7 +120,7 @@ test("a badly formatted number is rejected on format, not presence", async ({ pa
 
 test("the honeypot rejects silently, with no error shown", async ({ page }) => {
   await form(page).getByLabel("Name").fill("Definitely A Human");
-  await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("Phone").fill("0509197968");
   // A real visitor can never reach this field: it is visually hidden, out of
   // the tab order, and aria-hidden. Only a form-filling bot sets it.
   await page.locator('main input[name="extra"]').fill("Spam Co");
@@ -177,10 +177,10 @@ test("the page quotes no price", async ({ page }) => {
 });
 
 test("the FAQ states the confirmed founding year, and not what a visit costs", async ({ page }) => {
-  // 2019, Maple Technologies' year, the same team as Smarthaus (Shivanshu, 2026-11-19). From the
+  // 2020, Maple Technologies' year, the same team as Smarthaus (the client, 2026-12-23). From the
   // DOM, not innerText, which leaves out a closed <details> answer.
   const copy = (await page.locator("details p").allTextContents()).join(" ");
-  expect(copy).toContain("SIRA-licensed Dubai company operating since 2019");
+  expect(copy).toContain("SIRA-licensed Dubai company operating since 2020");
   expect(copy).toContain("No. If you decide not to go ahead, you keep the report.");
   expect(copy).not.toMatch(/\bfree\b|\bowe\b/i);
   expect(copy).not.toContain("[YEAR]");
@@ -366,7 +366,7 @@ test("the interest starts with none chosen, and sending without one names it", a
   await expect(interest.locator("option:checked")).toHaveText("Choose one");
 
   await form(page).getByLabel("Name").fill("Ravi");
-  await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("Phone").fill("0509197968");
   await page.getByRole("button", { name: "Send your message" }).click();
 
   const message = "Choose what you are looking for so the right person calls you back.";
@@ -379,7 +379,7 @@ test("a failed attempt keeps the interest the visitor chose", async ({ page }) =
   // React resets the form after its action, and a select returns to the option it mounted with.
   const interest = form(page).getByLabel("What are you looking for?");
   await interest.selectOption("Both");
-  await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("Phone").fill("0509197968");
   await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.locator("#name-error")).toBeVisible();
   await expect(interest).toHaveValue("Both");
@@ -391,7 +391,7 @@ test("marks the two fields that can be left empty, and sends without them", asyn
   const labels = form(page).locator("label").filter({ hasText: "(optional)", visible: true });
   await expect(labels).toHaveText(["Email (optional)", "Message (optional)"]);
   await form(page).getByLabel("Name").fill("Aditya");
-  await form(page).getByLabel("Phone").fill("0543755150");
+  await form(page).getByLabel("Phone").fill("0509197968");
   await form(page).getByLabel("What are you looking for?").selectOption("Smart home for my villa");
   await page.getByRole("button", { name: "Send your message" }).click();
   await expect(page.getByRole("status")).toBeVisible();

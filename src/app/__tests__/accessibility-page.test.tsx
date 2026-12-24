@@ -114,9 +114,9 @@ describe("/accessibility", () => {
       "href",
       "mailto:hello@smarthaus.ae",
     );
-    expect(screen.getByRole("link", { name: "+971 54 375 5150" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "+971 50 919 7968" })).toHaveAttribute(
       "href",
-      "tel:+971543755150",
+      "tel:+971509197968",
     );
     const whatsapp = screen.getByRole("link", { name: "message us on WhatsApp" + NEW_TAB });
     expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);

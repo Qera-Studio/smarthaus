@@ -269,3 +269,21 @@ test("on an Arabic page the block keeps its size and brown, and reads in the sam
   const [first, last] = [await links.first().boundingBox(), await links.last().boundingBox()];
   expect(first!.x).toBeGreaterThan(last!.x);
 });
+
+// Shivanshu, 2026-12-23: the release that is live, on the line of the legal links.
+for (const path of ["/", "/ar"])
+  test(`the version stands on the legal links' line, after them, on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    const footer = page.getByRole("contentinfo");
+    const legal = footer.getByRole("navigation", {
+      name: path === "/" ? "Legal" : "الشؤون القانونية",
+    });
+    const last = (await legal.locator("li").last().boundingBox())!;
+    const version = footer.getByText(/^(Version|الإصدار) \d+\.\d+\.\d+$/);
+    await expect(version).toBeVisible();
+    const box = (await version.boundingBox())!;
+    expect(Math.abs(box.y + box.height / 2 - (last.y + last.height / 2))).toBeLessThan(2);
+    if (path === "/") expect(box.x).toBeGreaterThan(last.x + last.width);
+    else expect(box.x + box.width).toBeLessThan(last.x);
+  });

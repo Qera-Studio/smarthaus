@@ -5,10 +5,10 @@ import { isSafeHref, LINK_FIELD } from "../safe-href";
 
 describe("isSafeHref", () => {
   it.each([
-    "https://wa.me/971543755150",
+    "https://wa.me/971509197968",
     "HTTPS://www.instagram.com/smarthaus.dxb",
     "mailto:hello@smarthaus.ae",
-    "tel:+971543755150",
+    "tel:+971509197968",
     "/",
     "/contact",
     "/privacy#cookies",

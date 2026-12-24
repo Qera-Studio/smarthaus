@@ -8,7 +8,7 @@ import { ChatCorner, useStandAside } from "../ChatCorner";
 let mockPath = "/pricing";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
 
-const NUMBER = "971543755150";
+const NUMBER = "971509197968";
 const corner = () => <ChatCorner whatsapp={NUMBER} />;
 const region = (locale: "en" | "ar" = "en") =>
   screen.getByRole("complementary", { name: ui(locale).chat.region });
@@ -68,7 +68,7 @@ describe("ChatCorner, while the chat is off", () => {
     expect(region()).toHaveAttribute("data-chat");
     expect(region()).toHaveAttribute("data-clarity-mask", "true");
     expect(link()).toHaveAccessibleName("Message us on WhatsApp (opens in a new tab)");
-    expect(link().getAttribute("href")).toMatch(/^https:\/\/wa\.me\/971543755150\?text=/);
+    expect(link().getAttribute("href")).toMatch(/^https:\/\/wa\.me\/971509197968\?text=/);
     expect(link().querySelector("img")).toHaveAttribute("alt", "WhatsApp");
     expect(link().querySelector("img")).toHaveAttribute("loading", "lazy");
     expect(screen.queryByRole("button")).toBeNull();

@@ -1,6 +1,6 @@
 // Seed for the faqPage document.
 //
-// Every answer is confirmed (Shivanshu, 2026-11-19): the founding year, 2019,
+// Every answer is confirmed (Shivanshu, 2026-11-19): the founding year, 2020 (the client, 2026-12-23),
 // is Maple Technologies' (the same team, ownership and operations as
 // Smarthaus); what the price includes is the package deck's; the payment split
 // and the three designer commitments were approved as written. So no pending
@@ -34,7 +34,7 @@ export const FAQ_PAGE: FaqPage = {
           id: "new-company",
           question: "Is Smarthaus a new company?",
           answer: [
-            "No. Smarthaus is the home division of Maple Technologies Security Systems LLC, a SIRA-licensed Dubai company operating since 2019. Same team, same licence, same accountability.",
+            "No. Smarthaus is the home division of Maple Technologies Security Systems LLC, a SIRA-licensed Dubai company operating since 2020. Same team, same licence, same accountability.",
           ],
         },
         {

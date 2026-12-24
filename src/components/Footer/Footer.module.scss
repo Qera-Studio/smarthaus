@@ -540,6 +540,19 @@
     justify-self: start;
   }
 
+  // The legal links, then the release that is live.
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: var(--space-4);
+
+    @media (max-width: #{$bp-lg - 1px}) {
+      justify-content: start;
+    }
+  }
+
   .legalLinks {
     display: flex;
     flex-wrap: wrap;

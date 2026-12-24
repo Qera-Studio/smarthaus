@@ -13,7 +13,7 @@ import {
 
 import { Button } from "../../../components/Button";
 import { LocaleLink as Link } from "../../../components/LocaleLink";
-import { AREAS, EMIRATE_OUTLINES, PROPERTY_DRAWINGS } from "../../../content/visit";
+import { EMIRATE_OUTLINES, PROPERTY_DRAWINGS } from "../../../content/visit";
 import { whatsappLink } from "../../../lib/contact";
 import { HONEYPOT_FIELD, LOCALE_FIELD, MAX_LENGTH } from "../../../lib/contact-fields";
 import { trackLead, trackVisitStep } from "../../../lib/lead-events";
@@ -60,7 +60,6 @@ import { Summary, type SummarySection } from "./Summary";
  */
 
 const LAST = VISIT_STEPS.length;
-const SUGGESTED = 6;
 
 // A complete step opens the next after this, so a tile is seen to turn; with the
 // card's morph it ends inside the half second a layout shift is credited to input.
@@ -238,17 +237,24 @@ export function VisitForm({
     }, BEAT_MS);
   }
 
-  /** A typed answer is finished once it is left for nothing else on the page. */
+  /**
+   * A typed answer, left by any way at all, says at once what is wrong with
+   * it (Shivanshu, 2026-12-23), never that it is missing; and it is finished,
+   * to move the step on, once it is left for nothing else on the page.
+   */
   function leave({ target, relatedTarget }: React.FocusEvent<HTMLInputElement>) {
+    // Another tab or app: the field still has the focus when they are back.
+    if (document.activeElement === target || target.closest("[hidden]")) return;
+    const name = target.name as VisitField;
+    const now = read(form.current!);
+    const wrong = now[name].trim() === "" ? {} : slips([name], now);
+    if (wrong[name]) setErrors((old) => ({ ...old, ...wrong }));
     const at = pressed.current;
     if (
       // Not any focus: a press on the heading, or on <main>, gives them it.
       (relatedTarget as Element | null)?.closest(CONTROL) ||
       // Tab can leave the page altogether, for the browser's own bar.
       at === "Tab" ||
-      // Another tab or app: the field still has the focus when they are back.
-      document.activeElement === target ||
-      target.closest("[hidden]") ||
       (at !== target && at?.closest(CONTROL))
     )
       return;
@@ -430,12 +436,6 @@ export function VisitForm({
     setAim({ at: name });
   }
 
-  const areas = AREAS[locale][values.emirate as Emirate];
-  const typed = values.community.trim().toLowerCase();
-  const suggested = areas.some((area) => area.toLowerCase() === typed)
-    ? []
-    : areas.filter((area) => area.toLowerCase().includes(typed)).slice(0, SUGGESTED);
-
   const step = (n: number, body: ReactNode) => {
     const { id } = VISIT_STEPS[n - 1]!;
     return (
@@ -478,8 +478,6 @@ export function VisitForm({
               if (!VISIT_FIELDS.includes(input.name as VisitField)) return;
               if (input.name === "phone" && input.selectionStart === input.value.length)
                 input.value = formatPhone(input.value);
-              if (input.name === "emirate" && areas.includes(values.community))
-                form.current!.querySelector<HTMLInputElement>("#community")!.value = "";
               update();
               // Typed, and not pasted or filled in by the browser, which may
               // have given an email that is still to be looked at.
@@ -572,39 +570,10 @@ export function VisitForm({
                     )}
                   </div>
                 </Group>
-                <div>
-                  {text("community", {
-                    autoComplete: "address-level3",
-                    maxLength: MAX_LENGTH.community,
-                  })}
-                  {suggested.length > 0 && (
-                    <div
-                      className={styles.suggested}
-                      role="group"
-                      aria-label={v.suggested}
-                      data-js=""
-                    >
-                      {suggested.map((area) => (
-                        <button
-                          key={area}
-                          type="button"
-                          onClick={(event) => {
-                            form.current!.querySelector<HTMLInputElement>("#community")!.value =
-                              area;
-                            update();
-                            // The button goes with the choice. From a keyboard
-                            // the field takes the focus; from a finger it would
-                            // only bring the phone's keyboard up.
-                            if (event.detail === 0) setAim({ at: "community" });
-                            else moveOn();
-                          }}
-                        >
-                          {area}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                {text("community", {
+                  autoComplete: "address-level3",
+                  maxLength: MAX_LENGTH.community,
+                })}
                 <div className={field.fields}>
                   {text("unit")}
                   {text("street", { autoComplete: "address-line1" })}

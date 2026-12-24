@@ -97,6 +97,15 @@ $figure: 15.25rem;
     }
   }
 
+  // On a phone the 8 hours comes after No Lock-in, the demo still last (the
+  // client, 2026-12-23). Neither card it passes has anything to focus.
+  .response,
+  .demo {
+    @include bp-max($bp-md) {
+      order: 1;
+    }
+  }
+
   // 8px under the design at every width (56px at its own), the owner's call.
   // Larger than any heading role, whose weight, leading and tracking it keeps.
   .title {

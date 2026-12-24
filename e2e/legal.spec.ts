@@ -241,7 +241,7 @@ for (const { path, heading, sections } of PAGES) {
 const IDENTITY = {
   address: "The Iridium, 2nd Floor, Office 225, Umm Suqeim St, Al Barsha First, Dubai",
   email: "hello@smarthaus.ae",
-  phone: "+971 54 375 5150",
+  phone: "+971 50 919 7968",
 };
 
 for (const path of ["/privacy", "/terms"]) {
@@ -289,7 +289,9 @@ for (const path of ["/privacy", "/terms"]) {
 
 // A label kept on one line once took 622px of the column's 720, and pushed why we
 // need the information out of sight (2026-12-20). On a phone the table scrolls,
-// so there the next column has to show, or nothing says there is one.
+// so there the next column has to show, or nothing says there is one; and
+// since it scrolls, each column is most of the screen, cut plainly at its edge
+// (Shivanshu, 2026-12-23: nobody saw there was a second).
 for (const path of ["/privacy", "/ar/privacy"]) {
   test(`${path}: a table's labels leave room for the columns after them`, async ({
     page,
@@ -300,16 +302,31 @@ for (const path of ["/privacy", "/ar/privacy"]) {
       found.map((table) => {
         const scroller = table.parentElement!;
         const label = table.querySelector("tbody th")!.getBoundingClientRect().width;
+        const box = scroller.getBoundingClientRect();
+        const next = table.querySelector("thead th:nth-child(2)")!.getBoundingClientRect();
+        const rtl = getComputedStyle(table).direction === "rtl";
         return {
           label: label / scroller.clientWidth,
           hidden: scroller.scrollWidth - scroller.clientWidth,
+          // How much of the second column shows before the scroller's edge.
+          next: (rtl ? next.right - box.left : box.right - next.left) / next.width,
+          wide: next.width / innerWidth,
+          // The shadows' four layers, parsed: one the engine refused leaves none.
+          layers: getComputedStyle(scroller).backgroundImage.match(/gradient\(/g)?.length ?? 0,
         };
       }),
     );
     expect(tables).toHaveLength(4);
-    for (const { label, hidden } of tables) {
+    for (const { label, hidden, next, wide, layers } of tables) {
       expect(label).toBeLessThan(isMobile ? 0.6 : 0.4);
-      if (!isMobile) expect(hidden).toBe(0);
+      if (!isMobile) {
+        expect(hidden).toBe(0);
+        continue;
+      }
+      expect(layers).toBe(4);
+      expect(wide).toBeGreaterThan(0.6);
+      expect(next).toBeGreaterThan(0.3);
+      expect(next).toBeLessThan(0.9);
     }
   });
 }

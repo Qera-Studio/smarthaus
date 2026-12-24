@@ -375,25 +375,6 @@
     margin-block-end: -$space-4;
   }
 
-  .suggested {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $space-2;
-    margin-block-start: $space-4;
-
-    button {
-      min-block-size: var(--size-touch-target);
-      padding-inline: $space-3;
-      border: 1px solid $brown-500;
-      background-color: transparent;
-      font-size: var(--font-size-sm);
-
-      &:hover {
-        border-color: var(--color-text-primary);
-      }
-    }
-  }
-
   // --- The stage ------------------------------------------------------------
 
   // A native range keeps its dot inside its ends, so the stops stand half a dot
@@ -540,6 +521,8 @@
     block-size: var(--size-touch-target);
     opacity: 0;
     appearance: none;
+    // Safari's grey flash over the bar on a tap, which its opacity does not hide.
+    -webkit-tap-highlight-color: transparent;
 
     &::-webkit-slider-thumb {
       appearance: none;

@@ -2,7 +2,7 @@ import { compile } from "sass";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { DRIFT_RUNS } from "../brands";
+import { BRANDS, DRIFT_RUNS } from "../brands";
 
 /**
  * The hero stylesheet's contract, on the compiled CSS: jsdom applies no CSS
@@ -379,13 +379,22 @@ describe("HomeHero.module.scss", () => {
       expect(proofRule()).toMatch(/margin-block-start:\s*24px/);
     });
 
-    test("one line with drawn rules wherever it fits, wrapping with none on a phone", () => {
+    test("one line with drawn rules from md, and on a phone two to a line, a rule in each pair", () => {
       expect(proofRule()).toMatch(/flex-wrap:\s*wrap/);
       expect(css).toMatch(/\.proof\s*\{\s*flex-wrap:\s*nowrap/);
-      const drawn = rule(".proof li + li::before");
-      expect(drawn).toMatch(/inline-size:\s*1px/);
-      expect(drawn).toMatch(/background-color:\s*currentcolor/);
-      expect(drawn).toMatch(/content:\s*""/);
+      for (const selector of [".proof li + li::before", ".proof li:nth-child(even)::before"]) {
+        const drawn = rule(selector);
+        expect(drawn).toMatch(/flex-shrink:\s*0;\s*inline-size:\s*1px/);
+        expect(drawn).toMatch(/background-color:\s*currentcolor/);
+        expect(drawn).toMatch(/content:\s*""/);
+      }
+      // Shivanshu, 2026-12-23: a phone's proofs had no rules. Its own line
+      // breaks after the second, and a pair never splits over two lines.
+      const phone = media("(max-width: 767px)");
+      expect(rule(".proof li:nth-child(even)::before", phone)).toMatch(/inline-size:\s*1px/);
+      expect(rule(".proof::after", phone)).toMatch(/flex-basis:\s*100%[\s\S]*order:\s*1/);
+      expect(rule(".proof li:nth-child(n+3)", phone)).toMatch(/order:\s*2/);
+      expect(rule(".proof li", phone)).toMatch(/flex:\s*1 1 0;\s*max-inline-size:\s*max-content/);
     });
 
     test("the copy is centred in what is left, so the strip stays at the bottom", () => {
@@ -953,10 +962,23 @@ describe("HomeHero.module.scss", () => {
       const rail = rule(".brands");
       expect(rail).toMatch(/inline-size:\s*100vw/);
       expect(rail).toMatch(/overflow:\s*hidden/);
-      expect(rule(".brandList")).toMatch(/gap:\s*80px/);
-      expect(rule(".brandTrack:has([data-copy]) .brandList", moving())).toMatch(
-        /padding-inline:\s*0 80px/,
+      expect(rail).toMatch(/--hero-brands-gap:\s*80px/);
+      expect(rule(".brandList")).toMatch(/column-gap:\s*var\(--hero-brands-gap\)/);
+      const run = rule(".brandTrack:has([data-copy]) .brandList", moving());
+      expect(run).toMatch(/padding-inline-start:\s*0/);
+      expect(run).toMatch(/padding-inline-end:\s*var\(--hero-brands-gap\)/);
+    });
+
+    // Shivanshu, 2026-12-23: on a phone 8px closer, and each mark 4px shorter.
+    test("stand 72px apart on a phone, each mark 4px under its own height", () => {
+      expect(css).toMatch(
+        /@media \(max-width: 767px\)\s*\{\s*\.brands\s*\{\s*--hero-brands-gap:\s*72px/,
       );
+      for (const { height } of BRANDS)
+        expect(css).toMatch(
+          new RegExp(`\\.brand\\[height="${height}"\\]\\s*\\{\\s*block-size:\\s*${height - 4}px`),
+        );
+      expect(css).not.toMatch(/--mark-height/);
     });
   });
 });
