@@ -39,7 +39,7 @@ test("the solution pages' pictures say what they show, not the page's name", asy
 
 test("the makers' marks are each named and heard once", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["TIS", "Fibaro", "LifeSmart", "Aqara"]) {
+  for (const name of ["TIS", "Fibaro", "LifeSmart", "Aqara", "BroadLink"]) {
     await expect(page.getByRole("img", { name, exact: true })).toHaveCount(1);
   }
 });
