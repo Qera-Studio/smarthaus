@@ -97,9 +97,21 @@ test.describe("the Studio's CSP", () => {
   }
 });
 
+// The Sanity project this build's Studio is for.
+const PROJECT = process.env["NEXT_PUBLIC_SANITY_PROJECT_ID"] ?? "nqc5m5ls";
+
+// Sanity's font host refuses this origin's preflight for Inter; Sanity's to change.
+const FONT_PREFLIGHT = /design-system-static\.sanity\.io\/\S+\.woff2/;
+// WebKit's word that each of the preconnects to Sanity's API in Sanity's own
+// page worked: an info line, not a fault.
+const PRECONNECTED = new RegExp(
+  `^Successfully preconnected to https://${PROJECT}\\.api\\.sanity\\.io/ \\(no url\\)$`,
+);
+
 test.describe("the Studio page", () => {
-  // Sanity's font host refuses this origin's preflight for Inter; Sanity's to change.
-  test.use({ consoleAllow: [/design-system-static\.sanity\.io\/\S+\.woff2/] });
+  // One pattern: Playwright reads two items, the second an object, as a
+  // fixture's value and its options.
+  test.use({ consoleAllow: [new RegExp(`${FONT_PREFLIGHT.source}|${PRECONNECTED.source}`)] });
   test("is Sanity's own page, with none of the site's chrome", async ({ page }) => {
     await page.goto("/studio");
     await expect(page.locator("#sanity")).toBeAttached();
@@ -134,11 +146,7 @@ test.describe("the Studio page", () => {
 
   test("is built for this build's Sanity project", async ({ page }) => {
     const asked = page.waitForRequest((request) =>
-      request
-        .url()
-        .startsWith(
-          `https://${process.env["NEXT_PUBLIC_SANITY_PROJECT_ID"] ?? "nqc5m5ls"}.api.sanity.io/`,
-        ),
+      request.url().startsWith(`https://${PROJECT}.api.sanity.io/`),
     );
     await page.goto("/studio");
     await asked;
