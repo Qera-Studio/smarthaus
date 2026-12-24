@@ -52,6 +52,12 @@ async function visit(page: Page, path = "/", { turns = false } = {}) {
 const openIndex = (page: Page) =>
   rows(page).evaluateAll((all) => all.findIndex((row) => (row as HTMLDetailsElement).open));
 
+/** Whether the turns' line over the open row is filling, which times each turn. */
+const lineState = (page: Page) =>
+  open(page)
+    .locator("summary")
+    .evaluate((el) => getComputedStyle(el, "::before").animationPlayState);
+
 test("shows eight systems under their heading, the first one open", async ({ page }) => {
   await visit(page);
   await expect(
@@ -151,14 +157,37 @@ test.describe("the turns", () => {
 
   test("hold while paused, and run on when the button is pressed again", async ({ page }) => {
     await visit(page, "/", { turns: true });
+    // Running where the button is, so the hold below is the pause's alone: on a
+    // phone the rows once counted as off screen there (checklist 266).
+    await pause(page).scrollIntoViewIfNeeded();
+    await expect.poll(() => lineState(page)).toBe("running");
     await pause(page).click();
     await expect(pause(page)).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => lineState(page)).toBe("paused");
     const held = await openIndex(page);
     await page.waitForTimeout(5000);
     expect(await openIndex(page)).toBe(held);
     await pause(page).click();
     await expect(pause(page)).toHaveAttribute("aria-pressed", "false");
     await expect.poll(() => openIndex(page), { timeout: 8000 }).toBe(held + 1);
+  });
+
+  // The rows run past a phone's screen, so they take turns while they reach its
+  // middle, not while 40% of them is on it, which asked for nearly the whole
+  // screen (checklist 266).
+  test("run on a phone with only part of the rows in the middle of the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await visit(page, "/", { turns: true });
+    const list = section(page).locator("div:has(> details)");
+    const { height, top } = await list.evaluate((el) => el.getBoundingClientRect());
+    expect(height).toBeGreaterThan(640);
+    // Their top at 60% of the screen: in its middle band, with less than 40% of
+    // them on screen, since they are taller than it.
+    await page.evaluate((by) => window.scrollBy({ top: by, behavior: "instant" }), top - 0.6 * 640);
+    const held = await openIndex(page);
+    await expect.poll(() => openIndex(page), { timeout: 8000 }).toBe((held + 1) % ITEMS.length);
   });
 
   test("hold while the rows are off screen", async ({ page }) => {

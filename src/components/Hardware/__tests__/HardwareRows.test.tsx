@@ -233,7 +233,9 @@ describe("HardwareRows", () => {
       expect(pause()).toHaveAccessibleName("Pause automatic advance");
       expect(pause()).toHaveAttribute("aria-pressed", "false");
       expect(seen().targets).toEqual([list]);
-      expect(seen().options.threshold).toBe(IN_VIEW);
+      // The middle band of the screen, at any height of the rows (checklist 266).
+      expect(seen().options).toEqual({ rootMargin: "-30% 0px" });
+      expect(IN_VIEW).toBe("-30% 0px");
       act(() => seen().callback([{ isIntersecting: true }]));
       expect(list).toHaveAttribute("data-timer", "running");
       act(() => seen().callback([{ isIntersecting: true }, { isIntersecting: false }]));

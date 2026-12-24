@@ -11,8 +11,13 @@ import { usePage } from "@/lib/use-page";
 /** How near the rows come, a screen either way, before every picture loads. */
 export const NEAR_MARGIN = "100% 0px";
 
-/** How much of the rows has to be on screen for them to take turns. */
-export const IN_VIEW = 0.4;
+/**
+ * Where the rows have to reach for them to take turns: the middle 40% of the
+ * screen. A share of the rows' own height failed on a phone, where they run
+ * past a screen: 40% of them asked for nearly the whole screen, so they sat
+ * still in plain sight (checklist 266).
+ */
+export const IN_VIEW = "-30% 0px";
 
 /** What ends a press. A link dragged away sends no pointerup, nor in WebKit a cancel. */
 const RELEASES = ["pointerup", "pointercancel", "dragstart"] as const;
@@ -66,7 +71,7 @@ export function HardwareRows({ children }: { children: ReactNode }) {
     near.observe(list);
     const seen = new IntersectionObserver(
       (entries) => setInView(latestEntry(entries)?.isIntersecting ?? false),
-      { threshold: IN_VIEW },
+      { rootMargin: IN_VIEW },
     );
     seen.observe(list);
 
