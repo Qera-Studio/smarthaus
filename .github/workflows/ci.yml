@@ -135,7 +135,9 @@ jobs:
   e2e:
     name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A guard against a hang, not the suite's length: each test has its own limit.
+    # iPhone 17 ran 33 to 44 minutes on a sound run (checklist 269).
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
