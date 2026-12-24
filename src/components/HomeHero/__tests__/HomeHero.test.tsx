@@ -422,7 +422,7 @@ describe("HomeHero, the makers' marks", () => {
   const rail = () => document.querySelector("[data-hero-brands]") as HTMLElement;
   const runs = () => Array.from(rail().querySelectorAll(".brandList"));
 
-  it("drifts with four makers: the list laid out as the drift needs (Shivanshu, 2026-12-14)", async () => {
+  it("drifts with five makers: the list laid out as the drift needs (Shivanshu, 2026-12-14 and 2026-12-24)", async () => {
     await renderServer(<HomeHero />);
     expect(BRAND_RUNS).toBe(DRIFT_RUNS);
     expect(runs()).toHaveLength(DRIFT_RUNS);

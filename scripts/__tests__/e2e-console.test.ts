@@ -18,12 +18,13 @@ const line = (text: string, url = "http://127.0.0.1:3210/") => ({ text, url });
 const passes = (text: string, url?: string) => expected(line(text, url), none, [], none);
 
 describe("the console lines a test may hear", () => {
-  it("are six, each with its reason", () => {
+  it("are seven, each with its reason", () => {
     expect(EXPECTED_CONSOLE.map((known) => known.why)).toEqual([
       "WebKit noting on a reload that the page is not cross-origin isolated",
       "headless Chromium's GPU stall",
       "the files of a page Next fetched ahead",
       "WebKit fetching a page's own font again past its preload",
+      "WebKit fetching a page's own chunk again past its preload",
       "WebKit cancelling Next's prefetch as the page leaves",
       "Sanity's CDN slower than the image optimiser waits",
     ]);
@@ -139,6 +140,47 @@ describe("the console lines a test may hear", () => {
     ).toBe(false);
     // Without a set of its own, a caller hears nothing fetched twice.
     expect(expected(line(unused(font), ""), none, [], own)).toBe(false);
+  });
+
+  describe("a page's own chunk unused (checklist 267)", () => {
+    const chunk = "/_next/static/chunks/3e9sddni72pq4.js";
+    const own = new Set([chunk]);
+    const twice = new Set([chunk]);
+    const entry = EXPECTED_CONSOLE.find((known) => known.why.includes("own chunk again"))!;
+    const heard = (path: string, ownSet: ReadonlySet<string>, twiceSet: ReadonlySet<string>) =>
+      entry.matches(line(unused(path), ""), ownSet, twiceSet);
+
+    it("is let through when it is a chunk, the page's own preload, and fetched twice", () => {
+      expect(heard(chunk, own, twice)).toBe(true);
+      expect(expected(line(unused(chunk), ""), none, [], own, twice)).toBe(true);
+    });
+
+    it("is not, for anything but a chunk's script, even the page's own and fetched twice", () => {
+      for (const other of [
+        "/_next/static/chunks/3-_9vkpn9gian.css",
+        "/_next/static/media/3e9sddni72pq4.js",
+        "/hero/glass/ground.webp",
+        "/x/_next/static/chunks/3e9sddni72pq4.js",
+        "/_next/static/chunks/3e9sddni72pq4.js?v=1",
+      ]) {
+        expect(heard(other, new Set([other]), new Set([other]))).toBe(false);
+      }
+    });
+
+    it("is not, by this entry, when the page did not preload it itself", () => {
+      // Another page's files, fetched ahead, are the entry above's to let through.
+      expect(heard(chunk, none, twice)).toBe(false);
+    });
+
+    it("is not when the page fetched it once", () => {
+      expect(heard(chunk, own, none)).toBe(false);
+      expect(heard(chunk, own, new Set(["/_next/static/chunks/0dreza-3ihcae.js"]))).toBe(false);
+    });
+
+    it("still fails the gate when preloaded and never fetched again: a preload truly unused", () => {
+      expect(expected(line(unused(chunk), ""), none, [], own, none)).toBe(false);
+      expect(expected(line(unused(chunk), ""), none, [], own)).toBe(false);
+    });
   });
 
   it("stop a report-only violation, since the only report-only policy left is Trusted Types", () => {
