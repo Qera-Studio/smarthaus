@@ -47,7 +47,7 @@ $mark-heights: 17, 18, 22;
     --hero-title-size: clamp(#{$font-size-3xl}, calc(6.6vw - 4px), 6.25rem);
     --hero-lede-size: clamp(#{$font-size-md}, calc(1.7vw - 2px), 1.375rem);
     // The makers' marks: one pass of the rail and how faint they sit.
-    --hero-brands-duration: 14s;
+    --hero-brands-duration: 18s;
     --hero-brands-ink: 0.6;
     // What sits above the hero and, below lg, the nav floating over its foot;
     // the screen less these is the hero's own.
@@ -728,10 +728,10 @@ $mark-heights: 17, 18, 22;
     }
   }
 
-  // One run of the makers' marks: a sixth of their track (brands.ts, DRIFT_RUNS).
+  // One run of the makers' marks: a fifth of their track (brands.ts, DRIFT_RUNS).
   @keyframes hero-marks {
     to {
-      translate: calc(-100% / 6) 0;
+      translate: calc(-100% / 5) 0;
     }
   }
 

@@ -446,8 +446,8 @@ test.describe("the email field", () => {
 });
 
 test.describe("the makers' marks", () => {
-  // Drifting again with four makers (Shivanshu, 2026-12-14); they stood still,
-  // centred, with three from 2026-12-12.
+  // Drifting again with four makers (Shivanshu, 2026-12-14), five with BroadLink
+  // (2026-12-24); they stood still, centred, with three from 2026-12-12.
   const rail = (page: Page) => hero(page).locator("[data-hero-brands]");
   const railTrack = (page: Page) => rail(page).locator("> div");
   const railTime = (page: Page) =>

@@ -928,13 +928,14 @@ describe("HomeHero.module.scss", () => {
       expect(track).toMatch(/animation-duration:\s*var\(--hero-brands-duration\)/);
       expect(track).toMatch(/animation-iteration-count:\s*infinite/);
       expect(rule(`${drift} .brandList`, moving())).toMatch(/flex-wrap:\s*nowrap/);
-      // One run of DRIFT_RUNS: a seventh of the track.
+      // One run of DRIFT_RUNS: a fifth of the track.
       const by = Number(
         css.match(/@keyframes hero-marks\s*\{\s*to\s*\{\s*translate:\s*(-[\d.]+)% 0/)?.[1],
       );
       expect(by).toBeCloseTo(-100 / DRIFT_RUNS, 6);
-      // 35px a second over one run of about 490px.
-      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*14s/);
+      // About 43px a second over one run of about 770px, the pace of four makers
+      // over 14s, kept when BroadLink came (2026-12-24).
+      expect(rule(".hero")).toMatch(/--hero-brands-duration:\s*18s/);
     });
 
     test("stop with the strip's pause button, the stop WCAG 2.2.2 asks for", () => {

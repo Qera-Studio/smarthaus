@@ -29,11 +29,11 @@ describe("the makers' marks", () => {
   // One run is every mark and the 80px after each (HomeHero.module.scss, .brandList).
   const run = BRANDS.reduce((sum, b) => sum + b.width + 80, 0);
 
-  it("are TIS, Fibaro, LifeSmart and Aqara, in that order (Shivanshu, 2026-11-30, 2026-12-12 and 2026-12-14)", () => {
-    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart", "Aqara"]);
+  it("are TIS, Fibaro, LifeSmart, Aqara and BroadLink, in that order (Shivanshu, 2026-11-30, 2026-12-12, 2026-12-14 and 2026-12-24)", () => {
+    expect(BRANDS.map((b) => b.name)).toEqual(["TIS", "Fibaro", "LifeSmart", "Aqara", "BroadLink"]);
   });
 
-  it("drift again with four makers: the list is laid out as many times as the drift needs (Shivanshu, 2026-12-14)", () => {
+  it("drift with five makers: the list is laid out as many times as the drift needs (Shivanshu, 2026-12-14 and 2026-12-24)", () => {
     expect(BRAND_RUNS).toBe(DRIFT_RUNS);
   });
 
