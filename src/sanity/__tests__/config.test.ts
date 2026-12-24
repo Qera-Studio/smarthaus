@@ -18,7 +18,7 @@ type Action = { action?: string };
 type Config = {
   name: string;
   title: string;
-  basePath: string;
+  basePath?: string;
   projectId: string;
   dataset: string;
   plugins: { name: string; options: Record<string, unknown> }[];
@@ -50,8 +50,8 @@ describe("the Studio config", () => {
     NEXT_PUBLIC_SANITY_DATASET: "production",
   };
 
-  it("mounts at /studio, where the route lives", async () => {
-    expect((await load(env)).default.basePath).toBe("/studio");
+  it("has no base path of its own, since Sanity joins one to the build's /studio", async () => {
+    expect((await load(env)).default).not.toHaveProperty("basePath");
   });
 
   it("reads the project and dataset from the public env", async () => {

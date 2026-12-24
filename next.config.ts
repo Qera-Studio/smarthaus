@@ -55,13 +55,19 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [],
       afterFiles: [
+        // The static Studio (public/studio, checklist 264) under `next start`
+        // and `next dev`, as src/lib/studio-assets.ts serves it on the Worker:
+        // its page for every route it draws itself, and a missing file a 404.
+        // Here, not in fallback, which comes after [lang] has read /studio as
+        // a language and answered 404.
+        { source: "/studio", destination: "/studio/index.html" },
+        { source: "/studio/:path((?!static/).*)", destination: "/studio/index.html" },
         { source: "/", destination: "/en" },
         {
           source: "/:path((?!ar(?:/|$)|en(?:/|$)|api/|studio(?:/|$)|_next/).+)",
           destination: "/en/:path",
         },
       ],
-      fallback: [],
     };
   },
 
@@ -261,9 +267,14 @@ const nextConfig: NextConfig = {
       },
       // After the site-wide rule, so this key replaces its (the last match
       // wins). `:path*` matches /studio itself too.
+      // public/_headers gives the static Studio the same on the Worker
+      // (src/__tests__/headers-file.test.ts).
       {
         source: "/studio/:path*",
-        headers: [{ key: "Content-Security-Policy", value: csp(true) }],
+        headers: [
+          { key: "Content-Security-Policy", value: csp(true) },
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
       },
       // Draft preview: the Studio's Presentation tool frames the page, under the
       // Studio's policy, so no analytics records drafts. Only the enable route

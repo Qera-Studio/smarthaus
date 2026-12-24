@@ -53,6 +53,7 @@ describe("public/_headers", () => {
       "/hero/*",
       "/brand/*",
       "/icons/*",
+      "/studio/*",
     ]);
   });
 
@@ -109,16 +110,82 @@ describe("public/_headers", () => {
     expect(folders).toHaveLength(3);
   });
 
-  it("names no policy a file does not need: the pages' CSP stays the Worker's", () => {
-    for (const headers of rules.values()) {
+  it("names no policy a file does not need: the pages' CSP stays the Worker's, and the Studio's is its own", () => {
+    for (const [path, headers] of rules) {
+      if (path === "/studio/*") continue;
       expect(headers.has("content-security-policy")).toBe(false);
       expect(headers.has("permissions-policy")).toBe(false);
     }
   });
 
+  it("keeps every line within Cloudflare's 2,000 characters", () => {
+    for (const line of FILE.split("\n")) expect(line.length).toBeLessThanOrEqual(2000);
+  });
+
   it("reads its comment lines as comments", () => {
     expect(FILE.split("\n").filter((line) => line.startsWith("#")).length).toBeGreaterThan(0);
     expect([...rules.keys()].some((key) => key.startsWith("#"))).toBe(false);
+  });
+});
+
+// The Studio is static files since checklist 264, served by the assets, so
+// next.config.ts's headers reach it only under `next start`; on the Worker they
+// come from here, for its files, /studio/ and the page a deep link gets.
+describe("the static Studio's headers", () => {
+  /** What Next sends at /studio: the site-wide rule, then the Studio's on top. */
+  async function nextAtStudio(): Promise<Map<string, string>> {
+    return new Map([...(await configHeaders("/(.*)")), ...(await configHeaders("/studio/:path*"))]);
+  }
+
+  /** What the assets send under /studio: every matching rule, one value joined per name, as Cloudflare does. */
+  function assetsAtStudio(): Map<string, string> {
+    const sent = new Map<string, string>();
+    for (const path of ["/*", "/studio/*"]) {
+      for (const [key, value] of rules.get(path)!) {
+        sent.set(key, sent.has(key) ? `${sent.get(key)}, ${value}` : value);
+      }
+    }
+    return sent;
+  }
+
+  it("sends every header next.config.ts sends at /studio, value for value, and no other", async () => {
+    const want = Object.fromEntries([...(await nextAtStudio())].sort());
+    const sent = Object.fromEntries([...assetsAtStudio()].sort());
+    expect(sent).toEqual(want);
+  });
+
+  it.each([
+    "content-security-policy",
+    "strict-transport-security",
+    "x-frame-options",
+    "referrer-policy",
+    "permissions-policy",
+    "x-content-type-options",
+    "cross-origin-opener-policy",
+    "cross-origin-resource-policy",
+    "reporting-endpoints",
+    "x-robots-tag",
+  ])("sends %s", (key) => {
+    expect(assetsAtStudio().get(key)).toBeTruthy();
+  });
+
+  it("names no header /* already sets, which Cloudflare would join with a comma", () => {
+    const site = [...rules.get("/*")!.keys()];
+    expect([...rules.get("/studio/*")!.keys()].filter((key) => site.includes(key))).toEqual([]);
+  });
+
+  it("gives the Studio its own policy: Sanity's origins in, no analytics, framed by nobody", () => {
+    const policy = rules.get("/studio/*")!.get("content-security-policy")!;
+    expect(policy).toContain(
+      "connect-src 'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com;",
+    );
+    expect(policy).toContain("script-src 'self' 'unsafe-inline';");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).not.toMatch(/clarity|googletagmanager|google-analytics/);
+  });
+
+  it("keeps the Studio out of search", () => {
+    expect(rules.get("/studio/*")!.get("x-robots-tag")).toBe("noindex");
   });
 });
 

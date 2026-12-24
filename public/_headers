@@ -27,3 +27,14 @@
 
 /icons/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# The Studio, static files since checklist 264: with /*'s, every header
+# next.config.ts sends at /studio, its own CSP included. The assets give them
+# to its files, to /studio/, and to the page src/lib/studio-assets.ts fetches
+# for a deep link. src/__tests__/headers-file.test.ts holds them to next.config.ts.
+/studio/*
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), gyroscope=(), magnetometer=(), accelerometer=(), autoplay=(), payment=(), usb=(), hid=(), serial=(), midi=(), screen-wake-lock=(), xr-spatial-tracking=(), display-capture=(), idle-detection=(), picture-in-picture=(), publickey-credentials-create=(), publickey-credentials-get=(), speaker-selection=(), storage-access=(), window-management=(), local-fonts=(), fullscreen=(self)
+  Cross-Origin-Opener-Policy: same-origin
+  Reporting-Endpoints: csp-endpoint="/api/csp-report"
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.sanity.io https://lh3.googleusercontent.com https://avatars.githubusercontent.com; font-src 'self' https://design-system-static.sanity.io; connect-src 'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com; media-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests; report-uri /api/csp-report; report-to csp-endpoint
+  X-Robots-Tag: noindex

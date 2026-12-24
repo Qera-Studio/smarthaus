@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/legal-accuracy.mjs && node scripts/third-party-notices.mjs && next build",
+    "build": "node scripts/legal-accuracy.mjs && node scripts/third-party-notices.mjs && pnpm build:studio && next build",
+    "build:studio": "sanity build public/studio --yes && node scripts/studio-page.mjs",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write .",
