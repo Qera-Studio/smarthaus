@@ -37,6 +37,10 @@ yarn-error.log*
 # made by `pnpm build` from node_modules (scripts/third-party-notices.mjs)
 /public/third-party-notices.txt
 
+# The Studio, built by `pnpm build` (build:studio), and Sanity's working folder
+/public/studio/
+/.sanity/
+
 # vercel
 .vercel
 

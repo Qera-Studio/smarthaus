@@ -56,14 +56,15 @@ describe("wrangler.jsonc", () => {
     expect(wrangler.assets).toEqual({ directory: ".open-next/assets", binding: "ASSETS" });
   });
 
-  it("wraps OpenNext's built worker with the image cache, and nothing else", () => {
+  it("wraps OpenNext's built worker with the image cache and the Studio's routes, and nothing else", () => {
     const code = read("worker.js")
       .split("\n")
       .filter((line) => line.trim() && !line.trimStart().startsWith("//"));
     expect(code).toEqual([
       'import openNext from "./.open-next/worker.js";',
       'import { withImageCache } from "./src/lib/image-cache";',
-      "export default withImageCache(openNext, () => caches.default);",
+      'import { withStudio } from "./src/lib/studio-assets";',
+      "export default withStudio(withImageCache(openNext, () => caches.default));",
     ]);
   });
 
@@ -139,10 +140,18 @@ describe("the cf: scripts", () => {
     expect(scripts["cf:preview"]).toMatch(/--var DEPLOY_ENV:(?!production)\w+/);
   });
 
-  it("builds through OpenNext, which runs the build script, its legal check and the notices", () => {
+  it("builds through OpenNext, which runs the build script, its legal check, the notices and the Studio", () => {
     expect(scripts["cf:build"]).toBe("opennextjs-cloudflare build");
     expect(scripts["build"]).toMatch(
-      /^node scripts\/legal-accuracy\.mjs && node scripts\/third-party-notices\.mjs && next build$/,
+      /^node scripts\/legal-accuracy\.mjs && node scripts\/third-party-notices\.mjs && pnpm build:studio && next build$/,
+    );
+  });
+
+  // Into public/ before `next build`, so OpenNext copies it into the assets
+  // (checklist 264); its page fixed before anything serves it.
+  it("builds the Studio as static files into public/studio, then fixes its page", () => {
+    expect(scripts["build:studio"]).toBe(
+      "sanity build public/studio --yes && node scripts/studio-page.mjs",
     );
   });
 

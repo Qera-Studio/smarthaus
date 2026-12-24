@@ -490,8 +490,9 @@ describe("where the file is made", () => {
 
   it("is written by `pnpm build` after the policy check and before `next build`", () => {
     const { scripts } = JSON.parse(read("package.json"));
+    // The Studio's static build (checklist 264) sits between: the notices name its packages too.
     expect(scripts.build).toBe(
-      "node scripts/legal-accuracy.mjs && node scripts/third-party-notices.mjs && next build",
+      "node scripts/legal-accuracy.mjs && node scripts/third-party-notices.mjs && pnpm build:studio && next build",
     );
   });
 

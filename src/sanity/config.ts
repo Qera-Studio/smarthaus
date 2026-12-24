@@ -1,7 +1,6 @@
-"use client";
-
-// The Studio at /studio. A client module: the config carries functions, and
-// "use client" is what lets the Server Component page hand it to NextStudio.
+// The Studio at /studio, built as static files by `pnpm build:studio` from
+// sanity.config.ts, which re-exports this (checklist 264). No part of Next
+// imports it.
 import { defineConfig } from "sanity";
 import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
@@ -25,7 +24,8 @@ const FIXED = new Set(
 export default defineConfig({
   name: "smarthaus",
   title: "Smarthaus",
-  basePath: "/studio",
+  // No basePath: the build's own, /studio (sanity.cli.ts), is the root, and
+  // Sanity joins a workspace's to it, so a second would make /studio/studio.
   projectId,
   dataset,
   plugins: [

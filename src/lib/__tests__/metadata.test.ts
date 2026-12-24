@@ -127,8 +127,8 @@ describe("pageMetadata", () => {
   });
 });
 
-// The e2e error fixture, 404 in production on its own terms. The Studio is outside [lang]:
-// src/app/studio/__tests__/page.test.tsx checks its noindex.
+// The e2e error fixture, 404 in production on its own terms. The Studio is no Next page:
+// e2e/studio.spec.ts checks its noindex.
 const NOT_BROWSED = new Set(["/e2e-error"]);
 
 describe("every page's metadata", () => {
