@@ -26,12 +26,23 @@ async function scrollTo(page: Page, y: number) {
   // On a phone the bar holds dark a moment after the dark (LIGHT_HOLD_MS) and says
   // nothing at first, so it is read once settled, in frames however slow the machine:
   // on GitHub's it turned between the reading of its ink and of its glass.
-  await page.evaluate(async () => {
+  await page.evaluate(async (hold) => {
     const bar = document.querySelector<HTMLElement>("[data-site-nav]")!;
     const copy = getComputedStyle(document.querySelector("[data-nav-inverse]")!);
     const frames = async () => {
       for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
     };
+    // The bar's observer has seen the scroll once one made after it has: the browser
+    // calls them in the order they were made, in one task (checklist 269).
+    await new Promise<void>((seen) => {
+      const probe = new IntersectionObserver(() => {
+        probe.disconnect();
+        seen();
+      });
+      probe.observe(bar);
+    });
+    // Only a dark bar can be inside the hold, on its way back to light.
+    if (bar.dataset.ground === "dark") await new Promise((done) => setTimeout(done, hold));
     await frames();
     if (!bar.dataset.ground && copy.display !== "none") return;
     let was;
@@ -40,7 +51,7 @@ async function scrollTo(page: Page, y: number) {
       await new Promise((done) => setTimeout(done, 250));
       await frames();
     } while (bar.dataset.ground !== was);
-  });
+  }, LIGHT_HOLD_MS);
   // The bar's own fades and its shrink, and anything the stop set off.
   await expect
     .poll(() =>
