@@ -41,6 +41,16 @@ export function ownPreloads(html: string): Set<string> {
   return own;
 }
 
+/** A page's own preload, its path matching, that the page fetched again rather than took. */
+const fetchedAgain =
+  (path: RegExp) =>
+  ({ text }: ConsoleLine, own: ReadonlySet<string>, twice: ReadonlySet<string>) => {
+    const url = preloaded(text);
+    if (url === undefined) return false;
+    const at = file(url);
+    return path.test(at) && own.has(at) && twice.has(at);
+  };
+
 export const EXPECTED_CONSOLE: readonly {
   why: string;
   /**
@@ -91,12 +101,18 @@ export const EXPECTED_CONSOLE: readonly {
     // did fetch twice, and the fixture hears `twice` in WebKit alone; any
     // other unused preload still fails.
     why: "WebKit fetching a page's own font again past its preload",
-    matches: ({ text }, own, twice) => {
-      const url = preloaded(text);
-      if (url === undefined) return false;
-      const path = file(url);
-      return /^\/fonts\/[\w.-]+\.woff2$/.test(path) && own.has(path) && twice.has(path);
-    },
+    matches: fetchedAgain(/^\/fonts\/[\w.-]+\.woff2$/),
+  },
+  {
+    // The same in WebKit with a script (checklist 267, CI on 2026-12-24): /ar
+    // after /, its preload of the chat box's chunk, which next/dynamic puts in
+    // the HTML for the box to hydrate with, came from the memory cache of /,
+    // and at hydration WebKit fetched the chunk again instead of taking it.
+    // The chunk was used, fetched twice; not seen in 40 local runs in five
+    // orders, so CI's timing. Only a page's own chunk that it did fetch twice,
+    // heard in WebKit alone; a chunk preloaded and never fetched still fails.
+    why: "WebKit fetching a page's own chunk again past its preload",
+    matches: fetchedAgain(/^\/_next\/static\/chunks\/[\w-]+\.js$/),
   },
   {
     // WebKit fails a fetch still in flight when the page navigates away, and
