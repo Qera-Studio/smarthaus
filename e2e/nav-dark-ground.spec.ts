@@ -165,6 +165,13 @@ async function stops(page: Page) {
   );
   return Array.from({ length: Math.floor((end - 120) / STEP_PX) }, (_, i) => 120 + i * STEP_PX);
 }
+
+/** A page swept in parts, each a test of its own: the home page, the longest, whole took
+ *  1.6 to 2 of its 2 minutes on GitHub's iPhone 17 (checklist 268). */
+const PARTS: Record<string, readonly string[]> = {
+  "/": ["the top half of", "the bottom half of"],
+};
+
 for (const path of [
   "/",
   "/packages",
@@ -173,27 +180,30 @@ for (const path of [
   "/solutions/cameras",
   "/ar/solutions/audio",
 ])
-  test(`the bar's words and marks hold their contrast over every part of ${path}`, async ({
-    page,
-    isMobile,
-  }) => {
-    test.setTimeout(120_000);
-    await open(page, path);
-    const seen = { dark: 0, light: 0 };
-    for (const y of await stops(page)) {
-      await scrollTo(page, y);
-      const { ratio, at, dark, light } = await read(page);
-      expect(dark + light, `no words were read at ${y}px`).toBeGreaterThan(400);
-      expect(ratio, `${at} at ${y}px, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
-        floor(isMobile),
-      );
-      seen.dark += dark;
-      seen.light += light;
-    }
-    // Both were drawn on the way down, or nothing here was tested.
-    expect(seen.dark, "the dark ink never showed").toBeGreaterThan(0);
-    expect(seen.light, "the light copy never showed").toBeGreaterThan(0);
-  });
+  for (const [part, where] of (PARTS[path] ?? ["every part of"]).entries())
+    test(`the bar's words and marks hold their contrast over ${where} ${path}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.setTimeout(120_000);
+      await open(page, path);
+      const seen = { dark: 0, light: 0 };
+      const all = await stops(page);
+      const each = Math.ceil(all.length / (PARTS[path]?.length ?? 1));
+      for (const y of all.slice(part * each, (part + 1) * each)) {
+        await scrollTo(page, y);
+        const { ratio, at, dark, light } = await read(page);
+        expect(dark + light, `no words were read at ${y}px`).toBeGreaterThan(400);
+        expect(ratio, `${at} at ${y}px, ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+          floor(isMobile),
+        );
+        seen.dark += dark;
+        seen.light += light;
+      }
+      // Both were drawn on the way down, or nothing here was tested.
+      expect(seen.dark, "the dark ink never showed").toBeGreaterThan(0);
+      expect(seen.light, "the light copy never showed").toBeGreaterThan(0);
+    });
 
 // The contact card's title, blurred under the glass, brought the dark ink to 3.9:1 on
 // Arabic pages over 40px the stops above can step over: read closely here.
