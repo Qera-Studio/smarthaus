@@ -446,6 +446,25 @@ describe("the workers job (2.1.0 runs on Cloudflare)", () => {
     }
   });
 
+  // Checklist 264: the Studio is static files, so the Worker's assets and
+  // src/lib/studio-assets.ts serve it, never next.config.ts.
+  it("checks the static Studio: its redirect, its page, a route, a missing file and their headers", () => {
+    for (const line of [
+      "check /studio 307",
+      "check /studio/ 200",
+      "check /studio/structure 200",
+      "check /studio/static/not-there.js 404",
+      "for page in /studio/ /studio/structure; do",
+      'want "$page" content-security-policy sanity-cdn.com',
+      'want "$page" x-robots-tag noindex',
+    ]) {
+      expect(job("workers")).toContain(line);
+    }
+    for (const name of ["referrer-policy", "permissions-policy", "reporting-endpoints"]) {
+      expect(job("workers")).toMatch(new RegExp(`for name in [^\\n]*\\b${name}( |;)`));
+    }
+  });
+
   it("checks the files public/_headers covers: a chunk and a hero picture", () => {
     expect(job("workers")).toContain('want "$chunk" cache-control immutable');
     expect(job("workers")).toContain('want "$chunk" x-content-type-options nosniff');

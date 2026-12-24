@@ -3,6 +3,9 @@ import { test, expect } from "./fixtures";
 /**
  * The Sanity Studio at /studio: its own CSP, no site chrome, no third-party script and
  * no way into search. Nothing waits on Sanity's API, so its outages fail nothing here.
+ * Static files since checklist 264 (`pnpm build:studio`, into public/studio), served here
+ * by `next start` and on the Worker by its assets; src/__tests__/headers-file.test.ts holds
+ * the assets' headers to the ones checked here.
  */
 const directives = (policy: string) =>
   Object.fromEntries(
@@ -72,36 +75,73 @@ test.describe("the Studio's CSP", () => {
     }
   });
 
-  test("keeps every other security header the site sends", async ({ request }) => {
-    const headers = (await request.get("/studio")).headers();
-    expect(headers["x-frame-options"]).toBe("DENY");
-    expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
-    expect(headers["x-content-type-options"]).toBe("nosniff");
-  });
+  for (const route of ["/studio", "/studio/structure"]) {
+    test(`${route} keeps every other security header the site sends`, async ({ request }) => {
+      const studio = (await request.get(route)).headers();
+      const site = (await request.get("/contact")).headers();
+      for (const name of [
+        "x-frame-options",
+        "strict-transport-security",
+        "x-content-type-options",
+        "referrer-policy",
+        "permissions-policy",
+        "cross-origin-opener-policy",
+        "cross-origin-resource-policy",
+        "reporting-endpoints",
+      ]) {
+        expect(studio[name], name).toBe(site[name]);
+      }
+      expect(studio["x-frame-options"]).toBe("DENY");
+      expect(studio["x-robots-tag"]).toBe("noindex");
+    });
+  }
 });
 
 test.describe("the Studio page", () => {
   // Sanity's font host refuses this origin's preflight for Inter; Sanity's to change.
   test.use({ consoleAllow: [/design-system-static\.sanity\.io\/\S+\.woff2/] });
-  test("stands alone: only main is drawn, no nav, footer, bar or banner", async ({ page }) => {
+  test("is Sanity's own page, with none of the site's chrome", async ({ page }) => {
     await page.goto("/studio");
-    await expect(page.locator("[data-studio]")).toBeAttached();
-    const drawn = await page.evaluate(() =>
-      [...document.body.children]
-        .filter((child) => getComputedStyle(child).display !== "none")
-        .map((child) => child.tagName),
-    );
-    expect(drawn).toEqual(["MAIN"]);
+    await expect(page.locator("#sanity")).toBeAttached();
+    await expect(page.locator("#sanity")).not.toBeEmpty();
     await expect(page.getByRole("navigation")).toHaveCount(0);
     await expect(page.getByRole("contentinfo")).toHaveCount(0);
+    await expect(page.locator("#splash")).toHaveCount(0);
   });
 
-  test("leaves main no room for the floating nav", async ({ page }) => {
+  test("draws itself at /studio, never a second /studio under it", async ({ page }) => {
     await page.goto("/studio");
-    const padding = await page
-      .locator("main")
-      .evaluate((main) => getComputedStyle(main).paddingBlockEnd);
-    expect(padding).toBe("0px");
+    await expect(page.locator("#sanity")).not.toBeEmpty();
+    // The Worker adds the slash (its assets), `next start` takes it away.
+    expect(new URL(page.url()).pathname).toMatch(/^\/studio(\/(structure\b.*)?)?$/);
+  });
+
+  test("answers a route it draws itself, opened directly, with the same page", async ({
+    request,
+  }) => {
+    const home = await request.get("/studio");
+    const deep = await request.get("/studio/structure/blog;drafts.article");
+    expect(deep.status()).toBe(200);
+    expect(deep.headers()["content-type"]).toContain("text/html");
+    expect(await deep.text()).toBe(await home.text());
+  });
+
+  test("answers a Studio file that is not there with a 404, never the page", async ({
+    request,
+  }) => {
+    expect((await request.get("/studio/static/not-there.js")).status()).toBe(404);
+  });
+
+  test("is built for this build's Sanity project", async ({ page }) => {
+    const asked = page.waitForRequest((request) =>
+      request
+        .url()
+        .startsWith(
+          `https://${process.env["NEXT_PUBLIC_SANITY_PROJECT_ID"] ?? "nqc5m5ls"}.api.sanity.io/`,
+        ),
+    );
+    await page.goto("/studio");
+    await asked;
   });
 
   test("loads no script from another origin", async ({ page }) => {
@@ -119,20 +159,15 @@ test.describe("the Studio page", () => {
     expect(foreign).toEqual([]);
   });
 
-  test("is noindex", async ({ page }) => {
-    await page.goto("/studio");
+  test("is noindex, by its page and by its header", async ({ page }) => {
+    const response = await page.goto("/studio");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+    expect(response!.headers()["x-robots-tag"]).toBe("noindex");
   });
 
   test("is not in the sitemap", async ({ request }) => {
     const sitemap = await (await request.get("/sitemap.xml")).text();
     expect(sitemap).toContain("<urlset");
     expect(sitemap).not.toContain("/studio");
-  });
-
-  test("leaves the site's own chrome alone everywhere else", async ({ page }) => {
-    await page.goto("/contact");
-    await expect(page.locator("[data-studio]")).toHaveCount(0);
-    await expect(page.getByRole("contentinfo")).toBeVisible();
   });
 });
