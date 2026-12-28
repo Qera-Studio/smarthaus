@@ -146,7 +146,7 @@ for (const { lang, path, visit, heading, lead } of LANGUAGES) {
       await expectNoHorizontalOverflow(page);
     });
 
-    test("stack on a phone, one under the other, 16px apart, the 8 hours under No Lock-in", async ({
+    test("stack on a phone, one under the other, 16px apart, the 6 hours under No Lock-in", async ({
       page,
       isMobile,
     }) => {

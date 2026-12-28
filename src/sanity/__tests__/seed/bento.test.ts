@@ -106,9 +106,9 @@ describe("the six cards' words", () => {
       text: "Security and automation, from the same people",
     });
     expect(copy.response).toEqual({
-      figure: "08",
-      title: "8 hours",
-      text: "A technical team at your door in 8 hours with a fix or a clear plan. No ticket queue.",
+      figure: "06",
+      title: "6 hours",
+      text: "A technical team at your door in 6 hours with a fix or a clear plan. No ticket queue.",
     });
     expect(copy.licence).toEqual({
       title: "SIRA Licensed in Dubai",
@@ -164,11 +164,11 @@ describe("the six cards' words", () => {
   });
 
   it("keep the figure and the title that is read in its place to one number, in both languages", () => {
-    expect(Number(copy.response.figure)).toBe(8);
+    expect(Number(copy.response.figure)).toBe(6);
     const spoken = [copy.response.title, copy.response.text];
     const spokenAr = ["title", "text"].map(
       (name) => AR[`bento.response.${name}` as keyof typeof AR],
     );
-    for (const line of [...spoken, ...spokenAr]) expect(line).toMatch(/(^|\D)8(\D|$)/);
+    for (const line of [...spoken, ...spokenAr]) expect(line).toMatch(/(^|\D)6(\D|$)/);
   });
 });

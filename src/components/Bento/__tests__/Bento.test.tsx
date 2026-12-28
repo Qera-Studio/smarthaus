@@ -171,7 +171,7 @@ describe("Bento", () => {
       expect(headings[3]).toHaveAccessibleName(copy.licence.title);
       expect(copy.privacy.title).not.toBe(COPY.privacy.title);
       expect(within(own).getByText("1")).toBeInTheDocument();
-      expect(within(own).getByText("08")).toBeInTheDocument();
+      expect(within(own).getByText("06")).toBeInTheDocument();
     });
 
     it("describes both drawings and names the demo's link in Arabic", async () => {

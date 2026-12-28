@@ -325,9 +325,9 @@ export const HOME_PAGE: HomePage = {
       text: "Security and automation, from the same people",
     },
     response: {
-      figure: "08",
-      title: "8 hours",
-      text: "A technical team at your door in 8 hours with a fix or a clear plan. No ticket queue.",
+      figure: "06",
+      title: "6 hours",
+      text: "A technical team at your door in 6 hours with a fix or a clear plan. No ticket queue.",
     },
     licence: {
       title: "SIRA Licensed in Dubai",
